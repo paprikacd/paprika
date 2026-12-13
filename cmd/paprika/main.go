@@ -125,6 +125,7 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 	root.AddCommand(newRunsCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newAgentsCmd(ctx, wfClientFn, nsFn, &globalOutput))
 	root.AddCommand(newWorkflowsCmd(ctx, wfClientFn, nsFn, &globalOutput))
+	root.AddCommand(newEffectsCmd(ctx, wfClientFn, nsFn, &globalOutput))
 	root.AddCommand(newPipelinesCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newReleasesCmd(ctx, clientFn, nsFn, &globalOutput))
 	root.AddCommand(newRolloutsCmd(ctx, clientFn, nsFn, &globalOutput))

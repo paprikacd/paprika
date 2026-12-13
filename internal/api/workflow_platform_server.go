@@ -5,12 +5,15 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sort"
+	"time"
 
 	"connectrpc.com/connect"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
+	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
 )
 
@@ -56,4 +59,55 @@ func loadTypedWorkflowConfigMap[T any](
 		return zero, nil, connect.NewError(connect.CodeInternal, fmt.Errorf("corrupt %s payload in ConfigMap %s/%s", kindLabel, ns, cmName))
 	}
 	return val, &cm, nil
+}
+
+type workflowRecordMeta[T any] struct {
+	KindLabel string
+	KindValue string
+	LabelName string
+	Decode    func(*corev1.ConfigMap) (T, bool)
+	Meta      func(T) (ns, proj, id string, updatedAt time.Time)
+}
+
+func listAuthorizedWorkflowConfigMaps[T any](
+	ctx context.Context,
+	s *PaprikaServer,
+	namespace, project string,
+	spec workflowRecordMeta[T],
+) ([]T, error) {
+	if s.client == nil {
+		return nil, nil
+	}
+	var list corev1.ConfigMapList
+	opts := []client.ListOption{client.MatchingLabels{spec.KindLabel: spec.KindValue}}
+	if namespace != "" {
+		opts = append(opts, client.InNamespace(namespace))
+	}
+	if err := s.client.List(ctx, &list, opts...); err != nil {
+		return nil, fmt.Errorf("list %s: %w", spec.LabelName, err)
+	}
+	var recs []T
+	for i := range list.Items {
+		rec, ok := spec.Decode(&list.Items[i])
+		if !ok {
+			continue
+		}
+		recNS, recProj, _, _ := spec.Meta(rec)
+		if project != "" && recProj != project {
+			continue
+		}
+		if s.authorizeNamespaceProject(ctx, recNS, recProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+			continue
+		}
+		recs = append(recs, rec)
+	}
+	sort.Slice(recs, func(i, j int) bool {
+		_, _, idI, tsI := spec.Meta(recs[i])
+		_, _, idJ, tsJ := spec.Meta(recs[j])
+		if tsI.Equal(tsJ) {
+			return idI < idJ
+		}
+		return tsI.After(tsJ)
+	})
+	return recs, nil
 }

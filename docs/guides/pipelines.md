@@ -394,3 +394,35 @@ paprika workflows propose canary-recovery --prompt "Add missing evidence path an
 paprika workflows test canary-recovery --branch unknown
 paprika workflows publish canary-recovery --expected-revision 8 --note "Canary recovery v8"
 ```
+
+## Target-bound action dispatch and uncertain effect reconciliation
+
+Inspect target-bound intents, receipts, and uncertain-outcome reconciliation at
+**Delivery → Pipelines → Effects** (`/dashboard/pipelines/effects/`) or via
+`paprika effects`.
+
+- **Intent persistence, binding & namespace isolation**: Effect intent is
+  persisted before dispatch, bound to exact target identity, revision, plan
+  hash, `#241` rollback binding, and `#242` non-mutating preflight (legacy
+  `ApplyBundle DryRun` is never treated as a guaranteed read-only planner).
+  Kubernetes Job execution namespaces stay isolated from mutated target
+  namespaces, and bindings are revalidated at dispatch and after review waits.
+- **Stable operation keys & honest uncertainty**: Transport retries reuse one
+  operation key per invocation after reconciliation confirms non-application,
+  while new user-requested executions create fresh invocations and keys
+  (`#244`). Lost responses enter `outcome_unknown` / `reconciling`; a target
+  already at the desired value is explicitly distinguished from causal proof
+  (`desired_state_unattributed`) unless a matching receipt establishes
+  attribution.
+- **Separate completion, verification, recovery & compensation**: Action
+  completion, post-change verification, and incident recovery (`recovered`,
+  `not_recovered`, `inconclusive`) are tracked independently. Compensation is
+  dispatched as a separate action with its own operation key and receipt.
+
+```sh
+paprika effects list --namespace commerce
+paprika effects get inv-1843 --namespace commerce
+paprika effects reconcile inv-1843 --target-at-desired --receipt-found=false
+paprika effects verify inv-1843 --verification passed --recovery inconclusive
+paprika effects eval-scenario --scenario crash_after_mutation_before_persistence
+```

@@ -72,6 +72,27 @@ const (
 	// WorkflowPlatformServiceTestWorkflowDraftProcedure is the fully-qualified name of the
 	// WorkflowPlatformService's TestWorkflowDraft RPC.
 	WorkflowPlatformServiceTestWorkflowDraftProcedure = "/paprika.workflows.v1.WorkflowPlatformService/TestWorkflowDraft"
+	// WorkflowPlatformServiceListEffectInvocationsProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's ListEffectInvocations RPC.
+	WorkflowPlatformServiceListEffectInvocationsProcedure = "/paprika.workflows.v1.WorkflowPlatformService/ListEffectInvocations"
+	// WorkflowPlatformServiceGetEffectInvocationProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's GetEffectInvocation RPC.
+	WorkflowPlatformServiceGetEffectInvocationProcedure = "/paprika.workflows.v1.WorkflowPlatformService/GetEffectInvocation"
+	// WorkflowPlatformServiceCreateEffectIntentProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's CreateEffectIntent RPC.
+	WorkflowPlatformServiceCreateEffectIntentProcedure = "/paprika.workflows.v1.WorkflowPlatformService/CreateEffectIntent"
+	// WorkflowPlatformServiceRevalidateEffectTargetProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's RevalidateEffectTarget RPC.
+	WorkflowPlatformServiceRevalidateEffectTargetProcedure = "/paprika.workflows.v1.WorkflowPlatformService/RevalidateEffectTarget"
+	// WorkflowPlatformServiceReconcileEffectInvocationProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's ReconcileEffectInvocation RPC.
+	WorkflowPlatformServiceReconcileEffectInvocationProcedure = "/paprika.workflows.v1.WorkflowPlatformService/ReconcileEffectInvocation"
+	// WorkflowPlatformServiceRecordEffectVerificationProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's RecordEffectVerification RPC.
+	WorkflowPlatformServiceRecordEffectVerificationProcedure = "/paprika.workflows.v1.WorkflowPlatformService/RecordEffectVerification"
+	// WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's EvaluateEffectSafetyScenario RPC.
+	WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure = "/paprika.workflows.v1.WorkflowPlatformService/EvaluateEffectSafetyScenario"
 )
 
 // WorkflowPlatformServiceClient is a client for the paprika.workflows.v1.WorkflowPlatformService
@@ -93,6 +114,14 @@ type WorkflowPlatformServiceClient interface {
 	PublishWorkflowVersion(context.Context, *connect.Request[v1.PublishWorkflowVersionRequest]) (*connect.Response[v1.PublishWorkflowVersionResponse], error)
 	ProposeWorkflowDiff(context.Context, *connect.Request[v1.ProposeWorkflowDiffRequest]) (*connect.Response[v1.ProposeWorkflowDiffResponse], error)
 	TestWorkflowDraft(context.Context, *connect.Request[v1.TestWorkflowDraftRequest]) (*connect.Response[v1.TestWorkflowDraftResponse], error)
+	// Target-bound effect dispatch and uncertain effect reconciliation (#267).
+	ListEffectInvocations(context.Context, *connect.Request[v1.ListEffectInvocationsRequest]) (*connect.Response[v1.ListEffectInvocationsResponse], error)
+	GetEffectInvocation(context.Context, *connect.Request[v1.GetEffectInvocationRequest]) (*connect.Response[v1.GetEffectInvocationResponse], error)
+	CreateEffectIntent(context.Context, *connect.Request[v1.CreateEffectIntentRequest]) (*connect.Response[v1.CreateEffectIntentResponse], error)
+	RevalidateEffectTarget(context.Context, *connect.Request[v1.RevalidateEffectTargetRequest]) (*connect.Response[v1.RevalidateEffectTargetResponse], error)
+	ReconcileEffectInvocation(context.Context, *connect.Request[v1.ReconcileEffectInvocationRequest]) (*connect.Response[v1.ReconcileEffectInvocationResponse], error)
+	RecordEffectVerification(context.Context, *connect.Request[v1.RecordEffectVerificationRequest]) (*connect.Response[v1.RecordEffectVerificationResponse], error)
+	EvaluateEffectSafetyScenario(context.Context, *connect.Request[v1.EvaluateEffectSafetyScenarioRequest]) (*connect.Response[v1.EvaluateEffectSafetyScenarioResponse], error)
 }
 
 // NewWorkflowPlatformServiceClient constructs a client for the
@@ -185,24 +214,73 @@ func NewWorkflowPlatformServiceClient(httpClient connect.HTTPClient, baseURL str
 			connect.WithSchema(workflowPlatformServiceMethods.ByName("TestWorkflowDraft")),
 			connect.WithClientOptions(opts...),
 		),
+		listEffectInvocations: connect.NewClient[v1.ListEffectInvocationsRequest, v1.ListEffectInvocationsResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceListEffectInvocationsProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("ListEffectInvocations")),
+			connect.WithClientOptions(opts...),
+		),
+		getEffectInvocation: connect.NewClient[v1.GetEffectInvocationRequest, v1.GetEffectInvocationResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceGetEffectInvocationProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("GetEffectInvocation")),
+			connect.WithClientOptions(opts...),
+		),
+		createEffectIntent: connect.NewClient[v1.CreateEffectIntentRequest, v1.CreateEffectIntentResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceCreateEffectIntentProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("CreateEffectIntent")),
+			connect.WithClientOptions(opts...),
+		),
+		revalidateEffectTarget: connect.NewClient[v1.RevalidateEffectTargetRequest, v1.RevalidateEffectTargetResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceRevalidateEffectTargetProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("RevalidateEffectTarget")),
+			connect.WithClientOptions(opts...),
+		),
+		reconcileEffectInvocation: connect.NewClient[v1.ReconcileEffectInvocationRequest, v1.ReconcileEffectInvocationResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceReconcileEffectInvocationProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("ReconcileEffectInvocation")),
+			connect.WithClientOptions(opts...),
+		),
+		recordEffectVerification: connect.NewClient[v1.RecordEffectVerificationRequest, v1.RecordEffectVerificationResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceRecordEffectVerificationProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("RecordEffectVerification")),
+			connect.WithClientOptions(opts...),
+		),
+		evaluateEffectSafetyScenario: connect.NewClient[v1.EvaluateEffectSafetyScenarioRequest, v1.EvaluateEffectSafetyScenarioResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("EvaluateEffectSafetyScenario")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // workflowPlatformServiceClient implements WorkflowPlatformServiceClient.
 type workflowPlatformServiceClient struct {
-	listAgentTasks          *connect.Client[v1.ListAgentTasksRequest, v1.ListAgentTasksResponse]
-	getAgentTask            *connect.Client[v1.GetAgentTaskRequest, v1.GetAgentTaskResponse]
-	createAgentTask         *connect.Client[v1.CreateAgentTaskRequest, v1.CreateAgentTaskResponse]
-	continueAgentTask       *connect.Client[v1.ContinueAgentTaskRequest, v1.ContinueAgentTaskResponse]
-	cancelAgentTask         *connect.Client[v1.CancelAgentTaskRequest, v1.CancelAgentTaskResponse]
-	evaluateAgentFixture    *connect.Client[v1.EvaluateAgentFixtureRequest, v1.EvaluateAgentFixtureResponse]
-	listWorkflowDefinitions *connect.Client[v1.ListWorkflowDefinitionsRequest, v1.ListWorkflowDefinitionsResponse]
-	getWorkflowDefinition   *connect.Client[v1.GetWorkflowDefinitionRequest, v1.GetWorkflowDefinitionResponse]
-	saveWorkflowDraft       *connect.Client[v1.SaveWorkflowDraftRequest, v1.SaveWorkflowDraftResponse]
-	validateWorkflowDraft   *connect.Client[v1.ValidateWorkflowDraftRequest, v1.ValidateWorkflowDraftResponse]
-	publishWorkflowVersion  *connect.Client[v1.PublishWorkflowVersionRequest, v1.PublishWorkflowVersionResponse]
-	proposeWorkflowDiff     *connect.Client[v1.ProposeWorkflowDiffRequest, v1.ProposeWorkflowDiffResponse]
-	testWorkflowDraft       *connect.Client[v1.TestWorkflowDraftRequest, v1.TestWorkflowDraftResponse]
+	listAgentTasks               *connect.Client[v1.ListAgentTasksRequest, v1.ListAgentTasksResponse]
+	getAgentTask                 *connect.Client[v1.GetAgentTaskRequest, v1.GetAgentTaskResponse]
+	createAgentTask              *connect.Client[v1.CreateAgentTaskRequest, v1.CreateAgentTaskResponse]
+	continueAgentTask            *connect.Client[v1.ContinueAgentTaskRequest, v1.ContinueAgentTaskResponse]
+	cancelAgentTask              *connect.Client[v1.CancelAgentTaskRequest, v1.CancelAgentTaskResponse]
+	evaluateAgentFixture         *connect.Client[v1.EvaluateAgentFixtureRequest, v1.EvaluateAgentFixtureResponse]
+	listWorkflowDefinitions      *connect.Client[v1.ListWorkflowDefinitionsRequest, v1.ListWorkflowDefinitionsResponse]
+	getWorkflowDefinition        *connect.Client[v1.GetWorkflowDefinitionRequest, v1.GetWorkflowDefinitionResponse]
+	saveWorkflowDraft            *connect.Client[v1.SaveWorkflowDraftRequest, v1.SaveWorkflowDraftResponse]
+	validateWorkflowDraft        *connect.Client[v1.ValidateWorkflowDraftRequest, v1.ValidateWorkflowDraftResponse]
+	publishWorkflowVersion       *connect.Client[v1.PublishWorkflowVersionRequest, v1.PublishWorkflowVersionResponse]
+	proposeWorkflowDiff          *connect.Client[v1.ProposeWorkflowDiffRequest, v1.ProposeWorkflowDiffResponse]
+	testWorkflowDraft            *connect.Client[v1.TestWorkflowDraftRequest, v1.TestWorkflowDraftResponse]
+	listEffectInvocations        *connect.Client[v1.ListEffectInvocationsRequest, v1.ListEffectInvocationsResponse]
+	getEffectInvocation          *connect.Client[v1.GetEffectInvocationRequest, v1.GetEffectInvocationResponse]
+	createEffectIntent           *connect.Client[v1.CreateEffectIntentRequest, v1.CreateEffectIntentResponse]
+	revalidateEffectTarget       *connect.Client[v1.RevalidateEffectTargetRequest, v1.RevalidateEffectTargetResponse]
+	reconcileEffectInvocation    *connect.Client[v1.ReconcileEffectInvocationRequest, v1.ReconcileEffectInvocationResponse]
+	recordEffectVerification     *connect.Client[v1.RecordEffectVerificationRequest, v1.RecordEffectVerificationResponse]
+	evaluateEffectSafetyScenario *connect.Client[v1.EvaluateEffectSafetyScenarioRequest, v1.EvaluateEffectSafetyScenarioResponse]
 }
 
 // ListAgentTasks calls paprika.workflows.v1.WorkflowPlatformService.ListAgentTasks.
@@ -271,6 +349,44 @@ func (c *workflowPlatformServiceClient) TestWorkflowDraft(ctx context.Context, r
 	return c.testWorkflowDraft.CallUnary(ctx, req)
 }
 
+// ListEffectInvocations calls paprika.workflows.v1.WorkflowPlatformService.ListEffectInvocations.
+func (c *workflowPlatformServiceClient) ListEffectInvocations(ctx context.Context, req *connect.Request[v1.ListEffectInvocationsRequest]) (*connect.Response[v1.ListEffectInvocationsResponse], error) {
+	return c.listEffectInvocations.CallUnary(ctx, req)
+}
+
+// GetEffectInvocation calls paprika.workflows.v1.WorkflowPlatformService.GetEffectInvocation.
+func (c *workflowPlatformServiceClient) GetEffectInvocation(ctx context.Context, req *connect.Request[v1.GetEffectInvocationRequest]) (*connect.Response[v1.GetEffectInvocationResponse], error) {
+	return c.getEffectInvocation.CallUnary(ctx, req)
+}
+
+// CreateEffectIntent calls paprika.workflows.v1.WorkflowPlatformService.CreateEffectIntent.
+func (c *workflowPlatformServiceClient) CreateEffectIntent(ctx context.Context, req *connect.Request[v1.CreateEffectIntentRequest]) (*connect.Response[v1.CreateEffectIntentResponse], error) {
+	return c.createEffectIntent.CallUnary(ctx, req)
+}
+
+// RevalidateEffectTarget calls paprika.workflows.v1.WorkflowPlatformService.RevalidateEffectTarget.
+func (c *workflowPlatformServiceClient) RevalidateEffectTarget(ctx context.Context, req *connect.Request[v1.RevalidateEffectTargetRequest]) (*connect.Response[v1.RevalidateEffectTargetResponse], error) {
+	return c.revalidateEffectTarget.CallUnary(ctx, req)
+}
+
+// ReconcileEffectInvocation calls
+// paprika.workflows.v1.WorkflowPlatformService.ReconcileEffectInvocation.
+func (c *workflowPlatformServiceClient) ReconcileEffectInvocation(ctx context.Context, req *connect.Request[v1.ReconcileEffectInvocationRequest]) (*connect.Response[v1.ReconcileEffectInvocationResponse], error) {
+	return c.reconcileEffectInvocation.CallUnary(ctx, req)
+}
+
+// RecordEffectVerification calls
+// paprika.workflows.v1.WorkflowPlatformService.RecordEffectVerification.
+func (c *workflowPlatformServiceClient) RecordEffectVerification(ctx context.Context, req *connect.Request[v1.RecordEffectVerificationRequest]) (*connect.Response[v1.RecordEffectVerificationResponse], error) {
+	return c.recordEffectVerification.CallUnary(ctx, req)
+}
+
+// EvaluateEffectSafetyScenario calls
+// paprika.workflows.v1.WorkflowPlatformService.EvaluateEffectSafetyScenario.
+func (c *workflowPlatformServiceClient) EvaluateEffectSafetyScenario(ctx context.Context, req *connect.Request[v1.EvaluateEffectSafetyScenarioRequest]) (*connect.Response[v1.EvaluateEffectSafetyScenarioResponse], error) {
+	return c.evaluateEffectSafetyScenario.CallUnary(ctx, req)
+}
+
 // WorkflowPlatformServiceHandler is an implementation of the
 // paprika.workflows.v1.WorkflowPlatformService service.
 type WorkflowPlatformServiceHandler interface {
@@ -290,6 +406,14 @@ type WorkflowPlatformServiceHandler interface {
 	PublishWorkflowVersion(context.Context, *connect.Request[v1.PublishWorkflowVersionRequest]) (*connect.Response[v1.PublishWorkflowVersionResponse], error)
 	ProposeWorkflowDiff(context.Context, *connect.Request[v1.ProposeWorkflowDiffRequest]) (*connect.Response[v1.ProposeWorkflowDiffResponse], error)
 	TestWorkflowDraft(context.Context, *connect.Request[v1.TestWorkflowDraftRequest]) (*connect.Response[v1.TestWorkflowDraftResponse], error)
+	// Target-bound effect dispatch and uncertain effect reconciliation (#267).
+	ListEffectInvocations(context.Context, *connect.Request[v1.ListEffectInvocationsRequest]) (*connect.Response[v1.ListEffectInvocationsResponse], error)
+	GetEffectInvocation(context.Context, *connect.Request[v1.GetEffectInvocationRequest]) (*connect.Response[v1.GetEffectInvocationResponse], error)
+	CreateEffectIntent(context.Context, *connect.Request[v1.CreateEffectIntentRequest]) (*connect.Response[v1.CreateEffectIntentResponse], error)
+	RevalidateEffectTarget(context.Context, *connect.Request[v1.RevalidateEffectTargetRequest]) (*connect.Response[v1.RevalidateEffectTargetResponse], error)
+	ReconcileEffectInvocation(context.Context, *connect.Request[v1.ReconcileEffectInvocationRequest]) (*connect.Response[v1.ReconcileEffectInvocationResponse], error)
+	RecordEffectVerification(context.Context, *connect.Request[v1.RecordEffectVerificationRequest]) (*connect.Response[v1.RecordEffectVerificationResponse], error)
+	EvaluateEffectSafetyScenario(context.Context, *connect.Request[v1.EvaluateEffectSafetyScenarioRequest]) (*connect.Response[v1.EvaluateEffectSafetyScenarioResponse], error)
 }
 
 // NewWorkflowPlatformServiceHandler builds an HTTP handler from the service implementation. It
@@ -377,6 +501,48 @@ func NewWorkflowPlatformServiceHandler(svc WorkflowPlatformServiceHandler, opts 
 		connect.WithSchema(workflowPlatformServiceMethods.ByName("TestWorkflowDraft")),
 		connect.WithHandlerOptions(opts...),
 	)
+	workflowPlatformServiceListEffectInvocationsHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceListEffectInvocationsProcedure,
+		svc.ListEffectInvocations,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("ListEffectInvocations")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceGetEffectInvocationHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceGetEffectInvocationProcedure,
+		svc.GetEffectInvocation,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("GetEffectInvocation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceCreateEffectIntentHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceCreateEffectIntentProcedure,
+		svc.CreateEffectIntent,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("CreateEffectIntent")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceRevalidateEffectTargetHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceRevalidateEffectTargetProcedure,
+		svc.RevalidateEffectTarget,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("RevalidateEffectTarget")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceReconcileEffectInvocationHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceReconcileEffectInvocationProcedure,
+		svc.ReconcileEffectInvocation,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("ReconcileEffectInvocation")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceRecordEffectVerificationHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceRecordEffectVerificationProcedure,
+		svc.RecordEffectVerification,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("RecordEffectVerification")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceEvaluateEffectSafetyScenarioHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure,
+		svc.EvaluateEffectSafetyScenario,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("EvaluateEffectSafetyScenario")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.workflows.v1.WorkflowPlatformService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case WorkflowPlatformServiceListAgentTasksProcedure:
@@ -405,6 +571,20 @@ func NewWorkflowPlatformServiceHandler(svc WorkflowPlatformServiceHandler, opts 
 			workflowPlatformServiceProposeWorkflowDiffHandler.ServeHTTP(w, r)
 		case WorkflowPlatformServiceTestWorkflowDraftProcedure:
 			workflowPlatformServiceTestWorkflowDraftHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceListEffectInvocationsProcedure:
+			workflowPlatformServiceListEffectInvocationsHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceGetEffectInvocationProcedure:
+			workflowPlatformServiceGetEffectInvocationHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceCreateEffectIntentProcedure:
+			workflowPlatformServiceCreateEffectIntentHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceRevalidateEffectTargetProcedure:
+			workflowPlatformServiceRevalidateEffectTargetHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceReconcileEffectInvocationProcedure:
+			workflowPlatformServiceReconcileEffectInvocationHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceRecordEffectVerificationProcedure:
+			workflowPlatformServiceRecordEffectVerificationHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure:
+			workflowPlatformServiceEvaluateEffectSafetyScenarioHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -464,4 +644,32 @@ func (UnimplementedWorkflowPlatformServiceHandler) ProposeWorkflowDiff(context.C
 
 func (UnimplementedWorkflowPlatformServiceHandler) TestWorkflowDraft(context.Context, *connect.Request[v1.TestWorkflowDraftRequest]) (*connect.Response[v1.TestWorkflowDraftResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) ListEffectInvocations(context.Context, *connect.Request[v1.ListEffectInvocationsRequest]) (*connect.Response[v1.ListEffectInvocationsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.ListEffectInvocations is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) GetEffectInvocation(context.Context, *connect.Request[v1.GetEffectInvocationRequest]) (*connect.Response[v1.GetEffectInvocationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.GetEffectInvocation is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) CreateEffectIntent(context.Context, *connect.Request[v1.CreateEffectIntentRequest]) (*connect.Response[v1.CreateEffectIntentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.CreateEffectIntent is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) RevalidateEffectTarget(context.Context, *connect.Request[v1.RevalidateEffectTargetRequest]) (*connect.Response[v1.RevalidateEffectTargetResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.RevalidateEffectTarget is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) ReconcileEffectInvocation(context.Context, *connect.Request[v1.ReconcileEffectInvocationRequest]) (*connect.Response[v1.ReconcileEffectInvocationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.ReconcileEffectInvocation is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) RecordEffectVerification(context.Context, *connect.Request[v1.RecordEffectVerificationRequest]) (*connect.Response[v1.RecordEffectVerificationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.RecordEffectVerification is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) EvaluateEffectSafetyScenario(context.Context, *connect.Request[v1.EvaluateEffectSafetyScenarioRequest]) (*connect.Response[v1.EvaluateEffectSafetyScenarioResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.EvaluateEffectSafetyScenario is not implemented"))
 }

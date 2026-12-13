@@ -4665,6 +4665,2214 @@ func (x *TestWorkflowDraftResponse) GetDiagnostics() []*ValidationDiagnosticProt
 	return nil
 }
 
+type RollbackBindingSummaryProto struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	PlanVersion    string                 `protobuf:"bytes,1,opt,name=plan_version,json=planVersion,proto3" json:"plan_version,omitempty"`
+	CurrentRelease string                 `protobuf:"bytes,2,opt,name=current_release,json=currentRelease,proto3" json:"current_release,omitempty"`
+	RestoreRelease string                 `protobuf:"bytes,3,opt,name=restore_release,json=restoreRelease,proto3" json:"restore_release,omitempty"`
+	SnapshotHash   string                 `protobuf:"bytes,4,opt,name=snapshot_hash,json=snapshotHash,proto3" json:"snapshot_hash,omitempty"`
+	TargetStage    string                 `protobuf:"bytes,5,opt,name=target_stage,json=targetStage,proto3" json:"target_stage,omitempty"`
+	TargetCluster  string                 `protobuf:"bytes,6,opt,name=target_cluster,json=targetCluster,proto3" json:"target_cluster,omitempty"`
+	SelectionMode  string                 `protobuf:"bytes,7,opt,name=selection_mode,json=selectionMode,proto3" json:"selection_mode,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RollbackBindingSummaryProto) Reset() {
+	*x = RollbackBindingSummaryProto{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RollbackBindingSummaryProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RollbackBindingSummaryProto) ProtoMessage() {}
+
+func (x *RollbackBindingSummaryProto) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RollbackBindingSummaryProto.ProtoReflect.Descriptor instead.
+func (*RollbackBindingSummaryProto) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *RollbackBindingSummaryProto) GetPlanVersion() string {
+	if x != nil {
+		return x.PlanVersion
+	}
+	return ""
+}
+
+func (x *RollbackBindingSummaryProto) GetCurrentRelease() string {
+	if x != nil {
+		return x.CurrentRelease
+	}
+	return ""
+}
+
+func (x *RollbackBindingSummaryProto) GetRestoreRelease() string {
+	if x != nil {
+		return x.RestoreRelease
+	}
+	return ""
+}
+
+func (x *RollbackBindingSummaryProto) GetSnapshotHash() string {
+	if x != nil {
+		return x.SnapshotHash
+	}
+	return ""
+}
+
+func (x *RollbackBindingSummaryProto) GetTargetStage() string {
+	if x != nil {
+		return x.TargetStage
+	}
+	return ""
+}
+
+func (x *RollbackBindingSummaryProto) GetTargetCluster() string {
+	if x != nil {
+		return x.TargetCluster
+	}
+	return ""
+}
+
+func (x *RollbackBindingSummaryProto) GetSelectionMode() string {
+	if x != nil {
+		return x.SelectionMode
+	}
+	return ""
+}
+
+type TargetEffectBindingProto struct {
+	state                 protoimpl.MessageState       `protogen:"open.v1"`
+	TargetCluster         string                       `protobuf:"bytes,1,opt,name=target_cluster,json=targetCluster,proto3" json:"target_cluster,omitempty"`
+	TargetNamespace       string                       `protobuf:"bytes,2,opt,name=target_namespace,json=targetNamespace,proto3" json:"target_namespace,omitempty"`
+	TargetKind            string                       `protobuf:"bytes,3,opt,name=target_kind,json=targetKind,proto3" json:"target_kind,omitempty"`
+	TargetName            string                       `protobuf:"bytes,4,opt,name=target_name,json=targetName,proto3" json:"target_name,omitempty"`
+	TargetUid             string                       `protobuf:"bytes,5,opt,name=target_uid,json=targetUid,proto3" json:"target_uid,omitempty"`
+	ResourceRevision      string                       `protobuf:"bytes,6,opt,name=resource_revision,json=resourceRevision,proto3" json:"resource_revision,omitempty"`
+	ReleaseName           string                       `protobuf:"bytes,7,opt,name=release_name,json=releaseName,proto3" json:"release_name,omitempty"`
+	ReleaseRevision       string                       `protobuf:"bytes,8,opt,name=release_revision,json=releaseRevision,proto3" json:"release_revision,omitempty"`
+	PlanId                string                       `protobuf:"bytes,9,opt,name=plan_id,json=planId,proto3" json:"plan_id,omitempty"`
+	PlanVersion           string                       `protobuf:"bytes,10,opt,name=plan_version,json=planVersion,proto3" json:"plan_version,omitempty"`
+	PlanHash              string                       `protobuf:"bytes,11,opt,name=plan_hash,json=planHash,proto3" json:"plan_hash,omitempty"`
+	ExecutionPolicy       string                       `protobuf:"bytes,12,opt,name=execution_policy,json=executionPolicy,proto3" json:"execution_policy,omitempty"` // automatic_bounded | require_approval | preflight_required
+	JobExecutionNamespace string                       `protobuf:"bytes,13,opt,name=job_execution_namespace,json=jobExecutionNamespace,proto3" json:"job_execution_namespace,omitempty"`
+	RollbackBinding       *RollbackBindingSummaryProto `protobuf:"bytes,14,opt,name=rollback_binding,json=rollbackBinding,proto3" json:"rollback_binding,omitempty"`
+	PreflightEvidenceHash string                       `protobuf:"bytes,15,opt,name=preflight_evidence_hash,json=preflightEvidenceHash,proto3" json:"preflight_evidence_hash,omitempty"`
+	PreflightPointInTime  string                       `protobuf:"bytes,16,opt,name=preflight_point_in_time,json=preflightPointInTime,proto3" json:"preflight_point_in_time,omitempty"`
+	PreflightRevalidation string                       `protobuf:"bytes,17,opt,name=preflight_revalidation,json=preflightRevalidation,proto3" json:"preflight_revalidation,omitempty"`
+	LegacyDryRunForbidden bool                         `protobuf:"varint,18,opt,name=legacy_dry_run_forbidden,json=legacyDryRunForbidden,proto3" json:"legacy_dry_run_forbidden,omitempty"`
+	ApprovalTokenId       string                       `protobuf:"bytes,19,opt,name=approval_token_id,json=approvalTokenId,proto3" json:"approval_token_id,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *TargetEffectBindingProto) Reset() {
+	*x = TargetEffectBindingProto{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TargetEffectBindingProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TargetEffectBindingProto) ProtoMessage() {}
+
+func (x *TargetEffectBindingProto) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TargetEffectBindingProto.ProtoReflect.Descriptor instead.
+func (*TargetEffectBindingProto) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{58}
+}
+
+func (x *TargetEffectBindingProto) GetTargetCluster() string {
+	if x != nil {
+		return x.TargetCluster
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetTargetNamespace() string {
+	if x != nil {
+		return x.TargetNamespace
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetTargetKind() string {
+	if x != nil {
+		return x.TargetKind
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetTargetName() string {
+	if x != nil {
+		return x.TargetName
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetTargetUid() string {
+	if x != nil {
+		return x.TargetUid
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetResourceRevision() string {
+	if x != nil {
+		return x.ResourceRevision
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetReleaseName() string {
+	if x != nil {
+		return x.ReleaseName
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetReleaseRevision() string {
+	if x != nil {
+		return x.ReleaseRevision
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetPlanId() string {
+	if x != nil {
+		return x.PlanId
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetPlanVersion() string {
+	if x != nil {
+		return x.PlanVersion
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetPlanHash() string {
+	if x != nil {
+		return x.PlanHash
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetExecutionPolicy() string {
+	if x != nil {
+		return x.ExecutionPolicy
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetJobExecutionNamespace() string {
+	if x != nil {
+		return x.JobExecutionNamespace
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetRollbackBinding() *RollbackBindingSummaryProto {
+	if x != nil {
+		return x.RollbackBinding
+	}
+	return nil
+}
+
+func (x *TargetEffectBindingProto) GetPreflightEvidenceHash() string {
+	if x != nil {
+		return x.PreflightEvidenceHash
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetPreflightPointInTime() string {
+	if x != nil {
+		return x.PreflightPointInTime
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetPreflightRevalidation() string {
+	if x != nil {
+		return x.PreflightRevalidation
+	}
+	return ""
+}
+
+func (x *TargetEffectBindingProto) GetLegacyDryRunForbidden() bool {
+	if x != nil {
+		return x.LegacyDryRunForbidden
+	}
+	return false
+}
+
+func (x *TargetEffectBindingProto) GetApprovalTokenId() string {
+	if x != nil {
+		return x.ApprovalTokenId
+	}
+	return ""
+}
+
+type RevalidationCheckProto struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Phase            string                 `protobuf:"bytes,1,opt,name=phase,proto3" json:"phase,omitempty"` // dispatch | post_wait
+	Passed           bool                   `protobuf:"varint,2,opt,name=passed,proto3" json:"passed,omitempty"`
+	ObservedRevision string                 `protobuf:"bytes,3,opt,name=observed_revision,json=observedRevision,proto3" json:"observed_revision,omitempty"`
+	ObservedPlanHash string                 `protobuf:"bytes,4,opt,name=observed_plan_hash,json=observedPlanHash,proto3" json:"observed_plan_hash,omitempty"`
+	Mismatches       []string               `protobuf:"bytes,5,rep,name=mismatches,proto3" json:"mismatches,omitempty"`
+	CheckedAtUnixMs  int64                  `protobuf:"varint,6,opt,name=checked_at_unix_ms,json=checkedAtUnixMs,proto3" json:"checked_at_unix_ms,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *RevalidationCheckProto) Reset() {
+	*x = RevalidationCheckProto{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevalidationCheckProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevalidationCheckProto) ProtoMessage() {}
+
+func (x *RevalidationCheckProto) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevalidationCheckProto.ProtoReflect.Descriptor instead.
+func (*RevalidationCheckProto) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *RevalidationCheckProto) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *RevalidationCheckProto) GetPassed() bool {
+	if x != nil {
+		return x.Passed
+	}
+	return false
+}
+
+func (x *RevalidationCheckProto) GetObservedRevision() string {
+	if x != nil {
+		return x.ObservedRevision
+	}
+	return ""
+}
+
+func (x *RevalidationCheckProto) GetObservedPlanHash() string {
+	if x != nil {
+		return x.ObservedPlanHash
+	}
+	return ""
+}
+
+func (x *RevalidationCheckProto) GetMismatches() []string {
+	if x != nil {
+		return x.Mismatches
+	}
+	return nil
+}
+
+func (x *RevalidationCheckProto) GetCheckedAtUnixMs() int64 {
+	if x != nil {
+		return x.CheckedAtUnixMs
+	}
+	return 0
+}
+
+type EffectAttemptRecordProto struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	AttemptId           string                 `protobuf:"bytes,1,opt,name=attempt_id,json=attemptId,proto3" json:"attempt_id,omitempty"`
+	AttemptNumber       int32                  `protobuf:"varint,2,opt,name=attempt_number,json=attemptNumber,proto3" json:"attempt_number,omitempty"`
+	OperationKey        string                 `protobuf:"bytes,3,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
+	TriggerKind         string                 `protobuf:"bytes,4,opt,name=trigger_kind,json=triggerKind,proto3" json:"trigger_kind,omitempty"` // initial | transport_retry
+	Outcome             string                 `protobuf:"bytes,5,opt,name=outcome,proto3" json:"outcome,omitempty"`                            // acknowledged | lost_response | retryable_error | non_retryable_error | cancelled_active
+	ProviderAckId       string                 `protobuf:"bytes,6,opt,name=provider_ack_id,json=providerAckId,proto3" json:"provider_ack_id,omitempty"`
+	ProviderReceiptHash string                 `protobuf:"bytes,7,opt,name=provider_receipt_hash,json=providerReceiptHash,proto3" json:"provider_receipt_hash,omitempty"`
+	ErrorClass          string                 `protobuf:"bytes,8,opt,name=error_class,json=errorClass,proto3" json:"error_class,omitempty"`
+	ErrorMessage        string                 `protobuf:"bytes,9,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	DispatchedAtUnixMs  int64                  `protobuf:"varint,10,opt,name=dispatched_at_unix_ms,json=dispatchedAtUnixMs,proto3" json:"dispatched_at_unix_ms,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *EffectAttemptRecordProto) Reset() {
+	*x = EffectAttemptRecordProto{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectAttemptRecordProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectAttemptRecordProto) ProtoMessage() {}
+
+func (x *EffectAttemptRecordProto) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectAttemptRecordProto.ProtoReflect.Descriptor instead.
+func (*EffectAttemptRecordProto) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *EffectAttemptRecordProto) GetAttemptId() string {
+	if x != nil {
+		return x.AttemptId
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetAttemptNumber() int32 {
+	if x != nil {
+		return x.AttemptNumber
+	}
+	return 0
+}
+
+func (x *EffectAttemptRecordProto) GetOperationKey() string {
+	if x != nil {
+		return x.OperationKey
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetTriggerKind() string {
+	if x != nil {
+		return x.TriggerKind
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetOutcome() string {
+	if x != nil {
+		return x.Outcome
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetProviderAckId() string {
+	if x != nil {
+		return x.ProviderAckId
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetProviderReceiptHash() string {
+	if x != nil {
+		return x.ProviderReceiptHash
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetErrorClass() string {
+	if x != nil {
+		return x.ErrorClass
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetErrorMessage() string {
+	if x != nil {
+		return x.ErrorMessage
+	}
+	return ""
+}
+
+func (x *EffectAttemptRecordProto) GetDispatchedAtUnixMs() int64 {
+	if x != nil {
+		return x.DispatchedAtUnixMs
+	}
+	return 0
+}
+
+type EffectReconcileDecisionProto struct {
+	state                     protoimpl.MessageState `protogen:"open.v1"`
+	Attribution               string                 `protobuf:"bytes,1,opt,name=attribution,proto3" json:"attribution,omitempty"` // attributed_to_this_invocation | desired_state_unattributed | confirmed_not_applied | uncertain_preserved
+	TargetAlreadyDesiredState bool                   `protobuf:"varint,2,opt,name=target_already_desired_state,json=targetAlreadyDesiredState,proto3" json:"target_already_desired_state,omitempty"`
+	SafeToTransportRetry      bool                   `protobuf:"varint,3,opt,name=safe_to_transport_retry,json=safeToTransportRetry,proto3" json:"safe_to_transport_retry,omitempty"`
+	ResultingPhase            string                 `protobuf:"bytes,4,opt,name=resulting_phase,json=resultingPhase,proto3" json:"resulting_phase,omitempty"`
+	ProviderReceiptId         string                 `protobuf:"bytes,5,opt,name=provider_receipt_id,json=providerReceiptId,proto3" json:"provider_receipt_id,omitempty"`
+	Summary                   string                 `protobuf:"bytes,6,opt,name=summary,proto3" json:"summary,omitempty"`
+	RecordedAtUnixMs          int64                  `protobuf:"varint,7,opt,name=recorded_at_unix_ms,json=recordedAtUnixMs,proto3" json:"recorded_at_unix_ms,omitempty"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
+}
+
+func (x *EffectReconcileDecisionProto) Reset() {
+	*x = EffectReconcileDecisionProto{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectReconcileDecisionProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectReconcileDecisionProto) ProtoMessage() {}
+
+func (x *EffectReconcileDecisionProto) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectReconcileDecisionProto.ProtoReflect.Descriptor instead.
+func (*EffectReconcileDecisionProto) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *EffectReconcileDecisionProto) GetAttribution() string {
+	if x != nil {
+		return x.Attribution
+	}
+	return ""
+}
+
+func (x *EffectReconcileDecisionProto) GetTargetAlreadyDesiredState() bool {
+	if x != nil {
+		return x.TargetAlreadyDesiredState
+	}
+	return false
+}
+
+func (x *EffectReconcileDecisionProto) GetSafeToTransportRetry() bool {
+	if x != nil {
+		return x.SafeToTransportRetry
+	}
+	return false
+}
+
+func (x *EffectReconcileDecisionProto) GetResultingPhase() string {
+	if x != nil {
+		return x.ResultingPhase
+	}
+	return ""
+}
+
+func (x *EffectReconcileDecisionProto) GetProviderReceiptId() string {
+	if x != nil {
+		return x.ProviderReceiptId
+	}
+	return ""
+}
+
+func (x *EffectReconcileDecisionProto) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *EffectReconcileDecisionProto) GetRecordedAtUnixMs() int64 {
+	if x != nil {
+		return x.RecordedAtUnixMs
+	}
+	return 0
+}
+
+type EffectRetryClassificationProto struct {
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	Allowed             bool                   `protobuf:"varint,1,opt,name=allowed,proto3" json:"allowed,omitempty"`
+	NextTriggerKind     string                 `protobuf:"bytes,2,opt,name=next_trigger_kind,json=nextTriggerKind,proto3" json:"next_trigger_kind,omitempty"` // transport_retry | new_user_execution_required | blocked
+	ReusesOperationKey  bool                   `protobuf:"varint,3,opt,name=reuses_operation_key,json=reusesOperationKey,proto3" json:"reuses_operation_key,omitempty"`
+	RemainingAttempts   int32                  `protobuf:"varint,4,opt,name=remaining_attempts,json=remainingAttempts,proto3" json:"remaining_attempts,omitempty"`
+	Reason              string                 `protobuf:"bytes,5,opt,name=reason,proto3" json:"reason,omitempty"`
+	RetryBoundaryNotice string                 `protobuf:"bytes,6,opt,name=retry_boundary_notice,json=retryBoundaryNotice,proto3" json:"retry_boundary_notice,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *EffectRetryClassificationProto) Reset() {
+	*x = EffectRetryClassificationProto{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectRetryClassificationProto) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectRetryClassificationProto) ProtoMessage() {}
+
+func (x *EffectRetryClassificationProto) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectRetryClassificationProto.ProtoReflect.Descriptor instead.
+func (*EffectRetryClassificationProto) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *EffectRetryClassificationProto) GetAllowed() bool {
+	if x != nil {
+		return x.Allowed
+	}
+	return false
+}
+
+func (x *EffectRetryClassificationProto) GetNextTriggerKind() string {
+	if x != nil {
+		return x.NextTriggerKind
+	}
+	return ""
+}
+
+func (x *EffectRetryClassificationProto) GetReusesOperationKey() bool {
+	if x != nil {
+		return x.ReusesOperationKey
+	}
+	return false
+}
+
+func (x *EffectRetryClassificationProto) GetRemainingAttempts() int32 {
+	if x != nil {
+		return x.RemainingAttempts
+	}
+	return 0
+}
+
+func (x *EffectRetryClassificationProto) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *EffectRetryClassificationProto) GetRetryBoundaryNotice() string {
+	if x != nil {
+		return x.RetryBoundaryNotice
+	}
+	return ""
+}
+
+type EffectInvocationDetail struct {
+	state                   protoimpl.MessageState          `protogen:"open.v1"`
+	InvocationId            string                          `protobuf:"bytes,1,opt,name=invocation_id,json=invocationId,proto3" json:"invocation_id,omitempty"`
+	Namespace               string                          `protobuf:"bytes,2,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project                 string                          `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
+	RunId                   string                          `protobuf:"bytes,4,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	StepName                string                          `protobuf:"bytes,5,opt,name=step_name,json=stepName,proto3" json:"step_name,omitempty"`
+	ActionRef               *PinnedActionAllowlistEntry     `protobuf:"bytes,6,opt,name=action_ref,json=actionRef,proto3" json:"action_ref,omitempty"`
+	Adapter                 string                          `protobuf:"bytes,7,opt,name=adapter,proto3" json:"adapter,omitempty"`
+	OperationKey            string                          `protobuf:"bytes,8,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
+	RetryClass              string                          `protobuf:"bytes,9,opt,name=retry_class,json=retryClass,proto3" json:"retry_class,omitempty"`
+	MaxAttempts             int32                           `protobuf:"varint,10,opt,name=max_attempts,json=maxAttempts,proto3" json:"max_attempts,omitempty"`
+	TriggerOrigin           string                          `protobuf:"bytes,11,opt,name=trigger_origin,json=triggerOrigin,proto3" json:"trigger_origin,omitempty"`
+	SupersedesInvocationId  string                          `protobuf:"bytes,12,opt,name=supersedes_invocation_id,json=supersedesInvocationId,proto3" json:"supersedes_invocation_id,omitempty"`
+	CompensatesInvocationId string                          `protobuf:"bytes,13,opt,name=compensates_invocation_id,json=compensatesInvocationId,proto3" json:"compensates_invocation_id,omitempty"`
+	CompensationReceiptId   string                          `protobuf:"bytes,14,opt,name=compensation_receipt_id,json=compensationReceiptId,proto3" json:"compensation_receipt_id,omitempty"`
+	Binding                 *TargetEffectBindingProto       `protobuf:"bytes,15,opt,name=binding,proto3" json:"binding,omitempty"`
+	Phase                   string                          `protobuf:"bytes,16,opt,name=phase,proto3" json:"phase,omitempty"`
+	IntentPersisted         bool                            `protobuf:"varint,17,opt,name=intent_persisted,json=intentPersisted,proto3" json:"intent_persisted,omitempty"`
+	IntentPersistedAtUnixMs int64                           `protobuf:"varint,18,opt,name=intent_persisted_at_unix_ms,json=intentPersistedAtUnixMs,proto3" json:"intent_persisted_at_unix_ms,omitempty"`
+	Revalidations           []*RevalidationCheckProto       `protobuf:"bytes,19,rep,name=revalidations,proto3" json:"revalidations,omitempty"`
+	Attempts                []*EffectAttemptRecordProto     `protobuf:"bytes,20,rep,name=attempts,proto3" json:"attempts,omitempty"`
+	Reconciliations         []*EffectReconcileDecisionProto `protobuf:"bytes,21,rep,name=reconciliations,proto3" json:"reconciliations,omitempty"`
+	Attribution             string                          `protobuf:"bytes,22,opt,name=attribution,proto3" json:"attribution,omitempty"`
+	ActionCompletion        string                          `protobuf:"bytes,23,opt,name=action_completion,json=actionCompletion,proto3" json:"action_completion,omitempty"`
+	PostChangeVerification  string                          `protobuf:"bytes,24,opt,name=post_change_verification,json=postChangeVerification,proto3" json:"post_change_verification,omitempty"`
+	VerificationSummary     string                          `protobuf:"bytes,25,opt,name=verification_summary,json=verificationSummary,proto3" json:"verification_summary,omitempty"`
+	RecoveryOutcome         string                          `protobuf:"bytes,26,opt,name=recovery_outcome,json=recoveryOutcome,proto3" json:"recovery_outcome,omitempty"`
+	RecoverySummary         string                          `protobuf:"bytes,27,opt,name=recovery_summary,json=recoverySummary,proto3" json:"recovery_summary,omitempty"`
+	ActiveExternalEffect    bool                            `protobuf:"varint,28,opt,name=active_external_effect,json=activeExternalEffect,proto3" json:"active_external_effect,omitempty"`
+	CancellationNote        string                          `protobuf:"bytes,29,opt,name=cancellation_note,json=cancellationNote,proto3" json:"cancellation_note,omitempty"`
+	RetryClassification     *EffectRetryClassificationProto `protobuf:"bytes,30,opt,name=retry_classification,json=retryClassification,proto3" json:"retry_classification,omitempty"`
+	UpdatedAtUnixMs         int64                           `protobuf:"varint,31,opt,name=updated_at_unix_ms,json=updatedAtUnixMs,proto3" json:"updated_at_unix_ms,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *EffectInvocationDetail) Reset() {
+	*x = EffectInvocationDetail{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[63]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectInvocationDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectInvocationDetail) ProtoMessage() {}
+
+func (x *EffectInvocationDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[63]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectInvocationDetail.ProtoReflect.Descriptor instead.
+func (*EffectInvocationDetail) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{63}
+}
+
+func (x *EffectInvocationDetail) GetInvocationId() string {
+	if x != nil {
+		return x.InvocationId
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetStepName() string {
+	if x != nil {
+		return x.StepName
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetActionRef() *PinnedActionAllowlistEntry {
+	if x != nil {
+		return x.ActionRef
+	}
+	return nil
+}
+
+func (x *EffectInvocationDetail) GetAdapter() string {
+	if x != nil {
+		return x.Adapter
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetOperationKey() string {
+	if x != nil {
+		return x.OperationKey
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetRetryClass() string {
+	if x != nil {
+		return x.RetryClass
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetMaxAttempts() int32 {
+	if x != nil {
+		return x.MaxAttempts
+	}
+	return 0
+}
+
+func (x *EffectInvocationDetail) GetTriggerOrigin() string {
+	if x != nil {
+		return x.TriggerOrigin
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetSupersedesInvocationId() string {
+	if x != nil {
+		return x.SupersedesInvocationId
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetCompensatesInvocationId() string {
+	if x != nil {
+		return x.CompensatesInvocationId
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetCompensationReceiptId() string {
+	if x != nil {
+		return x.CompensationReceiptId
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetBinding() *TargetEffectBindingProto {
+	if x != nil {
+		return x.Binding
+	}
+	return nil
+}
+
+func (x *EffectInvocationDetail) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetIntentPersisted() bool {
+	if x != nil {
+		return x.IntentPersisted
+	}
+	return false
+}
+
+func (x *EffectInvocationDetail) GetIntentPersistedAtUnixMs() int64 {
+	if x != nil {
+		return x.IntentPersistedAtUnixMs
+	}
+	return 0
+}
+
+func (x *EffectInvocationDetail) GetRevalidations() []*RevalidationCheckProto {
+	if x != nil {
+		return x.Revalidations
+	}
+	return nil
+}
+
+func (x *EffectInvocationDetail) GetAttempts() []*EffectAttemptRecordProto {
+	if x != nil {
+		return x.Attempts
+	}
+	return nil
+}
+
+func (x *EffectInvocationDetail) GetReconciliations() []*EffectReconcileDecisionProto {
+	if x != nil {
+		return x.Reconciliations
+	}
+	return nil
+}
+
+func (x *EffectInvocationDetail) GetAttribution() string {
+	if x != nil {
+		return x.Attribution
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetActionCompletion() string {
+	if x != nil {
+		return x.ActionCompletion
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetPostChangeVerification() string {
+	if x != nil {
+		return x.PostChangeVerification
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetVerificationSummary() string {
+	if x != nil {
+		return x.VerificationSummary
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetRecoveryOutcome() string {
+	if x != nil {
+		return x.RecoveryOutcome
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetRecoverySummary() string {
+	if x != nil {
+		return x.RecoverySummary
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetActiveExternalEffect() bool {
+	if x != nil {
+		return x.ActiveExternalEffect
+	}
+	return false
+}
+
+func (x *EffectInvocationDetail) GetCancellationNote() string {
+	if x != nil {
+		return x.CancellationNote
+	}
+	return ""
+}
+
+func (x *EffectInvocationDetail) GetRetryClassification() *EffectRetryClassificationProto {
+	if x != nil {
+		return x.RetryClassification
+	}
+	return nil
+}
+
+func (x *EffectInvocationDetail) GetUpdatedAtUnixMs() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMs
+	}
+	return 0
+}
+
+type EffectInvocationSummary struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	InvocationId           string                 `protobuf:"bytes,1,opt,name=invocation_id,json=invocationId,proto3" json:"invocation_id,omitempty"`
+	Namespace              string                 `protobuf:"bytes,2,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project                string                 `protobuf:"bytes,3,opt,name=project,proto3" json:"project,omitempty"`
+	RunId                  string                 `protobuf:"bytes,4,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	StepName               string                 `protobuf:"bytes,5,opt,name=step_name,json=stepName,proto3" json:"step_name,omitempty"`
+	ActionId               string                 `protobuf:"bytes,6,opt,name=action_id,json=actionId,proto3" json:"action_id,omitempty"`
+	ActionVersion          int32                  `protobuf:"varint,7,opt,name=action_version,json=actionVersion,proto3" json:"action_version,omitempty"`
+	OperationKey           string                 `protobuf:"bytes,8,opt,name=operation_key,json=operationKey,proto3" json:"operation_key,omitempty"`
+	TargetSummary          string                 `protobuf:"bytes,9,opt,name=target_summary,json=targetSummary,proto3" json:"target_summary,omitempty"`
+	Phase                  string                 `protobuf:"bytes,10,opt,name=phase,proto3" json:"phase,omitempty"`
+	Attribution            string                 `protobuf:"bytes,11,opt,name=attribution,proto3" json:"attribution,omitempty"`
+	ActionCompletion       string                 `protobuf:"bytes,12,opt,name=action_completion,json=actionCompletion,proto3" json:"action_completion,omitempty"`
+	PostChangeVerification string                 `protobuf:"bytes,13,opt,name=post_change_verification,json=postChangeVerification,proto3" json:"post_change_verification,omitempty"`
+	RecoveryOutcome        string                 `protobuf:"bytes,14,opt,name=recovery_outcome,json=recoveryOutcome,proto3" json:"recovery_outcome,omitempty"`
+	ActiveExternalEffect   bool                   `protobuf:"varint,15,opt,name=active_external_effect,json=activeExternalEffect,proto3" json:"active_external_effect,omitempty"`
+	UpdatedAtUnixMs        int64                  `protobuf:"varint,16,opt,name=updated_at_unix_ms,json=updatedAtUnixMs,proto3" json:"updated_at_unix_ms,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *EffectInvocationSummary) Reset() {
+	*x = EffectInvocationSummary{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EffectInvocationSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EffectInvocationSummary) ProtoMessage() {}
+
+func (x *EffectInvocationSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EffectInvocationSummary.ProtoReflect.Descriptor instead.
+func (*EffectInvocationSummary) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *EffectInvocationSummary) GetInvocationId() string {
+	if x != nil {
+		return x.InvocationId
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetStepName() string {
+	if x != nil {
+		return x.StepName
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetActionId() string {
+	if x != nil {
+		return x.ActionId
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetActionVersion() int32 {
+	if x != nil {
+		return x.ActionVersion
+	}
+	return 0
+}
+
+func (x *EffectInvocationSummary) GetOperationKey() string {
+	if x != nil {
+		return x.OperationKey
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetTargetSummary() string {
+	if x != nil {
+		return x.TargetSummary
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetAttribution() string {
+	if x != nil {
+		return x.Attribution
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetActionCompletion() string {
+	if x != nil {
+		return x.ActionCompletion
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetPostChangeVerification() string {
+	if x != nil {
+		return x.PostChangeVerification
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetRecoveryOutcome() string {
+	if x != nil {
+		return x.RecoveryOutcome
+	}
+	return ""
+}
+
+func (x *EffectInvocationSummary) GetActiveExternalEffect() bool {
+	if x != nil {
+		return x.ActiveExternalEffect
+	}
+	return false
+}
+
+func (x *EffectInvocationSummary) GetUpdatedAtUnixMs() int64 {
+	if x != nil {
+		return x.UpdatedAtUnixMs
+	}
+	return 0
+}
+
+type ListEffectInvocationsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project       string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	RunId         string                 `protobuf:"bytes,3,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	Phase         string                 `protobuf:"bytes,4,opt,name=phase,proto3" json:"phase,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEffectInvocationsRequest) Reset() {
+	*x = ListEffectInvocationsRequest{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEffectInvocationsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEffectInvocationsRequest) ProtoMessage() {}
+
+func (x *ListEffectInvocationsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEffectInvocationsRequest.ProtoReflect.Descriptor instead.
+func (*ListEffectInvocationsRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *ListEffectInvocationsRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *ListEffectInvocationsRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ListEffectInvocationsRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *ListEffectInvocationsRequest) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+type ListEffectInvocationsResponse struct {
+	state                      protoimpl.MessageState     `protogen:"open.v1"`
+	Invocations                []*EffectInvocationSummary `protobuf:"bytes,1,rep,name=invocations,proto3" json:"invocations,omitempty"`
+	PreflightPlannerNotice     string                     `protobuf:"bytes,2,opt,name=preflight_planner_notice,json=preflightPlannerNotice,proto3" json:"preflight_planner_notice,omitempty"`
+	AttributionBoundaryNotice  string                     `protobuf:"bytes,3,opt,name=attribution_boundary_notice,json=attributionBoundaryNotice,proto3" json:"attribution_boundary_notice,omitempty"`
+	RetryDistinctionNotice     string                     `protobuf:"bytes,4,opt,name=retry_distinction_notice,json=retryDistinctionNotice,proto3" json:"retry_distinction_notice,omitempty"`
+	CompensationBoundaryNotice string                     `protobuf:"bytes,5,opt,name=compensation_boundary_notice,json=compensationBoundaryNotice,proto3" json:"compensation_boundary_notice,omitempty"`
+	NamespaceIsolationNotice   string                     `protobuf:"bytes,6,opt,name=namespace_isolation_notice,json=namespaceIsolationNotice,proto3" json:"namespace_isolation_notice,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *ListEffectInvocationsResponse) Reset() {
+	*x = ListEffectInvocationsResponse{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEffectInvocationsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEffectInvocationsResponse) ProtoMessage() {}
+
+func (x *ListEffectInvocationsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEffectInvocationsResponse.ProtoReflect.Descriptor instead.
+func (*ListEffectInvocationsResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *ListEffectInvocationsResponse) GetInvocations() []*EffectInvocationSummary {
+	if x != nil {
+		return x.Invocations
+	}
+	return nil
+}
+
+func (x *ListEffectInvocationsResponse) GetPreflightPlannerNotice() string {
+	if x != nil {
+		return x.PreflightPlannerNotice
+	}
+	return ""
+}
+
+func (x *ListEffectInvocationsResponse) GetAttributionBoundaryNotice() string {
+	if x != nil {
+		return x.AttributionBoundaryNotice
+	}
+	return ""
+}
+
+func (x *ListEffectInvocationsResponse) GetRetryDistinctionNotice() string {
+	if x != nil {
+		return x.RetryDistinctionNotice
+	}
+	return ""
+}
+
+func (x *ListEffectInvocationsResponse) GetCompensationBoundaryNotice() string {
+	if x != nil {
+		return x.CompensationBoundaryNotice
+	}
+	return ""
+}
+
+func (x *ListEffectInvocationsResponse) GetNamespaceIsolationNotice() string {
+	if x != nil {
+		return x.NamespaceIsolationNotice
+	}
+	return ""
+}
+
+type GetEffectInvocationRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project       string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	InvocationId  string                 `protobuf:"bytes,3,opt,name=invocation_id,json=invocationId,proto3" json:"invocation_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetEffectInvocationRequest) Reset() {
+	*x = GetEffectInvocationRequest{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetEffectInvocationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetEffectInvocationRequest) ProtoMessage() {}
+
+func (x *GetEffectInvocationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetEffectInvocationRequest.ProtoReflect.Descriptor instead.
+func (*GetEffectInvocationRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *GetEffectInvocationRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *GetEffectInvocationRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *GetEffectInvocationRequest) GetInvocationId() string {
+	if x != nil {
+		return x.InvocationId
+	}
+	return ""
+}
+
+type GetEffectInvocationResponse struct {
+	state                      protoimpl.MessageState  `protogen:"open.v1"`
+	Invocation                 *EffectInvocationDetail `protobuf:"bytes,1,opt,name=invocation,proto3" json:"invocation,omitempty"`
+	PreflightPlannerNotice     string                  `protobuf:"bytes,2,opt,name=preflight_planner_notice,json=preflightPlannerNotice,proto3" json:"preflight_planner_notice,omitempty"`
+	AttributionBoundaryNotice  string                  `protobuf:"bytes,3,opt,name=attribution_boundary_notice,json=attributionBoundaryNotice,proto3" json:"attribution_boundary_notice,omitempty"`
+	CompensationBoundaryNotice string                  `protobuf:"bytes,4,opt,name=compensation_boundary_notice,json=compensationBoundaryNotice,proto3" json:"compensation_boundary_notice,omitempty"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *GetEffectInvocationResponse) Reset() {
+	*x = GetEffectInvocationResponse{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetEffectInvocationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetEffectInvocationResponse) ProtoMessage() {}
+
+func (x *GetEffectInvocationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetEffectInvocationResponse.ProtoReflect.Descriptor instead.
+func (*GetEffectInvocationResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *GetEffectInvocationResponse) GetInvocation() *EffectInvocationDetail {
+	if x != nil {
+		return x.Invocation
+	}
+	return nil
+}
+
+func (x *GetEffectInvocationResponse) GetPreflightPlannerNotice() string {
+	if x != nil {
+		return x.PreflightPlannerNotice
+	}
+	return ""
+}
+
+func (x *GetEffectInvocationResponse) GetAttributionBoundaryNotice() string {
+	if x != nil {
+		return x.AttributionBoundaryNotice
+	}
+	return ""
+}
+
+func (x *GetEffectInvocationResponse) GetCompensationBoundaryNotice() string {
+	if x != nil {
+		return x.CompensationBoundaryNotice
+	}
+	return ""
+}
+
+type CreateEffectIntentRequest struct {
+	state                  protoimpl.MessageState      `protogen:"open.v1"`
+	Namespace              string                      `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project                string                      `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	InvocationId           string                      `protobuf:"bytes,3,opt,name=invocation_id,json=invocationId,proto3" json:"invocation_id,omitempty"`
+	RunId                  string                      `protobuf:"bytes,4,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	StepName               string                      `protobuf:"bytes,5,opt,name=step_name,json=stepName,proto3" json:"step_name,omitempty"`
+	ActionRef              *PinnedActionAllowlistEntry `protobuf:"bytes,6,opt,name=action_ref,json=actionRef,proto3" json:"action_ref,omitempty"`
+	Adapter                string                      `protobuf:"bytes,7,opt,name=adapter,proto3" json:"adapter,omitempty"`
+	RetryClass             string                      `protobuf:"bytes,8,opt,name=retry_class,json=retryClass,proto3" json:"retry_class,omitempty"`
+	MaxAttempts            int32                       `protobuf:"varint,9,opt,name=max_attempts,json=maxAttempts,proto3" json:"max_attempts,omitempty"`
+	TriggerOrigin          string                      `protobuf:"bytes,10,opt,name=trigger_origin,json=triggerOrigin,proto3" json:"trigger_origin,omitempty"`
+	SupersedesInvocationId string                      `protobuf:"bytes,11,opt,name=supersedes_invocation_id,json=supersedesInvocationId,proto3" json:"supersedes_invocation_id,omitempty"`
+	Binding                *TargetEffectBindingProto   `protobuf:"bytes,12,opt,name=binding,proto3" json:"binding,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *CreateEffectIntentRequest) Reset() {
+	*x = CreateEffectIntentRequest{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateEffectIntentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateEffectIntentRequest) ProtoMessage() {}
+
+func (x *CreateEffectIntentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateEffectIntentRequest.ProtoReflect.Descriptor instead.
+func (*CreateEffectIntentRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *CreateEffectIntentRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetInvocationId() string {
+	if x != nil {
+		return x.InvocationId
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetStepName() string {
+	if x != nil {
+		return x.StepName
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetActionRef() *PinnedActionAllowlistEntry {
+	if x != nil {
+		return x.ActionRef
+	}
+	return nil
+}
+
+func (x *CreateEffectIntentRequest) GetAdapter() string {
+	if x != nil {
+		return x.Adapter
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetRetryClass() string {
+	if x != nil {
+		return x.RetryClass
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetMaxAttempts() int32 {
+	if x != nil {
+		return x.MaxAttempts
+	}
+	return 0
+}
+
+func (x *CreateEffectIntentRequest) GetTriggerOrigin() string {
+	if x != nil {
+		return x.TriggerOrigin
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetSupersedesInvocationId() string {
+	if x != nil {
+		return x.SupersedesInvocationId
+	}
+	return ""
+}
+
+func (x *CreateEffectIntentRequest) GetBinding() *TargetEffectBindingProto {
+	if x != nil {
+		return x.Binding
+	}
+	return nil
+}
+
+type CreateEffectIntentResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Invocation    *EffectInvocationDetail `protobuf:"bytes,1,opt,name=invocation,proto3" json:"invocation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateEffectIntentResponse) Reset() {
+	*x = CreateEffectIntentResponse{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateEffectIntentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateEffectIntentResponse) ProtoMessage() {}
+
+func (x *CreateEffectIntentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateEffectIntentResponse.ProtoReflect.Descriptor instead.
+func (*CreateEffectIntentResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *CreateEffectIntentResponse) GetInvocation() *EffectInvocationDetail {
+	if x != nil {
+		return x.Invocation
+	}
+	return nil
+}
+
+type RevalidateEffectTargetRequest struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	Namespace            string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project              string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	InvocationId         string                 `protobuf:"bytes,3,opt,name=invocation_id,json=invocationId,proto3" json:"invocation_id,omitempty"`
+	Phase                string                 `protobuf:"bytes,4,opt,name=phase,proto3" json:"phase,omitempty"` // dispatch | post_wait
+	LiveCluster          string                 `protobuf:"bytes,5,opt,name=live_cluster,json=liveCluster,proto3" json:"live_cluster,omitempty"`
+	LiveNamespace        string                 `protobuf:"bytes,6,opt,name=live_namespace,json=liveNamespace,proto3" json:"live_namespace,omitempty"`
+	LiveKind             string                 `protobuf:"bytes,7,opt,name=live_kind,json=liveKind,proto3" json:"live_kind,omitempty"`
+	LiveName             string                 `protobuf:"bytes,8,opt,name=live_name,json=liveName,proto3" json:"live_name,omitempty"`
+	LiveUid              string                 `protobuf:"bytes,9,opt,name=live_uid,json=liveUid,proto3" json:"live_uid,omitempty"`
+	LiveResourceRevision string                 `protobuf:"bytes,10,opt,name=live_resource_revision,json=liveResourceRevision,proto3" json:"live_resource_revision,omitempty"`
+	LiveReleaseRevision  string                 `protobuf:"bytes,11,opt,name=live_release_revision,json=liveReleaseRevision,proto3" json:"live_release_revision,omitempty"`
+	LivePlanHash         string                 `protobuf:"bytes,12,opt,name=live_plan_hash,json=livePlanHash,proto3" json:"live_plan_hash,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *RevalidateEffectTargetRequest) Reset() {
+	*x = RevalidateEffectTargetRequest{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevalidateEffectTargetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevalidateEffectTargetRequest) ProtoMessage() {}
+
+func (x *RevalidateEffectTargetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevalidateEffectTargetRequest.ProtoReflect.Descriptor instead.
+func (*RevalidateEffectTargetRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *RevalidateEffectTargetRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetInvocationId() string {
+	if x != nil {
+		return x.InvocationId
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLiveCluster() string {
+	if x != nil {
+		return x.LiveCluster
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLiveNamespace() string {
+	if x != nil {
+		return x.LiveNamespace
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLiveKind() string {
+	if x != nil {
+		return x.LiveKind
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLiveName() string {
+	if x != nil {
+		return x.LiveName
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLiveUid() string {
+	if x != nil {
+		return x.LiveUid
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLiveResourceRevision() string {
+	if x != nil {
+		return x.LiveResourceRevision
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLiveReleaseRevision() string {
+	if x != nil {
+		return x.LiveReleaseRevision
+	}
+	return ""
+}
+
+func (x *RevalidateEffectTargetRequest) GetLivePlanHash() string {
+	if x != nil {
+		return x.LivePlanHash
+	}
+	return ""
+}
+
+type RevalidateEffectTargetResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Invocation    *EffectInvocationDetail `protobuf:"bytes,1,opt,name=invocation,proto3" json:"invocation,omitempty"`
+	Check         *RevalidationCheckProto `protobuf:"bytes,2,opt,name=check,proto3" json:"check,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RevalidateEffectTargetResponse) Reset() {
+	*x = RevalidateEffectTargetResponse{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RevalidateEffectTargetResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RevalidateEffectTargetResponse) ProtoMessage() {}
+
+func (x *RevalidateEffectTargetResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RevalidateEffectTargetResponse.ProtoReflect.Descriptor instead.
+func (*RevalidateEffectTargetResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *RevalidateEffectTargetResponse) GetInvocation() *EffectInvocationDetail {
+	if x != nil {
+		return x.Invocation
+	}
+	return nil
+}
+
+func (x *RevalidateEffectTargetResponse) GetCheck() *RevalidationCheckProto {
+	if x != nil {
+		return x.Check
+	}
+	return nil
+}
+
+type ReconcileEffectInvocationRequest struct {
+	state                       protoimpl.MessageState `protogen:"open.v1"`
+	Namespace                   string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project                     string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	InvocationId                string                 `protobuf:"bytes,3,opt,name=invocation_id,json=invocationId,proto3" json:"invocation_id,omitempty"`
+	ProviderReceiptFound        bool                   `protobuf:"varint,4,opt,name=provider_receipt_found,json=providerReceiptFound,proto3" json:"provider_receipt_found,omitempty"`
+	ProviderReceiptId           string                 `protobuf:"bytes,5,opt,name=provider_receipt_id,json=providerReceiptId,proto3" json:"provider_receipt_id,omitempty"`
+	ProviderReceiptOperationKey string                 `protobuf:"bytes,6,opt,name=provider_receipt_operation_key,json=providerReceiptOperationKey,proto3" json:"provider_receipt_operation_key,omitempty"`
+	ProviderConfirmedNotApplied bool                   `protobuf:"varint,7,opt,name=provider_confirmed_not_applied,json=providerConfirmedNotApplied,proto3" json:"provider_confirmed_not_applied,omitempty"`
+	TargetAtDesiredValue        bool                   `protobuf:"varint,8,opt,name=target_at_desired_value,json=targetAtDesiredValue,proto3" json:"target_at_desired_value,omitempty"`
+	TargetObservedRevision      string                 `protobuf:"bytes,9,opt,name=target_observed_revision,json=targetObservedRevision,proto3" json:"target_observed_revision,omitempty"`
+	TargetOperationKeyMarker    string                 `protobuf:"bytes,10,opt,name=target_operation_key_marker,json=targetOperationKeyMarker,proto3" json:"target_operation_key_marker,omitempty"`
+	AdapterNote                 string                 `protobuf:"bytes,11,opt,name=adapter_note,json=adapterNote,proto3" json:"adapter_note,omitempty"`
+	unknownFields               protoimpl.UnknownFields
+	sizeCache                   protoimpl.SizeCache
+}
+
+func (x *ReconcileEffectInvocationRequest) Reset() {
+	*x = ReconcileEffectInvocationRequest{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[73]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconcileEffectInvocationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconcileEffectInvocationRequest) ProtoMessage() {}
+
+func (x *ReconcileEffectInvocationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[73]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconcileEffectInvocationRequest.ProtoReflect.Descriptor instead.
+func (*ReconcileEffectInvocationRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{73}
+}
+
+func (x *ReconcileEffectInvocationRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *ReconcileEffectInvocationRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *ReconcileEffectInvocationRequest) GetInvocationId() string {
+	if x != nil {
+		return x.InvocationId
+	}
+	return ""
+}
+
+func (x *ReconcileEffectInvocationRequest) GetProviderReceiptFound() bool {
+	if x != nil {
+		return x.ProviderReceiptFound
+	}
+	return false
+}
+
+func (x *ReconcileEffectInvocationRequest) GetProviderReceiptId() string {
+	if x != nil {
+		return x.ProviderReceiptId
+	}
+	return ""
+}
+
+func (x *ReconcileEffectInvocationRequest) GetProviderReceiptOperationKey() string {
+	if x != nil {
+		return x.ProviderReceiptOperationKey
+	}
+	return ""
+}
+
+func (x *ReconcileEffectInvocationRequest) GetProviderConfirmedNotApplied() bool {
+	if x != nil {
+		return x.ProviderConfirmedNotApplied
+	}
+	return false
+}
+
+func (x *ReconcileEffectInvocationRequest) GetTargetAtDesiredValue() bool {
+	if x != nil {
+		return x.TargetAtDesiredValue
+	}
+	return false
+}
+
+func (x *ReconcileEffectInvocationRequest) GetTargetObservedRevision() string {
+	if x != nil {
+		return x.TargetObservedRevision
+	}
+	return ""
+}
+
+func (x *ReconcileEffectInvocationRequest) GetTargetOperationKeyMarker() string {
+	if x != nil {
+		return x.TargetOperationKeyMarker
+	}
+	return ""
+}
+
+func (x *ReconcileEffectInvocationRequest) GetAdapterNote() string {
+	if x != nil {
+		return x.AdapterNote
+	}
+	return ""
+}
+
+type ReconcileEffectInvocationResponse struct {
+	state         protoimpl.MessageState        `protogen:"open.v1"`
+	Invocation    *EffectInvocationDetail       `protobuf:"bytes,1,opt,name=invocation,proto3" json:"invocation,omitempty"`
+	Decision      *EffectReconcileDecisionProto `protobuf:"bytes,2,opt,name=decision,proto3" json:"decision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReconcileEffectInvocationResponse) Reset() {
+	*x = ReconcileEffectInvocationResponse{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[74]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconcileEffectInvocationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconcileEffectInvocationResponse) ProtoMessage() {}
+
+func (x *ReconcileEffectInvocationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[74]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconcileEffectInvocationResponse.ProtoReflect.Descriptor instead.
+func (*ReconcileEffectInvocationResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{74}
+}
+
+func (x *ReconcileEffectInvocationResponse) GetInvocation() *EffectInvocationDetail {
+	if x != nil {
+		return x.Invocation
+	}
+	return nil
+}
+
+func (x *ReconcileEffectInvocationResponse) GetDecision() *EffectReconcileDecisionProto {
+	if x != nil {
+		return x.Decision
+	}
+	return nil
+}
+
+type RecordEffectVerificationRequest struct {
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	Namespace              string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project                string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	InvocationId           string                 `protobuf:"bytes,3,opt,name=invocation_id,json=invocationId,proto3" json:"invocation_id,omitempty"`
+	PostChangeVerification string                 `protobuf:"bytes,4,opt,name=post_change_verification,json=postChangeVerification,proto3" json:"post_change_verification,omitempty"` // passed | failed | inconclusive
+	VerificationSummary    string                 `protobuf:"bytes,5,opt,name=verification_summary,json=verificationSummary,proto3" json:"verification_summary,omitempty"`
+	RecoveryOutcome        string                 `protobuf:"bytes,6,opt,name=recovery_outcome,json=recoveryOutcome,proto3" json:"recovery_outcome,omitempty"` // recovered | not_recovered | inconclusive
+	RecoverySummary        string                 `protobuf:"bytes,7,opt,name=recovery_summary,json=recoverySummary,proto3" json:"recovery_summary,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *RecordEffectVerificationRequest) Reset() {
+	*x = RecordEffectVerificationRequest{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[75]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordEffectVerificationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordEffectVerificationRequest) ProtoMessage() {}
+
+func (x *RecordEffectVerificationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[75]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordEffectVerificationRequest.ProtoReflect.Descriptor instead.
+func (*RecordEffectVerificationRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{75}
+}
+
+func (x *RecordEffectVerificationRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *RecordEffectVerificationRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *RecordEffectVerificationRequest) GetInvocationId() string {
+	if x != nil {
+		return x.InvocationId
+	}
+	return ""
+}
+
+func (x *RecordEffectVerificationRequest) GetPostChangeVerification() string {
+	if x != nil {
+		return x.PostChangeVerification
+	}
+	return ""
+}
+
+func (x *RecordEffectVerificationRequest) GetVerificationSummary() string {
+	if x != nil {
+		return x.VerificationSummary
+	}
+	return ""
+}
+
+func (x *RecordEffectVerificationRequest) GetRecoveryOutcome() string {
+	if x != nil {
+		return x.RecoveryOutcome
+	}
+	return ""
+}
+
+func (x *RecordEffectVerificationRequest) GetRecoverySummary() string {
+	if x != nil {
+		return x.RecoverySummary
+	}
+	return ""
+}
+
+type RecordEffectVerificationResponse struct {
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Invocation    *EffectInvocationDetail `protobuf:"bytes,1,opt,name=invocation,proto3" json:"invocation,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordEffectVerificationResponse) Reset() {
+	*x = RecordEffectVerificationResponse{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[76]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordEffectVerificationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordEffectVerificationResponse) ProtoMessage() {}
+
+func (x *RecordEffectVerificationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[76]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordEffectVerificationResponse.ProtoReflect.Descriptor instead.
+func (*RecordEffectVerificationResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{76}
+}
+
+func (x *RecordEffectVerificationResponse) GetInvocation() *EffectInvocationDetail {
+	if x != nil {
+		return x.Invocation
+	}
+	return nil
+}
+
+type EvaluateEffectSafetyScenarioRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Namespace     string                 `protobuf:"bytes,1,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project       string                 `protobuf:"bytes,2,opt,name=project,proto3" json:"project,omitempty"`
+	Scenario      string                 `protobuf:"bytes,3,opt,name=scenario,proto3" json:"scenario,omitempty"` // crash_after_mutation_before_persistence | desired_state_without_attribution | stale_review_after_wait | concurrent_target_change | cancel_with_active_external_effect
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EvaluateEffectSafetyScenarioRequest) Reset() {
+	*x = EvaluateEffectSafetyScenarioRequest{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvaluateEffectSafetyScenarioRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvaluateEffectSafetyScenarioRequest) ProtoMessage() {}
+
+func (x *EvaluateEffectSafetyScenarioRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvaluateEffectSafetyScenarioRequest.ProtoReflect.Descriptor instead.
+func (*EvaluateEffectSafetyScenarioRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{77}
+}
+
+func (x *EvaluateEffectSafetyScenarioRequest) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *EvaluateEffectSafetyScenarioRequest) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
+}
+
+func (x *EvaluateEffectSafetyScenarioRequest) GetScenario() string {
+	if x != nil {
+		return x.Scenario
+	}
+	return ""
+}
+
+type EvaluateEffectSafetyScenarioResponse struct {
+	state             protoimpl.MessageState  `protogen:"open.v1"`
+	Scenario          string                  `protobuf:"bytes,1,opt,name=scenario,proto3" json:"scenario,omitempty"`
+	PassedInvariants  bool                    `protobuf:"varint,2,opt,name=passed_invariants,json=passedInvariants,proto3" json:"passed_invariants,omitempty"`
+	Summary           string                  `protobuf:"bytes,3,opt,name=summary,proto3" json:"summary,omitempty"`
+	Assertions        []string                `protobuf:"bytes,4,rep,name=assertions,proto3" json:"assertions,omitempty"`
+	Invocation        *EffectInvocationDetail `protobuf:"bytes,5,opt,name=invocation,proto3" json:"invocation,omitempty"`
+	Compensation      *EffectInvocationDetail `protobuf:"bytes,6,opt,name=compensation,proto3" json:"compensation,omitempty"`
+	NamespaceIsolated bool                    `protobuf:"varint,7,opt,name=namespace_isolated,json=namespaceIsolated,proto3" json:"namespace_isolated,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) Reset() {
+	*x = EvaluateEffectSafetyScenarioResponse{}
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EvaluateEffectSafetyScenarioResponse) ProtoMessage() {}
+
+func (x *EvaluateEffectSafetyScenarioResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_workflows_v1_workflows_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EvaluateEffectSafetyScenarioResponse.ProtoReflect.Descriptor instead.
+func (*EvaluateEffectSafetyScenarioResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_workflows_v1_workflows_proto_rawDescGZIP(), []int{78}
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) GetScenario() string {
+	if x != nil {
+		return x.Scenario
+	}
+	return ""
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) GetPassedInvariants() bool {
+	if x != nil {
+		return x.PassedInvariants
+	}
+	return false
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) GetSummary() string {
+	if x != nil {
+		return x.Summary
+	}
+	return ""
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) GetAssertions() []string {
+	if x != nil {
+		return x.Assertions
+	}
+	return nil
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) GetInvocation() *EffectInvocationDetail {
+	if x != nil {
+		return x.Invocation
+	}
+	return nil
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) GetCompensation() *EffectInvocationDetail {
+	if x != nil {
+		return x.Compensation
+	}
+	return nil
+}
+
+func (x *EvaluateEffectSafetyScenarioResponse) GetNamespaceIsolated() bool {
+	if x != nil {
+		return x.NamespaceIsolated
+	}
+	return false
+}
+
 var File_paprika_workflows_v1_workflows_proto protoreflect.FileDescriptor
 
 const file_paprika_workflows_v1_workflows_proto_rawDesc = "" +
@@ -5101,7 +7309,238 @@ const file_paprika_workflows_v1_workflows_proto_rawDesc = "" +
 	"\rsafety_notice\x18\x05 \x01(\tR\fsafetyNotice\x12'\n" +
 	"\x0fbranch_scenario\x18\x06 \x01(\tR\x0ebranchScenario\x12H\n" +
 	"\x05steps\x18\a \x03(\v22.paprika.workflows.v1.WorkflowTestStepPreviewProtoR\x05steps\x12Q\n" +
-	"\vdiagnostics\x18\b \x03(\v2/.paprika.workflows.v1.ValidationDiagnosticProtoR\vdiagnostics2\xbf\f\n" +
+	"\vdiagnostics\x18\b \x03(\v2/.paprika.workflows.v1.ValidationDiagnosticProtoR\vdiagnostics\"\xa8\x02\n" +
+	"\x1bRollbackBindingSummaryProto\x12!\n" +
+	"\fplan_version\x18\x01 \x01(\tR\vplanVersion\x12'\n" +
+	"\x0fcurrent_release\x18\x02 \x01(\tR\x0ecurrentRelease\x12'\n" +
+	"\x0frestore_release\x18\x03 \x01(\tR\x0erestoreRelease\x12#\n" +
+	"\rsnapshot_hash\x18\x04 \x01(\tR\fsnapshotHash\x12!\n" +
+	"\ftarget_stage\x18\x05 \x01(\tR\vtargetStage\x12%\n" +
+	"\x0etarget_cluster\x18\x06 \x01(\tR\rtargetCluster\x12%\n" +
+	"\x0eselection_mode\x18\a \x01(\tR\rselectionMode\"\xed\x06\n" +
+	"\x18TargetEffectBindingProto\x12%\n" +
+	"\x0etarget_cluster\x18\x01 \x01(\tR\rtargetCluster\x12)\n" +
+	"\x10target_namespace\x18\x02 \x01(\tR\x0ftargetNamespace\x12\x1f\n" +
+	"\vtarget_kind\x18\x03 \x01(\tR\n" +
+	"targetKind\x12\x1f\n" +
+	"\vtarget_name\x18\x04 \x01(\tR\n" +
+	"targetName\x12\x1d\n" +
+	"\n" +
+	"target_uid\x18\x05 \x01(\tR\ttargetUid\x12+\n" +
+	"\x11resource_revision\x18\x06 \x01(\tR\x10resourceRevision\x12!\n" +
+	"\frelease_name\x18\a \x01(\tR\vreleaseName\x12)\n" +
+	"\x10release_revision\x18\b \x01(\tR\x0freleaseRevision\x12\x17\n" +
+	"\aplan_id\x18\t \x01(\tR\x06planId\x12!\n" +
+	"\fplan_version\x18\n" +
+	" \x01(\tR\vplanVersion\x12\x1b\n" +
+	"\tplan_hash\x18\v \x01(\tR\bplanHash\x12)\n" +
+	"\x10execution_policy\x18\f \x01(\tR\x0fexecutionPolicy\x126\n" +
+	"\x17job_execution_namespace\x18\r \x01(\tR\x15jobExecutionNamespace\x12\\\n" +
+	"\x10rollback_binding\x18\x0e \x01(\v21.paprika.workflows.v1.RollbackBindingSummaryProtoR\x0frollbackBinding\x126\n" +
+	"\x17preflight_evidence_hash\x18\x0f \x01(\tR\x15preflightEvidenceHash\x125\n" +
+	"\x17preflight_point_in_time\x18\x10 \x01(\tR\x14preflightPointInTime\x125\n" +
+	"\x16preflight_revalidation\x18\x11 \x01(\tR\x15preflightRevalidation\x127\n" +
+	"\x18legacy_dry_run_forbidden\x18\x12 \x01(\bR\x15legacyDryRunForbidden\x12*\n" +
+	"\x11approval_token_id\x18\x13 \x01(\tR\x0fapprovalTokenId\"\xee\x01\n" +
+	"\x16RevalidationCheckProto\x12\x14\n" +
+	"\x05phase\x18\x01 \x01(\tR\x05phase\x12\x16\n" +
+	"\x06passed\x18\x02 \x01(\bR\x06passed\x12+\n" +
+	"\x11observed_revision\x18\x03 \x01(\tR\x10observedRevision\x12,\n" +
+	"\x12observed_plan_hash\x18\x04 \x01(\tR\x10observedPlanHash\x12\x1e\n" +
+	"\n" +
+	"mismatches\x18\x05 \x03(\tR\n" +
+	"mismatches\x12+\n" +
+	"\x12checked_at_unix_ms\x18\x06 \x01(\x03R\x0fcheckedAtUnixMs\"\x97\x03\n" +
+	"\x18EffectAttemptRecordProto\x12\x1d\n" +
+	"\n" +
+	"attempt_id\x18\x01 \x01(\tR\tattemptId\x12%\n" +
+	"\x0eattempt_number\x18\x02 \x01(\x05R\rattemptNumber\x12#\n" +
+	"\roperation_key\x18\x03 \x01(\tR\foperationKey\x12!\n" +
+	"\ftrigger_kind\x18\x04 \x01(\tR\vtriggerKind\x12\x18\n" +
+	"\aoutcome\x18\x05 \x01(\tR\aoutcome\x12&\n" +
+	"\x0fprovider_ack_id\x18\x06 \x01(\tR\rproviderAckId\x122\n" +
+	"\x15provider_receipt_hash\x18\a \x01(\tR\x13providerReceiptHash\x12\x1f\n" +
+	"\verror_class\x18\b \x01(\tR\n" +
+	"errorClass\x12#\n" +
+	"\rerror_message\x18\t \x01(\tR\ferrorMessage\x121\n" +
+	"\x15dispatched_at_unix_ms\x18\n" +
+	" \x01(\x03R\x12dispatchedAtUnixMs\"\xda\x02\n" +
+	"\x1cEffectReconcileDecisionProto\x12 \n" +
+	"\vattribution\x18\x01 \x01(\tR\vattribution\x12?\n" +
+	"\x1ctarget_already_desired_state\x18\x02 \x01(\bR\x19targetAlreadyDesiredState\x125\n" +
+	"\x17safe_to_transport_retry\x18\x03 \x01(\bR\x14safeToTransportRetry\x12'\n" +
+	"\x0fresulting_phase\x18\x04 \x01(\tR\x0eresultingPhase\x12.\n" +
+	"\x13provider_receipt_id\x18\x05 \x01(\tR\x11providerReceiptId\x12\x18\n" +
+	"\asummary\x18\x06 \x01(\tR\asummary\x12-\n" +
+	"\x13recorded_at_unix_ms\x18\a \x01(\x03R\x10recordedAtUnixMs\"\x93\x02\n" +
+	"\x1eEffectRetryClassificationProto\x12\x18\n" +
+	"\aallowed\x18\x01 \x01(\bR\aallowed\x12*\n" +
+	"\x11next_trigger_kind\x18\x02 \x01(\tR\x0fnextTriggerKind\x120\n" +
+	"\x14reuses_operation_key\x18\x03 \x01(\bR\x12reusesOperationKey\x12-\n" +
+	"\x12remaining_attempts\x18\x04 \x01(\x05R\x11remainingAttempts\x12\x16\n" +
+	"\x06reason\x18\x05 \x01(\tR\x06reason\x122\n" +
+	"\x15retry_boundary_notice\x18\x06 \x01(\tR\x13retryBoundaryNotice\"\xa4\f\n" +
+	"\x16EffectInvocationDetail\x12#\n" +
+	"\rinvocation_id\x18\x01 \x01(\tR\finvocationId\x12\x1c\n" +
+	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x03 \x01(\tR\aproject\x12\x15\n" +
+	"\x06run_id\x18\x04 \x01(\tR\x05runId\x12\x1b\n" +
+	"\tstep_name\x18\x05 \x01(\tR\bstepName\x12O\n" +
+	"\n" +
+	"action_ref\x18\x06 \x01(\v20.paprika.workflows.v1.PinnedActionAllowlistEntryR\tactionRef\x12\x18\n" +
+	"\aadapter\x18\a \x01(\tR\aadapter\x12#\n" +
+	"\roperation_key\x18\b \x01(\tR\foperationKey\x12\x1f\n" +
+	"\vretry_class\x18\t \x01(\tR\n" +
+	"retryClass\x12!\n" +
+	"\fmax_attempts\x18\n" +
+	" \x01(\x05R\vmaxAttempts\x12%\n" +
+	"\x0etrigger_origin\x18\v \x01(\tR\rtriggerOrigin\x128\n" +
+	"\x18supersedes_invocation_id\x18\f \x01(\tR\x16supersedesInvocationId\x12:\n" +
+	"\x19compensates_invocation_id\x18\r \x01(\tR\x17compensatesInvocationId\x126\n" +
+	"\x17compensation_receipt_id\x18\x0e \x01(\tR\x15compensationReceiptId\x12H\n" +
+	"\abinding\x18\x0f \x01(\v2..paprika.workflows.v1.TargetEffectBindingProtoR\abinding\x12\x14\n" +
+	"\x05phase\x18\x10 \x01(\tR\x05phase\x12)\n" +
+	"\x10intent_persisted\x18\x11 \x01(\bR\x0fintentPersisted\x12<\n" +
+	"\x1bintent_persisted_at_unix_ms\x18\x12 \x01(\x03R\x17intentPersistedAtUnixMs\x12R\n" +
+	"\rrevalidations\x18\x13 \x03(\v2,.paprika.workflows.v1.RevalidationCheckProtoR\rrevalidations\x12J\n" +
+	"\battempts\x18\x14 \x03(\v2..paprika.workflows.v1.EffectAttemptRecordProtoR\battempts\x12\\\n" +
+	"\x0freconciliations\x18\x15 \x03(\v22.paprika.workflows.v1.EffectReconcileDecisionProtoR\x0freconciliations\x12 \n" +
+	"\vattribution\x18\x16 \x01(\tR\vattribution\x12+\n" +
+	"\x11action_completion\x18\x17 \x01(\tR\x10actionCompletion\x128\n" +
+	"\x18post_change_verification\x18\x18 \x01(\tR\x16postChangeVerification\x121\n" +
+	"\x14verification_summary\x18\x19 \x01(\tR\x13verificationSummary\x12)\n" +
+	"\x10recovery_outcome\x18\x1a \x01(\tR\x0frecoveryOutcome\x12)\n" +
+	"\x10recovery_summary\x18\x1b \x01(\tR\x0frecoverySummary\x124\n" +
+	"\x16active_external_effect\x18\x1c \x01(\bR\x14activeExternalEffect\x12+\n" +
+	"\x11cancellation_note\x18\x1d \x01(\tR\x10cancellationNote\x12g\n" +
+	"\x14retry_classification\x18\x1e \x01(\v24.paprika.workflows.v1.EffectRetryClassificationProtoR\x13retryClassification\x12+\n" +
+	"\x12updated_at_unix_ms\x18\x1f \x01(\x03R\x0fupdatedAtUnixMs\"\xe7\x04\n" +
+	"\x17EffectInvocationSummary\x12#\n" +
+	"\rinvocation_id\x18\x01 \x01(\tR\finvocationId\x12\x1c\n" +
+	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x03 \x01(\tR\aproject\x12\x15\n" +
+	"\x06run_id\x18\x04 \x01(\tR\x05runId\x12\x1b\n" +
+	"\tstep_name\x18\x05 \x01(\tR\bstepName\x12\x1b\n" +
+	"\taction_id\x18\x06 \x01(\tR\bactionId\x12%\n" +
+	"\x0eaction_version\x18\a \x01(\x05R\ractionVersion\x12#\n" +
+	"\roperation_key\x18\b \x01(\tR\foperationKey\x12%\n" +
+	"\x0etarget_summary\x18\t \x01(\tR\rtargetSummary\x12\x14\n" +
+	"\x05phase\x18\n" +
+	" \x01(\tR\x05phase\x12 \n" +
+	"\vattribution\x18\v \x01(\tR\vattribution\x12+\n" +
+	"\x11action_completion\x18\f \x01(\tR\x10actionCompletion\x128\n" +
+	"\x18post_change_verification\x18\r \x01(\tR\x16postChangeVerification\x12)\n" +
+	"\x10recovery_outcome\x18\x0e \x01(\tR\x0frecoveryOutcome\x124\n" +
+	"\x16active_external_effect\x18\x0f \x01(\bR\x14activeExternalEffect\x12+\n" +
+	"\x12updated_at_unix_ms\x18\x10 \x01(\x03R\x0fupdatedAtUnixMs\"\x83\x01\n" +
+	"\x1cListEffectInvocationsRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12\x15\n" +
+	"\x06run_id\x18\x03 \x01(\tR\x05runId\x12\x14\n" +
+	"\x05phase\x18\x04 \x01(\tR\x05phase\"\xa4\x03\n" +
+	"\x1dListEffectInvocationsResponse\x12O\n" +
+	"\vinvocations\x18\x01 \x03(\v2-.paprika.workflows.v1.EffectInvocationSummaryR\vinvocations\x128\n" +
+	"\x18preflight_planner_notice\x18\x02 \x01(\tR\x16preflightPlannerNotice\x12>\n" +
+	"\x1battribution_boundary_notice\x18\x03 \x01(\tR\x19attributionBoundaryNotice\x128\n" +
+	"\x18retry_distinction_notice\x18\x04 \x01(\tR\x16retryDistinctionNotice\x12@\n" +
+	"\x1ccompensation_boundary_notice\x18\x05 \x01(\tR\x1acompensationBoundaryNotice\x12<\n" +
+	"\x1anamespace_isolation_notice\x18\x06 \x01(\tR\x18namespaceIsolationNotice\"y\n" +
+	"\x1aGetEffectInvocationRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12#\n" +
+	"\rinvocation_id\x18\x03 \x01(\tR\finvocationId\"\xa7\x02\n" +
+	"\x1bGetEffectInvocationResponse\x12L\n" +
+	"\n" +
+	"invocation\x18\x01 \x01(\v2,.paprika.workflows.v1.EffectInvocationDetailR\n" +
+	"invocation\x128\n" +
+	"\x18preflight_planner_notice\x18\x02 \x01(\tR\x16preflightPlannerNotice\x12>\n" +
+	"\x1battribution_boundary_notice\x18\x03 \x01(\tR\x19attributionBoundaryNotice\x12@\n" +
+	"\x1ccompensation_boundary_notice\x18\x04 \x01(\tR\x1acompensationBoundaryNotice\"\x86\x04\n" +
+	"\x19CreateEffectIntentRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12#\n" +
+	"\rinvocation_id\x18\x03 \x01(\tR\finvocationId\x12\x15\n" +
+	"\x06run_id\x18\x04 \x01(\tR\x05runId\x12\x1b\n" +
+	"\tstep_name\x18\x05 \x01(\tR\bstepName\x12O\n" +
+	"\n" +
+	"action_ref\x18\x06 \x01(\v20.paprika.workflows.v1.PinnedActionAllowlistEntryR\tactionRef\x12\x18\n" +
+	"\aadapter\x18\a \x01(\tR\aadapter\x12\x1f\n" +
+	"\vretry_class\x18\b \x01(\tR\n" +
+	"retryClass\x12!\n" +
+	"\fmax_attempts\x18\t \x01(\x05R\vmaxAttempts\x12%\n" +
+	"\x0etrigger_origin\x18\n" +
+	" \x01(\tR\rtriggerOrigin\x128\n" +
+	"\x18supersedes_invocation_id\x18\v \x01(\tR\x16supersedesInvocationId\x12H\n" +
+	"\abinding\x18\f \x01(\v2..paprika.workflows.v1.TargetEffectBindingProtoR\abinding\"j\n" +
+	"\x1aCreateEffectIntentResponse\x12L\n" +
+	"\n" +
+	"invocation\x18\x01 \x01(\v2,.paprika.workflows.v1.EffectInvocationDetailR\n" +
+	"invocation\"\xc1\x03\n" +
+	"\x1dRevalidateEffectTargetRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12#\n" +
+	"\rinvocation_id\x18\x03 \x01(\tR\finvocationId\x12\x14\n" +
+	"\x05phase\x18\x04 \x01(\tR\x05phase\x12!\n" +
+	"\flive_cluster\x18\x05 \x01(\tR\vliveCluster\x12%\n" +
+	"\x0elive_namespace\x18\x06 \x01(\tR\rliveNamespace\x12\x1b\n" +
+	"\tlive_kind\x18\a \x01(\tR\bliveKind\x12\x1b\n" +
+	"\tlive_name\x18\b \x01(\tR\bliveName\x12\x19\n" +
+	"\blive_uid\x18\t \x01(\tR\aliveUid\x124\n" +
+	"\x16live_resource_revision\x18\n" +
+	" \x01(\tR\x14liveResourceRevision\x122\n" +
+	"\x15live_release_revision\x18\v \x01(\tR\x13liveReleaseRevision\x12$\n" +
+	"\x0elive_plan_hash\x18\f \x01(\tR\flivePlanHash\"\xb2\x01\n" +
+	"\x1eRevalidateEffectTargetResponse\x12L\n" +
+	"\n" +
+	"invocation\x18\x01 \x01(\v2,.paprika.workflows.v1.EffectInvocationDetailR\n" +
+	"invocation\x12B\n" +
+	"\x05check\x18\x02 \x01(\v2,.paprika.workflows.v1.RevalidationCheckProtoR\x05check\"\xc2\x04\n" +
+	" ReconcileEffectInvocationRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12#\n" +
+	"\rinvocation_id\x18\x03 \x01(\tR\finvocationId\x124\n" +
+	"\x16provider_receipt_found\x18\x04 \x01(\bR\x14providerReceiptFound\x12.\n" +
+	"\x13provider_receipt_id\x18\x05 \x01(\tR\x11providerReceiptId\x12C\n" +
+	"\x1eprovider_receipt_operation_key\x18\x06 \x01(\tR\x1bproviderReceiptOperationKey\x12C\n" +
+	"\x1eprovider_confirmed_not_applied\x18\a \x01(\bR\x1bproviderConfirmedNotApplied\x125\n" +
+	"\x17target_at_desired_value\x18\b \x01(\bR\x14targetAtDesiredValue\x128\n" +
+	"\x18target_observed_revision\x18\t \x01(\tR\x16targetObservedRevision\x12=\n" +
+	"\x1btarget_operation_key_marker\x18\n" +
+	" \x01(\tR\x18targetOperationKeyMarker\x12!\n" +
+	"\fadapter_note\x18\v \x01(\tR\vadapterNote\"\xc1\x01\n" +
+	"!ReconcileEffectInvocationResponse\x12L\n" +
+	"\n" +
+	"invocation\x18\x01 \x01(\v2,.paprika.workflows.v1.EffectInvocationDetailR\n" +
+	"invocation\x12N\n" +
+	"\bdecision\x18\x02 \x01(\v22.paprika.workflows.v1.EffectReconcileDecisionProtoR\bdecision\"\xc1\x02\n" +
+	"\x1fRecordEffectVerificationRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12#\n" +
+	"\rinvocation_id\x18\x03 \x01(\tR\finvocationId\x128\n" +
+	"\x18post_change_verification\x18\x04 \x01(\tR\x16postChangeVerification\x121\n" +
+	"\x14verification_summary\x18\x05 \x01(\tR\x13verificationSummary\x12)\n" +
+	"\x10recovery_outcome\x18\x06 \x01(\tR\x0frecoveryOutcome\x12)\n" +
+	"\x10recovery_summary\x18\a \x01(\tR\x0frecoverySummary\"p\n" +
+	" RecordEffectVerificationResponse\x12L\n" +
+	"\n" +
+	"invocation\x18\x01 \x01(\v2,.paprika.workflows.v1.EffectInvocationDetailR\n" +
+	"invocation\"y\n" +
+	"#EvaluateEffectSafetyScenarioRequest\x12\x1c\n" +
+	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x02 \x01(\tR\aproject\x12\x1a\n" +
+	"\bscenario\x18\x03 \x01(\tR\bscenario\"\xf8\x02\n" +
+	"$EvaluateEffectSafetyScenarioResponse\x12\x1a\n" +
+	"\bscenario\x18\x01 \x01(\tR\bscenario\x12+\n" +
+	"\x11passed_invariants\x18\x02 \x01(\bR\x10passedInvariants\x12\x18\n" +
+	"\asummary\x18\x03 \x01(\tR\asummary\x12\x1e\n" +
+	"\n" +
+	"assertions\x18\x04 \x03(\tR\n" +
+	"assertions\x12L\n" +
+	"\n" +
+	"invocation\x18\x05 \x01(\v2,.paprika.workflows.v1.EffectInvocationDetailR\n" +
+	"invocation\x12P\n" +
+	"\fcompensation\x18\x06 \x01(\v2,.paprika.workflows.v1.EffectInvocationDetailR\fcompensation\x12-\n" +
+	"\x12namespace_isolated\x18\a \x01(\bR\x11namespaceIsolated2\xf0\x13\n" +
 	"\x17WorkflowPlatformService\x12k\n" +
 	"\x0eListAgentTasks\x12+.paprika.workflows.v1.ListAgentTasksRequest\x1a,.paprika.workflows.v1.ListAgentTasksResponse\x12e\n" +
 	"\fGetAgentTask\x12).paprika.workflows.v1.GetAgentTaskRequest\x1a*.paprika.workflows.v1.GetAgentTaskResponse\x12n\n" +
@@ -5115,7 +7554,14 @@ const file_paprika_workflows_v1_workflows_proto_rawDesc = "" +
 	"\x15ValidateWorkflowDraft\x122.paprika.workflows.v1.ValidateWorkflowDraftRequest\x1a3.paprika.workflows.v1.ValidateWorkflowDraftResponse\x12\x83\x01\n" +
 	"\x16PublishWorkflowVersion\x123.paprika.workflows.v1.PublishWorkflowVersionRequest\x1a4.paprika.workflows.v1.PublishWorkflowVersionResponse\x12z\n" +
 	"\x13ProposeWorkflowDiff\x120.paprika.workflows.v1.ProposeWorkflowDiffRequest\x1a1.paprika.workflows.v1.ProposeWorkflowDiffResponse\x12t\n" +
-	"\x11TestWorkflowDraft\x12..paprika.workflows.v1.TestWorkflowDraftRequest\x1a/.paprika.workflows.v1.TestWorkflowDraftResponseBNZLgithub.com/benebsworth/paprika/internal/api/paprika/workflows/v1;workflowsv1b\x06proto3"
+	"\x11TestWorkflowDraft\x12..paprika.workflows.v1.TestWorkflowDraftRequest\x1a/.paprika.workflows.v1.TestWorkflowDraftResponse\x12\x80\x01\n" +
+	"\x15ListEffectInvocations\x122.paprika.workflows.v1.ListEffectInvocationsRequest\x1a3.paprika.workflows.v1.ListEffectInvocationsResponse\x12z\n" +
+	"\x13GetEffectInvocation\x120.paprika.workflows.v1.GetEffectInvocationRequest\x1a1.paprika.workflows.v1.GetEffectInvocationResponse\x12w\n" +
+	"\x12CreateEffectIntent\x12/.paprika.workflows.v1.CreateEffectIntentRequest\x1a0.paprika.workflows.v1.CreateEffectIntentResponse\x12\x83\x01\n" +
+	"\x16RevalidateEffectTarget\x123.paprika.workflows.v1.RevalidateEffectTargetRequest\x1a4.paprika.workflows.v1.RevalidateEffectTargetResponse\x12\x8c\x01\n" +
+	"\x19ReconcileEffectInvocation\x126.paprika.workflows.v1.ReconcileEffectInvocationRequest\x1a7.paprika.workflows.v1.ReconcileEffectInvocationResponse\x12\x89\x01\n" +
+	"\x18RecordEffectVerification\x125.paprika.workflows.v1.RecordEffectVerificationRequest\x1a6.paprika.workflows.v1.RecordEffectVerificationResponse\x12\x95\x01\n" +
+	"\x1cEvaluateEffectSafetyScenario\x129.paprika.workflows.v1.EvaluateEffectSafetyScenarioRequest\x1a:.paprika.workflows.v1.EvaluateEffectSafetyScenarioResponseBNZLgithub.com/benebsworth/paprika/internal/api/paprika/workflows/v1;workflowsv1b\x06proto3"
 
 var (
 	file_paprika_workflows_v1_workflows_proto_rawDescOnce sync.Once
@@ -5129,65 +7575,87 @@ func file_paprika_workflows_v1_workflows_proto_rawDescGZIP() []byte {
 	return file_paprika_workflows_v1_workflows_proto_rawDescData
 }
 
-var file_paprika_workflows_v1_workflows_proto_msgTypes = make([]protoimpl.MessageInfo, 57)
+var file_paprika_workflows_v1_workflows_proto_msgTypes = make([]protoimpl.MessageInfo, 79)
 var file_paprika_workflows_v1_workflows_proto_goTypes = []any{
-	(*PinnedActionAllowlistEntry)(nil),      // 0: paprika.workflows.v1.PinnedActionAllowlistEntry
-	(*AgentModelConfig)(nil),                // 1: paprika.workflows.v1.AgentModelConfig
-	(*AgentEvidenceScopeProto)(nil),         // 2: paprika.workflows.v1.AgentEvidenceScopeProto
-	(*AgentTaskBudgetsProto)(nil),           // 3: paprika.workflows.v1.AgentTaskBudgetsProto
-	(*AgentBudgetAccountingProto)(nil),      // 4: paprika.workflows.v1.AgentBudgetAccountingProto
-	(*AgentTaskSpecProto)(nil),              // 5: paprika.workflows.v1.AgentTaskSpecProto
-	(*SourceCollectionStatusProto)(nil),     // 6: paprika.workflows.v1.SourceCollectionStatusProto
-	(*TypedEvidenceItemProto)(nil),          // 7: paprika.workflows.v1.TypedEvidenceItemProto
-	(*MissingObservationProto)(nil),         // 8: paprika.workflows.v1.MissingObservationProto
-	(*TypedHypothesisProto)(nil),            // 9: paprika.workflows.v1.TypedHypothesisProto
-	(*PlanReferenceProto)(nil),              // 10: paprika.workflows.v1.PlanReferenceProto
-	(*AgentToolCallRecordProto)(nil),        // 11: paprika.workflows.v1.AgentToolCallRecordProto
-	(*AcceptedDecisionProto)(nil),           // 12: paprika.workflows.v1.AcceptedDecisionProto
-	(*AgentTaskDetail)(nil),                 // 13: paprika.workflows.v1.AgentTaskDetail
-	(*AgentTaskSummary)(nil),                // 14: paprika.workflows.v1.AgentTaskSummary
-	(*ListAgentTasksRequest)(nil),           // 15: paprika.workflows.v1.ListAgentTasksRequest
-	(*ListAgentTasksResponse)(nil),          // 16: paprika.workflows.v1.ListAgentTasksResponse
-	(*GetAgentTaskRequest)(nil),             // 17: paprika.workflows.v1.GetAgentTaskRequest
-	(*GetAgentTaskResponse)(nil),            // 18: paprika.workflows.v1.GetAgentTaskResponse
-	(*CreateAgentTaskRequest)(nil),          // 19: paprika.workflows.v1.CreateAgentTaskRequest
-	(*CreateAgentTaskResponse)(nil),         // 20: paprika.workflows.v1.CreateAgentTaskResponse
-	(*ContinueAgentTaskRequest)(nil),        // 21: paprika.workflows.v1.ContinueAgentTaskRequest
-	(*ContinueAgentTaskResponse)(nil),       // 22: paprika.workflows.v1.ContinueAgentTaskResponse
-	(*CancelAgentTaskRequest)(nil),          // 23: paprika.workflows.v1.CancelAgentTaskRequest
-	(*CancelAgentTaskResponse)(nil),         // 24: paprika.workflows.v1.CancelAgentTaskResponse
-	(*EvaluateAgentFixtureRequest)(nil),     // 25: paprika.workflows.v1.EvaluateAgentFixtureRequest
-	(*EvaluateAgentFixtureResponse)(nil),    // 26: paprika.workflows.v1.EvaluateAgentFixtureResponse
-	(*NodePositionProto)(nil),               // 27: paprika.workflows.v1.NodePositionProto
-	(*NodeInputBindingProto)(nil),           // 28: paprika.workflows.v1.NodeInputBindingProto
-	(*ConditionNodeConfigProto)(nil),        // 29: paprika.workflows.v1.ConditionNodeConfigProto
-	(*FanInNodeConfigProto)(nil),            // 30: paprika.workflows.v1.FanInNodeConfigProto
-	(*AgentNodeConfigProto)(nil),            // 31: paprika.workflows.v1.AgentNodeConfigProto
-	(*DeclaredOutputFieldProto)(nil),        // 32: paprika.workflows.v1.DeclaredOutputFieldProto
-	(*WorkflowNodeSpecProto)(nil),           // 33: paprika.workflows.v1.WorkflowNodeSpecProto
-	(*WorkflowTriggerPolicyProto)(nil),      // 34: paprika.workflows.v1.WorkflowTriggerPolicyProto
-	(*WorkflowGraphSpecProto)(nil),          // 35: paprika.workflows.v1.WorkflowGraphSpecProto
-	(*ValidationDiagnosticProto)(nil),       // 36: paprika.workflows.v1.ValidationDiagnosticProto
-	(*WorkflowValidationResultProto)(nil),   // 37: paprika.workflows.v1.WorkflowValidationResultProto
-	(*PublishedWorkflowVersionProto)(nil),   // 38: paprika.workflows.v1.PublishedWorkflowVersionProto
-	(*WorkflowDefinitionSummary)(nil),       // 39: paprika.workflows.v1.WorkflowDefinitionSummary
-	(*WorkflowDefinitionDetail)(nil),        // 40: paprika.workflows.v1.WorkflowDefinitionDetail
-	(*ListWorkflowDefinitionsRequest)(nil),  // 41: paprika.workflows.v1.ListWorkflowDefinitionsRequest
-	(*ListWorkflowDefinitionsResponse)(nil), // 42: paprika.workflows.v1.ListWorkflowDefinitionsResponse
-	(*GetWorkflowDefinitionRequest)(nil),    // 43: paprika.workflows.v1.GetWorkflowDefinitionRequest
-	(*GetWorkflowDefinitionResponse)(nil),   // 44: paprika.workflows.v1.GetWorkflowDefinitionResponse
-	(*SaveWorkflowDraftRequest)(nil),        // 45: paprika.workflows.v1.SaveWorkflowDraftRequest
-	(*SaveWorkflowDraftResponse)(nil),       // 46: paprika.workflows.v1.SaveWorkflowDraftResponse
-	(*ValidateWorkflowDraftRequest)(nil),    // 47: paprika.workflows.v1.ValidateWorkflowDraftRequest
-	(*ValidateWorkflowDraftResponse)(nil),   // 48: paprika.workflows.v1.ValidateWorkflowDraftResponse
-	(*PublishWorkflowVersionRequest)(nil),   // 49: paprika.workflows.v1.PublishWorkflowVersionRequest
-	(*PublishWorkflowVersionResponse)(nil),  // 50: paprika.workflows.v1.PublishWorkflowVersionResponse
-	(*WorkflowGraphDiffChangeProto)(nil),    // 51: paprika.workflows.v1.WorkflowGraphDiffChangeProto
-	(*ProposeWorkflowDiffRequest)(nil),      // 52: paprika.workflows.v1.ProposeWorkflowDiffRequest
-	(*ProposeWorkflowDiffResponse)(nil),     // 53: paprika.workflows.v1.ProposeWorkflowDiffResponse
-	(*WorkflowTestStepPreviewProto)(nil),    // 54: paprika.workflows.v1.WorkflowTestStepPreviewProto
-	(*TestWorkflowDraftRequest)(nil),        // 55: paprika.workflows.v1.TestWorkflowDraftRequest
-	(*TestWorkflowDraftResponse)(nil),       // 56: paprika.workflows.v1.TestWorkflowDraftResponse
+	(*PinnedActionAllowlistEntry)(nil),           // 0: paprika.workflows.v1.PinnedActionAllowlistEntry
+	(*AgentModelConfig)(nil),                     // 1: paprika.workflows.v1.AgentModelConfig
+	(*AgentEvidenceScopeProto)(nil),              // 2: paprika.workflows.v1.AgentEvidenceScopeProto
+	(*AgentTaskBudgetsProto)(nil),                // 3: paprika.workflows.v1.AgentTaskBudgetsProto
+	(*AgentBudgetAccountingProto)(nil),           // 4: paprika.workflows.v1.AgentBudgetAccountingProto
+	(*AgentTaskSpecProto)(nil),                   // 5: paprika.workflows.v1.AgentTaskSpecProto
+	(*SourceCollectionStatusProto)(nil),          // 6: paprika.workflows.v1.SourceCollectionStatusProto
+	(*TypedEvidenceItemProto)(nil),               // 7: paprika.workflows.v1.TypedEvidenceItemProto
+	(*MissingObservationProto)(nil),              // 8: paprika.workflows.v1.MissingObservationProto
+	(*TypedHypothesisProto)(nil),                 // 9: paprika.workflows.v1.TypedHypothesisProto
+	(*PlanReferenceProto)(nil),                   // 10: paprika.workflows.v1.PlanReferenceProto
+	(*AgentToolCallRecordProto)(nil),             // 11: paprika.workflows.v1.AgentToolCallRecordProto
+	(*AcceptedDecisionProto)(nil),                // 12: paprika.workflows.v1.AcceptedDecisionProto
+	(*AgentTaskDetail)(nil),                      // 13: paprika.workflows.v1.AgentTaskDetail
+	(*AgentTaskSummary)(nil),                     // 14: paprika.workflows.v1.AgentTaskSummary
+	(*ListAgentTasksRequest)(nil),                // 15: paprika.workflows.v1.ListAgentTasksRequest
+	(*ListAgentTasksResponse)(nil),               // 16: paprika.workflows.v1.ListAgentTasksResponse
+	(*GetAgentTaskRequest)(nil),                  // 17: paprika.workflows.v1.GetAgentTaskRequest
+	(*GetAgentTaskResponse)(nil),                 // 18: paprika.workflows.v1.GetAgentTaskResponse
+	(*CreateAgentTaskRequest)(nil),               // 19: paprika.workflows.v1.CreateAgentTaskRequest
+	(*CreateAgentTaskResponse)(nil),              // 20: paprika.workflows.v1.CreateAgentTaskResponse
+	(*ContinueAgentTaskRequest)(nil),             // 21: paprika.workflows.v1.ContinueAgentTaskRequest
+	(*ContinueAgentTaskResponse)(nil),            // 22: paprika.workflows.v1.ContinueAgentTaskResponse
+	(*CancelAgentTaskRequest)(nil),               // 23: paprika.workflows.v1.CancelAgentTaskRequest
+	(*CancelAgentTaskResponse)(nil),              // 24: paprika.workflows.v1.CancelAgentTaskResponse
+	(*EvaluateAgentFixtureRequest)(nil),          // 25: paprika.workflows.v1.EvaluateAgentFixtureRequest
+	(*EvaluateAgentFixtureResponse)(nil),         // 26: paprika.workflows.v1.EvaluateAgentFixtureResponse
+	(*NodePositionProto)(nil),                    // 27: paprika.workflows.v1.NodePositionProto
+	(*NodeInputBindingProto)(nil),                // 28: paprika.workflows.v1.NodeInputBindingProto
+	(*ConditionNodeConfigProto)(nil),             // 29: paprika.workflows.v1.ConditionNodeConfigProto
+	(*FanInNodeConfigProto)(nil),                 // 30: paprika.workflows.v1.FanInNodeConfigProto
+	(*AgentNodeConfigProto)(nil),                 // 31: paprika.workflows.v1.AgentNodeConfigProto
+	(*DeclaredOutputFieldProto)(nil),             // 32: paprika.workflows.v1.DeclaredOutputFieldProto
+	(*WorkflowNodeSpecProto)(nil),                // 33: paprika.workflows.v1.WorkflowNodeSpecProto
+	(*WorkflowTriggerPolicyProto)(nil),           // 34: paprika.workflows.v1.WorkflowTriggerPolicyProto
+	(*WorkflowGraphSpecProto)(nil),               // 35: paprika.workflows.v1.WorkflowGraphSpecProto
+	(*ValidationDiagnosticProto)(nil),            // 36: paprika.workflows.v1.ValidationDiagnosticProto
+	(*WorkflowValidationResultProto)(nil),        // 37: paprika.workflows.v1.WorkflowValidationResultProto
+	(*PublishedWorkflowVersionProto)(nil),        // 38: paprika.workflows.v1.PublishedWorkflowVersionProto
+	(*WorkflowDefinitionSummary)(nil),            // 39: paprika.workflows.v1.WorkflowDefinitionSummary
+	(*WorkflowDefinitionDetail)(nil),             // 40: paprika.workflows.v1.WorkflowDefinitionDetail
+	(*ListWorkflowDefinitionsRequest)(nil),       // 41: paprika.workflows.v1.ListWorkflowDefinitionsRequest
+	(*ListWorkflowDefinitionsResponse)(nil),      // 42: paprika.workflows.v1.ListWorkflowDefinitionsResponse
+	(*GetWorkflowDefinitionRequest)(nil),         // 43: paprika.workflows.v1.GetWorkflowDefinitionRequest
+	(*GetWorkflowDefinitionResponse)(nil),        // 44: paprika.workflows.v1.GetWorkflowDefinitionResponse
+	(*SaveWorkflowDraftRequest)(nil),             // 45: paprika.workflows.v1.SaveWorkflowDraftRequest
+	(*SaveWorkflowDraftResponse)(nil),            // 46: paprika.workflows.v1.SaveWorkflowDraftResponse
+	(*ValidateWorkflowDraftRequest)(nil),         // 47: paprika.workflows.v1.ValidateWorkflowDraftRequest
+	(*ValidateWorkflowDraftResponse)(nil),        // 48: paprika.workflows.v1.ValidateWorkflowDraftResponse
+	(*PublishWorkflowVersionRequest)(nil),        // 49: paprika.workflows.v1.PublishWorkflowVersionRequest
+	(*PublishWorkflowVersionResponse)(nil),       // 50: paprika.workflows.v1.PublishWorkflowVersionResponse
+	(*WorkflowGraphDiffChangeProto)(nil),         // 51: paprika.workflows.v1.WorkflowGraphDiffChangeProto
+	(*ProposeWorkflowDiffRequest)(nil),           // 52: paprika.workflows.v1.ProposeWorkflowDiffRequest
+	(*ProposeWorkflowDiffResponse)(nil),          // 53: paprika.workflows.v1.ProposeWorkflowDiffResponse
+	(*WorkflowTestStepPreviewProto)(nil),         // 54: paprika.workflows.v1.WorkflowTestStepPreviewProto
+	(*TestWorkflowDraftRequest)(nil),             // 55: paprika.workflows.v1.TestWorkflowDraftRequest
+	(*TestWorkflowDraftResponse)(nil),            // 56: paprika.workflows.v1.TestWorkflowDraftResponse
+	(*RollbackBindingSummaryProto)(nil),          // 57: paprika.workflows.v1.RollbackBindingSummaryProto
+	(*TargetEffectBindingProto)(nil),             // 58: paprika.workflows.v1.TargetEffectBindingProto
+	(*RevalidationCheckProto)(nil),               // 59: paprika.workflows.v1.RevalidationCheckProto
+	(*EffectAttemptRecordProto)(nil),             // 60: paprika.workflows.v1.EffectAttemptRecordProto
+	(*EffectReconcileDecisionProto)(nil),         // 61: paprika.workflows.v1.EffectReconcileDecisionProto
+	(*EffectRetryClassificationProto)(nil),       // 62: paprika.workflows.v1.EffectRetryClassificationProto
+	(*EffectInvocationDetail)(nil),               // 63: paprika.workflows.v1.EffectInvocationDetail
+	(*EffectInvocationSummary)(nil),              // 64: paprika.workflows.v1.EffectInvocationSummary
+	(*ListEffectInvocationsRequest)(nil),         // 65: paprika.workflows.v1.ListEffectInvocationsRequest
+	(*ListEffectInvocationsResponse)(nil),        // 66: paprika.workflows.v1.ListEffectInvocationsResponse
+	(*GetEffectInvocationRequest)(nil),           // 67: paprika.workflows.v1.GetEffectInvocationRequest
+	(*GetEffectInvocationResponse)(nil),          // 68: paprika.workflows.v1.GetEffectInvocationResponse
+	(*CreateEffectIntentRequest)(nil),            // 69: paprika.workflows.v1.CreateEffectIntentRequest
+	(*CreateEffectIntentResponse)(nil),           // 70: paprika.workflows.v1.CreateEffectIntentResponse
+	(*RevalidateEffectTargetRequest)(nil),        // 71: paprika.workflows.v1.RevalidateEffectTargetRequest
+	(*RevalidateEffectTargetResponse)(nil),       // 72: paprika.workflows.v1.RevalidateEffectTargetResponse
+	(*ReconcileEffectInvocationRequest)(nil),     // 73: paprika.workflows.v1.ReconcileEffectInvocationRequest
+	(*ReconcileEffectInvocationResponse)(nil),    // 74: paprika.workflows.v1.ReconcileEffectInvocationResponse
+	(*RecordEffectVerificationRequest)(nil),      // 75: paprika.workflows.v1.RecordEffectVerificationRequest
+	(*RecordEffectVerificationResponse)(nil),     // 76: paprika.workflows.v1.RecordEffectVerificationResponse
+	(*EvaluateEffectSafetyScenarioRequest)(nil),  // 77: paprika.workflows.v1.EvaluateEffectSafetyScenarioRequest
+	(*EvaluateEffectSafetyScenarioResponse)(nil), // 78: paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse
 }
 var file_paprika_workflows_v1_workflows_proto_depIdxs = []int32{
 	2,  // 0: paprika.workflows.v1.AgentTaskSpecProto.evidence_scope:type_name -> paprika.workflows.v1.AgentEvidenceScopeProto
@@ -5245,37 +7713,70 @@ var file_paprika_workflows_v1_workflows_proto_depIdxs = []int32{
 	35, // 52: paprika.workflows.v1.TestWorkflowDraftRequest.draft_override:type_name -> paprika.workflows.v1.WorkflowGraphSpecProto
 	54, // 53: paprika.workflows.v1.TestWorkflowDraftResponse.steps:type_name -> paprika.workflows.v1.WorkflowTestStepPreviewProto
 	36, // 54: paprika.workflows.v1.TestWorkflowDraftResponse.diagnostics:type_name -> paprika.workflows.v1.ValidationDiagnosticProto
-	15, // 55: paprika.workflows.v1.WorkflowPlatformService.ListAgentTasks:input_type -> paprika.workflows.v1.ListAgentTasksRequest
-	17, // 56: paprika.workflows.v1.WorkflowPlatformService.GetAgentTask:input_type -> paprika.workflows.v1.GetAgentTaskRequest
-	19, // 57: paprika.workflows.v1.WorkflowPlatformService.CreateAgentTask:input_type -> paprika.workflows.v1.CreateAgentTaskRequest
-	21, // 58: paprika.workflows.v1.WorkflowPlatformService.ContinueAgentTask:input_type -> paprika.workflows.v1.ContinueAgentTaskRequest
-	23, // 59: paprika.workflows.v1.WorkflowPlatformService.CancelAgentTask:input_type -> paprika.workflows.v1.CancelAgentTaskRequest
-	25, // 60: paprika.workflows.v1.WorkflowPlatformService.EvaluateAgentFixture:input_type -> paprika.workflows.v1.EvaluateAgentFixtureRequest
-	41, // 61: paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions:input_type -> paprika.workflows.v1.ListWorkflowDefinitionsRequest
-	43, // 62: paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition:input_type -> paprika.workflows.v1.GetWorkflowDefinitionRequest
-	45, // 63: paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft:input_type -> paprika.workflows.v1.SaveWorkflowDraftRequest
-	47, // 64: paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft:input_type -> paprika.workflows.v1.ValidateWorkflowDraftRequest
-	49, // 65: paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion:input_type -> paprika.workflows.v1.PublishWorkflowVersionRequest
-	52, // 66: paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff:input_type -> paprika.workflows.v1.ProposeWorkflowDiffRequest
-	55, // 67: paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft:input_type -> paprika.workflows.v1.TestWorkflowDraftRequest
-	16, // 68: paprika.workflows.v1.WorkflowPlatformService.ListAgentTasks:output_type -> paprika.workflows.v1.ListAgentTasksResponse
-	18, // 69: paprika.workflows.v1.WorkflowPlatformService.GetAgentTask:output_type -> paprika.workflows.v1.GetAgentTaskResponse
-	20, // 70: paprika.workflows.v1.WorkflowPlatformService.CreateAgentTask:output_type -> paprika.workflows.v1.CreateAgentTaskResponse
-	22, // 71: paprika.workflows.v1.WorkflowPlatformService.ContinueAgentTask:output_type -> paprika.workflows.v1.ContinueAgentTaskResponse
-	24, // 72: paprika.workflows.v1.WorkflowPlatformService.CancelAgentTask:output_type -> paprika.workflows.v1.CancelAgentTaskResponse
-	26, // 73: paprika.workflows.v1.WorkflowPlatformService.EvaluateAgentFixture:output_type -> paprika.workflows.v1.EvaluateAgentFixtureResponse
-	42, // 74: paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions:output_type -> paprika.workflows.v1.ListWorkflowDefinitionsResponse
-	44, // 75: paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition:output_type -> paprika.workflows.v1.GetWorkflowDefinitionResponse
-	46, // 76: paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft:output_type -> paprika.workflows.v1.SaveWorkflowDraftResponse
-	48, // 77: paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft:output_type -> paprika.workflows.v1.ValidateWorkflowDraftResponse
-	50, // 78: paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion:output_type -> paprika.workflows.v1.PublishWorkflowVersionResponse
-	53, // 79: paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff:output_type -> paprika.workflows.v1.ProposeWorkflowDiffResponse
-	56, // 80: paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft:output_type -> paprika.workflows.v1.TestWorkflowDraftResponse
-	68, // [68:81] is the sub-list for method output_type
-	55, // [55:68] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	57, // 55: paprika.workflows.v1.TargetEffectBindingProto.rollback_binding:type_name -> paprika.workflows.v1.RollbackBindingSummaryProto
+	0,  // 56: paprika.workflows.v1.EffectInvocationDetail.action_ref:type_name -> paprika.workflows.v1.PinnedActionAllowlistEntry
+	58, // 57: paprika.workflows.v1.EffectInvocationDetail.binding:type_name -> paprika.workflows.v1.TargetEffectBindingProto
+	59, // 58: paprika.workflows.v1.EffectInvocationDetail.revalidations:type_name -> paprika.workflows.v1.RevalidationCheckProto
+	60, // 59: paprika.workflows.v1.EffectInvocationDetail.attempts:type_name -> paprika.workflows.v1.EffectAttemptRecordProto
+	61, // 60: paprika.workflows.v1.EffectInvocationDetail.reconciliations:type_name -> paprika.workflows.v1.EffectReconcileDecisionProto
+	62, // 61: paprika.workflows.v1.EffectInvocationDetail.retry_classification:type_name -> paprika.workflows.v1.EffectRetryClassificationProto
+	64, // 62: paprika.workflows.v1.ListEffectInvocationsResponse.invocations:type_name -> paprika.workflows.v1.EffectInvocationSummary
+	63, // 63: paprika.workflows.v1.GetEffectInvocationResponse.invocation:type_name -> paprika.workflows.v1.EffectInvocationDetail
+	0,  // 64: paprika.workflows.v1.CreateEffectIntentRequest.action_ref:type_name -> paprika.workflows.v1.PinnedActionAllowlistEntry
+	58, // 65: paprika.workflows.v1.CreateEffectIntentRequest.binding:type_name -> paprika.workflows.v1.TargetEffectBindingProto
+	63, // 66: paprika.workflows.v1.CreateEffectIntentResponse.invocation:type_name -> paprika.workflows.v1.EffectInvocationDetail
+	63, // 67: paprika.workflows.v1.RevalidateEffectTargetResponse.invocation:type_name -> paprika.workflows.v1.EffectInvocationDetail
+	59, // 68: paprika.workflows.v1.RevalidateEffectTargetResponse.check:type_name -> paprika.workflows.v1.RevalidationCheckProto
+	63, // 69: paprika.workflows.v1.ReconcileEffectInvocationResponse.invocation:type_name -> paprika.workflows.v1.EffectInvocationDetail
+	61, // 70: paprika.workflows.v1.ReconcileEffectInvocationResponse.decision:type_name -> paprika.workflows.v1.EffectReconcileDecisionProto
+	63, // 71: paprika.workflows.v1.RecordEffectVerificationResponse.invocation:type_name -> paprika.workflows.v1.EffectInvocationDetail
+	63, // 72: paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse.invocation:type_name -> paprika.workflows.v1.EffectInvocationDetail
+	63, // 73: paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse.compensation:type_name -> paprika.workflows.v1.EffectInvocationDetail
+	15, // 74: paprika.workflows.v1.WorkflowPlatformService.ListAgentTasks:input_type -> paprika.workflows.v1.ListAgentTasksRequest
+	17, // 75: paprika.workflows.v1.WorkflowPlatformService.GetAgentTask:input_type -> paprika.workflows.v1.GetAgentTaskRequest
+	19, // 76: paprika.workflows.v1.WorkflowPlatformService.CreateAgentTask:input_type -> paprika.workflows.v1.CreateAgentTaskRequest
+	21, // 77: paprika.workflows.v1.WorkflowPlatformService.ContinueAgentTask:input_type -> paprika.workflows.v1.ContinueAgentTaskRequest
+	23, // 78: paprika.workflows.v1.WorkflowPlatformService.CancelAgentTask:input_type -> paprika.workflows.v1.CancelAgentTaskRequest
+	25, // 79: paprika.workflows.v1.WorkflowPlatformService.EvaluateAgentFixture:input_type -> paprika.workflows.v1.EvaluateAgentFixtureRequest
+	41, // 80: paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions:input_type -> paprika.workflows.v1.ListWorkflowDefinitionsRequest
+	43, // 81: paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition:input_type -> paprika.workflows.v1.GetWorkflowDefinitionRequest
+	45, // 82: paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft:input_type -> paprika.workflows.v1.SaveWorkflowDraftRequest
+	47, // 83: paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft:input_type -> paprika.workflows.v1.ValidateWorkflowDraftRequest
+	49, // 84: paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion:input_type -> paprika.workflows.v1.PublishWorkflowVersionRequest
+	52, // 85: paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff:input_type -> paprika.workflows.v1.ProposeWorkflowDiffRequest
+	55, // 86: paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft:input_type -> paprika.workflows.v1.TestWorkflowDraftRequest
+	65, // 87: paprika.workflows.v1.WorkflowPlatformService.ListEffectInvocations:input_type -> paprika.workflows.v1.ListEffectInvocationsRequest
+	67, // 88: paprika.workflows.v1.WorkflowPlatformService.GetEffectInvocation:input_type -> paprika.workflows.v1.GetEffectInvocationRequest
+	69, // 89: paprika.workflows.v1.WorkflowPlatformService.CreateEffectIntent:input_type -> paprika.workflows.v1.CreateEffectIntentRequest
+	71, // 90: paprika.workflows.v1.WorkflowPlatformService.RevalidateEffectTarget:input_type -> paprika.workflows.v1.RevalidateEffectTargetRequest
+	73, // 91: paprika.workflows.v1.WorkflowPlatformService.ReconcileEffectInvocation:input_type -> paprika.workflows.v1.ReconcileEffectInvocationRequest
+	75, // 92: paprika.workflows.v1.WorkflowPlatformService.RecordEffectVerification:input_type -> paprika.workflows.v1.RecordEffectVerificationRequest
+	77, // 93: paprika.workflows.v1.WorkflowPlatformService.EvaluateEffectSafetyScenario:input_type -> paprika.workflows.v1.EvaluateEffectSafetyScenarioRequest
+	16, // 94: paprika.workflows.v1.WorkflowPlatformService.ListAgentTasks:output_type -> paprika.workflows.v1.ListAgentTasksResponse
+	18, // 95: paprika.workflows.v1.WorkflowPlatformService.GetAgentTask:output_type -> paprika.workflows.v1.GetAgentTaskResponse
+	20, // 96: paprika.workflows.v1.WorkflowPlatformService.CreateAgentTask:output_type -> paprika.workflows.v1.CreateAgentTaskResponse
+	22, // 97: paprika.workflows.v1.WorkflowPlatformService.ContinueAgentTask:output_type -> paprika.workflows.v1.ContinueAgentTaskResponse
+	24, // 98: paprika.workflows.v1.WorkflowPlatformService.CancelAgentTask:output_type -> paprika.workflows.v1.CancelAgentTaskResponse
+	26, // 99: paprika.workflows.v1.WorkflowPlatformService.EvaluateAgentFixture:output_type -> paprika.workflows.v1.EvaluateAgentFixtureResponse
+	42, // 100: paprika.workflows.v1.WorkflowPlatformService.ListWorkflowDefinitions:output_type -> paprika.workflows.v1.ListWorkflowDefinitionsResponse
+	44, // 101: paprika.workflows.v1.WorkflowPlatformService.GetWorkflowDefinition:output_type -> paprika.workflows.v1.GetWorkflowDefinitionResponse
+	46, // 102: paprika.workflows.v1.WorkflowPlatformService.SaveWorkflowDraft:output_type -> paprika.workflows.v1.SaveWorkflowDraftResponse
+	48, // 103: paprika.workflows.v1.WorkflowPlatformService.ValidateWorkflowDraft:output_type -> paprika.workflows.v1.ValidateWorkflowDraftResponse
+	50, // 104: paprika.workflows.v1.WorkflowPlatformService.PublishWorkflowVersion:output_type -> paprika.workflows.v1.PublishWorkflowVersionResponse
+	53, // 105: paprika.workflows.v1.WorkflowPlatformService.ProposeWorkflowDiff:output_type -> paprika.workflows.v1.ProposeWorkflowDiffResponse
+	56, // 106: paprika.workflows.v1.WorkflowPlatformService.TestWorkflowDraft:output_type -> paprika.workflows.v1.TestWorkflowDraftResponse
+	66, // 107: paprika.workflows.v1.WorkflowPlatformService.ListEffectInvocations:output_type -> paprika.workflows.v1.ListEffectInvocationsResponse
+	68, // 108: paprika.workflows.v1.WorkflowPlatformService.GetEffectInvocation:output_type -> paprika.workflows.v1.GetEffectInvocationResponse
+	70, // 109: paprika.workflows.v1.WorkflowPlatformService.CreateEffectIntent:output_type -> paprika.workflows.v1.CreateEffectIntentResponse
+	72, // 110: paprika.workflows.v1.WorkflowPlatformService.RevalidateEffectTarget:output_type -> paprika.workflows.v1.RevalidateEffectTargetResponse
+	74, // 111: paprika.workflows.v1.WorkflowPlatformService.ReconcileEffectInvocation:output_type -> paprika.workflows.v1.ReconcileEffectInvocationResponse
+	76, // 112: paprika.workflows.v1.WorkflowPlatformService.RecordEffectVerification:output_type -> paprika.workflows.v1.RecordEffectVerificationResponse
+	78, // 113: paprika.workflows.v1.WorkflowPlatformService.EvaluateEffectSafetyScenario:output_type -> paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse
+	94, // [94:114] is the sub-list for method output_type
+	74, // [74:94] is the sub-list for method input_type
+	74, // [74:74] is the sub-list for extension type_name
+	74, // [74:74] is the sub-list for extension extendee
+	0,  // [0:74] is the sub-list for field type_name
 }
 
 func init() { file_paprika_workflows_v1_workflows_proto_init() }
@@ -5289,7 +7790,7 @@ func file_paprika_workflows_v1_workflows_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_paprika_workflows_v1_workflows_proto_rawDesc), len(file_paprika_workflows_v1_workflows_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   57,
+			NumMessages:   79,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

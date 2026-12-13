@@ -842,3 +842,378 @@ export const TestWorkflowDraftResponse = /*@__PURE__*/ proto3.makeMessageType(
   ],
 );
 
+/**
+ * @generated from message paprika.workflows.v1.RollbackBindingSummaryProto
+ */
+export const RollbackBindingSummaryProto = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.RollbackBindingSummaryProto",
+  () => [
+    { no: 1, name: "plan_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "current_release", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "restore_release", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "snapshot_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "target_stage", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "target_cluster", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "selection_mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.TargetEffectBindingProto
+ */
+export const TargetEffectBindingProto = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.TargetEffectBindingProto",
+  () => [
+    { no: 1, name: "target_cluster", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "target_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "target_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "target_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "target_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "resource_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "release_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "release_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "plan_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "plan_version", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "plan_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "execution_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "job_execution_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "rollback_binding", kind: "message", T: RollbackBindingSummaryProto },
+    { no: 15, name: "preflight_evidence_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 16, name: "preflight_point_in_time", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "preflight_revalidation", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "legacy_dry_run_forbidden", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 19, name: "approval_token_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.RevalidationCheckProto
+ */
+export const RevalidationCheckProto = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.RevalidationCheckProto",
+  () => [
+    { no: 1, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "passed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "observed_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "observed_plan_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "mismatches", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 6, name: "checked_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.EffectAttemptRecordProto
+ */
+export const EffectAttemptRecordProto = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.EffectAttemptRecordProto",
+  () => [
+    { no: 1, name: "attempt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "attempt_number", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "operation_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "trigger_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "outcome", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "provider_ack_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "provider_receipt_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "error_class", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "error_message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "dispatched_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.EffectReconcileDecisionProto
+ */
+export const EffectReconcileDecisionProto = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.EffectReconcileDecisionProto",
+  () => [
+    { no: 1, name: "attribution", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "target_already_desired_state", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "safe_to_transport_retry", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "resulting_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "provider_receipt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "recorded_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.EffectRetryClassificationProto
+ */
+export const EffectRetryClassificationProto = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.EffectRetryClassificationProto",
+  () => [
+    { no: 1, name: "allowed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "next_trigger_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "reuses_operation_key", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "remaining_attempts", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "retry_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.EffectInvocationDetail
+ */
+export const EffectInvocationDetail = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.EffectInvocationDetail",
+  () => [
+    { no: 1, name: "invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "run_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "action_ref", kind: "message", T: PinnedActionAllowlistEntry },
+    { no: 7, name: "adapter", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "operation_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "retry_class", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "max_attempts", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 11, name: "trigger_origin", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "supersedes_invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "compensates_invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "compensation_receipt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "binding", kind: "message", T: TargetEffectBindingProto },
+    { no: 16, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "intent_persisted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 18, name: "intent_persisted_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 19, name: "revalidations", kind: "message", T: RevalidationCheckProto, repeated: true },
+    { no: 20, name: "attempts", kind: "message", T: EffectAttemptRecordProto, repeated: true },
+    { no: 21, name: "reconciliations", kind: "message", T: EffectReconcileDecisionProto, repeated: true },
+    { no: 22, name: "attribution", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 23, name: "action_completion", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 24, name: "post_change_verification", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 25, name: "verification_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 26, name: "recovery_outcome", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 27, name: "recovery_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 28, name: "active_external_effect", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 29, name: "cancellation_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 30, name: "retry_classification", kind: "message", T: EffectRetryClassificationProto },
+    { no: 31, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.EffectInvocationSummary
+ */
+export const EffectInvocationSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.EffectInvocationSummary",
+  () => [
+    { no: 1, name: "invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "run_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "action_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "action_version", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 8, name: "operation_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "target_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "attribution", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "action_completion", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "post_change_verification", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "recovery_outcome", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "active_external_effect", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 16, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.ListEffectInvocationsRequest
+ */
+export const ListEffectInvocationsRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.ListEffectInvocationsRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "run_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.ListEffectInvocationsResponse
+ */
+export const ListEffectInvocationsResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.ListEffectInvocationsResponse",
+  () => [
+    { no: 1, name: "invocations", kind: "message", T: EffectInvocationSummary, repeated: true },
+    { no: 2, name: "preflight_planner_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "attribution_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "retry_distinction_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "compensation_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "namespace_isolation_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.GetEffectInvocationRequest
+ */
+export const GetEffectInvocationRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.GetEffectInvocationRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.GetEffectInvocationResponse
+ */
+export const GetEffectInvocationResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.GetEffectInvocationResponse",
+  () => [
+    { no: 1, name: "invocation", kind: "message", T: EffectInvocationDetail },
+    { no: 2, name: "preflight_planner_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "attribution_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "compensation_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.CreateEffectIntentRequest
+ */
+export const CreateEffectIntentRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.CreateEffectIntentRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "run_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "action_ref", kind: "message", T: PinnedActionAllowlistEntry },
+    { no: 7, name: "adapter", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "retry_class", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "max_attempts", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 10, name: "trigger_origin", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "supersedes_invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "binding", kind: "message", T: TargetEffectBindingProto },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.CreateEffectIntentResponse
+ */
+export const CreateEffectIntentResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.CreateEffectIntentResponse",
+  () => [
+    { no: 1, name: "invocation", kind: "message", T: EffectInvocationDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.RevalidateEffectTargetRequest
+ */
+export const RevalidateEffectTargetRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.RevalidateEffectTargetRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "live_cluster", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "live_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "live_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "live_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "live_uid", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "live_resource_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "live_release_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "live_plan_hash", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.RevalidateEffectTargetResponse
+ */
+export const RevalidateEffectTargetResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.RevalidateEffectTargetResponse",
+  () => [
+    { no: 1, name: "invocation", kind: "message", T: EffectInvocationDetail },
+    { no: 2, name: "check", kind: "message", T: RevalidationCheckProto },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.ReconcileEffectInvocationRequest
+ */
+export const ReconcileEffectInvocationRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.ReconcileEffectInvocationRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "provider_receipt_found", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "provider_receipt_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "provider_receipt_operation_key", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "provider_confirmed_not_applied", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "target_at_desired_value", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 9, name: "target_observed_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "target_operation_key_marker", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "adapter_note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.ReconcileEffectInvocationResponse
+ */
+export const ReconcileEffectInvocationResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.ReconcileEffectInvocationResponse",
+  () => [
+    { no: 1, name: "invocation", kind: "message", T: EffectInvocationDetail },
+    { no: 2, name: "decision", kind: "message", T: EffectReconcileDecisionProto },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.RecordEffectVerificationRequest
+ */
+export const RecordEffectVerificationRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.RecordEffectVerificationRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "invocation_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "post_change_verification", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "verification_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "recovery_outcome", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "recovery_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.RecordEffectVerificationResponse
+ */
+export const RecordEffectVerificationResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.RecordEffectVerificationResponse",
+  () => [
+    { no: 1, name: "invocation", kind: "message", T: EffectInvocationDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.EvaluateEffectSafetyScenarioRequest
+ */
+export const EvaluateEffectSafetyScenarioRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.EvaluateEffectSafetyScenarioRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "scenario", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse
+ */
+export const EvaluateEffectSafetyScenarioResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse",
+  () => [
+    { no: 1, name: "scenario", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "passed_invariants", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "assertions", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 5, name: "invocation", kind: "message", T: EffectInvocationDetail },
+    { no: 6, name: "compensation", kind: "message", T: EffectInvocationDetail },
+    { no: 7, name: "namespace_isolated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+

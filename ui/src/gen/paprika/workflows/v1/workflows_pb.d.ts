@@ -2723,3 +2723,1326 @@ export declare class TestWorkflowDraftResponse extends Message<TestWorkflowDraft
   static equals(a: TestWorkflowDraftResponse | PlainMessage<TestWorkflowDraftResponse> | undefined, b: TestWorkflowDraftResponse | PlainMessage<TestWorkflowDraftResponse> | undefined): boolean;
 }
 
+/**
+ * @generated from message paprika.workflows.v1.RollbackBindingSummaryProto
+ */
+export declare class RollbackBindingSummaryProto extends Message<RollbackBindingSummaryProto> {
+  /**
+   * @generated from field: string plan_version = 1;
+   */
+  planVersion: string;
+
+  /**
+   * @generated from field: string current_release = 2;
+   */
+  currentRelease: string;
+
+  /**
+   * @generated from field: string restore_release = 3;
+   */
+  restoreRelease: string;
+
+  /**
+   * @generated from field: string snapshot_hash = 4;
+   */
+  snapshotHash: string;
+
+  /**
+   * @generated from field: string target_stage = 5;
+   */
+  targetStage: string;
+
+  /**
+   * @generated from field: string target_cluster = 6;
+   */
+  targetCluster: string;
+
+  /**
+   * @generated from field: string selection_mode = 7;
+   */
+  selectionMode: string;
+
+  constructor(data?: PartialMessage<RollbackBindingSummaryProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.RollbackBindingSummaryProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RollbackBindingSummaryProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RollbackBindingSummaryProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RollbackBindingSummaryProto;
+
+  static equals(a: RollbackBindingSummaryProto | PlainMessage<RollbackBindingSummaryProto> | undefined, b: RollbackBindingSummaryProto | PlainMessage<RollbackBindingSummaryProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.TargetEffectBindingProto
+ */
+export declare class TargetEffectBindingProto extends Message<TargetEffectBindingProto> {
+  /**
+   * @generated from field: string target_cluster = 1;
+   */
+  targetCluster: string;
+
+  /**
+   * @generated from field: string target_namespace = 2;
+   */
+  targetNamespace: string;
+
+  /**
+   * @generated from field: string target_kind = 3;
+   */
+  targetKind: string;
+
+  /**
+   * @generated from field: string target_name = 4;
+   */
+  targetName: string;
+
+  /**
+   * @generated from field: string target_uid = 5;
+   */
+  targetUid: string;
+
+  /**
+   * @generated from field: string resource_revision = 6;
+   */
+  resourceRevision: string;
+
+  /**
+   * @generated from field: string release_name = 7;
+   */
+  releaseName: string;
+
+  /**
+   * @generated from field: string release_revision = 8;
+   */
+  releaseRevision: string;
+
+  /**
+   * @generated from field: string plan_id = 9;
+   */
+  planId: string;
+
+  /**
+   * @generated from field: string plan_version = 10;
+   */
+  planVersion: string;
+
+  /**
+   * @generated from field: string plan_hash = 11;
+   */
+  planHash: string;
+
+  /**
+   * automatic_bounded | require_approval | preflight_required
+   *
+   * @generated from field: string execution_policy = 12;
+   */
+  executionPolicy: string;
+
+  /**
+   * @generated from field: string job_execution_namespace = 13;
+   */
+  jobExecutionNamespace: string;
+
+  /**
+   * @generated from field: paprika.workflows.v1.RollbackBindingSummaryProto rollback_binding = 14;
+   */
+  rollbackBinding?: RollbackBindingSummaryProto;
+
+  /**
+   * @generated from field: string preflight_evidence_hash = 15;
+   */
+  preflightEvidenceHash: string;
+
+  /**
+   * @generated from field: string preflight_point_in_time = 16;
+   */
+  preflightPointInTime: string;
+
+  /**
+   * @generated from field: string preflight_revalidation = 17;
+   */
+  preflightRevalidation: string;
+
+  /**
+   * @generated from field: bool legacy_dry_run_forbidden = 18;
+   */
+  legacyDryRunForbidden: boolean;
+
+  /**
+   * @generated from field: string approval_token_id = 19;
+   */
+  approvalTokenId: string;
+
+  constructor(data?: PartialMessage<TargetEffectBindingProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.TargetEffectBindingProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TargetEffectBindingProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TargetEffectBindingProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TargetEffectBindingProto;
+
+  static equals(a: TargetEffectBindingProto | PlainMessage<TargetEffectBindingProto> | undefined, b: TargetEffectBindingProto | PlainMessage<TargetEffectBindingProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.RevalidationCheckProto
+ */
+export declare class RevalidationCheckProto extends Message<RevalidationCheckProto> {
+  /**
+   * dispatch | post_wait
+   *
+   * @generated from field: string phase = 1;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: bool passed = 2;
+   */
+  passed: boolean;
+
+  /**
+   * @generated from field: string observed_revision = 3;
+   */
+  observedRevision: string;
+
+  /**
+   * @generated from field: string observed_plan_hash = 4;
+   */
+  observedPlanHash: string;
+
+  /**
+   * @generated from field: repeated string mismatches = 5;
+   */
+  mismatches: string[];
+
+  /**
+   * @generated from field: int64 checked_at_unix_ms = 6;
+   */
+  checkedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<RevalidationCheckProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.RevalidationCheckProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevalidationCheckProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RevalidationCheckProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RevalidationCheckProto;
+
+  static equals(a: RevalidationCheckProto | PlainMessage<RevalidationCheckProto> | undefined, b: RevalidationCheckProto | PlainMessage<RevalidationCheckProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.EffectAttemptRecordProto
+ */
+export declare class EffectAttemptRecordProto extends Message<EffectAttemptRecordProto> {
+  /**
+   * @generated from field: string attempt_id = 1;
+   */
+  attemptId: string;
+
+  /**
+   * @generated from field: int32 attempt_number = 2;
+   */
+  attemptNumber: number;
+
+  /**
+   * @generated from field: string operation_key = 3;
+   */
+  operationKey: string;
+
+  /**
+   * initial | transport_retry
+   *
+   * @generated from field: string trigger_kind = 4;
+   */
+  triggerKind: string;
+
+  /**
+   * acknowledged | lost_response | retryable_error | non_retryable_error | cancelled_active
+   *
+   * @generated from field: string outcome = 5;
+   */
+  outcome: string;
+
+  /**
+   * @generated from field: string provider_ack_id = 6;
+   */
+  providerAckId: string;
+
+  /**
+   * @generated from field: string provider_receipt_hash = 7;
+   */
+  providerReceiptHash: string;
+
+  /**
+   * @generated from field: string error_class = 8;
+   */
+  errorClass: string;
+
+  /**
+   * @generated from field: string error_message = 9;
+   */
+  errorMessage: string;
+
+  /**
+   * @generated from field: int64 dispatched_at_unix_ms = 10;
+   */
+  dispatchedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<EffectAttemptRecordProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.EffectAttemptRecordProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EffectAttemptRecordProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EffectAttemptRecordProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EffectAttemptRecordProto;
+
+  static equals(a: EffectAttemptRecordProto | PlainMessage<EffectAttemptRecordProto> | undefined, b: EffectAttemptRecordProto | PlainMessage<EffectAttemptRecordProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.EffectReconcileDecisionProto
+ */
+export declare class EffectReconcileDecisionProto extends Message<EffectReconcileDecisionProto> {
+  /**
+   * attributed_to_this_invocation | desired_state_unattributed | confirmed_not_applied | uncertain_preserved
+   *
+   * @generated from field: string attribution = 1;
+   */
+  attribution: string;
+
+  /**
+   * @generated from field: bool target_already_desired_state = 2;
+   */
+  targetAlreadyDesiredState: boolean;
+
+  /**
+   * @generated from field: bool safe_to_transport_retry = 3;
+   */
+  safeToTransportRetry: boolean;
+
+  /**
+   * @generated from field: string resulting_phase = 4;
+   */
+  resultingPhase: string;
+
+  /**
+   * @generated from field: string provider_receipt_id = 5;
+   */
+  providerReceiptId: string;
+
+  /**
+   * @generated from field: string summary = 6;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: int64 recorded_at_unix_ms = 7;
+   */
+  recordedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<EffectReconcileDecisionProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.EffectReconcileDecisionProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EffectReconcileDecisionProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EffectReconcileDecisionProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EffectReconcileDecisionProto;
+
+  static equals(a: EffectReconcileDecisionProto | PlainMessage<EffectReconcileDecisionProto> | undefined, b: EffectReconcileDecisionProto | PlainMessage<EffectReconcileDecisionProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.EffectRetryClassificationProto
+ */
+export declare class EffectRetryClassificationProto extends Message<EffectRetryClassificationProto> {
+  /**
+   * @generated from field: bool allowed = 1;
+   */
+  allowed: boolean;
+
+  /**
+   * transport_retry | new_user_execution_required | blocked
+   *
+   * @generated from field: string next_trigger_kind = 2;
+   */
+  nextTriggerKind: string;
+
+  /**
+   * @generated from field: bool reuses_operation_key = 3;
+   */
+  reusesOperationKey: boolean;
+
+  /**
+   * @generated from field: int32 remaining_attempts = 4;
+   */
+  remainingAttempts: number;
+
+  /**
+   * @generated from field: string reason = 5;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string retry_boundary_notice = 6;
+   */
+  retryBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<EffectRetryClassificationProto>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.EffectRetryClassificationProto";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EffectRetryClassificationProto;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EffectRetryClassificationProto;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EffectRetryClassificationProto;
+
+  static equals(a: EffectRetryClassificationProto | PlainMessage<EffectRetryClassificationProto> | undefined, b: EffectRetryClassificationProto | PlainMessage<EffectRetryClassificationProto> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.EffectInvocationDetail
+ */
+export declare class EffectInvocationDetail extends Message<EffectInvocationDetail> {
+  /**
+   * @generated from field: string invocation_id = 1;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string namespace = 2;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 4;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string step_name = 5;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: paprika.workflows.v1.PinnedActionAllowlistEntry action_ref = 6;
+   */
+  actionRef?: PinnedActionAllowlistEntry;
+
+  /**
+   * @generated from field: string adapter = 7;
+   */
+  adapter: string;
+
+  /**
+   * @generated from field: string operation_key = 8;
+   */
+  operationKey: string;
+
+  /**
+   * @generated from field: string retry_class = 9;
+   */
+  retryClass: string;
+
+  /**
+   * @generated from field: int32 max_attempts = 10;
+   */
+  maxAttempts: number;
+
+  /**
+   * @generated from field: string trigger_origin = 11;
+   */
+  triggerOrigin: string;
+
+  /**
+   * @generated from field: string supersedes_invocation_id = 12;
+   */
+  supersedesInvocationId: string;
+
+  /**
+   * @generated from field: string compensates_invocation_id = 13;
+   */
+  compensatesInvocationId: string;
+
+  /**
+   * @generated from field: string compensation_receipt_id = 14;
+   */
+  compensationReceiptId: string;
+
+  /**
+   * @generated from field: paprika.workflows.v1.TargetEffectBindingProto binding = 15;
+   */
+  binding?: TargetEffectBindingProto;
+
+  /**
+   * @generated from field: string phase = 16;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: bool intent_persisted = 17;
+   */
+  intentPersisted: boolean;
+
+  /**
+   * @generated from field: int64 intent_persisted_at_unix_ms = 18;
+   */
+  intentPersistedAtUnixMs: bigint;
+
+  /**
+   * @generated from field: repeated paprika.workflows.v1.RevalidationCheckProto revalidations = 19;
+   */
+  revalidations: RevalidationCheckProto[];
+
+  /**
+   * @generated from field: repeated paprika.workflows.v1.EffectAttemptRecordProto attempts = 20;
+   */
+  attempts: EffectAttemptRecordProto[];
+
+  /**
+   * @generated from field: repeated paprika.workflows.v1.EffectReconcileDecisionProto reconciliations = 21;
+   */
+  reconciliations: EffectReconcileDecisionProto[];
+
+  /**
+   * @generated from field: string attribution = 22;
+   */
+  attribution: string;
+
+  /**
+   * @generated from field: string action_completion = 23;
+   */
+  actionCompletion: string;
+
+  /**
+   * @generated from field: string post_change_verification = 24;
+   */
+  postChangeVerification: string;
+
+  /**
+   * @generated from field: string verification_summary = 25;
+   */
+  verificationSummary: string;
+
+  /**
+   * @generated from field: string recovery_outcome = 26;
+   */
+  recoveryOutcome: string;
+
+  /**
+   * @generated from field: string recovery_summary = 27;
+   */
+  recoverySummary: string;
+
+  /**
+   * @generated from field: bool active_external_effect = 28;
+   */
+  activeExternalEffect: boolean;
+
+  /**
+   * @generated from field: string cancellation_note = 29;
+   */
+  cancellationNote: string;
+
+  /**
+   * @generated from field: paprika.workflows.v1.EffectRetryClassificationProto retry_classification = 30;
+   */
+  retryClassification?: EffectRetryClassificationProto;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 31;
+   */
+  updatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<EffectInvocationDetail>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.EffectInvocationDetail";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EffectInvocationDetail;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EffectInvocationDetail;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EffectInvocationDetail;
+
+  static equals(a: EffectInvocationDetail | PlainMessage<EffectInvocationDetail> | undefined, b: EffectInvocationDetail | PlainMessage<EffectInvocationDetail> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.EffectInvocationSummary
+ */
+export declare class EffectInvocationSummary extends Message<EffectInvocationSummary> {
+  /**
+   * @generated from field: string invocation_id = 1;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string namespace = 2;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 3;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 4;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string step_name = 5;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: string action_id = 6;
+   */
+  actionId: string;
+
+  /**
+   * @generated from field: int32 action_version = 7;
+   */
+  actionVersion: number;
+
+  /**
+   * @generated from field: string operation_key = 8;
+   */
+  operationKey: string;
+
+  /**
+   * @generated from field: string target_summary = 9;
+   */
+  targetSummary: string;
+
+  /**
+   * @generated from field: string phase = 10;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string attribution = 11;
+   */
+  attribution: string;
+
+  /**
+   * @generated from field: string action_completion = 12;
+   */
+  actionCompletion: string;
+
+  /**
+   * @generated from field: string post_change_verification = 13;
+   */
+  postChangeVerification: string;
+
+  /**
+   * @generated from field: string recovery_outcome = 14;
+   */
+  recoveryOutcome: string;
+
+  /**
+   * @generated from field: bool active_external_effect = 15;
+   */
+  activeExternalEffect: boolean;
+
+  /**
+   * @generated from field: int64 updated_at_unix_ms = 16;
+   */
+  updatedAtUnixMs: bigint;
+
+  constructor(data?: PartialMessage<EffectInvocationSummary>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.EffectInvocationSummary";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EffectInvocationSummary;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EffectInvocationSummary;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EffectInvocationSummary;
+
+  static equals(a: EffectInvocationSummary | PlainMessage<EffectInvocationSummary> | undefined, b: EffectInvocationSummary | PlainMessage<EffectInvocationSummary> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.ListEffectInvocationsRequest
+ */
+export declare class ListEffectInvocationsRequest extends Message<ListEffectInvocationsRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string run_id = 3;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string phase = 4;
+   */
+  phase: string;
+
+  constructor(data?: PartialMessage<ListEffectInvocationsRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.ListEffectInvocationsRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListEffectInvocationsRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListEffectInvocationsRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListEffectInvocationsRequest;
+
+  static equals(a: ListEffectInvocationsRequest | PlainMessage<ListEffectInvocationsRequest> | undefined, b: ListEffectInvocationsRequest | PlainMessage<ListEffectInvocationsRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.ListEffectInvocationsResponse
+ */
+export declare class ListEffectInvocationsResponse extends Message<ListEffectInvocationsResponse> {
+  /**
+   * @generated from field: repeated paprika.workflows.v1.EffectInvocationSummary invocations = 1;
+   */
+  invocations: EffectInvocationSummary[];
+
+  /**
+   * @generated from field: string preflight_planner_notice = 2;
+   */
+  preflightPlannerNotice: string;
+
+  /**
+   * @generated from field: string attribution_boundary_notice = 3;
+   */
+  attributionBoundaryNotice: string;
+
+  /**
+   * @generated from field: string retry_distinction_notice = 4;
+   */
+  retryDistinctionNotice: string;
+
+  /**
+   * @generated from field: string compensation_boundary_notice = 5;
+   */
+  compensationBoundaryNotice: string;
+
+  /**
+   * @generated from field: string namespace_isolation_notice = 6;
+   */
+  namespaceIsolationNotice: string;
+
+  constructor(data?: PartialMessage<ListEffectInvocationsResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.ListEffectInvocationsResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListEffectInvocationsResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListEffectInvocationsResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListEffectInvocationsResponse;
+
+  static equals(a: ListEffectInvocationsResponse | PlainMessage<ListEffectInvocationsResponse> | undefined, b: ListEffectInvocationsResponse | PlainMessage<ListEffectInvocationsResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.GetEffectInvocationRequest
+ */
+export declare class GetEffectInvocationRequest extends Message<GetEffectInvocationRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string invocation_id = 3;
+   */
+  invocationId: string;
+
+  constructor(data?: PartialMessage<GetEffectInvocationRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.GetEffectInvocationRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetEffectInvocationRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetEffectInvocationRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetEffectInvocationRequest;
+
+  static equals(a: GetEffectInvocationRequest | PlainMessage<GetEffectInvocationRequest> | undefined, b: GetEffectInvocationRequest | PlainMessage<GetEffectInvocationRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.GetEffectInvocationResponse
+ */
+export declare class GetEffectInvocationResponse extends Message<GetEffectInvocationResponse> {
+  /**
+   * @generated from field: paprika.workflows.v1.EffectInvocationDetail invocation = 1;
+   */
+  invocation?: EffectInvocationDetail;
+
+  /**
+   * @generated from field: string preflight_planner_notice = 2;
+   */
+  preflightPlannerNotice: string;
+
+  /**
+   * @generated from field: string attribution_boundary_notice = 3;
+   */
+  attributionBoundaryNotice: string;
+
+  /**
+   * @generated from field: string compensation_boundary_notice = 4;
+   */
+  compensationBoundaryNotice: string;
+
+  constructor(data?: PartialMessage<GetEffectInvocationResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.GetEffectInvocationResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetEffectInvocationResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetEffectInvocationResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetEffectInvocationResponse;
+
+  static equals(a: GetEffectInvocationResponse | PlainMessage<GetEffectInvocationResponse> | undefined, b: GetEffectInvocationResponse | PlainMessage<GetEffectInvocationResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.CreateEffectIntentRequest
+ */
+export declare class CreateEffectIntentRequest extends Message<CreateEffectIntentRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string invocation_id = 3;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: string run_id = 4;
+   */
+  runId: string;
+
+  /**
+   * @generated from field: string step_name = 5;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: paprika.workflows.v1.PinnedActionAllowlistEntry action_ref = 6;
+   */
+  actionRef?: PinnedActionAllowlistEntry;
+
+  /**
+   * @generated from field: string adapter = 7;
+   */
+  adapter: string;
+
+  /**
+   * @generated from field: string retry_class = 8;
+   */
+  retryClass: string;
+
+  /**
+   * @generated from field: int32 max_attempts = 9;
+   */
+  maxAttempts: number;
+
+  /**
+   * @generated from field: string trigger_origin = 10;
+   */
+  triggerOrigin: string;
+
+  /**
+   * @generated from field: string supersedes_invocation_id = 11;
+   */
+  supersedesInvocationId: string;
+
+  /**
+   * @generated from field: paprika.workflows.v1.TargetEffectBindingProto binding = 12;
+   */
+  binding?: TargetEffectBindingProto;
+
+  constructor(data?: PartialMessage<CreateEffectIntentRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.CreateEffectIntentRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateEffectIntentRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateEffectIntentRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateEffectIntentRequest;
+
+  static equals(a: CreateEffectIntentRequest | PlainMessage<CreateEffectIntentRequest> | undefined, b: CreateEffectIntentRequest | PlainMessage<CreateEffectIntentRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.CreateEffectIntentResponse
+ */
+export declare class CreateEffectIntentResponse extends Message<CreateEffectIntentResponse> {
+  /**
+   * @generated from field: paprika.workflows.v1.EffectInvocationDetail invocation = 1;
+   */
+  invocation?: EffectInvocationDetail;
+
+  constructor(data?: PartialMessage<CreateEffectIntentResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.CreateEffectIntentResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): CreateEffectIntentResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): CreateEffectIntentResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): CreateEffectIntentResponse;
+
+  static equals(a: CreateEffectIntentResponse | PlainMessage<CreateEffectIntentResponse> | undefined, b: CreateEffectIntentResponse | PlainMessage<CreateEffectIntentResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.RevalidateEffectTargetRequest
+ */
+export declare class RevalidateEffectTargetRequest extends Message<RevalidateEffectTargetRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string invocation_id = 3;
+   */
+  invocationId: string;
+
+  /**
+   * dispatch | post_wait
+   *
+   * @generated from field: string phase = 4;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string live_cluster = 5;
+   */
+  liveCluster: string;
+
+  /**
+   * @generated from field: string live_namespace = 6;
+   */
+  liveNamespace: string;
+
+  /**
+   * @generated from field: string live_kind = 7;
+   */
+  liveKind: string;
+
+  /**
+   * @generated from field: string live_name = 8;
+   */
+  liveName: string;
+
+  /**
+   * @generated from field: string live_uid = 9;
+   */
+  liveUid: string;
+
+  /**
+   * @generated from field: string live_resource_revision = 10;
+   */
+  liveResourceRevision: string;
+
+  /**
+   * @generated from field: string live_release_revision = 11;
+   */
+  liveReleaseRevision: string;
+
+  /**
+   * @generated from field: string live_plan_hash = 12;
+   */
+  livePlanHash: string;
+
+  constructor(data?: PartialMessage<RevalidateEffectTargetRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.RevalidateEffectTargetRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevalidateEffectTargetRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RevalidateEffectTargetRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RevalidateEffectTargetRequest;
+
+  static equals(a: RevalidateEffectTargetRequest | PlainMessage<RevalidateEffectTargetRequest> | undefined, b: RevalidateEffectTargetRequest | PlainMessage<RevalidateEffectTargetRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.RevalidateEffectTargetResponse
+ */
+export declare class RevalidateEffectTargetResponse extends Message<RevalidateEffectTargetResponse> {
+  /**
+   * @generated from field: paprika.workflows.v1.EffectInvocationDetail invocation = 1;
+   */
+  invocation?: EffectInvocationDetail;
+
+  /**
+   * @generated from field: paprika.workflows.v1.RevalidationCheckProto check = 2;
+   */
+  check?: RevalidationCheckProto;
+
+  constructor(data?: PartialMessage<RevalidateEffectTargetResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.RevalidateEffectTargetResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RevalidateEffectTargetResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RevalidateEffectTargetResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RevalidateEffectTargetResponse;
+
+  static equals(a: RevalidateEffectTargetResponse | PlainMessage<RevalidateEffectTargetResponse> | undefined, b: RevalidateEffectTargetResponse | PlainMessage<RevalidateEffectTargetResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.ReconcileEffectInvocationRequest
+ */
+export declare class ReconcileEffectInvocationRequest extends Message<ReconcileEffectInvocationRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string invocation_id = 3;
+   */
+  invocationId: string;
+
+  /**
+   * @generated from field: bool provider_receipt_found = 4;
+   */
+  providerReceiptFound: boolean;
+
+  /**
+   * @generated from field: string provider_receipt_id = 5;
+   */
+  providerReceiptId: string;
+
+  /**
+   * @generated from field: string provider_receipt_operation_key = 6;
+   */
+  providerReceiptOperationKey: string;
+
+  /**
+   * @generated from field: bool provider_confirmed_not_applied = 7;
+   */
+  providerConfirmedNotApplied: boolean;
+
+  /**
+   * @generated from field: bool target_at_desired_value = 8;
+   */
+  targetAtDesiredValue: boolean;
+
+  /**
+   * @generated from field: string target_observed_revision = 9;
+   */
+  targetObservedRevision: string;
+
+  /**
+   * @generated from field: string target_operation_key_marker = 10;
+   */
+  targetOperationKeyMarker: string;
+
+  /**
+   * @generated from field: string adapter_note = 11;
+   */
+  adapterNote: string;
+
+  constructor(data?: PartialMessage<ReconcileEffectInvocationRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.ReconcileEffectInvocationRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReconcileEffectInvocationRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReconcileEffectInvocationRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReconcileEffectInvocationRequest;
+
+  static equals(a: ReconcileEffectInvocationRequest | PlainMessage<ReconcileEffectInvocationRequest> | undefined, b: ReconcileEffectInvocationRequest | PlainMessage<ReconcileEffectInvocationRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.ReconcileEffectInvocationResponse
+ */
+export declare class ReconcileEffectInvocationResponse extends Message<ReconcileEffectInvocationResponse> {
+  /**
+   * @generated from field: paprika.workflows.v1.EffectInvocationDetail invocation = 1;
+   */
+  invocation?: EffectInvocationDetail;
+
+  /**
+   * @generated from field: paprika.workflows.v1.EffectReconcileDecisionProto decision = 2;
+   */
+  decision?: EffectReconcileDecisionProto;
+
+  constructor(data?: PartialMessage<ReconcileEffectInvocationResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.ReconcileEffectInvocationResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ReconcileEffectInvocationResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ReconcileEffectInvocationResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ReconcileEffectInvocationResponse;
+
+  static equals(a: ReconcileEffectInvocationResponse | PlainMessage<ReconcileEffectInvocationResponse> | undefined, b: ReconcileEffectInvocationResponse | PlainMessage<ReconcileEffectInvocationResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.RecordEffectVerificationRequest
+ */
+export declare class RecordEffectVerificationRequest extends Message<RecordEffectVerificationRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string invocation_id = 3;
+   */
+  invocationId: string;
+
+  /**
+   * passed | failed | inconclusive
+   *
+   * @generated from field: string post_change_verification = 4;
+   */
+  postChangeVerification: string;
+
+  /**
+   * @generated from field: string verification_summary = 5;
+   */
+  verificationSummary: string;
+
+  /**
+   * recovered | not_recovered | inconclusive
+   *
+   * @generated from field: string recovery_outcome = 6;
+   */
+  recoveryOutcome: string;
+
+  /**
+   * @generated from field: string recovery_summary = 7;
+   */
+  recoverySummary: string;
+
+  constructor(data?: PartialMessage<RecordEffectVerificationRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.RecordEffectVerificationRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RecordEffectVerificationRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RecordEffectVerificationRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RecordEffectVerificationRequest;
+
+  static equals(a: RecordEffectVerificationRequest | PlainMessage<RecordEffectVerificationRequest> | undefined, b: RecordEffectVerificationRequest | PlainMessage<RecordEffectVerificationRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.RecordEffectVerificationResponse
+ */
+export declare class RecordEffectVerificationResponse extends Message<RecordEffectVerificationResponse> {
+  /**
+   * @generated from field: paprika.workflows.v1.EffectInvocationDetail invocation = 1;
+   */
+  invocation?: EffectInvocationDetail;
+
+  constructor(data?: PartialMessage<RecordEffectVerificationResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.RecordEffectVerificationResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): RecordEffectVerificationResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): RecordEffectVerificationResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): RecordEffectVerificationResponse;
+
+  static equals(a: RecordEffectVerificationResponse | PlainMessage<RecordEffectVerificationResponse> | undefined, b: RecordEffectVerificationResponse | PlainMessage<RecordEffectVerificationResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.EvaluateEffectSafetyScenarioRequest
+ */
+export declare class EvaluateEffectSafetyScenarioRequest extends Message<EvaluateEffectSafetyScenarioRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * crash_after_mutation_before_persistence | desired_state_without_attribution | stale_review_after_wait | concurrent_target_change | cancel_with_active_external_effect
+   *
+   * @generated from field: string scenario = 3;
+   */
+  scenario: string;
+
+  constructor(data?: PartialMessage<EvaluateEffectSafetyScenarioRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.EvaluateEffectSafetyScenarioRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EvaluateEffectSafetyScenarioRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EvaluateEffectSafetyScenarioRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EvaluateEffectSafetyScenarioRequest;
+
+  static equals(a: EvaluateEffectSafetyScenarioRequest | PlainMessage<EvaluateEffectSafetyScenarioRequest> | undefined, b: EvaluateEffectSafetyScenarioRequest | PlainMessage<EvaluateEffectSafetyScenarioRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse
+ */
+export declare class EvaluateEffectSafetyScenarioResponse extends Message<EvaluateEffectSafetyScenarioResponse> {
+  /**
+   * @generated from field: string scenario = 1;
+   */
+  scenario: string;
+
+  /**
+   * @generated from field: bool passed_invariants = 2;
+   */
+  passedInvariants: boolean;
+
+  /**
+   * @generated from field: string summary = 3;
+   */
+  summary: string;
+
+  /**
+   * @generated from field: repeated string assertions = 4;
+   */
+  assertions: string[];
+
+  /**
+   * @generated from field: paprika.workflows.v1.EffectInvocationDetail invocation = 5;
+   */
+  invocation?: EffectInvocationDetail;
+
+  /**
+   * @generated from field: paprika.workflows.v1.EffectInvocationDetail compensation = 6;
+   */
+  compensation?: EffectInvocationDetail;
+
+  /**
+   * @generated from field: bool namespace_isolated = 7;
+   */
+  namespaceIsolated: boolean;
+
+  constructor(data?: PartialMessage<EvaluateEffectSafetyScenarioResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.workflows.v1.EvaluateEffectSafetyScenarioResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): EvaluateEffectSafetyScenarioResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): EvaluateEffectSafetyScenarioResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): EvaluateEffectSafetyScenarioResponse;
+
+  static equals(a: EvaluateEffectSafetyScenarioResponse | PlainMessage<EvaluateEffectSafetyScenarioResponse> | undefined, b: EvaluateEffectSafetyScenarioResponse | PlainMessage<EvaluateEffectSafetyScenarioResponse> | undefined): boolean;
+}
+

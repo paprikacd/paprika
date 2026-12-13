@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
+import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, CreateEffectIntentRequest, CreateEffectIntentResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, EvaluateEffectSafetyScenarioRequest, EvaluateEffectSafetyScenarioResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetEffectInvocationRequest, GetEffectInvocationResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListEffectInvocationsRequest, ListEffectInvocationsResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, ReconcileEffectInvocationRequest, ReconcileEffectInvocationResponse, RecordEffectVerificationRequest, RecordEffectVerificationResponse, RevalidateEffectTargetRequest, RevalidateEffectTargetResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -136,6 +136,71 @@ export const WorkflowPlatformService = {
       name: "TestWorkflowDraft",
       I: TestWorkflowDraftRequest,
       O: TestWorkflowDraftResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Target-bound effect dispatch and uncertain effect reconciliation (#267).
+     *
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ListEffectInvocations
+     */
+    listEffectInvocations: {
+      name: "ListEffectInvocations",
+      I: ListEffectInvocationsRequest,
+      O: ListEffectInvocationsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.GetEffectInvocation
+     */
+    getEffectInvocation: {
+      name: "GetEffectInvocation",
+      I: GetEffectInvocationRequest,
+      O: GetEffectInvocationResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.CreateEffectIntent
+     */
+    createEffectIntent: {
+      name: "CreateEffectIntent",
+      I: CreateEffectIntentRequest,
+      O: CreateEffectIntentResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.RevalidateEffectTarget
+     */
+    revalidateEffectTarget: {
+      name: "RevalidateEffectTarget",
+      I: RevalidateEffectTargetRequest,
+      O: RevalidateEffectTargetResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ReconcileEffectInvocation
+     */
+    reconcileEffectInvocation: {
+      name: "ReconcileEffectInvocation",
+      I: ReconcileEffectInvocationRequest,
+      O: ReconcileEffectInvocationResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.RecordEffectVerification
+     */
+    recordEffectVerification: {
+      name: "RecordEffectVerification",
+      I: RecordEffectVerificationRequest,
+      O: RecordEffectVerificationResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.EvaluateEffectSafetyScenario
+     */
+    evaluateEffectSafetyScenario: {
+      name: "EvaluateEffectSafetyScenario",
+      I: EvaluateEffectSafetyScenarioRequest,
+      O: EvaluateEffectSafetyScenarioResponse,
       kind: MethodKind.Unary,
     },
   }
