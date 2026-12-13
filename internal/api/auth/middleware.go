@@ -483,6 +483,10 @@ var explicitProcedureClassifications = map[string]procedureClassification{
 	workflowsv1connect.WorkflowPlatformServiceRevalidateEffectTargetProcedure:       {ActionWrite, ResourcePipelines},
 	workflowsv1connect.WorkflowPlatformServiceReconcileEffectInvocationProcedure:    {ActionWrite, ResourcePipelines},
 	workflowsv1connect.WorkflowPlatformServiceRecordEffectVerificationProcedure:     {ActionWrite, ResourcePipelines},
+	workflowsv1connect.WorkflowPlatformServiceGetRunInspectorProcedure:              {ActionRead, ResourcePipelines},
+	workflowsv1connect.WorkflowPlatformServiceTestRunRecordedInputsProcedure:        {ActionRead, ResourcePipelines},
+	workflowsv1connect.WorkflowPlatformServiceForkWorkflowRunProcedure:              {ActionWrite, ResourcePipelines},
+	workflowsv1connect.WorkflowPlatformServicePromoteRunToTemplateDraftProcedure:    {ActionWrite, ResourcePipelines},
 }
 
 func classify(procedure string) (Action, Resource) {

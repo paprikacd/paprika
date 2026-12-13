@@ -93,6 +93,18 @@ const (
 	// WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure is the fully-qualified name of the
 	// WorkflowPlatformService's EvaluateEffectSafetyScenario RPC.
 	WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure = "/paprika.workflows.v1.WorkflowPlatformService/EvaluateEffectSafetyScenario"
+	// WorkflowPlatformServiceGetRunInspectorProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's GetRunInspector RPC.
+	WorkflowPlatformServiceGetRunInspectorProcedure = "/paprika.workflows.v1.WorkflowPlatformService/GetRunInspector"
+	// WorkflowPlatformServiceTestRunRecordedInputsProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's TestRunRecordedInputs RPC.
+	WorkflowPlatformServiceTestRunRecordedInputsProcedure = "/paprika.workflows.v1.WorkflowPlatformService/TestRunRecordedInputs"
+	// WorkflowPlatformServiceForkWorkflowRunProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's ForkWorkflowRun RPC.
+	WorkflowPlatformServiceForkWorkflowRunProcedure = "/paprika.workflows.v1.WorkflowPlatformService/ForkWorkflowRun"
+	// WorkflowPlatformServicePromoteRunToTemplateDraftProcedure is the fully-qualified name of the
+	// WorkflowPlatformService's PromoteRunToTemplateDraft RPC.
+	WorkflowPlatformServicePromoteRunToTemplateDraftProcedure = "/paprika.workflows.v1.WorkflowPlatformService/PromoteRunToTemplateDraft"
 )
 
 // WorkflowPlatformServiceClient is a client for the paprika.workflows.v1.WorkflowPlatformService
@@ -122,6 +134,12 @@ type WorkflowPlatformServiceClient interface {
 	ReconcileEffectInvocation(context.Context, *connect.Request[v1.ReconcileEffectInvocationRequest]) (*connect.Response[v1.ReconcileEffectInvocationResponse], error)
 	RecordEffectVerification(context.Context, *connect.Request[v1.RecordEffectVerificationRequest]) (*connect.Response[v1.RecordEffectVerificationResponse], error)
 	EvaluateEffectSafetyScenario(context.Context, *connect.Request[v1.EvaluateEffectSafetyScenarioRequest]) (*connect.Response[v1.EvaluateEffectSafetyScenarioResponse], error)
+	// Run Inspector & template promotion (#268): strictly separates Inspect history,
+	// Test recorded inputs, Fork new run, and Create template draft.
+	GetRunInspector(context.Context, *connect.Request[v1.GetRunInspectorRequest]) (*connect.Response[v1.GetRunInspectorResponse], error)
+	TestRunRecordedInputs(context.Context, *connect.Request[v1.TestRunRecordedInputsRequest]) (*connect.Response[v1.TestRunRecordedInputsResponse], error)
+	ForkWorkflowRun(context.Context, *connect.Request[v1.ForkWorkflowRunRequest]) (*connect.Response[v1.ForkWorkflowRunResponse], error)
+	PromoteRunToTemplateDraft(context.Context, *connect.Request[v1.PromoteRunToTemplateDraftRequest]) (*connect.Response[v1.PromoteRunToTemplateDraftResponse], error)
 }
 
 // NewWorkflowPlatformServiceClient constructs a client for the
@@ -256,6 +274,30 @@ func NewWorkflowPlatformServiceClient(httpClient connect.HTTPClient, baseURL str
 			connect.WithSchema(workflowPlatformServiceMethods.ByName("EvaluateEffectSafetyScenario")),
 			connect.WithClientOptions(opts...),
 		),
+		getRunInspector: connect.NewClient[v1.GetRunInspectorRequest, v1.GetRunInspectorResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceGetRunInspectorProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("GetRunInspector")),
+			connect.WithClientOptions(opts...),
+		),
+		testRunRecordedInputs: connect.NewClient[v1.TestRunRecordedInputsRequest, v1.TestRunRecordedInputsResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceTestRunRecordedInputsProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("TestRunRecordedInputs")),
+			connect.WithClientOptions(opts...),
+		),
+		forkWorkflowRun: connect.NewClient[v1.ForkWorkflowRunRequest, v1.ForkWorkflowRunResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServiceForkWorkflowRunProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("ForkWorkflowRun")),
+			connect.WithClientOptions(opts...),
+		),
+		promoteRunToTemplateDraft: connect.NewClient[v1.PromoteRunToTemplateDraftRequest, v1.PromoteRunToTemplateDraftResponse](
+			httpClient,
+			baseURL+WorkflowPlatformServicePromoteRunToTemplateDraftProcedure,
+			connect.WithSchema(workflowPlatformServiceMethods.ByName("PromoteRunToTemplateDraft")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -281,6 +323,10 @@ type workflowPlatformServiceClient struct {
 	reconcileEffectInvocation    *connect.Client[v1.ReconcileEffectInvocationRequest, v1.ReconcileEffectInvocationResponse]
 	recordEffectVerification     *connect.Client[v1.RecordEffectVerificationRequest, v1.RecordEffectVerificationResponse]
 	evaluateEffectSafetyScenario *connect.Client[v1.EvaluateEffectSafetyScenarioRequest, v1.EvaluateEffectSafetyScenarioResponse]
+	getRunInspector              *connect.Client[v1.GetRunInspectorRequest, v1.GetRunInspectorResponse]
+	testRunRecordedInputs        *connect.Client[v1.TestRunRecordedInputsRequest, v1.TestRunRecordedInputsResponse]
+	forkWorkflowRun              *connect.Client[v1.ForkWorkflowRunRequest, v1.ForkWorkflowRunResponse]
+	promoteRunToTemplateDraft    *connect.Client[v1.PromoteRunToTemplateDraftRequest, v1.PromoteRunToTemplateDraftResponse]
 }
 
 // ListAgentTasks calls paprika.workflows.v1.WorkflowPlatformService.ListAgentTasks.
@@ -387,6 +433,27 @@ func (c *workflowPlatformServiceClient) EvaluateEffectSafetyScenario(ctx context
 	return c.evaluateEffectSafetyScenario.CallUnary(ctx, req)
 }
 
+// GetRunInspector calls paprika.workflows.v1.WorkflowPlatformService.GetRunInspector.
+func (c *workflowPlatformServiceClient) GetRunInspector(ctx context.Context, req *connect.Request[v1.GetRunInspectorRequest]) (*connect.Response[v1.GetRunInspectorResponse], error) {
+	return c.getRunInspector.CallUnary(ctx, req)
+}
+
+// TestRunRecordedInputs calls paprika.workflows.v1.WorkflowPlatformService.TestRunRecordedInputs.
+func (c *workflowPlatformServiceClient) TestRunRecordedInputs(ctx context.Context, req *connect.Request[v1.TestRunRecordedInputsRequest]) (*connect.Response[v1.TestRunRecordedInputsResponse], error) {
+	return c.testRunRecordedInputs.CallUnary(ctx, req)
+}
+
+// ForkWorkflowRun calls paprika.workflows.v1.WorkflowPlatformService.ForkWorkflowRun.
+func (c *workflowPlatformServiceClient) ForkWorkflowRun(ctx context.Context, req *connect.Request[v1.ForkWorkflowRunRequest]) (*connect.Response[v1.ForkWorkflowRunResponse], error) {
+	return c.forkWorkflowRun.CallUnary(ctx, req)
+}
+
+// PromoteRunToTemplateDraft calls
+// paprika.workflows.v1.WorkflowPlatformService.PromoteRunToTemplateDraft.
+func (c *workflowPlatformServiceClient) PromoteRunToTemplateDraft(ctx context.Context, req *connect.Request[v1.PromoteRunToTemplateDraftRequest]) (*connect.Response[v1.PromoteRunToTemplateDraftResponse], error) {
+	return c.promoteRunToTemplateDraft.CallUnary(ctx, req)
+}
+
 // WorkflowPlatformServiceHandler is an implementation of the
 // paprika.workflows.v1.WorkflowPlatformService service.
 type WorkflowPlatformServiceHandler interface {
@@ -414,6 +481,12 @@ type WorkflowPlatformServiceHandler interface {
 	ReconcileEffectInvocation(context.Context, *connect.Request[v1.ReconcileEffectInvocationRequest]) (*connect.Response[v1.ReconcileEffectInvocationResponse], error)
 	RecordEffectVerification(context.Context, *connect.Request[v1.RecordEffectVerificationRequest]) (*connect.Response[v1.RecordEffectVerificationResponse], error)
 	EvaluateEffectSafetyScenario(context.Context, *connect.Request[v1.EvaluateEffectSafetyScenarioRequest]) (*connect.Response[v1.EvaluateEffectSafetyScenarioResponse], error)
+	// Run Inspector & template promotion (#268): strictly separates Inspect history,
+	// Test recorded inputs, Fork new run, and Create template draft.
+	GetRunInspector(context.Context, *connect.Request[v1.GetRunInspectorRequest]) (*connect.Response[v1.GetRunInspectorResponse], error)
+	TestRunRecordedInputs(context.Context, *connect.Request[v1.TestRunRecordedInputsRequest]) (*connect.Response[v1.TestRunRecordedInputsResponse], error)
+	ForkWorkflowRun(context.Context, *connect.Request[v1.ForkWorkflowRunRequest]) (*connect.Response[v1.ForkWorkflowRunResponse], error)
+	PromoteRunToTemplateDraft(context.Context, *connect.Request[v1.PromoteRunToTemplateDraftRequest]) (*connect.Response[v1.PromoteRunToTemplateDraftResponse], error)
 }
 
 // NewWorkflowPlatformServiceHandler builds an HTTP handler from the service implementation. It
@@ -543,6 +616,30 @@ func NewWorkflowPlatformServiceHandler(svc WorkflowPlatformServiceHandler, opts 
 		connect.WithSchema(workflowPlatformServiceMethods.ByName("EvaluateEffectSafetyScenario")),
 		connect.WithHandlerOptions(opts...),
 	)
+	workflowPlatformServiceGetRunInspectorHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceGetRunInspectorProcedure,
+		svc.GetRunInspector,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("GetRunInspector")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceTestRunRecordedInputsHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceTestRunRecordedInputsProcedure,
+		svc.TestRunRecordedInputs,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("TestRunRecordedInputs")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServiceForkWorkflowRunHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServiceForkWorkflowRunProcedure,
+		svc.ForkWorkflowRun,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("ForkWorkflowRun")),
+		connect.WithHandlerOptions(opts...),
+	)
+	workflowPlatformServicePromoteRunToTemplateDraftHandler := connect.NewUnaryHandler(
+		WorkflowPlatformServicePromoteRunToTemplateDraftProcedure,
+		svc.PromoteRunToTemplateDraft,
+		connect.WithSchema(workflowPlatformServiceMethods.ByName("PromoteRunToTemplateDraft")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.workflows.v1.WorkflowPlatformService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case WorkflowPlatformServiceListAgentTasksProcedure:
@@ -585,6 +682,14 @@ func NewWorkflowPlatformServiceHandler(svc WorkflowPlatformServiceHandler, opts 
 			workflowPlatformServiceRecordEffectVerificationHandler.ServeHTTP(w, r)
 		case WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure:
 			workflowPlatformServiceEvaluateEffectSafetyScenarioHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceGetRunInspectorProcedure:
+			workflowPlatformServiceGetRunInspectorHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceTestRunRecordedInputsProcedure:
+			workflowPlatformServiceTestRunRecordedInputsHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServiceForkWorkflowRunProcedure:
+			workflowPlatformServiceForkWorkflowRunHandler.ServeHTTP(w, r)
+		case WorkflowPlatformServicePromoteRunToTemplateDraftProcedure:
+			workflowPlatformServicePromoteRunToTemplateDraftHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -672,4 +777,20 @@ func (UnimplementedWorkflowPlatformServiceHandler) RecordEffectVerification(cont
 
 func (UnimplementedWorkflowPlatformServiceHandler) EvaluateEffectSafetyScenario(context.Context, *connect.Request[v1.EvaluateEffectSafetyScenarioRequest]) (*connect.Response[v1.EvaluateEffectSafetyScenarioResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.EvaluateEffectSafetyScenario is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) GetRunInspector(context.Context, *connect.Request[v1.GetRunInspectorRequest]) (*connect.Response[v1.GetRunInspectorResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.GetRunInspector is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) TestRunRecordedInputs(context.Context, *connect.Request[v1.TestRunRecordedInputsRequest]) (*connect.Response[v1.TestRunRecordedInputsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.TestRunRecordedInputs is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) ForkWorkflowRun(context.Context, *connect.Request[v1.ForkWorkflowRunRequest]) (*connect.Response[v1.ForkWorkflowRunResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.ForkWorkflowRun is not implemented"))
+}
+
+func (UnimplementedWorkflowPlatformServiceHandler) PromoteRunToTemplateDraft(context.Context, *connect.Request[v1.PromoteRunToTemplateDraftRequest]) (*connect.Response[v1.PromoteRunToTemplateDraftResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.workflows.v1.WorkflowPlatformService.PromoteRunToTemplateDraft is not implemented"))
 }

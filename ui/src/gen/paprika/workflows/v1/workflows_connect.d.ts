@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, CreateEffectIntentRequest, CreateEffectIntentResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, EvaluateEffectSafetyScenarioRequest, EvaluateEffectSafetyScenarioResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetEffectInvocationRequest, GetEffectInvocationResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListEffectInvocationsRequest, ListEffectInvocationsResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, ReconcileEffectInvocationRequest, ReconcileEffectInvocationResponse, RecordEffectVerificationRequest, RecordEffectVerificationResponse, RevalidateEffectTargetRequest, RevalidateEffectTargetResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
+import { CancelAgentTaskRequest, CancelAgentTaskResponse, ContinueAgentTaskRequest, ContinueAgentTaskResponse, CreateAgentTaskRequest, CreateAgentTaskResponse, CreateEffectIntentRequest, CreateEffectIntentResponse, EvaluateAgentFixtureRequest, EvaluateAgentFixtureResponse, EvaluateEffectSafetyScenarioRequest, EvaluateEffectSafetyScenarioResponse, ForkWorkflowRunRequest, ForkWorkflowRunResponse, GetAgentTaskRequest, GetAgentTaskResponse, GetEffectInvocationRequest, GetEffectInvocationResponse, GetRunInspectorRequest, GetRunInspectorResponse, GetWorkflowDefinitionRequest, GetWorkflowDefinitionResponse, ListAgentTasksRequest, ListAgentTasksResponse, ListEffectInvocationsRequest, ListEffectInvocationsResponse, ListWorkflowDefinitionsRequest, ListWorkflowDefinitionsResponse, PromoteRunToTemplateDraftRequest, PromoteRunToTemplateDraftResponse, ProposeWorkflowDiffRequest, ProposeWorkflowDiffResponse, PublishWorkflowVersionRequest, PublishWorkflowVersionResponse, ReconcileEffectInvocationRequest, ReconcileEffectInvocationResponse, RecordEffectVerificationRequest, RecordEffectVerificationResponse, RevalidateEffectTargetRequest, RevalidateEffectTargetResponse, SaveWorkflowDraftRequest, SaveWorkflowDraftResponse, TestRunRecordedInputsRequest, TestRunRecordedInputsResponse, TestWorkflowDraftRequest, TestWorkflowDraftResponse, ValidateWorkflowDraftRequest, ValidateWorkflowDraftResponse } from "./workflows_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -201,6 +201,45 @@ export declare const WorkflowPlatformService: {
       readonly name: "EvaluateEffectSafetyScenario",
       readonly I: typeof EvaluateEffectSafetyScenarioRequest,
       readonly O: typeof EvaluateEffectSafetyScenarioResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * Run Inspector & template promotion (#268): strictly separates Inspect history,
+     * Test recorded inputs, Fork new run, and Create template draft.
+     *
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.GetRunInspector
+     */
+    readonly getRunInspector: {
+      readonly name: "GetRunInspector",
+      readonly I: typeof GetRunInspectorRequest,
+      readonly O: typeof GetRunInspectorResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.TestRunRecordedInputs
+     */
+    readonly testRunRecordedInputs: {
+      readonly name: "TestRunRecordedInputs",
+      readonly I: typeof TestRunRecordedInputsRequest,
+      readonly O: typeof TestRunRecordedInputsResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.ForkWorkflowRun
+     */
+    readonly forkWorkflowRun: {
+      readonly name: "ForkWorkflowRun",
+      readonly I: typeof ForkWorkflowRunRequest,
+      readonly O: typeof ForkWorkflowRunResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.workflows.v1.WorkflowPlatformService.PromoteRunToTemplateDraft
+     */
+    readonly promoteRunToTemplateDraft: {
+      readonly name: "PromoteRunToTemplateDraft",
+      readonly I: typeof PromoteRunToTemplateDraftRequest,
+      readonly O: typeof PromoteRunToTemplateDraftResponse,
       readonly kind: MethodKind.Unary,
     },
   }

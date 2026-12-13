@@ -426,3 +426,34 @@ paprika effects reconcile inv-1843 --target-at-desired --receipt-found=false
 paprika effects verify inv-1843 --verification passed --recovery inconclusive
 paprika effects eval-scenario --scenario crash_after_mutation_before_persistence
 ```
+
+## Run Inspector and template draft promotion
+
+Inspect historical durable runs and promote retained work into reusable
+Workflow Studio drafts at **Delivery → Pipelines → Runs**
+(`/dashboard/pipelines/runs/`) or via `paprika runs`.
+
+- **Pinned immutability & authored layout reuse**: Shows the exact pinned
+  workflow and action versions (newer Workflow Studio drafts never rewrite
+  historical runs), reuses `#266` authored node positions with stable
+  selection across refresh, and provides an equivalent ordered accessible
+  view on narrow (`390px`) screens.
+- **Authoritative runtime derivation & separate linked states**: Available
+  actions are derived solely from runtime state—never from a `#234` checklist
+  tick or live resource health. Linked `#221` captures and `#234` checklists
+  keep attestation, execution, and recovery states separate.
+- **Strictly separated inspection, test, fork, and template promotion**:
+  `Inspect history` dispatches nothing; `Test recorded inputs` stubs all
+  external effects; `Fork new run` assigns fresh run, trigger, invocation,
+  and logical-effect identities; `Create template draft` saves an unpublished,
+  disabled draft in Workflow Studio (`published=false`, `auto_enabled=false`).
+- **Paged `#246` journal completeness**: Surfacing `complete`, `partial`, or
+  `unconfigured` journal history explicitly alongside missing/expired step
+  evidence notices.
+
+```sh
+paprika runs inspect run-1843 --namespace commerce --page-size 20
+paprika runs test-inputs run-1843 --namespace commerce
+paprika runs fork run-1843 --new-run-id run-1843-fork-1
+paprika runs promote-template run-1843 --draft-id canary-recovery-template
+```

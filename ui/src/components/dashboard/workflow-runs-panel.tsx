@@ -26,6 +26,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { StatusPill } from "@/components/ui/status-chip"
 import { createTransport } from "@/lib/transport"
 import type { StatusTone } from "@/lib/status-tone"
+import { RunInspectorDrawer } from "./run-inspector-drawer"
 
 export interface WorkflowRunClient {
   listWorkflowRuns: (req: {
@@ -739,6 +740,17 @@ export function WorkflowRunsPanel({
                   </div>
                 </div>
               </Blueprint>
+
+              {!injectedClient ? (
+                <RunInspectorDrawer
+                  namespace={detail.namespace || namespace}
+                  project={detail.project || project}
+                  runId={detail.runId}
+                  onForkCreated={(forkedId) => {
+                    void loadList().then(() => loadRunDetail(forkedId))
+                  }}
+                />
+              ) : null}
             </div>
           ) : null}
         </div>
