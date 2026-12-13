@@ -56,6 +56,12 @@ function PipelineRunsContent() {
           >
             Runs
           </Link>
+          <Link
+            href="/dashboard/pipelines/agents/"
+            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
+          >
+            Agents
+          </Link>
         </nav>
       </div>
 

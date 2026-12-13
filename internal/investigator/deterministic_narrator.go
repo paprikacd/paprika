@@ -9,6 +9,36 @@ type DeterministicNarrator struct{}
 // Name returns the narrator's identifier.
 func (n *DeterministicNarrator) Name() string { return "deterministic" }
 
+// CollectionIssue records a failed, unavailable, partial, or stale evidence source.
+type CollectionIssue struct {
+	Source string
+	State  string // "failed" | "unavailable" | "partial" | "stale"
+	Reason string
+}
+
+// NarrateWithCollectionHealth ensures empty findings with failed, unavailable,
+// partial, or stale sources are reported as inconclusive, never "All clear".
+func (n *DeterministicNarrator) NarrateWithCollectionHealth(
+	ctx context.Context,
+	findings []Finding,
+	evidence []Evidence,
+	issues []CollectionIssue,
+) (Report, error) {
+	if len(findings) == 0 && len(issues) > 0 {
+		return Report{
+			Summary:  "Inconclusive: evidence collection incomplete (" + issues[0].Source + " " + issues[0].State + ")",
+			Narrator: n.Name(),
+		}, nil
+	}
+	if len(findings) == 0 && len(evidence) == 0 {
+		return Report{
+			Summary:  "Inconclusive: no usable evidence was collected",
+			Narrator: n.Name(),
+		}, nil
+	}
+	return n.Narrate(ctx, findings, evidence)
+}
+
 // Narrate returns either "All clear" or "{N} critical, {M} warning, {K} info".
 func (n *DeterministicNarrator) Narrate(_ context.Context, findings []Finding, _ []Evidence) (Report, error) {
 	if len(findings) == 0 {

@@ -218,10 +218,11 @@ func run(setupLog logr.Logger) error {
 	}
 
 	const maxMsgBytes = 10 * 1024 * 1024 // 10 MiB
-	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer,
+	connectOpts := []connect.HandlerOption{
 		connect.WithInterceptors(otelInterceptor, authInterceptor, paprikaServer.AuditInterceptor()),
 		connect.WithReadMaxBytes(maxMsgBytes),
-	)
+	}
+	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer, connectOpts...)
 
 	uiHandler, uiErr := apiserver.UIHandler()
 	if uiErr != nil {
@@ -232,6 +233,7 @@ func run(setupLog logr.Logger) error {
 		receiver.NewHandler(k8sClient, webhookSecret),
 		uiHandler,
 		setupLog,
+		apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...),
 	)
 
 	server := &http.Server{
@@ -277,9 +279,13 @@ func buildCloudRunMux(
 	webhookHandler http.Handler,
 	uiHandler http.Handler,
 	setupLog logr.Logger,
+	extraHandlers ...func(*http.ServeMux),
 ) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.Handle("/paprika.v1.PaprikaService/", connectHandler)
+	for _, register := range extraHandlers {
+		register(mux)
+	}
 	// Fail the legacy unauthenticated browser stream closed. The embedded UI is
 	// a catch-all, so omitting this exact route would incorrectly return 200.
 	mux.Handle("/events", http.NotFoundHandler())

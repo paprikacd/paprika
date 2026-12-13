@@ -26,26 +26,40 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
+	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
 )
 
 var apiHTTPClient = &http.Client{Timeout: 30 * time.Second}
 
-func newClient(cfg *Config) (v1connect.PaprikaServiceClient, error) {
-	if cfg.Server == "" {
-		return nil, errors.New("server URL is not configured; run 'paprika config init' or use --server")
-	}
-
+func authInterceptorsForConfig(cfg *Config) []connect.Interceptor {
 	interceptors := []connect.Interceptor{}
 	if cfg.Token != "" {
 		interceptors = append(interceptors, bearerAuthInterceptor(cfg.Token))
 	} else if cfg.Username != "" && cfg.Password != "" {
 		interceptors = append(interceptors, basicAuthInterceptor(cfg.Username, cfg.Password))
 	}
+	return interceptors
+}
 
+func newClient(cfg *Config) (v1connect.PaprikaServiceClient, error) {
+	if cfg.Server == "" {
+		return nil, errors.New("server URL is not configured; run 'paprika config init' or use --server")
+	}
 	return v1connect.NewPaprikaServiceClient(
 		apiHTTPClient,
 		cfg.Server,
-		connect.WithInterceptors(interceptors...),
+		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),
+	), nil
+}
+
+func newWorkflowPlatformClient(cfg *Config) (workflowsv1connect.WorkflowPlatformServiceClient, error) {
+	if cfg.Server == "" {
+		return nil, errors.New("server URL is not configured; run 'paprika config init' or use --server")
+	}
+	return workflowsv1connect.NewWorkflowPlatformServiceClient(
+		apiHTTPClient,
+		cfg.Server,
+		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),
 	), nil
 }
 

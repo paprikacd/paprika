@@ -20,11 +20,17 @@ const renewableReads = new Set([
   "GetObservabilityProviderType", "GetSystemHealth",
 ])
 
+const renewableWorkflowReads = new Set([
+  "ListAgentTasks", "GetAgentTask", "EvaluateAgentFixture",
+])
+
 export function isRenewableRead(input: RequestInfo | URL): boolean {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
   const path = new URL(url, "http://localhost").pathname
   const prefix = "/paprika.v1.PaprikaService/"
-  return path.startsWith(prefix) && renewableReads.has(path.slice(prefix.length))
+  if (path.startsWith(prefix)) return renewableReads.has(path.slice(prefix.length))
+  const wfPrefix = "/paprika.workflows.v1.WorkflowPlatformService/"
+  return path.startsWith(wfPrefix) && renewableWorkflowReads.has(path.slice(wfPrefix.length))
 }
 
 export function createTransport() {

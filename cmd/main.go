@@ -1029,10 +1029,12 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	}
 	defer broker.Close()
 
-	paprikaServer, connectHandler, err := buildConnectHandler(clients.client, clients.k8sClient, clients.restConfig, broker, clients.fleetReader, clients.authCfg, clients.authzReader, clients.interceptor, cfg, setupLog)
+	bundle, err := buildConnectHandler(clients.client, clients.k8sClient, clients.restConfig, broker, clients.fleetReader, clients.authCfg, clients.authzReader, clients.interceptor, cfg, setupLog)
 	if err != nil {
 		return err
 	}
+	paprikaServer := bundle.server
+	connectHandler := bundle.connectHandler
 
 	// The hub lives here in split mode: satellites connect to the API server's
 	// public route, so this process is the only one that can answer "is this
@@ -1043,6 +1045,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	if err != nil {
 		return err
 	}
+	extraMuxHandlers = append(extraMuxHandlers, bundle.workflowRegistrar)
 
 	ready := fleetReadyChecker(clients.fleetReader)
 	mux, muxErr := buildAPIMux(connectHandler, paprikaServer.Broker(), setupLog, ready, extraMuxHandlers...)
@@ -1286,19 +1289,25 @@ func buildAPIClients(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 	}, nil
 }
 
-func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface, restConfig *rest.Config, broker *events.Broker, fleetReader fleet.Reader, authCfg auth.Config, authzReader client.Reader, authInterceptor connect.Interceptor, cfg *cliConfig, setupLog logr.Logger) (*apiserver.PaprikaServer, http.Handler, error) {
+type connectBundle struct {
+	server            *apiserver.PaprikaServer
+	connectHandler    http.Handler
+	workflowRegistrar func(*http.ServeMux)
+}
+
+func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface, restConfig *rest.Config, broker *events.Broker, fleetReader fleet.Reader, authCfg auth.Config, authzReader client.Reader, authInterceptor connect.Interceptor, cfg *cliConfig, setupLog logr.Logger) (*connectBundle, error) {
 	resolver := governance.NewProjectResolver(apiClient)
 	projectValidator := governance.NewProjectValidator(resolver, governance.NewClusterResolver(apiClient), nil)
 	policyEvaluator := governance.NewPolicyEvaluator(apiClient)
 
 	opts, err := buildAPIServerOptions(authCfg, authzReader, k8sClient, cfg.AuditLogEnabled, projectValidator, policyEvaluator, restConfig)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	opts = append(opts, apiserver.WithFleetIndex(fleetReader))
 	capacityRegistry, err := buildCapacityRegistry(apiClient)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	opts = append(opts,
 		apiserver.WithCapacityProviders(capacityRegistry),
@@ -1309,7 +1318,7 @@ func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface
 	if strings.TrimSpace(cfg.ExecutionJournalDir) != "" {
 		journalStore, jErr := journal.Open(journal.StoreOptions{Dir: strings.TrimSpace(cfg.ExecutionJournalDir)})
 		if jErr != nil {
-			return nil, nil, fmt.Errorf("open execution journal store: %w", jErr)
+			return nil, fmt.Errorf("open execution journal store: %w", jErr)
 		}
 		opts = append(opts, apiserver.WithExecutionJournal(journalStore))
 	}
@@ -1317,15 +1326,20 @@ func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface
 
 	otelInterceptor, err := otelconnect.NewInterceptor()
 	if err != nil {
-		return nil, nil, fmt.Errorf("otelconnect interceptor: %w", err)
+		return nil, fmt.Errorf("otelconnect interceptor: %w", err)
 	}
 
 	const maxMsgBytes = 10 * 1024 * 1024 // 10 MiB
-	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer,
+	connectOpts := []connect.HandlerOption{
 		connect.WithInterceptors(otelInterceptor, apiserver.K8sErrorInterceptor(), authInterceptor, paprikaServer.AuditInterceptor()),
 		connect.WithReadMaxBytes(maxMsgBytes),
-	)
-	return paprikaServer, connectHandler, nil
+	}
+	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer, connectOpts...)
+	return &connectBundle{
+		server:            paprikaServer,
+		connectHandler:    connectHandler,
+		workflowRegistrar: apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...),
+	}, nil
 }
 
 // buildCapacityRegistry registers the capacity providers this build ships.
