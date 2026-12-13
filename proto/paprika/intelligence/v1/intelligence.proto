@@ -16,6 +16,22 @@ service IntelligenceService {
   rpc DispatchHypothesisTest(DispatchHypothesisTestRequest) returns (DispatchHypothesisTestResponse);
   rpc RecordHypothesisTestOutcome(RecordHypothesisTestOutcomeRequest) returns (RecordHypothesisTestOutcomeResponse);
   rpc EvaluateIncidentIntelligenceFixture(EvaluateIncidentIntelligenceFixtureRequest) returns (EvaluateIncidentIntelligenceFixtureResponse);
+
+  // Temporal System Atlas (#270).
+  rpc GetTemporalSystemAtlas(GetTemporalSystemAtlasRequest) returns (GetTemporalSystemAtlasResponse);
+
+  // Recovery Rehearsal (#271).
+  rpc GetRecoveryRehearsal(GetRecoveryRehearsalRequest) returns (GetRecoveryRehearsalResponse);
+  rpc PrepareRecoveryHandoff(PrepareRecoveryHandoffRequest) returns (PrepareRecoveryHandoffResponse);
+
+  // Agent Operations Supervision (#272).
+  rpc GetAgentOpsBoard(GetAgentOpsBoardRequest) returns (GetAgentOpsBoardResponse);
+  rpc CreateSamplingWindowComparison(CreateSamplingWindowComparisonRequest) returns (CreateSamplingWindowComparisonResponse);
+  rpc SteerAgentOps(SteerAgentOpsRequest) returns (SteerAgentOpsResponse);
+
+  // Incident Memory & Precedent Templates (#273).
+  rpc GetIncidentMemory(GetIncidentMemoryRequest) returns (GetIncidentMemoryResponse);
+  rpc PromotePrecedentTemplateDraft(PromotePrecedentTemplateDraftRequest) returns (PromotePrecedentTemplateDraftResponse);
 }
 
 message IncidentScope {
@@ -359,4 +375,386 @@ message EvaluateIncidentIntelligenceFixtureResponse {
   repeated IncidentQualityFinding findings = 3;
   bool passed = 4;
   string notice = 5;
+}
+
+// --- #270 Living System Atlas ---
+
+message AtlasRevisionCohort {
+  string revision = 1;
+  string cohort = 2;
+  double traffic_pct = 3;
+  double latency_p95 = 4;
+  string latency_unit = 5;
+  double error_rate_5xx = 6;
+  string error_rate_unit = 7;
+  string pool_summary = 8;
+  string wait_summary = 9;
+}
+
+message AtlasServiceNode {
+  string service_id = 1;
+  string name = 2;
+  string domain_group = 3;
+  string environment = 4;
+  string cluster = 5;
+  string owner_team = 6;
+  string telemetry_state = 7;
+  string telemetry_note = 8;
+  string active_revision = 9;
+  repeated AtlasRevisionCohort cohorts = 10;
+  string primary_reading = 11;
+  double x = 12;
+  double y = 13;
+}
+
+message AtlasDependencyEdge {
+  string edge_id = 1;
+  string from_service_id = 2;
+  string to_service_id = 3;
+  string kind = 4;
+  string line_style = 5;
+  string label = 6;
+  string telemetry_state = 7;
+  string change_status = 8;
+  string source_identity = 9;
+  string window_summary = 10;
+  string cohort_scope = 11;
+  string coverage_summary = 12;
+  bool hypothetical = 13;
+}
+
+message AtlasTimeLensMarker {
+  string marker_id = 1;
+  string time_label = 2;
+  int64 timestamp_unix_ms = 3;
+  string title = 4;
+  string detail = 5;
+  bool is_snapshot = 6;
+}
+
+message AtlasWindowComparison {
+  string before_label = 1;
+  string after_label = 2;
+  repeated string changed_revisions = 3;
+  repeated string newly_observed_ids = 4;
+  repeated string missing_telemetry_ids = 5;
+  int32 persisting_edge_count = 6;
+}
+
+message TemporalSystemAtlas {
+  string atlas_id = 1;
+  string incident_case_id = 2;
+  IncidentScope scope = 3;
+  string mode = 4;
+  string selected_time_label = 5;
+  string selected_identity_id = 6;
+  bool hypothetical_overlay = 7;
+  string headline = 8;
+  string coverage_note = 9;
+  repeated AtlasServiceNode nodes = 10;
+  repeated AtlasDependencyEdge edges = 11;
+  repeated AtlasTimeLensMarker time_markers = 12;
+  AtlasWindowComparison before_after_comparison = 13;
+  string workflow_boundary_note = 14;
+  string scenario_boundary_note = 15;
+  string missing_telemetry_notice = 16;
+}
+
+message GetTemporalSystemAtlasRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+  string mode = 4;
+  string selected_time_label = 5;
+  string selected_identity_id = 6;
+}
+
+message GetTemporalSystemAtlasResponse {
+  TemporalSystemAtlas atlas = 1;
+}
+
+// --- #271 Recovery Rehearsal ---
+
+message RecoveryTargetIdentity {
+  string cluster = 1;
+  string namespace = 2;
+  string kind = 3;
+  string name = 4;
+  string uid = 5;
+  string resource_revision = 6;
+  string release_revision = 7;
+}
+
+message RecoveryManifestDiffLine {
+  string key = 1;
+  string before = 2;
+  string after = 3;
+}
+
+message RecoveryAssumption {
+  string assumption_id = 1;
+  string summary = 2;
+  string state = 3;
+  string resolving_check = 4;
+  string evidence_source = 5;
+}
+
+message RecoveryCandidatePlan {
+  string plan_id = 1;
+  string branch_code = 2;
+  string title = 3;
+  string kind = 4;
+  string incident_case_id = 5;
+  string plan_version = 6;
+  string plan_hash = 7;
+  string change_summary = 8;
+  string change_scope = 9;
+  RecoveryTargetIdentity target = 10;
+  string admission_evidence = 11;
+  string preflight_notice = 12;
+  string capacity_notice = 13;
+  repeated RecoveryManifestDiffLine manifest_diff = 14;
+  repeated string prerequisites = 15;
+  repeated RecoveryAssumption assumptions = 16;
+  repeated string verification_sequence = 17;
+  string expected_direction = 18;
+  string expected_condition = 19;
+  string open_question = 20;
+  bool compatible = 21;
+  string incompatibility_reason = 22;
+}
+
+message RecoveryScenarioCheckResult {
+  string scenario_id = 1;
+  string title = 2;
+  bool passed = 3;
+  string summary = 4;
+}
+
+message RecoveryRehearsalWorkspace {
+  string incident_case_id = 1;
+  IncidentScope scope = 2;
+  map<string, string> observed_summary = 3;
+  repeated RecoveryCandidatePlan candidates = 4;
+  string selected_plan_id = 5;
+  bool effect_dispatched = 6;
+  string no_mutation_notice = 7;
+  string direction_notice = 8;
+  string handoff_notice = 9;
+  string capacity_notice = 10;
+  string preflight_notice = 11;
+  repeated RecoveryScenarioCheckResult fixture_scenario_checks = 12;
+}
+
+message GetRecoveryRehearsalRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+  string selected_plan_id = 4;
+}
+
+message GetRecoveryRehearsalResponse {
+  RecoveryRehearsalWorkspace workspace = 1;
+}
+
+message RecoveryHandoffContract {
+  string handoff_id = 1;
+  string incident_case_id = 2;
+  string plan_id = 3;
+  string plan_version = 4;
+  string plan_hash = 5;
+  RecoveryTargetIdentity target = 6;
+  bool effect_dispatched = 7;
+  bool revalidation_required_at_dispatch = 8;
+  string handoff_notice = 9;
+}
+
+message PrepareRecoveryHandoffRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+  string plan_id = 4;
+}
+
+message PrepareRecoveryHandoffResponse {
+  RecoveryHandoffContract handoff = 1;
+}
+
+// --- #272 Agent Operations Supervision ---
+
+message SpecialistWorkStream {
+  string stream_id = 1;
+  string role = 2;
+  string task_title = 3;
+  string linked_agent_task_id = 4;
+  string linked_run_id = 5;
+  string state = 6;
+  string output_evidence_id = 7;
+  string output_summary = 8;
+  string source_identity = 9;
+  int32 queries_used = 10;
+  int32 query_budget_limit = 11;
+  bool in_flight_preserved = 12;
+  repeated string uncertain_effect_ids = 13;
+  repeated string available_actions = 14;
+  double x = 15;
+  double y = 16;
+}
+
+message AgentEvidenceConflict {
+  string conflict_id = 1;
+  string title = 2;
+  string description = 3;
+  string left_stream_id = 4;
+  string left_label = 5;
+  string right_stream_id = 6;
+  string right_label = 7;
+  string status = 8;
+  string comparison_task_id = 9;
+  string source_receipt_status = 10;
+  string resolution_summary = 11;
+  repeated string affected_metric_rows = 12;
+}
+
+message AgentOpsEvaluationMetrics {
+  double operator_correction_burden_score = 1;
+  int32 evidence_retrieval_clicks = 2;
+  int32 unresolved_conflict_count = 3;
+  bool graph_position_stability_valid = 4;
+}
+
+message AgentOpsSupervisionBoard {
+  string board_id = 1;
+  string incident_case_id = 2;
+  string objective = 3;
+  IncidentScope scope = 4;
+  string snapshot_label = 5;
+  string run_state = 6;
+  string leading_hypothesis_summary = 7;
+  int32 query_budget_used = 8;
+  int32 query_budget_limit = 9;
+  int32 continuation_count = 10;
+  string selected_work_item_id = 11;
+  repeated SpecialistWorkStream streams = 12;
+  repeated AgentEvidenceConflict conflicts = 13;
+  AgentOpsEvaluationMetrics evaluation = 14;
+  string budget_notice = 15;
+  string conflict_notice = 16;
+}
+
+message GetAgentOpsBoardRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+}
+
+message GetAgentOpsBoardResponse {
+  AgentOpsSupervisionBoard board = 1;
+}
+
+message CreateSamplingWindowComparisonRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+  string conflict_id = 4;
+}
+
+message CreateSamplingWindowComparisonResponse {
+  SpecialistWorkStream created_stream = 1;
+  AgentOpsSupervisionBoard board = 2;
+}
+
+message SteerAgentOpsRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+  string action = 4;
+  string stream_id = 5;
+  int32 extra_budget = 6;
+  string note = 7;
+}
+
+message SteerAgentOpsResponse {
+  AgentOpsSupervisionBoard board = 1;
+}
+
+// --- #273 Incident Memory ---
+
+message PrecedentCaseRecord {
+  string case_id = 1;
+  string cluster_name = 2;
+  string application = 3;
+  string status = 4;
+  string change_summary = 5;
+  string application_wait = 6;
+  string database_summary = 7;
+  string affected_cohort = 8;
+  string recorded_outcome = 9;
+  string source_capture_id = 10;
+  string evidence_completeness = 11;
+  string analogy_strength = 12;
+  double similarity_score = 13;
+  repeated string match_reasons = 14;
+  repeated string material_differences = 15;
+  repeated string recheck_today = 16;
+  string intervention_receipt = 17;
+  string config_diff_summary = 18;
+}
+
+message IncidentMemoryQualityMetrics {
+  int32 evaluated_candidates = 1;
+  int32 excluded_unauthorized_count = 2;
+  int32 missed_differences_count = 3;
+  int32 hindsight_leakage_count = 4;
+  bool contrast_inc219_vs_inc187_ok = 5;
+}
+
+message IncidentMemoryWorkspace {
+  string current_case_id = 1;
+  IncidentScope scope = 2;
+  string headline = 3;
+  map<string, int32> cluster_counts = 4;
+  PrecedentCaseRecord current_fingerprint = 5;
+  repeated PrecedentCaseRecord retrieved_precedents = 6;
+  string selected_precedent_id = 7;
+  int32 excluded_count = 8;
+  IncidentMemoryQualityMetrics quality = 9;
+  string non_prediction_notice = 10;
+  string authorization_filter_note = 11;
+}
+
+message GetIncidentMemoryRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+  string selected_precedent_id = 4;
+}
+
+message GetIncidentMemoryResponse {
+  IncidentMemoryWorkspace workspace = 1;
+}
+
+message InvestigationTemplateDraft {
+  string template_id = 1;
+  string source_precedent_id = 2;
+  string title = 3;
+  bool published = 4;
+  bool auto_enabled = 5;
+  repeated string required_observations = 6;
+  repeated string decision_points = 7;
+  repeated string evidence_references = 8;
+  string checklist_owner_ref = 9;
+  string workflow_draft_owner = 10;
+}
+
+message PromotePrecedentTemplateDraftRequest {
+  string namespace = 1;
+  string project = 2;
+  string incident_case_id = 3;
+  string precedent_id = 4;
+  string draft_id = 5;
+}
+
+message PromotePrecedentTemplateDraftResponse {
+  InvestigationTemplateDraft draft = 1;
 }

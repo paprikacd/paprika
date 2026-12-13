@@ -85,4 +85,28 @@ func TestIntelligenceIncidentsCLI(t *testing.T) {
 	if !strings.Contains(testBuf.String(), "status=pending") || !strings.Contains(testBuf.String(), "counts_as_support=false") {
 		t.Fatalf("unexpected test-hypothesis output:\n%s", testBuf.String())
 	}
+
+	// 3. Exercise #270 atlas, #271 recovery, #272 agent-ops, #273 memory subcommands.
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"atlas", "--mode", "observed"}, "Telemetry missing"},
+		{[]string{"recovery"}, "Restore pool configuration"},
+		{[]string{"recovery", "--prepare-handoff", "plan-a-restore-pool"}, "dispatched=false revalidate=true"},
+		{[]string{"agent-ops"}, "budget=8/12"},
+		{[]string{"memory"}, "INC-219"},
+		{[]string{"memory", "--promote-template", "INC-219"}, "published=false auto_enabled=false"},
+	} {
+		var buf bytes.Buffer
+		c := newIntelligenceCmd(context.Background(), clientFn, nsFn, &fmtOut)
+		c.SetOut(&buf)
+		c.SetArgs(tc.args)
+		if err := c.Execute(); err != nil {
+			t.Fatalf("cmd %v failed: %v", tc.args, err)
+		}
+		if !strings.Contains(buf.String(), tc.want) {
+			t.Fatalf("cmd %v output missing %q:\n%s", tc.args, tc.want, buf.String())
+		}
+	}
 }

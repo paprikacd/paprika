@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { DispatchHypothesisTestRequest, DispatchHypothesisTestResponse, EvaluateIncidentIntelligenceFixtureRequest, EvaluateIncidentIntelligenceFixtureResponse, GetIncidentCaseRequest, GetIncidentCaseResponse, ListIncidentCasesRequest, ListIncidentCasesResponse, RecordHypothesisTestOutcomeRequest, RecordHypothesisTestOutcomeResponse, UpsertIncidentCaseRequest, UpsertIncidentCaseResponse } from "./intelligence_pb.js";
+import { CreateSamplingWindowComparisonRequest, CreateSamplingWindowComparisonResponse, DispatchHypothesisTestRequest, DispatchHypothesisTestResponse, EvaluateIncidentIntelligenceFixtureRequest, EvaluateIncidentIntelligenceFixtureResponse, GetAgentOpsBoardRequest, GetAgentOpsBoardResponse, GetIncidentCaseRequest, GetIncidentCaseResponse, GetIncidentMemoryRequest, GetIncidentMemoryResponse, GetRecoveryRehearsalRequest, GetRecoveryRehearsalResponse, GetTemporalSystemAtlasRequest, GetTemporalSystemAtlasResponse, ListIncidentCasesRequest, ListIncidentCasesResponse, PrepareRecoveryHandoffRequest, PrepareRecoveryHandoffResponse, PromotePrecedentTemplateDraftRequest, PromotePrecedentTemplateDraftResponse, RecordHypothesisTestOutcomeRequest, RecordHypothesisTestOutcomeResponse, SteerAgentOpsRequest, SteerAgentOpsResponse, UpsertIncidentCaseRequest, UpsertIncidentCaseResponse } from "./intelligence_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -71,6 +71,86 @@ export const IntelligenceService = {
       name: "EvaluateIncidentIntelligenceFixture",
       I: EvaluateIncidentIntelligenceFixtureRequest,
       O: EvaluateIncidentIntelligenceFixtureResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Temporal System Atlas (#270).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas
+     */
+    getTemporalSystemAtlas: {
+      name: "GetTemporalSystemAtlas",
+      I: GetTemporalSystemAtlasRequest,
+      O: GetTemporalSystemAtlasResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Recovery Rehearsal (#271).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal
+     */
+    getRecoveryRehearsal: {
+      name: "GetRecoveryRehearsal",
+      I: GetRecoveryRehearsalRequest,
+      O: GetRecoveryRehearsalResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff
+     */
+    prepareRecoveryHandoff: {
+      name: "PrepareRecoveryHandoff",
+      I: PrepareRecoveryHandoffRequest,
+      O: PrepareRecoveryHandoffResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Agent Operations Supervision (#272).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard
+     */
+    getAgentOpsBoard: {
+      name: "GetAgentOpsBoard",
+      I: GetAgentOpsBoardRequest,
+      O: GetAgentOpsBoardResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison
+     */
+    createSamplingWindowComparison: {
+      name: "CreateSamplingWindowComparison",
+      I: CreateSamplingWindowComparisonRequest,
+      O: CreateSamplingWindowComparisonResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.SteerAgentOps
+     */
+    steerAgentOps: {
+      name: "SteerAgentOps",
+      I: SteerAgentOpsRequest,
+      O: SteerAgentOpsResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * Incident Memory & Precedent Templates (#273).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetIncidentMemory
+     */
+    getIncidentMemory: {
+      name: "GetIncidentMemory",
+      I: GetIncidentMemoryRequest,
+      O: GetIncidentMemoryResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft
+     */
+    promotePrecedentTemplateDraft: {
+      name: "PromotePrecedentTemplateDraft",
+      I: PromotePrecedentTemplateDraftRequest,
+      O: PromotePrecedentTemplateDraftResponse,
       kind: MethodKind.Unary,
     },
   }

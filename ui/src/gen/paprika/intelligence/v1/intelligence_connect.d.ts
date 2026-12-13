@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { DispatchHypothesisTestRequest, DispatchHypothesisTestResponse, EvaluateIncidentIntelligenceFixtureRequest, EvaluateIncidentIntelligenceFixtureResponse, GetIncidentCaseRequest, GetIncidentCaseResponse, ListIncidentCasesRequest, ListIncidentCasesResponse, RecordHypothesisTestOutcomeRequest, RecordHypothesisTestOutcomeResponse, UpsertIncidentCaseRequest, UpsertIncidentCaseResponse } from "./intelligence_pb.js";
+import { CreateSamplingWindowComparisonRequest, CreateSamplingWindowComparisonResponse, DispatchHypothesisTestRequest, DispatchHypothesisTestResponse, EvaluateIncidentIntelligenceFixtureRequest, EvaluateIncidentIntelligenceFixtureResponse, GetAgentOpsBoardRequest, GetAgentOpsBoardResponse, GetIncidentCaseRequest, GetIncidentCaseResponse, GetIncidentMemoryRequest, GetIncidentMemoryResponse, GetRecoveryRehearsalRequest, GetRecoveryRehearsalResponse, GetTemporalSystemAtlasRequest, GetTemporalSystemAtlasResponse, ListIncidentCasesRequest, ListIncidentCasesResponse, PrepareRecoveryHandoffRequest, PrepareRecoveryHandoffResponse, PromotePrecedentTemplateDraftRequest, PromotePrecedentTemplateDraftResponse, RecordHypothesisTestOutcomeRequest, RecordHypothesisTestOutcomeResponse, SteerAgentOpsRequest, SteerAgentOpsResponse, UpsertIncidentCaseRequest, UpsertIncidentCaseResponse } from "./intelligence_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -71,6 +71,86 @@ export declare const IntelligenceService: {
       readonly name: "EvaluateIncidentIntelligenceFixture",
       readonly I: typeof EvaluateIncidentIntelligenceFixtureRequest,
       readonly O: typeof EvaluateIncidentIntelligenceFixtureResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * Temporal System Atlas (#270).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas
+     */
+    readonly getTemporalSystemAtlas: {
+      readonly name: "GetTemporalSystemAtlas",
+      readonly I: typeof GetTemporalSystemAtlasRequest,
+      readonly O: typeof GetTemporalSystemAtlasResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * Recovery Rehearsal (#271).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal
+     */
+    readonly getRecoveryRehearsal: {
+      readonly name: "GetRecoveryRehearsal",
+      readonly I: typeof GetRecoveryRehearsalRequest,
+      readonly O: typeof GetRecoveryRehearsalResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff
+     */
+    readonly prepareRecoveryHandoff: {
+      readonly name: "PrepareRecoveryHandoff",
+      readonly I: typeof PrepareRecoveryHandoffRequest,
+      readonly O: typeof PrepareRecoveryHandoffResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * Agent Operations Supervision (#272).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard
+     */
+    readonly getAgentOpsBoard: {
+      readonly name: "GetAgentOpsBoard",
+      readonly I: typeof GetAgentOpsBoardRequest,
+      readonly O: typeof GetAgentOpsBoardResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison
+     */
+    readonly createSamplingWindowComparison: {
+      readonly name: "CreateSamplingWindowComparison",
+      readonly I: typeof CreateSamplingWindowComparisonRequest,
+      readonly O: typeof CreateSamplingWindowComparisonResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.SteerAgentOps
+     */
+    readonly steerAgentOps: {
+      readonly name: "SteerAgentOps",
+      readonly I: typeof SteerAgentOpsRequest,
+      readonly O: typeof SteerAgentOpsResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * Incident Memory & Precedent Templates (#273).
+     *
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.GetIncidentMemory
+     */
+    readonly getIncidentMemory: {
+      readonly name: "GetIncidentMemory",
+      readonly I: typeof GetIncidentMemoryRequest,
+      readonly O: typeof GetIncidentMemoryResponse,
+      readonly kind: MethodKind.Unary,
+    },
+    /**
+     * @generated from rpc paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft
+     */
+    readonly promotePrecedentTemplateDraft: {
+      readonly name: "PromotePrecedentTemplateDraft",
+      readonly I: typeof PromotePrecedentTemplateDraftRequest,
+      readonly O: typeof PromotePrecedentTemplateDraftResponse,
       readonly kind: MethodKind.Unary,
     },
   }
