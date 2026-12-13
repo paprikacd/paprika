@@ -19,6 +19,10 @@ const PIPELINE_TABS = [
 
 const INTELLIGENCE_TABS: Array<{ id: IntelligenceHeaderProps["activeTab"]; href: string; label: string }> = [
   { id: "incidents", href: "/dashboard/pipelines/intelligence/", label: "Incidents" },
+  { id: "atlas", href: "/dashboard/pipelines/intelligence/atlas/", label: "Atlas" },
+  { id: "recovery", href: "/dashboard/pipelines/intelligence/recovery/", label: "Recovery" },
+  { id: "agents", href: "/dashboard/pipelines/intelligence/agents/", label: "Agent Ops" },
+  { id: "memory", href: "/dashboard/pipelines/intelligence/memory/", label: "Memory" },
 ]
 
 export function IntelligenceWorkspaceHeader({ title, activeTab }: IntelligenceHeaderProps) {

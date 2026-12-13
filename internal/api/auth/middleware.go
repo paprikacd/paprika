@@ -494,6 +494,14 @@ var explicitProcedureClassifications = map[string]procedureClassification{
 	intelligencev1connect.IntelligenceServiceUpsertIncidentCaseProcedure:                  {ActionWrite, ResourcePipelines},
 	intelligencev1connect.IntelligenceServiceDispatchHypothesisTestProcedure:              {ActionWrite, ResourcePipelines},
 	intelligencev1connect.IntelligenceServiceRecordHypothesisTestOutcomeProcedure:         {ActionWrite, ResourcePipelines},
+	intelligencev1connect.IntelligenceServiceGetTemporalSystemAtlasProcedure:              {ActionRead, ResourcePipelines},
+	intelligencev1connect.IntelligenceServiceGetRecoveryRehearsalProcedure:                {ActionRead, ResourcePipelines},
+	intelligencev1connect.IntelligenceServicePrepareRecoveryHandoffProcedure:              {ActionWrite, ResourcePipelines},
+	intelligencev1connect.IntelligenceServiceGetAgentOpsBoardProcedure:                    {ActionRead, ResourcePipelines},
+	intelligencev1connect.IntelligenceServiceCreateSamplingWindowComparisonProcedure:      {ActionWrite, ResourcePipelines},
+	intelligencev1connect.IntelligenceServiceSteerAgentOpsProcedure:                       {ActionWrite, ResourcePipelines},
+	intelligencev1connect.IntelligenceServiceGetIncidentMemoryProcedure:                   {ActionRead, ResourcePipelines},
+	intelligencev1connect.IntelligenceServicePromotePrecedentTemplateDraftProcedure:       {ActionWrite, ResourcePipelines},
 }
 
 func classify(procedure string) (Action, Resource) {

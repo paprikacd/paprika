@@ -51,6 +51,30 @@ const (
 	// IntelligenceServiceEvaluateIncidentIntelligenceFixtureProcedure is the fully-qualified name of
 	// the IntelligenceService's EvaluateIncidentIntelligenceFixture RPC.
 	IntelligenceServiceEvaluateIncidentIntelligenceFixtureProcedure = "/paprika.intelligence.v1.IntelligenceService/EvaluateIncidentIntelligenceFixture"
+	// IntelligenceServiceGetTemporalSystemAtlasProcedure is the fully-qualified name of the
+	// IntelligenceService's GetTemporalSystemAtlas RPC.
+	IntelligenceServiceGetTemporalSystemAtlasProcedure = "/paprika.intelligence.v1.IntelligenceService/GetTemporalSystemAtlas"
+	// IntelligenceServiceGetRecoveryRehearsalProcedure is the fully-qualified name of the
+	// IntelligenceService's GetRecoveryRehearsal RPC.
+	IntelligenceServiceGetRecoveryRehearsalProcedure = "/paprika.intelligence.v1.IntelligenceService/GetRecoveryRehearsal"
+	// IntelligenceServicePrepareRecoveryHandoffProcedure is the fully-qualified name of the
+	// IntelligenceService's PrepareRecoveryHandoff RPC.
+	IntelligenceServicePrepareRecoveryHandoffProcedure = "/paprika.intelligence.v1.IntelligenceService/PrepareRecoveryHandoff"
+	// IntelligenceServiceGetAgentOpsBoardProcedure is the fully-qualified name of the
+	// IntelligenceService's GetAgentOpsBoard RPC.
+	IntelligenceServiceGetAgentOpsBoardProcedure = "/paprika.intelligence.v1.IntelligenceService/GetAgentOpsBoard"
+	// IntelligenceServiceCreateSamplingWindowComparisonProcedure is the fully-qualified name of the
+	// IntelligenceService's CreateSamplingWindowComparison RPC.
+	IntelligenceServiceCreateSamplingWindowComparisonProcedure = "/paprika.intelligence.v1.IntelligenceService/CreateSamplingWindowComparison"
+	// IntelligenceServiceSteerAgentOpsProcedure is the fully-qualified name of the
+	// IntelligenceService's SteerAgentOps RPC.
+	IntelligenceServiceSteerAgentOpsProcedure = "/paprika.intelligence.v1.IntelligenceService/SteerAgentOps"
+	// IntelligenceServiceGetIncidentMemoryProcedure is the fully-qualified name of the
+	// IntelligenceService's GetIncidentMemory RPC.
+	IntelligenceServiceGetIncidentMemoryProcedure = "/paprika.intelligence.v1.IntelligenceService/GetIncidentMemory"
+	// IntelligenceServicePromotePrecedentTemplateDraftProcedure is the fully-qualified name of the
+	// IntelligenceService's PromotePrecedentTemplateDraft RPC.
+	IntelligenceServicePromotePrecedentTemplateDraftProcedure = "/paprika.intelligence.v1.IntelligenceService/PromotePrecedentTemplateDraft"
 )
 
 // IntelligenceServiceClient is a client for the paprika.intelligence.v1.IntelligenceService
@@ -63,6 +87,18 @@ type IntelligenceServiceClient interface {
 	DispatchHypothesisTest(context.Context, *connect.Request[v1.DispatchHypothesisTestRequest]) (*connect.Response[v1.DispatchHypothesisTestResponse], error)
 	RecordHypothesisTestOutcome(context.Context, *connect.Request[v1.RecordHypothesisTestOutcomeRequest]) (*connect.Response[v1.RecordHypothesisTestOutcomeResponse], error)
 	EvaluateIncidentIntelligenceFixture(context.Context, *connect.Request[v1.EvaluateIncidentIntelligenceFixtureRequest]) (*connect.Response[v1.EvaluateIncidentIntelligenceFixtureResponse], error)
+	// Temporal System Atlas (#270).
+	GetTemporalSystemAtlas(context.Context, *connect.Request[v1.GetTemporalSystemAtlasRequest]) (*connect.Response[v1.GetTemporalSystemAtlasResponse], error)
+	// Recovery Rehearsal (#271).
+	GetRecoveryRehearsal(context.Context, *connect.Request[v1.GetRecoveryRehearsalRequest]) (*connect.Response[v1.GetRecoveryRehearsalResponse], error)
+	PrepareRecoveryHandoff(context.Context, *connect.Request[v1.PrepareRecoveryHandoffRequest]) (*connect.Response[v1.PrepareRecoveryHandoffResponse], error)
+	// Agent Operations Supervision (#272).
+	GetAgentOpsBoard(context.Context, *connect.Request[v1.GetAgentOpsBoardRequest]) (*connect.Response[v1.GetAgentOpsBoardResponse], error)
+	CreateSamplingWindowComparison(context.Context, *connect.Request[v1.CreateSamplingWindowComparisonRequest]) (*connect.Response[v1.CreateSamplingWindowComparisonResponse], error)
+	SteerAgentOps(context.Context, *connect.Request[v1.SteerAgentOpsRequest]) (*connect.Response[v1.SteerAgentOpsResponse], error)
+	// Incident Memory & Precedent Templates (#273).
+	GetIncidentMemory(context.Context, *connect.Request[v1.GetIncidentMemoryRequest]) (*connect.Response[v1.GetIncidentMemoryResponse], error)
+	PromotePrecedentTemplateDraft(context.Context, *connect.Request[v1.PromotePrecedentTemplateDraftRequest]) (*connect.Response[v1.PromotePrecedentTemplateDraftResponse], error)
 }
 
 // NewIntelligenceServiceClient constructs a client for the
@@ -113,6 +149,54 @@ func NewIntelligenceServiceClient(httpClient connect.HTTPClient, baseURL string,
 			connect.WithSchema(intelligenceServiceMethods.ByName("EvaluateIncidentIntelligenceFixture")),
 			connect.WithClientOptions(opts...),
 		),
+		getTemporalSystemAtlas: connect.NewClient[v1.GetTemporalSystemAtlasRequest, v1.GetTemporalSystemAtlasResponse](
+			httpClient,
+			baseURL+IntelligenceServiceGetTemporalSystemAtlasProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("GetTemporalSystemAtlas")),
+			connect.WithClientOptions(opts...),
+		),
+		getRecoveryRehearsal: connect.NewClient[v1.GetRecoveryRehearsalRequest, v1.GetRecoveryRehearsalResponse](
+			httpClient,
+			baseURL+IntelligenceServiceGetRecoveryRehearsalProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("GetRecoveryRehearsal")),
+			connect.WithClientOptions(opts...),
+		),
+		prepareRecoveryHandoff: connect.NewClient[v1.PrepareRecoveryHandoffRequest, v1.PrepareRecoveryHandoffResponse](
+			httpClient,
+			baseURL+IntelligenceServicePrepareRecoveryHandoffProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("PrepareRecoveryHandoff")),
+			connect.WithClientOptions(opts...),
+		),
+		getAgentOpsBoard: connect.NewClient[v1.GetAgentOpsBoardRequest, v1.GetAgentOpsBoardResponse](
+			httpClient,
+			baseURL+IntelligenceServiceGetAgentOpsBoardProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("GetAgentOpsBoard")),
+			connect.WithClientOptions(opts...),
+		),
+		createSamplingWindowComparison: connect.NewClient[v1.CreateSamplingWindowComparisonRequest, v1.CreateSamplingWindowComparisonResponse](
+			httpClient,
+			baseURL+IntelligenceServiceCreateSamplingWindowComparisonProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("CreateSamplingWindowComparison")),
+			connect.WithClientOptions(opts...),
+		),
+		steerAgentOps: connect.NewClient[v1.SteerAgentOpsRequest, v1.SteerAgentOpsResponse](
+			httpClient,
+			baseURL+IntelligenceServiceSteerAgentOpsProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("SteerAgentOps")),
+			connect.WithClientOptions(opts...),
+		),
+		getIncidentMemory: connect.NewClient[v1.GetIncidentMemoryRequest, v1.GetIncidentMemoryResponse](
+			httpClient,
+			baseURL+IntelligenceServiceGetIncidentMemoryProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("GetIncidentMemory")),
+			connect.WithClientOptions(opts...),
+		),
+		promotePrecedentTemplateDraft: connect.NewClient[v1.PromotePrecedentTemplateDraftRequest, v1.PromotePrecedentTemplateDraftResponse](
+			httpClient,
+			baseURL+IntelligenceServicePromotePrecedentTemplateDraftProcedure,
+			connect.WithSchema(intelligenceServiceMethods.ByName("PromotePrecedentTemplateDraft")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -124,6 +208,14 @@ type intelligenceServiceClient struct {
 	dispatchHypothesisTest              *connect.Client[v1.DispatchHypothesisTestRequest, v1.DispatchHypothesisTestResponse]
 	recordHypothesisTestOutcome         *connect.Client[v1.RecordHypothesisTestOutcomeRequest, v1.RecordHypothesisTestOutcomeResponse]
 	evaluateIncidentIntelligenceFixture *connect.Client[v1.EvaluateIncidentIntelligenceFixtureRequest, v1.EvaluateIncidentIntelligenceFixtureResponse]
+	getTemporalSystemAtlas              *connect.Client[v1.GetTemporalSystemAtlasRequest, v1.GetTemporalSystemAtlasResponse]
+	getRecoveryRehearsal                *connect.Client[v1.GetRecoveryRehearsalRequest, v1.GetRecoveryRehearsalResponse]
+	prepareRecoveryHandoff              *connect.Client[v1.PrepareRecoveryHandoffRequest, v1.PrepareRecoveryHandoffResponse]
+	getAgentOpsBoard                    *connect.Client[v1.GetAgentOpsBoardRequest, v1.GetAgentOpsBoardResponse]
+	createSamplingWindowComparison      *connect.Client[v1.CreateSamplingWindowComparisonRequest, v1.CreateSamplingWindowComparisonResponse]
+	steerAgentOps                       *connect.Client[v1.SteerAgentOpsRequest, v1.SteerAgentOpsResponse]
+	getIncidentMemory                   *connect.Client[v1.GetIncidentMemoryRequest, v1.GetIncidentMemoryResponse]
+	promotePrecedentTemplateDraft       *connect.Client[v1.PromotePrecedentTemplateDraftRequest, v1.PromotePrecedentTemplateDraftResponse]
 }
 
 // ListIncidentCases calls paprika.intelligence.v1.IntelligenceService.ListIncidentCases.
@@ -158,6 +250,48 @@ func (c *intelligenceServiceClient) EvaluateIncidentIntelligenceFixture(ctx cont
 	return c.evaluateIncidentIntelligenceFixture.CallUnary(ctx, req)
 }
 
+// GetTemporalSystemAtlas calls paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas.
+func (c *intelligenceServiceClient) GetTemporalSystemAtlas(ctx context.Context, req *connect.Request[v1.GetTemporalSystemAtlasRequest]) (*connect.Response[v1.GetTemporalSystemAtlasResponse], error) {
+	return c.getTemporalSystemAtlas.CallUnary(ctx, req)
+}
+
+// GetRecoveryRehearsal calls paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal.
+func (c *intelligenceServiceClient) GetRecoveryRehearsal(ctx context.Context, req *connect.Request[v1.GetRecoveryRehearsalRequest]) (*connect.Response[v1.GetRecoveryRehearsalResponse], error) {
+	return c.getRecoveryRehearsal.CallUnary(ctx, req)
+}
+
+// PrepareRecoveryHandoff calls paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff.
+func (c *intelligenceServiceClient) PrepareRecoveryHandoff(ctx context.Context, req *connect.Request[v1.PrepareRecoveryHandoffRequest]) (*connect.Response[v1.PrepareRecoveryHandoffResponse], error) {
+	return c.prepareRecoveryHandoff.CallUnary(ctx, req)
+}
+
+// GetAgentOpsBoard calls paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard.
+func (c *intelligenceServiceClient) GetAgentOpsBoard(ctx context.Context, req *connect.Request[v1.GetAgentOpsBoardRequest]) (*connect.Response[v1.GetAgentOpsBoardResponse], error) {
+	return c.getAgentOpsBoard.CallUnary(ctx, req)
+}
+
+// CreateSamplingWindowComparison calls
+// paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison.
+func (c *intelligenceServiceClient) CreateSamplingWindowComparison(ctx context.Context, req *connect.Request[v1.CreateSamplingWindowComparisonRequest]) (*connect.Response[v1.CreateSamplingWindowComparisonResponse], error) {
+	return c.createSamplingWindowComparison.CallUnary(ctx, req)
+}
+
+// SteerAgentOps calls paprika.intelligence.v1.IntelligenceService.SteerAgentOps.
+func (c *intelligenceServiceClient) SteerAgentOps(ctx context.Context, req *connect.Request[v1.SteerAgentOpsRequest]) (*connect.Response[v1.SteerAgentOpsResponse], error) {
+	return c.steerAgentOps.CallUnary(ctx, req)
+}
+
+// GetIncidentMemory calls paprika.intelligence.v1.IntelligenceService.GetIncidentMemory.
+func (c *intelligenceServiceClient) GetIncidentMemory(ctx context.Context, req *connect.Request[v1.GetIncidentMemoryRequest]) (*connect.Response[v1.GetIncidentMemoryResponse], error) {
+	return c.getIncidentMemory.CallUnary(ctx, req)
+}
+
+// PromotePrecedentTemplateDraft calls
+// paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft.
+func (c *intelligenceServiceClient) PromotePrecedentTemplateDraft(ctx context.Context, req *connect.Request[v1.PromotePrecedentTemplateDraftRequest]) (*connect.Response[v1.PromotePrecedentTemplateDraftResponse], error) {
+	return c.promotePrecedentTemplateDraft.CallUnary(ctx, req)
+}
+
 // IntelligenceServiceHandler is an implementation of the
 // paprika.intelligence.v1.IntelligenceService service.
 type IntelligenceServiceHandler interface {
@@ -168,6 +302,18 @@ type IntelligenceServiceHandler interface {
 	DispatchHypothesisTest(context.Context, *connect.Request[v1.DispatchHypothesisTestRequest]) (*connect.Response[v1.DispatchHypothesisTestResponse], error)
 	RecordHypothesisTestOutcome(context.Context, *connect.Request[v1.RecordHypothesisTestOutcomeRequest]) (*connect.Response[v1.RecordHypothesisTestOutcomeResponse], error)
 	EvaluateIncidentIntelligenceFixture(context.Context, *connect.Request[v1.EvaluateIncidentIntelligenceFixtureRequest]) (*connect.Response[v1.EvaluateIncidentIntelligenceFixtureResponse], error)
+	// Temporal System Atlas (#270).
+	GetTemporalSystemAtlas(context.Context, *connect.Request[v1.GetTemporalSystemAtlasRequest]) (*connect.Response[v1.GetTemporalSystemAtlasResponse], error)
+	// Recovery Rehearsal (#271).
+	GetRecoveryRehearsal(context.Context, *connect.Request[v1.GetRecoveryRehearsalRequest]) (*connect.Response[v1.GetRecoveryRehearsalResponse], error)
+	PrepareRecoveryHandoff(context.Context, *connect.Request[v1.PrepareRecoveryHandoffRequest]) (*connect.Response[v1.PrepareRecoveryHandoffResponse], error)
+	// Agent Operations Supervision (#272).
+	GetAgentOpsBoard(context.Context, *connect.Request[v1.GetAgentOpsBoardRequest]) (*connect.Response[v1.GetAgentOpsBoardResponse], error)
+	CreateSamplingWindowComparison(context.Context, *connect.Request[v1.CreateSamplingWindowComparisonRequest]) (*connect.Response[v1.CreateSamplingWindowComparisonResponse], error)
+	SteerAgentOps(context.Context, *connect.Request[v1.SteerAgentOpsRequest]) (*connect.Response[v1.SteerAgentOpsResponse], error)
+	// Incident Memory & Precedent Templates (#273).
+	GetIncidentMemory(context.Context, *connect.Request[v1.GetIncidentMemoryRequest]) (*connect.Response[v1.GetIncidentMemoryResponse], error)
+	PromotePrecedentTemplateDraft(context.Context, *connect.Request[v1.PromotePrecedentTemplateDraftRequest]) (*connect.Response[v1.PromotePrecedentTemplateDraftResponse], error)
 }
 
 // NewIntelligenceServiceHandler builds an HTTP handler from the service implementation. It returns
@@ -213,6 +359,54 @@ func NewIntelligenceServiceHandler(svc IntelligenceServiceHandler, opts ...conne
 		connect.WithSchema(intelligenceServiceMethods.ByName("EvaluateIncidentIntelligenceFixture")),
 		connect.WithHandlerOptions(opts...),
 	)
+	intelligenceServiceGetTemporalSystemAtlasHandler := connect.NewUnaryHandler(
+		IntelligenceServiceGetTemporalSystemAtlasProcedure,
+		svc.GetTemporalSystemAtlas,
+		connect.WithSchema(intelligenceServiceMethods.ByName("GetTemporalSystemAtlas")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServiceGetRecoveryRehearsalHandler := connect.NewUnaryHandler(
+		IntelligenceServiceGetRecoveryRehearsalProcedure,
+		svc.GetRecoveryRehearsal,
+		connect.WithSchema(intelligenceServiceMethods.ByName("GetRecoveryRehearsal")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServicePrepareRecoveryHandoffHandler := connect.NewUnaryHandler(
+		IntelligenceServicePrepareRecoveryHandoffProcedure,
+		svc.PrepareRecoveryHandoff,
+		connect.WithSchema(intelligenceServiceMethods.ByName("PrepareRecoveryHandoff")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServiceGetAgentOpsBoardHandler := connect.NewUnaryHandler(
+		IntelligenceServiceGetAgentOpsBoardProcedure,
+		svc.GetAgentOpsBoard,
+		connect.WithSchema(intelligenceServiceMethods.ByName("GetAgentOpsBoard")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServiceCreateSamplingWindowComparisonHandler := connect.NewUnaryHandler(
+		IntelligenceServiceCreateSamplingWindowComparisonProcedure,
+		svc.CreateSamplingWindowComparison,
+		connect.WithSchema(intelligenceServiceMethods.ByName("CreateSamplingWindowComparison")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServiceSteerAgentOpsHandler := connect.NewUnaryHandler(
+		IntelligenceServiceSteerAgentOpsProcedure,
+		svc.SteerAgentOps,
+		connect.WithSchema(intelligenceServiceMethods.ByName("SteerAgentOps")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServiceGetIncidentMemoryHandler := connect.NewUnaryHandler(
+		IntelligenceServiceGetIncidentMemoryProcedure,
+		svc.GetIncidentMemory,
+		connect.WithSchema(intelligenceServiceMethods.ByName("GetIncidentMemory")),
+		connect.WithHandlerOptions(opts...),
+	)
+	intelligenceServicePromotePrecedentTemplateDraftHandler := connect.NewUnaryHandler(
+		IntelligenceServicePromotePrecedentTemplateDraftProcedure,
+		svc.PromotePrecedentTemplateDraft,
+		connect.WithSchema(intelligenceServiceMethods.ByName("PromotePrecedentTemplateDraft")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.intelligence.v1.IntelligenceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case IntelligenceServiceListIncidentCasesProcedure:
@@ -227,6 +421,22 @@ func NewIntelligenceServiceHandler(svc IntelligenceServiceHandler, opts ...conne
 			intelligenceServiceRecordHypothesisTestOutcomeHandler.ServeHTTP(w, r)
 		case IntelligenceServiceEvaluateIncidentIntelligenceFixtureProcedure:
 			intelligenceServiceEvaluateIncidentIntelligenceFixtureHandler.ServeHTTP(w, r)
+		case IntelligenceServiceGetTemporalSystemAtlasProcedure:
+			intelligenceServiceGetTemporalSystemAtlasHandler.ServeHTTP(w, r)
+		case IntelligenceServiceGetRecoveryRehearsalProcedure:
+			intelligenceServiceGetRecoveryRehearsalHandler.ServeHTTP(w, r)
+		case IntelligenceServicePrepareRecoveryHandoffProcedure:
+			intelligenceServicePrepareRecoveryHandoffHandler.ServeHTTP(w, r)
+		case IntelligenceServiceGetAgentOpsBoardProcedure:
+			intelligenceServiceGetAgentOpsBoardHandler.ServeHTTP(w, r)
+		case IntelligenceServiceCreateSamplingWindowComparisonProcedure:
+			intelligenceServiceCreateSamplingWindowComparisonHandler.ServeHTTP(w, r)
+		case IntelligenceServiceSteerAgentOpsProcedure:
+			intelligenceServiceSteerAgentOpsHandler.ServeHTTP(w, r)
+		case IntelligenceServiceGetIncidentMemoryProcedure:
+			intelligenceServiceGetIncidentMemoryHandler.ServeHTTP(w, r)
+		case IntelligenceServicePromotePrecedentTemplateDraftProcedure:
+			intelligenceServicePromotePrecedentTemplateDraftHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -258,4 +468,36 @@ func (UnimplementedIntelligenceServiceHandler) RecordHypothesisTestOutcome(conte
 
 func (UnimplementedIntelligenceServiceHandler) EvaluateIncidentIntelligenceFixture(context.Context, *connect.Request[v1.EvaluateIncidentIntelligenceFixtureRequest]) (*connect.Response[v1.EvaluateIncidentIntelligenceFixtureResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) GetTemporalSystemAtlas(context.Context, *connect.Request[v1.GetTemporalSystemAtlasRequest]) (*connect.Response[v1.GetTemporalSystemAtlasResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) GetRecoveryRehearsal(context.Context, *connect.Request[v1.GetRecoveryRehearsalRequest]) (*connect.Response[v1.GetRecoveryRehearsalResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) PrepareRecoveryHandoff(context.Context, *connect.Request[v1.PrepareRecoveryHandoffRequest]) (*connect.Response[v1.PrepareRecoveryHandoffResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) GetAgentOpsBoard(context.Context, *connect.Request[v1.GetAgentOpsBoardRequest]) (*connect.Response[v1.GetAgentOpsBoardResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) CreateSamplingWindowComparison(context.Context, *connect.Request[v1.CreateSamplingWindowComparisonRequest]) (*connect.Response[v1.CreateSamplingWindowComparisonResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) SteerAgentOps(context.Context, *connect.Request[v1.SteerAgentOpsRequest]) (*connect.Response[v1.SteerAgentOpsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.SteerAgentOps is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) GetIncidentMemory(context.Context, *connect.Request[v1.GetIncidentMemoryRequest]) (*connect.Response[v1.GetIncidentMemoryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.GetIncidentMemory is not implemented"))
+}
+
+func (UnimplementedIntelligenceServiceHandler) PromotePrecedentTemplateDraft(context.Context, *connect.Request[v1.PromotePrecedentTemplateDraftRequest]) (*connect.Response[v1.PromotePrecedentTemplateDraftResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft is not implemented"))
 }

@@ -29,6 +29,7 @@ const renewableWorkflowReads = new Set([
 
 const renewableIntelligenceReads = new Set([
   "ListIncidentCases", "GetIncidentCase", "EvaluateIncidentIntelligenceFixture",
+  "GetTemporalSystemAtlas", "GetRecoveryRehearsal", "GetAgentOpsBoard", "GetIncidentMemory",
 ])
 
 export function isRenewableRead(input: RequestInfo | URL): boolean {

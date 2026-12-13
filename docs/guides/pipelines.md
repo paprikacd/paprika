@@ -488,3 +488,42 @@ paprika intelligence incidents get INC-284 --namespace production --project comm
 paprika intelligence incidents test-hypothesis INC-284 --namespace production --project commerce --hypothesis hyp-pool-contention
 paprika intelligence incidents eval-fixture --fixture INC-284
 ```
+
+## Living System Atlas, Recovery Rehearsal, Agent Operations, and Incident Memory
+
+Four additional AI operations views under **Delivery → Pipelines → Intelligence**
+compose temporal service topology, read-only recovery comparisons, multi-agent
+supervision, and explained incident precedent retrieval:
+
+- **Living System Atlas (`/dashboard/pipelines/intelligence/atlas/`, `#270`)**:
+  Union-locked service, revision, ownership, and dependency atlas separating
+  observed calls (`solid`), declared dependencies (`dashed`), and inferred
+  impact paths (`dotted`) while keeping `#266` authored workflow edges separate.
+  Switching between `Observed`, `Historical` time-lens checkpoints (`10:08` →
+  `10:30`), and hypothetical `Scenario` overlays preserves spatial coordinates
+  and selected identity; missing telemetry stays explicitly `unknown`
+  (`Telemetry missing`), and scenarios cannot overwrite observed topology.
+- **Recovery Rehearsal (`/dashboard/pipelines/intelligence/recovery/`, `#271`)**:
+  Compares concrete target-bound plans (restore pool config, `#241` canary
+  rollback, and traffic removal with `#233` capacity assumptions) without
+  dispatching live mutations. Qualitative conditional directions remain
+  distinct from calibrated quantitative forecasts; preparing a handoff pins
+  plan version, plan hash, and target revision for `#267` dispatch revalidation.
+- **Agent Operations (`/dashboard/pipelines/intelligence/agents/`, `#272`)**:
+  Supervises parallel specialist streams over `#264`/`#265` with cumulative
+  budgets, explicit disagreement surfacing (e.g., metrics onset `10:15` vs
+  traces onset `10:16:30`) paired with sampling-window comparison tasks, and
+  pause/redirect/cancel steering that preserves in-flight and uncertain effects.
+- **Incident Memory (`/dashboard/pipelines/intelligence/memory/`, `#273`)**:
+  Retrieves authorized `#221`/`#222` precedent captures (excluding restricted
+  and expired captures), explains both match reasons and material differences
+  (contrasting `INC-219` vs `INC-187`), keeps recorded past outcomes distinct
+  from predictions, and promotes editable unpublished template drafts
+  (`published=false`, `auto_enabled=false`) linked to `#234`/`#266`.
+
+```sh
+paprika intelligence atlas --mode historical --at 10:08
+paprika intelligence recovery --prepare-handoff plan-a-restore-pool
+paprika intelligence agent-ops --steer redirect_scope --extra-budget 4
+paprika intelligence memory --promote-template INC-219
+```

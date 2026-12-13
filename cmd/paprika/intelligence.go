@@ -26,6 +26,7 @@ func newIntelligenceCmd(
 		Short:   "Inspect incidents, versioned hypotheses, and AI operations intelligence",
 	}
 	cmd.AddCommand(newIntelligenceIncidentsCmd(ctx, clientFn, nsFn, outputFmt))
+	attachIntelligenceAIOpsSubcommands(ctx, cmd, clientFn, nsFn, outputFmt)
 	return cmd
 }
 
