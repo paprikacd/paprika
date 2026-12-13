@@ -282,6 +282,15 @@ const (
 	// PaprikaServiceGetDeploymentPreflightProcedure is the fully-qualified name of the PaprikaService's
 	// GetDeploymentPreflight RPC.
 	PaprikaServiceGetDeploymentPreflightProcedure = "/paprika.v1.PaprikaService/GetDeploymentPreflight"
+	// PaprikaServiceGetArtifactComposerProcedure is the fully-qualified name of the PaprikaService's
+	// GetArtifactComposer RPC.
+	PaprikaServiceGetArtifactComposerProcedure = "/paprika.v1.PaprikaService/GetArtifactComposer"
+	// PaprikaServiceReviewArtifactPublicationProcedure is the fully-qualified name of the
+	// PaprikaService's ReviewArtifactPublication RPC.
+	PaprikaServiceReviewArtifactPublicationProcedure = "/paprika.v1.PaprikaService/ReviewArtifactPublication"
+	// PaprikaServicePublishVersionedArtifactProcedure is the fully-qualified name of the
+	// PaprikaService's PublishVersionedArtifact RPC.
+	PaprikaServicePublishVersionedArtifactProcedure = "/paprika.v1.PaprikaService/PublishVersionedArtifact"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -371,6 +380,10 @@ type PaprikaServiceClient interface {
 	GetFleetDriftReview(context.Context, *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error)
 	GetRolloutDecisionEvidence(context.Context, *connect.Request[v1.GetRolloutDecisionEvidenceRequest]) (*connect.Response[v1.GetRolloutDecisionEvidenceResponse], error)
 	GetDeploymentPreflight(context.Context, *connect.Request[v1.GetDeploymentPreflightRequest]) (*connect.Response[v1.GetDeploymentPreflightResponse], error)
+	// Versioned artifact release composer and explicitly reviewed publication (F23 / #240).
+	GetArtifactComposer(context.Context, *connect.Request[v1.GetArtifactComposerRequest]) (*connect.Response[v1.GetArtifactComposerResponse], error)
+	ReviewArtifactPublication(context.Context, *connect.Request[v1.ReviewArtifactPublicationRequest]) (*connect.Response[v1.ReviewArtifactPublicationResponse], error)
+	PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -882,6 +895,24 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentPreflight")),
 			connect.WithClientOptions(opts...),
 		),
+		getArtifactComposer: connect.NewClient[v1.GetArtifactComposerRequest, v1.GetArtifactComposerResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetArtifactComposerProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetArtifactComposer")),
+			connect.WithClientOptions(opts...),
+		),
+		reviewArtifactPublication: connect.NewClient[v1.ReviewArtifactPublicationRequest, v1.ReviewArtifactPublicationResponse](
+			httpClient,
+			baseURL+PaprikaServiceReviewArtifactPublicationProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ReviewArtifactPublication")),
+			connect.WithClientOptions(opts...),
+		),
+		publishVersionedArtifact: connect.NewClient[v1.PublishVersionedArtifactRequest, v1.PublishVersionedArtifactResponse](
+			httpClient,
+			baseURL+PaprikaServicePublishVersionedArtifactProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("PublishVersionedArtifact")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -970,6 +1001,9 @@ type paprikaServiceClient struct {
 	getFleetDriftReview                   *connect.Client[v1.GetFleetDriftReviewRequest, v1.GetFleetDriftReviewResponse]
 	getRolloutDecisionEvidence            *connect.Client[v1.GetRolloutDecisionEvidenceRequest, v1.GetRolloutDecisionEvidenceResponse]
 	getDeploymentPreflight                *connect.Client[v1.GetDeploymentPreflightRequest, v1.GetDeploymentPreflightResponse]
+	getArtifactComposer                   *connect.Client[v1.GetArtifactComposerRequest, v1.GetArtifactComposerResponse]
+	reviewArtifactPublication             *connect.Client[v1.ReviewArtifactPublicationRequest, v1.ReviewArtifactPublicationResponse]
+	publishVersionedArtifact              *connect.Client[v1.PublishVersionedArtifactRequest, v1.PublishVersionedArtifactResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1388,6 +1422,21 @@ func (c *paprikaServiceClient) GetDeploymentPreflight(ctx context.Context, req *
 	return c.getDeploymentPreflight.CallUnary(ctx, req)
 }
 
+// GetArtifactComposer calls paprika.v1.PaprikaService.GetArtifactComposer.
+func (c *paprikaServiceClient) GetArtifactComposer(ctx context.Context, req *connect.Request[v1.GetArtifactComposerRequest]) (*connect.Response[v1.GetArtifactComposerResponse], error) {
+	return c.getArtifactComposer.CallUnary(ctx, req)
+}
+
+// ReviewArtifactPublication calls paprika.v1.PaprikaService.ReviewArtifactPublication.
+func (c *paprikaServiceClient) ReviewArtifactPublication(ctx context.Context, req *connect.Request[v1.ReviewArtifactPublicationRequest]) (*connect.Response[v1.ReviewArtifactPublicationResponse], error) {
+	return c.reviewArtifactPublication.CallUnary(ctx, req)
+}
+
+// PublishVersionedArtifact calls paprika.v1.PaprikaService.PublishVersionedArtifact.
+func (c *paprikaServiceClient) PublishVersionedArtifact(ctx context.Context, req *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error) {
+	return c.publishVersionedArtifact.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1473,6 +1522,10 @@ type PaprikaServiceHandler interface {
 	GetFleetDriftReview(context.Context, *connect.Request[v1.GetFleetDriftReviewRequest]) (*connect.Response[v1.GetFleetDriftReviewResponse], error)
 	GetRolloutDecisionEvidence(context.Context, *connect.Request[v1.GetRolloutDecisionEvidenceRequest]) (*connect.Response[v1.GetRolloutDecisionEvidenceResponse], error)
 	GetDeploymentPreflight(context.Context, *connect.Request[v1.GetDeploymentPreflightRequest]) (*connect.Response[v1.GetDeploymentPreflightResponse], error)
+	// Versioned artifact release composer and explicitly reviewed publication (F23 / #240).
+	GetArtifactComposer(context.Context, *connect.Request[v1.GetArtifactComposerRequest]) (*connect.Response[v1.GetArtifactComposerResponse], error)
+	ReviewArtifactPublication(context.Context, *connect.Request[v1.ReviewArtifactPublicationRequest]) (*connect.Response[v1.ReviewArtifactPublicationResponse], error)
+	PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1980,6 +2033,24 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetDeploymentPreflight")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetArtifactComposerHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetArtifactComposerProcedure,
+		svc.GetArtifactComposer,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetArtifactComposer")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceReviewArtifactPublicationHandler := connect.NewUnaryHandler(
+		PaprikaServiceReviewArtifactPublicationProcedure,
+		svc.ReviewArtifactPublication,
+		connect.WithSchema(paprikaServiceMethods.ByName("ReviewArtifactPublication")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServicePublishVersionedArtifactHandler := connect.NewUnaryHandler(
+		PaprikaServicePublishVersionedArtifactProcedure,
+		svc.PublishVersionedArtifact,
+		connect.WithSchema(paprikaServiceMethods.ByName("PublishVersionedArtifact")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2148,6 +2219,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceGetRolloutDecisionEvidenceHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetDeploymentPreflightProcedure:
 			paprikaServiceGetDeploymentPreflightHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetArtifactComposerProcedure:
+			paprikaServiceGetArtifactComposerHandler.ServeHTTP(w, r)
+		case PaprikaServiceReviewArtifactPublicationProcedure:
+			paprikaServiceReviewArtifactPublicationHandler.ServeHTTP(w, r)
+		case PaprikaServicePublishVersionedArtifactProcedure:
+			paprikaServicePublishVersionedArtifactHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2487,6 +2564,18 @@ func (UnimplementedPaprikaServiceHandler) GetRolloutDecisionEvidence(context.Con
 
 func (UnimplementedPaprikaServiceHandler) GetDeploymentPreflight(context.Context, *connect.Request[v1.GetDeploymentPreflightRequest]) (*connect.Response[v1.GetDeploymentPreflightResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetDeploymentPreflight is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetArtifactComposer(context.Context, *connect.Request[v1.GetArtifactComposerRequest]) (*connect.Response[v1.GetArtifactComposerResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetArtifactComposer is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ReviewArtifactPublication(context.Context, *connect.Request[v1.ReviewArtifactPublicationRequest]) (*connect.Response[v1.ReviewArtifactPublicationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ReviewArtifactPublication is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) PublishVersionedArtifact(context.Context, *connect.Request[v1.PublishVersionedArtifactRequest]) (*connect.Response[v1.PublishVersionedArtifactResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.PublishVersionedArtifact is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

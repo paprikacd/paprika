@@ -30,6 +30,7 @@ var auditVerbs = map[string]string{
 	"Retry":     "retry",
 	"Skip":      "skip",
 	"Create":    "create",
+	"Publish":   "publish",
 	"Terminate": "delete",
 }
 
