@@ -163,11 +163,11 @@ test('does not add a second collector when another vendor tag is present', () =>
 
 test('only fixed conversion names are forwarded, without text, URLs or extra detail', () => {
   const h = harness(); h.execute(); h.load();
-  for (const name of ['get_started', 'cli_download', 'docs_open', 'demo_open', 'blog_open', 'mcp_install']) h.click(name);
-  for (const name of ['mcp_copy', 'code_copy', 'docs_search']) h.signal(name, { query: 'do-not-forward', properties: { secret: 'do-not-forward' }, value: 100 });
+  for (const name of ['get_started', 'cli_download', 'docs_open', 'demo_open', 'blog_open', 'compare_open', 'tool_open', 'mcp_install']) h.click(name);
+  for (const name of ['mcp_copy', 'code_copy', 'docs_search', 'tool_complete']) h.signal(name, { query: 'do-not-forward', properties: { secret: 'do-not-forward' }, value: 100 });
   h.click(null); h.click('unknown_event'); h.signal('unknown_event'); h.signal({ name: 'docs_search' });
   h.click('get_started', { defaultPrevented: true }); h.click('get_started', { button: 1 });
-  assert.deepEqual(h.conversions, ['get_started', 'cli_download', 'docs_open', 'demo_open', 'blog_open', 'mcp_copy', 'code_copy', 'docs_search'].map((name) => ({ name })));
+  assert.deepEqual(h.conversions, ['get_started', 'cli_download', 'docs_open', 'demo_open', 'blog_open', 'compare_open', 'tool_open', 'mcp_copy', 'code_copy', 'docs_search', 'tool_complete'].map((name) => ({ name })));
 });
 
 test('queues at most twenty conversions, then flushes once the SDK has loaded', () => {

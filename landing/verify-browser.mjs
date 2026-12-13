@@ -655,7 +655,12 @@ async function run() {
     assert.equal(await noJS.page.locator('.copy-code').count(), 0);
     console.log('PASS JavaScript disabled: complete directory, readable guides/articles, no dead enhancement controls');
     const manifest = readManifest();
-    const schemaRoutes = ['', 'docs/', 'blog/', ...manifest.docs.map((item) => item.route), ...manifest.posts.map((item) => item.route)];
+    const schemaRoutes = [
+      '', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/',
+      ...manifest.docs.map((item) => item.route),
+      ...manifest.comparisons.map((item) => item.route),
+      ...manifest.posts.map((item) => item.route),
+    ];
     for (const path of schemaRoutes) {
       await visit(noJS.page, path);
       await structuredDataMatchesPage(noJS.page, path);
@@ -693,7 +698,7 @@ async function run() {
     await noJS.page.setViewportSize({ width: 1440, height: 1000 });
     await visit(noJS.page, 'charts/');
     await noJS.page.screenshot({ path: resolve(artifacts, 'desktop-chart-gallery-no-js.png') });
-    for (const item of [...manifest.docs, ...manifest.posts]) {
+    for (const item of [...manifest.docs, ...manifest.comparisons, ...manifest.posts]) {
       await visit(noJS.page, item.route);
       await structuredDataMatchesPage(noJS.page, item.route);
       if (item.kind === 'blog') {
@@ -713,7 +718,7 @@ async function run() {
     ]);
     assert.equal(imageResponse[0].status(), 200);
     assert.equal(imageResponse[0].headers()['content-type'], 'image/png');
-    console.log('PASS article images: all 19 desktop and mobile images decode, match schema/social previews, and open at full size without JavaScript');
+    console.log(`PASS article images: all ${manifest.docs.length + manifest.comparisons.length + manifest.posts.length} desktop and mobile images decode, match schema/social previews, and open at full size without JavaScript`);
   } finally { await noJS.context.close(); }
 
   const reduced = await newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
@@ -839,6 +844,63 @@ async function run() {
     assertions += 1;
     console.log(`PASS demo console: ${demoDashboards.length} dashboards and ${statedChartTypes} chart types open on sample data in Chromium, and the examples gallery reviews an import without a server`);
   } finally { await demo.context.close(); }
+
+  // Verify SEO pillar hubs, comparisons, runnable examples, client-side K8s tools, and homepage CLS budget.
+  for (const [device, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
+    const { page: seoPage, context: seoContext } = await newPage({ viewport });
+    try {
+      await seoPage.addInitScript(() => {
+        window.__paprikaCls = 0;
+        if (typeof PerformanceObserver !== 'undefined') {
+          try {
+            new PerformanceObserver((list) => {
+              for (const entry of list.getEntries()) {
+                if (!entry.hadRecentInput) window.__paprikaCls += entry.value;
+              }
+            }).observe({ type: 'layout-shift', buffered: true });
+          } catch { /* unsupported */ }
+        }
+      });
+      await visit(seoPage, '');
+      await seoPage.evaluate(() => window.scrollTo(0, 600));
+      await seoPage.waitForTimeout(150);
+      const cls = await seoPage.evaluate(() => window.__paprikaCls || 0);
+      assert(cls < 0.1, `${device} homepage CLS ${cls.toFixed(4)} exceeded 0.10 guardrail`);
+
+      for (const [route, shot] of [
+        ['kubernetes/', `${device}-kubernetes.png`],
+        ['compare/', `${device}-compare.png`],
+        ['compare/argocd/', device === 'desktop' ? 'desktop-compare-argocd.png' : null],
+        ['examples/', `${device}-examples.png`],
+      ]) {
+        await visit(seoPage, route);
+        if (shot) await seoPage.screenshot({ path: resolve(artifacts, shot), fullPage: false, animations: 'disabled' });
+      }
+
+      // Interactive client-side Kubernetes tools verification on /tools/
+      await visit(seoPage, 'tools/');
+      assert.equal(await seoPage.locator('[data-tool-tab]').count(), 4, `${device}: four interactive tool tabs`);
+      await seoPage.locator('#yaml-name').fill('payments-api');
+      await seoPage.waitForFunction(() => document.querySelector('#tool-yaml-output')?.textContent.includes('name: payments-api'));
+      await seoPage.screenshot({ path: resolve(artifacts, `${device}-tools.png`), fullPage: false, animations: 'disabled' });
+
+      await seoPage.locator('#tool-tab-canary').click();
+      assert(await seoPage.locator('#tool-panel-canary').isVisible(), `${device}: canary tab panel visible`);
+      assert(await seoPage.locator('#tool-canary-output svg rect').count() >= 2, `${device}: canary SVG bars rendered`);
+      assert.match(await seoPage.locator('#tool-canary-output').innerText(), /Aborted & Rolled Back/);
+
+      await seoPage.locator('#tool-tab-diff').click();
+      assert(await seoPage.locator('#tool-panel-diff').isVisible(), `${device}: diff tab panel visible`);
+      assert.match(await seoPage.locator('#tool-diff-output').innerText(), /HIGH/);
+
+      await seoPage.locator('#tool-tab-capacity').click();
+      assert(await seoPage.locator('#tool-panel-capacity').isVisible(), `${device}: capacity tab panel visible`);
+      assert.match(await seoPage.locator('#tool-capacity-output').innerText(), /8 \(\+2\)/);
+      console.log(`PASS ${device} SEO hubs, comparisons, examples, 4 interactive K8s tools, and CLS (${cls.toFixed(4)} < 0.10)`);
+    } finally {
+      await seoContext.close();
+    }
+  }
 
   assert.deepEqual(errors, [], 'Unexpected browser or local resource errors');
   console.log(`Passed public-site browser smoke check (${assertions} page checks). Screenshots: ${artifacts}`);

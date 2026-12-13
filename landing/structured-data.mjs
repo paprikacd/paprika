@@ -26,9 +26,11 @@ function sharedEntities() {
 
 function collection(kind) {
   const blog = kind === 'blog';
+  const compare = kind === 'compare';
+  const name = blog ? 'Paprika engineering blog' : compare ? 'Paprika Kubernetes delivery comparisons' : 'Paprika documentation';
   return { '@type': blog ? 'Blog' : 'CollectionPage',
     '@id': `${url(`${kind}/`)}#${blog ? 'blog' : 'webpage'}`,
-    name: blog ? 'Paprika engineering blog' : 'Paprika documentation',
+    name,
     url: url(`${kind}/`), isPartOf: ref(websiteID), publisher: ref(publisherID), inLanguage: 'en' };
 }
 

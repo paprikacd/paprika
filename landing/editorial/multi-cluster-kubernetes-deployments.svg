@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="t7 d7">
+<title id="t7">Multi-cluster Kubernetes ring promotion topology</title>
+<desc id="d7">Management control plane promoting a pinned commit SHA across staging ring 1 and isolated production regions in ring 2.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#102334"/><stop offset="1" stop-color="#1d3449"/></linearGradient>
+  <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#bg)"/><rect width="1200" height="675" fill="url(#g)"/>
+<path d="M0 120H1200M0 590H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+  <text x="70" y="84" font-size="18" font-weight="700" letter-spacing="4">MULTI-CLUSTER / RING PROMOTION</text>
+  <text x="1130" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+  <rect x="70" y="230" width="250" height="210" fill="#182e42" stroke="#90d8bf" stroke-width="2"/>
+  <text x="195" y="305" text-anchor="middle" font-size="18" font-weight="700" fill="#90d8bf">CONTROL PLANE</text>
+  <text x="195" y="345" text-anchor="middle" font-size="14" fill="#d4efe2">Pinned Commit SHA</text>
+  <text x="195" y="378" text-anchor="middle" font-size="14" fill="#b3cde0">Preflight + Approval</text>
+  <path d="M320 335H430M690 335L810 235M690 335L810 435" stroke="#90d8bf" stroke-width="3"/>
+  <rect x="430" y="230" width="260" height="210" fill="#213c53" stroke="#8fb4cc" stroke-width="1.5"/>
+  <text x="560" y="305" text-anchor="middle" font-size="18" font-weight="700">RING 1 · STAGING</text>
+  <text x="560" y="345" text-anchor="middle" font-size="14" fill="#95bad0">in-cluster / direct</text>
+  <text x="560" y="378" text-anchor="middle" font-size="14" fill="#90d8bf">VERIFIED HEALTHY</text>
+  <rect x="810" y="160" width="320" height="145" fill="#182e42" stroke="#81a6c1" stroke-width="1.5"/>
+  <text x="970" y="220" text-anchor="middle" font-size="17" font-weight="700">RING 2 · PROD US-EAST</text>
+  <text x="970" y="255" text-anchor="middle" font-size="14" fill="#b3cde0">Agent transport · Isolated failure domain</text>
+  <rect x="810" y="365" width="320" height="145" fill="#182e42" stroke="#eebc87" stroke-width="1.5"/>
+  <text x="970" y="425" text-anchor="middle" font-size="17" font-weight="700" fill="#eebc87">RING 2 · PROD EU-WEST</text>
+  <text x="970" y="460" text-anchor="middle" font-size="14" fill="#f3d5b5">Approval gate · Prior release preserved</text>
+  <text x="70" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">RING 1 → APPROVAL GATE → ISOLATED REGIONS</text>
+</g>
+</svg>

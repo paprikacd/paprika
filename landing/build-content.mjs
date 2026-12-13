@@ -80,6 +80,8 @@ export function annotateAnalyticsLinks(html, route) {
       else if (target.pathname === '/paprika/tour.html') event = 'demo_open';
       else if (target.pathname.startsWith('/paprika/docs/')) event = 'docs_open';
       else if (target.pathname.startsWith('/paprika/blog/')) event = 'blog_open';
+      else if (target.pathname.startsWith('/paprika/compare/')) event = 'compare_open';
+      else if (target.pathname.startsWith('/paprika/tools/')) event = 'tool_open';
     }
     return event ? tag.replace(/^<a\b/i, `<a data-analytics-event="${event}"`) : tag;
   });
@@ -133,18 +135,22 @@ export function instrumentPage(html, route, config, gaConfig = { enabled: false 
 export function validateManifest(manifest) {
   const routes = new Set();
   const sources = new Set();
-  for (const kind of ['docs', 'posts']) {
-    assert.ok(Array.isArray(manifest[kind]) && manifest[kind].length, `${kind} must be a non-empty list`);
+  if (manifest.comparisons === undefined) manifest.comparisons = [];
+  assert.ok(Array.isArray(manifest.comparisons), 'comparisons must be a list when provided');
+  for (const kind of ['docs', 'posts', 'comparisons']) {
+    if (kind !== 'comparisons') {
+      assert.ok(Array.isArray(manifest[kind]) && manifest[kind].length, `${kind} must be a non-empty list`);
+    }
     for (const item of manifest[kind]) {
       assert.match(item.slug, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, `Invalid slug: ${item.slug}`);
-      for (const key of ['title', 'description', 'source', kind === 'docs' ? 'section' : 'category']) {
+      for (const key of ['title', 'description', 'source', kind === 'posts' ? 'category' : 'section']) {
         assert.ok(typeof item[key] === 'string' && item[key].trim(), `${item.slug} needs ${key}`);
       }
       assert.ok(!isAbsolute(item.source), 'Source paths must be repository-relative');
       const absoluteSource = insideRepository(item.source);
       assert.equal(relative(repoRoot, absoluteSource).split(sep).join('/'), item.source, 'Source paths must be normalized');
       assert.match(item.source, /\.md$/, 'Public content sources must be Markdown');
-      item.kind = kind === 'docs' ? 'docs' : 'blog';
+      item.kind = kind === 'docs' ? 'docs' : kind === 'posts' ? 'blog' : 'compare';
       item.route = `${item.kind}/${item.slug}/`;
       assert.ok(!routes.has(item.route), `Duplicate route: ${item.route}`);
       assert.ok(!sources.has(item.source), `Duplicate source: ${item.source}`);
@@ -406,10 +412,10 @@ function editorialEyebrow(prefix, label) {
 }
 
 function footer(prefix) {
-  return `<footer class="content-footer"><div class="shell"><a href="${prefix}" class="footer-brand"><img src="${prefix}paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="${prefix}docs/">Documentation</a><a href="${prefix}blog/">Engineering blog</a><a href="${prefix}feed.xml">RSS feed</a><a href="${repositoryURL}">GitHub</a><a href="${repositoryURL}/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>`;
+  return `<footer class="content-footer"><div class="shell"><a href="${prefix}" class="footer-brand"><img src="${prefix}paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="${prefix}kubernetes/">Kubernetes</a><a href="${prefix}compare/">Compare</a><a href="${prefix}tools/">Tools</a><a href="${prefix}examples/">Examples</a><a href="${prefix}docs/">Documentation</a><a href="${prefix}blog/">Engineering blog</a><a href="${prefix}feed.xml">RSS feed</a><a href="${repositoryURL}">GitHub</a><a href="${repositoryURL}/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>`;
 }
 
-function page({ route, title, description, active, body, article, listing, breadcrumbs, noindex = false, fileRoute = false }) {
+function page({ route, title, description, active, body, article, listing, breadcrumbs, noindex = false, fileRoute = false, extraHead = '' }) {
   const prefix = fileRoute ? './' : assetPrefix(route);
   const canonical = publicURL(route);
   const structured = pageStructuredData({ route, title, description, article, listing, breadcrumbs });
@@ -449,6 +455,7 @@ ${article?.kind === 'blog' ? `<link rel="stylesheet" href="${prefix}article-demo
 <script type="application/ld+json">${jsonScript(structured)}</script>
 <script src="${prefix}content.js?v=mdx-components-1" defer></script>
 ${article?.kind === 'blog' ? `<script src="${prefix}article-demos.js?v=editorial-lab-1" type="module"></script>` : ''}
+${extraHead}
 </head><body class="content-page">
 ${header(prefix, active)}
 ${body}
@@ -461,12 +468,17 @@ function articleSidebar(docs, current, prefix) {
   return `<aside class="docs-sidebar"><nav aria-label="Documentation">${sections.map((section) => `<section><h2>${escapeHTML(section)}</h2><ul>${docs.filter((item) => item.section === section).map((item) => `<li><a href="${prefix}${item.route}"${item.slug === current.slug ? ' aria-current="page"' : ''}>${escapeHTML(item.title)}</a></li>`).join('')}</ul></section>`).join('')}</nav></aside>`;
 }
 
+function compareSidebar(comparisons, current, prefix) {
+  return `<aside class="docs-sidebar"><nav aria-label="Comparisons"><section><h2>Comparisons</h2><ul>${comparisons.map((item) => `<li><a href="${prefix}${item.route}"${item.slug === current.slug ? ' aria-current="page"' : ''}>${escapeHTML(item.title)}</a></li>`).join('')}</ul></section><section><h2>Related resources</h2><ul><li><a href="${prefix}kubernetes/">Kubernetes pillar hub</a></li><li><a href="${prefix}tools/">Interactive delivery tools</a></li><li><a href="${prefix}examples/">Runnable Kind examples</a></li><li><a href="${prefix}docs/gitops-interoperability/">GitOps coexistence guide</a></li><li><a href="${prefix}docs/production-credibility/">Verification &amp; maturity</a></li></ul></section></nav></aside>`;
+}
+
 function articlePage(item, document, manifest) {
   const prefix = assetPrefix(item.route);
   const blog = item.kind === 'blog';
-  const groupLabel = blog ? 'Blog' : 'Docs';
+  const compare = item.kind === 'compare';
+  const groupLabel = blog ? 'Blog' : compare ? 'Compare' : 'Docs';
   const breadcrumbs = [{ name: 'Paprika', route: '' }, { name: groupLabel, route: `${item.kind}/` }, { name: item.title, route: item.route }];
-  const list = blog ? manifest.posts : manifest.docs.filter((doc) => doc.section === item.section);
+  const list = blog ? manifest.posts : compare ? manifest.comparisons : manifest.docs.filter((doc) => doc.section === item.section);
   const index = list.indexOf(item);
   const previous = list[index - 1];
   const next = list[index + 1];
@@ -476,20 +488,26 @@ function articlePage(item, document, manifest) {
   const illustratedBody = document.html.startsWith('<p>') && document.html.includes('</p>')
     ? document.html.replace('</p>', () => `</p>${figure}`) : figure + document.html;
   const toc = `<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol>${document.toc.map((heading) => `<li class="toc-level-${heading.level}"><a href="#${escapeHTML(heading.id)}">${escapeHTML(heading.title)}</a></li>`).join('')}</ol></nav></details></aside>`;
+  const sidebar = blog ? '' : compare ? compareSidebar(manifest.comparisons, item, prefix) : articleSidebar(manifest.docs, item, prefix);
+  const eyebrow = blog ? 'Paprika / Engineering' : compare ? 'Paprika / Comparisons' : 'Paprika / Guides';
+  const unit = blog ? 'article' : compare ? 'comparison' : 'guide';
+  const allLabel = blog ? 'engineering articles' : compare ? 'comparisons' : 'documentation';
+  const fallbackHref = blog ? 'docs/' : compare ? 'kubernetes/' : 'blog/';
+  const fallbackLabel = blog ? 'Read the documentation' : compare ? 'Explore Kubernetes hub' : 'Read the engineering blog';
   const body = `<div class="shell article-breadcrumbs">${breadcrumbHTML(breadcrumbs, prefix)}</div>
 <div class="article-layout${blog ? ' article-layout--blog' : ''} shell">
-${blog ? '' : articleSidebar(manifest.docs, item, prefix)}
+${sidebar}
 ${toc}
 <main id="main-content" class="article-main" tabindex="-1"><article>
-<header class="article-header">${editorialEyebrow(prefix, blog ? 'Paprika / Engineering' : 'Paprika / Guides')}<h1 id="${escapeHTML(document.headingID)}">${escapeHTML(item.title)}</h1><p class="article-description">${escapeHTML(item.description)}</p><div class="article-meta"><span>${blog ? 'By' : 'Maintained by'} <a rel="author" href="${repositoryURL}">Paprika maintainers</a></span><span class="article-section">${escapeHTML(blog ? item.category : item.section)}</span>${blog ? `<time datetime="${item.date}">${dateLabel(item.date)}</time><span>${document.readingMinutes} min read</span>` : ''}<a href="${sourceURL(item.source)}">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<header class="article-header">${editorialEyebrow(prefix, eyebrow)}<h1 id="${escapeHTML(document.headingID)}">${escapeHTML(item.title)}</h1><p class="article-description">${escapeHTML(item.description)}</p><div class="article-meta"><span>${blog ? 'By' : 'Maintained by'} <a rel="author" href="${repositoryURL}">Paprika maintainers</a></span><span class="article-section">${escapeHTML(blog ? item.category : item.section)}</span>${blog ? `<time datetime="${item.date}">${dateLabel(item.date)}</time><span>${document.readingMinutes} min read</span>` : ''}<a href="${sourceURL(item.source)}">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 ${editorialCover}
 <div class="prose">${illustratedBody}</div>
 </article>
-<nav class="article-next" aria-label="${blog ? 'More articles' : 'More guides'}">${previous ? `<a href="${prefix}${previous.route}" rel="prev"><span>Previous ${blog ? 'article' : 'guide'}</span><strong>${escapeHTML(previous.title)}</strong></a>` : `<a href="${prefix}${item.kind}/"><span>Browse</span><strong>All ${blog ? 'engineering articles' : 'documentation'}</strong></a>`}${next ? `<a href="${prefix}${next.route}" rel="next"><span>Next ${blog ? 'article' : 'guide'}</span><strong>${escapeHTML(next.title)}</strong></a>` : `<a href="${prefix}${blog ? 'docs/' : 'blog/'}"><span>Keep exploring</span><strong>${blog ? 'Read the documentation' : 'Read the engineering blog'}</strong></a>`}</nav>
+<nav class="article-next" aria-label="More ${allLabel}">${previous ? `<a href="${prefix}${previous.route}" rel="prev"><span>Previous ${unit}</span><strong>${escapeHTML(previous.title)}</strong></a>` : `<a href="${prefix}${item.kind}/"><span>Browse</span><strong>All ${allLabel}</strong></a>`}${next ? `<a href="${prefix}${next.route}" rel="next"><span>Next ${unit}</span><strong>${escapeHTML(next.title)}</strong></a>` : `<a href="${prefix}${fallbackHref}"><span>Keep exploring</span><strong>${fallbackLabel}</strong></a>`}</nav>
 </main></div>`;
   return page({
     route: item.route, active: item.kind,
-    title: `${item.title} · Paprika ${blog ? 'engineering' : 'docs'}`,
+    title: `${item.title} · Paprika ${blog ? 'engineering' : compare ? 'comparisons' : 'docs'}`,
     description: item.description, body,
     breadcrumbs, article: item,
   });
@@ -549,6 +567,346 @@ function blogIndex(manifest, rendered) {
   return page({ route: 'blog/', active: 'blog', title, description, body, breadcrumbs, listing: [...manifest.posts].sort((left, right) => right.date.localeCompare(left.date)) });
 }
 
+function compareIndex(manifest) {
+  const title = 'Compare Kubernetes CD tools · Paprika comparisons';
+  const description = 'Evidence-backed comparisons of Paprika against Argo CD, Flux CD, Argo Rollouts, and Flagger, plus independent Argo CD vs Flux and Kubernetes CD landscape guides.';
+  const breadcrumbs = [{ name: 'Paprika', route: '' }, { name: 'Compare', route: 'compare/' }];
+  const direct = manifest.comparisons.filter((item) => ['argocd', 'fluxcd', 'argo-rollouts', 'flagger'].includes(item.slug));
+  const landscape = manifest.comparisons.filter((item) => !['argocd', 'fluxcd', 'argo-rollouts', 'flagger'].includes(item.slug));
+  const renderList = (entries) => entries.map((item) => `<li><a class="doc-link" href="./${item.slug}/"><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.description)}</p><span aria-hidden="true">↗</span></a></li>`).join('');
+  const body = `<main id="main-content" tabindex="-1">
+<header class="content-hero shell">${breadcrumbHTML(breadcrumbs, '../')}${editorialEyebrow('../', 'Paprika / Comparisons')}<h1>Compare Kubernetes continuous delivery tools.</h1><p>${description}</p><div class="hero-actions"><a class="btn" href="../docs/gitops-interoperability/">Read GitOps coexistence guide</a><a class="link-arrow" href="../docs/production-credibility/">Verify maturity &amp; CI gates</a></div></header>
+<div class="content-index shell">
+<div class="tools-privacy-note"><strong>Evaluation standard:</strong> Every Paprika capability claim links to maintained source files and automated CI verification. Paprika is an early-stage <code>0.x</code> platform; mature CNCF projects like Argo CD and Flux CD remain safer defaults when proven production track record matters most.</div>
+<div class="docs-directory">
+  <section class="doc-group" aria-labelledby="compare-direct-heading"><div class="doc-group-heading"><h2 id="compare-direct-heading">Paprika vs GitOps &amp; rollout tools</h2><p>Head-to-head capability matrices separating verified features from experimental or unsupported items, with safe coexistence boundaries.</p></div><ul class="doc-list">${renderList(direct)}</ul></section>
+  <section class="doc-group" aria-labelledby="compare-landscape-heading"><div class="doc-group-heading"><h2 id="compare-landscape-heading">Independent CD landscape guides</h2><p>Objective architectural comparisons and Kind evaluation frameworks independent of Paprika adoption.</p></div><ul class="doc-list">${renderList(landscape)}</ul></section>
+</div>
+<div class="hub-cta-strip"><strong>Test your rollout assumptions locally:</strong><a class="btn" href="../tools/">Open interactive K8s tools</a><a class="link-arrow" href="../examples/">Clone runnable Kind examples</a><a class="link-arrow" href="../kubernetes/">Browse Kubernetes pillar hub</a></div>
+</div></main>`;
+  return page({
+    route: 'compare/', active: 'compare', title, description, body, breadcrumbs,
+    listing: manifest.comparisons,
+    extraHead: '<link rel="stylesheet" href="../k8s-tools.css?v=seo-tools-1"/>',
+  });
+}
+
+function kubernetesHub() {
+  const title = 'Kubernetes delivery, GitOps, rollouts and observability · Paprika';
+  const description = 'Architecture pillar hub for Kubernetes deployment strategies, GitOps reconciliation, GitHub Actions CI/CD, Istio canary rollouts, observability dashboards, multi-cluster operations, and CD tool comparisons.';
+  const breadcrumbs = [{ name: 'Paprika', route: '' }, { name: 'Kubernetes', route: 'kubernetes/' }];
+  const clusters = [
+    {
+      eyebrow: 'Cluster 01 / Deployments',
+      heading: 'Kubernetes deployment strategies',
+      summary: 'Choose between RollingUpdate, Blue-Green, and Canary rollouts, size surge capacity against PDBs, and diagnose stuck rollouts.',
+      links: [
+        ['../blog/kubernetes-deployment-strategies/', 'RollingUpdate, Blue-Green, and Canary strategies'],
+        ['../blog/rollback-failed-kubernetes-deployment/', 'How to roll back a failed deployment safely'],
+        ['../blog/debugging-stuck-kubernetes-rollouts/', 'Five-step checklist for stuck Kubernetes rollouts'],
+        ['../tools/', 'Deployment YAML generator & surge calculator'],
+      ],
+    },
+    {
+      eyebrow: 'Cluster 02 / GitOps',
+      heading: 'GitOps reconciliation and drift',
+      summary: 'Separate workload health from desired-state drift, guard opt-in pruning, and partition ownership cleanly alongside Argo CD or Flux.',
+      links: [
+        ['../blog/gitops-for-kubernetes-practical-guide/', 'Practical GitOps for Kubernetes: desired state & security'],
+        ['../blog/kubernetes-health-vs-drift/', 'Kubernetes health and drift answer different questions'],
+        ['../docs/drift-and-prune/', 'Inspect Kubernetes drift and opt-in pruning'],
+        ['../docs/gitops-interoperability/', 'Coexist safely with Argo CD and Flux'],
+      ],
+    },
+    {
+      eyebrow: 'Cluster 03 / CI/CD',
+      heading: 'CI/CD and environment promotion',
+      summary: 'Build immutable OCI digests in GitHub Actions and promote pinned Git commits across dev, staging, and production with explicit gates.',
+      links: [
+        ['../blog/kubernetes-cicd-github-actions/', 'Kubernetes CI/CD with SHA-pinned GitHub Actions'],
+        ['../blog/promoting-pinned-revisions/', 'Promote tested Git revisions across environments'],
+        ['../docs/pipelines/', 'Configure Job-backed delivery Pipelines'],
+        ['../docs/environment-promotion/', 'Environment promotion gates and approvals'],
+      ],
+    },
+    {
+      eyebrow: 'Cluster 04 / Progressive delivery',
+      heading: 'Canary rollouts and traffic routing',
+      summary: 'Route weighted Istio VirtualService and Gateway API traffic with Prometheus analysis that refuses to treat missing metrics as healthy.',
+      links: [
+        ['../blog/kubernetes-canary-deployments-istio/', 'Canary deployments with Istio and Gateway API'],
+        ['../docs/canary/', 'Configure canary steps, intervals, and analysis'],
+        ['../compare/argo-rollouts/', 'Paprika vs Argo Rollouts'],
+        ['../compare/flagger/', 'Paprika vs Flagger'],
+      ],
+    },
+    {
+      eyebrow: 'Cluster 05 / Observability',
+      heading: 'Release observability and dashboards',
+      summary: 'Bind release signals, Prometheus PromQL, correlated Loki logs, Pyroscope profiles, and OpenCost allocations in verified dashboards.',
+      links: [
+        ['../blog/kubernetes-release-dashboard/', 'Kubernetes release dashboard signals before & after rollout'],
+        ['../blog/health-checks-beyond-readiness-probes/', 'Health checks beyond readiness probes'],
+        ['../blog/prometheus-dashboard-query-patterns/', 'Defensible PromQL patterns for rates & histograms'],
+        ['../docs/dashboards/', 'Paprika Insights dashboards guide'],
+      ],
+    },
+    {
+      eyebrow: 'Cluster 06 / Multi-cluster',
+      heading: 'Multi-cluster and platform operations',
+      summary: 'Isolate failure domains across staging and production rings, enforce AppProject tenancy quotas, and verify release provenance.',
+      links: [
+        ['../blog/multi-cluster-kubernetes-deployments/', 'Multi-cluster topologies, rings, and failure isolation'],
+        ['../docs/multi-cluster/', 'Direct and satellite multi-cluster delivery'],
+        ['../docs/sandboxes/', 'Isolated provider-backed Sandbox execution'],
+        ['../docs/production-credibility/', 'CI verification gates & version support matrix'],
+      ],
+    },
+    {
+      eyebrow: 'Cluster 07 / Comparisons',
+      heading: 'Argo CD, Flux, and CD tool evaluations',
+      summary: 'Independent architecture comparisons and objective decision frameworks covering CNCF GitOps tools and Paprika tradeoffs.',
+      links: [
+        ['../compare/argocd/', 'Paprika vs Argo CD'],
+        ['../compare/fluxcd/', 'Paprika vs Flux CD'],
+        ['../compare/argocd-vs-flux/', 'Argo CD vs Flux CD: architecture & tradeoffs'],
+        ['../compare/kubernetes-cd-tools/', 'Open-source Kubernetes CD tools compared'],
+      ],
+    },
+  ];
+  const cards = clusters.map((cluster) => `<article class="pillar-card"><span class="pillar-eyebrow">${escapeHTML(cluster.eyebrow)}</span><h2>${escapeHTML(cluster.heading)}</h2><p>${escapeHTML(cluster.summary)}</p><ul>${cluster.links.map(([href, label]) => `<li><a href="${href}">${escapeHTML(label)}</a></li>`).join('')}</ul></article>`).join('');
+  const body = `<main id="main-content" tabindex="-1">
+<header class="content-hero shell">${breadcrumbHTML(breadcrumbs, '../')}${editorialEyebrow('../', 'Paprika / Kubernetes hub')}<h1>Kubernetes delivery, GitOps, rollouts and observability.</h1><p>${description}</p><div class="hero-actions"><a class="btn" href="../tools/">Launch interactive K8s tools</a><a class="link-arrow" href="../compare/">Compare CD tools</a><a class="link-arrow" href="../examples/">Run Kind examples</a></div></header>
+<div class="content-index shell">
+<div class="pillar-grid">${cards}</div>
+<div class="hub-cta-strip"><strong>Ready to evaluate on a non-production cluster?</strong><a class="btn" href="../docs/getting-started/">Deploy your first Application</a><a class="link-arrow" href="../docs/growth-measurement/">Review site measurement &amp; privacy rules</a></div>
+</div></main>`;
+  return page({
+    route: 'kubernetes/', active: 'kubernetes', title, description, body, breadcrumbs,
+    extraHead: '<link rel="stylesheet" href="../k8s-tools.css?v=seo-tools-1"/>',
+  });
+}
+
+function toolsPage() {
+  const title = 'Interactive Kubernetes delivery tools · Paprika';
+  const description = 'Run strictly client-side Kubernetes engineering tools in your browser: Deployment YAML generator, canary rollout simulator, desired-vs-observed manifest diff, and rollout surge capacity calculator.';
+  const breadcrumbs = [{ name: 'Paprika', route: '' }, { name: 'Tools', route: 'tools/' }];
+  const defaultYaml = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  namespace: prod
+  labels:
+    app.kubernetes.io/name: orders-api
+spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orders-api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: orders-api
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: ghcr.io/example/orders-api:1.14.2
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "512Mi"`;
+  const defaultDesired = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  namespace: prod
+spec:
+  replicas: 4
+  template:
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/checkout-api:2.4.1
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi`;
+  const defaultObserved = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  namespace: prod
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example/checkout-api:2.4.0
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi`;
+  const body = `<main id="main-content" tabindex="-1">
+<header class="content-hero shell">${breadcrumbHTML(breadcrumbs, '../')}${editorialEyebrow('../', 'Paprika / Interactive tools')}<h1>Interactive Kubernetes delivery tools.</h1><p>${description}</p><div class="hero-actions"><a class="btn" href="../examples/">Clone runnable Kind examples</a><a class="link-arrow" href="../kubernetes/">Kubernetes delivery hub</a></div></header>
+<div class="content-index shell">
+<div class="tools-privacy-note"><strong>Strictly client-side execution:</strong> All manifest generation, canary simulations, YAML diffs, and surge calculations run locally inside your browser. Pasted manifests and parameters are never transmitted over the network or attached to analytics events.</div>
+<section class="tools-workbench" data-k8s-tools aria-label="Interactive Kubernetes tools workbench">
+<div class="tools-tablist" role="tablist" aria-label="Choose a Kubernetes tool">
+  <button type="button" class="tools-tab is-active" role="tab" id="tool-tab-yaml" aria-controls="tool-panel-yaml" aria-selected="true" data-tool-tab="yaml">Deployment YAML Generator</button>
+  <button type="button" class="tools-tab" role="tab" id="tool-tab-canary" aria-controls="tool-panel-canary" aria-selected="false" data-tool-tab="canary">Canary Rollout Simulator</button>
+  <button type="button" class="tools-tab" role="tab" id="tool-tab-diff" aria-controls="tool-panel-diff" aria-selected="false" data-tool-tab="diff">Manifest Diff &amp; Risk Classifier</button>
+  <button type="button" class="tools-tab" role="tab" id="tool-tab-capacity" aria-controls="tool-panel-capacity" aria-selected="false" data-tool-tab="capacity">Surge &amp; PDB Calculator</button>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-yaml" aria-labelledby="tool-tab-yaml" data-tool-panel="yaml">
+  <h2>Hardened Deployment &amp; PDB YAML generator</h2>
+  <p>Generate a non-root, read-only-root-filesystem Deployment with startup/readiness/liveness probes, resource requests, and an optional PodDisruptionBudget.</p>
+  <form id="tool-yaml-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="yaml-name">Workload name<input id="yaml-name" name="name" value="orders-api"/></label>
+      <label class="tools-field" for="yaml-namespace">Namespace<input id="yaml-namespace" name="namespace" value="prod"/></label>
+      <label class="tools-field" for="yaml-image">Pinned container image<input id="yaml-image" name="image" value="ghcr.io/example/orders-api:1.14.2"/></label>
+      <label class="tools-field" for="yaml-replicas">Replicas<input id="yaml-replicas" name="replicas" type="number" min="1" max="200" value="3"/></label>
+      <label class="tools-field" for="yaml-port">Container port<input id="yaml-port" name="port" type="number" min="1" max="65535" value="8080"/></label>
+      <label class="tools-field" for="yaml-strategy">Rollout strategy<select id="yaml-strategy" name="strategy"><option value="RollingUpdate" selected>RollingUpdate</option><option value="Recreate">Recreate</option></select></label>
+      <label class="tools-field" for="yaml-max-surge">maxSurge<input id="yaml-max-surge" name="maxSurge" value="1"/></label>
+      <label class="tools-field" for="yaml-max-unavail">maxUnavailable<input id="yaml-max-unavail" name="maxUnavailable" value="0"/></label>
+      <label class="tools-field" for="yaml-cpu-req">CPU request<input id="yaml-cpu-req" name="cpuReq" value="250m"/></label>
+      <label class="tools-field" for="yaml-mem-req">Memory request<input id="yaml-mem-req" name="memReq" value="256Mi"/></label>
+      <label class="tools-field" for="yaml-cpu-lim">CPU limit<input id="yaml-cpu-lim" name="cpuLim" value="1"/></label>
+      <label class="tools-field" for="yaml-mem-lim">Memory limit<input id="yaml-mem-lim" name="memLim" value="512Mi"/></label>
+      <label class="tools-field-check" for="yaml-pdb"><input id="yaml-pdb" name="includePDB" type="checkbox" checked/> Include PodDisruptionBudget</label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Validate manifest</button><button type="button" id="tool-yaml-copy" class="link-arrow">Copy YAML</button></div>
+  </form>
+  <div id="tool-yaml-warnings" aria-live="polite"></div>
+  <div class="tools-output"><pre><code id="tool-yaml-output">${escapeHTML(defaultYaml)}</code></pre></div>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-canary" aria-labelledby="tool-tab-canary" data-tool-panel="canary" hidden>
+  <h2>Canary traffic step &amp; rollback simulator</h2>
+  <p>Model weighted canary progression, error-rate breach aborts, and zero-traffic fail-closed guardrails before applying an Istio or Gateway API Stage.</p>
+  <form id="tool-canary-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="canary-weights">Traffic steps (% comma-separated)<input id="canary-weights" name="weights" value="10, 25, 50, 100"/></label>
+      <label class="tools-field" for="canary-threshold">Max 5xx error threshold (%)<input id="canary-threshold" name="errorThresholdPct" type="number" step="0.1" min="0.1" value="1.0"/></label>
+      <label class="tools-field" for="canary-baseline">Baseline error rate (%)<input id="canary-baseline" name="baselineErrorPct" type="number" step="0.1" min="0" value="0.2"/></label>
+      <label class="tools-field" for="canary-inject-step">Inject fault at step (0 = none)<input id="canary-inject-step" name="injectErrorAtStep" type="number" min="0" max="10" value="2"/></label>
+      <label class="tools-field" for="canary-inject-pct">Fault error rate (%)<input id="canary-inject-pct" name="injectedErrorPct" type="number" step="0.1" min="0" value="3.5"/></label>
+      <label class="tools-field" for="canary-rps">Observed canary traffic (RPS)<input id="canary-rps" name="canaryRps" type="number" min="0" value="60"/></label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Run canary simulation</button></div>
+  </form>
+  <div id="tool-canary-output" class="tools-output" aria-live="polite"></div>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-diff" aria-labelledby="tool-tab-diff" data-tool-panel="diff" hidden>
+  <h2>Desired vs observed Kubernetes manifest diff</h2>
+  <p>Compare desired Git manifests against live cluster objects and classify drift across HIGH (image, security, RBAC), MEDIUM (replicas, resources, probes), and LOW risk fields.</p>
+  <form id="tool-diff-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="diff-desired">Desired manifest (Git YAML or JSON)<textarea id="diff-desired" name="desired">${escapeHTML(defaultDesired)}</textarea></label>
+      <label class="tools-field" for="diff-observed">Observed manifest (live cluster YAML or JSON)<textarea id="diff-observed" name="observed">${escapeHTML(defaultObserved)}</textarea></label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Classify drift</button></div>
+  </form>
+  <div id="tool-diff-output" class="tools-output" aria-live="polite"></div>
+</div>
+<div class="tools-panel" role="tabpanel" id="tool-panel-capacity" aria-labelledby="tool-tab-capacity" data-tool-panel="capacity" hidden>
+  <h2>Rollout surge capacity &amp; PDB safety calculator</h2>
+  <p>Calculate peak surge CPU/memory requests during RollingUpdate and catch PodDisruptionBudget configurations that deadlock voluntary node drains.</p>
+  <form id="tool-capacity-form">
+    <div class="tools-grid">
+      <label class="tools-field" for="cap-replicas">Steady replicas<input id="cap-replicas" name="replicas" type="number" min="1" value="6"/></label>
+      <label class="tools-field" for="cap-cpu">CPU request per pod<input id="cap-cpu" name="cpuReq" value="500m"/></label>
+      <label class="tools-field" for="cap-mem">Memory request per pod<input id="cap-mem" name="memReq" value="512Mi"/></label>
+      <label class="tools-field" for="cap-surge">maxSurge<input id="cap-surge" name="maxSurge" value="25%"/></label>
+      <label class="tools-field" for="cap-unavail">maxUnavailable<input id="cap-unavail" name="maxUnavailable" value="0"/></label>
+      <label class="tools-field" for="cap-pdb">PDB minAvailable<input id="cap-pdb" name="pdbMinAvailable" value="5"/></label>
+    </div>
+    <div class="tools-actions"><button type="submit" class="btn">Calculate rollout capacity</button></div>
+  </form>
+  <div id="tool-capacity-output" class="tools-output" aria-live="polite"></div>
+</div>
+</section>
+<noscript><p class="search-note">Interactive calculations run strictly inside your browser when JavaScript is enabled. The starter Deployment manifest above remains readable without JavaScript.</p></noscript>
+<div class="hub-cta-strip"><strong>Continue with guides and code:</strong><a class="link-arrow" href="../blog/kubernetes-deployment-strategies/">Deployment strategies guide</a><a class="link-arrow" href="../blog/kubernetes-canary-deployments-istio/">Istio canary guide</a><a class="link-arrow" href="../compare/">Compare CD tools</a></div>
+</div></main>`;
+  return page({
+    route: 'tools/', active: 'tools', title, description, body, breadcrumbs,
+    extraHead: '<link rel="stylesheet" href="../k8s-tools.css?v=seo-tools-1"/>\n<script type="module" src="../k8s-tools.js?v=seo-tools-1"></script>',
+  });
+}
+
+function examplesPage() {
+  const title = 'Runnable Kubernetes GitOps and canary examples · Paprika';
+  const description = 'Clone and run four pinned-version Kubernetes examples on Kind: GitOps drift detection, Istio canary rollback, GitHub Actions release promotion, and multi-cluster stage recovery.';
+  const breadcrumbs = [{ name: 'Paprika', route: '' }, { name: 'Examples', route: 'examples/' }];
+  const examples = [
+    {
+      num: '01 / Kind GitOps & Drift',
+      title: 'GitOps drift detection without auto-prune surprises',
+      summary: 'Applies an Application manifest with opt-in pruning disabled, mutates live replicas to prove health and sync remain distinct, and previews prune candidates safely.',
+      command: 'kubectl apply -f demo/paprika-examples/01-kind-gitops-drift/application.yaml',
+      source: 'demo/paprika-examples/01-kind-gitops-drift/application.yaml',
+      guide: '../docs/drift-and-prune/',
+      guideLabel: 'Drift & prune guide',
+    },
+    {
+      num: '02 / Canary & Rollback',
+      title: 'Istio weighted canary with Prometheus error gate',
+      summary: 'Steps traffic 10% → 25% → 50% → 100% with an analysis gate requiring observed canary traffic before promoting, aborting back to 0% canary on error spikes.',
+      command: 'kubectl apply -f demo/paprika-examples/02-canary-istio-rollback/stage-canary.yaml',
+      source: 'demo/paprika-examples/02-canary-istio-rollback/stage-canary.yaml',
+      guide: '../docs/canary/',
+      guideLabel: 'Canary rollout guide',
+    },
+    {
+      num: '03 / GitHub Actions CI/CD',
+      title: 'SHA-pinned GitHub Actions to immutable digest promotion',
+      summary: 'Builds a digest-pinned OCI image via OIDC, writes the immutable reference cleanly, and verifies rollout health without running blind kubectl apply in CI.',
+      command: 'cat demo/paprika-examples/03-github-actions-promote/workflow.yaml',
+      source: 'demo/paprika-examples/03-github-actions-promote/workflow.yaml',
+      guide: '../blog/kubernetes-cicd-github-actions/',
+      guideLabel: 'GitHub Actions CI/CD guide',
+    },
+    {
+      num: '04 / Multi-Cluster Rings',
+      title: 'Ring-based staging to production recovery',
+      summary: 'Isolates staging ring 1 from regional production clusters in ring 2, keeping accepted production releases intact while a failed candidate halts promotion.',
+      command: 'kubectl apply -f demo/paprika-examples/04-multi-cluster-recovery/stages.yaml',
+      source: 'demo/paprika-examples/04-multi-cluster-recovery/stages.yaml',
+      guide: '../docs/multi-cluster/',
+      guideLabel: 'Multi-cluster guide',
+    },
+  ];
+  const cards = examples.map((ex) => `<article class="pillar-card"><span class="pillar-eyebrow">${escapeHTML(ex.num)}</span><h2>${escapeHTML(ex.title)}</h2><p>${escapeHTML(ex.summary)}</p><pre class="example-command"><code>${escapeHTML(ex.command)}</code></pre><ul><li><a href="${sourceURL(ex.source)}">Inspect YAML on GitHub ↗</a></li><li><a href="${ex.guide}">${escapeHTML(ex.guideLabel)}</a></li></ul></article>`).join('');
+  const body = `<main id="main-content" tabindex="-1">
+<header class="content-hero shell">${breadcrumbHTML(breadcrumbs, '../')}${editorialEyebrow('../', 'Paprika / Runnable examples')}<h1>Runnable Kubernetes GitOps and rollout examples.</h1><p>${description}</p><div class="hero-actions"><a class="btn" href="${sourceURL('demo/paprika-examples/README.md')}">Open demo/paprika-examples on GitHub ↗</a><a class="link-arrow" href="../tools/">Try browser tools</a></div></header>
+<div class="content-index shell">
+<div class="tools-privacy-note"><strong>CI-validated manifests:</strong> Every example below uses pinned versions (no <code>:latest</code> tags) and is checked automatically by <code>node demo/paprika-examples/verify-examples.mjs</code> (<a href="${sourceURL('demo/paprika-examples/verify-examples.mjs')}">view verifier ↗</a>). Evaluate on a local Kind or non-production cluster.</div>
+<div class="pillar-grid">${cards}</div>
+<div class="hub-cta-strip"><strong>Explore live synthetic dashboards too:</strong><a class="btn" href="../demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-control-plane">Launch Insights Demo Explorer</a><a class="link-arrow" href="../charts/#charts">Browse 36 chart types</a><a class="link-arrow" href="../compare/">Compare CD tools</a></div>
+</div></main>`;
+  return page({
+    route: 'examples/', active: 'examples', title, description, body, breadcrumbs,
+    extraHead: '<link rel="stylesheet" href="../k8s-tools.css?v=seo-tools-1"/>',
+  });
+}
+
 function notFoundPage() {
   const body = `<main id="main-content" class="content-hero shell" tabindex="-1"><h1>That page isn’t here.</h1><p>The link may have moved. Browse the documentation, read the engineering blog, or return to Paprika.</p><div class="hero-actions"><a href="/paprika/docs/" class="btn">Browse documentation</a><a href="/paprika/" class="link-arrow">Paprika home</a></div></main>`;
   // A Pages 404 is served at the requested URL, so all resource URLs must be absolute from the host root.
@@ -589,12 +947,12 @@ export function buildContent(output) {
   const destination = stagingDestination(output);
   const manifest = readManifest();
   const analytics = readAnalyticsConfig();
-  const items = [...manifest.docs, ...manifest.posts];
+  const items = [...manifest.docs, ...manifest.posts, ...manifest.comparisons];
   const sourceRoutes = new Map(items.map((item) => [item.source, item.route]));
   const assets = new Map();
   const rendered = new Map(items.map((item) => [item.source, renderDocument(item, sourceRoutes, assets)]));
   mkdirSync(destination, { recursive: true });
-  for (const directory of ['docs', 'blog', 'content-assets', 'editorial']) {
+  for (const directory of ['docs', 'blog', 'compare', 'kubernetes', 'tools', 'examples', 'content-assets', 'editorial']) {
     rmSync(join(destination, directory), { recursive: true, force: true });
   }
   const articleImages = new Set(items.flatMap(item => [item.image.src, item.image.mobile.src]));
@@ -608,6 +966,8 @@ export function buildContent(output) {
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(join(landingRoot, post.cover.src), target);
   }
+  copyFileSync(join(landingRoot, 'k8s-tools.css'), join(destination, 'k8s-tools.css'));
+  copyFileSync(join(landingRoot, 'k8s-tools.js'), join(destination, 'k8s-tools.js'));
   const writePage = (route, html) => {
     const path = join(destination, route, 'index.html');
     mkdirSync(dirname(path), { recursive: true });
@@ -616,6 +976,10 @@ export function buildContent(output) {
   for (const item of items) writePage(item.route, articlePage(item, rendered.get(item.source), manifest));
   writePage('docs/', docsIndex(manifest));
   writePage('blog/', blogIndex(manifest, rendered));
+  writePage('compare/', compareIndex(manifest));
+  writePage('kubernetes/', kubernetesHub());
+  writePage('tools/', toolsPage());
+  writePage('examples/', examplesPage());
   for (const [source, absolute] of assets) {
     const target = join(destination, 'content-assets', source);
     mkdirSync(dirname(target), { recursive: true });
@@ -623,8 +987,9 @@ export function buildContent(output) {
   }
   writeFileSync(join(destination, '404.html'), notFoundPage());
   writeFileSync(join(destination, 'feed.xml'), rss(manifest));
+  writeFileSync(join(destination, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteURL}sitemap.xml\n`);
   writeFileSync(join(destination, 'search-index.json'), JSON.stringify(manifest.docs.map((item) => ({ title: item.title, description: item.description, section: item.section, href: item.route, text: rendered.get(item.source).text }))) + '\n');
-  const routes = ['', 'tour.html', 'charts/', 'docs/', 'blog/', ...items.map((item) => item.route)];
+  const routes = ['', 'tour.html', 'charts/', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)];
   writeFileSync(join(destination, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${routes.map((route) => `<url><loc>${publicURL(route)}</loc></url>`).join('')}</urlset>\n`);
   const homepage = join(destination, 'index.html');
   if (existsSync(homepage)) {
@@ -656,7 +1021,7 @@ export function buildContent(output) {
   if (analytics.siteId) copyFileSync(join(landingRoot, 'analytics.js'), join(destination, 'analytics.js'));
   console.log(analytics.siteId ? 'Flaggr analytics configured with a public site identifier (gated behind unified cookie consent).' : 'Flaggr analytics disabled: register the site through Flaggr MCP and set content/analytics.json.');
   console.log(gaConfig.enabled ? `Google Analytics 4 configured (${gaConfig.gaMeasurementId}, gated behind unified cookie consent).` : 'Google Analytics 4 disabled: set GA_MEASUREMENT_ID repository variable to activate.');
-  console.log(`Built ${manifest.docs.length} documentation pages, ${manifest.posts.length} articles, two indexes, RSS, search and ${routes.length} sitemap URLs.`);
+  console.log(`Built ${manifest.docs.length} documentation pages, ${manifest.posts.length} articles, ${manifest.comparisons.length} comparisons, hubs, robots.txt, RSS, search and ${routes.length} sitemap URLs.`);
 }
 
 export function selfTest() {

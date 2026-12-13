@@ -57,7 +57,7 @@ p{max-width:65ch}
 .hero-product{position:relative;z-index:1;width:112%;max-width:none;margin:0 0 0 -1.5rem;background:var(--white);border:1px solid var(--line);box-shadow:20px 24px 0 rgba(89,128,166,.12)}
 .frame-head{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:40px;padding:7px 13px;background:var(--navy);color:var(--paper);font:500 13px/1.2 var(--mono)}
 .frame-head .demo-tag{color:#c5deef}
-.hero-product img{width:100%;height:auto}
+.hero-product img{width:100%;height:auto;aspect-ratio:1440/900;background:var(--navy)}
 figcaption{font-size:13px;line-height:1.4;color:var(--muted)}
 .mobile-cue{display:none}
 .hero-product figcaption{padding:9px 13px;background:var(--white);border-top:1px solid var(--line)}

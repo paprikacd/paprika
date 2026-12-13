@@ -11,11 +11,11 @@ assert.ok(process.argv[2], 'Usage: node hack/verify-landing-content.mjs <assembl
 const destination = resolve(process.argv[2]);
 const manifest = readManifest();
 const analytics = readAnalyticsConfig();
-const items = [...manifest.docs, ...manifest.posts];
-const routes = ['', 'tour.html', 'charts/', 'docs/', 'blog/', ...items.map((item) => item.route)];
+const items = [...manifest.docs, ...manifest.posts, ...manifest.comparisons];
+const routes = ['', 'tour.html', 'charts/', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)];
 const htmlRoutes = routes.filter((route) => route !== 'charts/').concat('404.html');
 const canonicalBase = new URL(siteURL);
-const contentRoutes = new Set(['docs/', 'blog/', ...items.map((item) => item.route)]);
+const contentRoutes = new Set(['kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)]);
 const titles = new Set();
 const descriptions = new Set();
 const cache = new Map();
@@ -137,7 +137,10 @@ function verifyStructuredData(structured, html, route, title, description) {
       return { name, item };
     }), visible, `Structured breadcrumbs disagree with visible navigation: ${route}`);
   }
-  const listing = route === 'docs/' ? manifest.docs : route === 'blog/' ? [...manifest.posts].sort((left, right) => right.date.localeCompare(left.date)) : null;
+  const listing = route === 'docs/' ? manifest.docs
+    : route === 'blog/' ? [...manifest.posts].sort((left, right) => right.date.localeCompare(left.date))
+    : route === 'compare/' ? manifest.comparisons
+    : null;
   if (listing) {
     assert.equal(webpage['@type'], 'CollectionPage');
     const list = entities.get(webpage.mainEntity['@id']);
@@ -232,6 +235,10 @@ for (const route of htmlRoutes) {
   }
 }
 
+const robotsTxt = readFileSync(join(destination, 'robots.txt'), 'utf8');
+assert.ok(robotsTxt.includes('User-agent: *'), 'robots.txt must declare User-agent');
+assert.ok(robotsTxt.includes('Allow: /'), 'robots.txt must allow indexing');
+assert.ok(robotsTxt.includes(`Sitemap: ${siteURL}sitemap.xml`), 'robots.txt must point to canonical sitemap.xml');
 const sitemap = readFileSync(join(destination, 'sitemap.xml'), 'utf8');
 const locations = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => decode(match[1]));
 assert.equal(new Set(locations).size, locations.length, 'Sitemap has duplicate URLs');
@@ -266,7 +273,7 @@ for (const route of [...routes, '404.html']) {
     verifyURL(attributes(consentLoaders[0][0]).src, route, { asset: true });
   }
 }
-for (const privatePath of ['node_modules', 'content', 'package.json', 'package-lock.json', 'build-content.mjs', 'analytics.test.mjs', 'verify-browser.mjs', 'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs']) {
+for (const privatePath of ['node_modules', 'content', 'package.json', 'package-lock.json', 'build-content.mjs', 'analytics.test.mjs', 'verify-browser.mjs', 'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs', 'k8s-tools.test.mjs', 'seo-contracts.test.mjs']) {
   assert.ok(!existsSync(join(destination, privatePath)), `Build source should not be published: ${privatePath}`);
 }
 assert.equal(failures.length, 0, `Public content verification failed:\n${failures.join('\n')}`);

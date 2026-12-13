@@ -1,0 +1,30 @@
+apiVersion: pipelines.paprika.io/v1alpha1
+kind: Stage
+metadata:
+  name: staging
+  namespace: paprika-fleet
+spec:
+  name: staging
+  ring: 1
+  cluster:
+    name: in-cluster
+    mode: in-cluster
+  templates:
+    - storefront
+---
+apiVersion: pipelines.paprika.io/v1alpha1
+kind: Stage
+metadata:
+  name: production
+  namespace: paprika-fleet
+spec:
+  name: production
+  ring: 2
+  cluster:
+    name: paprika-prod
+    mode: agent
+  templates:
+    - storefront
+  approvalGates:
+    - type: manual
+      requiredApprovals: 1

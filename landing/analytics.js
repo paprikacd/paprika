@@ -37,6 +37,7 @@
 
   const allowed = new Set([
     'get_started', 'cli_download', 'docs_open', 'demo_open', 'blog_open',
+    'compare_open', 'tool_open', 'tool_complete',
     'mcp_copy', 'code_copy', 'docs_search',
   ]);
   const queued = [];

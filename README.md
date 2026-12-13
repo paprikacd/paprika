@@ -10,6 +10,10 @@
 [![License](https://img.shields.io/badge/License-Apache%202.0-5980a6.svg)](LICENSE)
 
 [Live Demo Explorer](https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-control-plane) ·
+[Kubernetes Hub](https://paprikacd.github.io/paprika/kubernetes/) ·
+[Compare CD Tools](https://paprikacd.github.io/paprika/compare/) ·
+[Interactive Tools](https://paprikacd.github.io/paprika/tools/) ·
+[Runnable Examples](https://paprikacd.github.io/paprika/examples/) ·
 [Documentation](https://paprikacd.github.io/paprika/docs/) ·
 [Chart Gallery](https://paprikacd.github.io/paprika/charts/#charts) ·
 [Engineering Blog](https://paprikacd.github.io/paprika/blog/) ·
@@ -190,9 +194,9 @@ Complete your client's native OAuth sign-in (`paprika:observe` for reads; `papri
 
 | Area | Guides |
 |------|--------|
-| **Start** | [Getting Started](docs/getting-started.md) · [Concepts & Features](docs/features.md) · [CLI Reference](docs/cli.md) |
-| **Deliver** | [Pipelines](docs/guides/pipelines.md) · [Environment Promotion](docs/guides/environment-promotion.md) · [Canary Rollouts](docs/guides/canary.md) · [Drift & Prune](docs/guides/drift-and-prune.md) · [Multi-Cluster](docs/guides/multi-cluster.md) · [Releasing Paprika](docs/guides/releasing.md) |
-| **Observe** | [Observability Gateway](docs/guides/observability-gateway.md) · [Paprika Insights](docs/guides/insights.md) · [Investigation Workbenches](docs/guides/insights-workbenches.md) · [Dashboards as Code](docs/guides/dashboards-as-code.md) · [Pyroscope](docs/guides/pyroscope-provider.md) · [OpenCost](docs/guides/opencost-provider.md) · [Trace Waterfalls](docs/guides/insights-trace-waterfall.md) · [Data Coverage](docs/guides/dashboard-data-coverage.md) |
+| **Start** | [Getting Started](docs/getting-started.md) · [Concepts & Features](docs/features.md) · [CLI Reference](docs/cli.md) · [Production Credibility & CI Gates](docs/guides/production-credibility.md) · [Runnable Kind Examples](demo/paprika-examples/README.md) |
+| **Deliver** | [Pipelines](docs/guides/pipelines.md) · [Environment Promotion](docs/guides/environment-promotion.md) · [Canary Rollouts](docs/guides/canary.md) · [Drift & Prune](docs/guides/drift-and-prune.md) · [Multi-Cluster](docs/guides/multi-cluster.md) · [Sandboxes](docs/guides/sandboxes.md) · [GitOps Interoperability](docs/guides/gitops-interoperability.md) · [Releasing Paprika](docs/guides/releasing.md) |
+| **Observe** | [Observability Gateway](docs/guides/observability-gateway.md) · [Paprika Insights](docs/guides/insights.md) · [Investigation Workbenches](docs/guides/insights-workbenches.md) · [Dashboards as Code](docs/guides/dashboards-as-code.md) · [Pyroscope](docs/guides/pyroscope-provider.md) · [OpenCost](docs/guides/opencost-provider.md) · [Trace Waterfalls](docs/guides/insights-trace-waterfall.md) · [Data Coverage](docs/guides/dashboard-data-coverage.md) · [Growth Measurement](docs/guides/growth-measurement.md) |
 | **Integrate** | [MCP Client Setup](docs/guides/mcp-client-setup.md) · [Fleet Plugin](docs/guides/mcp-plugin.md) · [Observe Plugin](plugins/paprika-observe/README.md) · [Connect-RPC API](docs/api.md) |
 
 ---
