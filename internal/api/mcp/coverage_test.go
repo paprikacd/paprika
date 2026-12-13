@@ -106,6 +106,11 @@ var optedOutRPCs = map[string]string{
 	"SaveRunbookChecklist":                  "durable versioned runbook checklist status, evidence attachment, and operator attestation mutation bound to expected_revision; deliberately owned by console and CLI human investigation flows.",
 	"RunChecklistDiagnosticRead":            "bounded, read-only investigator diagnostic read triggered explicitly from a runbook checklist step; fleet MCP already exposes investigate directly.",
 	"GetClusterCapacityScenarios":           "read-only historical saturation and bounded capacity scenario planner for the console cluster detail view and CLI; has no dedicated MCP tool contract yet.",
+	"ListInvestigationCasebooks":            "project-scoped list of saved immutable investigation casebooks for the console Casebook tab and CLI; has no dedicated MCP tool contract yet.",
+	"GetInvestigationCasebook":              "read-only immutable investigation casebook capture, evidence manifest, and editable notes inspector for the console Casebook tab and CLI; has no dedicated MCP tool contract yet.",
+	"CreateInvestigationCasebook":           "durable immutable investigation evidence capture saved to a project-scoped ConfigMap; deliberately owned by console and CLI human investigation flows.",
+	"SaveInvestigationCasebookNotes":        "versioned editable casebook note and narrative mutation bound to expected_revision without modifying immutable captures; deliberately owned by console and CLI human investigation flows.",
+	"CompareCasebookWithCurrent":            "read-only separate live observation comparison against a saved casebook using the caller's own source permissions; fleet MCP already exposes investigate directly.",
 
 	// --- observability management: console-surface RPCs ---
 	"ListObservabilityProviders": "provider inventory for the console's observability management page; the observability gateway's own MCP surface already exposes list_observability_providers as an observe-scoped tool backed by the same CRs.",

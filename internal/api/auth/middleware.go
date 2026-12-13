@@ -446,11 +446,16 @@ func classify(procedure string) (Action, Resource) {
 		v1connect.PaprikaServiceListRunbookChecklistsProcedure,
 		v1connect.PaprikaServiceGetRunbookChecklistProcedure,
 		v1connect.PaprikaServiceRunChecklistDiagnosticReadProcedure,
-		v1connect.PaprikaServiceGetClusterCapacityScenariosProcedure:
+		v1connect.PaprikaServiceGetClusterCapacityScenariosProcedure,
+		v1connect.PaprikaServiceListInvestigationCasebooksProcedure,
+		v1connect.PaprikaServiceGetInvestigationCasebookProcedure,
+		v1connect.PaprikaServiceCompareCasebookWithCurrentProcedure:
 		return ActionRead, ResourceApplications
 	case v1connect.PaprikaServicePublishVersionedArtifactProcedure,
 		v1connect.PaprikaServiceSaveReleaseTrainPlanProcedure,
-		v1connect.PaprikaServiceSaveRunbookChecklistProcedure:
+		v1connect.PaprikaServiceSaveRunbookChecklistProcedure,
+		v1connect.PaprikaServiceCreateInvestigationCasebookProcedure,
+		v1connect.PaprikaServiceSaveInvestigationCasebookNotesProcedure:
 		return ActionWrite, ResourceApplications
 	}
 	lower := strings.ToLower(procedure)

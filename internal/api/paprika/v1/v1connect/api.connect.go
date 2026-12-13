@@ -321,6 +321,21 @@ const (
 	// PaprikaServiceGetClusterCapacityScenariosProcedure is the fully-qualified name of the
 	// PaprikaService's GetClusterCapacityScenarios RPC.
 	PaprikaServiceGetClusterCapacityScenariosProcedure = "/paprika.v1.PaprikaService/GetClusterCapacityScenarios"
+	// PaprikaServiceListInvestigationCasebooksProcedure is the fully-qualified name of the
+	// PaprikaService's ListInvestigationCasebooks RPC.
+	PaprikaServiceListInvestigationCasebooksProcedure = "/paprika.v1.PaprikaService/ListInvestigationCasebooks"
+	// PaprikaServiceGetInvestigationCasebookProcedure is the fully-qualified name of the
+	// PaprikaService's GetInvestigationCasebook RPC.
+	PaprikaServiceGetInvestigationCasebookProcedure = "/paprika.v1.PaprikaService/GetInvestigationCasebook"
+	// PaprikaServiceCreateInvestigationCasebookProcedure is the fully-qualified name of the
+	// PaprikaService's CreateInvestigationCasebook RPC.
+	PaprikaServiceCreateInvestigationCasebookProcedure = "/paprika.v1.PaprikaService/CreateInvestigationCasebook"
+	// PaprikaServiceSaveInvestigationCasebookNotesProcedure is the fully-qualified name of the
+	// PaprikaService's SaveInvestigationCasebookNotes RPC.
+	PaprikaServiceSaveInvestigationCasebookNotesProcedure = "/paprika.v1.PaprikaService/SaveInvestigationCasebookNotes"
+	// PaprikaServiceCompareCasebookWithCurrentProcedure is the fully-qualified name of the
+	// PaprikaService's CompareCasebookWithCurrent RPC.
+	PaprikaServiceCompareCasebookWithCurrentProcedure = "/paprika.v1.PaprikaService/CompareCasebookWithCurrent"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -433,6 +448,14 @@ type PaprikaServiceClient interface {
 	// Read-only comparison joining live allocatable/requested/used capacity with
 	// aggregate historical demand and explicit assumptions; no scaling writes occur.
 	GetClusterCapacityScenarios(context.Context, *connect.Request[v1.GetClusterCapacityScenariosRequest]) (*connect.Response[v1.GetClusterCapacityScenariosResponse], error)
+	// Saved investigation casebook with immutable evidence captures (F09 / #221).
+	// Captured evidence is immutable; editable notes evolve independently;
+	// CompareCasebookWithCurrent returns a separate live observation without overwriting captures.
+	ListInvestigationCasebooks(context.Context, *connect.Request[v1.ListInvestigationCasebooksRequest]) (*connect.Response[v1.ListInvestigationCasebooksResponse], error)
+	GetInvestigationCasebook(context.Context, *connect.Request[v1.GetInvestigationCasebookRequest]) (*connect.Response[v1.GetInvestigationCasebookResponse], error)
+	CreateInvestigationCasebook(context.Context, *connect.Request[v1.CreateInvestigationCasebookRequest]) (*connect.Response[v1.CreateInvestigationCasebookResponse], error)
+	SaveInvestigationCasebookNotes(context.Context, *connect.Request[v1.SaveInvestigationCasebookNotesRequest]) (*connect.Response[v1.SaveInvestigationCasebookNotesResponse], error)
+	CompareCasebookWithCurrent(context.Context, *connect.Request[v1.CompareCasebookWithCurrentRequest]) (*connect.Response[v1.CompareCasebookWithCurrentResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1022,6 +1045,36 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetClusterCapacityScenarios")),
 			connect.WithClientOptions(opts...),
 		),
+		listInvestigationCasebooks: connect.NewClient[v1.ListInvestigationCasebooksRequest, v1.ListInvestigationCasebooksResponse](
+			httpClient,
+			baseURL+PaprikaServiceListInvestigationCasebooksProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ListInvestigationCasebooks")),
+			connect.WithClientOptions(opts...),
+		),
+		getInvestigationCasebook: connect.NewClient[v1.GetInvestigationCasebookRequest, v1.GetInvestigationCasebookResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetInvestigationCasebookProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetInvestigationCasebook")),
+			connect.WithClientOptions(opts...),
+		),
+		createInvestigationCasebook: connect.NewClient[v1.CreateInvestigationCasebookRequest, v1.CreateInvestigationCasebookResponse](
+			httpClient,
+			baseURL+PaprikaServiceCreateInvestigationCasebookProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("CreateInvestigationCasebook")),
+			connect.WithClientOptions(opts...),
+		),
+		saveInvestigationCasebookNotes: connect.NewClient[v1.SaveInvestigationCasebookNotesRequest, v1.SaveInvestigationCasebookNotesResponse](
+			httpClient,
+			baseURL+PaprikaServiceSaveInvestigationCasebookNotesProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("SaveInvestigationCasebookNotes")),
+			connect.WithClientOptions(opts...),
+		),
+		compareCasebookWithCurrent: connect.NewClient[v1.CompareCasebookWithCurrentRequest, v1.CompareCasebookWithCurrentResponse](
+			httpClient,
+			baseURL+PaprikaServiceCompareCasebookWithCurrentProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("CompareCasebookWithCurrent")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1123,6 +1176,11 @@ type paprikaServiceClient struct {
 	saveRunbookChecklist                  *connect.Client[v1.SaveRunbookChecklistRequest, v1.SaveRunbookChecklistResponse]
 	runChecklistDiagnosticRead            *connect.Client[v1.RunChecklistDiagnosticReadRequest, v1.RunChecklistDiagnosticReadResponse]
 	getClusterCapacityScenarios           *connect.Client[v1.GetClusterCapacityScenariosRequest, v1.GetClusterCapacityScenariosResponse]
+	listInvestigationCasebooks            *connect.Client[v1.ListInvestigationCasebooksRequest, v1.ListInvestigationCasebooksResponse]
+	getInvestigationCasebook              *connect.Client[v1.GetInvestigationCasebookRequest, v1.GetInvestigationCasebookResponse]
+	createInvestigationCasebook           *connect.Client[v1.CreateInvestigationCasebookRequest, v1.CreateInvestigationCasebookResponse]
+	saveInvestigationCasebookNotes        *connect.Client[v1.SaveInvestigationCasebookNotesRequest, v1.SaveInvestigationCasebookNotesResponse]
+	compareCasebookWithCurrent            *connect.Client[v1.CompareCasebookWithCurrentRequest, v1.CompareCasebookWithCurrentResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1606,6 +1664,31 @@ func (c *paprikaServiceClient) GetClusterCapacityScenarios(ctx context.Context, 
 	return c.getClusterCapacityScenarios.CallUnary(ctx, req)
 }
 
+// ListInvestigationCasebooks calls paprika.v1.PaprikaService.ListInvestigationCasebooks.
+func (c *paprikaServiceClient) ListInvestigationCasebooks(ctx context.Context, req *connect.Request[v1.ListInvestigationCasebooksRequest]) (*connect.Response[v1.ListInvestigationCasebooksResponse], error) {
+	return c.listInvestigationCasebooks.CallUnary(ctx, req)
+}
+
+// GetInvestigationCasebook calls paprika.v1.PaprikaService.GetInvestigationCasebook.
+func (c *paprikaServiceClient) GetInvestigationCasebook(ctx context.Context, req *connect.Request[v1.GetInvestigationCasebookRequest]) (*connect.Response[v1.GetInvestigationCasebookResponse], error) {
+	return c.getInvestigationCasebook.CallUnary(ctx, req)
+}
+
+// CreateInvestigationCasebook calls paprika.v1.PaprikaService.CreateInvestigationCasebook.
+func (c *paprikaServiceClient) CreateInvestigationCasebook(ctx context.Context, req *connect.Request[v1.CreateInvestigationCasebookRequest]) (*connect.Response[v1.CreateInvestigationCasebookResponse], error) {
+	return c.createInvestigationCasebook.CallUnary(ctx, req)
+}
+
+// SaveInvestigationCasebookNotes calls paprika.v1.PaprikaService.SaveInvestigationCasebookNotes.
+func (c *paprikaServiceClient) SaveInvestigationCasebookNotes(ctx context.Context, req *connect.Request[v1.SaveInvestigationCasebookNotesRequest]) (*connect.Response[v1.SaveInvestigationCasebookNotesResponse], error) {
+	return c.saveInvestigationCasebookNotes.CallUnary(ctx, req)
+}
+
+// CompareCasebookWithCurrent calls paprika.v1.PaprikaService.CompareCasebookWithCurrent.
+func (c *paprikaServiceClient) CompareCasebookWithCurrent(ctx context.Context, req *connect.Request[v1.CompareCasebookWithCurrentRequest]) (*connect.Response[v1.CompareCasebookWithCurrentResponse], error) {
+	return c.compareCasebookWithCurrent.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -1714,6 +1797,14 @@ type PaprikaServiceHandler interface {
 	// Read-only comparison joining live allocatable/requested/used capacity with
 	// aggregate historical demand and explicit assumptions; no scaling writes occur.
 	GetClusterCapacityScenarios(context.Context, *connect.Request[v1.GetClusterCapacityScenariosRequest]) (*connect.Response[v1.GetClusterCapacityScenariosResponse], error)
+	// Saved investigation casebook with immutable evidence captures (F09 / #221).
+	// Captured evidence is immutable; editable notes evolve independently;
+	// CompareCasebookWithCurrent returns a separate live observation without overwriting captures.
+	ListInvestigationCasebooks(context.Context, *connect.Request[v1.ListInvestigationCasebooksRequest]) (*connect.Response[v1.ListInvestigationCasebooksResponse], error)
+	GetInvestigationCasebook(context.Context, *connect.Request[v1.GetInvestigationCasebookRequest]) (*connect.Response[v1.GetInvestigationCasebookResponse], error)
+	CreateInvestigationCasebook(context.Context, *connect.Request[v1.CreateInvestigationCasebookRequest]) (*connect.Response[v1.CreateInvestigationCasebookResponse], error)
+	SaveInvestigationCasebookNotes(context.Context, *connect.Request[v1.SaveInvestigationCasebookNotesRequest]) (*connect.Response[v1.SaveInvestigationCasebookNotesResponse], error)
+	CompareCasebookWithCurrent(context.Context, *connect.Request[v1.CompareCasebookWithCurrentRequest]) (*connect.Response[v1.CompareCasebookWithCurrentResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2299,6 +2390,36 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetClusterCapacityScenarios")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceListInvestigationCasebooksHandler := connect.NewUnaryHandler(
+		PaprikaServiceListInvestigationCasebooksProcedure,
+		svc.ListInvestigationCasebooks,
+		connect.WithSchema(paprikaServiceMethods.ByName("ListInvestigationCasebooks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceGetInvestigationCasebookHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetInvestigationCasebookProcedure,
+		svc.GetInvestigationCasebook,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetInvestigationCasebook")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceCreateInvestigationCasebookHandler := connect.NewUnaryHandler(
+		PaprikaServiceCreateInvestigationCasebookProcedure,
+		svc.CreateInvestigationCasebook,
+		connect.WithSchema(paprikaServiceMethods.ByName("CreateInvestigationCasebook")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceSaveInvestigationCasebookNotesHandler := connect.NewUnaryHandler(
+		PaprikaServiceSaveInvestigationCasebookNotesProcedure,
+		svc.SaveInvestigationCasebookNotes,
+		connect.WithSchema(paprikaServiceMethods.ByName("SaveInvestigationCasebookNotes")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceCompareCasebookWithCurrentHandler := connect.NewUnaryHandler(
+		PaprikaServiceCompareCasebookWithCurrentProcedure,
+		svc.CompareCasebookWithCurrent,
+		connect.WithSchema(paprikaServiceMethods.ByName("CompareCasebookWithCurrent")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2493,6 +2614,16 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceRunChecklistDiagnosticReadHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetClusterCapacityScenariosProcedure:
 			paprikaServiceGetClusterCapacityScenariosHandler.ServeHTTP(w, r)
+		case PaprikaServiceListInvestigationCasebooksProcedure:
+			paprikaServiceListInvestigationCasebooksHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetInvestigationCasebookProcedure:
+			paprikaServiceGetInvestigationCasebookHandler.ServeHTTP(w, r)
+		case PaprikaServiceCreateInvestigationCasebookProcedure:
+			paprikaServiceCreateInvestigationCasebookHandler.ServeHTTP(w, r)
+		case PaprikaServiceSaveInvestigationCasebookNotesProcedure:
+			paprikaServiceSaveInvestigationCasebookNotesHandler.ServeHTTP(w, r)
+		case PaprikaServiceCompareCasebookWithCurrentProcedure:
+			paprikaServiceCompareCasebookWithCurrentHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -2884,6 +3015,26 @@ func (UnimplementedPaprikaServiceHandler) RunChecklistDiagnosticRead(context.Con
 
 func (UnimplementedPaprikaServiceHandler) GetClusterCapacityScenarios(context.Context, *connect.Request[v1.GetClusterCapacityScenariosRequest]) (*connect.Response[v1.GetClusterCapacityScenariosResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetClusterCapacityScenarios is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ListInvestigationCasebooks(context.Context, *connect.Request[v1.ListInvestigationCasebooksRequest]) (*connect.Response[v1.ListInvestigationCasebooksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ListInvestigationCasebooks is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetInvestigationCasebook(context.Context, *connect.Request[v1.GetInvestigationCasebookRequest]) (*connect.Response[v1.GetInvestigationCasebookResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetInvestigationCasebook is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) CreateInvestigationCasebook(context.Context, *connect.Request[v1.CreateInvestigationCasebookRequest]) (*connect.Response[v1.CreateInvestigationCasebookResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CreateInvestigationCasebook is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) SaveInvestigationCasebookNotes(context.Context, *connect.Request[v1.SaveInvestigationCasebookNotesRequest]) (*connect.Response[v1.SaveInvestigationCasebookNotesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.SaveInvestigationCasebookNotes is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) CompareCasebookWithCurrent(context.Context, *connect.Request[v1.CompareCasebookWithCurrentRequest]) (*connect.Response[v1.CompareCasebookWithCurrentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CompareCasebookWithCurrent is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

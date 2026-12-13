@@ -891,6 +891,64 @@ export const CapacityHistoryState = /*@__PURE__*/ proto3.makeEnum(
 );
 
 /**
+ * Saved investigation casebook with immutable evidence captures (F09 / #221).
+ *
+ * @generated from enum paprika.v1.CasebookCaptureState
+ */
+export const CasebookCaptureState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.CasebookCaptureState",
+  [
+    {no: 0, name: "CASEBOOK_CAPTURE_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "CASEBOOK_CAPTURE_STATE_COMPLETE", localName: "COMPLETE"},
+    {no: 2, name: "CASEBOOK_CAPTURE_STATE_PARTIAL", localName: "PARTIAL"},
+    {no: 3, name: "CASEBOOK_CAPTURE_STATE_DEGRADED", localName: "DEGRADED"},
+    {no: 4, name: "CASEBOOK_CAPTURE_STATE_INCOMPATIBLE", localName: "INCOMPATIBLE"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.CasebookSignalState
+ */
+export const CasebookSignalState = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.CasebookSignalState",
+  [
+    {no: 0, name: "CASEBOOK_SIGNAL_STATE_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "CASEBOOK_SIGNAL_STATE_CAPTURED", localName: "CAPTURED"},
+    {no: 2, name: "CASEBOOK_SIGNAL_STATE_NOT_CAPTURED", localName: "NOT_CAPTURED"},
+    {no: 3, name: "CASEBOOK_SIGNAL_STATE_UNAVAILABLE", localName: "UNAVAILABLE"},
+    {no: 4, name: "CASEBOOK_SIGNAL_STATE_TRUNCATED", localName: "TRUNCATED"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.CasebookEvidenceKind
+ */
+export const CasebookEvidenceKind = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.CasebookEvidenceKind",
+  [
+    {no: 0, name: "CASEBOOK_EVIDENCE_KIND_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "CASEBOOK_EVIDENCE_KIND_METRIC_OBSERVATION", localName: "METRIC_OBSERVATION"},
+    {no: 2, name: "CASEBOOK_EVIDENCE_KIND_TRACE", localName: "TRACE"},
+    {no: 3, name: "CASEBOOK_EVIDENCE_KIND_LOG", localName: "LOG"},
+    {no: 4, name: "CASEBOOK_EVIDENCE_KIND_FINDING", localName: "FINDING"},
+    {no: 5, name: "CASEBOOK_EVIDENCE_KIND_EVENT", localName: "EVENT"},
+  ],
+);
+
+/**
+ * @generated from enum paprika.v1.CasebookNoteKind
+ */
+export const CasebookNoteKind = /*@__PURE__*/ proto3.makeEnum(
+  "paprika.v1.CasebookNoteKind",
+  [
+    {no: 0, name: "CASEBOOK_NOTE_KIND_UNSPECIFIED", localName: "UNSPECIFIED"},
+    {no: 1, name: "CASEBOOK_NOTE_KIND_OBSERVATION", localName: "OBSERVATION"},
+    {no: 2, name: "CASEBOOK_NOTE_KIND_CANDIDATE_EXPLANATION", localName: "CANDIDATE_EXPLANATION"},
+    {no: 3, name: "CASEBOOK_NOTE_KIND_NEXT_ACTION", localName: "NEXT_ACTION"},
+  ],
+);
+
+/**
  * @generated from message paprika.v1.Step
  */
 export const Step = /*@__PURE__*/ proto3.makeMessageType(
@@ -6193,6 +6251,310 @@ export const GetClusterCapacityScenariosResponse = /*@__PURE__*/ proto3.makeMess
     { no: 17, name: "schedulability_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 18, name: "hpa_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 19, name: "observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CasebookObservationPoint
+ */
+export const CasebookObservationPoint = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CasebookObservationPoint",
+  () => [
+    { no: 1, name: "occurred_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 2, name: "collector_observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 3, name: "paprika_received_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "series", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "cohort", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "value", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 7, name: "has_value", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CasebookEvidenceItem
+ */
+export const CasebookEvidenceItem = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CasebookEvidenceItem",
+  () => [
+    { no: 1, name: "evidence_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "kind", kind: "enum", T: proto3.getEnumType(CasebookEvidenceKind) },
+    { no: 3, name: "source_query_identity", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "provider", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "document_ref", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "window_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "window_end_exclusive_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "captured_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 9, name: "arrived_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 10, name: "selected_time_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "units", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "detail", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "observation_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 16, name: "timestamp_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 17, name: "series_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 18, name: "cohort_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 19, name: "truncated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 20, name: "unavailable_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 21, name: "points", kind: "message", T: CasebookObservationPoint, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CasebookSignalManifest
+ */
+export const CasebookSignalManifest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CasebookSignalManifest",
+  () => [
+    { no: 1, name: "metric_observations", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "metric_timestamps", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "metric_series", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 4, name: "metric_cohorts", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "metrics_state", kind: "enum", T: proto3.getEnumType(CasebookSignalState) },
+    { no: 6, name: "metrics_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "trace_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 8, name: "traces_state", kind: "enum", T: proto3.getEnumType(CasebookSignalState) },
+    { no: 9, name: "traces_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "log_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 11, name: "logs_state", kind: "enum", T: proto3.getEnumType(CasebookSignalState) },
+    { no: 12, name: "logs_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "finding_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CasebookCaptureSnapshot
+ */
+export const CasebookCaptureSnapshot = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CasebookCaptureSnapshot",
+  () => [
+    { no: 1, name: "capture_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "schema_version", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 3, name: "captured_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "captured_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "window_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "window_end_exclusive_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "capture_state", kind: "enum", T: proto3.getEnumType(CasebookCaptureState) },
+    { no: 8, name: "status_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "manifest", kind: "message", T: CasebookSignalManifest },
+    { no: 10, name: "truncated", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 11, name: "truncation_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 12, name: "redaction_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "retention_policy", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "schematic_nodes", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 15, name: "items", kind: "message", T: CasebookEvidenceItem, repeated: true },
+    { no: 16, name: "content_digest", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CasebookNote
+ */
+export const CasebookNote = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CasebookNote",
+  () => [
+    { no: 1, name: "note_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "kind", kind: "enum", T: proto3.getEnumType(CasebookNoteKind) },
+    { no: 3, name: "body", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "author", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "linked_evidence_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "created_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CasebookSummary
+ */
+export const CasebookSummary = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CasebookSummary",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 7, name: "capture_state", kind: "enum", T: proto3.getEnumType(CasebookCaptureState) },
+    { no: 8, name: "status_label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "captured_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 10, name: "window_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "window_end_exclusive_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "evidence_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 13, name: "note_count", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 14, name: "schema_incompatible", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CasebookDetail
+ */
+export const CasebookDetail = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CasebookDetail",
+  () => [
+    { no: 1, name: "schema_version", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "narrative", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "selected_evidence_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+    { no: 10, name: "capture", kind: "message", T: CasebookCaptureSnapshot },
+    { no: 11, name: "notes", kind: "message", T: CasebookNote, repeated: true },
+    { no: 12, name: "created_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "updated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 14, name: "updated_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 15, name: "schema_incompatible", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 16, name: "schema_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 17, name: "immutability_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "sharing_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListInvestigationCasebooksRequest
+ */
+export const ListInvestigationCasebooksRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListInvestigationCasebooksRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ListInvestigationCasebooksResponse
+ */
+export const ListInvestigationCasebooksResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ListInvestigationCasebooksResponse",
+  () => [
+    { no: 1, name: "casebooks", kind: "message", T: CasebookSummary, repeated: true },
+    { no: 2, name: "immutability_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "sharing_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetInvestigationCasebookRequest
+ */
+export const GetInvestigationCasebookRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetInvestigationCasebookRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetInvestigationCasebookResponse
+ */
+export const GetInvestigationCasebookResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetInvestigationCasebookResponse",
+  () => [
+    { no: 1, name: "casebook", kind: "message", T: CasebookDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CreateInvestigationCasebookRequest
+ */
+export const CreateInvestigationCasebookRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CreateInvestigationCasebookRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "narrative", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "window_start_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "window_end_exclusive_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "manifest", kind: "message", T: CasebookSignalManifest },
+    { no: 9, name: "items", kind: "message", T: CasebookEvidenceItem, repeated: true },
+    { no: 10, name: "notes", kind: "message", T: CasebookNote, repeated: true },
+    { no: 11, name: "schematic_nodes", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 12, name: "selected_evidence_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CreateInvestigationCasebookResponse
+ */
+export const CreateInvestigationCasebookResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CreateInvestigationCasebookResponse",
+  () => [
+    { no: 1, name: "casebook", kind: "message", T: CasebookDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveInvestigationCasebookNotesRequest
+ */
+export const SaveInvestigationCasebookNotesRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveInvestigationCasebookNotesRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "narrative", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "selected_evidence_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "notes", kind: "message", T: CasebookNote, repeated: true },
+    { no: 9, name: "expected_revision", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.SaveInvestigationCasebookNotesResponse
+ */
+export const SaveInvestigationCasebookNotesResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.SaveInvestigationCasebookNotesResponse",
+  () => [
+    { no: 1, name: "casebook", kind: "message", T: CasebookDetail },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CompareCasebookWithCurrentRequest
+ */
+export const CompareCasebookWithCurrentRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CompareCasebookWithCurrentRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "resource_kind", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "resource_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "resource_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.CompareCasebookWithCurrentResponse
+ */
+export const CompareCasebookWithCurrentResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.CompareCasebookWithCurrentResponse",
+  () => [
+    { no: 1, name: "case_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "capture_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "saved_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "live_revision", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "saved_captured_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 6, name: "live_observed_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "live_summary", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "live_findings", kind: "message", T: InvestigationFinding, repeated: true },
+    { no: 9, name: "current_logs_state", kind: "enum", T: proto3.getEnumType(CasebookSignalState) },
+    { no: 10, name: "current_logs_reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 11, name: "saved_capture_unchanged", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "comparison_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 13, name: "sharing_boundary_notice", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

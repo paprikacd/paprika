@@ -1110,5 +1110,52 @@ Capacity scenarios enforce strict operational truthfulness:
   separate). HPA behavior depends on readiness, missing-metric handling, and
   stabilization windows, and no provisioning or scaling writes occur.
 
+## Saved Investigation Casebooks
+
+Capture immutable investigation evidence alongside separate editable notes under
+the **Casebook** tab of any Application
+(`/dashboard/application/?namespace=<ns>&name=<app>&tab=casebook`) or through
+`paprika apps casebook`:
+
+```sh
+# Save a new immutable evidence snapshot for an Application:
+paprika apps casebook capture checkout -n production --project payments \
+  --title "Checkout release investigation" --window-minutes 12
+
+# List or reopen a saved casebook verbatim without refreshing captured evidence:
+paprika apps casebook list checkout -n production --project payments
+paprika apps casebook get checkout <case-id> -n production
+
+# Append typed editable notes (observation, explanation, or next-action) using expected-revision safety:
+paprika apps casebook note checkout <case-id> -n production \
+  --kind explanation --body "Release changes in the checkout path may be contributing."
+
+# Run a separate live comparison under your own permissions without modifying the saved capture:
+paprika apps casebook compare checkout <case-id> -n production
+```
+
+Investigation casebooks enforce five strict integrity boundaries:
+
+- **Immutable captures vs. editable notes**: Captured metric observations,
+  traces, investigator findings, bounds, units, revisions, and content digests
+  are immutable once saved. Editable narratives and notes (`Observation`,
+  `Candidate explanation`, `Next action`) evolve across revisions with
+  optimistic concurrency (`expected_revision`) and never alter the capture.
+- **Explicit partial captures**: Unavailable signals (for example, logs when the
+  log source was unreachable at capture time) are saved explicitly as
+  `Not captured` with their reason (`Saved partial snapshot`) rather than
+  appearing as zero logs or no errors.
+- **Non-destructive live comparison**: **Compare with current** creates a
+  separate read-only live observation and never refreshes or overwrites saved
+  evidence.
+- **Bounds, redaction & schema compatibility**: Captures bound evidence items
+  and series observations with explicit truncation markers, redact bearer tokens
+  and secrets before persistence, and reopen incompatible future schema versions
+  safely in read-only fallback mode.
+- **Authorization isolation**: Sharing or viewing a saved casebook never
+  broadens live telemetry or provider authorization; current comparisons run
+  strictly under the caller's own permissions.
+
+
 
 

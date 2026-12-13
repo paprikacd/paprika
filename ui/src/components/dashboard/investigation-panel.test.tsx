@@ -16,6 +16,7 @@ vi.mock("lucide-react", () => {
   const Icon = (p: React.SVGProps<SVGSVGElement>) => <svg data-testid="icon" {...p} />
   return {
     AlertTriangle: Icon,
+    BookOpen: Icon,
     CheckCircle2: Icon,
     ChevronRight: Icon,
     ListChecks: Icon,
