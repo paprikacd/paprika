@@ -25,6 +25,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1/intelligencev1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
 )
@@ -57,6 +58,17 @@ func newWorkflowPlatformClient(cfg *Config) (workflowsv1connect.WorkflowPlatform
 		return nil, errors.New("server URL is not configured; run 'paprika config init' or use --server")
 	}
 	return workflowsv1connect.NewWorkflowPlatformServiceClient(
+		apiHTTPClient,
+		cfg.Server,
+		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),
+	), nil
+}
+
+func newIntelligenceClient(cfg *Config) (intelligencev1connect.IntelligenceServiceClient, error) {
+	if cfg.Server == "" {
+		return nil, errors.New("server URL is not configured; run 'paprika config init' or use --server")
+	}
+	return intelligencev1connect.NewIntelligenceServiceClient(
 		apiHTTPClient,
 		cfg.Server,
 		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),

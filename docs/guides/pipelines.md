@@ -457,3 +457,34 @@ paprika runs test-inputs run-1843 --namespace commerce
 paprika runs fork run-1843 --new-run-id run-1843-fork-1
 paprika runs promote-template run-1843 --draft-id canary-recovery-template
 ```
+
+## Incident intelligence with versioned hypotheses and exact evidence
+
+Investigate incidents around one persistent case with inspectable evidence,
+versioned hypotheses, contradictions, missing observations, and scoped
+discriminating tests at **Delivery → Pipelines → Intelligence**
+(`/dashboard/pipelines/intelligence/`) or via `paprika intelligence incidents`.
+
+- **Explicit epistemic states & exact evidence inspection**: Persists incident
+  scope, time bounds, hypotheses, revisions, and evidence references with
+  distinct `observed`, `inferred`, `pending`, and `disproved` states. Selecting
+  any claim opens the exact trace breakdown, configuration diff, cohort
+  comparison (preserving `s`/`ms` units and canary/stable populations
+  verbatim), or query receipt behind it.
+- **Scoped read-only hypothesis tests**: `Test hypothesis` dispatches only a
+  scoped, registered non-mutating diagnostic action from the `#263` action
+  catalog and records its outcome. Pending tests are strictly excluded from
+  completed supporting evidence; operational mutations remain owned by
+  target-bound `#267` workflow dispatch.
+- **Revision provenance & quality evaluation**: Every revision preserves the
+  exact evidence known at that point in time and explains material changes in
+  the leading hypothesis. The synthetic `INC-284` evaluator measures
+  unsupported claims, missed contradictions, pending-as-support leaks, unit
+  violations, and population mixes without mutating live state.
+
+```sh
+paprika intelligence incidents list --namespace production --project commerce
+paprika intelligence incidents get INC-284 --namespace production --project commerce
+paprika intelligence incidents test-hypothesis INC-284 --namespace production --project commerce --hypothesis hyp-pool-contention
+paprika intelligence incidents eval-fixture --fixture INC-284
+```

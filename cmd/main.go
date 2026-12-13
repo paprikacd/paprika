@@ -1045,7 +1045,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	if err != nil {
 		return err
 	}
-	extraMuxHandlers = append(extraMuxHandlers, bundle.workflowRegistrar)
+	extraMuxHandlers = append(extraMuxHandlers, bundle.workflowRegistrar, bundle.intelligenceRegistrar)
 
 	ready := fleetReadyChecker(clients.fleetReader)
 	mux, muxErr := buildAPIMux(connectHandler, paprikaServer.Broker(), setupLog, ready, extraMuxHandlers...)
@@ -1290,9 +1290,10 @@ func buildAPIClients(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 }
 
 type connectBundle struct {
-	server            *apiserver.PaprikaServer
-	connectHandler    http.Handler
-	workflowRegistrar func(*http.ServeMux)
+	server                *apiserver.PaprikaServer
+	connectHandler        http.Handler
+	workflowRegistrar     func(*http.ServeMux)
+	intelligenceRegistrar func(*http.ServeMux)
 }
 
 func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface, restConfig *rest.Config, broker *events.Broker, fleetReader fleet.Reader, authCfg auth.Config, authzReader client.Reader, authInterceptor connect.Interceptor, cfg *cliConfig, setupLog logr.Logger) (*connectBundle, error) {
@@ -1336,9 +1337,10 @@ func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface
 	}
 	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer, connectOpts...)
 	return &connectBundle{
-		server:            paprikaServer,
-		connectHandler:    connectHandler,
-		workflowRegistrar: apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...),
+		server:                paprikaServer,
+		connectHandler:        connectHandler,
+		workflowRegistrar:     apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...),
+		intelligenceRegistrar: apiserver.IntelligenceMuxRegistrar(paprikaServer, connectOpts...),
 	}, nil
 }
 
