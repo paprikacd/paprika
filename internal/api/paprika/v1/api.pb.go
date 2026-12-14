@@ -6405,6 +6405,7 @@ type HookStatus struct {
 	StartedAt     int64                  `protobuf:"varint,6,opt,name=started_at,json=startedAt,proto3" json:"started_at,omitempty"`
 	CompletedAt   int64                  `protobuf:"varint,7,opt,name=completed_at,json=completedAt,proto3" json:"completed_at,omitempty"`
 	Message       string                 `protobuf:"bytes,8,opt,name=message,proto3" json:"message,omitempty"`
+	SyncWave      int32                  `protobuf:"varint,9,opt,name=sync_wave,json=syncWave,proto3" json:"sync_wave,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6493,6 +6494,13 @@ func (x *HookStatus) GetMessage() string {
 		return x.Message
 	}
 	return ""
+}
+
+func (x *HookStatus) GetSyncWave() int32 {
+	if x != nil {
+		return x.SyncWave
+	}
+	return 0
 }
 
 type Stage struct {
@@ -8389,6 +8397,83 @@ func (x *NotificationRateLimit) GetMinInterval() string {
 	return ""
 }
 
+type NotificationDelivery struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	DestinationName string                 `protobuf:"bytes,1,opt,name=destination_name,json=destinationName,proto3" json:"destination_name,omitempty"`
+	Phase           string                 `protobuf:"bytes,2,opt,name=phase,proto3" json:"phase,omitempty"`
+	// Unix epoch milliseconds when the dispatch was attempted.
+	SentAtUnixMs  int64  `protobuf:"varint,3,opt,name=sent_at_unix_ms,json=sentAtUnixMs,proto3" json:"sent_at_unix_ms,omitempty"`
+	Success       bool   `protobuf:"varint,4,opt,name=success,proto3" json:"success,omitempty"`
+	Error         string `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotificationDelivery) Reset() {
+	*x = NotificationDelivery{}
+	mi := &file_paprika_v1_api_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotificationDelivery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotificationDelivery) ProtoMessage() {}
+
+func (x *NotificationDelivery) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_v1_api_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotificationDelivery.ProtoReflect.Descriptor instead.
+func (*NotificationDelivery) Descriptor() ([]byte, []int) {
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *NotificationDelivery) GetDestinationName() string {
+	if x != nil {
+		return x.DestinationName
+	}
+	return ""
+}
+
+func (x *NotificationDelivery) GetPhase() string {
+	if x != nil {
+		return x.Phase
+	}
+	return ""
+}
+
+func (x *NotificationDelivery) GetSentAtUnixMs() int64 {
+	if x != nil {
+		return x.SentAtUnixMs
+	}
+	return 0
+}
+
+func (x *NotificationDelivery) GetSuccess() bool {
+	if x != nil {
+		return x.Success
+	}
+	return false
+}
+
+func (x *NotificationDelivery) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
 type NotificationConfig struct {
 	state         protoimpl.MessageState     `protogen:"open.v1"`
 	Name          string                     `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -8398,13 +8483,14 @@ type NotificationConfig struct {
 	Template      string                     `protobuf:"bytes,5,opt,name=template,proto3" json:"template,omitempty"`
 	Smtp          *SMTPConfig                `protobuf:"bytes,6,opt,name=smtp,proto3" json:"smtp,omitempty"`
 	RateLimit     *NotificationRateLimit     `protobuf:"bytes,7,opt,name=rate_limit,json=rateLimit,proto3" json:"rate_limit,omitempty"`
+	Deliveries    []*NotificationDelivery    `protobuf:"bytes,8,rep,name=deliveries,proto3" json:"deliveries,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NotificationConfig) Reset() {
 	*x = NotificationConfig{}
-	mi := &file_paprika_v1_api_proto_msgTypes[60]
+	mi := &file_paprika_v1_api_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8416,7 +8502,7 @@ func (x *NotificationConfig) String() string {
 func (*NotificationConfig) ProtoMessage() {}
 
 func (x *NotificationConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[60]
+	mi := &file_paprika_v1_api_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8429,7 +8515,7 @@ func (x *NotificationConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotificationConfig.ProtoReflect.Descriptor instead.
 func (*NotificationConfig) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{60}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *NotificationConfig) GetName() string {
@@ -8481,6 +8567,13 @@ func (x *NotificationConfig) GetRateLimit() *NotificationRateLimit {
 	return nil
 }
 
+func (x *NotificationConfig) GetDeliveries() []*NotificationDelivery {
+	if x != nil {
+		return x.Deliveries
+	}
+	return nil
+}
+
 type ListNotificationConfigsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Namespace     *string                `protobuf:"bytes,1,opt,name=namespace,proto3,oneof" json:"namespace,omitempty"`
@@ -8490,7 +8583,7 @@ type ListNotificationConfigsRequest struct {
 
 func (x *ListNotificationConfigsRequest) Reset() {
 	*x = ListNotificationConfigsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[61]
+	mi := &file_paprika_v1_api_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8502,7 +8595,7 @@ func (x *ListNotificationConfigsRequest) String() string {
 func (*ListNotificationConfigsRequest) ProtoMessage() {}
 
 func (x *ListNotificationConfigsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[61]
+	mi := &file_paprika_v1_api_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8515,7 +8608,7 @@ func (x *ListNotificationConfigsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationConfigsRequest.ProtoReflect.Descriptor instead.
 func (*ListNotificationConfigsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{61}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ListNotificationConfigsRequest) GetNamespace() string {
@@ -8534,7 +8627,7 @@ type ListNotificationConfigsResponse struct {
 
 func (x *ListNotificationConfigsResponse) Reset() {
 	*x = ListNotificationConfigsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[62]
+	mi := &file_paprika_v1_api_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8546,7 +8639,7 @@ func (x *ListNotificationConfigsResponse) String() string {
 func (*ListNotificationConfigsResponse) ProtoMessage() {}
 
 func (x *ListNotificationConfigsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[62]
+	mi := &file_paprika_v1_api_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8559,7 +8652,7 @@ func (x *ListNotificationConfigsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNotificationConfigsResponse.ProtoReflect.Descriptor instead.
 func (*ListNotificationConfigsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{62}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ListNotificationConfigsResponse) GetNotificationConfigs() []*NotificationConfig {
@@ -8580,7 +8673,7 @@ type ApproveGateRequest struct {
 
 func (x *ApproveGateRequest) Reset() {
 	*x = ApproveGateRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[63]
+	mi := &file_paprika_v1_api_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8592,7 +8685,7 @@ func (x *ApproveGateRequest) String() string {
 func (*ApproveGateRequest) ProtoMessage() {}
 
 func (x *ApproveGateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[63]
+	mi := &file_paprika_v1_api_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8605,7 +8698,7 @@ func (x *ApproveGateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveGateRequest.ProtoReflect.Descriptor instead.
 func (*ApproveGateRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{63}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ApproveGateRequest) GetName() string {
@@ -8638,7 +8731,7 @@ type ApproveGateResponse struct {
 
 func (x *ApproveGateResponse) Reset() {
 	*x = ApproveGateResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[64]
+	mi := &file_paprika_v1_api_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8650,7 +8743,7 @@ func (x *ApproveGateResponse) String() string {
 func (*ApproveGateResponse) ProtoMessage() {}
 
 func (x *ApproveGateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[64]
+	mi := &file_paprika_v1_api_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8663,7 +8756,7 @@ func (x *ApproveGateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveGateResponse.ProtoReflect.Descriptor instead.
 func (*ApproveGateResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{64}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *ApproveGateResponse) GetApplication() *Application {
@@ -8683,7 +8776,7 @@ type ListGateStatusRequest struct {
 
 func (x *ListGateStatusRequest) Reset() {
 	*x = ListGateStatusRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[65]
+	mi := &file_paprika_v1_api_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8695,7 +8788,7 @@ func (x *ListGateStatusRequest) String() string {
 func (*ListGateStatusRequest) ProtoMessage() {}
 
 func (x *ListGateStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[65]
+	mi := &file_paprika_v1_api_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8708,7 +8801,7 @@ func (x *ListGateStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGateStatusRequest.ProtoReflect.Descriptor instead.
 func (*ListGateStatusRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{65}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *ListGateStatusRequest) GetNamespace() string {
@@ -8734,7 +8827,7 @@ type ListGateStatusResponse struct {
 
 func (x *ListGateStatusResponse) Reset() {
 	*x = ListGateStatusResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[66]
+	mi := &file_paprika_v1_api_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8746,7 +8839,7 @@ func (x *ListGateStatusResponse) String() string {
 func (*ListGateStatusResponse) ProtoMessage() {}
 
 func (x *ListGateStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[66]
+	mi := &file_paprika_v1_api_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8759,7 +8852,7 @@ func (x *ListGateStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGateStatusResponse.ProtoReflect.Descriptor instead.
 func (*ListGateStatusResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{66}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ListGateStatusResponse) GetGates() []*GateStatus {
@@ -8780,7 +8873,7 @@ type RejectGateRequest struct {
 
 func (x *RejectGateRequest) Reset() {
 	*x = RejectGateRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[67]
+	mi := &file_paprika_v1_api_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8792,7 +8885,7 @@ func (x *RejectGateRequest) String() string {
 func (*RejectGateRequest) ProtoMessage() {}
 
 func (x *RejectGateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[67]
+	mi := &file_paprika_v1_api_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8805,7 +8898,7 @@ func (x *RejectGateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectGateRequest.ProtoReflect.Descriptor instead.
 func (*RejectGateRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{67}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *RejectGateRequest) GetName() string {
@@ -8838,7 +8931,7 @@ type RejectGateResponse struct {
 
 func (x *RejectGateResponse) Reset() {
 	*x = RejectGateResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[68]
+	mi := &file_paprika_v1_api_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8850,7 +8943,7 @@ func (x *RejectGateResponse) String() string {
 func (*RejectGateResponse) ProtoMessage() {}
 
 func (x *RejectGateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[68]
+	mi := &file_paprika_v1_api_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8863,7 +8956,7 @@ func (x *RejectGateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectGateResponse.ProtoReflect.Descriptor instead.
 func (*RejectGateResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{68}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *RejectGateResponse) GetApplication() *Application {
@@ -8885,7 +8978,7 @@ type ResolveSourceRequest struct {
 
 func (x *ResolveSourceRequest) Reset() {
 	*x = ResolveSourceRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[69]
+	mi := &file_paprika_v1_api_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8897,7 +8990,7 @@ func (x *ResolveSourceRequest) String() string {
 func (*ResolveSourceRequest) ProtoMessage() {}
 
 func (x *ResolveSourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[69]
+	mi := &file_paprika_v1_api_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8910,7 +9003,7 @@ func (x *ResolveSourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveSourceRequest.ProtoReflect.Descriptor instead.
 func (*ResolveSourceRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{69}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *ResolveSourceRequest) GetNamespace() string {
@@ -8952,7 +9045,7 @@ type ResolveSourceResponse struct {
 
 func (x *ResolveSourceResponse) Reset() {
 	*x = ResolveSourceResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[70]
+	mi := &file_paprika_v1_api_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8964,7 +9057,7 @@ func (x *ResolveSourceResponse) String() string {
 func (*ResolveSourceResponse) ProtoMessage() {}
 
 func (x *ResolveSourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[70]
+	mi := &file_paprika_v1_api_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8977,7 +9070,7 @@ func (x *ResolveSourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveSourceResponse.ProtoReflect.Descriptor instead.
 func (*ResolveSourceResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{70}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *ResolveSourceResponse) GetLocalPath() string {
@@ -9014,7 +9107,7 @@ type RenderRequest struct {
 
 func (x *RenderRequest) Reset() {
 	*x = RenderRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[71]
+	mi := &file_paprika_v1_api_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9026,7 +9119,7 @@ func (x *RenderRequest) String() string {
 func (*RenderRequest) ProtoMessage() {}
 
 func (x *RenderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[71]
+	mi := &file_paprika_v1_api_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9039,7 +9132,7 @@ func (x *RenderRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderRequest.ProtoReflect.Descriptor instead.
 func (*RenderRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{71}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *RenderRequest) GetNamespace() string {
@@ -9086,7 +9179,7 @@ type RenderResponse struct {
 
 func (x *RenderResponse) Reset() {
 	*x = RenderResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[72]
+	mi := &file_paprika_v1_api_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9098,7 +9191,7 @@ func (x *RenderResponse) String() string {
 func (*RenderResponse) ProtoMessage() {}
 
 func (x *RenderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[72]
+	mi := &file_paprika_v1_api_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9111,7 +9204,7 @@ func (x *RenderResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RenderResponse.ProtoReflect.Descriptor instead.
 func (*RenderResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{72}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *RenderResponse) GetManifests() []byte {
@@ -9136,7 +9229,7 @@ type ApplyBundleRequest struct {
 
 func (x *ApplyBundleRequest) Reset() {
 	*x = ApplyBundleRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[73]
+	mi := &file_paprika_v1_api_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9148,7 +9241,7 @@ func (x *ApplyBundleRequest) String() string {
 func (*ApplyBundleRequest) ProtoMessage() {}
 
 func (x *ApplyBundleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[73]
+	mi := &file_paprika_v1_api_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9161,7 +9254,7 @@ func (x *ApplyBundleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyBundleRequest.ProtoReflect.Descriptor instead.
 func (*ApplyBundleRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{73}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ApplyBundleRequest) GetNamespace() string {
@@ -9226,7 +9319,7 @@ type ApplyBundleResponse struct {
 
 func (x *ApplyBundleResponse) Reset() {
 	*x = ApplyBundleResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[74]
+	mi := &file_paprika_v1_api_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9238,7 +9331,7 @@ func (x *ApplyBundleResponse) String() string {
 func (*ApplyBundleResponse) ProtoMessage() {}
 
 func (x *ApplyBundleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[74]
+	mi := &file_paprika_v1_api_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9251,7 +9344,7 @@ func (x *ApplyBundleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyBundleResponse.ProtoReflect.Descriptor instead.
 func (*ApplyBundleResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{74}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ApplyBundleResponse) GetApplication() *Application {
@@ -9311,7 +9404,7 @@ type RollbackReleaseRequest struct {
 
 func (x *RollbackReleaseRequest) Reset() {
 	*x = RollbackReleaseRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[75]
+	mi := &file_paprika_v1_api_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9323,7 +9416,7 @@ func (x *RollbackReleaseRequest) String() string {
 func (*RollbackReleaseRequest) ProtoMessage() {}
 
 func (x *RollbackReleaseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[75]
+	mi := &file_paprika_v1_api_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9336,7 +9429,7 @@ func (x *RollbackReleaseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackReleaseRequest.ProtoReflect.Descriptor instead.
 func (*RollbackReleaseRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{75}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *RollbackReleaseRequest) GetNamespace() string {
@@ -9426,7 +9519,7 @@ type RollbackReleaseResponse struct {
 
 func (x *RollbackReleaseResponse) Reset() {
 	*x = RollbackReleaseResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[76]
+	mi := &file_paprika_v1_api_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9438,7 +9531,7 @@ func (x *RollbackReleaseResponse) String() string {
 func (*RollbackReleaseResponse) ProtoMessage() {}
 
 func (x *RollbackReleaseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[76]
+	mi := &file_paprika_v1_api_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9451,7 +9544,7 @@ func (x *RollbackReleaseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackReleaseResponse.ProtoReflect.Descriptor instead.
 func (*RollbackReleaseResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{76}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *RollbackReleaseResponse) GetRelease() *Release {
@@ -9550,7 +9643,7 @@ type Rollout struct {
 
 func (x *Rollout) Reset() {
 	*x = Rollout{}
-	mi := &file_paprika_v1_api_proto_msgTypes[77]
+	mi := &file_paprika_v1_api_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9562,7 +9655,7 @@ func (x *Rollout) String() string {
 func (*Rollout) ProtoMessage() {}
 
 func (x *Rollout) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[77]
+	mi := &file_paprika_v1_api_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9575,7 +9668,7 @@ func (x *Rollout) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Rollout.ProtoReflect.Descriptor instead.
 func (*Rollout) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{77}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *Rollout) GetName() string {
@@ -9812,7 +9905,7 @@ type ListRolloutsRequest struct {
 
 func (x *ListRolloutsRequest) Reset() {
 	*x = ListRolloutsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[78]
+	mi := &file_paprika_v1_api_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9824,7 +9917,7 @@ func (x *ListRolloutsRequest) String() string {
 func (*ListRolloutsRequest) ProtoMessage() {}
 
 func (x *ListRolloutsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[78]
+	mi := &file_paprika_v1_api_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9837,7 +9930,7 @@ func (x *ListRolloutsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolloutsRequest.ProtoReflect.Descriptor instead.
 func (*ListRolloutsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{78}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ListRolloutsRequest) GetNamespace() string {
@@ -9863,7 +9956,7 @@ type ListRolloutsResponse struct {
 
 func (x *ListRolloutsResponse) Reset() {
 	*x = ListRolloutsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[79]
+	mi := &file_paprika_v1_api_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9875,7 +9968,7 @@ func (x *ListRolloutsResponse) String() string {
 func (*ListRolloutsResponse) ProtoMessage() {}
 
 func (x *ListRolloutsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[79]
+	mi := &file_paprika_v1_api_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9888,7 +9981,7 @@ func (x *ListRolloutsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolloutsResponse.ProtoReflect.Descriptor instead.
 func (*ListRolloutsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{79}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ListRolloutsResponse) GetRollouts() []*Rollout {
@@ -9908,7 +10001,7 @@ type GetRolloutRequest struct {
 
 func (x *GetRolloutRequest) Reset() {
 	*x = GetRolloutRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[80]
+	mi := &file_paprika_v1_api_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9920,7 +10013,7 @@ func (x *GetRolloutRequest) String() string {
 func (*GetRolloutRequest) ProtoMessage() {}
 
 func (x *GetRolloutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[80]
+	mi := &file_paprika_v1_api_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9933,7 +10026,7 @@ func (x *GetRolloutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRolloutRequest.ProtoReflect.Descriptor instead.
 func (*GetRolloutRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{80}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetRolloutRequest) GetNamespace() string {
@@ -9959,7 +10052,7 @@ type GetRolloutResponse struct {
 
 func (x *GetRolloutResponse) Reset() {
 	*x = GetRolloutResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[81]
+	mi := &file_paprika_v1_api_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9971,7 +10064,7 @@ func (x *GetRolloutResponse) String() string {
 func (*GetRolloutResponse) ProtoMessage() {}
 
 func (x *GetRolloutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[81]
+	mi := &file_paprika_v1_api_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9984,7 +10077,7 @@ func (x *GetRolloutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRolloutResponse.ProtoReflect.Descriptor instead.
 func (*GetRolloutResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{81}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetRolloutResponse) GetRollout() *Rollout {
@@ -10004,7 +10097,7 @@ type PromoteRolloutRequest struct {
 
 func (x *PromoteRolloutRequest) Reset() {
 	*x = PromoteRolloutRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[82]
+	mi := &file_paprika_v1_api_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10016,7 +10109,7 @@ func (x *PromoteRolloutRequest) String() string {
 func (*PromoteRolloutRequest) ProtoMessage() {}
 
 func (x *PromoteRolloutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[82]
+	mi := &file_paprika_v1_api_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10029,7 +10122,7 @@ func (x *PromoteRolloutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteRolloutRequest.ProtoReflect.Descriptor instead.
 func (*PromoteRolloutRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{82}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *PromoteRolloutRequest) GetNamespace() string {
@@ -10055,7 +10148,7 @@ type PromoteRolloutResponse struct {
 
 func (x *PromoteRolloutResponse) Reset() {
 	*x = PromoteRolloutResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[83]
+	mi := &file_paprika_v1_api_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10067,7 +10160,7 @@ func (x *PromoteRolloutResponse) String() string {
 func (*PromoteRolloutResponse) ProtoMessage() {}
 
 func (x *PromoteRolloutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[83]
+	mi := &file_paprika_v1_api_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10080,7 +10173,7 @@ func (x *PromoteRolloutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromoteRolloutResponse.ProtoReflect.Descriptor instead.
 func (*PromoteRolloutResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{83}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *PromoteRolloutResponse) GetRollout() *Rollout {
@@ -10100,7 +10193,7 @@ type AbortRolloutRequest struct {
 
 func (x *AbortRolloutRequest) Reset() {
 	*x = AbortRolloutRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[84]
+	mi := &file_paprika_v1_api_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10112,7 +10205,7 @@ func (x *AbortRolloutRequest) String() string {
 func (*AbortRolloutRequest) ProtoMessage() {}
 
 func (x *AbortRolloutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[84]
+	mi := &file_paprika_v1_api_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10125,7 +10218,7 @@ func (x *AbortRolloutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbortRolloutRequest.ProtoReflect.Descriptor instead.
 func (*AbortRolloutRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{84}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *AbortRolloutRequest) GetNamespace() string {
@@ -10151,7 +10244,7 @@ type AbortRolloutResponse struct {
 
 func (x *AbortRolloutResponse) Reset() {
 	*x = AbortRolloutResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[85]
+	mi := &file_paprika_v1_api_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10163,7 +10256,7 @@ func (x *AbortRolloutResponse) String() string {
 func (*AbortRolloutResponse) ProtoMessage() {}
 
 func (x *AbortRolloutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[85]
+	mi := &file_paprika_v1_api_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10176,7 +10269,7 @@ func (x *AbortRolloutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AbortRolloutResponse.ProtoReflect.Descriptor instead.
 func (*AbortRolloutResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{85}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *AbortRolloutResponse) GetRollout() *Rollout {
@@ -10197,7 +10290,7 @@ type ListAnalysisRunsRequest struct {
 
 func (x *ListAnalysisRunsRequest) Reset() {
 	*x = ListAnalysisRunsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[86]
+	mi := &file_paprika_v1_api_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10209,7 +10302,7 @@ func (x *ListAnalysisRunsRequest) String() string {
 func (*ListAnalysisRunsRequest) ProtoMessage() {}
 
 func (x *ListAnalysisRunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[86]
+	mi := &file_paprika_v1_api_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10222,7 +10315,7 @@ func (x *ListAnalysisRunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAnalysisRunsRequest.ProtoReflect.Descriptor instead.
 func (*ListAnalysisRunsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{86}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *ListAnalysisRunsRequest) GetNamespace() string {
@@ -10255,7 +10348,7 @@ type ListAnalysisRunsResponse struct {
 
 func (x *ListAnalysisRunsResponse) Reset() {
 	*x = ListAnalysisRunsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[87]
+	mi := &file_paprika_v1_api_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10267,7 +10360,7 @@ func (x *ListAnalysisRunsResponse) String() string {
 func (*ListAnalysisRunsResponse) ProtoMessage() {}
 
 func (x *ListAnalysisRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[87]
+	mi := &file_paprika_v1_api_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10280,7 +10373,7 @@ func (x *ListAnalysisRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListAnalysisRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListAnalysisRunsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{87}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *ListAnalysisRunsResponse) GetAnalysisRuns() []*AnalysisRun {
@@ -10300,7 +10393,7 @@ type GetAnalysisRunRequest struct {
 
 func (x *GetAnalysisRunRequest) Reset() {
 	*x = GetAnalysisRunRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[88]
+	mi := &file_paprika_v1_api_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10312,7 +10405,7 @@ func (x *GetAnalysisRunRequest) String() string {
 func (*GetAnalysisRunRequest) ProtoMessage() {}
 
 func (x *GetAnalysisRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[88]
+	mi := &file_paprika_v1_api_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10325,7 +10418,7 @@ func (x *GetAnalysisRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnalysisRunRequest.ProtoReflect.Descriptor instead.
 func (*GetAnalysisRunRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{88}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *GetAnalysisRunRequest) GetNamespace() string {
@@ -10351,7 +10444,7 @@ type GetAnalysisRunResponse struct {
 
 func (x *GetAnalysisRunResponse) Reset() {
 	*x = GetAnalysisRunResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[89]
+	mi := &file_paprika_v1_api_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10363,7 +10456,7 @@ func (x *GetAnalysisRunResponse) String() string {
 func (*GetAnalysisRunResponse) ProtoMessage() {}
 
 func (x *GetAnalysisRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[89]
+	mi := &file_paprika_v1_api_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10376,7 +10469,7 @@ func (x *GetAnalysisRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAnalysisRunResponse.ProtoReflect.Descriptor instead.
 func (*GetAnalysisRunResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{89}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *GetAnalysisRunResponse) GetAnalysisRun() *AnalysisRun {
@@ -10396,7 +10489,7 @@ type GetPipelineRequest struct {
 
 func (x *GetPipelineRequest) Reset() {
 	*x = GetPipelineRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[90]
+	mi := &file_paprika_v1_api_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10408,7 +10501,7 @@ func (x *GetPipelineRequest) String() string {
 func (*GetPipelineRequest) ProtoMessage() {}
 
 func (x *GetPipelineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[90]
+	mi := &file_paprika_v1_api_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10421,7 +10514,7 @@ func (x *GetPipelineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPipelineRequest.ProtoReflect.Descriptor instead.
 func (*GetPipelineRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{90}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *GetPipelineRequest) GetName() string {
@@ -10447,7 +10540,7 @@ type GetPipelineResponse struct {
 
 func (x *GetPipelineResponse) Reset() {
 	*x = GetPipelineResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[91]
+	mi := &file_paprika_v1_api_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10459,7 +10552,7 @@ func (x *GetPipelineResponse) String() string {
 func (*GetPipelineResponse) ProtoMessage() {}
 
 func (x *GetPipelineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[91]
+	mi := &file_paprika_v1_api_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10472,7 +10565,7 @@ func (x *GetPipelineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPipelineResponse.ProtoReflect.Descriptor instead.
 func (*GetPipelineResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{91}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *GetPipelineResponse) GetPipeline() *Pipeline {
@@ -10492,7 +10585,7 @@ type GetArtifactRequest struct {
 
 func (x *GetArtifactRequest) Reset() {
 	*x = GetArtifactRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[92]
+	mi := &file_paprika_v1_api_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10504,7 +10597,7 @@ func (x *GetArtifactRequest) String() string {
 func (*GetArtifactRequest) ProtoMessage() {}
 
 func (x *GetArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[92]
+	mi := &file_paprika_v1_api_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10517,7 +10610,7 @@ func (x *GetArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetArtifactRequest.ProtoReflect.Descriptor instead.
 func (*GetArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{92}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *GetArtifactRequest) GetNamespace() string {
@@ -10544,7 +10637,7 @@ type GetArtifactResponse struct {
 
 func (x *GetArtifactResponse) Reset() {
 	*x = GetArtifactResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[93]
+	mi := &file_paprika_v1_api_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10556,7 +10649,7 @@ func (x *GetArtifactResponse) String() string {
 func (*GetArtifactResponse) ProtoMessage() {}
 
 func (x *GetArtifactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[93]
+	mi := &file_paprika_v1_api_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10569,7 +10662,7 @@ func (x *GetArtifactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetArtifactResponse.ProtoReflect.Descriptor instead.
 func (*GetArtifactResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{93}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *GetArtifactResponse) GetArtifact() *ArtifactRef {
@@ -10596,7 +10689,7 @@ type ListArtifactsRequest struct {
 
 func (x *ListArtifactsRequest) Reset() {
 	*x = ListArtifactsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[94]
+	mi := &file_paprika_v1_api_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10608,7 +10701,7 @@ func (x *ListArtifactsRequest) String() string {
 func (*ListArtifactsRequest) ProtoMessage() {}
 
 func (x *ListArtifactsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[94]
+	mi := &file_paprika_v1_api_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10621,7 +10714,7 @@ func (x *ListArtifactsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArtifactsRequest.ProtoReflect.Descriptor instead.
 func (*ListArtifactsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{94}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *ListArtifactsRequest) GetNamespace() string {
@@ -10647,7 +10740,7 @@ type ListArtifactsResponse struct {
 
 func (x *ListArtifactsResponse) Reset() {
 	*x = ListArtifactsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[95]
+	mi := &file_paprika_v1_api_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10659,7 +10752,7 @@ func (x *ListArtifactsResponse) String() string {
 func (*ListArtifactsResponse) ProtoMessage() {}
 
 func (x *ListArtifactsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[95]
+	mi := &file_paprika_v1_api_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10672,7 +10765,7 @@ func (x *ListArtifactsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListArtifactsResponse.ProtoReflect.Descriptor instead.
 func (*ListArtifactsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{95}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *ListArtifactsResponse) GetArtifacts() []*ArtifactRef {
@@ -10699,7 +10792,7 @@ type RetryStepRequest struct {
 
 func (x *RetryStepRequest) Reset() {
 	*x = RetryStepRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[96]
+	mi := &file_paprika_v1_api_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10711,7 +10804,7 @@ func (x *RetryStepRequest) String() string {
 func (*RetryStepRequest) ProtoMessage() {}
 
 func (x *RetryStepRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[96]
+	mi := &file_paprika_v1_api_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10724,7 +10817,7 @@ func (x *RetryStepRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryStepRequest.ProtoReflect.Descriptor instead.
 func (*RetryStepRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{96}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *RetryStepRequest) GetPipelineName() string {
@@ -10788,7 +10881,7 @@ type RetryStepResponse struct {
 
 func (x *RetryStepResponse) Reset() {
 	*x = RetryStepResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[97]
+	mi := &file_paprika_v1_api_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10800,7 +10893,7 @@ func (x *RetryStepResponse) String() string {
 func (*RetryStepResponse) ProtoMessage() {}
 
 func (x *RetryStepResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[97]
+	mi := &file_paprika_v1_api_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10813,7 +10906,7 @@ func (x *RetryStepResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RetryStepResponse.ProtoReflect.Descriptor instead.
 func (*RetryStepResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{97}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *RetryStepResponse) GetExecutionId() string {
@@ -10841,7 +10934,7 @@ type SkipStepRequest struct {
 
 func (x *SkipStepRequest) Reset() {
 	*x = SkipStepRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[98]
+	mi := &file_paprika_v1_api_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10853,7 +10946,7 @@ func (x *SkipStepRequest) String() string {
 func (*SkipStepRequest) ProtoMessage() {}
 
 func (x *SkipStepRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[98]
+	mi := &file_paprika_v1_api_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10866,7 +10959,7 @@ func (x *SkipStepRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkipStepRequest.ProtoReflect.Descriptor instead.
 func (*SkipStepRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{98}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *SkipStepRequest) GetPipelineName() string {
@@ -10898,7 +10991,7 @@ type SkipStepResponse struct {
 
 func (x *SkipStepResponse) Reset() {
 	*x = SkipStepResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[99]
+	mi := &file_paprika_v1_api_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10910,7 +11003,7 @@ func (x *SkipStepResponse) String() string {
 func (*SkipStepResponse) ProtoMessage() {}
 
 func (x *SkipStepResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[99]
+	mi := &file_paprika_v1_api_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10923,7 +11016,7 @@ func (x *SkipStepResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SkipStepResponse.ProtoReflect.Descriptor instead.
 func (*SkipStepResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{99}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{100}
 }
 
 type CancelPipelineRequest struct {
@@ -10936,7 +11029,7 @@ type CancelPipelineRequest struct {
 
 func (x *CancelPipelineRequest) Reset() {
 	*x = CancelPipelineRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[100]
+	mi := &file_paprika_v1_api_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10948,7 +11041,7 @@ func (x *CancelPipelineRequest) String() string {
 func (*CancelPipelineRequest) ProtoMessage() {}
 
 func (x *CancelPipelineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[100]
+	mi := &file_paprika_v1_api_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10961,7 +11054,7 @@ func (x *CancelPipelineRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelPipelineRequest.ProtoReflect.Descriptor instead.
 func (*CancelPipelineRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{100}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *CancelPipelineRequest) GetName() string {
@@ -10986,7 +11079,7 @@ type CancelPipelineResponse struct {
 
 func (x *CancelPipelineResponse) Reset() {
 	*x = CancelPipelineResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[101]
+	mi := &file_paprika_v1_api_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10998,7 +11091,7 @@ func (x *CancelPipelineResponse) String() string {
 func (*CancelPipelineResponse) ProtoMessage() {}
 
 func (x *CancelPipelineResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[101]
+	mi := &file_paprika_v1_api_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11011,7 +11104,7 @@ func (x *CancelPipelineResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelPipelineResponse.ProtoReflect.Descriptor instead.
 func (*CancelPipelineResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{101}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{102}
 }
 
 type GetStepLogsRequest struct {
@@ -11026,7 +11119,7 @@ type GetStepLogsRequest struct {
 
 func (x *GetStepLogsRequest) Reset() {
 	*x = GetStepLogsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[102]
+	mi := &file_paprika_v1_api_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11038,7 +11131,7 @@ func (x *GetStepLogsRequest) String() string {
 func (*GetStepLogsRequest) ProtoMessage() {}
 
 func (x *GetStepLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[102]
+	mi := &file_paprika_v1_api_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11051,7 +11144,7 @@ func (x *GetStepLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStepLogsRequest.ProtoReflect.Descriptor instead.
 func (*GetStepLogsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{102}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *GetStepLogsRequest) GetPipelineName() string {
@@ -11091,7 +11184,7 @@ type GetStepLogsResponse struct {
 
 func (x *GetStepLogsResponse) Reset() {
 	*x = GetStepLogsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[103]
+	mi := &file_paprika_v1_api_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11103,7 +11196,7 @@ func (x *GetStepLogsResponse) String() string {
 func (*GetStepLogsResponse) ProtoMessage() {}
 
 func (x *GetStepLogsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[103]
+	mi := &file_paprika_v1_api_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11116,7 +11209,7 @@ func (x *GetStepLogsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStepLogsResponse.ProtoReflect.Descriptor instead.
 func (*GetStepLogsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{103}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{104}
 }
 
 func (x *GetStepLogsResponse) GetLogs() string {
@@ -11139,7 +11232,7 @@ type GetResourceRequest struct {
 
 func (x *GetResourceRequest) Reset() {
 	*x = GetResourceRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[104]
+	mi := &file_paprika_v1_api_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11151,7 +11244,7 @@ func (x *GetResourceRequest) String() string {
 func (*GetResourceRequest) ProtoMessage() {}
 
 func (x *GetResourceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[104]
+	mi := &file_paprika_v1_api_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11164,7 +11257,7 @@ func (x *GetResourceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceRequest.ProtoReflect.Descriptor instead.
 func (*GetResourceRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{104}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{105}
 }
 
 func (x *GetResourceRequest) GetApplicationNamespace() string {
@@ -11217,7 +11310,7 @@ type KubernetesEvent struct {
 
 func (x *KubernetesEvent) Reset() {
 	*x = KubernetesEvent{}
-	mi := &file_paprika_v1_api_proto_msgTypes[105]
+	mi := &file_paprika_v1_api_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11229,7 +11322,7 @@ func (x *KubernetesEvent) String() string {
 func (*KubernetesEvent) ProtoMessage() {}
 
 func (x *KubernetesEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[105]
+	mi := &file_paprika_v1_api_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11242,7 +11335,7 @@ func (x *KubernetesEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KubernetesEvent.ProtoReflect.Descriptor instead.
 func (*KubernetesEvent) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{105}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{106}
 }
 
 func (x *KubernetesEvent) GetType() string {
@@ -11319,7 +11412,7 @@ type GetResourceResponse struct {
 
 func (x *GetResourceResponse) Reset() {
 	*x = GetResourceResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[106]
+	mi := &file_paprika_v1_api_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11331,7 +11424,7 @@ func (x *GetResourceResponse) String() string {
 func (*GetResourceResponse) ProtoMessage() {}
 
 func (x *GetResourceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[106]
+	mi := &file_paprika_v1_api_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11344,7 +11437,7 @@ func (x *GetResourceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceResponse.ProtoReflect.Descriptor instead.
 func (*GetResourceResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{106}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{107}
 }
 
 func (x *GetResourceResponse) GetKind() string {
@@ -11476,7 +11569,7 @@ type GetResourceTreeRequest struct {
 
 func (x *GetResourceTreeRequest) Reset() {
 	*x = GetResourceTreeRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[107]
+	mi := &file_paprika_v1_api_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11488,7 +11581,7 @@ func (x *GetResourceTreeRequest) String() string {
 func (*GetResourceTreeRequest) ProtoMessage() {}
 
 func (x *GetResourceTreeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[107]
+	mi := &file_paprika_v1_api_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11501,7 +11594,7 @@ func (x *GetResourceTreeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceTreeRequest.ProtoReflect.Descriptor instead.
 func (*GetResourceTreeRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{107}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{108}
 }
 
 func (x *GetResourceTreeRequest) GetNamespace() string {
@@ -11536,7 +11629,7 @@ type ResourceNode struct {
 
 func (x *ResourceNode) Reset() {
 	*x = ResourceNode{}
-	mi := &file_paprika_v1_api_proto_msgTypes[108]
+	mi := &file_paprika_v1_api_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11548,7 +11641,7 @@ func (x *ResourceNode) String() string {
 func (*ResourceNode) ProtoMessage() {}
 
 func (x *ResourceNode) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[108]
+	mi := &file_paprika_v1_api_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11561,7 +11654,7 @@ func (x *ResourceNode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceNode.ProtoReflect.Descriptor instead.
 func (*ResourceNode) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{108}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{109}
 }
 
 func (x *ResourceNode) GetKind() string {
@@ -11643,7 +11736,7 @@ type GetResourceTreeResponse struct {
 
 func (x *GetResourceTreeResponse) Reset() {
 	*x = GetResourceTreeResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[109]
+	mi := &file_paprika_v1_api_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11655,7 +11748,7 @@ func (x *GetResourceTreeResponse) String() string {
 func (*GetResourceTreeResponse) ProtoMessage() {}
 
 func (x *GetResourceTreeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[109]
+	mi := &file_paprika_v1_api_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11668,7 +11761,7 @@ func (x *GetResourceTreeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceTreeResponse.ProtoReflect.Descriptor instead.
 func (*GetResourceTreeResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{109}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{110}
 }
 
 func (x *GetResourceTreeResponse) GetNodes() []*ResourceNode {
@@ -11692,7 +11785,7 @@ type GetResourceLogsRequest struct {
 
 func (x *GetResourceLogsRequest) Reset() {
 	*x = GetResourceLogsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[110]
+	mi := &file_paprika_v1_api_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11704,7 +11797,7 @@ func (x *GetResourceLogsRequest) String() string {
 func (*GetResourceLogsRequest) ProtoMessage() {}
 
 func (x *GetResourceLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[110]
+	mi := &file_paprika_v1_api_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11717,7 +11810,7 @@ func (x *GetResourceLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceLogsRequest.ProtoReflect.Descriptor instead.
 func (*GetResourceLogsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{110}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{111}
 }
 
 func (x *GetResourceLogsRequest) GetApplicationNamespace() string {
@@ -11775,7 +11868,7 @@ type GetResourceLogsResponse struct {
 
 func (x *GetResourceLogsResponse) Reset() {
 	*x = GetResourceLogsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[111]
+	mi := &file_paprika_v1_api_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11787,7 +11880,7 @@ func (x *GetResourceLogsResponse) String() string {
 func (*GetResourceLogsResponse) ProtoMessage() {}
 
 func (x *GetResourceLogsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[111]
+	mi := &file_paprika_v1_api_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11800,7 +11893,7 @@ func (x *GetResourceLogsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceLogsResponse.ProtoReflect.Descriptor instead.
 func (*GetResourceLogsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{111}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{112}
 }
 
 func (x *GetResourceLogsResponse) GetPodName() string {
@@ -11848,7 +11941,7 @@ type GetResourceTreeDetailedRequest struct {
 
 func (x *GetResourceTreeDetailedRequest) Reset() {
 	*x = GetResourceTreeDetailedRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[112]
+	mi := &file_paprika_v1_api_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11860,7 +11953,7 @@ func (x *GetResourceTreeDetailedRequest) String() string {
 func (*GetResourceTreeDetailedRequest) ProtoMessage() {}
 
 func (x *GetResourceTreeDetailedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[112]
+	mi := &file_paprika_v1_api_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11873,7 +11966,7 @@ func (x *GetResourceTreeDetailedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceTreeDetailedRequest.ProtoReflect.Descriptor instead.
 func (*GetResourceTreeDetailedRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{112}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{113}
 }
 
 func (x *GetResourceTreeDetailedRequest) GetApplicationNamespace() string {
@@ -11913,7 +12006,7 @@ type ResourceTreeNode struct {
 
 func (x *ResourceTreeNode) Reset() {
 	*x = ResourceTreeNode{}
-	mi := &file_paprika_v1_api_proto_msgTypes[113]
+	mi := &file_paprika_v1_api_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11925,7 +12018,7 @@ func (x *ResourceTreeNode) String() string {
 func (*ResourceTreeNode) ProtoMessage() {}
 
 func (x *ResourceTreeNode) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[113]
+	mi := &file_paprika_v1_api_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11938,7 +12031,7 @@ func (x *ResourceTreeNode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceTreeNode.ProtoReflect.Descriptor instead.
 func (*ResourceTreeNode) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{113}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{114}
 }
 
 func (x *ResourceTreeNode) GetKind() string {
@@ -12055,7 +12148,7 @@ type GetResourceTreeDetailedResponse struct {
 
 func (x *GetResourceTreeDetailedResponse) Reset() {
 	*x = GetResourceTreeDetailedResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[114]
+	mi := &file_paprika_v1_api_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12067,7 +12160,7 @@ func (x *GetResourceTreeDetailedResponse) String() string {
 func (*GetResourceTreeDetailedResponse) ProtoMessage() {}
 
 func (x *GetResourceTreeDetailedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[114]
+	mi := &file_paprika_v1_api_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12080,7 +12173,7 @@ func (x *GetResourceTreeDetailedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetResourceTreeDetailedResponse.ProtoReflect.Descriptor instead.
 func (*GetResourceTreeDetailedResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{114}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{115}
 }
 
 func (x *GetResourceTreeDetailedResponse) GetNodes() []*ResourceTreeNode {
@@ -12103,7 +12196,7 @@ type InvestigateRequest struct {
 
 func (x *InvestigateRequest) Reset() {
 	*x = InvestigateRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[115]
+	mi := &file_paprika_v1_api_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12115,7 +12208,7 @@ func (x *InvestigateRequest) String() string {
 func (*InvestigateRequest) ProtoMessage() {}
 
 func (x *InvestigateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[115]
+	mi := &file_paprika_v1_api_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12128,7 +12221,7 @@ func (x *InvestigateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestigateRequest.ProtoReflect.Descriptor instead.
 func (*InvestigateRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{115}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{116}
 }
 
 func (x *InvestigateRequest) GetApplicationNamespace() string {
@@ -12177,7 +12270,7 @@ type FindingEvidence struct {
 
 func (x *FindingEvidence) Reset() {
 	*x = FindingEvidence{}
-	mi := &file_paprika_v1_api_proto_msgTypes[116]
+	mi := &file_paprika_v1_api_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12189,7 +12282,7 @@ func (x *FindingEvidence) String() string {
 func (*FindingEvidence) ProtoMessage() {}
 
 func (x *FindingEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[116]
+	mi := &file_paprika_v1_api_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12202,7 +12295,7 @@ func (x *FindingEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindingEvidence.ProtoReflect.Descriptor instead.
 func (*FindingEvidence) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{116}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{117}
 }
 
 func (x *FindingEvidence) GetSource() string {
@@ -12241,7 +12334,7 @@ type InvestigationFinding struct {
 
 func (x *InvestigationFinding) Reset() {
 	*x = InvestigationFinding{}
-	mi := &file_paprika_v1_api_proto_msgTypes[117]
+	mi := &file_paprika_v1_api_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12253,7 +12346,7 @@ func (x *InvestigationFinding) String() string {
 func (*InvestigationFinding) ProtoMessage() {}
 
 func (x *InvestigationFinding) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[117]
+	mi := &file_paprika_v1_api_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12266,7 +12359,7 @@ func (x *InvestigationFinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestigationFinding.ProtoReflect.Descriptor instead.
 func (*InvestigationFinding) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{117}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{118}
 }
 
 func (x *InvestigationFinding) GetId() string {
@@ -12330,7 +12423,7 @@ type InvestigateResponse struct {
 
 func (x *InvestigateResponse) Reset() {
 	*x = InvestigateResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[118]
+	mi := &file_paprika_v1_api_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12342,7 +12435,7 @@ func (x *InvestigateResponse) String() string {
 func (*InvestigateResponse) ProtoMessage() {}
 
 func (x *InvestigateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[118]
+	mi := &file_paprika_v1_api_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12355,7 +12448,7 @@ func (x *InvestigateResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestigateResponse.ProtoReflect.Descriptor instead.
 func (*InvestigateResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{118}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{119}
 }
 
 func (x *InvestigateResponse) GetFindings() []*InvestigationFinding {
@@ -12394,7 +12487,7 @@ type ListInvestigatorPluginsRequest struct {
 
 func (x *ListInvestigatorPluginsRequest) Reset() {
 	*x = ListInvestigatorPluginsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[119]
+	mi := &file_paprika_v1_api_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12406,7 +12499,7 @@ func (x *ListInvestigatorPluginsRequest) String() string {
 func (*ListInvestigatorPluginsRequest) ProtoMessage() {}
 
 func (x *ListInvestigatorPluginsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[119]
+	mi := &file_paprika_v1_api_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12419,7 +12512,7 @@ func (x *ListInvestigatorPluginsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInvestigatorPluginsRequest.ProtoReflect.Descriptor instead.
 func (*ListInvestigatorPluginsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{119}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{120}
 }
 
 type PluginInfo struct {
@@ -12432,7 +12525,7 @@ type PluginInfo struct {
 
 func (x *PluginInfo) Reset() {
 	*x = PluginInfo{}
-	mi := &file_paprika_v1_api_proto_msgTypes[120]
+	mi := &file_paprika_v1_api_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12444,7 +12537,7 @@ func (x *PluginInfo) String() string {
 func (*PluginInfo) ProtoMessage() {}
 
 func (x *PluginInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[120]
+	mi := &file_paprika_v1_api_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12457,7 +12550,7 @@ func (x *PluginInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PluginInfo.ProtoReflect.Descriptor instead.
 func (*PluginInfo) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{120}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{121}
 }
 
 func (x *PluginInfo) GetName() string {
@@ -12483,7 +12576,7 @@ type ListInvestigatorPluginsResponse struct {
 
 func (x *ListInvestigatorPluginsResponse) Reset() {
 	*x = ListInvestigatorPluginsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[121]
+	mi := &file_paprika_v1_api_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12495,7 +12588,7 @@ func (x *ListInvestigatorPluginsResponse) String() string {
 func (*ListInvestigatorPluginsResponse) ProtoMessage() {}
 
 func (x *ListInvestigatorPluginsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[121]
+	mi := &file_paprika_v1_api_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12508,7 +12601,7 @@ func (x *ListInvestigatorPluginsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInvestigatorPluginsResponse.ProtoReflect.Descriptor instead.
 func (*ListInvestigatorPluginsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{121}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{122}
 }
 
 func (x *ListInvestigatorPluginsResponse) GetPlugins() []*PluginInfo {
@@ -12533,7 +12626,7 @@ type StreamResourceLogsRequest struct {
 
 func (x *StreamResourceLogsRequest) Reset() {
 	*x = StreamResourceLogsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[122]
+	mi := &file_paprika_v1_api_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12545,7 +12638,7 @@ func (x *StreamResourceLogsRequest) String() string {
 func (*StreamResourceLogsRequest) ProtoMessage() {}
 
 func (x *StreamResourceLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[122]
+	mi := &file_paprika_v1_api_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12558,7 +12651,7 @@ func (x *StreamResourceLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamResourceLogsRequest.ProtoReflect.Descriptor instead.
 func (*StreamResourceLogsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{122}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{123}
 }
 
 func (x *StreamResourceLogsRequest) GetApplicationNamespace() string {
@@ -12622,7 +12715,7 @@ type LogChunk struct {
 
 func (x *LogChunk) Reset() {
 	*x = LogChunk{}
-	mi := &file_paprika_v1_api_proto_msgTypes[123]
+	mi := &file_paprika_v1_api_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12634,7 +12727,7 @@ func (x *LogChunk) String() string {
 func (*LogChunk) ProtoMessage() {}
 
 func (x *LogChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[123]
+	mi := &file_paprika_v1_api_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12647,7 +12740,7 @@ func (x *LogChunk) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogChunk.ProtoReflect.Descriptor instead.
 func (*LogChunk) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{123}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *LogChunk) GetPodName() string {
@@ -12688,7 +12781,7 @@ type FleetObjectKey struct {
 
 func (x *FleetObjectKey) Reset() {
 	*x = FleetObjectKey{}
-	mi := &file_paprika_v1_api_proto_msgTypes[124]
+	mi := &file_paprika_v1_api_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12700,7 +12793,7 @@ func (x *FleetObjectKey) String() string {
 func (*FleetObjectKey) ProtoMessage() {}
 
 func (x *FleetObjectKey) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[124]
+	mi := &file_paprika_v1_api_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12713,7 +12806,7 @@ func (x *FleetObjectKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetObjectKey.ProtoReflect.Descriptor instead.
 func (*FleetObjectKey) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{124}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *FleetObjectKey) GetNamespace() string {
@@ -12747,7 +12840,7 @@ type FleetFilter struct {
 
 func (x *FleetFilter) Reset() {
 	*x = FleetFilter{}
-	mi := &file_paprika_v1_api_proto_msgTypes[125]
+	mi := &file_paprika_v1_api_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12759,7 +12852,7 @@ func (x *FleetFilter) String() string {
 func (*FleetFilter) ProtoMessage() {}
 
 func (x *FleetFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[125]
+	mi := &file_paprika_v1_api_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12772,7 +12865,7 @@ func (x *FleetFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetFilter.ProtoReflect.Descriptor instead.
 func (*FleetFilter) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{125}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{126}
 }
 
 func (x *FleetFilter) GetProjects() []*FleetObjectKey {
@@ -12854,7 +12947,7 @@ type StageTargetSummary struct {
 
 func (x *StageTargetSummary) Reset() {
 	*x = StageTargetSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[126]
+	mi := &file_paprika_v1_api_proto_msgTypes[127]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12866,7 +12959,7 @@ func (x *StageTargetSummary) String() string {
 func (*StageTargetSummary) ProtoMessage() {}
 
 func (x *StageTargetSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[126]
+	mi := &file_paprika_v1_api_proto_msgTypes[127]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12879,7 +12972,7 @@ func (x *StageTargetSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StageTargetSummary.ProtoReflect.Descriptor instead.
 func (*StageTargetSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{126}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *StageTargetSummary) GetStableId() string {
@@ -12984,7 +13077,7 @@ type ApplicationSummary struct {
 
 func (x *ApplicationSummary) Reset() {
 	*x = ApplicationSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[127]
+	mi := &file_paprika_v1_api_proto_msgTypes[128]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12996,7 +13089,7 @@ func (x *ApplicationSummary) String() string {
 func (*ApplicationSummary) ProtoMessage() {}
 
 func (x *ApplicationSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[127]
+	mi := &file_paprika_v1_api_proto_msgTypes[128]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13009,7 +13102,7 @@ func (x *ApplicationSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplicationSummary.ProtoReflect.Descriptor instead.
 func (*ApplicationSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{127}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *ApplicationSummary) GetIdentity() *FleetObjectKey {
@@ -13231,7 +13324,7 @@ type FleetFacetBucket struct {
 
 func (x *FleetFacetBucket) Reset() {
 	*x = FleetFacetBucket{}
-	mi := &file_paprika_v1_api_proto_msgTypes[128]
+	mi := &file_paprika_v1_api_proto_msgTypes[129]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13243,7 +13336,7 @@ func (x *FleetFacetBucket) String() string {
 func (*FleetFacetBucket) ProtoMessage() {}
 
 func (x *FleetFacetBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[128]
+	mi := &file_paprika_v1_api_proto_msgTypes[129]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13256,7 +13349,7 @@ func (x *FleetFacetBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetFacetBucket.ProtoReflect.Descriptor instead.
 func (*FleetFacetBucket) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{128}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *FleetFacetBucket) GetDimension() FleetFacetDimension {
@@ -13331,7 +13424,7 @@ type FleetHealthBucket struct {
 
 func (x *FleetHealthBucket) Reset() {
 	*x = FleetHealthBucket{}
-	mi := &file_paprika_v1_api_proto_msgTypes[129]
+	mi := &file_paprika_v1_api_proto_msgTypes[130]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13343,7 +13436,7 @@ func (x *FleetHealthBucket) String() string {
 func (*FleetHealthBucket) ProtoMessage() {}
 
 func (x *FleetHealthBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[129]
+	mi := &file_paprika_v1_api_proto_msgTypes[130]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13356,7 +13449,7 @@ func (x *FleetHealthBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetHealthBucket.ProtoReflect.Descriptor instead.
 func (*FleetHealthBucket) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{129}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *FleetHealthBucket) GetHealth() FleetHealth {
@@ -13383,7 +13476,7 @@ type FleetSyncBucket struct {
 
 func (x *FleetSyncBucket) Reset() {
 	*x = FleetSyncBucket{}
-	mi := &file_paprika_v1_api_proto_msgTypes[130]
+	mi := &file_paprika_v1_api_proto_msgTypes[131]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13395,7 +13488,7 @@ func (x *FleetSyncBucket) String() string {
 func (*FleetSyncBucket) ProtoMessage() {}
 
 func (x *FleetSyncBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[130]
+	mi := &file_paprika_v1_api_proto_msgTypes[131]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13408,7 +13501,7 @@ func (x *FleetSyncBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetSyncBucket.ProtoReflect.Descriptor instead.
 func (*FleetSyncBucket) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{130}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *FleetSyncBucket) GetSync() FleetSyncState {
@@ -13435,7 +13528,7 @@ type GetSystemStatusRequest struct {
 
 func (x *GetSystemStatusRequest) Reset() {
 	*x = GetSystemStatusRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[131]
+	mi := &file_paprika_v1_api_proto_msgTypes[132]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13447,7 +13540,7 @@ func (x *GetSystemStatusRequest) String() string {
 func (*GetSystemStatusRequest) ProtoMessage() {}
 
 func (x *GetSystemStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[131]
+	mi := &file_paprika_v1_api_proto_msgTypes[132]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13460,7 +13553,7 @@ func (x *GetSystemStatusRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSystemStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetSystemStatusRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{131}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *GetSystemStatusRequest) GetNamespace() string {
@@ -13498,7 +13591,7 @@ type GetSystemStatusResponse struct {
 
 func (x *GetSystemStatusResponse) Reset() {
 	*x = GetSystemStatusResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[132]
+	mi := &file_paprika_v1_api_proto_msgTypes[133]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13510,7 +13603,7 @@ func (x *GetSystemStatusResponse) String() string {
 func (*GetSystemStatusResponse) ProtoMessage() {}
 
 func (x *GetSystemStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[132]
+	mi := &file_paprika_v1_api_proto_msgTypes[133]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13523,7 +13616,7 @@ func (x *GetSystemStatusResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSystemStatusResponse.ProtoReflect.Descriptor instead.
 func (*GetSystemStatusResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{132}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *GetSystemStatusResponse) GetIndexGeneration() uint64 {
@@ -13607,7 +13700,7 @@ type GetSystemHealthRequest struct {
 
 func (x *GetSystemHealthRequest) Reset() {
 	*x = GetSystemHealthRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[133]
+	mi := &file_paprika_v1_api_proto_msgTypes[134]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13619,7 +13712,7 @@ func (x *GetSystemHealthRequest) String() string {
 func (*GetSystemHealthRequest) ProtoMessage() {}
 
 func (x *GetSystemHealthRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[133]
+	mi := &file_paprika_v1_api_proto_msgTypes[134]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13632,7 +13725,7 @@ func (x *GetSystemHealthRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSystemHealthRequest.ProtoReflect.Descriptor instead.
 func (*GetSystemHealthRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{133}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *GetSystemHealthRequest) GetStuckReleaseSeconds() uint32 {
@@ -13654,7 +13747,7 @@ type SystemHealthCheck struct {
 
 func (x *SystemHealthCheck) Reset() {
 	*x = SystemHealthCheck{}
-	mi := &file_paprika_v1_api_proto_msgTypes[134]
+	mi := &file_paprika_v1_api_proto_msgTypes[135]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13666,7 +13759,7 @@ func (x *SystemHealthCheck) String() string {
 func (*SystemHealthCheck) ProtoMessage() {}
 
 func (x *SystemHealthCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[134]
+	mi := &file_paprika_v1_api_proto_msgTypes[135]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13679,7 +13772,7 @@ func (x *SystemHealthCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SystemHealthCheck.ProtoReflect.Descriptor instead.
 func (*SystemHealthCheck) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{134}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *SystemHealthCheck) GetName() string {
@@ -13715,7 +13808,7 @@ type StaleApplication struct {
 
 func (x *StaleApplication) Reset() {
 	*x = StaleApplication{}
-	mi := &file_paprika_v1_api_proto_msgTypes[135]
+	mi := &file_paprika_v1_api_proto_msgTypes[136]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13727,7 +13820,7 @@ func (x *StaleApplication) String() string {
 func (*StaleApplication) ProtoMessage() {}
 
 func (x *StaleApplication) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[135]
+	mi := &file_paprika_v1_api_proto_msgTypes[136]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13740,7 +13833,7 @@ func (x *StaleApplication) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StaleApplication.ProtoReflect.Descriptor instead.
 func (*StaleApplication) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{135}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *StaleApplication) GetApplication() *FleetObjectKey {
@@ -13782,7 +13875,7 @@ type StuckRelease struct {
 
 func (x *StuckRelease) Reset() {
 	*x = StuckRelease{}
-	mi := &file_paprika_v1_api_proto_msgTypes[136]
+	mi := &file_paprika_v1_api_proto_msgTypes[137]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13794,7 +13887,7 @@ func (x *StuckRelease) String() string {
 func (*StuckRelease) ProtoMessage() {}
 
 func (x *StuckRelease) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[136]
+	mi := &file_paprika_v1_api_proto_msgTypes[137]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13807,7 +13900,7 @@ func (x *StuckRelease) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StuckRelease.ProtoReflect.Descriptor instead.
 func (*StuckRelease) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{136}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *StuckRelease) GetRelease() *FleetObjectKey {
@@ -13845,7 +13938,7 @@ type ControllerHealth struct {
 
 func (x *ControllerHealth) Reset() {
 	*x = ControllerHealth{}
-	mi := &file_paprika_v1_api_proto_msgTypes[137]
+	mi := &file_paprika_v1_api_proto_msgTypes[138]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13857,7 +13950,7 @@ func (x *ControllerHealth) String() string {
 func (*ControllerHealth) ProtoMessage() {}
 
 func (x *ControllerHealth) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[137]
+	mi := &file_paprika_v1_api_proto_msgTypes[138]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13870,7 +13963,7 @@ func (x *ControllerHealth) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ControllerHealth.ProtoReflect.Descriptor instead.
 func (*ControllerHealth) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{137}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *ControllerHealth) GetPresent() bool {
@@ -13944,7 +14037,7 @@ type GetSystemHealthResponse struct {
 
 func (x *GetSystemHealthResponse) Reset() {
 	*x = GetSystemHealthResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[138]
+	mi := &file_paprika_v1_api_proto_msgTypes[139]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13956,7 +14049,7 @@ func (x *GetSystemHealthResponse) String() string {
 func (*GetSystemHealthResponse) ProtoMessage() {}
 
 func (x *GetSystemHealthResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[138]
+	mi := &file_paprika_v1_api_proto_msgTypes[139]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13969,7 +14062,7 @@ func (x *GetSystemHealthResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSystemHealthResponse.ProtoReflect.Descriptor instead.
 func (*GetSystemHealthResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{138}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *GetSystemHealthResponse) GetStatus() string {
@@ -14126,7 +14219,7 @@ type QueryApplicationsRequest struct {
 
 func (x *QueryApplicationsRequest) Reset() {
 	*x = QueryApplicationsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[139]
+	mi := &file_paprika_v1_api_proto_msgTypes[140]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14138,7 +14231,7 @@ func (x *QueryApplicationsRequest) String() string {
 func (*QueryApplicationsRequest) ProtoMessage() {}
 
 func (x *QueryApplicationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[139]
+	mi := &file_paprika_v1_api_proto_msgTypes[140]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14151,7 +14244,7 @@ func (x *QueryApplicationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryApplicationsRequest.ProtoReflect.Descriptor instead.
 func (*QueryApplicationsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{139}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{140}
 }
 
 func (x *QueryApplicationsRequest) GetFilter() *FleetFilter {
@@ -14209,7 +14302,7 @@ type QueryApplicationsResponse struct {
 
 func (x *QueryApplicationsResponse) Reset() {
 	*x = QueryApplicationsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[140]
+	mi := &file_paprika_v1_api_proto_msgTypes[141]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14221,7 +14314,7 @@ func (x *QueryApplicationsResponse) String() string {
 func (*QueryApplicationsResponse) ProtoMessage() {}
 
 func (x *QueryApplicationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[140]
+	mi := &file_paprika_v1_api_proto_msgTypes[141]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14234,7 +14327,7 @@ func (x *QueryApplicationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryApplicationsResponse.ProtoReflect.Descriptor instead.
 func (*QueryApplicationsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{140}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *QueryApplicationsResponse) GetApplications() []*ApplicationSummary {
@@ -14297,7 +14390,7 @@ type FleetMapNode struct {
 
 func (x *FleetMapNode) Reset() {
 	*x = FleetMapNode{}
-	mi := &file_paprika_v1_api_proto_msgTypes[141]
+	mi := &file_paprika_v1_api_proto_msgTypes[142]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14309,7 +14402,7 @@ func (x *FleetMapNode) String() string {
 func (*FleetMapNode) ProtoMessage() {}
 
 func (x *FleetMapNode) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[141]
+	mi := &file_paprika_v1_api_proto_msgTypes[142]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14322,7 +14415,7 @@ func (x *FleetMapNode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetMapNode.ProtoReflect.Descriptor instead.
 func (*FleetMapNode) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{141}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *FleetMapNode) GetStableId() string {
@@ -14462,7 +14555,7 @@ type QueryFleetMapRequest struct {
 
 func (x *QueryFleetMapRequest) Reset() {
 	*x = QueryFleetMapRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[142]
+	mi := &file_paprika_v1_api_proto_msgTypes[143]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14474,7 +14567,7 @@ func (x *QueryFleetMapRequest) String() string {
 func (*QueryFleetMapRequest) ProtoMessage() {}
 
 func (x *QueryFleetMapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[142]
+	mi := &file_paprika_v1_api_proto_msgTypes[143]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14487,7 +14580,7 @@ func (x *QueryFleetMapRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryFleetMapRequest.ProtoReflect.Descriptor instead.
 func (*QueryFleetMapRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{142}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{143}
 }
 
 func (x *QueryFleetMapRequest) GetFilter() *FleetFilter {
@@ -14530,7 +14623,7 @@ type QueryFleetMapResponse struct {
 
 func (x *QueryFleetMapResponse) Reset() {
 	*x = QueryFleetMapResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[143]
+	mi := &file_paprika_v1_api_proto_msgTypes[144]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14542,7 +14635,7 @@ func (x *QueryFleetMapResponse) String() string {
 func (*QueryFleetMapResponse) ProtoMessage() {}
 
 func (x *QueryFleetMapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[143]
+	mi := &file_paprika_v1_api_proto_msgTypes[144]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14555,7 +14648,7 @@ func (x *QueryFleetMapResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryFleetMapResponse.ProtoReflect.Descriptor instead.
 func (*QueryFleetMapResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{143}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *QueryFleetMapResponse) GetRoots() []*FleetMapNode {
@@ -14601,7 +14694,7 @@ type FleetMatrixHeader struct {
 
 func (x *FleetMatrixHeader) Reset() {
 	*x = FleetMatrixHeader{}
-	mi := &file_paprika_v1_api_proto_msgTypes[144]
+	mi := &file_paprika_v1_api_proto_msgTypes[145]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14613,7 +14706,7 @@ func (x *FleetMatrixHeader) String() string {
 func (*FleetMatrixHeader) ProtoMessage() {}
 
 func (x *FleetMatrixHeader) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[144]
+	mi := &file_paprika_v1_api_proto_msgTypes[145]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14626,7 +14719,7 @@ func (x *FleetMatrixHeader) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetMatrixHeader.ProtoReflect.Descriptor instead.
 func (*FleetMatrixHeader) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{144}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *FleetMatrixHeader) GetStableId() string {
@@ -14700,7 +14793,7 @@ type FleetMatrixCell struct {
 
 func (x *FleetMatrixCell) Reset() {
 	*x = FleetMatrixCell{}
-	mi := &file_paprika_v1_api_proto_msgTypes[145]
+	mi := &file_paprika_v1_api_proto_msgTypes[146]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14712,7 +14805,7 @@ func (x *FleetMatrixCell) String() string {
 func (*FleetMatrixCell) ProtoMessage() {}
 
 func (x *FleetMatrixCell) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[145]
+	mi := &file_paprika_v1_api_proto_msgTypes[146]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14725,7 +14818,7 @@ func (x *FleetMatrixCell) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetMatrixCell.ProtoReflect.Descriptor instead.
 func (*FleetMatrixCell) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{145}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *FleetMatrixCell) GetRowId() string {
@@ -14797,7 +14890,7 @@ type QueryFleetMatrixRequest struct {
 
 func (x *QueryFleetMatrixRequest) Reset() {
 	*x = QueryFleetMatrixRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[146]
+	mi := &file_paprika_v1_api_proto_msgTypes[147]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14809,7 +14902,7 @@ func (x *QueryFleetMatrixRequest) String() string {
 func (*QueryFleetMatrixRequest) ProtoMessage() {}
 
 func (x *QueryFleetMatrixRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[146]
+	mi := &file_paprika_v1_api_proto_msgTypes[147]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14822,7 +14915,7 @@ func (x *QueryFleetMatrixRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryFleetMatrixRequest.ProtoReflect.Descriptor instead.
 func (*QueryFleetMatrixRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{146}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *QueryFleetMatrixRequest) GetFilter() *FleetFilter {
@@ -14874,7 +14967,7 @@ type QueryFleetMatrixResponse struct {
 
 func (x *QueryFleetMatrixResponse) Reset() {
 	*x = QueryFleetMatrixResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[147]
+	mi := &file_paprika_v1_api_proto_msgTypes[148]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14886,7 +14979,7 @@ func (x *QueryFleetMatrixResponse) String() string {
 func (*QueryFleetMatrixResponse) ProtoMessage() {}
 
 func (x *QueryFleetMatrixResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[147]
+	mi := &file_paprika_v1_api_proto_msgTypes[148]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14899,7 +14992,7 @@ func (x *QueryFleetMatrixResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryFleetMatrixResponse.ProtoReflect.Descriptor instead.
 func (*QueryFleetMatrixResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{147}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *QueryFleetMatrixResponse) GetRows() []*FleetMatrixHeader {
@@ -14961,7 +15054,7 @@ type DataSourceStatus struct {
 
 func (x *DataSourceStatus) Reset() {
 	*x = DataSourceStatus{}
-	mi := &file_paprika_v1_api_proto_msgTypes[148]
+	mi := &file_paprika_v1_api_proto_msgTypes[149]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -14973,7 +15066,7 @@ func (x *DataSourceStatus) String() string {
 func (*DataSourceStatus) ProtoMessage() {}
 
 func (x *DataSourceStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[148]
+	mi := &file_paprika_v1_api_proto_msgTypes[149]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -14986,7 +15079,7 @@ func (x *DataSourceStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DataSourceStatus.ProtoReflect.Descriptor instead.
 func (*DataSourceStatus) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{148}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *DataSourceStatus) GetDataClass() DataClass {
@@ -15054,7 +15147,7 @@ type GetDataSourcesRequest struct {
 
 func (x *GetDataSourcesRequest) Reset() {
 	*x = GetDataSourcesRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[149]
+	mi := &file_paprika_v1_api_proto_msgTypes[150]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15066,7 +15159,7 @@ func (x *GetDataSourcesRequest) String() string {
 func (*GetDataSourcesRequest) ProtoMessage() {}
 
 func (x *GetDataSourcesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[149]
+	mi := &file_paprika_v1_api_proto_msgTypes[150]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15079,7 +15172,7 @@ func (x *GetDataSourcesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDataSourcesRequest.ProtoReflect.Descriptor instead.
 func (*GetDataSourcesRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{149}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *GetDataSourcesRequest) GetNamespace() string {
@@ -15100,7 +15193,7 @@ type GetDataSourcesResponse struct {
 
 func (x *GetDataSourcesResponse) Reset() {
 	*x = GetDataSourcesResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[150]
+	mi := &file_paprika_v1_api_proto_msgTypes[151]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15112,7 +15205,7 @@ func (x *GetDataSourcesResponse) String() string {
 func (*GetDataSourcesResponse) ProtoMessage() {}
 
 func (x *GetDataSourcesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[150]
+	mi := &file_paprika_v1_api_proto_msgTypes[151]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15125,7 +15218,7 @@ func (x *GetDataSourcesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDataSourcesResponse.ProtoReflect.Descriptor instead.
 func (*GetDataSourcesResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{150}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *GetDataSourcesResponse) GetSources() []*DataSourceStatus {
@@ -15160,7 +15253,7 @@ type ResourceMeter struct {
 
 func (x *ResourceMeter) Reset() {
 	*x = ResourceMeter{}
-	mi := &file_paprika_v1_api_proto_msgTypes[151]
+	mi := &file_paprika_v1_api_proto_msgTypes[152]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15172,7 +15265,7 @@ func (x *ResourceMeter) String() string {
 func (*ResourceMeter) ProtoMessage() {}
 
 func (x *ResourceMeter) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[151]
+	mi := &file_paprika_v1_api_proto_msgTypes[152]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15185,7 +15278,7 @@ func (x *ResourceMeter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceMeter.ProtoReflect.Descriptor instead.
 func (*ResourceMeter) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{151}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *ResourceMeter) GetUnit() ResourceUnit {
@@ -15279,7 +15372,7 @@ type ClusterInventory struct {
 
 func (x *ClusterInventory) Reset() {
 	*x = ClusterInventory{}
-	mi := &file_paprika_v1_api_proto_msgTypes[152]
+	mi := &file_paprika_v1_api_proto_msgTypes[153]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15291,7 +15384,7 @@ func (x *ClusterInventory) String() string {
 func (*ClusterInventory) ProtoMessage() {}
 
 func (x *ClusterInventory) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[152]
+	mi := &file_paprika_v1_api_proto_msgTypes[153]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15304,7 +15397,7 @@ func (x *ClusterInventory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterInventory.ProtoReflect.Descriptor instead.
 func (*ClusterInventory) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{152}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *ClusterInventory) GetState() DataState {
@@ -15396,7 +15489,7 @@ type ClusterCapacity struct {
 
 func (x *ClusterCapacity) Reset() {
 	*x = ClusterCapacity{}
-	mi := &file_paprika_v1_api_proto_msgTypes[153]
+	mi := &file_paprika_v1_api_proto_msgTypes[154]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15408,7 +15501,7 @@ func (x *ClusterCapacity) String() string {
 func (*ClusterCapacity) ProtoMessage() {}
 
 func (x *ClusterCapacity) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[153]
+	mi := &file_paprika_v1_api_proto_msgTypes[154]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15421,7 +15514,7 @@ func (x *ClusterCapacity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterCapacity.ProtoReflect.Descriptor instead.
 func (*ClusterCapacity) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{153}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *ClusterCapacity) GetCpu() *ResourceMeter {
@@ -15459,7 +15552,7 @@ type ClusterAgentInfo struct {
 
 func (x *ClusterAgentInfo) Reset() {
 	*x = ClusterAgentInfo{}
-	mi := &file_paprika_v1_api_proto_msgTypes[154]
+	mi := &file_paprika_v1_api_proto_msgTypes[155]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15471,7 +15564,7 @@ func (x *ClusterAgentInfo) String() string {
 func (*ClusterAgentInfo) ProtoMessage() {}
 
 func (x *ClusterAgentInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[154]
+	mi := &file_paprika_v1_api_proto_msgTypes[155]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15484,7 +15577,7 @@ func (x *ClusterAgentInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterAgentInfo.ProtoReflect.Descriptor instead.
 func (*ClusterAgentInfo) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{154}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{155}
 }
 
 func (x *ClusterAgentInfo) GetState() DataState {
@@ -15542,7 +15635,7 @@ type ClusterNodePool struct {
 
 func (x *ClusterNodePool) Reset() {
 	*x = ClusterNodePool{}
-	mi := &file_paprika_v1_api_proto_msgTypes[155]
+	mi := &file_paprika_v1_api_proto_msgTypes[156]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15554,7 +15647,7 @@ func (x *ClusterNodePool) String() string {
 func (*ClusterNodePool) ProtoMessage() {}
 
 func (x *ClusterNodePool) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[155]
+	mi := &file_paprika_v1_api_proto_msgTypes[156]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15567,7 +15660,7 @@ func (x *ClusterNodePool) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterNodePool.ProtoReflect.Descriptor instead.
 func (*ClusterNodePool) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{155}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *ClusterNodePool) GetName() string {
@@ -15646,7 +15739,7 @@ type ClusterProvider struct {
 
 func (x *ClusterProvider) Reset() {
 	*x = ClusterProvider{}
-	mi := &file_paprika_v1_api_proto_msgTypes[156]
+	mi := &file_paprika_v1_api_proto_msgTypes[157]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15658,7 +15751,7 @@ func (x *ClusterProvider) String() string {
 func (*ClusterProvider) ProtoMessage() {}
 
 func (x *ClusterProvider) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[156]
+	mi := &file_paprika_v1_api_proto_msgTypes[157]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15671,7 +15764,7 @@ func (x *ClusterProvider) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterProvider.ProtoReflect.Descriptor instead.
 func (*ClusterProvider) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{156}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *ClusterProvider) GetState() DataState {
@@ -15765,7 +15858,7 @@ type Cluster struct {
 
 func (x *Cluster) Reset() {
 	*x = Cluster{}
-	mi := &file_paprika_v1_api_proto_msgTypes[157]
+	mi := &file_paprika_v1_api_proto_msgTypes[158]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15777,7 +15870,7 @@ func (x *Cluster) String() string {
 func (*Cluster) ProtoMessage() {}
 
 func (x *Cluster) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[157]
+	mi := &file_paprika_v1_api_proto_msgTypes[158]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -15790,7 +15883,7 @@ func (x *Cluster) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Cluster.ProtoReflect.Descriptor instead.
 func (*Cluster) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{157}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *Cluster) GetIdentity() *FleetObjectKey {
@@ -15986,7 +16079,7 @@ type ClusterSatellite struct {
 
 func (x *ClusterSatellite) Reset() {
 	*x = ClusterSatellite{}
-	mi := &file_paprika_v1_api_proto_msgTypes[158]
+	mi := &file_paprika_v1_api_proto_msgTypes[159]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -15998,7 +16091,7 @@ func (x *ClusterSatellite) String() string {
 func (*ClusterSatellite) ProtoMessage() {}
 
 func (x *ClusterSatellite) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[158]
+	mi := &file_paprika_v1_api_proto_msgTypes[159]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16011,7 +16104,7 @@ func (x *ClusterSatellite) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterSatellite.ProtoReflect.Descriptor instead.
 func (*ClusterSatellite) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{158}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *ClusterSatellite) GetOperatingState() string {
@@ -16070,7 +16163,7 @@ type ListClustersRequest struct {
 
 func (x *ListClustersRequest) Reset() {
 	*x = ListClustersRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[159]
+	mi := &file_paprika_v1_api_proto_msgTypes[160]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16082,7 +16175,7 @@ func (x *ListClustersRequest) String() string {
 func (*ListClustersRequest) ProtoMessage() {}
 
 func (x *ListClustersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[159]
+	mi := &file_paprika_v1_api_proto_msgTypes[160]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16095,7 +16188,7 @@ func (x *ListClustersRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListClustersRequest.ProtoReflect.Descriptor instead.
 func (*ListClustersRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{159}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *ListClustersRequest) GetNamespace() string {
@@ -16145,7 +16238,7 @@ type ListClustersResponse struct {
 
 func (x *ListClustersResponse) Reset() {
 	*x = ListClustersResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[160]
+	mi := &file_paprika_v1_api_proto_msgTypes[161]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16157,7 +16250,7 @@ func (x *ListClustersResponse) String() string {
 func (*ListClustersResponse) ProtoMessage() {}
 
 func (x *ListClustersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[160]
+	mi := &file_paprika_v1_api_proto_msgTypes[161]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16170,7 +16263,7 @@ func (x *ListClustersResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListClustersResponse.ProtoReflect.Descriptor instead.
 func (*ListClustersResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{160}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{161}
 }
 
 func (x *ListClustersResponse) GetClusters() []*Cluster {
@@ -16211,7 +16304,7 @@ type GetClusterRequest struct {
 
 func (x *GetClusterRequest) Reset() {
 	*x = GetClusterRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[161]
+	mi := &file_paprika_v1_api_proto_msgTypes[162]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16223,7 +16316,7 @@ func (x *GetClusterRequest) String() string {
 func (*GetClusterRequest) ProtoMessage() {}
 
 func (x *GetClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[161]
+	mi := &file_paprika_v1_api_proto_msgTypes[162]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16236,7 +16329,7 @@ func (x *GetClusterRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetClusterRequest.ProtoReflect.Descriptor instead.
 func (*GetClusterRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{161}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *GetClusterRequest) GetNamespace() string {
@@ -16263,7 +16356,7 @@ type GetClusterResponse struct {
 
 func (x *GetClusterResponse) Reset() {
 	*x = GetClusterResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[162]
+	mi := &file_paprika_v1_api_proto_msgTypes[163]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16275,7 +16368,7 @@ func (x *GetClusterResponse) String() string {
 func (*GetClusterResponse) ProtoMessage() {}
 
 func (x *GetClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[162]
+	mi := &file_paprika_v1_api_proto_msgTypes[163]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16288,7 +16381,7 @@ func (x *GetClusterResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetClusterResponse.ProtoReflect.Descriptor instead.
 func (*GetClusterResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{162}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *GetClusterResponse) GetCluster() *Cluster {
@@ -16322,7 +16415,7 @@ type SignalValue struct {
 
 func (x *SignalValue) Reset() {
 	*x = SignalValue{}
-	mi := &file_paprika_v1_api_proto_msgTypes[163]
+	mi := &file_paprika_v1_api_proto_msgTypes[164]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16334,7 +16427,7 @@ func (x *SignalValue) String() string {
 func (*SignalValue) ProtoMessage() {}
 
 func (x *SignalValue) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[163]
+	mi := &file_paprika_v1_api_proto_msgTypes[164]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16347,7 +16440,7 @@ func (x *SignalValue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignalValue.ProtoReflect.Descriptor instead.
 func (*SignalValue) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{163}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *SignalValue) GetKind() SignalKind {
@@ -16422,7 +16515,7 @@ type ApplicationSignals struct {
 
 func (x *ApplicationSignals) Reset() {
 	*x = ApplicationSignals{}
-	mi := &file_paprika_v1_api_proto_msgTypes[164]
+	mi := &file_paprika_v1_api_proto_msgTypes[165]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16434,7 +16527,7 @@ func (x *ApplicationSignals) String() string {
 func (*ApplicationSignals) ProtoMessage() {}
 
 func (x *ApplicationSignals) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[164]
+	mi := &file_paprika_v1_api_proto_msgTypes[165]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16447,7 +16540,7 @@ func (x *ApplicationSignals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplicationSignals.ProtoReflect.Descriptor instead.
 func (*ApplicationSignals) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{164}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *ApplicationSignals) GetApplication() *FleetObjectKey {
@@ -16505,7 +16598,7 @@ type QueryApplicationSignalsRequest struct {
 
 func (x *QueryApplicationSignalsRequest) Reset() {
 	*x = QueryApplicationSignalsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[165]
+	mi := &file_paprika_v1_api_proto_msgTypes[166]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16517,7 +16610,7 @@ func (x *QueryApplicationSignalsRequest) String() string {
 func (*QueryApplicationSignalsRequest) ProtoMessage() {}
 
 func (x *QueryApplicationSignalsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[165]
+	mi := &file_paprika_v1_api_proto_msgTypes[166]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16530,7 +16623,7 @@ func (x *QueryApplicationSignalsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryApplicationSignalsRequest.ProtoReflect.Descriptor instead.
 func (*QueryApplicationSignalsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{165}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{166}
 }
 
 func (x *QueryApplicationSignalsRequest) GetApplications() []*FleetObjectKey {
@@ -16573,7 +16666,7 @@ type QueryApplicationSignalsResponse struct {
 
 func (x *QueryApplicationSignalsResponse) Reset() {
 	*x = QueryApplicationSignalsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[166]
+	mi := &file_paprika_v1_api_proto_msgTypes[167]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16585,7 +16678,7 @@ func (x *QueryApplicationSignalsResponse) String() string {
 func (*QueryApplicationSignalsResponse) ProtoMessage() {}
 
 func (x *QueryApplicationSignalsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[166]
+	mi := &file_paprika_v1_api_proto_msgTypes[167]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16598,7 +16691,7 @@ func (x *QueryApplicationSignalsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryApplicationSignalsResponse.ProtoReflect.Descriptor instead.
 func (*QueryApplicationSignalsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{166}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{167}
 }
 
 func (x *QueryApplicationSignalsResponse) GetState() DataState {
@@ -16638,7 +16731,7 @@ type CostSummary struct {
 
 func (x *CostSummary) Reset() {
 	*x = CostSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[167]
+	mi := &file_paprika_v1_api_proto_msgTypes[168]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16650,7 +16743,7 @@ func (x *CostSummary) String() string {
 func (*CostSummary) ProtoMessage() {}
 
 func (x *CostSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[167]
+	mi := &file_paprika_v1_api_proto_msgTypes[168]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16663,7 +16756,7 @@ func (x *CostSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CostSummary.ProtoReflect.Descriptor instead.
 func (*CostSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{167}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{168}
 }
 
 func (x *CostSummary) GetState() DataState {
@@ -16725,7 +16818,7 @@ type ApplicationCost struct {
 
 func (x *ApplicationCost) Reset() {
 	*x = ApplicationCost{}
-	mi := &file_paprika_v1_api_proto_msgTypes[168]
+	mi := &file_paprika_v1_api_proto_msgTypes[169]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16737,7 +16830,7 @@ func (x *ApplicationCost) String() string {
 func (*ApplicationCost) ProtoMessage() {}
 
 func (x *ApplicationCost) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[168]
+	mi := &file_paprika_v1_api_proto_msgTypes[169]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16750,7 +16843,7 @@ func (x *ApplicationCost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplicationCost.ProtoReflect.Descriptor instead.
 func (*ApplicationCost) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{168}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{169}
 }
 
 func (x *ApplicationCost) GetApplication() *FleetObjectKey {
@@ -16777,7 +16870,7 @@ type ClusterCost struct {
 
 func (x *ClusterCost) Reset() {
 	*x = ClusterCost{}
-	mi := &file_paprika_v1_api_proto_msgTypes[169]
+	mi := &file_paprika_v1_api_proto_msgTypes[170]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16789,7 +16882,7 @@ func (x *ClusterCost) String() string {
 func (*ClusterCost) ProtoMessage() {}
 
 func (x *ClusterCost) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[169]
+	mi := &file_paprika_v1_api_proto_msgTypes[170]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16802,7 +16895,7 @@ func (x *ClusterCost) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterCost.ProtoReflect.Descriptor instead.
 func (*ClusterCost) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{169}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{170}
 }
 
 func (x *ClusterCost) GetCluster() *FleetObjectKey {
@@ -16832,7 +16925,7 @@ type QueryCostRequest struct {
 
 func (x *QueryCostRequest) Reset() {
 	*x = QueryCostRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[170]
+	mi := &file_paprika_v1_api_proto_msgTypes[171]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16844,7 +16937,7 @@ func (x *QueryCostRequest) String() string {
 func (*QueryCostRequest) ProtoMessage() {}
 
 func (x *QueryCostRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[170]
+	mi := &file_paprika_v1_api_proto_msgTypes[171]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16857,7 +16950,7 @@ func (x *QueryCostRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryCostRequest.ProtoReflect.Descriptor instead.
 func (*QueryCostRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{170}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{171}
 }
 
 func (x *QueryCostRequest) GetFilter() *FleetFilter {
@@ -16910,7 +17003,7 @@ type QueryCostResponse struct {
 
 func (x *QueryCostResponse) Reset() {
 	*x = QueryCostResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[171]
+	mi := &file_paprika_v1_api_proto_msgTypes[172]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -16922,7 +17015,7 @@ func (x *QueryCostResponse) String() string {
 func (*QueryCostResponse) ProtoMessage() {}
 
 func (x *QueryCostResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[171]
+	mi := &file_paprika_v1_api_proto_msgTypes[172]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -16935,7 +17028,7 @@ func (x *QueryCostResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryCostResponse.ProtoReflect.Descriptor instead.
 func (*QueryCostResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{171}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{172}
 }
 
 func (x *QueryCostResponse) GetState() DataState {
@@ -16991,7 +17084,7 @@ type ListObservabilityProvidersRequest struct {
 
 func (x *ListObservabilityProvidersRequest) Reset() {
 	*x = ListObservabilityProvidersRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[172]
+	mi := &file_paprika_v1_api_proto_msgTypes[173]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17003,7 +17096,7 @@ func (x *ListObservabilityProvidersRequest) String() string {
 func (*ListObservabilityProvidersRequest) ProtoMessage() {}
 
 func (x *ListObservabilityProvidersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[172]
+	mi := &file_paprika_v1_api_proto_msgTypes[173]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17016,7 +17109,7 @@ func (x *ListObservabilityProvidersRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListObservabilityProvidersRequest.ProtoReflect.Descriptor instead.
 func (*ListObservabilityProvidersRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{172}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{173}
 }
 
 func (x *ListObservabilityProvidersRequest) GetNamespace() string {
@@ -17063,7 +17156,7 @@ type ObservabilityProviderItem struct {
 
 func (x *ObservabilityProviderItem) Reset() {
 	*x = ObservabilityProviderItem{}
-	mi := &file_paprika_v1_api_proto_msgTypes[173]
+	mi := &file_paprika_v1_api_proto_msgTypes[174]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17075,7 +17168,7 @@ func (x *ObservabilityProviderItem) String() string {
 func (*ObservabilityProviderItem) ProtoMessage() {}
 
 func (x *ObservabilityProviderItem) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[173]
+	mi := &file_paprika_v1_api_proto_msgTypes[174]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17088,7 +17181,7 @@ func (x *ObservabilityProviderItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObservabilityProviderItem.ProtoReflect.Descriptor instead.
 func (*ObservabilityProviderItem) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{173}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{174}
 }
 
 func (x *ObservabilityProviderItem) GetName() string {
@@ -17167,7 +17260,7 @@ type ListObservabilityProvidersResponse struct {
 
 func (x *ListObservabilityProvidersResponse) Reset() {
 	*x = ListObservabilityProvidersResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[174]
+	mi := &file_paprika_v1_api_proto_msgTypes[175]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17179,7 +17272,7 @@ func (x *ListObservabilityProvidersResponse) String() string {
 func (*ListObservabilityProvidersResponse) ProtoMessage() {}
 
 func (x *ListObservabilityProvidersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[174]
+	mi := &file_paprika_v1_api_proto_msgTypes[175]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17192,7 +17285,7 @@ func (x *ListObservabilityProvidersResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListObservabilityProvidersResponse.ProtoReflect.Descriptor instead.
 func (*ListObservabilityProvidersResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{174}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{175}
 }
 
 func (x *ListObservabilityProvidersResponse) GetItems() []*ObservabilityProviderItem {
@@ -17224,7 +17317,7 @@ type GetObservabilityUsageRequest struct {
 
 func (x *GetObservabilityUsageRequest) Reset() {
 	*x = GetObservabilityUsageRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[175]
+	mi := &file_paprika_v1_api_proto_msgTypes[176]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17236,7 +17329,7 @@ func (x *GetObservabilityUsageRequest) String() string {
 func (*GetObservabilityUsageRequest) ProtoMessage() {}
 
 func (x *GetObservabilityUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[175]
+	mi := &file_paprika_v1_api_proto_msgTypes[176]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17249,7 +17342,7 @@ func (x *GetObservabilityUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObservabilityUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetObservabilityUsageRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{175}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{176}
 }
 
 type ObservabilityToolUsage struct {
@@ -17266,7 +17359,7 @@ type ObservabilityToolUsage struct {
 
 func (x *ObservabilityToolUsage) Reset() {
 	*x = ObservabilityToolUsage{}
-	mi := &file_paprika_v1_api_proto_msgTypes[176]
+	mi := &file_paprika_v1_api_proto_msgTypes[177]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17278,7 +17371,7 @@ func (x *ObservabilityToolUsage) String() string {
 func (*ObservabilityToolUsage) ProtoMessage() {}
 
 func (x *ObservabilityToolUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[176]
+	mi := &file_paprika_v1_api_proto_msgTypes[177]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17291,7 +17384,7 @@ func (x *ObservabilityToolUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ObservabilityToolUsage.ProtoReflect.Descriptor instead.
 func (*ObservabilityToolUsage) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{176}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{177}
 }
 
 func (x *ObservabilityToolUsage) GetName() string {
@@ -17334,7 +17427,7 @@ type GetObservabilityUsageResponse struct {
 
 func (x *GetObservabilityUsageResponse) Reset() {
 	*x = GetObservabilityUsageResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[177]
+	mi := &file_paprika_v1_api_proto_msgTypes[178]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17346,7 +17439,7 @@ func (x *GetObservabilityUsageResponse) String() string {
 func (*GetObservabilityUsageResponse) ProtoMessage() {}
 
 func (x *GetObservabilityUsageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[177]
+	mi := &file_paprika_v1_api_proto_msgTypes[178]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17359,7 +17452,7 @@ func (x *GetObservabilityUsageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObservabilityUsageResponse.ProtoReflect.Descriptor instead.
 func (*GetObservabilityUsageResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{177}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{178}
 }
 
 func (x *GetObservabilityUsageResponse) GetState() DataState {
@@ -17398,7 +17491,7 @@ type ListObservabilityProviderTypesRequest struct {
 
 func (x *ListObservabilityProviderTypesRequest) Reset() {
 	*x = ListObservabilityProviderTypesRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[178]
+	mi := &file_paprika_v1_api_proto_msgTypes[179]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17410,7 +17503,7 @@ func (x *ListObservabilityProviderTypesRequest) String() string {
 func (*ListObservabilityProviderTypesRequest) ProtoMessage() {}
 
 func (x *ListObservabilityProviderTypesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[178]
+	mi := &file_paprika_v1_api_proto_msgTypes[179]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17423,7 +17516,7 @@ func (x *ListObservabilityProviderTypesRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use ListObservabilityProviderTypesRequest.ProtoReflect.Descriptor instead.
 func (*ListObservabilityProviderTypesRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{178}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{179}
 }
 
 type ProviderTypeSummary struct {
@@ -17453,7 +17546,7 @@ type ProviderTypeSummary struct {
 
 func (x *ProviderTypeSummary) Reset() {
 	*x = ProviderTypeSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[179]
+	mi := &file_paprika_v1_api_proto_msgTypes[180]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17465,7 +17558,7 @@ func (x *ProviderTypeSummary) String() string {
 func (*ProviderTypeSummary) ProtoMessage() {}
 
 func (x *ProviderTypeSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[179]
+	mi := &file_paprika_v1_api_proto_msgTypes[180]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17478,7 +17571,7 @@ func (x *ProviderTypeSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderTypeSummary.ProtoReflect.Descriptor instead.
 func (*ProviderTypeSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{179}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{180}
 }
 
 func (x *ProviderTypeSummary) GetType() string {
@@ -17553,7 +17646,7 @@ type ListObservabilityProviderTypesResponse struct {
 
 func (x *ListObservabilityProviderTypesResponse) Reset() {
 	*x = ListObservabilityProviderTypesResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[180]
+	mi := &file_paprika_v1_api_proto_msgTypes[181]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17565,7 +17658,7 @@ func (x *ListObservabilityProviderTypesResponse) String() string {
 func (*ListObservabilityProviderTypesResponse) ProtoMessage() {}
 
 func (x *ListObservabilityProviderTypesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[180]
+	mi := &file_paprika_v1_api_proto_msgTypes[181]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17578,7 +17671,7 @@ func (x *ListObservabilityProviderTypesResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use ListObservabilityProviderTypesResponse.ProtoReflect.Descriptor instead.
 func (*ListObservabilityProviderTypesResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{180}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{181}
 }
 
 func (x *ListObservabilityProviderTypesResponse) GetState() DataState {
@@ -17612,7 +17705,7 @@ type GetObservabilityProviderTypeRequest struct {
 
 func (x *GetObservabilityProviderTypeRequest) Reset() {
 	*x = GetObservabilityProviderTypeRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[181]
+	mi := &file_paprika_v1_api_proto_msgTypes[182]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17624,7 +17717,7 @@ func (x *GetObservabilityProviderTypeRequest) String() string {
 func (*GetObservabilityProviderTypeRequest) ProtoMessage() {}
 
 func (x *GetObservabilityProviderTypeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[181]
+	mi := &file_paprika_v1_api_proto_msgTypes[182]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17637,7 +17730,7 @@ func (x *GetObservabilityProviderTypeRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetObservabilityProviderTypeRequest.ProtoReflect.Descriptor instead.
 func (*GetObservabilityProviderTypeRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{181}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{182}
 }
 
 func (x *GetObservabilityProviderTypeRequest) GetType() string {
@@ -17670,7 +17763,7 @@ type ProviderTypeField struct {
 
 func (x *ProviderTypeField) Reset() {
 	*x = ProviderTypeField{}
-	mi := &file_paprika_v1_api_proto_msgTypes[182]
+	mi := &file_paprika_v1_api_proto_msgTypes[183]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17682,7 +17775,7 @@ func (x *ProviderTypeField) String() string {
 func (*ProviderTypeField) ProtoMessage() {}
 
 func (x *ProviderTypeField) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[182]
+	mi := &file_paprika_v1_api_proto_msgTypes[183]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17695,7 +17788,7 @@ func (x *ProviderTypeField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderTypeField.ProtoReflect.Descriptor instead.
 func (*ProviderTypeField) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{182}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{183}
 }
 
 func (x *ProviderTypeField) GetKey() string {
@@ -17761,7 +17854,7 @@ type ProviderTypeCredential struct {
 
 func (x *ProviderTypeCredential) Reset() {
 	*x = ProviderTypeCredential{}
-	mi := &file_paprika_v1_api_proto_msgTypes[183]
+	mi := &file_paprika_v1_api_proto_msgTypes[184]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17773,7 +17866,7 @@ func (x *ProviderTypeCredential) String() string {
 func (*ProviderTypeCredential) ProtoMessage() {}
 
 func (x *ProviderTypeCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[183]
+	mi := &file_paprika_v1_api_proto_msgTypes[184]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17786,7 +17879,7 @@ func (x *ProviderTypeCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderTypeCredential.ProtoReflect.Descriptor instead.
 func (*ProviderTypeCredential) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{183}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{184}
 }
 
 func (x *ProviderTypeCredential) GetKind() string {
@@ -17817,7 +17910,7 @@ type ProviderTypeStep struct {
 
 func (x *ProviderTypeStep) Reset() {
 	*x = ProviderTypeStep{}
-	mi := &file_paprika_v1_api_proto_msgTypes[184]
+	mi := &file_paprika_v1_api_proto_msgTypes[185]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17829,7 +17922,7 @@ func (x *ProviderTypeStep) String() string {
 func (*ProviderTypeStep) ProtoMessage() {}
 
 func (x *ProviderTypeStep) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[184]
+	mi := &file_paprika_v1_api_proto_msgTypes[185]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17842,7 +17935,7 @@ func (x *ProviderTypeStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderTypeStep.ProtoReflect.Descriptor instead.
 func (*ProviderTypeStep) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{184}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{185}
 }
 
 func (x *ProviderTypeStep) GetTitle() string {
@@ -17879,7 +17972,7 @@ type ProviderTypeProbe struct {
 
 func (x *ProviderTypeProbe) Reset() {
 	*x = ProviderTypeProbe{}
-	mi := &file_paprika_v1_api_proto_msgTypes[185]
+	mi := &file_paprika_v1_api_proto_msgTypes[186]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17891,7 +17984,7 @@ func (x *ProviderTypeProbe) String() string {
 func (*ProviderTypeProbe) ProtoMessage() {}
 
 func (x *ProviderTypeProbe) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[185]
+	mi := &file_paprika_v1_api_proto_msgTypes[186]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17904,7 +17997,7 @@ func (x *ProviderTypeProbe) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderTypeProbe.ProtoReflect.Descriptor instead.
 func (*ProviderTypeProbe) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{185}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{186}
 }
 
 func (x *ProviderTypeProbe) GetSignal() string {
@@ -17946,7 +18039,7 @@ type ProviderTypeDetail struct {
 
 func (x *ProviderTypeDetail) Reset() {
 	*x = ProviderTypeDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[186]
+	mi := &file_paprika_v1_api_proto_msgTypes[187]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -17958,7 +18051,7 @@ func (x *ProviderTypeDetail) String() string {
 func (*ProviderTypeDetail) ProtoMessage() {}
 
 func (x *ProviderTypeDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[186]
+	mi := &file_paprika_v1_api_proto_msgTypes[187]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -17971,7 +18064,7 @@ func (x *ProviderTypeDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProviderTypeDetail.ProtoReflect.Descriptor instead.
 func (*ProviderTypeDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{186}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{187}
 }
 
 func (x *ProviderTypeDetail) GetType() string {
@@ -18067,7 +18160,7 @@ type GetObservabilityProviderTypeResponse struct {
 
 func (x *GetObservabilityProviderTypeResponse) Reset() {
 	*x = GetObservabilityProviderTypeResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[187]
+	mi := &file_paprika_v1_api_proto_msgTypes[188]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18079,7 +18172,7 @@ func (x *GetObservabilityProviderTypeResponse) String() string {
 func (*GetObservabilityProviderTypeResponse) ProtoMessage() {}
 
 func (x *GetObservabilityProviderTypeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[187]
+	mi := &file_paprika_v1_api_proto_msgTypes[188]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18092,7 +18185,7 @@ func (x *GetObservabilityProviderTypeResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetObservabilityProviderTypeResponse.ProtoReflect.Descriptor instead.
 func (*GetObservabilityProviderTypeResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{187}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{188}
 }
 
 func (x *GetObservabilityProviderTypeResponse) GetState() DataState {
@@ -18133,7 +18226,7 @@ type ValidateObservabilityProviderRequest struct {
 
 func (x *ValidateObservabilityProviderRequest) Reset() {
 	*x = ValidateObservabilityProviderRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[188]
+	mi := &file_paprika_v1_api_proto_msgTypes[189]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18145,7 +18238,7 @@ func (x *ValidateObservabilityProviderRequest) String() string {
 func (*ValidateObservabilityProviderRequest) ProtoMessage() {}
 
 func (x *ValidateObservabilityProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[188]
+	mi := &file_paprika_v1_api_proto_msgTypes[189]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18158,7 +18251,7 @@ func (x *ValidateObservabilityProviderRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use ValidateObservabilityProviderRequest.ProtoReflect.Descriptor instead.
 func (*ValidateObservabilityProviderRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{188}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{189}
 }
 
 func (x *ValidateObservabilityProviderRequest) GetType() string {
@@ -18204,7 +18297,7 @@ type ValidateObservabilityProviderResponse struct {
 
 func (x *ValidateObservabilityProviderResponse) Reset() {
 	*x = ValidateObservabilityProviderResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[189]
+	mi := &file_paprika_v1_api_proto_msgTypes[190]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18216,7 +18309,7 @@ func (x *ValidateObservabilityProviderResponse) String() string {
 func (*ValidateObservabilityProviderResponse) ProtoMessage() {}
 
 func (x *ValidateObservabilityProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[189]
+	mi := &file_paprika_v1_api_proto_msgTypes[190]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18229,7 +18322,7 @@ func (x *ValidateObservabilityProviderResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use ValidateObservabilityProviderResponse.ProtoReflect.Descriptor instead.
 func (*ValidateObservabilityProviderResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{189}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{190}
 }
 
 func (x *ValidateObservabilityProviderResponse) GetState() DataState {
@@ -18288,7 +18381,7 @@ type CreateObservabilityProviderRequest struct {
 
 func (x *CreateObservabilityProviderRequest) Reset() {
 	*x = CreateObservabilityProviderRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[190]
+	mi := &file_paprika_v1_api_proto_msgTypes[191]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18300,7 +18393,7 @@ func (x *CreateObservabilityProviderRequest) String() string {
 func (*CreateObservabilityProviderRequest) ProtoMessage() {}
 
 func (x *CreateObservabilityProviderRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[190]
+	mi := &file_paprika_v1_api_proto_msgTypes[191]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18313,7 +18406,7 @@ func (x *CreateObservabilityProviderRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use CreateObservabilityProviderRequest.ProtoReflect.Descriptor instead.
 func (*CreateObservabilityProviderRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{190}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{191}
 }
 
 func (x *CreateObservabilityProviderRequest) GetName() string {
@@ -18370,7 +18463,7 @@ type CreateObservabilityProviderResponse struct {
 
 func (x *CreateObservabilityProviderResponse) Reset() {
 	*x = CreateObservabilityProviderResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[191]
+	mi := &file_paprika_v1_api_proto_msgTypes[192]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18382,7 +18475,7 @@ func (x *CreateObservabilityProviderResponse) String() string {
 func (*CreateObservabilityProviderResponse) ProtoMessage() {}
 
 func (x *CreateObservabilityProviderResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[191]
+	mi := &file_paprika_v1_api_proto_msgTypes[192]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18395,7 +18488,7 @@ func (x *CreateObservabilityProviderResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use CreateObservabilityProviderResponse.ProtoReflect.Descriptor instead.
 func (*CreateObservabilityProviderResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{191}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{192}
 }
 
 func (x *CreateObservabilityProviderResponse) GetName() string {
@@ -18431,7 +18524,7 @@ type CommitInfo struct {
 
 func (x *CommitInfo) Reset() {
 	*x = CommitInfo{}
-	mi := &file_paprika_v1_api_proto_msgTypes[192]
+	mi := &file_paprika_v1_api_proto_msgTypes[193]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18443,7 +18536,7 @@ func (x *CommitInfo) String() string {
 func (*CommitInfo) ProtoMessage() {}
 
 func (x *CommitInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[192]
+	mi := &file_paprika_v1_api_proto_msgTypes[193]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18456,7 +18549,7 @@ func (x *CommitInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitInfo.ProtoReflect.Descriptor instead.
 func (*CommitInfo) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{192}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{193}
 }
 
 func (x *CommitInfo) GetState() DataState {
@@ -18527,7 +18620,7 @@ type GetRevisionInfoRequest struct {
 
 func (x *GetRevisionInfoRequest) Reset() {
 	*x = GetRevisionInfoRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[193]
+	mi := &file_paprika_v1_api_proto_msgTypes[194]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18539,7 +18632,7 @@ func (x *GetRevisionInfoRequest) String() string {
 func (*GetRevisionInfoRequest) ProtoMessage() {}
 
 func (x *GetRevisionInfoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[193]
+	mi := &file_paprika_v1_api_proto_msgTypes[194]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18552,7 +18645,7 @@ func (x *GetRevisionInfoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRevisionInfoRequest.ProtoReflect.Descriptor instead.
 func (*GetRevisionInfoRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{193}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{194}
 }
 
 func (x *GetRevisionInfoRequest) GetNamespace() string {
@@ -18589,7 +18682,7 @@ type GetRevisionInfoResponse struct {
 
 func (x *GetRevisionInfoResponse) Reset() {
 	*x = GetRevisionInfoResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[194]
+	mi := &file_paprika_v1_api_proto_msgTypes[195]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18601,7 +18694,7 @@ func (x *GetRevisionInfoResponse) String() string {
 func (*GetRevisionInfoResponse) ProtoMessage() {}
 
 func (x *GetRevisionInfoResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[194]
+	mi := &file_paprika_v1_api_proto_msgTypes[195]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18614,7 +18707,7 @@ func (x *GetRevisionInfoResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRevisionInfoResponse.ProtoReflect.Descriptor instead.
 func (*GetRevisionInfoResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{194}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{195}
 }
 
 func (x *GetRevisionInfoResponse) GetCommit() *CommitInfo {
@@ -18678,7 +18771,7 @@ type SourceEvent struct {
 
 func (x *SourceEvent) Reset() {
 	*x = SourceEvent{}
-	mi := &file_paprika_v1_api_proto_msgTypes[195]
+	mi := &file_paprika_v1_api_proto_msgTypes[196]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18690,7 +18783,7 @@ func (x *SourceEvent) String() string {
 func (*SourceEvent) ProtoMessage() {}
 
 func (x *SourceEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[195]
+	mi := &file_paprika_v1_api_proto_msgTypes[196]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18703,7 +18796,7 @@ func (x *SourceEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceEvent.ProtoReflect.Descriptor instead.
 func (*SourceEvent) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{195}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{196}
 }
 
 func (x *SourceEvent) GetIdentity() *FleetObjectKey {
@@ -18825,7 +18918,7 @@ type ListSourceEventsRequest struct {
 
 func (x *ListSourceEventsRequest) Reset() {
 	*x = ListSourceEventsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[196]
+	mi := &file_paprika_v1_api_proto_msgTypes[197]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18837,7 +18930,7 @@ func (x *ListSourceEventsRequest) String() string {
 func (*ListSourceEventsRequest) ProtoMessage() {}
 
 func (x *ListSourceEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[196]
+	mi := &file_paprika_v1_api_proto_msgTypes[197]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18850,7 +18943,7 @@ func (x *ListSourceEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSourceEventsRequest.ProtoReflect.Descriptor instead.
 func (*ListSourceEventsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{196}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{197}
 }
 
 func (x *ListSourceEventsRequest) GetNamespace() string {
@@ -18909,7 +19002,7 @@ type ListSourceEventsResponse struct {
 
 func (x *ListSourceEventsResponse) Reset() {
 	*x = ListSourceEventsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[197]
+	mi := &file_paprika_v1_api_proto_msgTypes[198]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -18921,7 +19014,7 @@ func (x *ListSourceEventsResponse) String() string {
 func (*ListSourceEventsResponse) ProtoMessage() {}
 
 func (x *ListSourceEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[197]
+	mi := &file_paprika_v1_api_proto_msgTypes[198]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -18934,7 +19027,7 @@ func (x *ListSourceEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSourceEventsResponse.ProtoReflect.Descriptor instead.
 func (*ListSourceEventsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{197}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{198}
 }
 
 func (x *ListSourceEventsResponse) GetState() DataState {
@@ -18999,7 +19092,7 @@ type RolloutHistoryEntry struct {
 
 func (x *RolloutHistoryEntry) Reset() {
 	*x = RolloutHistoryEntry{}
-	mi := &file_paprika_v1_api_proto_msgTypes[198]
+	mi := &file_paprika_v1_api_proto_msgTypes[199]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19011,7 +19104,7 @@ func (x *RolloutHistoryEntry) String() string {
 func (*RolloutHistoryEntry) ProtoMessage() {}
 
 func (x *RolloutHistoryEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[198]
+	mi := &file_paprika_v1_api_proto_msgTypes[199]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19024,7 +19117,7 @@ func (x *RolloutHistoryEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RolloutHistoryEntry.ProtoReflect.Descriptor instead.
 func (*RolloutHistoryEntry) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{198}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{199}
 }
 
 func (x *RolloutHistoryEntry) GetIdentity() *FleetObjectKey {
@@ -19179,7 +19272,7 @@ type RolloutHistoryStats struct {
 
 func (x *RolloutHistoryStats) Reset() {
 	*x = RolloutHistoryStats{}
-	mi := &file_paprika_v1_api_proto_msgTypes[199]
+	mi := &file_paprika_v1_api_proto_msgTypes[200]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19191,7 +19284,7 @@ func (x *RolloutHistoryStats) String() string {
 func (*RolloutHistoryStats) ProtoMessage() {}
 
 func (x *RolloutHistoryStats) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[199]
+	mi := &file_paprika_v1_api_proto_msgTypes[200]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19204,7 +19297,7 @@ func (x *RolloutHistoryStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RolloutHistoryStats.ProtoReflect.Descriptor instead.
 func (*RolloutHistoryStats) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{199}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{200}
 }
 
 func (x *RolloutHistoryStats) GetState() DataState {
@@ -19292,7 +19385,7 @@ type ListRolloutHistoryRequest struct {
 
 func (x *ListRolloutHistoryRequest) Reset() {
 	*x = ListRolloutHistoryRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[200]
+	mi := &file_paprika_v1_api_proto_msgTypes[201]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19304,7 +19397,7 @@ func (x *ListRolloutHistoryRequest) String() string {
 func (*ListRolloutHistoryRequest) ProtoMessage() {}
 
 func (x *ListRolloutHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[200]
+	mi := &file_paprika_v1_api_proto_msgTypes[201]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19317,7 +19410,7 @@ func (x *ListRolloutHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolloutHistoryRequest.ProtoReflect.Descriptor instead.
 func (*ListRolloutHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{200}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{201}
 }
 
 func (x *ListRolloutHistoryRequest) GetNamespace() string {
@@ -19383,7 +19476,7 @@ type ListRolloutHistoryResponse struct {
 
 func (x *ListRolloutHistoryResponse) Reset() {
 	*x = ListRolloutHistoryResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[201]
+	mi := &file_paprika_v1_api_proto_msgTypes[202]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19395,7 +19488,7 @@ func (x *ListRolloutHistoryResponse) String() string {
 func (*ListRolloutHistoryResponse) ProtoMessage() {}
 
 func (x *ListRolloutHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[201]
+	mi := &file_paprika_v1_api_proto_msgTypes[202]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19408,7 +19501,7 @@ func (x *ListRolloutHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRolloutHistoryResponse.ProtoReflect.Descriptor instead.
 func (*ListRolloutHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{201}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{202}
 }
 
 func (x *ListRolloutHistoryResponse) GetState() DataState {
@@ -19468,7 +19561,7 @@ type StepResources struct {
 
 func (x *StepResources) Reset() {
 	*x = StepResources{}
-	mi := &file_paprika_v1_api_proto_msgTypes[202]
+	mi := &file_paprika_v1_api_proto_msgTypes[203]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19480,7 +19573,7 @@ func (x *StepResources) String() string {
 func (*StepResources) ProtoMessage() {}
 
 func (x *StepResources) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[202]
+	mi := &file_paprika_v1_api_proto_msgTypes[203]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19493,7 +19586,7 @@ func (x *StepResources) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StepResources.ProtoReflect.Descriptor instead.
 func (*StepResources) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{202}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{203}
 }
 
 func (x *StepResources) GetState() DataState {
@@ -19548,7 +19641,7 @@ type PipelineRunStep struct {
 
 func (x *PipelineRunStep) Reset() {
 	*x = PipelineRunStep{}
-	mi := &file_paprika_v1_api_proto_msgTypes[203]
+	mi := &file_paprika_v1_api_proto_msgTypes[204]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19560,7 +19653,7 @@ func (x *PipelineRunStep) String() string {
 func (*PipelineRunStep) ProtoMessage() {}
 
 func (x *PipelineRunStep) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[203]
+	mi := &file_paprika_v1_api_proto_msgTypes[204]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19573,7 +19666,7 @@ func (x *PipelineRunStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineRunStep.ProtoReflect.Descriptor instead.
 func (*PipelineRunStep) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{203}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{204}
 }
 
 func (x *PipelineRunStep) GetName() string {
@@ -19655,7 +19748,7 @@ type PipelineTestSummary struct {
 
 func (x *PipelineTestSummary) Reset() {
 	*x = PipelineTestSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[204]
+	mi := &file_paprika_v1_api_proto_msgTypes[205]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19667,7 +19760,7 @@ func (x *PipelineTestSummary) String() string {
 func (*PipelineTestSummary) ProtoMessage() {}
 
 func (x *PipelineTestSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[204]
+	mi := &file_paprika_v1_api_proto_msgTypes[205]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19680,7 +19773,7 @@ func (x *PipelineTestSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineTestSummary.ProtoReflect.Descriptor instead.
 func (*PipelineTestSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{204}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{205}
 }
 
 func (x *PipelineTestSummary) GetState() DataState {
@@ -19746,7 +19839,7 @@ type PipelineCacheSummary struct {
 
 func (x *PipelineCacheSummary) Reset() {
 	*x = PipelineCacheSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[205]
+	mi := &file_paprika_v1_api_proto_msgTypes[206]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19758,7 +19851,7 @@ func (x *PipelineCacheSummary) String() string {
 func (*PipelineCacheSummary) ProtoMessage() {}
 
 func (x *PipelineCacheSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[205]
+	mi := &file_paprika_v1_api_proto_msgTypes[206]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19771,7 +19864,7 @@ func (x *PipelineCacheSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineCacheSummary.ProtoReflect.Descriptor instead.
 func (*PipelineCacheSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{205}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{206}
 }
 
 func (x *PipelineCacheSummary) GetState() DataState {
@@ -19836,7 +19929,7 @@ type PipelineRunSummary struct {
 
 func (x *PipelineRunSummary) Reset() {
 	*x = PipelineRunSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[206]
+	mi := &file_paprika_v1_api_proto_msgTypes[207]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -19848,7 +19941,7 @@ func (x *PipelineRunSummary) String() string {
 func (*PipelineRunSummary) ProtoMessage() {}
 
 func (x *PipelineRunSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[206]
+	mi := &file_paprika_v1_api_proto_msgTypes[207]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -19861,7 +19954,7 @@ func (x *PipelineRunSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineRunSummary.ProtoReflect.Descriptor instead.
 func (*PipelineRunSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{206}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{207}
 }
 
 func (x *PipelineRunSummary) GetIdentity() *FleetObjectKey {
@@ -20011,7 +20104,7 @@ type ListPipelineRunsRequest struct {
 
 func (x *ListPipelineRunsRequest) Reset() {
 	*x = ListPipelineRunsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[207]
+	mi := &file_paprika_v1_api_proto_msgTypes[208]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20023,7 +20116,7 @@ func (x *ListPipelineRunsRequest) String() string {
 func (*ListPipelineRunsRequest) ProtoMessage() {}
 
 func (x *ListPipelineRunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[207]
+	mi := &file_paprika_v1_api_proto_msgTypes[208]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20036,7 +20129,7 @@ func (x *ListPipelineRunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPipelineRunsRequest.ProtoReflect.Descriptor instead.
 func (*ListPipelineRunsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{207}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{208}
 }
 
 func (x *ListPipelineRunsRequest) GetNamespace() string {
@@ -20094,7 +20187,7 @@ type ListPipelineRunsResponse struct {
 
 func (x *ListPipelineRunsResponse) Reset() {
 	*x = ListPipelineRunsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[208]
+	mi := &file_paprika_v1_api_proto_msgTypes[209]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20106,7 +20199,7 @@ func (x *ListPipelineRunsResponse) String() string {
 func (*ListPipelineRunsResponse) ProtoMessage() {}
 
 func (x *ListPipelineRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[208]
+	mi := &file_paprika_v1_api_proto_msgTypes[209]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20119,7 +20212,7 @@ func (x *ListPipelineRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPipelineRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListPipelineRunsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{208}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{209}
 }
 
 func (x *ListPipelineRunsResponse) GetState() DataState {
@@ -20167,7 +20260,7 @@ type GetPipelineRunRequest struct {
 
 func (x *GetPipelineRunRequest) Reset() {
 	*x = GetPipelineRunRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[209]
+	mi := &file_paprika_v1_api_proto_msgTypes[210]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20179,7 +20272,7 @@ func (x *GetPipelineRunRequest) String() string {
 func (*GetPipelineRunRequest) ProtoMessage() {}
 
 func (x *GetPipelineRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[209]
+	mi := &file_paprika_v1_api_proto_msgTypes[210]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20192,7 +20285,7 @@ func (x *GetPipelineRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPipelineRunRequest.ProtoReflect.Descriptor instead.
 func (*GetPipelineRunRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{209}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{210}
 }
 
 func (x *GetPipelineRunRequest) GetNamespace() string {
@@ -20218,7 +20311,7 @@ type GetPipelineRunResponse struct {
 
 func (x *GetPipelineRunResponse) Reset() {
 	*x = GetPipelineRunResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[210]
+	mi := &file_paprika_v1_api_proto_msgTypes[211]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20230,7 +20323,7 @@ func (x *GetPipelineRunResponse) String() string {
 func (*GetPipelineRunResponse) ProtoMessage() {}
 
 func (x *GetPipelineRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[210]
+	mi := &file_paprika_v1_api_proto_msgTypes[211]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20243,7 +20336,7 @@ func (x *GetPipelineRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPipelineRunResponse.ProtoReflect.Descriptor instead.
 func (*GetPipelineRunResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{210}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{211}
 }
 
 func (x *GetPipelineRunResponse) GetRun() *PipelineRunSummary {
@@ -20265,7 +20358,7 @@ type DrilldownLink struct {
 
 func (x *DrilldownLink) Reset() {
 	*x = DrilldownLink{}
-	mi := &file_paprika_v1_api_proto_msgTypes[211]
+	mi := &file_paprika_v1_api_proto_msgTypes[212]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20277,7 +20370,7 @@ func (x *DrilldownLink) String() string {
 func (*DrilldownLink) ProtoMessage() {}
 
 func (x *DrilldownLink) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[211]
+	mi := &file_paprika_v1_api_proto_msgTypes[212]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20290,7 +20383,7 @@ func (x *DrilldownLink) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DrilldownLink.ProtoReflect.Descriptor instead.
 func (*DrilldownLink) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{211}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{212}
 }
 
 func (x *DrilldownLink) GetKind() DrilldownKind {
@@ -20331,7 +20424,7 @@ type Ownership struct {
 
 func (x *Ownership) Reset() {
 	*x = Ownership{}
-	mi := &file_paprika_v1_api_proto_msgTypes[212]
+	mi := &file_paprika_v1_api_proto_msgTypes[213]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20343,7 +20436,7 @@ func (x *Ownership) String() string {
 func (*Ownership) ProtoMessage() {}
 
 func (x *Ownership) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[212]
+	mi := &file_paprika_v1_api_proto_msgTypes[213]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20356,7 +20449,7 @@ func (x *Ownership) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Ownership.ProtoReflect.Descriptor instead.
 func (*Ownership) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{212}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{213}
 }
 
 func (x *Ownership) GetState() DataState {
@@ -20425,7 +20518,7 @@ type GetApplicationOwnershipRequest struct {
 
 func (x *GetApplicationOwnershipRequest) Reset() {
 	*x = GetApplicationOwnershipRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[213]
+	mi := &file_paprika_v1_api_proto_msgTypes[214]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20437,7 +20530,7 @@ func (x *GetApplicationOwnershipRequest) String() string {
 func (*GetApplicationOwnershipRequest) ProtoMessage() {}
 
 func (x *GetApplicationOwnershipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[213]
+	mi := &file_paprika_v1_api_proto_msgTypes[214]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20450,7 +20543,7 @@ func (x *GetApplicationOwnershipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApplicationOwnershipRequest.ProtoReflect.Descriptor instead.
 func (*GetApplicationOwnershipRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{213}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{214}
 }
 
 func (x *GetApplicationOwnershipRequest) GetNamespace() string {
@@ -20476,7 +20569,7 @@ type GetApplicationOwnershipResponse struct {
 
 func (x *GetApplicationOwnershipResponse) Reset() {
 	*x = GetApplicationOwnershipResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[214]
+	mi := &file_paprika_v1_api_proto_msgTypes[215]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20488,7 +20581,7 @@ func (x *GetApplicationOwnershipResponse) String() string {
 func (*GetApplicationOwnershipResponse) ProtoMessage() {}
 
 func (x *GetApplicationOwnershipResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[214]
+	mi := &file_paprika_v1_api_proto_msgTypes[215]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20501,7 +20594,7 @@ func (x *GetApplicationOwnershipResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApplicationOwnershipResponse.ProtoReflect.Descriptor instead.
 func (*GetApplicationOwnershipResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{214}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{215}
 }
 
 func (x *GetApplicationOwnershipResponse) GetOwnership() *Ownership {
@@ -20524,7 +20617,7 @@ type DriftedField struct {
 
 func (x *DriftedField) Reset() {
 	*x = DriftedField{}
-	mi := &file_paprika_v1_api_proto_msgTypes[215]
+	mi := &file_paprika_v1_api_proto_msgTypes[216]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20536,7 +20629,7 @@ func (x *DriftedField) String() string {
 func (*DriftedField) ProtoMessage() {}
 
 func (x *DriftedField) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[215]
+	mi := &file_paprika_v1_api_proto_msgTypes[216]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20549,7 +20642,7 @@ func (x *DriftedField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DriftedField.ProtoReflect.Descriptor instead.
 func (*DriftedField) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{215}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{216}
 }
 
 func (x *DriftedField) GetPath() string {
@@ -20605,7 +20698,7 @@ type ResourceDriftDetail struct {
 
 func (x *ResourceDriftDetail) Reset() {
 	*x = ResourceDriftDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[216]
+	mi := &file_paprika_v1_api_proto_msgTypes[217]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20617,7 +20710,7 @@ func (x *ResourceDriftDetail) String() string {
 func (*ResourceDriftDetail) ProtoMessage() {}
 
 func (x *ResourceDriftDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[216]
+	mi := &file_paprika_v1_api_proto_msgTypes[217]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20630,7 +20723,7 @@ func (x *ResourceDriftDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceDriftDetail.ProtoReflect.Descriptor instead.
 func (*ResourceDriftDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{216}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{217}
 }
 
 func (x *ResourceDriftDetail) GetGroup() string {
@@ -20744,7 +20837,7 @@ type ListDriftDetailsRequest struct {
 
 func (x *ListDriftDetailsRequest) Reset() {
 	*x = ListDriftDetailsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[217]
+	mi := &file_paprika_v1_api_proto_msgTypes[218]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20756,7 +20849,7 @@ func (x *ListDriftDetailsRequest) String() string {
 func (*ListDriftDetailsRequest) ProtoMessage() {}
 
 func (x *ListDriftDetailsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[217]
+	mi := &file_paprika_v1_api_proto_msgTypes[218]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20769,7 +20862,7 @@ func (x *ListDriftDetailsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDriftDetailsRequest.ProtoReflect.Descriptor instead.
 func (*ListDriftDetailsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{217}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{218}
 }
 
 func (x *ListDriftDetailsRequest) GetNamespace() string {
@@ -20816,13 +20909,15 @@ type ListDriftDetailsResponse struct {
 	PrunedCount       uint32                 `protobuf:"varint,5,opt,name=pruned_count,json=prunedCount,proto3" json:"pruned_count,omitempty"`
 	NextCursor        string                 `protobuf:"bytes,6,opt,name=next_cursor,json=nextCursor,proto3" json:"next_cursor,omitempty"`
 	EvaluatedAtUnixMs int64                  `protobuf:"varint,7,opt,name=evaluated_at_unix_ms,json=evaluatedAtUnixMs,proto3" json:"evaluated_at_unix_ms,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// Active drift-ignore rules configured on the application spec.
+	IgnoreRules   []*IgnoredFieldRule `protobuf:"bytes,8,rep,name=ignore_rules,json=ignoreRules,proto3" json:"ignore_rules,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListDriftDetailsResponse) Reset() {
 	*x = ListDriftDetailsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[218]
+	mi := &file_paprika_v1_api_proto_msgTypes[219]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20834,7 +20929,7 @@ func (x *ListDriftDetailsResponse) String() string {
 func (*ListDriftDetailsResponse) ProtoMessage() {}
 
 func (x *ListDriftDetailsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[218]
+	mi := &file_paprika_v1_api_proto_msgTypes[219]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20847,7 +20942,7 @@ func (x *ListDriftDetailsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDriftDetailsResponse.ProtoReflect.Descriptor instead.
 func (*ListDriftDetailsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{218}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{219}
 }
 
 func (x *ListDriftDetailsResponse) GetState() DataState {
@@ -20899,6 +20994,13 @@ func (x *ListDriftDetailsResponse) GetEvaluatedAtUnixMs() int64 {
 	return 0
 }
 
+func (x *ListDriftDetailsResponse) GetIgnoreRules() []*IgnoredFieldRule {
+	if x != nil {
+		return x.IgnoreRules
+	}
+	return nil
+}
+
 // Compact per-row form carried on ApplicationSummary.
 type LifecycleVector struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -20911,7 +21013,7 @@ type LifecycleVector struct {
 
 func (x *LifecycleVector) Reset() {
 	*x = LifecycleVector{}
-	mi := &file_paprika_v1_api_proto_msgTypes[219]
+	mi := &file_paprika_v1_api_proto_msgTypes[220]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20923,7 +21025,7 @@ func (x *LifecycleVector) String() string {
 func (*LifecycleVector) ProtoMessage() {}
 
 func (x *LifecycleVector) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[219]
+	mi := &file_paprika_v1_api_proto_msgTypes[220]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20936,7 +21038,7 @@ func (x *LifecycleVector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LifecycleVector.ProtoReflect.Descriptor instead.
 func (*LifecycleVector) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{219}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{220}
 }
 
 func (x *LifecycleVector) GetStates() []LifecyclePhaseState {
@@ -20970,7 +21072,7 @@ type LifecyclePhaseStatus struct {
 
 func (x *LifecyclePhaseStatus) Reset() {
 	*x = LifecyclePhaseStatus{}
-	mi := &file_paprika_v1_api_proto_msgTypes[220]
+	mi := &file_paprika_v1_api_proto_msgTypes[221]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -20982,7 +21084,7 @@ func (x *LifecyclePhaseStatus) String() string {
 func (*LifecyclePhaseStatus) ProtoMessage() {}
 
 func (x *LifecyclePhaseStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[220]
+	mi := &file_paprika_v1_api_proto_msgTypes[221]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -20995,7 +21097,7 @@ func (x *LifecyclePhaseStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LifecyclePhaseStatus.ProtoReflect.Descriptor instead.
 func (*LifecyclePhaseStatus) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{220}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{221}
 }
 
 func (x *LifecyclePhaseStatus) GetPhase() LifecyclePhase {
@@ -21066,7 +21168,7 @@ type ApplicationLifecycle struct {
 
 func (x *ApplicationLifecycle) Reset() {
 	*x = ApplicationLifecycle{}
-	mi := &file_paprika_v1_api_proto_msgTypes[221]
+	mi := &file_paprika_v1_api_proto_msgTypes[222]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21078,7 +21180,7 @@ func (x *ApplicationLifecycle) String() string {
 func (*ApplicationLifecycle) ProtoMessage() {}
 
 func (x *ApplicationLifecycle) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[221]
+	mi := &file_paprika_v1_api_proto_msgTypes[222]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21091,7 +21193,7 @@ func (x *ApplicationLifecycle) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplicationLifecycle.ProtoReflect.Descriptor instead.
 func (*ApplicationLifecycle) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{221}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{222}
 }
 
 func (x *ApplicationLifecycle) GetApplication() *FleetObjectKey {
@@ -21125,7 +21227,7 @@ type GetApplicationLifecycleRequest struct {
 
 func (x *GetApplicationLifecycleRequest) Reset() {
 	*x = GetApplicationLifecycleRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[222]
+	mi := &file_paprika_v1_api_proto_msgTypes[223]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21137,7 +21239,7 @@ func (x *GetApplicationLifecycleRequest) String() string {
 func (*GetApplicationLifecycleRequest) ProtoMessage() {}
 
 func (x *GetApplicationLifecycleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[222]
+	mi := &file_paprika_v1_api_proto_msgTypes[223]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21150,7 +21252,7 @@ func (x *GetApplicationLifecycleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApplicationLifecycleRequest.ProtoReflect.Descriptor instead.
 func (*GetApplicationLifecycleRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{222}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{223}
 }
 
 func (x *GetApplicationLifecycleRequest) GetNamespace() string {
@@ -21176,7 +21278,7 @@ type GetApplicationLifecycleResponse struct {
 
 func (x *GetApplicationLifecycleResponse) Reset() {
 	*x = GetApplicationLifecycleResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[223]
+	mi := &file_paprika_v1_api_proto_msgTypes[224]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21188,7 +21290,7 @@ func (x *GetApplicationLifecycleResponse) String() string {
 func (*GetApplicationLifecycleResponse) ProtoMessage() {}
 
 func (x *GetApplicationLifecycleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[223]
+	mi := &file_paprika_v1_api_proto_msgTypes[224]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21201,7 +21303,7 @@ func (x *GetApplicationLifecycleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApplicationLifecycleResponse.ProtoReflect.Descriptor instead.
 func (*GetApplicationLifecycleResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{223}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{224}
 }
 
 func (x *GetApplicationLifecycleResponse) GetLifecycle() *ApplicationLifecycle {
@@ -21226,7 +21328,7 @@ type RolloutHold struct {
 
 func (x *RolloutHold) Reset() {
 	*x = RolloutHold{}
-	mi := &file_paprika_v1_api_proto_msgTypes[224]
+	mi := &file_paprika_v1_api_proto_msgTypes[225]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21238,7 +21340,7 @@ func (x *RolloutHold) String() string {
 func (*RolloutHold) ProtoMessage() {}
 
 func (x *RolloutHold) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[224]
+	mi := &file_paprika_v1_api_proto_msgTypes[225]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21251,7 +21353,7 @@ func (x *RolloutHold) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RolloutHold.ProtoReflect.Descriptor instead.
 func (*RolloutHold) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{224}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{225}
 }
 
 func (x *RolloutHold) GetHeld() bool {
@@ -21306,7 +21408,7 @@ type GetRolloutHoldRequest struct {
 
 func (x *GetRolloutHoldRequest) Reset() {
 	*x = GetRolloutHoldRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[225]
+	mi := &file_paprika_v1_api_proto_msgTypes[226]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21318,7 +21420,7 @@ func (x *GetRolloutHoldRequest) String() string {
 func (*GetRolloutHoldRequest) ProtoMessage() {}
 
 func (x *GetRolloutHoldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[225]
+	mi := &file_paprika_v1_api_proto_msgTypes[226]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21331,7 +21433,7 @@ func (x *GetRolloutHoldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRolloutHoldRequest.ProtoReflect.Descriptor instead.
 func (*GetRolloutHoldRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{225}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{226}
 }
 
 func (x *GetRolloutHoldRequest) GetNamespace() string {
@@ -21357,7 +21459,7 @@ type GetRolloutHoldResponse struct {
 
 func (x *GetRolloutHoldResponse) Reset() {
 	*x = GetRolloutHoldResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[226]
+	mi := &file_paprika_v1_api_proto_msgTypes[227]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21369,7 +21471,7 @@ func (x *GetRolloutHoldResponse) String() string {
 func (*GetRolloutHoldResponse) ProtoMessage() {}
 
 func (x *GetRolloutHoldResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[226]
+	mi := &file_paprika_v1_api_proto_msgTypes[227]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21382,7 +21484,7 @@ func (x *GetRolloutHoldResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRolloutHoldResponse.ProtoReflect.Descriptor instead.
 func (*GetRolloutHoldResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{226}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{227}
 }
 
 func (x *GetRolloutHoldResponse) GetHold() *RolloutHold {
@@ -21404,7 +21506,7 @@ type HoldRolloutRequest struct {
 
 func (x *HoldRolloutRequest) Reset() {
 	*x = HoldRolloutRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[227]
+	mi := &file_paprika_v1_api_proto_msgTypes[228]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21416,7 +21518,7 @@ func (x *HoldRolloutRequest) String() string {
 func (*HoldRolloutRequest) ProtoMessage() {}
 
 func (x *HoldRolloutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[227]
+	mi := &file_paprika_v1_api_proto_msgTypes[228]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21429,7 +21531,7 @@ func (x *HoldRolloutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HoldRolloutRequest.ProtoReflect.Descriptor instead.
 func (*HoldRolloutRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{227}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{228}
 }
 
 func (x *HoldRolloutRequest) GetNamespace() string {
@@ -21470,7 +21572,7 @@ type HoldRolloutResponse struct {
 
 func (x *HoldRolloutResponse) Reset() {
 	*x = HoldRolloutResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[228]
+	mi := &file_paprika_v1_api_proto_msgTypes[229]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21482,7 +21584,7 @@ func (x *HoldRolloutResponse) String() string {
 func (*HoldRolloutResponse) ProtoMessage() {}
 
 func (x *HoldRolloutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[228]
+	mi := &file_paprika_v1_api_proto_msgTypes[229]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21495,7 +21597,7 @@ func (x *HoldRolloutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HoldRolloutResponse.ProtoReflect.Descriptor instead.
 func (*HoldRolloutResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{228}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{229}
 }
 
 func (x *HoldRolloutResponse) GetRollout() *Rollout {
@@ -21523,7 +21625,7 @@ type ResumeRolloutRequest struct {
 
 func (x *ResumeRolloutRequest) Reset() {
 	*x = ResumeRolloutRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[229]
+	mi := &file_paprika_v1_api_proto_msgTypes[230]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21535,7 +21637,7 @@ func (x *ResumeRolloutRequest) String() string {
 func (*ResumeRolloutRequest) ProtoMessage() {}
 
 func (x *ResumeRolloutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[229]
+	mi := &file_paprika_v1_api_proto_msgTypes[230]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21548,7 +21650,7 @@ func (x *ResumeRolloutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeRolloutRequest.ProtoReflect.Descriptor instead.
 func (*ResumeRolloutRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{229}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{230}
 }
 
 func (x *ResumeRolloutRequest) GetNamespace() string {
@@ -21581,7 +21683,7 @@ type ResumeRolloutResponse struct {
 
 func (x *ResumeRolloutResponse) Reset() {
 	*x = ResumeRolloutResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[230]
+	mi := &file_paprika_v1_api_proto_msgTypes[231]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21593,7 +21695,7 @@ func (x *ResumeRolloutResponse) String() string {
 func (*ResumeRolloutResponse) ProtoMessage() {}
 
 func (x *ResumeRolloutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[230]
+	mi := &file_paprika_v1_api_proto_msgTypes[231]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21606,7 +21708,7 @@ func (x *ResumeRolloutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeRolloutResponse.ProtoReflect.Descriptor instead.
 func (*ResumeRolloutResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{230}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{231}
 }
 
 func (x *ResumeRolloutResponse) GetRollout() *Rollout {
@@ -21632,7 +21734,7 @@ type IgnoredFieldRule struct {
 
 func (x *IgnoredFieldRule) Reset() {
 	*x = IgnoredFieldRule{}
-	mi := &file_paprika_v1_api_proto_msgTypes[231]
+	mi := &file_paprika_v1_api_proto_msgTypes[232]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21644,7 +21746,7 @@ func (x *IgnoredFieldRule) String() string {
 func (*IgnoredFieldRule) ProtoMessage() {}
 
 func (x *IgnoredFieldRule) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[231]
+	mi := &file_paprika_v1_api_proto_msgTypes[232]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21657,7 +21759,7 @@ func (x *IgnoredFieldRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IgnoredFieldRule.ProtoReflect.Descriptor instead.
 func (*IgnoredFieldRule) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{231}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{232}
 }
 
 func (x *IgnoredFieldRule) GetGroup() string {
@@ -21735,7 +21837,7 @@ type IgnoreDriftedFieldRequest struct {
 
 func (x *IgnoreDriftedFieldRequest) Reset() {
 	*x = IgnoreDriftedFieldRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[232]
+	mi := &file_paprika_v1_api_proto_msgTypes[233]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21747,7 +21849,7 @@ func (x *IgnoreDriftedFieldRequest) String() string {
 func (*IgnoreDriftedFieldRequest) ProtoMessage() {}
 
 func (x *IgnoreDriftedFieldRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[232]
+	mi := &file_paprika_v1_api_proto_msgTypes[233]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21760,7 +21862,7 @@ func (x *IgnoreDriftedFieldRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IgnoreDriftedFieldRequest.ProtoReflect.Descriptor instead.
 func (*IgnoreDriftedFieldRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{232}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{233}
 }
 
 func (x *IgnoreDriftedFieldRequest) GetNamespace() string {
@@ -21835,7 +21937,7 @@ type IgnoreDriftedFieldResponse struct {
 
 func (x *IgnoreDriftedFieldResponse) Reset() {
 	*x = IgnoreDriftedFieldResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[233]
+	mi := &file_paprika_v1_api_proto_msgTypes[234]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21847,7 +21949,7 @@ func (x *IgnoreDriftedFieldResponse) String() string {
 func (*IgnoreDriftedFieldResponse) ProtoMessage() {}
 
 func (x *IgnoreDriftedFieldResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[233]
+	mi := &file_paprika_v1_api_proto_msgTypes[234]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21860,7 +21962,7 @@ func (x *IgnoreDriftedFieldResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IgnoreDriftedFieldResponse.ProtoReflect.Descriptor instead.
 func (*IgnoreDriftedFieldResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{233}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{234}
 }
 
 func (x *IgnoreDriftedFieldResponse) GetRules() []*IgnoredFieldRule {
@@ -21891,7 +21993,7 @@ type ApplyResourcePatchRequest struct {
 
 func (x *ApplyResourcePatchRequest) Reset() {
 	*x = ApplyResourcePatchRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[234]
+	mi := &file_paprika_v1_api_proto_msgTypes[235]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -21903,7 +22005,7 @@ func (x *ApplyResourcePatchRequest) String() string {
 func (*ApplyResourcePatchRequest) ProtoMessage() {}
 
 func (x *ApplyResourcePatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[234]
+	mi := &file_paprika_v1_api_proto_msgTypes[235]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -21916,7 +22018,7 @@ func (x *ApplyResourcePatchRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyResourcePatchRequest.ProtoReflect.Descriptor instead.
 func (*ApplyResourcePatchRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{234}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{235}
 }
 
 func (x *ApplyResourcePatchRequest) GetNamespace() string {
@@ -22011,7 +22113,7 @@ type ApplyResourcePatchResponse struct {
 
 func (x *ApplyResourcePatchResponse) Reset() {
 	*x = ApplyResourcePatchResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[235]
+	mi := &file_paprika_v1_api_proto_msgTypes[236]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22023,7 +22125,7 @@ func (x *ApplyResourcePatchResponse) String() string {
 func (*ApplyResourcePatchResponse) ProtoMessage() {}
 
 func (x *ApplyResourcePatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[235]
+	mi := &file_paprika_v1_api_proto_msgTypes[236]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22036,7 +22138,7 @@ func (x *ApplyResourcePatchResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyResourcePatchResponse.ProtoReflect.Descriptor instead.
 func (*ApplyResourcePatchResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{235}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{236}
 }
 
 func (x *ApplyResourcePatchResponse) GetApplied() bool {
@@ -22094,7 +22196,7 @@ type ResourceSelector struct {
 
 func (x *ResourceSelector) Reset() {
 	*x = ResourceSelector{}
-	mi := &file_paprika_v1_api_proto_msgTypes[236]
+	mi := &file_paprika_v1_api_proto_msgTypes[237]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22106,7 +22208,7 @@ func (x *ResourceSelector) String() string {
 func (*ResourceSelector) ProtoMessage() {}
 
 func (x *ResourceSelector) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[236]
+	mi := &file_paprika_v1_api_proto_msgTypes[237]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22119,7 +22221,7 @@ func (x *ResourceSelector) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResourceSelector.ProtoReflect.Descriptor instead.
 func (*ResourceSelector) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{236}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{237}
 }
 
 func (x *ResourceSelector) GetGroup() string {
@@ -22174,7 +22276,7 @@ type SyncResourcesRequest struct {
 
 func (x *SyncResourcesRequest) Reset() {
 	*x = SyncResourcesRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[237]
+	mi := &file_paprika_v1_api_proto_msgTypes[238]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22186,7 +22288,7 @@ func (x *SyncResourcesRequest) String() string {
 func (*SyncResourcesRequest) ProtoMessage() {}
 
 func (x *SyncResourcesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[237]
+	mi := &file_paprika_v1_api_proto_msgTypes[238]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22199,7 +22301,7 @@ func (x *SyncResourcesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncResourcesRequest.ProtoReflect.Descriptor instead.
 func (*SyncResourcesRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{237}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{238}
 }
 
 func (x *SyncResourcesRequest) GetNamespace() string {
@@ -22257,7 +22359,7 @@ type SyncResourcesResponse struct {
 
 func (x *SyncResourcesResponse) Reset() {
 	*x = SyncResourcesResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[238]
+	mi := &file_paprika_v1_api_proto_msgTypes[239]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22269,7 +22371,7 @@ func (x *SyncResourcesResponse) String() string {
 func (*SyncResourcesResponse) ProtoMessage() {}
 
 func (x *SyncResourcesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[238]
+	mi := &file_paprika_v1_api_proto_msgTypes[239]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22282,7 +22384,7 @@ func (x *SyncResourcesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncResourcesResponse.ProtoReflect.Descriptor instead.
 func (*SyncResourcesResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{238}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{239}
 }
 
 func (x *SyncResourcesResponse) GetAccepted() bool {
@@ -22331,7 +22433,7 @@ type OwnershipSummary struct {
 
 func (x *OwnershipSummary) Reset() {
 	*x = OwnershipSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[239]
+	mi := &file_paprika_v1_api_proto_msgTypes[240]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22343,7 +22445,7 @@ func (x *OwnershipSummary) String() string {
 func (*OwnershipSummary) ProtoMessage() {}
 
 func (x *OwnershipSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[239]
+	mi := &file_paprika_v1_api_proto_msgTypes[240]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22356,7 +22458,7 @@ func (x *OwnershipSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OwnershipSummary.ProtoReflect.Descriptor instead.
 func (*OwnershipSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{239}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{240}
 }
 
 func (x *OwnershipSummary) GetOwner() string {
@@ -22393,7 +22495,7 @@ type CommitSummary struct {
 
 func (x *CommitSummary) Reset() {
 	*x = CommitSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[240]
+	mi := &file_paprika_v1_api_proto_msgTypes[241]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22405,7 +22507,7 @@ func (x *CommitSummary) String() string {
 func (*CommitSummary) ProtoMessage() {}
 
 func (x *CommitSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[240]
+	mi := &file_paprika_v1_api_proto_msgTypes[241]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22418,7 +22520,7 @@ func (x *CommitSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CommitSummary.ProtoReflect.Descriptor instead.
 func (*CommitSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{240}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{241}
 }
 
 func (x *CommitSummary) GetShortRevision() string {
@@ -22472,7 +22574,7 @@ type GetApplicationSyncWindowsRequest struct {
 
 func (x *GetApplicationSyncWindowsRequest) Reset() {
 	*x = GetApplicationSyncWindowsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[241]
+	mi := &file_paprika_v1_api_proto_msgTypes[242]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22484,7 +22586,7 @@ func (x *GetApplicationSyncWindowsRequest) String() string {
 func (*GetApplicationSyncWindowsRequest) ProtoMessage() {}
 
 func (x *GetApplicationSyncWindowsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[241]
+	mi := &file_paprika_v1_api_proto_msgTypes[242]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22497,7 +22599,7 @@ func (x *GetApplicationSyncWindowsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApplicationSyncWindowsRequest.ProtoReflect.Descriptor instead.
 func (*GetApplicationSyncWindowsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{241}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{242}
 }
 
 func (x *GetApplicationSyncWindowsRequest) GetNamespace() string {
@@ -22567,7 +22669,7 @@ type SyncWindowSpan struct {
 
 func (x *SyncWindowSpan) Reset() {
 	*x = SyncWindowSpan{}
-	mi := &file_paprika_v1_api_proto_msgTypes[242]
+	mi := &file_paprika_v1_api_proto_msgTypes[243]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22579,7 +22681,7 @@ func (x *SyncWindowSpan) String() string {
 func (*SyncWindowSpan) ProtoMessage() {}
 
 func (x *SyncWindowSpan) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[242]
+	mi := &file_paprika_v1_api_proto_msgTypes[243]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22592,7 +22694,7 @@ func (x *SyncWindowSpan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWindowSpan.ProtoReflect.Descriptor instead.
 func (*SyncWindowSpan) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{242}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{243}
 }
 
 func (x *SyncWindowSpan) GetStartUnixMs() int64 {
@@ -22629,7 +22731,7 @@ type SyncWindowValidationError struct {
 
 func (x *SyncWindowValidationError) Reset() {
 	*x = SyncWindowValidationError{}
-	mi := &file_paprika_v1_api_proto_msgTypes[243]
+	mi := &file_paprika_v1_api_proto_msgTypes[244]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22641,7 +22743,7 @@ func (x *SyncWindowValidationError) String() string {
 func (*SyncWindowValidationError) ProtoMessage() {}
 
 func (x *SyncWindowValidationError) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[243]
+	mi := &file_paprika_v1_api_proto_msgTypes[244]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22654,7 +22756,7 @@ func (x *SyncWindowValidationError) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWindowValidationError.ProtoReflect.Descriptor instead.
 func (*SyncWindowValidationError) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{243}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{244}
 }
 
 func (x *SyncWindowValidationError) GetRuleIndex() int32 {
@@ -22714,7 +22816,7 @@ type SyncWindowRuleExplanation struct {
 
 func (x *SyncWindowRuleExplanation) Reset() {
 	*x = SyncWindowRuleExplanation{}
-	mi := &file_paprika_v1_api_proto_msgTypes[244]
+	mi := &file_paprika_v1_api_proto_msgTypes[245]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22726,7 +22828,7 @@ func (x *SyncWindowRuleExplanation) String() string {
 func (*SyncWindowRuleExplanation) ProtoMessage() {}
 
 func (x *SyncWindowRuleExplanation) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[244]
+	mi := &file_paprika_v1_api_proto_msgTypes[245]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22739,7 +22841,7 @@ func (x *SyncWindowRuleExplanation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWindowRuleExplanation.ProtoReflect.Descriptor instead.
 func (*SyncWindowRuleExplanation) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{244}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{245}
 }
 
 func (x *SyncWindowRuleExplanation) GetIndex() int32 {
@@ -22856,7 +22958,7 @@ type SyncWindowDecision struct {
 
 func (x *SyncWindowDecision) Reset() {
 	*x = SyncWindowDecision{}
-	mi := &file_paprika_v1_api_proto_msgTypes[245]
+	mi := &file_paprika_v1_api_proto_msgTypes[246]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22868,7 +22970,7 @@ func (x *SyncWindowDecision) String() string {
 func (*SyncWindowDecision) ProtoMessage() {}
 
 func (x *SyncWindowDecision) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[245]
+	mi := &file_paprika_v1_api_proto_msgTypes[246]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22881,7 +22983,7 @@ func (x *SyncWindowDecision) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWindowDecision.ProtoReflect.Descriptor instead.
 func (*SyncWindowDecision) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{245}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{246}
 }
 
 func (x *SyncWindowDecision) GetAllowed() bool {
@@ -22944,7 +23046,7 @@ type SyncWindowTransition struct {
 
 func (x *SyncWindowTransition) Reset() {
 	*x = SyncWindowTransition{}
-	mi := &file_paprika_v1_api_proto_msgTypes[246]
+	mi := &file_paprika_v1_api_proto_msgTypes[247]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -22956,7 +23058,7 @@ func (x *SyncWindowTransition) String() string {
 func (*SyncWindowTransition) ProtoMessage() {}
 
 func (x *SyncWindowTransition) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[246]
+	mi := &file_paprika_v1_api_proto_msgTypes[247]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -22969,7 +23071,7 @@ func (x *SyncWindowTransition) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWindowTransition.ProtoReflect.Descriptor instead.
 func (*SyncWindowTransition) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{246}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{247}
 }
 
 func (x *SyncWindowTransition) GetAtUnixMs() int64 {
@@ -23010,7 +23112,7 @@ type SyncWindowForecastInterval struct {
 
 func (x *SyncWindowForecastInterval) Reset() {
 	*x = SyncWindowForecastInterval{}
-	mi := &file_paprika_v1_api_proto_msgTypes[247]
+	mi := &file_paprika_v1_api_proto_msgTypes[248]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23022,7 +23124,7 @@ func (x *SyncWindowForecastInterval) String() string {
 func (*SyncWindowForecastInterval) ProtoMessage() {}
 
 func (x *SyncWindowForecastInterval) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[247]
+	mi := &file_paprika_v1_api_proto_msgTypes[248]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23035,7 +23137,7 @@ func (x *SyncWindowForecastInterval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWindowForecastInterval.ProtoReflect.Descriptor instead.
 func (*SyncWindowForecastInterval) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{247}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{248}
 }
 
 func (x *SyncWindowForecastInterval) GetStartUnixMs() int64 {
@@ -23112,7 +23214,7 @@ type SyncWindowCombinedBlock struct {
 
 func (x *SyncWindowCombinedBlock) Reset() {
 	*x = SyncWindowCombinedBlock{}
-	mi := &file_paprika_v1_api_proto_msgTypes[248]
+	mi := &file_paprika_v1_api_proto_msgTypes[249]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23124,7 +23226,7 @@ func (x *SyncWindowCombinedBlock) String() string {
 func (*SyncWindowCombinedBlock) ProtoMessage() {}
 
 func (x *SyncWindowCombinedBlock) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[248]
+	mi := &file_paprika_v1_api_proto_msgTypes[249]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23137,7 +23239,7 @@ func (x *SyncWindowCombinedBlock) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SyncWindowCombinedBlock.ProtoReflect.Descriptor instead.
 func (*SyncWindowCombinedBlock) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{248}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{249}
 }
 
 func (x *SyncWindowCombinedBlock) GetStartUnixMs() int64 {
@@ -23193,7 +23295,7 @@ type GetApplicationSyncWindowsResponse struct {
 
 func (x *GetApplicationSyncWindowsResponse) Reset() {
 	*x = GetApplicationSyncWindowsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[249]
+	mi := &file_paprika_v1_api_proto_msgTypes[250]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23205,7 +23307,7 @@ func (x *GetApplicationSyncWindowsResponse) String() string {
 func (*GetApplicationSyncWindowsResponse) ProtoMessage() {}
 
 func (x *GetApplicationSyncWindowsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[249]
+	mi := &file_paprika_v1_api_proto_msgTypes[250]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23218,7 +23320,7 @@ func (x *GetApplicationSyncWindowsResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetApplicationSyncWindowsResponse.ProtoReflect.Descriptor instead.
 func (*GetApplicationSyncWindowsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{249}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{250}
 }
 
 func (x *GetApplicationSyncWindowsResponse) GetNamespace() string {
@@ -23386,7 +23488,7 @@ type GetPipelineRetryPreviewRequest struct {
 
 func (x *GetPipelineRetryPreviewRequest) Reset() {
 	*x = GetPipelineRetryPreviewRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[250]
+	mi := &file_paprika_v1_api_proto_msgTypes[251]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23398,7 +23500,7 @@ func (x *GetPipelineRetryPreviewRequest) String() string {
 func (*GetPipelineRetryPreviewRequest) ProtoMessage() {}
 
 func (x *GetPipelineRetryPreviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[250]
+	mi := &file_paprika_v1_api_proto_msgTypes[251]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23411,7 +23513,7 @@ func (x *GetPipelineRetryPreviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPipelineRetryPreviewRequest.ProtoReflect.Descriptor instead.
 func (*GetPipelineRetryPreviewRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{250}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{251}
 }
 
 func (x *GetPipelineRetryPreviewRequest) GetPipelineNamespace() string {
@@ -23446,7 +23548,7 @@ type PipelineRetryBlocker struct {
 
 func (x *PipelineRetryBlocker) Reset() {
 	*x = PipelineRetryBlocker{}
-	mi := &file_paprika_v1_api_proto_msgTypes[251]
+	mi := &file_paprika_v1_api_proto_msgTypes[252]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23458,7 +23560,7 @@ func (x *PipelineRetryBlocker) String() string {
 func (*PipelineRetryBlocker) ProtoMessage() {}
 
 func (x *PipelineRetryBlocker) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[251]
+	mi := &file_paprika_v1_api_proto_msgTypes[252]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23471,7 +23573,7 @@ func (x *PipelineRetryBlocker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineRetryBlocker.ProtoReflect.Descriptor instead.
 func (*PipelineRetryBlocker) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{251}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{252}
 }
 
 func (x *PipelineRetryBlocker) GetCode() string {
@@ -23514,7 +23616,7 @@ type PipelineRetryStepImpact struct {
 
 func (x *PipelineRetryStepImpact) Reset() {
 	*x = PipelineRetryStepImpact{}
-	mi := &file_paprika_v1_api_proto_msgTypes[252]
+	mi := &file_paprika_v1_api_proto_msgTypes[253]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23526,7 +23628,7 @@ func (x *PipelineRetryStepImpact) String() string {
 func (*PipelineRetryStepImpact) ProtoMessage() {}
 
 func (x *PipelineRetryStepImpact) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[252]
+	mi := &file_paprika_v1_api_proto_msgTypes[253]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23539,7 +23641,7 @@ func (x *PipelineRetryStepImpact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineRetryStepImpact.ProtoReflect.Descriptor instead.
 func (*PipelineRetryStepImpact) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{252}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{253}
 }
 
 func (x *PipelineRetryStepImpact) GetName() string {
@@ -23634,7 +23736,7 @@ type PipelineRetryJobEvidence struct {
 
 func (x *PipelineRetryJobEvidence) Reset() {
 	*x = PipelineRetryJobEvidence{}
-	mi := &file_paprika_v1_api_proto_msgTypes[253]
+	mi := &file_paprika_v1_api_proto_msgTypes[254]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23646,7 +23748,7 @@ func (x *PipelineRetryJobEvidence) String() string {
 func (*PipelineRetryJobEvidence) ProtoMessage() {}
 
 func (x *PipelineRetryJobEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[253]
+	mi := &file_paprika_v1_api_proto_msgTypes[254]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23659,7 +23761,7 @@ func (x *PipelineRetryJobEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineRetryJobEvidence.ProtoReflect.Descriptor instead.
 func (*PipelineRetryJobEvidence) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{253}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{254}
 }
 
 func (x *PipelineRetryJobEvidence) GetNamespace() string {
@@ -23729,7 +23831,7 @@ type PipelineRetryStopCheck struct {
 
 func (x *PipelineRetryStopCheck) Reset() {
 	*x = PipelineRetryStopCheck{}
-	mi := &file_paprika_v1_api_proto_msgTypes[254]
+	mi := &file_paprika_v1_api_proto_msgTypes[255]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23741,7 +23843,7 @@ func (x *PipelineRetryStopCheck) String() string {
 func (*PipelineRetryStopCheck) ProtoMessage() {}
 
 func (x *PipelineRetryStopCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[254]
+	mi := &file_paprika_v1_api_proto_msgTypes[255]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23754,7 +23856,7 @@ func (x *PipelineRetryStopCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PipelineRetryStopCheck.ProtoReflect.Descriptor instead.
 func (*PipelineRetryStopCheck) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{254}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{255}
 }
 
 func (x *PipelineRetryStopCheck) GetExecutionNamespace() string {
@@ -23860,7 +23962,7 @@ type GetPipelineRetryPreviewResponse struct {
 
 func (x *GetPipelineRetryPreviewResponse) Reset() {
 	*x = GetPipelineRetryPreviewResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[255]
+	mi := &file_paprika_v1_api_proto_msgTypes[256]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -23872,7 +23974,7 @@ func (x *GetPipelineRetryPreviewResponse) String() string {
 func (*GetPipelineRetryPreviewResponse) ProtoMessage() {}
 
 func (x *GetPipelineRetryPreviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[255]
+	mi := &file_paprika_v1_api_proto_msgTypes[256]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -23885,7 +23987,7 @@ func (x *GetPipelineRetryPreviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetPipelineRetryPreviewResponse.ProtoReflect.Descriptor instead.
 func (*GetPipelineRetryPreviewResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{255}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{256}
 }
 
 func (x *GetPipelineRetryPreviewResponse) GetPipelineNamespace() string {
@@ -24056,7 +24158,7 @@ type GetReleaseRollbackPlanRequest struct {
 
 func (x *GetReleaseRollbackPlanRequest) Reset() {
 	*x = GetReleaseRollbackPlanRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[256]
+	mi := &file_paprika_v1_api_proto_msgTypes[257]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24068,7 +24170,7 @@ func (x *GetReleaseRollbackPlanRequest) String() string {
 func (*GetReleaseRollbackPlanRequest) ProtoMessage() {}
 
 func (x *GetReleaseRollbackPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[256]
+	mi := &file_paprika_v1_api_proto_msgTypes[257]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24081,7 +24183,7 @@ func (x *GetReleaseRollbackPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReleaseRollbackPlanRequest.ProtoReflect.Descriptor instead.
 func (*GetReleaseRollbackPlanRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{256}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{257}
 }
 
 func (x *GetReleaseRollbackPlanRequest) GetNamespace() string {
@@ -24125,7 +24227,7 @@ type RollbackReleaseIdentity struct {
 
 func (x *RollbackReleaseIdentity) Reset() {
 	*x = RollbackReleaseIdentity{}
-	mi := &file_paprika_v1_api_proto_msgTypes[257]
+	mi := &file_paprika_v1_api_proto_msgTypes[258]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24137,7 +24239,7 @@ func (x *RollbackReleaseIdentity) String() string {
 func (*RollbackReleaseIdentity) ProtoMessage() {}
 
 func (x *RollbackReleaseIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[257]
+	mi := &file_paprika_v1_api_proto_msgTypes[258]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24150,7 +24252,7 @@ func (x *RollbackReleaseIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackReleaseIdentity.ProtoReflect.Descriptor instead.
 func (*RollbackReleaseIdentity) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{257}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{258}
 }
 
 func (x *RollbackReleaseIdentity) GetNamespace() string {
@@ -24252,7 +24354,7 @@ type RollbackTargetIdentity struct {
 
 func (x *RollbackTargetIdentity) Reset() {
 	*x = RollbackTargetIdentity{}
-	mi := &file_paprika_v1_api_proto_msgTypes[258]
+	mi := &file_paprika_v1_api_proto_msgTypes[259]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24264,7 +24366,7 @@ func (x *RollbackTargetIdentity) String() string {
 func (*RollbackTargetIdentity) ProtoMessage() {}
 
 func (x *RollbackTargetIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[258]
+	mi := &file_paprika_v1_api_proto_msgTypes[259]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24277,7 +24379,7 @@ func (x *RollbackTargetIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackTargetIdentity.ProtoReflect.Descriptor instead.
 func (*RollbackTargetIdentity) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{258}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{259}
 }
 
 func (x *RollbackTargetIdentity) GetStageName() string {
@@ -24347,7 +24449,7 @@ type RollbackResourceDelta struct {
 
 func (x *RollbackResourceDelta) Reset() {
 	*x = RollbackResourceDelta{}
-	mi := &file_paprika_v1_api_proto_msgTypes[259]
+	mi := &file_paprika_v1_api_proto_msgTypes[260]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24359,7 +24461,7 @@ func (x *RollbackResourceDelta) String() string {
 func (*RollbackResourceDelta) ProtoMessage() {}
 
 func (x *RollbackResourceDelta) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[259]
+	mi := &file_paprika_v1_api_proto_msgTypes[260]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24372,7 +24474,7 @@ func (x *RollbackResourceDelta) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackResourceDelta.ProtoReflect.Descriptor instead.
 func (*RollbackResourceDelta) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{259}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{260}
 }
 
 func (x *RollbackResourceDelta) GetApiVersion() string {
@@ -24455,7 +24557,7 @@ type RollbackPlanBlocker struct {
 
 func (x *RollbackPlanBlocker) Reset() {
 	*x = RollbackPlanBlocker{}
-	mi := &file_paprika_v1_api_proto_msgTypes[260]
+	mi := &file_paprika_v1_api_proto_msgTypes[261]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24467,7 +24569,7 @@ func (x *RollbackPlanBlocker) String() string {
 func (*RollbackPlanBlocker) ProtoMessage() {}
 
 func (x *RollbackPlanBlocker) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[260]
+	mi := &file_paprika_v1_api_proto_msgTypes[261]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24480,7 +24582,7 @@ func (x *RollbackPlanBlocker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackPlanBlocker.ProtoReflect.Descriptor instead.
 func (*RollbackPlanBlocker) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{260}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{261}
 }
 
 func (x *RollbackPlanBlocker) GetCode() string {
@@ -24513,7 +24615,7 @@ type RollbackCandidateSummary struct {
 
 func (x *RollbackCandidateSummary) Reset() {
 	*x = RollbackCandidateSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[261]
+	mi := &file_paprika_v1_api_proto_msgTypes[262]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24525,7 +24627,7 @@ func (x *RollbackCandidateSummary) String() string {
 func (*RollbackCandidateSummary) ProtoMessage() {}
 
 func (x *RollbackCandidateSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[261]
+	mi := &file_paprika_v1_api_proto_msgTypes[262]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24538,7 +24640,7 @@ func (x *RollbackCandidateSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RollbackCandidateSummary.ProtoReflect.Descriptor instead.
 func (*RollbackCandidateSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{261}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{262}
 }
 
 func (x *RollbackCandidateSummary) GetName() string {
@@ -24619,7 +24721,7 @@ type GetReleaseRollbackPlanResponse struct {
 
 func (x *GetReleaseRollbackPlanResponse) Reset() {
 	*x = GetReleaseRollbackPlanResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[262]
+	mi := &file_paprika_v1_api_proto_msgTypes[263]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24631,7 +24733,7 @@ func (x *GetReleaseRollbackPlanResponse) String() string {
 func (*GetReleaseRollbackPlanResponse) ProtoMessage() {}
 
 func (x *GetReleaseRollbackPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[262]
+	mi := &file_paprika_v1_api_proto_msgTypes[263]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24644,7 +24746,7 @@ func (x *GetReleaseRollbackPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReleaseRollbackPlanResponse.ProtoReflect.Descriptor instead.
 func (*GetReleaseRollbackPlanResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{262}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{263}
 }
 
 func (x *GetReleaseRollbackPlanResponse) GetApplicationName() string {
@@ -24755,7 +24857,7 @@ type GetApplicationPromotionRequest struct {
 
 func (x *GetApplicationPromotionRequest) Reset() {
 	*x = GetApplicationPromotionRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[263]
+	mi := &file_paprika_v1_api_proto_msgTypes[264]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24767,7 +24869,7 @@ func (x *GetApplicationPromotionRequest) String() string {
 func (*GetApplicationPromotionRequest) ProtoMessage() {}
 
 func (x *GetApplicationPromotionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[263]
+	mi := &file_paprika_v1_api_proto_msgTypes[264]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24780,7 +24882,7 @@ func (x *GetApplicationPromotionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApplicationPromotionRequest.ProtoReflect.Descriptor instead.
 func (*GetApplicationPromotionRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{263}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{264}
 }
 
 func (x *GetApplicationPromotionRequest) GetNamespace() string {
@@ -24815,7 +24917,7 @@ type PromotionDeploymentSnapshot struct {
 
 func (x *PromotionDeploymentSnapshot) Reset() {
 	*x = PromotionDeploymentSnapshot{}
-	mi := &file_paprika_v1_api_proto_msgTypes[264]
+	mi := &file_paprika_v1_api_proto_msgTypes[265]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24827,7 +24929,7 @@ func (x *PromotionDeploymentSnapshot) String() string {
 func (*PromotionDeploymentSnapshot) ProtoMessage() {}
 
 func (x *PromotionDeploymentSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[264]
+	mi := &file_paprika_v1_api_proto_msgTypes[265]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24840,7 +24942,7 @@ func (x *PromotionDeploymentSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionDeploymentSnapshot.ProtoReflect.Descriptor instead.
 func (*PromotionDeploymentSnapshot) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{264}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{265}
 }
 
 func (x *PromotionDeploymentSnapshot) GetReleaseName() string {
@@ -24940,7 +25042,7 @@ type PromotionCandidateDetail struct {
 
 func (x *PromotionCandidateDetail) Reset() {
 	*x = PromotionCandidateDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[265]
+	mi := &file_paprika_v1_api_proto_msgTypes[266]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -24952,7 +25054,7 @@ func (x *PromotionCandidateDetail) String() string {
 func (*PromotionCandidateDetail) ProtoMessage() {}
 
 func (x *PromotionCandidateDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[265]
+	mi := &file_paprika_v1_api_proto_msgTypes[266]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -24965,7 +25067,7 @@ func (x *PromotionCandidateDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionCandidateDetail.ProtoReflect.Descriptor instead.
 func (*PromotionCandidateDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{265}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{266}
 }
 
 func (x *PromotionCandidateDetail) GetSourceApplicationNamespace() string {
@@ -25114,7 +25216,7 @@ type PromotionCheckItem struct {
 
 func (x *PromotionCheckItem) Reset() {
 	*x = PromotionCheckItem{}
-	mi := &file_paprika_v1_api_proto_msgTypes[266]
+	mi := &file_paprika_v1_api_proto_msgTypes[267]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25126,7 +25228,7 @@ func (x *PromotionCheckItem) String() string {
 func (*PromotionCheckItem) ProtoMessage() {}
 
 func (x *PromotionCheckItem) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[266]
+	mi := &file_paprika_v1_api_proto_msgTypes[267]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25139,7 +25241,7 @@ func (x *PromotionCheckItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PromotionCheckItem.ProtoReflect.Descriptor instead.
 func (*PromotionCheckItem) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{266}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{267}
 }
 
 func (x *PromotionCheckItem) GetCode() string {
@@ -25212,7 +25314,7 @@ type GetApplicationPromotionResponse struct {
 
 func (x *GetApplicationPromotionResponse) Reset() {
 	*x = GetApplicationPromotionResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[267]
+	mi := &file_paprika_v1_api_proto_msgTypes[268]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25224,7 +25326,7 @@ func (x *GetApplicationPromotionResponse) String() string {
 func (*GetApplicationPromotionResponse) ProtoMessage() {}
 
 func (x *GetApplicationPromotionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[267]
+	mi := &file_paprika_v1_api_proto_msgTypes[268]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25237,7 +25339,7 @@ func (x *GetApplicationPromotionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetApplicationPromotionResponse.ProtoReflect.Descriptor instead.
 func (*GetApplicationPromotionResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{267}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{268}
 }
 
 func (x *GetApplicationPromotionResponse) GetNamespace() string {
@@ -25443,7 +25545,7 @@ type ApproveApplicationPromotionRequest struct {
 
 func (x *ApproveApplicationPromotionRequest) Reset() {
 	*x = ApproveApplicationPromotionRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[268]
+	mi := &file_paprika_v1_api_proto_msgTypes[269]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25455,7 +25557,7 @@ func (x *ApproveApplicationPromotionRequest) String() string {
 func (*ApproveApplicationPromotionRequest) ProtoMessage() {}
 
 func (x *ApproveApplicationPromotionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[268]
+	mi := &file_paprika_v1_api_proto_msgTypes[269]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25468,7 +25570,7 @@ func (x *ApproveApplicationPromotionRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ApproveApplicationPromotionRequest.ProtoReflect.Descriptor instead.
 func (*ApproveApplicationPromotionRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{268}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{269}
 }
 
 func (x *ApproveApplicationPromotionRequest) GetNamespace() string {
@@ -25527,7 +25629,7 @@ type ApproveApplicationPromotionResponse struct {
 
 func (x *ApproveApplicationPromotionResponse) Reset() {
 	*x = ApproveApplicationPromotionResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[269]
+	mi := &file_paprika_v1_api_proto_msgTypes[270]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25539,7 +25641,7 @@ func (x *ApproveApplicationPromotionResponse) String() string {
 func (*ApproveApplicationPromotionResponse) ProtoMessage() {}
 
 func (x *ApproveApplicationPromotionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[269]
+	mi := &file_paprika_v1_api_proto_msgTypes[270]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25552,7 +25654,7 @@ func (x *ApproveApplicationPromotionResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use ApproveApplicationPromotionResponse.ProtoReflect.Descriptor instead.
 func (*ApproveApplicationPromotionResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{269}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{270}
 }
 
 func (x *ApproveApplicationPromotionResponse) GetApplicationNamespace() string {
@@ -25611,7 +25713,7 @@ type RetryApplicationPromotionVerificationRequest struct {
 
 func (x *RetryApplicationPromotionVerificationRequest) Reset() {
 	*x = RetryApplicationPromotionVerificationRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[270]
+	mi := &file_paprika_v1_api_proto_msgTypes[271]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25623,7 +25725,7 @@ func (x *RetryApplicationPromotionVerificationRequest) String() string {
 func (*RetryApplicationPromotionVerificationRequest) ProtoMessage() {}
 
 func (x *RetryApplicationPromotionVerificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[270]
+	mi := &file_paprika_v1_api_proto_msgTypes[271]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25636,7 +25738,7 @@ func (x *RetryApplicationPromotionVerificationRequest) ProtoReflect() protorefle
 
 // Deprecated: Use RetryApplicationPromotionVerificationRequest.ProtoReflect.Descriptor instead.
 func (*RetryApplicationPromotionVerificationRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{270}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{271}
 }
 
 func (x *RetryApplicationPromotionVerificationRequest) GetNamespace() string {
@@ -25698,7 +25800,7 @@ type RetryApplicationPromotionVerificationResponse struct {
 
 func (x *RetryApplicationPromotionVerificationResponse) Reset() {
 	*x = RetryApplicationPromotionVerificationResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[271]
+	mi := &file_paprika_v1_api_proto_msgTypes[272]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25710,7 +25812,7 @@ func (x *RetryApplicationPromotionVerificationResponse) String() string {
 func (*RetryApplicationPromotionVerificationResponse) ProtoMessage() {}
 
 func (x *RetryApplicationPromotionVerificationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[271]
+	mi := &file_paprika_v1_api_proto_msgTypes[272]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25723,7 +25825,7 @@ func (x *RetryApplicationPromotionVerificationResponse) ProtoReflect() protorefl
 
 // Deprecated: Use RetryApplicationPromotionVerificationResponse.ProtoReflect.Descriptor instead.
 func (*RetryApplicationPromotionVerificationResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{271}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{272}
 }
 
 func (x *RetryApplicationPromotionVerificationResponse) GetApplicationNamespace() string {
@@ -25813,7 +25915,7 @@ type GetFleetDriftReviewRequest struct {
 
 func (x *GetFleetDriftReviewRequest) Reset() {
 	*x = GetFleetDriftReviewRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[272]
+	mi := &file_paprika_v1_api_proto_msgTypes[273]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25825,7 +25927,7 @@ func (x *GetFleetDriftReviewRequest) String() string {
 func (*GetFleetDriftReviewRequest) ProtoMessage() {}
 
 func (x *GetFleetDriftReviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[272]
+	mi := &file_paprika_v1_api_proto_msgTypes[273]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25838,7 +25940,7 @@ func (x *GetFleetDriftReviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFleetDriftReviewRequest.ProtoReflect.Descriptor instead.
 func (*GetFleetDriftReviewRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{272}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{273}
 }
 
 func (x *GetFleetDriftReviewRequest) GetNamespace() string {
@@ -25900,7 +26002,7 @@ type FleetDriftClusterCell struct {
 
 func (x *FleetDriftClusterCell) Reset() {
 	*x = FleetDriftClusterCell{}
-	mi := &file_paprika_v1_api_proto_msgTypes[273]
+	mi := &file_paprika_v1_api_proto_msgTypes[274]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -25912,7 +26014,7 @@ func (x *FleetDriftClusterCell) String() string {
 func (*FleetDriftClusterCell) ProtoMessage() {}
 
 func (x *FleetDriftClusterCell) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[273]
+	mi := &file_paprika_v1_api_proto_msgTypes[274]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -25925,7 +26027,7 @@ func (x *FleetDriftClusterCell) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetDriftClusterCell.ProtoReflect.Descriptor instead.
 func (*FleetDriftClusterCell) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{273}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{274}
 }
 
 func (x *FleetDriftClusterCell) GetClusterNamespace() string {
@@ -26004,7 +26106,7 @@ type FleetDriftFieldEntry struct {
 
 func (x *FleetDriftFieldEntry) Reset() {
 	*x = FleetDriftFieldEntry{}
-	mi := &file_paprika_v1_api_proto_msgTypes[274]
+	mi := &file_paprika_v1_api_proto_msgTypes[275]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26016,7 +26118,7 @@ func (x *FleetDriftFieldEntry) String() string {
 func (*FleetDriftFieldEntry) ProtoMessage() {}
 
 func (x *FleetDriftFieldEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[274]
+	mi := &file_paprika_v1_api_proto_msgTypes[275]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26029,7 +26131,7 @@ func (x *FleetDriftFieldEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetDriftFieldEntry.ProtoReflect.Descriptor instead.
 func (*FleetDriftFieldEntry) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{274}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{275}
 }
 
 func (x *FleetDriftFieldEntry) GetPath() string {
@@ -26105,7 +26207,7 @@ type FleetDriftResourceEntry struct {
 
 func (x *FleetDriftResourceEntry) Reset() {
 	*x = FleetDriftResourceEntry{}
-	mi := &file_paprika_v1_api_proto_msgTypes[275]
+	mi := &file_paprika_v1_api_proto_msgTypes[276]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26117,7 +26219,7 @@ func (x *FleetDriftResourceEntry) String() string {
 func (*FleetDriftResourceEntry) ProtoMessage() {}
 
 func (x *FleetDriftResourceEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[275]
+	mi := &file_paprika_v1_api_proto_msgTypes[276]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26130,7 +26232,7 @@ func (x *FleetDriftResourceEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetDriftResourceEntry.ProtoReflect.Descriptor instead.
 func (*FleetDriftResourceEntry) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{275}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{276}
 }
 
 func (x *FleetDriftResourceEntry) GetClusterNamespace() string {
@@ -26352,7 +26454,7 @@ type FleetDriftRecurrenceGroup struct {
 
 func (x *FleetDriftRecurrenceGroup) Reset() {
 	*x = FleetDriftRecurrenceGroup{}
-	mi := &file_paprika_v1_api_proto_msgTypes[276]
+	mi := &file_paprika_v1_api_proto_msgTypes[277]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26364,7 +26466,7 @@ func (x *FleetDriftRecurrenceGroup) String() string {
 func (*FleetDriftRecurrenceGroup) ProtoMessage() {}
 
 func (x *FleetDriftRecurrenceGroup) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[276]
+	mi := &file_paprika_v1_api_proto_msgTypes[277]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26377,7 +26479,7 @@ func (x *FleetDriftRecurrenceGroup) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FleetDriftRecurrenceGroup.ProtoReflect.Descriptor instead.
 func (*FleetDriftRecurrenceGroup) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{276}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{277}
 }
 
 func (x *FleetDriftRecurrenceGroup) GetKind() string {
@@ -26460,7 +26562,7 @@ type GetFleetDriftReviewResponse struct {
 
 func (x *GetFleetDriftReviewResponse) Reset() {
 	*x = GetFleetDriftReviewResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[277]
+	mi := &file_paprika_v1_api_proto_msgTypes[278]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26472,7 +26574,7 @@ func (x *GetFleetDriftReviewResponse) String() string {
 func (*GetFleetDriftReviewResponse) ProtoMessage() {}
 
 func (x *GetFleetDriftReviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[277]
+	mi := &file_paprika_v1_api_proto_msgTypes[278]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26485,7 +26587,7 @@ func (x *GetFleetDriftReviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetFleetDriftReviewResponse.ProtoReflect.Descriptor instead.
 func (*GetFleetDriftReviewResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{277}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{278}
 }
 
 func (x *GetFleetDriftReviewResponse) GetState() DataState {
@@ -26619,7 +26721,7 @@ type RolloutCheckEvidenceView struct {
 
 func (x *RolloutCheckEvidenceView) Reset() {
 	*x = RolloutCheckEvidenceView{}
-	mi := &file_paprika_v1_api_proto_msgTypes[278]
+	mi := &file_paprika_v1_api_proto_msgTypes[279]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26631,7 +26733,7 @@ func (x *RolloutCheckEvidenceView) String() string {
 func (*RolloutCheckEvidenceView) ProtoMessage() {}
 
 func (x *RolloutCheckEvidenceView) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[278]
+	mi := &file_paprika_v1_api_proto_msgTypes[279]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26644,7 +26746,7 @@ func (x *RolloutCheckEvidenceView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RolloutCheckEvidenceView.ProtoReflect.Descriptor instead.
 func (*RolloutCheckEvidenceView) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{278}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{279}
 }
 
 func (x *RolloutCheckEvidenceView) GetName() string {
@@ -26850,7 +26952,7 @@ type RolloutDecisionReceiptView struct {
 
 func (x *RolloutDecisionReceiptView) Reset() {
 	*x = RolloutDecisionReceiptView{}
-	mi := &file_paprika_v1_api_proto_msgTypes[279]
+	mi := &file_paprika_v1_api_proto_msgTypes[280]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -26862,7 +26964,7 @@ func (x *RolloutDecisionReceiptView) String() string {
 func (*RolloutDecisionReceiptView) ProtoMessage() {}
 
 func (x *RolloutDecisionReceiptView) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[279]
+	mi := &file_paprika_v1_api_proto_msgTypes[280]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -26875,7 +26977,7 @@ func (x *RolloutDecisionReceiptView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RolloutDecisionReceiptView.ProtoReflect.Descriptor instead.
 func (*RolloutDecisionReceiptView) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{279}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{280}
 }
 
 func (x *RolloutDecisionReceiptView) GetId() string {
@@ -27039,7 +27141,7 @@ type RolloutDecisionReceiptSummary struct {
 
 func (x *RolloutDecisionReceiptSummary) Reset() {
 	*x = RolloutDecisionReceiptSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[280]
+	mi := &file_paprika_v1_api_proto_msgTypes[281]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27051,7 +27153,7 @@ func (x *RolloutDecisionReceiptSummary) String() string {
 func (*RolloutDecisionReceiptSummary) ProtoMessage() {}
 
 func (x *RolloutDecisionReceiptSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[280]
+	mi := &file_paprika_v1_api_proto_msgTypes[281]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27064,7 +27166,7 @@ func (x *RolloutDecisionReceiptSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RolloutDecisionReceiptSummary.ProtoReflect.Descriptor instead.
 func (*RolloutDecisionReceiptSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{280}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{281}
 }
 
 func (x *RolloutDecisionReceiptSummary) GetId() string {
@@ -27170,7 +27272,7 @@ type GetRolloutDecisionEvidenceRequest struct {
 
 func (x *GetRolloutDecisionEvidenceRequest) Reset() {
 	*x = GetRolloutDecisionEvidenceRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[281]
+	mi := &file_paprika_v1_api_proto_msgTypes[282]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27182,7 +27284,7 @@ func (x *GetRolloutDecisionEvidenceRequest) String() string {
 func (*GetRolloutDecisionEvidenceRequest) ProtoMessage() {}
 
 func (x *GetRolloutDecisionEvidenceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[281]
+	mi := &file_paprika_v1_api_proto_msgTypes[282]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27195,7 +27297,7 @@ func (x *GetRolloutDecisionEvidenceRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetRolloutDecisionEvidenceRequest.ProtoReflect.Descriptor instead.
 func (*GetRolloutDecisionEvidenceRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{281}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{282}
 }
 
 func (x *GetRolloutDecisionEvidenceRequest) GetNamespace() string {
@@ -27247,7 +27349,7 @@ type GetRolloutDecisionEvidenceResponse struct {
 
 func (x *GetRolloutDecisionEvidenceResponse) Reset() {
 	*x = GetRolloutDecisionEvidenceResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[282]
+	mi := &file_paprika_v1_api_proto_msgTypes[283]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27259,7 +27361,7 @@ func (x *GetRolloutDecisionEvidenceResponse) String() string {
 func (*GetRolloutDecisionEvidenceResponse) ProtoMessage() {}
 
 func (x *GetRolloutDecisionEvidenceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[282]
+	mi := &file_paprika_v1_api_proto_msgTypes[283]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27272,7 +27374,7 @@ func (x *GetRolloutDecisionEvidenceResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetRolloutDecisionEvidenceResponse.ProtoReflect.Descriptor instead.
 func (*GetRolloutDecisionEvidenceResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{282}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{283}
 }
 
 func (x *GetRolloutDecisionEvidenceResponse) GetState() DataState {
@@ -27426,7 +27528,7 @@ type PreflightCapability struct {
 
 func (x *PreflightCapability) Reset() {
 	*x = PreflightCapability{}
-	mi := &file_paprika_v1_api_proto_msgTypes[283]
+	mi := &file_paprika_v1_api_proto_msgTypes[284]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27438,7 +27540,7 @@ func (x *PreflightCapability) String() string {
 func (*PreflightCapability) ProtoMessage() {}
 
 func (x *PreflightCapability) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[283]
+	mi := &file_paprika_v1_api_proto_msgTypes[284]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27451,7 +27553,7 @@ func (x *PreflightCapability) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreflightCapability.ProtoReflect.Descriptor instead.
 func (*PreflightCapability) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{283}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{284}
 }
 
 func (x *PreflightCapability) GetOperation() string {
@@ -27490,7 +27592,7 @@ type PreflightTargetIdentity struct {
 
 func (x *PreflightTargetIdentity) Reset() {
 	*x = PreflightTargetIdentity{}
-	mi := &file_paprika_v1_api_proto_msgTypes[284]
+	mi := &file_paprika_v1_api_proto_msgTypes[285]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27502,7 +27604,7 @@ func (x *PreflightTargetIdentity) String() string {
 func (*PreflightTargetIdentity) ProtoMessage() {}
 
 func (x *PreflightTargetIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[284]
+	mi := &file_paprika_v1_api_proto_msgTypes[285]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27515,7 +27617,7 @@ func (x *PreflightTargetIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreflightTargetIdentity.ProtoReflect.Descriptor instead.
 func (*PreflightTargetIdentity) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{284}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{285}
 }
 
 func (x *PreflightTargetIdentity) GetClusterNamespace() string {
@@ -27580,7 +27682,7 @@ type PreflightPolicyFinding struct {
 
 func (x *PreflightPolicyFinding) Reset() {
 	*x = PreflightPolicyFinding{}
-	mi := &file_paprika_v1_api_proto_msgTypes[285]
+	mi := &file_paprika_v1_api_proto_msgTypes[286]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27592,7 +27694,7 @@ func (x *PreflightPolicyFinding) String() string {
 func (*PreflightPolicyFinding) ProtoMessage() {}
 
 func (x *PreflightPolicyFinding) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[285]
+	mi := &file_paprika_v1_api_proto_msgTypes[286]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27605,7 +27707,7 @@ func (x *PreflightPolicyFinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreflightPolicyFinding.ProtoReflect.Descriptor instead.
 func (*PreflightPolicyFinding) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{285}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{286}
 }
 
 func (x *PreflightPolicyFinding) GetPolicyName() string {
@@ -27658,7 +27760,7 @@ type PreflightHookEntry struct {
 
 func (x *PreflightHookEntry) Reset() {
 	*x = PreflightHookEntry{}
-	mi := &file_paprika_v1_api_proto_msgTypes[286]
+	mi := &file_paprika_v1_api_proto_msgTypes[287]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27670,7 +27772,7 @@ func (x *PreflightHookEntry) String() string {
 func (*PreflightHookEntry) ProtoMessage() {}
 
 func (x *PreflightHookEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[286]
+	mi := &file_paprika_v1_api_proto_msgTypes[287]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27683,7 +27785,7 @@ func (x *PreflightHookEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreflightHookEntry.ProtoReflect.Descriptor instead.
 func (*PreflightHookEntry) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{286}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{287}
 }
 
 func (x *PreflightHookEntry) GetKind() string {
@@ -27763,7 +27865,7 @@ type PreflightResourceEntry struct {
 
 func (x *PreflightResourceEntry) Reset() {
 	*x = PreflightResourceEntry{}
-	mi := &file_paprika_v1_api_proto_msgTypes[287]
+	mi := &file_paprika_v1_api_proto_msgTypes[288]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27775,7 +27877,7 @@ func (x *PreflightResourceEntry) String() string {
 func (*PreflightResourceEntry) ProtoMessage() {}
 
 func (x *PreflightResourceEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[287]
+	mi := &file_paprika_v1_api_proto_msgTypes[288]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27788,7 +27890,7 @@ func (x *PreflightResourceEntry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreflightResourceEntry.ProtoReflect.Descriptor instead.
 func (*PreflightResourceEntry) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{287}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{288}
 }
 
 func (x *PreflightResourceEntry) GetGroup() string {
@@ -27947,7 +28049,7 @@ type GetDeploymentPreflightRequest struct {
 
 func (x *GetDeploymentPreflightRequest) Reset() {
 	*x = GetDeploymentPreflightRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[288]
+	mi := &file_paprika_v1_api_proto_msgTypes[289]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -27959,7 +28061,7 @@ func (x *GetDeploymentPreflightRequest) String() string {
 func (*GetDeploymentPreflightRequest) ProtoMessage() {}
 
 func (x *GetDeploymentPreflightRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[288]
+	mi := &file_paprika_v1_api_proto_msgTypes[289]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -27972,7 +28074,7 @@ func (x *GetDeploymentPreflightRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeploymentPreflightRequest.ProtoReflect.Descriptor instead.
 func (*GetDeploymentPreflightRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{288}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{289}
 }
 
 func (x *GetDeploymentPreflightRequest) GetNamespace() string {
@@ -28046,7 +28148,7 @@ type GetDeploymentPreflightResponse struct {
 
 func (x *GetDeploymentPreflightResponse) Reset() {
 	*x = GetDeploymentPreflightResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[289]
+	mi := &file_paprika_v1_api_proto_msgTypes[290]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28058,7 +28160,7 @@ func (x *GetDeploymentPreflightResponse) String() string {
 func (*GetDeploymentPreflightResponse) ProtoMessage() {}
 
 func (x *GetDeploymentPreflightResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[289]
+	mi := &file_paprika_v1_api_proto_msgTypes[290]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28071,7 +28173,7 @@ func (x *GetDeploymentPreflightResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDeploymentPreflightResponse.ProtoReflect.Descriptor instead.
 func (*GetDeploymentPreflightResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{289}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{290}
 }
 
 func (x *GetDeploymentPreflightResponse) GetState() DataState {
@@ -28285,7 +28387,7 @@ type ArtifactComponentImage struct {
 
 func (x *ArtifactComponentImage) Reset() {
 	*x = ArtifactComponentImage{}
-	mi := &file_paprika_v1_api_proto_msgTypes[290]
+	mi := &file_paprika_v1_api_proto_msgTypes[291]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28297,7 +28399,7 @@ func (x *ArtifactComponentImage) String() string {
 func (*ArtifactComponentImage) ProtoMessage() {}
 
 func (x *ArtifactComponentImage) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[290]
+	mi := &file_paprika_v1_api_proto_msgTypes[291]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28310,7 +28412,7 @@ func (x *ArtifactComponentImage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactComponentImage.ProtoReflect.Descriptor instead.
 func (*ArtifactComponentImage) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{290}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{291}
 }
 
 func (x *ArtifactComponentImage) GetName() string {
@@ -28363,7 +28465,7 @@ type VersionedArtifactIdentity struct {
 
 func (x *VersionedArtifactIdentity) Reset() {
 	*x = VersionedArtifactIdentity{}
-	mi := &file_paprika_v1_api_proto_msgTypes[291]
+	mi := &file_paprika_v1_api_proto_msgTypes[292]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28375,7 +28477,7 @@ func (x *VersionedArtifactIdentity) String() string {
 func (*VersionedArtifactIdentity) ProtoMessage() {}
 
 func (x *VersionedArtifactIdentity) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[291]
+	mi := &file_paprika_v1_api_proto_msgTypes[292]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28388,7 +28490,7 @@ func (x *VersionedArtifactIdentity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VersionedArtifactIdentity.ProtoReflect.Descriptor instead.
 func (*VersionedArtifactIdentity) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{291}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{292}
 }
 
 func (x *VersionedArtifactIdentity) GetRepository() string {
@@ -28431,7 +28533,7 @@ type ArtifactValidationIssue struct {
 
 func (x *ArtifactValidationIssue) Reset() {
 	*x = ArtifactValidationIssue{}
-	mi := &file_paprika_v1_api_proto_msgTypes[292]
+	mi := &file_paprika_v1_api_proto_msgTypes[293]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28443,7 +28545,7 @@ func (x *ArtifactValidationIssue) String() string {
 func (*ArtifactValidationIssue) ProtoMessage() {}
 
 func (x *ArtifactValidationIssue) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[292]
+	mi := &file_paprika_v1_api_proto_msgTypes[293]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28456,7 +28558,7 @@ func (x *ArtifactValidationIssue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactValidationIssue.ProtoReflect.Descriptor instead.
 func (*ArtifactValidationIssue) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{292}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{293}
 }
 
 func (x *ArtifactValidationIssue) GetCode() string {
@@ -28515,7 +28617,7 @@ type ArtifactTargetManifestSummary struct {
 
 func (x *ArtifactTargetManifestSummary) Reset() {
 	*x = ArtifactTargetManifestSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[293]
+	mi := &file_paprika_v1_api_proto_msgTypes[294]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28527,7 +28629,7 @@ func (x *ArtifactTargetManifestSummary) String() string {
 func (*ArtifactTargetManifestSummary) ProtoMessage() {}
 
 func (x *ArtifactTargetManifestSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[293]
+	mi := &file_paprika_v1_api_proto_msgTypes[294]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28540,7 +28642,7 @@ func (x *ArtifactTargetManifestSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArtifactTargetManifestSummary.ProtoReflect.Descriptor instead.
 func (*ArtifactTargetManifestSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{293}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{294}
 }
 
 func (x *ArtifactTargetManifestSummary) GetTargetName() string {
@@ -28693,7 +28795,7 @@ type GetArtifactComposerRequest struct {
 
 func (x *GetArtifactComposerRequest) Reset() {
 	*x = GetArtifactComposerRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[294]
+	mi := &file_paprika_v1_api_proto_msgTypes[295]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28705,7 +28807,7 @@ func (x *GetArtifactComposerRequest) String() string {
 func (*GetArtifactComposerRequest) ProtoMessage() {}
 
 func (x *GetArtifactComposerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[294]
+	mi := &file_paprika_v1_api_proto_msgTypes[295]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28718,7 +28820,7 @@ func (x *GetArtifactComposerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetArtifactComposerRequest.ProtoReflect.Descriptor instead.
 func (*GetArtifactComposerRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{294}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{295}
 }
 
 func (x *GetArtifactComposerRequest) GetNamespace() string {
@@ -28751,7 +28853,7 @@ type GetArtifactComposerResponse struct {
 
 func (x *GetArtifactComposerResponse) Reset() {
 	*x = GetArtifactComposerResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[295]
+	mi := &file_paprika_v1_api_proto_msgTypes[296]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28763,7 +28865,7 @@ func (x *GetArtifactComposerResponse) String() string {
 func (*GetArtifactComposerResponse) ProtoMessage() {}
 
 func (x *GetArtifactComposerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[295]
+	mi := &file_paprika_v1_api_proto_msgTypes[296]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28776,7 +28878,7 @@ func (x *GetArtifactComposerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetArtifactComposerResponse.ProtoReflect.Descriptor instead.
 func (*GetArtifactComposerResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{295}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{296}
 }
 
 func (x *GetArtifactComposerResponse) GetState() DataState {
@@ -28853,7 +28955,7 @@ type ReviewArtifactPublicationRequest struct {
 
 func (x *ReviewArtifactPublicationRequest) Reset() {
 	*x = ReviewArtifactPublicationRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[296]
+	mi := &file_paprika_v1_api_proto_msgTypes[297]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28865,7 +28967,7 @@ func (x *ReviewArtifactPublicationRequest) String() string {
 func (*ReviewArtifactPublicationRequest) ProtoMessage() {}
 
 func (x *ReviewArtifactPublicationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[296]
+	mi := &file_paprika_v1_api_proto_msgTypes[297]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28878,7 +28980,7 @@ func (x *ReviewArtifactPublicationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewArtifactPublicationRequest.ProtoReflect.Descriptor instead.
 func (*ReviewArtifactPublicationRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{296}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{297}
 }
 
 func (x *ReviewArtifactPublicationRequest) GetApplicationNamespace() string {
@@ -28960,7 +29062,7 @@ type ReviewArtifactPublicationResponse struct {
 
 func (x *ReviewArtifactPublicationResponse) Reset() {
 	*x = ReviewArtifactPublicationResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[297]
+	mi := &file_paprika_v1_api_proto_msgTypes[298]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -28972,7 +29074,7 @@ func (x *ReviewArtifactPublicationResponse) String() string {
 func (*ReviewArtifactPublicationResponse) ProtoMessage() {}
 
 func (x *ReviewArtifactPublicationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[297]
+	mi := &file_paprika_v1_api_proto_msgTypes[298]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -28985,7 +29087,7 @@ func (x *ReviewArtifactPublicationResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ReviewArtifactPublicationResponse.ProtoReflect.Descriptor instead.
 func (*ReviewArtifactPublicationResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{297}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{298}
 }
 
 func (x *ReviewArtifactPublicationResponse) GetReadyToPublish() bool {
@@ -29163,7 +29265,7 @@ type PublishVersionedArtifactRequest struct {
 
 func (x *PublishVersionedArtifactRequest) Reset() {
 	*x = PublishVersionedArtifactRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[298]
+	mi := &file_paprika_v1_api_proto_msgTypes[299]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29175,7 +29277,7 @@ func (x *PublishVersionedArtifactRequest) String() string {
 func (*PublishVersionedArtifactRequest) ProtoMessage() {}
 
 func (x *PublishVersionedArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[298]
+	mi := &file_paprika_v1_api_proto_msgTypes[299]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29188,7 +29290,7 @@ func (x *PublishVersionedArtifactRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishVersionedArtifactRequest.ProtoReflect.Descriptor instead.
 func (*PublishVersionedArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{298}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{299}
 }
 
 func (x *PublishVersionedArtifactRequest) GetApplicationNamespace() string {
@@ -29304,7 +29406,7 @@ type PublishVersionedArtifactResponse struct {
 
 func (x *PublishVersionedArtifactResponse) Reset() {
 	*x = PublishVersionedArtifactResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[299]
+	mi := &file_paprika_v1_api_proto_msgTypes[300]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29316,7 +29418,7 @@ func (x *PublishVersionedArtifactResponse) String() string {
 func (*PublishVersionedArtifactResponse) ProtoMessage() {}
 
 func (x *PublishVersionedArtifactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[299]
+	mi := &file_paprika_v1_api_proto_msgTypes[300]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29329,7 +29431,7 @@ func (x *PublishVersionedArtifactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishVersionedArtifactResponse.ProtoReflect.Descriptor instead.
 func (*PublishVersionedArtifactResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{299}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{300}
 }
 
 func (x *PublishVersionedArtifactResponse) GetPublished() bool {
@@ -29440,7 +29542,7 @@ type ExecutionJournalComponent struct {
 
 func (x *ExecutionJournalComponent) Reset() {
 	*x = ExecutionJournalComponent{}
-	mi := &file_paprika_v1_api_proto_msgTypes[300]
+	mi := &file_paprika_v1_api_proto_msgTypes[301]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29452,7 +29554,7 @@ func (x *ExecutionJournalComponent) String() string {
 func (*ExecutionJournalComponent) ProtoMessage() {}
 
 func (x *ExecutionJournalComponent) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[300]
+	mi := &file_paprika_v1_api_proto_msgTypes[301]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29465,7 +29567,7 @@ func (x *ExecutionJournalComponent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionJournalComponent.ProtoReflect.Descriptor instead.
 func (*ExecutionJournalComponent) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{300}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{301}
 }
 
 func (x *ExecutionJournalComponent) GetName() string {
@@ -29497,7 +29599,7 @@ type ExecutionJournalResourceRef struct {
 
 func (x *ExecutionJournalResourceRef) Reset() {
 	*x = ExecutionJournalResourceRef{}
-	mi := &file_paprika_v1_api_proto_msgTypes[301]
+	mi := &file_paprika_v1_api_proto_msgTypes[302]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29509,7 +29611,7 @@ func (x *ExecutionJournalResourceRef) String() string {
 func (*ExecutionJournalResourceRef) ProtoMessage() {}
 
 func (x *ExecutionJournalResourceRef) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[301]
+	mi := &file_paprika_v1_api_proto_msgTypes[302]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29522,7 +29624,7 @@ func (x *ExecutionJournalResourceRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionJournalResourceRef.ProtoReflect.Descriptor instead.
 func (*ExecutionJournalResourceRef) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{301}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{302}
 }
 
 func (x *ExecutionJournalResourceRef) GetKind() string {
@@ -29585,7 +29687,7 @@ type ExecutionJournalLinkedReceipt struct {
 
 func (x *ExecutionJournalLinkedReceipt) Reset() {
 	*x = ExecutionJournalLinkedReceipt{}
-	mi := &file_paprika_v1_api_proto_msgTypes[302]
+	mi := &file_paprika_v1_api_proto_msgTypes[303]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29597,7 +29699,7 @@ func (x *ExecutionJournalLinkedReceipt) String() string {
 func (*ExecutionJournalLinkedReceipt) ProtoMessage() {}
 
 func (x *ExecutionJournalLinkedReceipt) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[302]
+	mi := &file_paprika_v1_api_proto_msgTypes[303]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29610,7 +29712,7 @@ func (x *ExecutionJournalLinkedReceipt) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionJournalLinkedReceipt.ProtoReflect.Descriptor instead.
 func (*ExecutionJournalLinkedReceipt) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{302}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{303}
 }
 
 func (x *ExecutionJournalLinkedReceipt) GetRolloutNamespace() string {
@@ -29669,7 +29771,7 @@ type ExecutionJournalEvent struct {
 
 func (x *ExecutionJournalEvent) Reset() {
 	*x = ExecutionJournalEvent{}
-	mi := &file_paprika_v1_api_proto_msgTypes[303]
+	mi := &file_paprika_v1_api_proto_msgTypes[304]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29681,7 +29783,7 @@ func (x *ExecutionJournalEvent) String() string {
 func (*ExecutionJournalEvent) ProtoMessage() {}
 
 func (x *ExecutionJournalEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[303]
+	mi := &file_paprika_v1_api_proto_msgTypes[304]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29694,7 +29796,7 @@ func (x *ExecutionJournalEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionJournalEvent.ProtoReflect.Descriptor instead.
 func (*ExecutionJournalEvent) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{303}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{304}
 }
 
 func (x *ExecutionJournalEvent) GetEventId() string {
@@ -29899,7 +30001,7 @@ type ExecutionJournalGap struct {
 
 func (x *ExecutionJournalGap) Reset() {
 	*x = ExecutionJournalGap{}
-	mi := &file_paprika_v1_api_proto_msgTypes[304]
+	mi := &file_paprika_v1_api_proto_msgTypes[305]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29911,7 +30013,7 @@ func (x *ExecutionJournalGap) String() string {
 func (*ExecutionJournalGap) ProtoMessage() {}
 
 func (x *ExecutionJournalGap) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[304]
+	mi := &file_paprika_v1_api_proto_msgTypes[305]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -29924,7 +30026,7 @@ func (x *ExecutionJournalGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecutionJournalGap.ProtoReflect.Descriptor instead.
 func (*ExecutionJournalGap) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{304}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{305}
 }
 
 func (x *ExecutionJournalGap) GetGapId() string {
@@ -29976,7 +30078,7 @@ type GetDeploymentExecutionJournalRequest struct {
 
 func (x *GetDeploymentExecutionJournalRequest) Reset() {
 	*x = GetDeploymentExecutionJournalRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[305]
+	mi := &file_paprika_v1_api_proto_msgTypes[306]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -29988,7 +30090,7 @@ func (x *GetDeploymentExecutionJournalRequest) String() string {
 func (*GetDeploymentExecutionJournalRequest) ProtoMessage() {}
 
 func (x *GetDeploymentExecutionJournalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[305]
+	mi := &file_paprika_v1_api_proto_msgTypes[306]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30001,7 +30103,7 @@ func (x *GetDeploymentExecutionJournalRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetDeploymentExecutionJournalRequest.ProtoReflect.Descriptor instead.
 func (*GetDeploymentExecutionJournalRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{305}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{306}
 }
 
 func (x *GetDeploymentExecutionJournalRequest) GetNamespace() string {
@@ -30070,7 +30172,7 @@ type GetDeploymentExecutionJournalResponse struct {
 
 func (x *GetDeploymentExecutionJournalResponse) Reset() {
 	*x = GetDeploymentExecutionJournalResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[306]
+	mi := &file_paprika_v1_api_proto_msgTypes[307]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30082,7 +30184,7 @@ func (x *GetDeploymentExecutionJournalResponse) String() string {
 func (*GetDeploymentExecutionJournalResponse) ProtoMessage() {}
 
 func (x *GetDeploymentExecutionJournalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[306]
+	mi := &file_paprika_v1_api_proto_msgTypes[307]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30095,7 +30197,7 @@ func (x *GetDeploymentExecutionJournalResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetDeploymentExecutionJournalResponse.ProtoReflect.Descriptor instead.
 func (*GetDeploymentExecutionJournalResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{306}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{307}
 }
 
 func (x *GetDeploymentExecutionJournalResponse) GetState() DataState {
@@ -30224,7 +30326,7 @@ type ReleaseTrainCompatibilityInput struct {
 
 func (x *ReleaseTrainCompatibilityInput) Reset() {
 	*x = ReleaseTrainCompatibilityInput{}
-	mi := &file_paprika_v1_api_proto_msgTypes[307]
+	mi := &file_paprika_v1_api_proto_msgTypes[308]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30236,7 +30338,7 @@ func (x *ReleaseTrainCompatibilityInput) String() string {
 func (*ReleaseTrainCompatibilityInput) ProtoMessage() {}
 
 func (x *ReleaseTrainCompatibilityInput) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[307]
+	mi := &file_paprika_v1_api_proto_msgTypes[308]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30249,7 +30351,7 @@ func (x *ReleaseTrainCompatibilityInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainCompatibilityInput.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainCompatibilityInput) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{307}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{308}
 }
 
 func (x *ReleaseTrainCompatibilityInput) GetFromNamespace() string {
@@ -30319,7 +30421,7 @@ type ReleaseTrainPinnedMember struct {
 
 func (x *ReleaseTrainPinnedMember) Reset() {
 	*x = ReleaseTrainPinnedMember{}
-	mi := &file_paprika_v1_api_proto_msgTypes[308]
+	mi := &file_paprika_v1_api_proto_msgTypes[309]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30331,7 +30433,7 @@ func (x *ReleaseTrainPinnedMember) String() string {
 func (*ReleaseTrainPinnedMember) ProtoMessage() {}
 
 func (x *ReleaseTrainPinnedMember) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[308]
+	mi := &file_paprika_v1_api_proto_msgTypes[309]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30344,7 +30446,7 @@ func (x *ReleaseTrainPinnedMember) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainPinnedMember.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainPinnedMember) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{308}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{309}
 }
 
 func (x *ReleaseTrainPinnedMember) GetNamespace() string {
@@ -30486,7 +30588,7 @@ type ReleaseTrainRollingSyncContext struct {
 
 func (x *ReleaseTrainRollingSyncContext) Reset() {
 	*x = ReleaseTrainRollingSyncContext{}
-	mi := &file_paprika_v1_api_proto_msgTypes[309]
+	mi := &file_paprika_v1_api_proto_msgTypes[310]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30498,7 +30600,7 @@ func (x *ReleaseTrainRollingSyncContext) String() string {
 func (*ReleaseTrainRollingSyncContext) ProtoMessage() {}
 
 func (x *ReleaseTrainRollingSyncContext) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[309]
+	mi := &file_paprika_v1_api_proto_msgTypes[310]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30511,7 +30613,7 @@ func (x *ReleaseTrainRollingSyncContext) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainRollingSyncContext.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainRollingSyncContext) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{309}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{310}
 }
 
 func (x *ReleaseTrainRollingSyncContext) GetApplicationSetNamespace() string {
@@ -30612,7 +30714,7 @@ type ReleaseTrainDriftFinding struct {
 
 func (x *ReleaseTrainDriftFinding) Reset() {
 	*x = ReleaseTrainDriftFinding{}
-	mi := &file_paprika_v1_api_proto_msgTypes[310]
+	mi := &file_paprika_v1_api_proto_msgTypes[311]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30624,7 +30726,7 @@ func (x *ReleaseTrainDriftFinding) String() string {
 func (*ReleaseTrainDriftFinding) ProtoMessage() {}
 
 func (x *ReleaseTrainDriftFinding) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[310]
+	mi := &file_paprika_v1_api_proto_msgTypes[311]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30637,7 +30739,7 @@ func (x *ReleaseTrainDriftFinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainDriftFinding.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainDriftFinding) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{310}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{311}
 }
 
 func (x *ReleaseTrainDriftFinding) GetKind() ReleaseTrainDriftKind {
@@ -30696,7 +30798,7 @@ type ReleaseTrainBlocker struct {
 
 func (x *ReleaseTrainBlocker) Reset() {
 	*x = ReleaseTrainBlocker{}
-	mi := &file_paprika_v1_api_proto_msgTypes[311]
+	mi := &file_paprika_v1_api_proto_msgTypes[312]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30708,7 +30810,7 @@ func (x *ReleaseTrainBlocker) String() string {
 func (*ReleaseTrainBlocker) ProtoMessage() {}
 
 func (x *ReleaseTrainBlocker) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[311]
+	mi := &file_paprika_v1_api_proto_msgTypes[312]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30721,7 +30823,7 @@ func (x *ReleaseTrainBlocker) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainBlocker.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainBlocker) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{311}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{312}
 }
 
 func (x *ReleaseTrainBlocker) GetCode() string {
@@ -30783,7 +30885,7 @@ type ReleaseTrainDependencyEdge struct {
 
 func (x *ReleaseTrainDependencyEdge) Reset() {
 	*x = ReleaseTrainDependencyEdge{}
-	mi := &file_paprika_v1_api_proto_msgTypes[312]
+	mi := &file_paprika_v1_api_proto_msgTypes[313]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30795,7 +30897,7 @@ func (x *ReleaseTrainDependencyEdge) String() string {
 func (*ReleaseTrainDependencyEdge) ProtoMessage() {}
 
 func (x *ReleaseTrainDependencyEdge) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[312]
+	mi := &file_paprika_v1_api_proto_msgTypes[313]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30808,7 +30910,7 @@ func (x *ReleaseTrainDependencyEdge) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainDependencyEdge.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainDependencyEdge) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{312}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{313}
 }
 
 func (x *ReleaseTrainDependencyEdge) GetFromNamespace() string {
@@ -30887,7 +30989,7 @@ type ReleaseTrainMemberLinks struct {
 
 func (x *ReleaseTrainMemberLinks) Reset() {
 	*x = ReleaseTrainMemberLinks{}
-	mi := &file_paprika_v1_api_proto_msgTypes[313]
+	mi := &file_paprika_v1_api_proto_msgTypes[314]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30899,7 +31001,7 @@ func (x *ReleaseTrainMemberLinks) String() string {
 func (*ReleaseTrainMemberLinks) ProtoMessage() {}
 
 func (x *ReleaseTrainMemberLinks) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[313]
+	mi := &file_paprika_v1_api_proto_msgTypes[314]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30912,7 +31014,7 @@ func (x *ReleaseTrainMemberLinks) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainMemberLinks.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainMemberLinks) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{313}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{314}
 }
 
 func (x *ReleaseTrainMemberLinks) GetOverviewUrl() string {
@@ -30967,7 +31069,7 @@ type ReleaseTrainEvaluatedMember struct {
 
 func (x *ReleaseTrainEvaluatedMember) Reset() {
 	*x = ReleaseTrainEvaluatedMember{}
-	mi := &file_paprika_v1_api_proto_msgTypes[314]
+	mi := &file_paprika_v1_api_proto_msgTypes[315]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -30979,7 +31081,7 @@ func (x *ReleaseTrainEvaluatedMember) String() string {
 func (*ReleaseTrainEvaluatedMember) ProtoMessage() {}
 
 func (x *ReleaseTrainEvaluatedMember) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[314]
+	mi := &file_paprika_v1_api_proto_msgTypes[315]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -30992,7 +31094,7 @@ func (x *ReleaseTrainEvaluatedMember) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainEvaluatedMember.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainEvaluatedMember) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{314}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{315}
 }
 
 func (x *ReleaseTrainEvaluatedMember) GetPinned() *ReleaseTrainPinnedMember {
@@ -31079,7 +31181,7 @@ type ReleaseTrainPlanSummary struct {
 
 func (x *ReleaseTrainPlanSummary) Reset() {
 	*x = ReleaseTrainPlanSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[315]
+	mi := &file_paprika_v1_api_proto_msgTypes[316]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31091,7 +31193,7 @@ func (x *ReleaseTrainPlanSummary) String() string {
 func (*ReleaseTrainPlanSummary) ProtoMessage() {}
 
 func (x *ReleaseTrainPlanSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[315]
+	mi := &file_paprika_v1_api_proto_msgTypes[316]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31104,7 +31206,7 @@ func (x *ReleaseTrainPlanSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainPlanSummary.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainPlanSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{315}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{316}
 }
 
 func (x *ReleaseTrainPlanSummary) GetNamespace() string {
@@ -31226,7 +31328,7 @@ type ReleaseTrainPlanDetail struct {
 
 func (x *ReleaseTrainPlanDetail) Reset() {
 	*x = ReleaseTrainPlanDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[316]
+	mi := &file_paprika_v1_api_proto_msgTypes[317]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31238,7 +31340,7 @@ func (x *ReleaseTrainPlanDetail) String() string {
 func (*ReleaseTrainPlanDetail) ProtoMessage() {}
 
 func (x *ReleaseTrainPlanDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[316]
+	mi := &file_paprika_v1_api_proto_msgTypes[317]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31251,7 +31353,7 @@ func (x *ReleaseTrainPlanDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseTrainPlanDetail.ProtoReflect.Descriptor instead.
 func (*ReleaseTrainPlanDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{316}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{317}
 }
 
 func (x *ReleaseTrainPlanDetail) GetNamespace() string {
@@ -31404,7 +31506,7 @@ type ListReleaseTrainPlansRequest struct {
 
 func (x *ListReleaseTrainPlansRequest) Reset() {
 	*x = ListReleaseTrainPlansRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[317]
+	mi := &file_paprika_v1_api_proto_msgTypes[318]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31416,7 +31518,7 @@ func (x *ListReleaseTrainPlansRequest) String() string {
 func (*ListReleaseTrainPlansRequest) ProtoMessage() {}
 
 func (x *ListReleaseTrainPlansRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[317]
+	mi := &file_paprika_v1_api_proto_msgTypes[318]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31429,7 +31531,7 @@ func (x *ListReleaseTrainPlansRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReleaseTrainPlansRequest.ProtoReflect.Descriptor instead.
 func (*ListReleaseTrainPlansRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{317}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{318}
 }
 
 func (x *ListReleaseTrainPlansRequest) GetNamespace() string {
@@ -31456,7 +31558,7 @@ type ListReleaseTrainPlansResponse struct {
 
 func (x *ListReleaseTrainPlansResponse) Reset() {
 	*x = ListReleaseTrainPlansResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[318]
+	mi := &file_paprika_v1_api_proto_msgTypes[319]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31468,7 +31570,7 @@ func (x *ListReleaseTrainPlansResponse) String() string {
 func (*ListReleaseTrainPlansResponse) ProtoMessage() {}
 
 func (x *ListReleaseTrainPlansResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[318]
+	mi := &file_paprika_v1_api_proto_msgTypes[319]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31481,7 +31583,7 @@ func (x *ListReleaseTrainPlansResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListReleaseTrainPlansResponse.ProtoReflect.Descriptor instead.
 func (*ListReleaseTrainPlansResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{318}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{319}
 }
 
 func (x *ListReleaseTrainPlansResponse) GetPlans() []*ReleaseTrainPlanSummary {
@@ -31509,7 +31611,7 @@ type GetReleaseTrainPlanRequest struct {
 
 func (x *GetReleaseTrainPlanRequest) Reset() {
 	*x = GetReleaseTrainPlanRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[319]
+	mi := &file_paprika_v1_api_proto_msgTypes[320]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31521,7 +31623,7 @@ func (x *GetReleaseTrainPlanRequest) String() string {
 func (*GetReleaseTrainPlanRequest) ProtoMessage() {}
 
 func (x *GetReleaseTrainPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[319]
+	mi := &file_paprika_v1_api_proto_msgTypes[320]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31534,7 +31636,7 @@ func (x *GetReleaseTrainPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReleaseTrainPlanRequest.ProtoReflect.Descriptor instead.
 func (*GetReleaseTrainPlanRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{319}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{320}
 }
 
 func (x *GetReleaseTrainPlanRequest) GetNamespace() string {
@@ -31567,7 +31669,7 @@ type GetReleaseTrainPlanResponse struct {
 
 func (x *GetReleaseTrainPlanResponse) Reset() {
 	*x = GetReleaseTrainPlanResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[320]
+	mi := &file_paprika_v1_api_proto_msgTypes[321]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31579,7 +31681,7 @@ func (x *GetReleaseTrainPlanResponse) String() string {
 func (*GetReleaseTrainPlanResponse) ProtoMessage() {}
 
 func (x *GetReleaseTrainPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[320]
+	mi := &file_paprika_v1_api_proto_msgTypes[321]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31592,7 +31694,7 @@ func (x *GetReleaseTrainPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReleaseTrainPlanResponse.ProtoReflect.Descriptor instead.
 func (*GetReleaseTrainPlanResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{320}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{321}
 }
 
 func (x *GetReleaseTrainPlanResponse) GetPlan() *ReleaseTrainPlanDetail {
@@ -31616,7 +31718,7 @@ type ReviewReleaseTrainPlanRequest struct {
 
 func (x *ReviewReleaseTrainPlanRequest) Reset() {
 	*x = ReviewReleaseTrainPlanRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[321]
+	mi := &file_paprika_v1_api_proto_msgTypes[322]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31628,7 +31730,7 @@ func (x *ReviewReleaseTrainPlanRequest) String() string {
 func (*ReviewReleaseTrainPlanRequest) ProtoMessage() {}
 
 func (x *ReviewReleaseTrainPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[321]
+	mi := &file_paprika_v1_api_proto_msgTypes[322]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31641,7 +31743,7 @@ func (x *ReviewReleaseTrainPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewReleaseTrainPlanRequest.ProtoReflect.Descriptor instead.
 func (*ReviewReleaseTrainPlanRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{321}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{322}
 }
 
 func (x *ReviewReleaseTrainPlanRequest) GetNamespace() string {
@@ -31695,7 +31797,7 @@ type ReviewReleaseTrainPlanResponse struct {
 
 func (x *ReviewReleaseTrainPlanResponse) Reset() {
 	*x = ReviewReleaseTrainPlanResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[322]
+	mi := &file_paprika_v1_api_proto_msgTypes[323]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31707,7 +31809,7 @@ func (x *ReviewReleaseTrainPlanResponse) String() string {
 func (*ReviewReleaseTrainPlanResponse) ProtoMessage() {}
 
 func (x *ReviewReleaseTrainPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[322]
+	mi := &file_paprika_v1_api_proto_msgTypes[323]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31720,7 +31822,7 @@ func (x *ReviewReleaseTrainPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewReleaseTrainPlanResponse.ProtoReflect.Descriptor instead.
 func (*ReviewReleaseTrainPlanResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{322}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{323}
 }
 
 func (x *ReviewReleaseTrainPlanResponse) GetPlan() *ReleaseTrainPlanDetail {
@@ -31746,7 +31848,7 @@ type SaveReleaseTrainPlanRequest struct {
 
 func (x *SaveReleaseTrainPlanRequest) Reset() {
 	*x = SaveReleaseTrainPlanRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[323]
+	mi := &file_paprika_v1_api_proto_msgTypes[324]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31758,7 +31860,7 @@ func (x *SaveReleaseTrainPlanRequest) String() string {
 func (*SaveReleaseTrainPlanRequest) ProtoMessage() {}
 
 func (x *SaveReleaseTrainPlanRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[323]
+	mi := &file_paprika_v1_api_proto_msgTypes[324]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31771,7 +31873,7 @@ func (x *SaveReleaseTrainPlanRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveReleaseTrainPlanRequest.ProtoReflect.Descriptor instead.
 func (*SaveReleaseTrainPlanRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{323}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{324}
 }
 
 func (x *SaveReleaseTrainPlanRequest) GetNamespace() string {
@@ -31834,7 +31936,7 @@ type SaveReleaseTrainPlanResponse struct {
 
 func (x *SaveReleaseTrainPlanResponse) Reset() {
 	*x = SaveReleaseTrainPlanResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[324]
+	mi := &file_paprika_v1_api_proto_msgTypes[325]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31846,7 +31948,7 @@ func (x *SaveReleaseTrainPlanResponse) String() string {
 func (*SaveReleaseTrainPlanResponse) ProtoMessage() {}
 
 func (x *SaveReleaseTrainPlanResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[324]
+	mi := &file_paprika_v1_api_proto_msgTypes[325]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31859,7 +31961,7 @@ func (x *SaveReleaseTrainPlanResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveReleaseTrainPlanResponse.ProtoReflect.Descriptor instead.
 func (*SaveReleaseTrainPlanResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{324}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{325}
 }
 
 func (x *SaveReleaseTrainPlanResponse) GetPlan() *ReleaseTrainPlanDetail {
@@ -31895,7 +31997,7 @@ type RunbookCohortMetric struct {
 
 func (x *RunbookCohortMetric) Reset() {
 	*x = RunbookCohortMetric{}
-	mi := &file_paprika_v1_api_proto_msgTypes[325]
+	mi := &file_paprika_v1_api_proto_msgTypes[326]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31907,7 +32009,7 @@ func (x *RunbookCohortMetric) String() string {
 func (*RunbookCohortMetric) ProtoMessage() {}
 
 func (x *RunbookCohortMetric) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[325]
+	mi := &file_paprika_v1_api_proto_msgTypes[326]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31920,7 +32022,7 @@ func (x *RunbookCohortMetric) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunbookCohortMetric.ProtoReflect.Descriptor instead.
 func (*RunbookCohortMetric) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{325}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{326}
 }
 
 func (x *RunbookCohortMetric) GetLabel() string {
@@ -31972,7 +32074,7 @@ type RunbookStepEvidence struct {
 
 func (x *RunbookStepEvidence) Reset() {
 	*x = RunbookStepEvidence{}
-	mi := &file_paprika_v1_api_proto_msgTypes[326]
+	mi := &file_paprika_v1_api_proto_msgTypes[327]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -31984,7 +32086,7 @@ func (x *RunbookStepEvidence) String() string {
 func (*RunbookStepEvidence) ProtoMessage() {}
 
 func (x *RunbookStepEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[326]
+	mi := &file_paprika_v1_api_proto_msgTypes[327]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -31997,7 +32099,7 @@ func (x *RunbookStepEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunbookStepEvidence.ProtoReflect.Descriptor instead.
 func (*RunbookStepEvidence) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{326}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{327}
 }
 
 func (x *RunbookStepEvidence) GetEvidenceId() string {
@@ -32126,7 +32228,7 @@ type RunbookChecklistStep struct {
 
 func (x *RunbookChecklistStep) Reset() {
 	*x = RunbookChecklistStep{}
-	mi := &file_paprika_v1_api_proto_msgTypes[327]
+	mi := &file_paprika_v1_api_proto_msgTypes[328]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32138,7 +32240,7 @@ func (x *RunbookChecklistStep) String() string {
 func (*RunbookChecklistStep) ProtoMessage() {}
 
 func (x *RunbookChecklistStep) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[327]
+	mi := &file_paprika_v1_api_proto_msgTypes[328]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32151,7 +32253,7 @@ func (x *RunbookChecklistStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunbookChecklistStep.ProtoReflect.Descriptor instead.
 func (*RunbookChecklistStep) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{327}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{328}
 }
 
 func (x *RunbookChecklistStep) GetStepId() string {
@@ -32358,7 +32460,7 @@ type RunbookChecklistCounts struct {
 
 func (x *RunbookChecklistCounts) Reset() {
 	*x = RunbookChecklistCounts{}
-	mi := &file_paprika_v1_api_proto_msgTypes[328]
+	mi := &file_paprika_v1_api_proto_msgTypes[329]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32370,7 +32472,7 @@ func (x *RunbookChecklistCounts) String() string {
 func (*RunbookChecklistCounts) ProtoMessage() {}
 
 func (x *RunbookChecklistCounts) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[328]
+	mi := &file_paprika_v1_api_proto_msgTypes[329]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32383,7 +32485,7 @@ func (x *RunbookChecklistCounts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunbookChecklistCounts.ProtoReflect.Descriptor instead.
 func (*RunbookChecklistCounts) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{328}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{329}
 }
 
 func (x *RunbookChecklistCounts) GetVerified() int32 {
@@ -32455,7 +32557,7 @@ type RunbookChecklistSummary struct {
 
 func (x *RunbookChecklistSummary) Reset() {
 	*x = RunbookChecklistSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[329]
+	mi := &file_paprika_v1_api_proto_msgTypes[330]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32467,7 +32569,7 @@ func (x *RunbookChecklistSummary) String() string {
 func (*RunbookChecklistSummary) ProtoMessage() {}
 
 func (x *RunbookChecklistSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[329]
+	mi := &file_paprika_v1_api_proto_msgTypes[330]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32480,7 +32582,7 @@ func (x *RunbookChecklistSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunbookChecklistSummary.ProtoReflect.Descriptor instead.
 func (*RunbookChecklistSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{329}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{330}
 }
 
 func (x *RunbookChecklistSummary) GetNamespace() string {
@@ -32593,7 +32695,7 @@ type RunbookChecklistDetail struct {
 
 func (x *RunbookChecklistDetail) Reset() {
 	*x = RunbookChecklistDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[330]
+	mi := &file_paprika_v1_api_proto_msgTypes[331]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32605,7 +32707,7 @@ func (x *RunbookChecklistDetail) String() string {
 func (*RunbookChecklistDetail) ProtoMessage() {}
 
 func (x *RunbookChecklistDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[330]
+	mi := &file_paprika_v1_api_proto_msgTypes[331]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32618,7 +32720,7 @@ func (x *RunbookChecklistDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunbookChecklistDetail.ProtoReflect.Descriptor instead.
 func (*RunbookChecklistDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{330}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{331}
 }
 
 func (x *RunbookChecklistDetail) GetNamespace() string {
@@ -32758,7 +32860,7 @@ type ListRunbookChecklistsRequest struct {
 
 func (x *ListRunbookChecklistsRequest) Reset() {
 	*x = ListRunbookChecklistsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[331]
+	mi := &file_paprika_v1_api_proto_msgTypes[332]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32770,7 +32872,7 @@ func (x *ListRunbookChecklistsRequest) String() string {
 func (*ListRunbookChecklistsRequest) ProtoMessage() {}
 
 func (x *ListRunbookChecklistsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[331]
+	mi := &file_paprika_v1_api_proto_msgTypes[332]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32783,7 +32885,7 @@ func (x *ListRunbookChecklistsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRunbookChecklistsRequest.ProtoReflect.Descriptor instead.
 func (*ListRunbookChecklistsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{331}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{332}
 }
 
 func (x *ListRunbookChecklistsRequest) GetNamespace() string {
@@ -32817,7 +32919,7 @@ type ListRunbookChecklistsResponse struct {
 
 func (x *ListRunbookChecklistsResponse) Reset() {
 	*x = ListRunbookChecklistsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[332]
+	mi := &file_paprika_v1_api_proto_msgTypes[333]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32829,7 +32931,7 @@ func (x *ListRunbookChecklistsResponse) String() string {
 func (*ListRunbookChecklistsResponse) ProtoMessage() {}
 
 func (x *ListRunbookChecklistsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[332]
+	mi := &file_paprika_v1_api_proto_msgTypes[333]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32842,7 +32944,7 @@ func (x *ListRunbookChecklistsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListRunbookChecklistsResponse.ProtoReflect.Descriptor instead.
 func (*ListRunbookChecklistsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{332}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{333}
 }
 
 func (x *ListRunbookChecklistsResponse) GetChecklists() []*RunbookChecklistSummary {
@@ -32871,7 +32973,7 @@ type GetRunbookChecklistRequest struct {
 
 func (x *GetRunbookChecklistRequest) Reset() {
 	*x = GetRunbookChecklistRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[333]
+	mi := &file_paprika_v1_api_proto_msgTypes[334]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32883,7 +32985,7 @@ func (x *GetRunbookChecklistRequest) String() string {
 func (*GetRunbookChecklistRequest) ProtoMessage() {}
 
 func (x *GetRunbookChecklistRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[333]
+	mi := &file_paprika_v1_api_proto_msgTypes[334]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32896,7 +32998,7 @@ func (x *GetRunbookChecklistRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunbookChecklistRequest.ProtoReflect.Descriptor instead.
 func (*GetRunbookChecklistRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{333}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{334}
 }
 
 func (x *GetRunbookChecklistRequest) GetNamespace() string {
@@ -32936,7 +33038,7 @@ type GetRunbookChecklistResponse struct {
 
 func (x *GetRunbookChecklistResponse) Reset() {
 	*x = GetRunbookChecklistResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[334]
+	mi := &file_paprika_v1_api_proto_msgTypes[335]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -32948,7 +33050,7 @@ func (x *GetRunbookChecklistResponse) String() string {
 func (*GetRunbookChecklistResponse) ProtoMessage() {}
 
 func (x *GetRunbookChecklistResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[334]
+	mi := &file_paprika_v1_api_proto_msgTypes[335]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -32961,7 +33063,7 @@ func (x *GetRunbookChecklistResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRunbookChecklistResponse.ProtoReflect.Descriptor instead.
 func (*GetRunbookChecklistResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{334}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{335}
 }
 
 func (x *GetRunbookChecklistResponse) GetChecklist() *RunbookChecklistDetail {
@@ -32990,7 +33092,7 @@ type SaveRunbookChecklistRequest struct {
 
 func (x *SaveRunbookChecklistRequest) Reset() {
 	*x = SaveRunbookChecklistRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[335]
+	mi := &file_paprika_v1_api_proto_msgTypes[336]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33002,7 +33104,7 @@ func (x *SaveRunbookChecklistRequest) String() string {
 func (*SaveRunbookChecklistRequest) ProtoMessage() {}
 
 func (x *SaveRunbookChecklistRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[335]
+	mi := &file_paprika_v1_api_proto_msgTypes[336]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33015,7 +33117,7 @@ func (x *SaveRunbookChecklistRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRunbookChecklistRequest.ProtoReflect.Descriptor instead.
 func (*SaveRunbookChecklistRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{335}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{336}
 }
 
 func (x *SaveRunbookChecklistRequest) GetNamespace() string {
@@ -33098,7 +33200,7 @@ type SaveRunbookChecklistResponse struct {
 
 func (x *SaveRunbookChecklistResponse) Reset() {
 	*x = SaveRunbookChecklistResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[336]
+	mi := &file_paprika_v1_api_proto_msgTypes[337]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33110,7 +33212,7 @@ func (x *SaveRunbookChecklistResponse) String() string {
 func (*SaveRunbookChecklistResponse) ProtoMessage() {}
 
 func (x *SaveRunbookChecklistResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[336]
+	mi := &file_paprika_v1_api_proto_msgTypes[337]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33123,7 +33225,7 @@ func (x *SaveRunbookChecklistResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveRunbookChecklistResponse.ProtoReflect.Descriptor instead.
 func (*SaveRunbookChecklistResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{336}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{337}
 }
 
 func (x *SaveRunbookChecklistResponse) GetChecklist() *RunbookChecklistDetail {
@@ -33155,7 +33257,7 @@ type RunChecklistDiagnosticReadRequest struct {
 
 func (x *RunChecklistDiagnosticReadRequest) Reset() {
 	*x = RunChecklistDiagnosticReadRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[337]
+	mi := &file_paprika_v1_api_proto_msgTypes[338]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33167,7 +33269,7 @@ func (x *RunChecklistDiagnosticReadRequest) String() string {
 func (*RunChecklistDiagnosticReadRequest) ProtoMessage() {}
 
 func (x *RunChecklistDiagnosticReadRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[337]
+	mi := &file_paprika_v1_api_proto_msgTypes[338]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33180,7 +33282,7 @@ func (x *RunChecklistDiagnosticReadRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RunChecklistDiagnosticReadRequest.ProtoReflect.Descriptor instead.
 func (*RunChecklistDiagnosticReadRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{337}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{338}
 }
 
 func (x *RunChecklistDiagnosticReadRequest) GetNamespace() string {
@@ -33247,7 +33349,7 @@ type RunChecklistDiagnosticReadResponse struct {
 
 func (x *RunChecklistDiagnosticReadResponse) Reset() {
 	*x = RunChecklistDiagnosticReadResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[338]
+	mi := &file_paprika_v1_api_proto_msgTypes[339]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33259,7 +33361,7 @@ func (x *RunChecklistDiagnosticReadResponse) String() string {
 func (*RunChecklistDiagnosticReadResponse) ProtoMessage() {}
 
 func (x *RunChecklistDiagnosticReadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[338]
+	mi := &file_paprika_v1_api_proto_msgTypes[339]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33272,7 +33374,7 @@ func (x *RunChecklistDiagnosticReadResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use RunChecklistDiagnosticReadResponse.ProtoReflect.Descriptor instead.
 func (*RunChecklistDiagnosticReadResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{338}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{339}
 }
 
 func (x *RunChecklistDiagnosticReadResponse) GetChecklistId() string {
@@ -33335,7 +33437,7 @@ type CapacityScenarioDeltaInput struct {
 
 func (x *CapacityScenarioDeltaInput) Reset() {
 	*x = CapacityScenarioDeltaInput{}
-	mi := &file_paprika_v1_api_proto_msgTypes[339]
+	mi := &file_paprika_v1_api_proto_msgTypes[340]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33347,7 +33449,7 @@ func (x *CapacityScenarioDeltaInput) String() string {
 func (*CapacityScenarioDeltaInput) ProtoMessage() {}
 
 func (x *CapacityScenarioDeltaInput) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[339]
+	mi := &file_paprika_v1_api_proto_msgTypes[340]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33360,7 +33462,7 @@ func (x *CapacityScenarioDeltaInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapacityScenarioDeltaInput.ProtoReflect.Descriptor instead.
 func (*CapacityScenarioDeltaInput) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{339}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{340}
 }
 
 func (x *CapacityScenarioDeltaInput) GetId() string {
@@ -33400,7 +33502,7 @@ type CapacityLiveSnapshot struct {
 
 func (x *CapacityLiveSnapshot) Reset() {
 	*x = CapacityLiveSnapshot{}
-	mi := &file_paprika_v1_api_proto_msgTypes[340]
+	mi := &file_paprika_v1_api_proto_msgTypes[341]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33412,7 +33514,7 @@ func (x *CapacityLiveSnapshot) String() string {
 func (*CapacityLiveSnapshot) ProtoMessage() {}
 
 func (x *CapacityLiveSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[340]
+	mi := &file_paprika_v1_api_proto_msgTypes[341]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33425,7 +33527,7 @@ func (x *CapacityLiveSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapacityLiveSnapshot.ProtoReflect.Descriptor instead.
 func (*CapacityLiveSnapshot) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{340}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{341}
 }
 
 func (x *CapacityLiveSnapshot) GetAllocatable() float64 {
@@ -33504,7 +33606,7 @@ type CapacityHistorySummary struct {
 
 func (x *CapacityHistorySummary) Reset() {
 	*x = CapacityHistorySummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[341]
+	mi := &file_paprika_v1_api_proto_msgTypes[342]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33516,7 +33618,7 @@ func (x *CapacityHistorySummary) String() string {
 func (*CapacityHistorySummary) ProtoMessage() {}
 
 func (x *CapacityHistorySummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[341]
+	mi := &file_paprika_v1_api_proto_msgTypes[342]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33529,7 +33631,7 @@ func (x *CapacityHistorySummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapacityHistorySummary.ProtoReflect.Descriptor instead.
 func (*CapacityHistorySummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{341}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{342}
 }
 
 func (x *CapacityHistorySummary) GetStatistic() CapacityDemandStatistic {
@@ -33640,7 +33742,7 @@ type CapacityScenarioRow struct {
 
 func (x *CapacityScenarioRow) Reset() {
 	*x = CapacityScenarioRow{}
-	mi := &file_paprika_v1_api_proto_msgTypes[342]
+	mi := &file_paprika_v1_api_proto_msgTypes[343]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33652,7 +33754,7 @@ func (x *CapacityScenarioRow) String() string {
 func (*CapacityScenarioRow) ProtoMessage() {}
 
 func (x *CapacityScenarioRow) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[342]
+	mi := &file_paprika_v1_api_proto_msgTypes[343]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33665,7 +33767,7 @@ func (x *CapacityScenarioRow) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CapacityScenarioRow.ProtoReflect.Descriptor instead.
 func (*CapacityScenarioRow) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{342}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{343}
 }
 
 func (x *CapacityScenarioRow) GetId() string {
@@ -33797,7 +33899,7 @@ type GetClusterCapacityScenariosRequest struct {
 
 func (x *GetClusterCapacityScenariosRequest) Reset() {
 	*x = GetClusterCapacityScenariosRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[343]
+	mi := &file_paprika_v1_api_proto_msgTypes[344]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33809,7 +33911,7 @@ func (x *GetClusterCapacityScenariosRequest) String() string {
 func (*GetClusterCapacityScenariosRequest) ProtoMessage() {}
 
 func (x *GetClusterCapacityScenariosRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[343]
+	mi := &file_paprika_v1_api_proto_msgTypes[344]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33822,7 +33924,7 @@ func (x *GetClusterCapacityScenariosRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetClusterCapacityScenariosRequest.ProtoReflect.Descriptor instead.
 func (*GetClusterCapacityScenariosRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{343}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{344}
 }
 
 func (x *GetClusterCapacityScenariosRequest) GetNamespace() string {
@@ -33915,7 +34017,7 @@ type GetClusterCapacityScenariosResponse struct {
 
 func (x *GetClusterCapacityScenariosResponse) Reset() {
 	*x = GetClusterCapacityScenariosResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[344]
+	mi := &file_paprika_v1_api_proto_msgTypes[345]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -33927,7 +34029,7 @@ func (x *GetClusterCapacityScenariosResponse) String() string {
 func (*GetClusterCapacityScenariosResponse) ProtoMessage() {}
 
 func (x *GetClusterCapacityScenariosResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[344]
+	mi := &file_paprika_v1_api_proto_msgTypes[345]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -33940,7 +34042,7 @@ func (x *GetClusterCapacityScenariosResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use GetClusterCapacityScenariosResponse.ProtoReflect.Descriptor instead.
 func (*GetClusterCapacityScenariosResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{344}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{345}
 }
 
 func (x *GetClusterCapacityScenariosResponse) GetState() DataState {
@@ -34092,7 +34194,7 @@ type CasebookObservationPoint struct {
 
 func (x *CasebookObservationPoint) Reset() {
 	*x = CasebookObservationPoint{}
-	mi := &file_paprika_v1_api_proto_msgTypes[345]
+	mi := &file_paprika_v1_api_proto_msgTypes[346]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34104,7 +34206,7 @@ func (x *CasebookObservationPoint) String() string {
 func (*CasebookObservationPoint) ProtoMessage() {}
 
 func (x *CasebookObservationPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[345]
+	mi := &file_paprika_v1_api_proto_msgTypes[346]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34117,7 +34219,7 @@ func (x *CasebookObservationPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CasebookObservationPoint.ProtoReflect.Descriptor instead.
 func (*CasebookObservationPoint) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{345}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{346}
 }
 
 func (x *CasebookObservationPoint) GetOccurredAtUnixMs() int64 {
@@ -34205,7 +34307,7 @@ type CasebookEvidenceItem struct {
 
 func (x *CasebookEvidenceItem) Reset() {
 	*x = CasebookEvidenceItem{}
-	mi := &file_paprika_v1_api_proto_msgTypes[346]
+	mi := &file_paprika_v1_api_proto_msgTypes[347]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34217,7 +34319,7 @@ func (x *CasebookEvidenceItem) String() string {
 func (*CasebookEvidenceItem) ProtoMessage() {}
 
 func (x *CasebookEvidenceItem) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[346]
+	mi := &file_paprika_v1_api_proto_msgTypes[347]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34230,7 +34332,7 @@ func (x *CasebookEvidenceItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CasebookEvidenceItem.ProtoReflect.Descriptor instead.
 func (*CasebookEvidenceItem) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{346}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{347}
 }
 
 func (x *CasebookEvidenceItem) GetEvidenceId() string {
@@ -34401,7 +34503,7 @@ type CasebookSignalManifest struct {
 
 func (x *CasebookSignalManifest) Reset() {
 	*x = CasebookSignalManifest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[347]
+	mi := &file_paprika_v1_api_proto_msgTypes[348]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34413,7 +34515,7 @@ func (x *CasebookSignalManifest) String() string {
 func (*CasebookSignalManifest) ProtoMessage() {}
 
 func (x *CasebookSignalManifest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[347]
+	mi := &file_paprika_v1_api_proto_msgTypes[348]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34426,7 +34528,7 @@ func (x *CasebookSignalManifest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CasebookSignalManifest.ProtoReflect.Descriptor instead.
 func (*CasebookSignalManifest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{347}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{348}
 }
 
 func (x *CasebookSignalManifest) GetMetricObservations() int32 {
@@ -34544,7 +34646,7 @@ type CasebookCaptureSnapshot struct {
 
 func (x *CasebookCaptureSnapshot) Reset() {
 	*x = CasebookCaptureSnapshot{}
-	mi := &file_paprika_v1_api_proto_msgTypes[348]
+	mi := &file_paprika_v1_api_proto_msgTypes[349]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34556,7 +34658,7 @@ func (x *CasebookCaptureSnapshot) String() string {
 func (*CasebookCaptureSnapshot) ProtoMessage() {}
 
 func (x *CasebookCaptureSnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[348]
+	mi := &file_paprika_v1_api_proto_msgTypes[349]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34569,7 +34671,7 @@ func (x *CasebookCaptureSnapshot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CasebookCaptureSnapshot.ProtoReflect.Descriptor instead.
 func (*CasebookCaptureSnapshot) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{348}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{349}
 }
 
 func (x *CasebookCaptureSnapshot) GetCaptureId() string {
@@ -34699,7 +34801,7 @@ type CasebookNote struct {
 
 func (x *CasebookNote) Reset() {
 	*x = CasebookNote{}
-	mi := &file_paprika_v1_api_proto_msgTypes[349]
+	mi := &file_paprika_v1_api_proto_msgTypes[350]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34711,7 +34813,7 @@ func (x *CasebookNote) String() string {
 func (*CasebookNote) ProtoMessage() {}
 
 func (x *CasebookNote) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[349]
+	mi := &file_paprika_v1_api_proto_msgTypes[350]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34724,7 +34826,7 @@ func (x *CasebookNote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CasebookNote.ProtoReflect.Descriptor instead.
 func (*CasebookNote) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{349}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{350}
 }
 
 func (x *CasebookNote) GetNoteId() string {
@@ -34798,7 +34900,7 @@ type CasebookSummary struct {
 
 func (x *CasebookSummary) Reset() {
 	*x = CasebookSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[350]
+	mi := &file_paprika_v1_api_proto_msgTypes[351]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34810,7 +34912,7 @@ func (x *CasebookSummary) String() string {
 func (*CasebookSummary) ProtoMessage() {}
 
 func (x *CasebookSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[350]
+	mi := &file_paprika_v1_api_proto_msgTypes[351]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34823,7 +34925,7 @@ func (x *CasebookSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CasebookSummary.ProtoReflect.Descriptor instead.
 func (*CasebookSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{350}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{351}
 }
 
 func (x *CasebookSummary) GetNamespace() string {
@@ -34950,7 +35052,7 @@ type CasebookDetail struct {
 
 func (x *CasebookDetail) Reset() {
 	*x = CasebookDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[351]
+	mi := &file_paprika_v1_api_proto_msgTypes[352]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -34962,7 +35064,7 @@ func (x *CasebookDetail) String() string {
 func (*CasebookDetail) ProtoMessage() {}
 
 func (x *CasebookDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[351]
+	mi := &file_paprika_v1_api_proto_msgTypes[352]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -34975,7 +35077,7 @@ func (x *CasebookDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CasebookDetail.ProtoReflect.Descriptor instead.
 func (*CasebookDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{351}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{352}
 }
 
 func (x *CasebookDetail) GetSchemaVersion() uint32 {
@@ -35115,7 +35217,7 @@ type ListInvestigationCasebooksRequest struct {
 
 func (x *ListInvestigationCasebooksRequest) Reset() {
 	*x = ListInvestigationCasebooksRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[352]
+	mi := &file_paprika_v1_api_proto_msgTypes[353]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35127,7 +35229,7 @@ func (x *ListInvestigationCasebooksRequest) String() string {
 func (*ListInvestigationCasebooksRequest) ProtoMessage() {}
 
 func (x *ListInvestigationCasebooksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[352]
+	mi := &file_paprika_v1_api_proto_msgTypes[353]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35140,7 +35242,7 @@ func (x *ListInvestigationCasebooksRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListInvestigationCasebooksRequest.ProtoReflect.Descriptor instead.
 func (*ListInvestigationCasebooksRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{352}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{353}
 }
 
 func (x *ListInvestigationCasebooksRequest) GetNamespace() string {
@@ -35175,7 +35277,7 @@ type ListInvestigationCasebooksResponse struct {
 
 func (x *ListInvestigationCasebooksResponse) Reset() {
 	*x = ListInvestigationCasebooksResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[353]
+	mi := &file_paprika_v1_api_proto_msgTypes[354]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35187,7 +35289,7 @@ func (x *ListInvestigationCasebooksResponse) String() string {
 func (*ListInvestigationCasebooksResponse) ProtoMessage() {}
 
 func (x *ListInvestigationCasebooksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[353]
+	mi := &file_paprika_v1_api_proto_msgTypes[354]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35200,7 +35302,7 @@ func (x *ListInvestigationCasebooksResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListInvestigationCasebooksResponse.ProtoReflect.Descriptor instead.
 func (*ListInvestigationCasebooksResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{353}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{354}
 }
 
 func (x *ListInvestigationCasebooksResponse) GetCasebooks() []*CasebookSummary {
@@ -35236,7 +35338,7 @@ type GetInvestigationCasebookRequest struct {
 
 func (x *GetInvestigationCasebookRequest) Reset() {
 	*x = GetInvestigationCasebookRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[354]
+	mi := &file_paprika_v1_api_proto_msgTypes[355]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35248,7 +35350,7 @@ func (x *GetInvestigationCasebookRequest) String() string {
 func (*GetInvestigationCasebookRequest) ProtoMessage() {}
 
 func (x *GetInvestigationCasebookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[354]
+	mi := &file_paprika_v1_api_proto_msgTypes[355]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35261,7 +35363,7 @@ func (x *GetInvestigationCasebookRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestigationCasebookRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestigationCasebookRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{354}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{355}
 }
 
 func (x *GetInvestigationCasebookRequest) GetNamespace() string {
@@ -35301,7 +35403,7 @@ type GetInvestigationCasebookResponse struct {
 
 func (x *GetInvestigationCasebookResponse) Reset() {
 	*x = GetInvestigationCasebookResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[355]
+	mi := &file_paprika_v1_api_proto_msgTypes[356]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35313,7 +35415,7 @@ func (x *GetInvestigationCasebookResponse) String() string {
 func (*GetInvestigationCasebookResponse) ProtoMessage() {}
 
 func (x *GetInvestigationCasebookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[355]
+	mi := &file_paprika_v1_api_proto_msgTypes[356]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35326,7 +35428,7 @@ func (x *GetInvestigationCasebookResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestigationCasebookResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestigationCasebookResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{355}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{356}
 }
 
 func (x *GetInvestigationCasebookResponse) GetCasebook() *CasebookDetail {
@@ -35358,7 +35460,7 @@ type CreateInvestigationCasebookRequest struct {
 
 func (x *CreateInvestigationCasebookRequest) Reset() {
 	*x = CreateInvestigationCasebookRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[356]
+	mi := &file_paprika_v1_api_proto_msgTypes[357]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35370,7 +35472,7 @@ func (x *CreateInvestigationCasebookRequest) String() string {
 func (*CreateInvestigationCasebookRequest) ProtoMessage() {}
 
 func (x *CreateInvestigationCasebookRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[356]
+	mi := &file_paprika_v1_api_proto_msgTypes[357]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35383,7 +35485,7 @@ func (x *CreateInvestigationCasebookRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use CreateInvestigationCasebookRequest.ProtoReflect.Descriptor instead.
 func (*CreateInvestigationCasebookRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{356}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{357}
 }
 
 func (x *CreateInvestigationCasebookRequest) GetNamespace() string {
@@ -35479,7 +35581,7 @@ type CreateInvestigationCasebookResponse struct {
 
 func (x *CreateInvestigationCasebookResponse) Reset() {
 	*x = CreateInvestigationCasebookResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[357]
+	mi := &file_paprika_v1_api_proto_msgTypes[358]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35491,7 +35593,7 @@ func (x *CreateInvestigationCasebookResponse) String() string {
 func (*CreateInvestigationCasebookResponse) ProtoMessage() {}
 
 func (x *CreateInvestigationCasebookResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[357]
+	mi := &file_paprika_v1_api_proto_msgTypes[358]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35504,7 +35606,7 @@ func (x *CreateInvestigationCasebookResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use CreateInvestigationCasebookResponse.ProtoReflect.Descriptor instead.
 func (*CreateInvestigationCasebookResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{357}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{358}
 }
 
 func (x *CreateInvestigationCasebookResponse) GetCasebook() *CasebookDetail {
@@ -35532,7 +35634,7 @@ type SaveInvestigationCasebookNotesRequest struct {
 
 func (x *SaveInvestigationCasebookNotesRequest) Reset() {
 	*x = SaveInvestigationCasebookNotesRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[358]
+	mi := &file_paprika_v1_api_proto_msgTypes[359]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35544,7 +35646,7 @@ func (x *SaveInvestigationCasebookNotesRequest) String() string {
 func (*SaveInvestigationCasebookNotesRequest) ProtoMessage() {}
 
 func (x *SaveInvestigationCasebookNotesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[358]
+	mi := &file_paprika_v1_api_proto_msgTypes[359]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35557,7 +35659,7 @@ func (x *SaveInvestigationCasebookNotesRequest) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use SaveInvestigationCasebookNotesRequest.ProtoReflect.Descriptor instead.
 func (*SaveInvestigationCasebookNotesRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{358}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{359}
 }
 
 func (x *SaveInvestigationCasebookNotesRequest) GetNamespace() string {
@@ -35632,7 +35734,7 @@ type SaveInvestigationCasebookNotesResponse struct {
 
 func (x *SaveInvestigationCasebookNotesResponse) Reset() {
 	*x = SaveInvestigationCasebookNotesResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[359]
+	mi := &file_paprika_v1_api_proto_msgTypes[360]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35644,7 +35746,7 @@ func (x *SaveInvestigationCasebookNotesResponse) String() string {
 func (*SaveInvestigationCasebookNotesResponse) ProtoMessage() {}
 
 func (x *SaveInvestigationCasebookNotesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[359]
+	mi := &file_paprika_v1_api_proto_msgTypes[360]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35657,7 +35759,7 @@ func (x *SaveInvestigationCasebookNotesResponse) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use SaveInvestigationCasebookNotesResponse.ProtoReflect.Descriptor instead.
 func (*SaveInvestigationCasebookNotesResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{359}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{360}
 }
 
 func (x *SaveInvestigationCasebookNotesResponse) GetCasebook() *CasebookDetail {
@@ -35682,7 +35784,7 @@ type CompareCasebookWithCurrentRequest struct {
 
 func (x *CompareCasebookWithCurrentRequest) Reset() {
 	*x = CompareCasebookWithCurrentRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[360]
+	mi := &file_paprika_v1_api_proto_msgTypes[361]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35694,7 +35796,7 @@ func (x *CompareCasebookWithCurrentRequest) String() string {
 func (*CompareCasebookWithCurrentRequest) ProtoMessage() {}
 
 func (x *CompareCasebookWithCurrentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[360]
+	mi := &file_paprika_v1_api_proto_msgTypes[361]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35707,7 +35809,7 @@ func (x *CompareCasebookWithCurrentRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use CompareCasebookWithCurrentRequest.ProtoReflect.Descriptor instead.
 func (*CompareCasebookWithCurrentRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{360}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{361}
 }
 
 func (x *CompareCasebookWithCurrentRequest) GetNamespace() string {
@@ -35780,7 +35882,7 @@ type CompareCasebookWithCurrentResponse struct {
 
 func (x *CompareCasebookWithCurrentResponse) Reset() {
 	*x = CompareCasebookWithCurrentResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[361]
+	mi := &file_paprika_v1_api_proto_msgTypes[362]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35792,7 +35894,7 @@ func (x *CompareCasebookWithCurrentResponse) String() string {
 func (*CompareCasebookWithCurrentResponse) ProtoMessage() {}
 
 func (x *CompareCasebookWithCurrentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[361]
+	mi := &file_paprika_v1_api_proto_msgTypes[362]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35805,7 +35907,7 @@ func (x *CompareCasebookWithCurrentResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use CompareCasebookWithCurrentResponse.ProtoReflect.Descriptor instead.
 func (*CompareCasebookWithCurrentResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{361}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{362}
 }
 
 func (x *CompareCasebookWithCurrentResponse) GetCaseId() string {
@@ -35911,7 +36013,7 @@ type ReplayScope struct {
 
 func (x *ReplayScope) Reset() {
 	*x = ReplayScope{}
-	mi := &file_paprika_v1_api_proto_msgTypes[362]
+	mi := &file_paprika_v1_api_proto_msgTypes[363]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -35923,7 +36025,7 @@ func (x *ReplayScope) String() string {
 func (*ReplayScope) ProtoMessage() {}
 
 func (x *ReplayScope) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[362]
+	mi := &file_paprika_v1_api_proto_msgTypes[363]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -35936,7 +36038,7 @@ func (x *ReplayScope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplayScope.ProtoReflect.Descriptor instead.
 func (*ReplayScope) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{362}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{363}
 }
 
 func (x *ReplayScope) GetService() string {
@@ -35989,7 +36091,7 @@ type ReplayRecord struct {
 
 func (x *ReplayRecord) Reset() {
 	*x = ReplayRecord{}
-	mi := &file_paprika_v1_api_proto_msgTypes[363]
+	mi := &file_paprika_v1_api_proto_msgTypes[364]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36001,7 +36103,7 @@ func (x *ReplayRecord) String() string {
 func (*ReplayRecord) ProtoMessage() {}
 
 func (x *ReplayRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[363]
+	mi := &file_paprika_v1_api_proto_msgTypes[364]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36014,7 +36116,7 @@ func (x *ReplayRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplayRecord.ProtoReflect.Descriptor instead.
 func (*ReplayRecord) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{363}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{364}
 }
 
 func (x *ReplayRecord) GetRecordId() string {
@@ -36130,7 +36232,7 @@ type EvaluatedReplayRecord struct {
 
 func (x *EvaluatedReplayRecord) Reset() {
 	*x = EvaluatedReplayRecord{}
-	mi := &file_paprika_v1_api_proto_msgTypes[364]
+	mi := &file_paprika_v1_api_proto_msgTypes[365]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36142,7 +36244,7 @@ func (x *EvaluatedReplayRecord) String() string {
 func (*EvaluatedReplayRecord) ProtoMessage() {}
 
 func (x *EvaluatedReplayRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[364]
+	mi := &file_paprika_v1_api_proto_msgTypes[365]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36155,7 +36257,7 @@ func (x *EvaluatedReplayRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvaluatedReplayRecord.ProtoReflect.Descriptor instead.
 func (*EvaluatedReplayRecord) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{364}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{365}
 }
 
 func (x *EvaluatedReplayRecord) GetRecord() *ReplayRecord {
@@ -36222,7 +36324,7 @@ type ReplayTrackGap struct {
 
 func (x *ReplayTrackGap) Reset() {
 	*x = ReplayTrackGap{}
-	mi := &file_paprika_v1_api_proto_msgTypes[365]
+	mi := &file_paprika_v1_api_proto_msgTypes[366]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36234,7 +36336,7 @@ func (x *ReplayTrackGap) String() string {
 func (*ReplayTrackGap) ProtoMessage() {}
 
 func (x *ReplayTrackGap) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[365]
+	mi := &file_paprika_v1_api_proto_msgTypes[366]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36247,7 +36349,7 @@ func (x *ReplayTrackGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReplayTrackGap.ProtoReflect.Descriptor instead.
 func (*ReplayTrackGap) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{365}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{366}
 }
 
 func (x *ReplayTrackGap) GetGapId() string {
@@ -36313,7 +36415,7 @@ type GetIncidentReplayRequest struct {
 
 func (x *GetIncidentReplayRequest) Reset() {
 	*x = GetIncidentReplayRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[366]
+	mi := &file_paprika_v1_api_proto_msgTypes[367]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36325,7 +36427,7 @@ func (x *GetIncidentReplayRequest) String() string {
 func (*GetIncidentReplayRequest) ProtoMessage() {}
 
 func (x *GetIncidentReplayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[366]
+	mi := &file_paprika_v1_api_proto_msgTypes[367]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36338,7 +36440,7 @@ func (x *GetIncidentReplayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIncidentReplayRequest.ProtoReflect.Descriptor instead.
 func (*GetIncidentReplayRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{366}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{367}
 }
 
 func (x *GetIncidentReplayRequest) GetNamespace() string {
@@ -36414,7 +36516,7 @@ type GetIncidentReplayResponse struct {
 
 func (x *GetIncidentReplayResponse) Reset() {
 	*x = GetIncidentReplayResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[367]
+	mi := &file_paprika_v1_api_proto_msgTypes[368]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36426,7 +36528,7 @@ func (x *GetIncidentReplayResponse) String() string {
 func (*GetIncidentReplayResponse) ProtoMessage() {}
 
 func (x *GetIncidentReplayResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[367]
+	mi := &file_paprika_v1_api_proto_msgTypes[368]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36439,7 +36541,7 @@ func (x *GetIncidentReplayResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIncidentReplayResponse.ProtoReflect.Descriptor instead.
 func (*GetIncidentReplayResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{367}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{368}
 }
 
 func (x *GetIncidentReplayResponse) GetState() DataState {
@@ -36615,7 +36717,7 @@ type VerificationCheck struct {
 
 func (x *VerificationCheck) Reset() {
 	*x = VerificationCheck{}
-	mi := &file_paprika_v1_api_proto_msgTypes[368]
+	mi := &file_paprika_v1_api_proto_msgTypes[369]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36627,7 +36729,7 @@ func (x *VerificationCheck) String() string {
 func (*VerificationCheck) ProtoMessage() {}
 
 func (x *VerificationCheck) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[368]
+	mi := &file_paprika_v1_api_proto_msgTypes[369]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36640,7 +36742,7 @@ func (x *VerificationCheck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VerificationCheck.ProtoReflect.Descriptor instead.
 func (*VerificationCheck) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{368}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{369}
 }
 
 func (x *VerificationCheck) GetType() string {
@@ -36680,7 +36782,7 @@ type HealthCheckFailure struct {
 
 func (x *HealthCheckFailure) Reset() {
 	*x = HealthCheckFailure{}
-	mi := &file_paprika_v1_api_proto_msgTypes[369]
+	mi := &file_paprika_v1_api_proto_msgTypes[370]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36692,7 +36794,7 @@ func (x *HealthCheckFailure) String() string {
 func (*HealthCheckFailure) ProtoMessage() {}
 
 func (x *HealthCheckFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[369]
+	mi := &file_paprika_v1_api_proto_msgTypes[370]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36705,7 +36807,7 @@ func (x *HealthCheckFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthCheckFailure.ProtoReflect.Descriptor instead.
 func (*HealthCheckFailure) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{369}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{370}
 }
 
 func (x *HealthCheckFailure) GetCheckedAt() int64 {
@@ -36782,7 +36884,7 @@ type SatelliteFrame struct {
 
 func (x *SatelliteFrame) Reset() {
 	*x = SatelliteFrame{}
-	mi := &file_paprika_v1_api_proto_msgTypes[370]
+	mi := &file_paprika_v1_api_proto_msgTypes[371]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36794,7 +36896,7 @@ func (x *SatelliteFrame) String() string {
 func (*SatelliteFrame) ProtoMessage() {}
 
 func (x *SatelliteFrame) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[370]
+	mi := &file_paprika_v1_api_proto_msgTypes[371]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36807,7 +36909,7 @@ func (x *SatelliteFrame) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteFrame.ProtoReflect.Descriptor instead.
 func (*SatelliteFrame) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{370}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{371}
 }
 
 func (x *SatelliteFrame) GetFrame() isSatelliteFrame_Frame {
@@ -36914,7 +37016,7 @@ type SatelliteHello struct {
 
 func (x *SatelliteHello) Reset() {
 	*x = SatelliteHello{}
-	mi := &file_paprika_v1_api_proto_msgTypes[371]
+	mi := &file_paprika_v1_api_proto_msgTypes[372]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -36926,7 +37028,7 @@ func (x *SatelliteHello) String() string {
 func (*SatelliteHello) ProtoMessage() {}
 
 func (x *SatelliteHello) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[371]
+	mi := &file_paprika_v1_api_proto_msgTypes[372]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -36939,7 +37041,7 @@ func (x *SatelliteHello) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteHello.ProtoReflect.Descriptor instead.
 func (*SatelliteHello) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{371}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{372}
 }
 
 func (x *SatelliteHello) GetClusterNamespace() string {
@@ -37007,7 +37109,7 @@ type SatelliteUpdate struct {
 
 func (x *SatelliteUpdate) Reset() {
 	*x = SatelliteUpdate{}
-	mi := &file_paprika_v1_api_proto_msgTypes[372]
+	mi := &file_paprika_v1_api_proto_msgTypes[373]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37019,7 +37121,7 @@ func (x *SatelliteUpdate) String() string {
 func (*SatelliteUpdate) ProtoMessage() {}
 
 func (x *SatelliteUpdate) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[372]
+	mi := &file_paprika_v1_api_proto_msgTypes[373]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37032,7 +37134,7 @@ func (x *SatelliteUpdate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteUpdate.ProtoReflect.Descriptor instead.
 func (*SatelliteUpdate) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{372}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{373}
 }
 
 func (x *SatelliteUpdate) GetReport() []byte {
@@ -37055,7 +37157,7 @@ type SatelliteAck struct {
 
 func (x *SatelliteAck) Reset() {
 	*x = SatelliteAck{}
-	mi := &file_paprika_v1_api_proto_msgTypes[373]
+	mi := &file_paprika_v1_api_proto_msgTypes[374]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37067,7 +37169,7 @@ func (x *SatelliteAck) String() string {
 func (*SatelliteAck) ProtoMessage() {}
 
 func (x *SatelliteAck) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[373]
+	mi := &file_paprika_v1_api_proto_msgTypes[374]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37080,7 +37182,7 @@ func (x *SatelliteAck) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteAck.ProtoReflect.Descriptor instead.
 func (*SatelliteAck) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{373}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{374}
 }
 
 func (x *SatelliteAck) GetSequence() uint64 {
@@ -37111,7 +37213,7 @@ type SatelliteTask struct {
 
 func (x *SatelliteTask) Reset() {
 	*x = SatelliteTask{}
-	mi := &file_paprika_v1_api_proto_msgTypes[374]
+	mi := &file_paprika_v1_api_proto_msgTypes[375]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37123,7 +37225,7 @@ func (x *SatelliteTask) String() string {
 func (*SatelliteTask) ProtoMessage() {}
 
 func (x *SatelliteTask) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[374]
+	mi := &file_paprika_v1_api_proto_msgTypes[375]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37136,7 +37238,7 @@ func (x *SatelliteTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteTask.ProtoReflect.Descriptor instead.
 func (*SatelliteTask) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{374}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{375}
 }
 
 func (x *SatelliteTask) GetId() string {
@@ -37187,7 +37289,7 @@ type SatelliteApplyTask struct {
 
 func (x *SatelliteApplyTask) Reset() {
 	*x = SatelliteApplyTask{}
-	mi := &file_paprika_v1_api_proto_msgTypes[375]
+	mi := &file_paprika_v1_api_proto_msgTypes[376]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37199,7 +37301,7 @@ func (x *SatelliteApplyTask) String() string {
 func (*SatelliteApplyTask) ProtoMessage() {}
 
 func (x *SatelliteApplyTask) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[375]
+	mi := &file_paprika_v1_api_proto_msgTypes[376]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37212,7 +37314,7 @@ func (x *SatelliteApplyTask) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteApplyTask.ProtoReflect.Descriptor instead.
 func (*SatelliteApplyTask) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{375}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{376}
 }
 
 func (x *SatelliteApplyTask) GetNamespace() string {
@@ -37252,7 +37354,7 @@ type SatelliteTaskResult struct {
 
 func (x *SatelliteTaskResult) Reset() {
 	*x = SatelliteTaskResult{}
-	mi := &file_paprika_v1_api_proto_msgTypes[376]
+	mi := &file_paprika_v1_api_proto_msgTypes[377]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37264,7 +37366,7 @@ func (x *SatelliteTaskResult) String() string {
 func (*SatelliteTaskResult) ProtoMessage() {}
 
 func (x *SatelliteTaskResult) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[376]
+	mi := &file_paprika_v1_api_proto_msgTypes[377]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37277,7 +37379,7 @@ func (x *SatelliteTaskResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SatelliteTaskResult.ProtoReflect.Descriptor instead.
 func (*SatelliteTaskResult) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{376}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{377}
 }
 
 func (x *SatelliteTaskResult) GetId() string {
@@ -37329,7 +37431,7 @@ type GetWorkloadResponse struct {
 
 func (x *GetWorkloadResponse) Reset() {
 	*x = GetWorkloadResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[377]
+	mi := &file_paprika_v1_api_proto_msgTypes[378]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37341,7 +37443,7 @@ func (x *GetWorkloadResponse) String() string {
 func (*GetWorkloadResponse) ProtoMessage() {}
 
 func (x *GetWorkloadResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[377]
+	mi := &file_paprika_v1_api_proto_msgTypes[378]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37354,7 +37456,7 @@ func (x *GetWorkloadResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkloadResponse.ProtoReflect.Descriptor instead.
 func (*GetWorkloadResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{377}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{378}
 }
 
 func (x *GetWorkloadResponse) GetWorkload() *Workload {
@@ -37409,7 +37511,7 @@ type WorkflowActionAdapter struct {
 
 func (x *WorkflowActionAdapter) Reset() {
 	*x = WorkflowActionAdapter{}
-	mi := &file_paprika_v1_api_proto_msgTypes[378]
+	mi := &file_paprika_v1_api_proto_msgTypes[379]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37421,7 +37523,7 @@ func (x *WorkflowActionAdapter) String() string {
 func (*WorkflowActionAdapter) ProtoMessage() {}
 
 func (x *WorkflowActionAdapter) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[378]
+	mi := &file_paprika_v1_api_proto_msgTypes[379]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37434,7 +37536,7 @@ func (x *WorkflowActionAdapter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionAdapter.ProtoReflect.Descriptor instead.
 func (*WorkflowActionAdapter) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{378}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{379}
 }
 
 func (x *WorkflowActionAdapter) GetKind() string {
@@ -37515,7 +37617,7 @@ type WorkflowActionFieldConstraints struct {
 
 func (x *WorkflowActionFieldConstraints) Reset() {
 	*x = WorkflowActionFieldConstraints{}
-	mi := &file_paprika_v1_api_proto_msgTypes[379]
+	mi := &file_paprika_v1_api_proto_msgTypes[380]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37527,7 +37629,7 @@ func (x *WorkflowActionFieldConstraints) String() string {
 func (*WorkflowActionFieldConstraints) ProtoMessage() {}
 
 func (x *WorkflowActionFieldConstraints) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[379]
+	mi := &file_paprika_v1_api_proto_msgTypes[380]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37540,7 +37642,7 @@ func (x *WorkflowActionFieldConstraints) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionFieldConstraints.ProtoReflect.Descriptor instead.
 func (*WorkflowActionFieldConstraints) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{379}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{380}
 }
 
 func (x *WorkflowActionFieldConstraints) GetMin() float64 {
@@ -37610,7 +37712,7 @@ type WorkflowActionField struct {
 
 func (x *WorkflowActionField) Reset() {
 	*x = WorkflowActionField{}
-	mi := &file_paprika_v1_api_proto_msgTypes[380]
+	mi := &file_paprika_v1_api_proto_msgTypes[381]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37622,7 +37724,7 @@ func (x *WorkflowActionField) String() string {
 func (*WorkflowActionField) ProtoMessage() {}
 
 func (x *WorkflowActionField) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[380]
+	mi := &file_paprika_v1_api_proto_msgTypes[381]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37635,7 +37737,7 @@ func (x *WorkflowActionField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionField.ProtoReflect.Descriptor instead.
 func (*WorkflowActionField) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{380}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{381}
 }
 
 func (x *WorkflowActionField) GetName() string {
@@ -37721,7 +37823,7 @@ type WorkflowActionVerificationRule struct {
 
 func (x *WorkflowActionVerificationRule) Reset() {
 	*x = WorkflowActionVerificationRule{}
-	mi := &file_paprika_v1_api_proto_msgTypes[381]
+	mi := &file_paprika_v1_api_proto_msgTypes[382]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37733,7 +37835,7 @@ func (x *WorkflowActionVerificationRule) String() string {
 func (*WorkflowActionVerificationRule) ProtoMessage() {}
 
 func (x *WorkflowActionVerificationRule) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[381]
+	mi := &file_paprika_v1_api_proto_msgTypes[382]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37746,7 +37848,7 @@ func (x *WorkflowActionVerificationRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionVerificationRule.ProtoReflect.Descriptor instead.
 func (*WorkflowActionVerificationRule) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{381}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{382}
 }
 
 func (x *WorkflowActionVerificationRule) GetName() string {
@@ -37797,7 +37899,7 @@ type WorkflowActionCredentialRef struct {
 
 func (x *WorkflowActionCredentialRef) Reset() {
 	*x = WorkflowActionCredentialRef{}
-	mi := &file_paprika_v1_api_proto_msgTypes[382]
+	mi := &file_paprika_v1_api_proto_msgTypes[383]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37809,7 +37911,7 @@ func (x *WorkflowActionCredentialRef) String() string {
 func (*WorkflowActionCredentialRef) ProtoMessage() {}
 
 func (x *WorkflowActionCredentialRef) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[382]
+	mi := &file_paprika_v1_api_proto_msgTypes[383]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37822,7 +37924,7 @@ func (x *WorkflowActionCredentialRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionCredentialRef.ProtoReflect.Descriptor instead.
 func (*WorkflowActionCredentialRef) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{382}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{383}
 }
 
 func (x *WorkflowActionCredentialRef) GetRefName() string {
@@ -37873,7 +37975,7 @@ type WorkflowActionTargetBinding struct {
 
 func (x *WorkflowActionTargetBinding) Reset() {
 	*x = WorkflowActionTargetBinding{}
-	mi := &file_paprika_v1_api_proto_msgTypes[383]
+	mi := &file_paprika_v1_api_proto_msgTypes[384]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37885,7 +37987,7 @@ func (x *WorkflowActionTargetBinding) String() string {
 func (*WorkflowActionTargetBinding) ProtoMessage() {}
 
 func (x *WorkflowActionTargetBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[383]
+	mi := &file_paprika_v1_api_proto_msgTypes[384]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37898,7 +38000,7 @@ func (x *WorkflowActionTargetBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionTargetBinding.ProtoReflect.Descriptor instead.
 func (*WorkflowActionTargetBinding) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{383}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{384}
 }
 
 func (x *WorkflowActionTargetBinding) GetPermittedConnections() []string {
@@ -37952,7 +38054,7 @@ type WorkflowActionJobTransport struct {
 
 func (x *WorkflowActionJobTransport) Reset() {
 	*x = WorkflowActionJobTransport{}
-	mi := &file_paprika_v1_api_proto_msgTypes[384]
+	mi := &file_paprika_v1_api_proto_msgTypes[385]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -37964,7 +38066,7 @@ func (x *WorkflowActionJobTransport) String() string {
 func (*WorkflowActionJobTransport) ProtoMessage() {}
 
 func (x *WorkflowActionJobTransport) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[384]
+	mi := &file_paprika_v1_api_proto_msgTypes[385]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -37977,7 +38079,7 @@ func (x *WorkflowActionJobTransport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionJobTransport.ProtoReflect.Descriptor instead.
 func (*WorkflowActionJobTransport) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{384}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{385}
 }
 
 func (x *WorkflowActionJobTransport) GetPinnedImage() string {
@@ -38047,7 +38149,7 @@ type WorkflowActionCompensation struct {
 
 func (x *WorkflowActionCompensation) Reset() {
 	*x = WorkflowActionCompensation{}
-	mi := &file_paprika_v1_api_proto_msgTypes[385]
+	mi := &file_paprika_v1_api_proto_msgTypes[386]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38059,7 +38161,7 @@ func (x *WorkflowActionCompensation) String() string {
 func (*WorkflowActionCompensation) ProtoMessage() {}
 
 func (x *WorkflowActionCompensation) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[385]
+	mi := &file_paprika_v1_api_proto_msgTypes[386]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38072,7 +38174,7 @@ func (x *WorkflowActionCompensation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionCompensation.ProtoReflect.Descriptor instead.
 func (*WorkflowActionCompensation) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{385}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{386}
 }
 
 func (x *WorkflowActionCompensation) GetSupported() bool {
@@ -38119,7 +38221,7 @@ type WorkflowActionCapabilities struct {
 
 func (x *WorkflowActionCapabilities) Reset() {
 	*x = WorkflowActionCapabilities{}
-	mi := &file_paprika_v1_api_proto_msgTypes[386]
+	mi := &file_paprika_v1_api_proto_msgTypes[387]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38131,7 +38233,7 @@ func (x *WorkflowActionCapabilities) String() string {
 func (*WorkflowActionCapabilities) ProtoMessage() {}
 
 func (x *WorkflowActionCapabilities) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[386]
+	mi := &file_paprika_v1_api_proto_msgTypes[387]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38144,7 +38246,7 @@ func (x *WorkflowActionCapabilities) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionCapabilities.ProtoReflect.Descriptor instead.
 func (*WorkflowActionCapabilities) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{386}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{387}
 }
 
 func (x *WorkflowActionCapabilities) GetTimeoutSeconds() int32 {
@@ -38275,7 +38377,7 @@ type WorkflowActionContractSpec struct {
 
 func (x *WorkflowActionContractSpec) Reset() {
 	*x = WorkflowActionContractSpec{}
-	mi := &file_paprika_v1_api_proto_msgTypes[387]
+	mi := &file_paprika_v1_api_proto_msgTypes[388]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38287,7 +38389,7 @@ func (x *WorkflowActionContractSpec) String() string {
 func (*WorkflowActionContractSpec) ProtoMessage() {}
 
 func (x *WorkflowActionContractSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[387]
+	mi := &file_paprika_v1_api_proto_msgTypes[388]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38300,7 +38402,7 @@ func (x *WorkflowActionContractSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionContractSpec.ProtoReflect.Descriptor instead.
 func (*WorkflowActionContractSpec) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{387}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{388}
 }
 
 func (x *WorkflowActionContractSpec) GetActionId() string {
@@ -38420,7 +38522,7 @@ type WorkflowActionValidationIssue struct {
 
 func (x *WorkflowActionValidationIssue) Reset() {
 	*x = WorkflowActionValidationIssue{}
-	mi := &file_paprika_v1_api_proto_msgTypes[388]
+	mi := &file_paprika_v1_api_proto_msgTypes[389]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38432,7 +38534,7 @@ func (x *WorkflowActionValidationIssue) String() string {
 func (*WorkflowActionValidationIssue) ProtoMessage() {}
 
 func (x *WorkflowActionValidationIssue) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[388]
+	mi := &file_paprika_v1_api_proto_msgTypes[389]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38445,7 +38547,7 @@ func (x *WorkflowActionValidationIssue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionValidationIssue.ProtoReflect.Descriptor instead.
 func (*WorkflowActionValidationIssue) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{388}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{389}
 }
 
 func (x *WorkflowActionValidationIssue) GetSeverity() string {
@@ -38491,7 +38593,7 @@ type WorkflowActionVersion struct {
 
 func (x *WorkflowActionVersion) Reset() {
 	*x = WorkflowActionVersion{}
-	mi := &file_paprika_v1_api_proto_msgTypes[389]
+	mi := &file_paprika_v1_api_proto_msgTypes[390]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38503,7 +38605,7 @@ func (x *WorkflowActionVersion) String() string {
 func (*WorkflowActionVersion) ProtoMessage() {}
 
 func (x *WorkflowActionVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[389]
+	mi := &file_paprika_v1_api_proto_msgTypes[390]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38516,7 +38618,7 @@ func (x *WorkflowActionVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionVersion.ProtoReflect.Descriptor instead.
 func (*WorkflowActionVersion) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{389}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{390}
 }
 
 func (x *WorkflowActionVersion) GetVersion() int32 {
@@ -38583,7 +38685,7 @@ type WorkflowActionDraft struct {
 
 func (x *WorkflowActionDraft) Reset() {
 	*x = WorkflowActionDraft{}
-	mi := &file_paprika_v1_api_proto_msgTypes[390]
+	mi := &file_paprika_v1_api_proto_msgTypes[391]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38595,7 +38697,7 @@ func (x *WorkflowActionDraft) String() string {
 func (*WorkflowActionDraft) ProtoMessage() {}
 
 func (x *WorkflowActionDraft) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[390]
+	mi := &file_paprika_v1_api_proto_msgTypes[391]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38608,7 +38710,7 @@ func (x *WorkflowActionDraft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionDraft.ProtoReflect.Descriptor instead.
 func (*WorkflowActionDraft) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{390}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{391}
 }
 
 func (x *WorkflowActionDraft) GetDraftVersion() int32 {
@@ -38673,7 +38775,7 @@ type WorkflowActionUsageRef struct {
 
 func (x *WorkflowActionUsageRef) Reset() {
 	*x = WorkflowActionUsageRef{}
-	mi := &file_paprika_v1_api_proto_msgTypes[391]
+	mi := &file_paprika_v1_api_proto_msgTypes[392]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38685,7 +38787,7 @@ func (x *WorkflowActionUsageRef) String() string {
 func (*WorkflowActionUsageRef) ProtoMessage() {}
 
 func (x *WorkflowActionUsageRef) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[391]
+	mi := &file_paprika_v1_api_proto_msgTypes[392]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38698,7 +38800,7 @@ func (x *WorkflowActionUsageRef) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionUsageRef.ProtoReflect.Descriptor instead.
 func (*WorkflowActionUsageRef) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{391}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{392}
 }
 
 func (x *WorkflowActionUsageRef) GetKind() string {
@@ -38758,7 +38860,7 @@ type WorkflowActionSummary struct {
 
 func (x *WorkflowActionSummary) Reset() {
 	*x = WorkflowActionSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[392]
+	mi := &file_paprika_v1_api_proto_msgTypes[393]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38770,7 +38872,7 @@ func (x *WorkflowActionSummary) String() string {
 func (*WorkflowActionSummary) ProtoMessage() {}
 
 func (x *WorkflowActionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[392]
+	mi := &file_paprika_v1_api_proto_msgTypes[393]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38783,7 +38885,7 @@ func (x *WorkflowActionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionSummary.ProtoReflect.Descriptor instead.
 func (*WorkflowActionSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{392}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{393}
 }
 
 func (x *WorkflowActionSummary) GetActionId() string {
@@ -38901,7 +39003,7 @@ type WorkflowActionDetail struct {
 
 func (x *WorkflowActionDetail) Reset() {
 	*x = WorkflowActionDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[393]
+	mi := &file_paprika_v1_api_proto_msgTypes[394]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -38913,7 +39015,7 @@ func (x *WorkflowActionDetail) String() string {
 func (*WorkflowActionDetail) ProtoMessage() {}
 
 func (x *WorkflowActionDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[393]
+	mi := &file_paprika_v1_api_proto_msgTypes[394]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -38926,7 +39028,7 @@ func (x *WorkflowActionDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionDetail.ProtoReflect.Descriptor instead.
 func (*WorkflowActionDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{393}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{394}
 }
 
 func (x *WorkflowActionDetail) GetActionId() string {
@@ -39003,7 +39105,7 @@ type ListWorkflowActionsRequest struct {
 
 func (x *ListWorkflowActionsRequest) Reset() {
 	*x = ListWorkflowActionsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[394]
+	mi := &file_paprika_v1_api_proto_msgTypes[395]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39015,7 +39117,7 @@ func (x *ListWorkflowActionsRequest) String() string {
 func (*ListWorkflowActionsRequest) ProtoMessage() {}
 
 func (x *ListWorkflowActionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[394]
+	mi := &file_paprika_v1_api_proto_msgTypes[395]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39028,7 +39130,7 @@ func (x *ListWorkflowActionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkflowActionsRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkflowActionsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{394}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{395}
 }
 
 func (x *ListWorkflowActionsRequest) GetNamespace() string {
@@ -39065,7 +39167,7 @@ type ListWorkflowActionsResponse struct {
 
 func (x *ListWorkflowActionsResponse) Reset() {
 	*x = ListWorkflowActionsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[395]
+	mi := &file_paprika_v1_api_proto_msgTypes[396]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39077,7 +39179,7 @@ func (x *ListWorkflowActionsResponse) String() string {
 func (*ListWorkflowActionsResponse) ProtoMessage() {}
 
 func (x *ListWorkflowActionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[395]
+	mi := &file_paprika_v1_api_proto_msgTypes[396]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39090,7 +39192,7 @@ func (x *ListWorkflowActionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkflowActionsResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkflowActionsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{395}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{396}
 }
 
 func (x *ListWorkflowActionsResponse) GetActions() []*WorkflowActionSummary {
@@ -39140,7 +39242,7 @@ type GetWorkflowActionRequest struct {
 
 func (x *GetWorkflowActionRequest) Reset() {
 	*x = GetWorkflowActionRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[396]
+	mi := &file_paprika_v1_api_proto_msgTypes[397]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39152,7 +39254,7 @@ func (x *GetWorkflowActionRequest) String() string {
 func (*GetWorkflowActionRequest) ProtoMessage() {}
 
 func (x *GetWorkflowActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[396]
+	mi := &file_paprika_v1_api_proto_msgTypes[397]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39165,7 +39267,7 @@ func (x *GetWorkflowActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkflowActionRequest.ProtoReflect.Descriptor instead.
 func (*GetWorkflowActionRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{396}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{397}
 }
 
 func (x *GetWorkflowActionRequest) GetNamespace() string {
@@ -39209,7 +39311,7 @@ type GetWorkflowActionResponse struct {
 
 func (x *GetWorkflowActionResponse) Reset() {
 	*x = GetWorkflowActionResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[397]
+	mi := &file_paprika_v1_api_proto_msgTypes[398]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39221,7 +39323,7 @@ func (x *GetWorkflowActionResponse) String() string {
 func (*GetWorkflowActionResponse) ProtoMessage() {}
 
 func (x *GetWorkflowActionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[397]
+	mi := &file_paprika_v1_api_proto_msgTypes[398]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39234,7 +39336,7 @@ func (x *GetWorkflowActionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkflowActionResponse.ProtoReflect.Descriptor instead.
 func (*GetWorkflowActionResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{397}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{398}
 }
 
 func (x *GetWorkflowActionResponse) GetAction() *WorkflowActionDetail {
@@ -39286,7 +39388,7 @@ type SaveWorkflowActionDraftRequest struct {
 
 func (x *SaveWorkflowActionDraftRequest) Reset() {
 	*x = SaveWorkflowActionDraftRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[398]
+	mi := &file_paprika_v1_api_proto_msgTypes[399]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39298,7 +39400,7 @@ func (x *SaveWorkflowActionDraftRequest) String() string {
 func (*SaveWorkflowActionDraftRequest) ProtoMessage() {}
 
 func (x *SaveWorkflowActionDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[398]
+	mi := &file_paprika_v1_api_proto_msgTypes[399]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39311,7 +39413,7 @@ func (x *SaveWorkflowActionDraftRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWorkflowActionDraftRequest.ProtoReflect.Descriptor instead.
 func (*SaveWorkflowActionDraftRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{398}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{399}
 }
 
 func (x *SaveWorkflowActionDraftRequest) GetNamespace() string {
@@ -39367,7 +39469,7 @@ type SaveWorkflowActionDraftResponse struct {
 
 func (x *SaveWorkflowActionDraftResponse) Reset() {
 	*x = SaveWorkflowActionDraftResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[399]
+	mi := &file_paprika_v1_api_proto_msgTypes[400]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39379,7 +39481,7 @@ func (x *SaveWorkflowActionDraftResponse) String() string {
 func (*SaveWorkflowActionDraftResponse) ProtoMessage() {}
 
 func (x *SaveWorkflowActionDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[399]
+	mi := &file_paprika_v1_api_proto_msgTypes[400]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39392,7 +39494,7 @@ func (x *SaveWorkflowActionDraftResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveWorkflowActionDraftResponse.ProtoReflect.Descriptor instead.
 func (*SaveWorkflowActionDraftResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{399}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{400}
 }
 
 func (x *SaveWorkflowActionDraftResponse) GetAction() *WorkflowActionDetail {
@@ -39429,7 +39531,7 @@ type PublishWorkflowActionVersionRequest struct {
 
 func (x *PublishWorkflowActionVersionRequest) Reset() {
 	*x = PublishWorkflowActionVersionRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[400]
+	mi := &file_paprika_v1_api_proto_msgTypes[401]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39441,7 +39543,7 @@ func (x *PublishWorkflowActionVersionRequest) String() string {
 func (*PublishWorkflowActionVersionRequest) ProtoMessage() {}
 
 func (x *PublishWorkflowActionVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[400]
+	mi := &file_paprika_v1_api_proto_msgTypes[401]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39454,7 +39556,7 @@ func (x *PublishWorkflowActionVersionRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use PublishWorkflowActionVersionRequest.ProtoReflect.Descriptor instead.
 func (*PublishWorkflowActionVersionRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{400}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{401}
 }
 
 func (x *PublishWorkflowActionVersionRequest) GetNamespace() string {
@@ -39503,7 +39605,7 @@ type PublishWorkflowActionVersionResponse struct {
 
 func (x *PublishWorkflowActionVersionResponse) Reset() {
 	*x = PublishWorkflowActionVersionResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[401]
+	mi := &file_paprika_v1_api_proto_msgTypes[402]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39515,7 +39617,7 @@ func (x *PublishWorkflowActionVersionResponse) String() string {
 func (*PublishWorkflowActionVersionResponse) ProtoMessage() {}
 
 func (x *PublishWorkflowActionVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[401]
+	mi := &file_paprika_v1_api_proto_msgTypes[402]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39528,7 +39630,7 @@ func (x *PublishWorkflowActionVersionResponse) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use PublishWorkflowActionVersionResponse.ProtoReflect.Descriptor instead.
 func (*PublishWorkflowActionVersionResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{401}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{402}
 }
 
 func (x *PublishWorkflowActionVersionResponse) GetAction() *WorkflowActionDetail {
@@ -39563,7 +39665,7 @@ type WorkflowActionFixtureStep struct {
 
 func (x *WorkflowActionFixtureStep) Reset() {
 	*x = WorkflowActionFixtureStep{}
-	mi := &file_paprika_v1_api_proto_msgTypes[402]
+	mi := &file_paprika_v1_api_proto_msgTypes[403]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39575,7 +39677,7 @@ func (x *WorkflowActionFixtureStep) String() string {
 func (*WorkflowActionFixtureStep) ProtoMessage() {}
 
 func (x *WorkflowActionFixtureStep) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[402]
+	mi := &file_paprika_v1_api_proto_msgTypes[403]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39588,7 +39690,7 @@ func (x *WorkflowActionFixtureStep) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionFixtureStep.ProtoReflect.Descriptor instead.
 func (*WorkflowActionFixtureStep) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{402}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{403}
 }
 
 func (x *WorkflowActionFixtureStep) GetName() string {
@@ -39629,7 +39731,7 @@ type WorkflowActionOperationPreview struct {
 
 func (x *WorkflowActionOperationPreview) Reset() {
 	*x = WorkflowActionOperationPreview{}
-	mi := &file_paprika_v1_api_proto_msgTypes[403]
+	mi := &file_paprika_v1_api_proto_msgTypes[404]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39641,7 +39743,7 @@ func (x *WorkflowActionOperationPreview) String() string {
 func (*WorkflowActionOperationPreview) ProtoMessage() {}
 
 func (x *WorkflowActionOperationPreview) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[403]
+	mi := &file_paprika_v1_api_proto_msgTypes[404]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39654,7 +39756,7 @@ func (x *WorkflowActionOperationPreview) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionOperationPreview.ProtoReflect.Descriptor instead.
 func (*WorkflowActionOperationPreview) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{403}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{404}
 }
 
 func (x *WorkflowActionOperationPreview) GetTargetKind() string {
@@ -39734,7 +39836,7 @@ type WorkflowActionResolvedConnection struct {
 
 func (x *WorkflowActionResolvedConnection) Reset() {
 	*x = WorkflowActionResolvedConnection{}
-	mi := &file_paprika_v1_api_proto_msgTypes[404]
+	mi := &file_paprika_v1_api_proto_msgTypes[405]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39746,7 +39848,7 @@ func (x *WorkflowActionResolvedConnection) String() string {
 func (*WorkflowActionResolvedConnection) ProtoMessage() {}
 
 func (x *WorkflowActionResolvedConnection) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[404]
+	mi := &file_paprika_v1_api_proto_msgTypes[405]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39759,7 +39861,7 @@ func (x *WorkflowActionResolvedConnection) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionResolvedConnection.ProtoReflect.Descriptor instead.
 func (*WorkflowActionResolvedConnection) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{404}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{405}
 }
 
 func (x *WorkflowActionResolvedConnection) GetConnectionId() string {
@@ -39816,7 +39918,7 @@ type WorkflowActionDownstreamBinding struct {
 
 func (x *WorkflowActionDownstreamBinding) Reset() {
 	*x = WorkflowActionDownstreamBinding{}
-	mi := &file_paprika_v1_api_proto_msgTypes[405]
+	mi := &file_paprika_v1_api_proto_msgTypes[406]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39828,7 +39930,7 @@ func (x *WorkflowActionDownstreamBinding) String() string {
 func (*WorkflowActionDownstreamBinding) ProtoMessage() {}
 
 func (x *WorkflowActionDownstreamBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[405]
+	mi := &file_paprika_v1_api_proto_msgTypes[406]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39841,7 +39943,7 @@ func (x *WorkflowActionDownstreamBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionDownstreamBinding.ProtoReflect.Descriptor instead.
 func (*WorkflowActionDownstreamBinding) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{405}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{406}
 }
 
 func (x *WorkflowActionDownstreamBinding) GetFieldName() string {
@@ -39896,7 +39998,7 @@ type WorkflowActionFixtureResult struct {
 
 func (x *WorkflowActionFixtureResult) Reset() {
 	*x = WorkflowActionFixtureResult{}
-	mi := &file_paprika_v1_api_proto_msgTypes[406]
+	mi := &file_paprika_v1_api_proto_msgTypes[407]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39908,7 +40010,7 @@ func (x *WorkflowActionFixtureResult) String() string {
 func (*WorkflowActionFixtureResult) ProtoMessage() {}
 
 func (x *WorkflowActionFixtureResult) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[406]
+	mi := &file_paprika_v1_api_proto_msgTypes[407]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -39921,7 +40023,7 @@ func (x *WorkflowActionFixtureResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowActionFixtureResult.ProtoReflect.Descriptor instead.
 func (*WorkflowActionFixtureResult) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{406}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{407}
 }
 
 func (x *WorkflowActionFixtureResult) GetScenario() string {
@@ -40054,7 +40156,7 @@ type TestWorkflowActionFixtureRequest struct {
 
 func (x *TestWorkflowActionFixtureRequest) Reset() {
 	*x = TestWorkflowActionFixtureRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[407]
+	mi := &file_paprika_v1_api_proto_msgTypes[408]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40066,7 +40168,7 @@ func (x *TestWorkflowActionFixtureRequest) String() string {
 func (*TestWorkflowActionFixtureRequest) ProtoMessage() {}
 
 func (x *TestWorkflowActionFixtureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[407]
+	mi := &file_paprika_v1_api_proto_msgTypes[408]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40079,7 +40181,7 @@ func (x *TestWorkflowActionFixtureRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestWorkflowActionFixtureRequest.ProtoReflect.Descriptor instead.
 func (*TestWorkflowActionFixtureRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{407}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{408}
 }
 
 func (x *TestWorkflowActionFixtureRequest) GetNamespace() string {
@@ -40156,7 +40258,7 @@ type TestWorkflowActionFixtureResponse struct {
 
 func (x *TestWorkflowActionFixtureResponse) Reset() {
 	*x = TestWorkflowActionFixtureResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[408]
+	mi := &file_paprika_v1_api_proto_msgTypes[409]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40168,7 +40270,7 @@ func (x *TestWorkflowActionFixtureResponse) String() string {
 func (*TestWorkflowActionFixtureResponse) ProtoMessage() {}
 
 func (x *TestWorkflowActionFixtureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[408]
+	mi := &file_paprika_v1_api_proto_msgTypes[409]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40181,7 +40283,7 @@ func (x *TestWorkflowActionFixtureResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use TestWorkflowActionFixtureResponse.ProtoReflect.Descriptor instead.
 func (*TestWorkflowActionFixtureResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{408}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{409}
 }
 
 func (x *TestWorkflowActionFixtureResponse) GetActionId() string {
@@ -40217,7 +40319,7 @@ type PinnedWorkflowVersionProto struct {
 
 func (x *PinnedWorkflowVersionProto) Reset() {
 	*x = PinnedWorkflowVersionProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[409]
+	mi := &file_paprika_v1_api_proto_msgTypes[410]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40229,7 +40331,7 @@ func (x *PinnedWorkflowVersionProto) String() string {
 func (*PinnedWorkflowVersionProto) ProtoMessage() {}
 
 func (x *PinnedWorkflowVersionProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[409]
+	mi := &file_paprika_v1_api_proto_msgTypes[410]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40242,7 +40344,7 @@ func (x *PinnedWorkflowVersionProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinnedWorkflowVersionProto.ProtoReflect.Descriptor instead.
 func (*PinnedWorkflowVersionProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{409}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{410}
 }
 
 func (x *PinnedWorkflowVersionProto) GetWorkflowId() string {
@@ -40286,7 +40388,7 @@ type PinnedActionRefProto struct {
 
 func (x *PinnedActionRefProto) Reset() {
 	*x = PinnedActionRefProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[410]
+	mi := &file_paprika_v1_api_proto_msgTypes[411]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40298,7 +40400,7 @@ func (x *PinnedActionRefProto) String() string {
 func (*PinnedActionRefProto) ProtoMessage() {}
 
 func (x *PinnedActionRefProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[410]
+	mi := &file_paprika_v1_api_proto_msgTypes[411]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40311,7 +40413,7 @@ func (x *PinnedActionRefProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinnedActionRefProto.ProtoReflect.Descriptor instead.
 func (*PinnedActionRefProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{410}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{411}
 }
 
 func (x *PinnedActionRefProto) GetActionId() string {
@@ -40362,7 +40464,7 @@ type PinnedAgentConfigProto struct {
 
 func (x *PinnedAgentConfigProto) Reset() {
 	*x = PinnedAgentConfigProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[411]
+	mi := &file_paprika_v1_api_proto_msgTypes[412]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40374,7 +40476,7 @@ func (x *PinnedAgentConfigProto) String() string {
 func (*PinnedAgentConfigProto) ProtoMessage() {}
 
 func (x *PinnedAgentConfigProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[411]
+	mi := &file_paprika_v1_api_proto_msgTypes[412]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40387,7 +40489,7 @@ func (x *PinnedAgentConfigProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PinnedAgentConfigProto.ProtoReflect.Descriptor instead.
 func (*PinnedAgentConfigProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{411}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{412}
 }
 
 func (x *PinnedAgentConfigProto) GetAgentId() string {
@@ -40436,7 +40538,7 @@ type WorkflowTriggerPolicyProto struct {
 
 func (x *WorkflowTriggerPolicyProto) Reset() {
 	*x = WorkflowTriggerPolicyProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[412]
+	mi := &file_paprika_v1_api_proto_msgTypes[413]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40448,7 +40550,7 @@ func (x *WorkflowTriggerPolicyProto) String() string {
 func (*WorkflowTriggerPolicyProto) ProtoMessage() {}
 
 func (x *WorkflowTriggerPolicyProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[412]
+	mi := &file_paprika_v1_api_proto_msgTypes[413]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40461,7 +40563,7 @@ func (x *WorkflowTriggerPolicyProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowTriggerPolicyProto.ProtoReflect.Descriptor instead.
 func (*WorkflowTriggerPolicyProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{412}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{413}
 }
 
 func (x *WorkflowTriggerPolicyProto) GetIncidentCoalescing() string {
@@ -40499,7 +40601,7 @@ type WorkflowTriggerDeliveryProto struct {
 
 func (x *WorkflowTriggerDeliveryProto) Reset() {
 	*x = WorkflowTriggerDeliveryProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[413]
+	mi := &file_paprika_v1_api_proto_msgTypes[414]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40511,7 +40613,7 @@ func (x *WorkflowTriggerDeliveryProto) String() string {
 func (*WorkflowTriggerDeliveryProto) ProtoMessage() {}
 
 func (x *WorkflowTriggerDeliveryProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[413]
+	mi := &file_paprika_v1_api_proto_msgTypes[414]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40524,7 +40626,7 @@ func (x *WorkflowTriggerDeliveryProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowTriggerDeliveryProto.ProtoReflect.Descriptor instead.
 func (*WorkflowTriggerDeliveryProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{413}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{414}
 }
 
 func (x *WorkflowTriggerDeliveryProto) GetSourceEventId() string {
@@ -40586,7 +40688,7 @@ type WorkflowStepDefProto struct {
 
 func (x *WorkflowStepDefProto) Reset() {
 	*x = WorkflowStepDefProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[414]
+	mi := &file_paprika_v1_api_proto_msgTypes[415]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40598,7 +40700,7 @@ func (x *WorkflowStepDefProto) String() string {
 func (*WorkflowStepDefProto) ProtoMessage() {}
 
 func (x *WorkflowStepDefProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[414]
+	mi := &file_paprika_v1_api_proto_msgTypes[415]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40611,7 +40713,7 @@ func (x *WorkflowStepDefProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowStepDefProto.ProtoReflect.Descriptor instead.
 func (*WorkflowStepDefProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{414}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{415}
 }
 
 func (x *WorkflowStepDefProto) GetName() string {
@@ -40689,7 +40791,7 @@ type WorkflowWorkerLeaseProto struct {
 
 func (x *WorkflowWorkerLeaseProto) Reset() {
 	*x = WorkflowWorkerLeaseProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[415]
+	mi := &file_paprika_v1_api_proto_msgTypes[416]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40701,7 +40803,7 @@ func (x *WorkflowWorkerLeaseProto) String() string {
 func (*WorkflowWorkerLeaseProto) ProtoMessage() {}
 
 func (x *WorkflowWorkerLeaseProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[415]
+	mi := &file_paprika_v1_api_proto_msgTypes[416]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40714,7 +40816,7 @@ func (x *WorkflowWorkerLeaseProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowWorkerLeaseProto.ProtoReflect.Descriptor instead.
 func (*WorkflowWorkerLeaseProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{415}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{416}
 }
 
 func (x *WorkflowWorkerLeaseProto) GetFenceEpoch() int64 {
@@ -40765,7 +40867,7 @@ type WorkflowStepAttemptProto struct {
 
 func (x *WorkflowStepAttemptProto) Reset() {
 	*x = WorkflowStepAttemptProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[416]
+	mi := &file_paprika_v1_api_proto_msgTypes[417]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40777,7 +40879,7 @@ func (x *WorkflowStepAttemptProto) String() string {
 func (*WorkflowStepAttemptProto) ProtoMessage() {}
 
 func (x *WorkflowStepAttemptProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[416]
+	mi := &file_paprika_v1_api_proto_msgTypes[417]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40790,7 +40892,7 @@ func (x *WorkflowStepAttemptProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowStepAttemptProto.ProtoReflect.Descriptor instead.
 func (*WorkflowStepAttemptProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{416}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{417}
 }
 
 func (x *WorkflowStepAttemptProto) GetAttemptId() string {
@@ -40896,7 +40998,7 @@ type WorkflowStepInvocationProto struct {
 
 func (x *WorkflowStepInvocationProto) Reset() {
 	*x = WorkflowStepInvocationProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[417]
+	mi := &file_paprika_v1_api_proto_msgTypes[418]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40908,7 +41010,7 @@ func (x *WorkflowStepInvocationProto) String() string {
 func (*WorkflowStepInvocationProto) ProtoMessage() {}
 
 func (x *WorkflowStepInvocationProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[417]
+	mi := &file_paprika_v1_api_proto_msgTypes[418]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -40921,7 +41023,7 @@ func (x *WorkflowStepInvocationProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowStepInvocationProto.ProtoReflect.Descriptor instead.
 func (*WorkflowStepInvocationProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{417}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{418}
 }
 
 func (x *WorkflowStepInvocationProto) GetStepName() string {
@@ -41017,7 +41119,7 @@ type WorkflowConditionDecisionProto struct {
 
 func (x *WorkflowConditionDecisionProto) Reset() {
 	*x = WorkflowConditionDecisionProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[418]
+	mi := &file_paprika_v1_api_proto_msgTypes[419]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41029,7 +41131,7 @@ func (x *WorkflowConditionDecisionProto) String() string {
 func (*WorkflowConditionDecisionProto) ProtoMessage() {}
 
 func (x *WorkflowConditionDecisionProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[418]
+	mi := &file_paprika_v1_api_proto_msgTypes[419]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41042,7 +41144,7 @@ func (x *WorkflowConditionDecisionProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowConditionDecisionProto.ProtoReflect.Descriptor instead.
 func (*WorkflowConditionDecisionProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{418}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{419}
 }
 
 func (x *WorkflowConditionDecisionProto) GetStepName() string {
@@ -41119,7 +41221,7 @@ type WorkflowFanInStateProto struct {
 
 func (x *WorkflowFanInStateProto) Reset() {
 	*x = WorkflowFanInStateProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[419]
+	mi := &file_paprika_v1_api_proto_msgTypes[420]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41131,7 +41233,7 @@ func (x *WorkflowFanInStateProto) String() string {
 func (*WorkflowFanInStateProto) ProtoMessage() {}
 
 func (x *WorkflowFanInStateProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[419]
+	mi := &file_paprika_v1_api_proto_msgTypes[420]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41144,7 +41246,7 @@ func (x *WorkflowFanInStateProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowFanInStateProto.ProtoReflect.Descriptor instead.
 func (*WorkflowFanInStateProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{419}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{420}
 }
 
 func (x *WorkflowFanInStateProto) GetStepName() string {
@@ -41239,7 +41341,7 @@ type WorkflowWaitRecordProto struct {
 
 func (x *WorkflowWaitRecordProto) Reset() {
 	*x = WorkflowWaitRecordProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[420]
+	mi := &file_paprika_v1_api_proto_msgTypes[421]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41251,7 +41353,7 @@ func (x *WorkflowWaitRecordProto) String() string {
 func (*WorkflowWaitRecordProto) ProtoMessage() {}
 
 func (x *WorkflowWaitRecordProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[420]
+	mi := &file_paprika_v1_api_proto_msgTypes[421]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41264,7 +41366,7 @@ func (x *WorkflowWaitRecordProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowWaitRecordProto.ProtoReflect.Descriptor instead.
 func (*WorkflowWaitRecordProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{420}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{421}
 }
 
 func (x *WorkflowWaitRecordProto) GetWaitId() string {
@@ -41379,7 +41481,7 @@ type WorkflowUncertainOutcomeProto struct {
 
 func (x *WorkflowUncertainOutcomeProto) Reset() {
 	*x = WorkflowUncertainOutcomeProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[421]
+	mi := &file_paprika_v1_api_proto_msgTypes[422]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41391,7 +41493,7 @@ func (x *WorkflowUncertainOutcomeProto) String() string {
 func (*WorkflowUncertainOutcomeProto) ProtoMessage() {}
 
 func (x *WorkflowUncertainOutcomeProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[421]
+	mi := &file_paprika_v1_api_proto_msgTypes[422]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41404,7 +41506,7 @@ func (x *WorkflowUncertainOutcomeProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowUncertainOutcomeProto.ProtoReflect.Descriptor instead.
 func (*WorkflowUncertainOutcomeProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{421}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{422}
 }
 
 func (x *WorkflowUncertainOutcomeProto) GetStepName() string {
@@ -41464,7 +41566,7 @@ type WorkflowCancellationRecordProto struct {
 
 func (x *WorkflowCancellationRecordProto) Reset() {
 	*x = WorkflowCancellationRecordProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[422]
+	mi := &file_paprika_v1_api_proto_msgTypes[423]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41476,7 +41578,7 @@ func (x *WorkflowCancellationRecordProto) String() string {
 func (*WorkflowCancellationRecordProto) ProtoMessage() {}
 
 func (x *WorkflowCancellationRecordProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[422]
+	mi := &file_paprika_v1_api_proto_msgTypes[423]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41489,7 +41591,7 @@ func (x *WorkflowCancellationRecordProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowCancellationRecordProto.ProtoReflect.Descriptor instead.
 func (*WorkflowCancellationRecordProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{422}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{423}
 }
 
 func (x *WorkflowCancellationRecordProto) GetCancelledAtUnixMs() int64 {
@@ -41559,7 +41661,7 @@ type WorkflowRunJournalEntryProto struct {
 
 func (x *WorkflowRunJournalEntryProto) Reset() {
 	*x = WorkflowRunJournalEntryProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[423]
+	mi := &file_paprika_v1_api_proto_msgTypes[424]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41571,7 +41673,7 @@ func (x *WorkflowRunJournalEntryProto) String() string {
 func (*WorkflowRunJournalEntryProto) ProtoMessage() {}
 
 func (x *WorkflowRunJournalEntryProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[423]
+	mi := &file_paprika_v1_api_proto_msgTypes[424]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41584,7 +41686,7 @@ func (x *WorkflowRunJournalEntryProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowRunJournalEntryProto.ProtoReflect.Descriptor instead.
 func (*WorkflowRunJournalEntryProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{423}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{424}
 }
 
 func (x *WorkflowRunJournalEntryProto) GetEventId() string {
@@ -41671,7 +41773,7 @@ type WorkflowReplayPlanProto struct {
 
 func (x *WorkflowReplayPlanProto) Reset() {
 	*x = WorkflowReplayPlanProto{}
-	mi := &file_paprika_v1_api_proto_msgTypes[424]
+	mi := &file_paprika_v1_api_proto_msgTypes[425]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41683,7 +41785,7 @@ func (x *WorkflowReplayPlanProto) String() string {
 func (*WorkflowReplayPlanProto) ProtoMessage() {}
 
 func (x *WorkflowReplayPlanProto) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[424]
+	mi := &file_paprika_v1_api_proto_msgTypes[425]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41696,7 +41798,7 @@ func (x *WorkflowReplayPlanProto) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowReplayPlanProto.ProtoReflect.Descriptor instead.
 func (*WorkflowReplayPlanProto) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{424}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{425}
 }
 
 func (x *WorkflowReplayPlanProto) GetAlreadyCompletedSteps() []string {
@@ -41766,7 +41868,7 @@ type WorkflowRunSummary struct {
 
 func (x *WorkflowRunSummary) Reset() {
 	*x = WorkflowRunSummary{}
-	mi := &file_paprika_v1_api_proto_msgTypes[425]
+	mi := &file_paprika_v1_api_proto_msgTypes[426]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41778,7 +41880,7 @@ func (x *WorkflowRunSummary) String() string {
 func (*WorkflowRunSummary) ProtoMessage() {}
 
 func (x *WorkflowRunSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[425]
+	mi := &file_paprika_v1_api_proto_msgTypes[426]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41791,7 +41893,7 @@ func (x *WorkflowRunSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowRunSummary.ProtoReflect.Descriptor instead.
 func (*WorkflowRunSummary) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{425}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{426}
 }
 
 func (x *WorkflowRunSummary) GetRunId() string {
@@ -41949,7 +42051,7 @@ type WorkflowRunDetail struct {
 
 func (x *WorkflowRunDetail) Reset() {
 	*x = WorkflowRunDetail{}
-	mi := &file_paprika_v1_api_proto_msgTypes[426]
+	mi := &file_paprika_v1_api_proto_msgTypes[427]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41961,7 +42063,7 @@ func (x *WorkflowRunDetail) String() string {
 func (*WorkflowRunDetail) ProtoMessage() {}
 
 func (x *WorkflowRunDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[426]
+	mi := &file_paprika_v1_api_proto_msgTypes[427]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -41974,7 +42076,7 @@ func (x *WorkflowRunDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WorkflowRunDetail.ProtoReflect.Descriptor instead.
 func (*WorkflowRunDetail) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{426}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{427}
 }
 
 func (x *WorkflowRunDetail) GetRunId() string {
@@ -42184,7 +42286,7 @@ type ListWorkflowRunsRequest struct {
 
 func (x *ListWorkflowRunsRequest) Reset() {
 	*x = ListWorkflowRunsRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[427]
+	mi := &file_paprika_v1_api_proto_msgTypes[428]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42196,7 +42298,7 @@ func (x *ListWorkflowRunsRequest) String() string {
 func (*ListWorkflowRunsRequest) ProtoMessage() {}
 
 func (x *ListWorkflowRunsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[427]
+	mi := &file_paprika_v1_api_proto_msgTypes[428]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42209,7 +42311,7 @@ func (x *ListWorkflowRunsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkflowRunsRequest.ProtoReflect.Descriptor instead.
 func (*ListWorkflowRunsRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{427}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{428}
 }
 
 func (x *ListWorkflowRunsRequest) GetNamespace() string {
@@ -42245,7 +42347,7 @@ type ListWorkflowRunsResponse struct {
 
 func (x *ListWorkflowRunsResponse) Reset() {
 	*x = ListWorkflowRunsResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[428]
+	mi := &file_paprika_v1_api_proto_msgTypes[429]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42257,7 +42359,7 @@ func (x *ListWorkflowRunsResponse) String() string {
 func (*ListWorkflowRunsResponse) ProtoMessage() {}
 
 func (x *ListWorkflowRunsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[428]
+	mi := &file_paprika_v1_api_proto_msgTypes[429]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42270,7 +42372,7 @@ func (x *ListWorkflowRunsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWorkflowRunsResponse.ProtoReflect.Descriptor instead.
 func (*ListWorkflowRunsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{428}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{429}
 }
 
 func (x *ListWorkflowRunsResponse) GetRuns() []*WorkflowRunSummary {
@@ -42312,7 +42414,7 @@ type GetWorkflowRunRequest struct {
 
 func (x *GetWorkflowRunRequest) Reset() {
 	*x = GetWorkflowRunRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[429]
+	mi := &file_paprika_v1_api_proto_msgTypes[430]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42324,7 +42426,7 @@ func (x *GetWorkflowRunRequest) String() string {
 func (*GetWorkflowRunRequest) ProtoMessage() {}
 
 func (x *GetWorkflowRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[429]
+	mi := &file_paprika_v1_api_proto_msgTypes[430]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42337,7 +42439,7 @@ func (x *GetWorkflowRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkflowRunRequest.ProtoReflect.Descriptor instead.
 func (*GetWorkflowRunRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{429}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{430}
 }
 
 func (x *GetWorkflowRunRequest) GetNamespace() string {
@@ -42373,7 +42475,7 @@ type GetWorkflowRunResponse struct {
 
 func (x *GetWorkflowRunResponse) Reset() {
 	*x = GetWorkflowRunResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[430]
+	mi := &file_paprika_v1_api_proto_msgTypes[431]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42385,7 +42487,7 @@ func (x *GetWorkflowRunResponse) String() string {
 func (*GetWorkflowRunResponse) ProtoMessage() {}
 
 func (x *GetWorkflowRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[430]
+	mi := &file_paprika_v1_api_proto_msgTypes[431]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42398,7 +42500,7 @@ func (x *GetWorkflowRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkflowRunResponse.ProtoReflect.Descriptor instead.
 func (*GetWorkflowRunResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{430}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{431}
 }
 
 func (x *GetWorkflowRunResponse) GetRun() *WorkflowRunDetail {
@@ -42448,7 +42550,7 @@ type CreateWorkflowRunRequest struct {
 
 func (x *CreateWorkflowRunRequest) Reset() {
 	*x = CreateWorkflowRunRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[431]
+	mi := &file_paprika_v1_api_proto_msgTypes[432]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42460,7 +42562,7 @@ func (x *CreateWorkflowRunRequest) String() string {
 func (*CreateWorkflowRunRequest) ProtoMessage() {}
 
 func (x *CreateWorkflowRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[431]
+	mi := &file_paprika_v1_api_proto_msgTypes[432]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42473,7 +42575,7 @@ func (x *CreateWorkflowRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkflowRunRequest.ProtoReflect.Descriptor instead.
 func (*CreateWorkflowRunRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{431}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{432}
 }
 
 func (x *CreateWorkflowRunRequest) GetNamespace() string {
@@ -42565,7 +42667,7 @@ type CreateWorkflowRunResponse struct {
 
 func (x *CreateWorkflowRunResponse) Reset() {
 	*x = CreateWorkflowRunResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[432]
+	mi := &file_paprika_v1_api_proto_msgTypes[433]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42577,7 +42679,7 @@ func (x *CreateWorkflowRunResponse) String() string {
 func (*CreateWorkflowRunResponse) ProtoMessage() {}
 
 func (x *CreateWorkflowRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[432]
+	mi := &file_paprika_v1_api_proto_msgTypes[433]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42590,7 +42692,7 @@ func (x *CreateWorkflowRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkflowRunResponse.ProtoReflect.Descriptor instead.
 func (*CreateWorkflowRunResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{432}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{433}
 }
 
 func (x *CreateWorkflowRunResponse) GetRun() *WorkflowRunDetail {
@@ -42633,7 +42735,7 @@ type HoldWorkflowRunRequest struct {
 
 func (x *HoldWorkflowRunRequest) Reset() {
 	*x = HoldWorkflowRunRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[433]
+	mi := &file_paprika_v1_api_proto_msgTypes[434]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42645,7 +42747,7 @@ func (x *HoldWorkflowRunRequest) String() string {
 func (*HoldWorkflowRunRequest) ProtoMessage() {}
 
 func (x *HoldWorkflowRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[433]
+	mi := &file_paprika_v1_api_proto_msgTypes[434]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42658,7 +42760,7 @@ func (x *HoldWorkflowRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HoldWorkflowRunRequest.ProtoReflect.Descriptor instead.
 func (*HoldWorkflowRunRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{433}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{434}
 }
 
 func (x *HoldWorkflowRunRequest) GetNamespace() string {
@@ -42698,7 +42800,7 @@ type HoldWorkflowRunResponse struct {
 
 func (x *HoldWorkflowRunResponse) Reset() {
 	*x = HoldWorkflowRunResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[434]
+	mi := &file_paprika_v1_api_proto_msgTypes[435]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42710,7 +42812,7 @@ func (x *HoldWorkflowRunResponse) String() string {
 func (*HoldWorkflowRunResponse) ProtoMessage() {}
 
 func (x *HoldWorkflowRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[434]
+	mi := &file_paprika_v1_api_proto_msgTypes[435]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42723,7 +42825,7 @@ func (x *HoldWorkflowRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HoldWorkflowRunResponse.ProtoReflect.Descriptor instead.
 func (*HoldWorkflowRunResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{434}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{435}
 }
 
 func (x *HoldWorkflowRunResponse) GetRun() *WorkflowRunDetail {
@@ -42744,7 +42846,7 @@ type ResumeWorkflowRunRequest struct {
 
 func (x *ResumeWorkflowRunRequest) Reset() {
 	*x = ResumeWorkflowRunRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[435]
+	mi := &file_paprika_v1_api_proto_msgTypes[436]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42756,7 +42858,7 @@ func (x *ResumeWorkflowRunRequest) String() string {
 func (*ResumeWorkflowRunRequest) ProtoMessage() {}
 
 func (x *ResumeWorkflowRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[435]
+	mi := &file_paprika_v1_api_proto_msgTypes[436]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42769,7 +42871,7 @@ func (x *ResumeWorkflowRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeWorkflowRunRequest.ProtoReflect.Descriptor instead.
 func (*ResumeWorkflowRunRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{435}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{436}
 }
 
 func (x *ResumeWorkflowRunRequest) GetNamespace() string {
@@ -42802,7 +42904,7 @@ type ResumeWorkflowRunResponse struct {
 
 func (x *ResumeWorkflowRunResponse) Reset() {
 	*x = ResumeWorkflowRunResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[436]
+	mi := &file_paprika_v1_api_proto_msgTypes[437]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42814,7 +42916,7 @@ func (x *ResumeWorkflowRunResponse) String() string {
 func (*ResumeWorkflowRunResponse) ProtoMessage() {}
 
 func (x *ResumeWorkflowRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[436]
+	mi := &file_paprika_v1_api_proto_msgTypes[437]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42827,7 +42929,7 @@ func (x *ResumeWorkflowRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeWorkflowRunResponse.ProtoReflect.Descriptor instead.
 func (*ResumeWorkflowRunResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{436}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{437}
 }
 
 func (x *ResumeWorkflowRunResponse) GetRun() *WorkflowRunDetail {
@@ -42854,7 +42956,7 @@ type ResumeWorkflowWaitRequest struct {
 
 func (x *ResumeWorkflowWaitRequest) Reset() {
 	*x = ResumeWorkflowWaitRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[437]
+	mi := &file_paprika_v1_api_proto_msgTypes[438]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42866,7 +42968,7 @@ func (x *ResumeWorkflowWaitRequest) String() string {
 func (*ResumeWorkflowWaitRequest) ProtoMessage() {}
 
 func (x *ResumeWorkflowWaitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[437]
+	mi := &file_paprika_v1_api_proto_msgTypes[438]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42879,7 +42981,7 @@ func (x *ResumeWorkflowWaitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeWorkflowWaitRequest.ProtoReflect.Descriptor instead.
 func (*ResumeWorkflowWaitRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{437}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{438}
 }
 
 func (x *ResumeWorkflowWaitRequest) GetNamespace() string {
@@ -42954,7 +43056,7 @@ type ResumeWorkflowWaitResponse struct {
 
 func (x *ResumeWorkflowWaitResponse) Reset() {
 	*x = ResumeWorkflowWaitResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[438]
+	mi := &file_paprika_v1_api_proto_msgTypes[439]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42966,7 +43068,7 @@ func (x *ResumeWorkflowWaitResponse) String() string {
 func (*ResumeWorkflowWaitResponse) ProtoMessage() {}
 
 func (x *ResumeWorkflowWaitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[438]
+	mi := &file_paprika_v1_api_proto_msgTypes[439]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -42979,7 +43081,7 @@ func (x *ResumeWorkflowWaitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResumeWorkflowWaitResponse.ProtoReflect.Descriptor instead.
 func (*ResumeWorkflowWaitResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{438}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{439}
 }
 
 func (x *ResumeWorkflowWaitResponse) GetRun() *WorkflowRunDetail {
@@ -43001,7 +43103,7 @@ type CancelWorkflowRunRequest struct {
 
 func (x *CancelWorkflowRunRequest) Reset() {
 	*x = CancelWorkflowRunRequest{}
-	mi := &file_paprika_v1_api_proto_msgTypes[439]
+	mi := &file_paprika_v1_api_proto_msgTypes[440]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43013,7 +43115,7 @@ func (x *CancelWorkflowRunRequest) String() string {
 func (*CancelWorkflowRunRequest) ProtoMessage() {}
 
 func (x *CancelWorkflowRunRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[439]
+	mi := &file_paprika_v1_api_proto_msgTypes[440]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -43026,7 +43128,7 @@ func (x *CancelWorkflowRunRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelWorkflowRunRequest.ProtoReflect.Descriptor instead.
 func (*CancelWorkflowRunRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{439}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{440}
 }
 
 func (x *CancelWorkflowRunRequest) GetNamespace() string {
@@ -43066,7 +43168,7 @@ type CancelWorkflowRunResponse struct {
 
 func (x *CancelWorkflowRunResponse) Reset() {
 	*x = CancelWorkflowRunResponse{}
-	mi := &file_paprika_v1_api_proto_msgTypes[440]
+	mi := &file_paprika_v1_api_proto_msgTypes[441]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43078,7 +43180,7 @@ func (x *CancelWorkflowRunResponse) String() string {
 func (*CancelWorkflowRunResponse) ProtoMessage() {}
 
 func (x *CancelWorkflowRunResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_v1_api_proto_msgTypes[440]
+	mi := &file_paprika_v1_api_proto_msgTypes[441]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -43091,7 +43193,7 @@ func (x *CancelWorkflowRunResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelWorkflowRunResponse.ProtoReflect.Descriptor instead.
 func (*CancelWorkflowRunResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_v1_api_proto_rawDescGZIP(), []int{440}
+	return file_paprika_v1_api_proto_rawDescGZIP(), []int{441}
 }
 
 func (x *CancelWorkflowRunResponse) GetRun() *WorkflowRunDetail {
@@ -43393,7 +43495,7 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\x05stage\x18\x01 \x01(\tR\x05stage\x12\x16\n" +
 	"\x06result\x18\x02 \x01(\tR\x06result\x12\x1c\n" +
 	"\ttimestamp\x18\x03 \x01(\x03R\ttimestamp\x12+\n" +
-	"\x11manifest_snapshot\x18\x04 \x01(\tR\x10manifestSnapshot\"\xdc\x01\n" +
+	"\x11manifest_snapshot\x18\x04 \x01(\tR\x10manifestSnapshot\"\xf9\x01\n" +
 	"\n" +
 	"HookStatus\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
@@ -43404,7 +43506,8 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\n" +
 	"started_at\x18\x06 \x01(\x03R\tstartedAt\x12!\n" +
 	"\fcompleted_at\x18\a \x01(\x03R\vcompletedAt\x12\x18\n" +
-	"\amessage\x18\b \x01(\tR\amessage\"\xa1\x01\n" +
+	"\amessage\x18\b \x01(\tR\amessage\x12\x1b\n" +
+	"\tsync_wave\x18\t \x01(\x05R\bsyncWave\"\xa1\x01\n" +
 	"\x05Stage\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12\x1d\n" +
@@ -43559,7 +43662,13 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"tlsEnabled\x12&\n" +
 	"\x0fauth_secret_ref\x18\x05 \x01(\tR\rauthSecretRef\":\n" +
 	"\x15NotificationRateLimit\x12!\n" +
-	"\fmin_interval\x18\x01 \x01(\tR\vminInterval\"\xd6\x02\n" +
+	"\fmin_interval\x18\x01 \x01(\tR\vminInterval\"\xae\x01\n" +
+	"\x14NotificationDelivery\x12)\n" +
+	"\x10destination_name\x18\x01 \x01(\tR\x0fdestinationName\x12\x14\n" +
+	"\x05phase\x18\x02 \x01(\tR\x05phase\x12%\n" +
+	"\x0fsent_at_unix_ms\x18\x03 \x01(\x03R\fsentAtUnixMs\x12\x18\n" +
+	"\asuccess\x18\x04 \x01(\bR\asuccess\x12\x14\n" +
+	"\x05error\x18\x05 \x01(\tR\x05error\"\x98\x03\n" +
 	"\x12NotificationConfig\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12;\n" +
@@ -43568,7 +43677,10 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\btemplate\x18\x05 \x01(\tR\btemplate\x12*\n" +
 	"\x04smtp\x18\x06 \x01(\v2\x16.paprika.v1.SMTPConfigR\x04smtp\x12@\n" +
 	"\n" +
-	"rate_limit\x18\a \x01(\v2!.paprika.v1.NotificationRateLimitR\trateLimit\"Q\n" +
+	"rate_limit\x18\a \x01(\v2!.paprika.v1.NotificationRateLimitR\trateLimit\x12@\n" +
+	"\n" +
+	"deliveries\x18\b \x03(\v2 .paprika.v1.NotificationDeliveryR\n" +
+	"deliveries\"Q\n" +
 	"\x1eListNotificationConfigsRequest\x12!\n" +
 	"\tnamespace\x18\x01 \x01(\tH\x00R\tnamespace\x88\x01\x01B\f\n" +
 	"\n" +
@@ -44674,7 +44786,7 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\vapplication\x18\x02 \x01(\tR\vapplication\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\rR\bpageSize\x12\x16\n" +
 	"\x06cursor\x18\x04 \x01(\tR\x06cursor\x12%\n" +
-	"\x0einclude_fields\x18\x05 \x01(\bR\rincludeFields\"\xc5\x02\n" +
+	"\x0einclude_fields\x18\x05 \x01(\bR\rincludeFields\"\x86\x03\n" +
 	"\x18ListDriftDetailsResponse\x12+\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x15.paprika.v1.DataStateR\x05state\x12=\n" +
 	"\tresources\x18\x02 \x03(\v2\x1f.paprika.v1.ResourceDriftDetailR\tresources\x12#\n" +
@@ -44683,7 +44795,8 @@ const file_paprika_v1_api_proto_rawDesc = "" +
 	"\fpruned_count\x18\x05 \x01(\rR\vprunedCount\x12\x1f\n" +
 	"\vnext_cursor\x18\x06 \x01(\tR\n" +
 	"nextCursor\x12/\n" +
-	"\x14evaluated_at_unix_ms\x18\a \x01(\x03R\x11evaluatedAtUnixMs\"y\n" +
+	"\x14evaluated_at_unix_ms\x18\a \x01(\x03R\x11evaluatedAtUnixMs\x12?\n" +
+	"\fignore_rules\x18\b \x03(\v2\x1c.paprika.v1.IgnoredFieldRuleR\vignoreRules\"y\n" +
 	"\x0fLifecycleVector\x127\n" +
 	"\x06states\x18\x01 \x03(\x0e2\x1f.paprika.v1.LifecyclePhaseStateR\x06states\x12-\n" +
 	"\x13observed_at_unix_ms\x18\x02 \x01(\x03R\x10observedAtUnixMs\"\xf5\x02\n" +
@@ -47501,7 +47614,7 @@ func file_paprika_v1_api_proto_rawDescGZIP() []byte {
 }
 
 var file_paprika_v1_api_proto_enumTypes = make([]protoimpl.EnumInfo, 65)
-var file_paprika_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 455)
+var file_paprika_v1_api_proto_msgTypes = make([]protoimpl.MessageInfo, 456)
 var file_paprika_v1_api_proto_goTypes = []any{
 	(Severity)(0),                                         // 0: paprika.v1.Severity
 	(FleetHealth)(0),                                      // 1: paprika.v1.FleetHealth
@@ -47628,433 +47741,434 @@ var file_paprika_v1_api_proto_goTypes = []any{
 	(*NotificationDestination)(nil),                       // 122: paprika.v1.NotificationDestination
 	(*SMTPConfig)(nil),                                    // 123: paprika.v1.SMTPConfig
 	(*NotificationRateLimit)(nil),                         // 124: paprika.v1.NotificationRateLimit
-	(*NotificationConfig)(nil),                            // 125: paprika.v1.NotificationConfig
-	(*ListNotificationConfigsRequest)(nil),                // 126: paprika.v1.ListNotificationConfigsRequest
-	(*ListNotificationConfigsResponse)(nil),               // 127: paprika.v1.ListNotificationConfigsResponse
-	(*ApproveGateRequest)(nil),                            // 128: paprika.v1.ApproveGateRequest
-	(*ApproveGateResponse)(nil),                           // 129: paprika.v1.ApproveGateResponse
-	(*ListGateStatusRequest)(nil),                         // 130: paprika.v1.ListGateStatusRequest
-	(*ListGateStatusResponse)(nil),                        // 131: paprika.v1.ListGateStatusResponse
-	(*RejectGateRequest)(nil),                             // 132: paprika.v1.RejectGateRequest
-	(*RejectGateResponse)(nil),                            // 133: paprika.v1.RejectGateResponse
-	(*ResolveSourceRequest)(nil),                          // 134: paprika.v1.ResolveSourceRequest
-	(*ResolveSourceResponse)(nil),                         // 135: paprika.v1.ResolveSourceResponse
-	(*RenderRequest)(nil),                                 // 136: paprika.v1.RenderRequest
-	(*RenderResponse)(nil),                                // 137: paprika.v1.RenderResponse
-	(*ApplyBundleRequest)(nil),                            // 138: paprika.v1.ApplyBundleRequest
-	(*ApplyBundleResponse)(nil),                           // 139: paprika.v1.ApplyBundleResponse
-	(*RollbackReleaseRequest)(nil),                        // 140: paprika.v1.RollbackReleaseRequest
-	(*RollbackReleaseResponse)(nil),                       // 141: paprika.v1.RollbackReleaseResponse
-	(*Rollout)(nil),                                       // 142: paprika.v1.Rollout
-	(*ListRolloutsRequest)(nil),                           // 143: paprika.v1.ListRolloutsRequest
-	(*ListRolloutsResponse)(nil),                          // 144: paprika.v1.ListRolloutsResponse
-	(*GetRolloutRequest)(nil),                             // 145: paprika.v1.GetRolloutRequest
-	(*GetRolloutResponse)(nil),                            // 146: paprika.v1.GetRolloutResponse
-	(*PromoteRolloutRequest)(nil),                         // 147: paprika.v1.PromoteRolloutRequest
-	(*PromoteRolloutResponse)(nil),                        // 148: paprika.v1.PromoteRolloutResponse
-	(*AbortRolloutRequest)(nil),                           // 149: paprika.v1.AbortRolloutRequest
-	(*AbortRolloutResponse)(nil),                          // 150: paprika.v1.AbortRolloutResponse
-	(*ListAnalysisRunsRequest)(nil),                       // 151: paprika.v1.ListAnalysisRunsRequest
-	(*ListAnalysisRunsResponse)(nil),                      // 152: paprika.v1.ListAnalysisRunsResponse
-	(*GetAnalysisRunRequest)(nil),                         // 153: paprika.v1.GetAnalysisRunRequest
-	(*GetAnalysisRunResponse)(nil),                        // 154: paprika.v1.GetAnalysisRunResponse
-	(*GetPipelineRequest)(nil),                            // 155: paprika.v1.GetPipelineRequest
-	(*GetPipelineResponse)(nil),                           // 156: paprika.v1.GetPipelineResponse
-	(*GetArtifactRequest)(nil),                            // 157: paprika.v1.GetArtifactRequest
-	(*GetArtifactResponse)(nil),                           // 158: paprika.v1.GetArtifactResponse
-	(*ListArtifactsRequest)(nil),                          // 159: paprika.v1.ListArtifactsRequest
-	(*ListArtifactsResponse)(nil),                         // 160: paprika.v1.ListArtifactsResponse
-	(*RetryStepRequest)(nil),                              // 161: paprika.v1.RetryStepRequest
-	(*RetryStepResponse)(nil),                             // 162: paprika.v1.RetryStepResponse
-	(*SkipStepRequest)(nil),                               // 163: paprika.v1.SkipStepRequest
-	(*SkipStepResponse)(nil),                              // 164: paprika.v1.SkipStepResponse
-	(*CancelPipelineRequest)(nil),                         // 165: paprika.v1.CancelPipelineRequest
-	(*CancelPipelineResponse)(nil),                        // 166: paprika.v1.CancelPipelineResponse
-	(*GetStepLogsRequest)(nil),                            // 167: paprika.v1.GetStepLogsRequest
-	(*GetStepLogsResponse)(nil),                           // 168: paprika.v1.GetStepLogsResponse
-	(*GetResourceRequest)(nil),                            // 169: paprika.v1.GetResourceRequest
-	(*KubernetesEvent)(nil),                               // 170: paprika.v1.KubernetesEvent
-	(*GetResourceResponse)(nil),                           // 171: paprika.v1.GetResourceResponse
-	(*GetResourceTreeRequest)(nil),                        // 172: paprika.v1.GetResourceTreeRequest
-	(*ResourceNode)(nil),                                  // 173: paprika.v1.ResourceNode
-	(*GetResourceTreeResponse)(nil),                       // 174: paprika.v1.GetResourceTreeResponse
-	(*GetResourceLogsRequest)(nil),                        // 175: paprika.v1.GetResourceLogsRequest
-	(*GetResourceLogsResponse)(nil),                       // 176: paprika.v1.GetResourceLogsResponse
-	(*GetResourceTreeDetailedRequest)(nil),                // 177: paprika.v1.GetResourceTreeDetailedRequest
-	(*ResourceTreeNode)(nil),                              // 178: paprika.v1.ResourceTreeNode
-	(*GetResourceTreeDetailedResponse)(nil),               // 179: paprika.v1.GetResourceTreeDetailedResponse
-	(*InvestigateRequest)(nil),                            // 180: paprika.v1.InvestigateRequest
-	(*FindingEvidence)(nil),                               // 181: paprika.v1.FindingEvidence
-	(*InvestigationFinding)(nil),                          // 182: paprika.v1.InvestigationFinding
-	(*InvestigateResponse)(nil),                           // 183: paprika.v1.InvestigateResponse
-	(*ListInvestigatorPluginsRequest)(nil),                // 184: paprika.v1.ListInvestigatorPluginsRequest
-	(*PluginInfo)(nil),                                    // 185: paprika.v1.PluginInfo
-	(*ListInvestigatorPluginsResponse)(nil),               // 186: paprika.v1.ListInvestigatorPluginsResponse
-	(*StreamResourceLogsRequest)(nil),                     // 187: paprika.v1.StreamResourceLogsRequest
-	(*LogChunk)(nil),                                      // 188: paprika.v1.LogChunk
-	(*FleetObjectKey)(nil),                                // 189: paprika.v1.FleetObjectKey
-	(*FleetFilter)(nil),                                   // 190: paprika.v1.FleetFilter
-	(*StageTargetSummary)(nil),                            // 191: paprika.v1.StageTargetSummary
-	(*ApplicationSummary)(nil),                            // 192: paprika.v1.ApplicationSummary
-	(*FleetFacetBucket)(nil),                              // 193: paprika.v1.FleetFacetBucket
-	(*FleetHealthBucket)(nil),                             // 194: paprika.v1.FleetHealthBucket
-	(*FleetSyncBucket)(nil),                               // 195: paprika.v1.FleetSyncBucket
-	(*GetSystemStatusRequest)(nil),                        // 196: paprika.v1.GetSystemStatusRequest
-	(*GetSystemStatusResponse)(nil),                       // 197: paprika.v1.GetSystemStatusResponse
-	(*GetSystemHealthRequest)(nil),                        // 198: paprika.v1.GetSystemHealthRequest
-	(*SystemHealthCheck)(nil),                             // 199: paprika.v1.SystemHealthCheck
-	(*StaleApplication)(nil),                              // 200: paprika.v1.StaleApplication
-	(*StuckRelease)(nil),                                  // 201: paprika.v1.StuckRelease
-	(*ControllerHealth)(nil),                              // 202: paprika.v1.ControllerHealth
-	(*GetSystemHealthResponse)(nil),                       // 203: paprika.v1.GetSystemHealthResponse
-	(*QueryApplicationsRequest)(nil),                      // 204: paprika.v1.QueryApplicationsRequest
-	(*QueryApplicationsResponse)(nil),                     // 205: paprika.v1.QueryApplicationsResponse
-	(*FleetMapNode)(nil),                                  // 206: paprika.v1.FleetMapNode
-	(*QueryFleetMapRequest)(nil),                          // 207: paprika.v1.QueryFleetMapRequest
-	(*QueryFleetMapResponse)(nil),                         // 208: paprika.v1.QueryFleetMapResponse
-	(*FleetMatrixHeader)(nil),                             // 209: paprika.v1.FleetMatrixHeader
-	(*FleetMatrixCell)(nil),                               // 210: paprika.v1.FleetMatrixCell
-	(*QueryFleetMatrixRequest)(nil),                       // 211: paprika.v1.QueryFleetMatrixRequest
-	(*QueryFleetMatrixResponse)(nil),                      // 212: paprika.v1.QueryFleetMatrixResponse
-	(*DataSourceStatus)(nil),                              // 213: paprika.v1.DataSourceStatus
-	(*GetDataSourcesRequest)(nil),                         // 214: paprika.v1.GetDataSourcesRequest
-	(*GetDataSourcesResponse)(nil),                        // 215: paprika.v1.GetDataSourcesResponse
-	(*ResourceMeter)(nil),                                 // 216: paprika.v1.ResourceMeter
-	(*ClusterInventory)(nil),                              // 217: paprika.v1.ClusterInventory
-	(*ClusterCapacity)(nil),                               // 218: paprika.v1.ClusterCapacity
-	(*ClusterAgentInfo)(nil),                              // 219: paprika.v1.ClusterAgentInfo
-	(*ClusterNodePool)(nil),                               // 220: paprika.v1.ClusterNodePool
-	(*ClusterProvider)(nil),                               // 221: paprika.v1.ClusterProvider
-	(*Cluster)(nil),                                       // 222: paprika.v1.Cluster
-	(*ClusterSatellite)(nil),                              // 223: paprika.v1.ClusterSatellite
-	(*ListClustersRequest)(nil),                           // 224: paprika.v1.ListClustersRequest
-	(*ListClustersResponse)(nil),                          // 225: paprika.v1.ListClustersResponse
-	(*GetClusterRequest)(nil),                             // 226: paprika.v1.GetClusterRequest
-	(*GetClusterResponse)(nil),                            // 227: paprika.v1.GetClusterResponse
-	(*SignalValue)(nil),                                   // 228: paprika.v1.SignalValue
-	(*ApplicationSignals)(nil),                            // 229: paprika.v1.ApplicationSignals
-	(*QueryApplicationSignalsRequest)(nil),                // 230: paprika.v1.QueryApplicationSignalsRequest
-	(*QueryApplicationSignalsResponse)(nil),               // 231: paprika.v1.QueryApplicationSignalsResponse
-	(*CostSummary)(nil),                                   // 232: paprika.v1.CostSummary
-	(*ApplicationCost)(nil),                               // 233: paprika.v1.ApplicationCost
-	(*ClusterCost)(nil),                                   // 234: paprika.v1.ClusterCost
-	(*QueryCostRequest)(nil),                              // 235: paprika.v1.QueryCostRequest
-	(*QueryCostResponse)(nil),                             // 236: paprika.v1.QueryCostResponse
-	(*ListObservabilityProvidersRequest)(nil),             // 237: paprika.v1.ListObservabilityProvidersRequest
-	(*ObservabilityProviderItem)(nil),                     // 238: paprika.v1.ObservabilityProviderItem
-	(*ListObservabilityProvidersResponse)(nil),            // 239: paprika.v1.ListObservabilityProvidersResponse
-	(*GetObservabilityUsageRequest)(nil),                  // 240: paprika.v1.GetObservabilityUsageRequest
-	(*ObservabilityToolUsage)(nil),                        // 241: paprika.v1.ObservabilityToolUsage
-	(*GetObservabilityUsageResponse)(nil),                 // 242: paprika.v1.GetObservabilityUsageResponse
-	(*ListObservabilityProviderTypesRequest)(nil),         // 243: paprika.v1.ListObservabilityProviderTypesRequest
-	(*ProviderTypeSummary)(nil),                           // 244: paprika.v1.ProviderTypeSummary
-	(*ListObservabilityProviderTypesResponse)(nil),        // 245: paprika.v1.ListObservabilityProviderTypesResponse
-	(*GetObservabilityProviderTypeRequest)(nil),           // 246: paprika.v1.GetObservabilityProviderTypeRequest
-	(*ProviderTypeField)(nil),                             // 247: paprika.v1.ProviderTypeField
-	(*ProviderTypeCredential)(nil),                        // 248: paprika.v1.ProviderTypeCredential
-	(*ProviderTypeStep)(nil),                              // 249: paprika.v1.ProviderTypeStep
-	(*ProviderTypeProbe)(nil),                             // 250: paprika.v1.ProviderTypeProbe
-	(*ProviderTypeDetail)(nil),                            // 251: paprika.v1.ProviderTypeDetail
-	(*GetObservabilityProviderTypeResponse)(nil),          // 252: paprika.v1.GetObservabilityProviderTypeResponse
-	(*ValidateObservabilityProviderRequest)(nil),          // 253: paprika.v1.ValidateObservabilityProviderRequest
-	(*ValidateObservabilityProviderResponse)(nil),         // 254: paprika.v1.ValidateObservabilityProviderResponse
-	(*CreateObservabilityProviderRequest)(nil),            // 255: paprika.v1.CreateObservabilityProviderRequest
-	(*CreateObservabilityProviderResponse)(nil),           // 256: paprika.v1.CreateObservabilityProviderResponse
-	(*CommitInfo)(nil),                                    // 257: paprika.v1.CommitInfo
-	(*GetRevisionInfoRequest)(nil),                        // 258: paprika.v1.GetRevisionInfoRequest
-	(*GetRevisionInfoResponse)(nil),                       // 259: paprika.v1.GetRevisionInfoResponse
-	(*SourceEvent)(nil),                                   // 260: paprika.v1.SourceEvent
-	(*ListSourceEventsRequest)(nil),                       // 261: paprika.v1.ListSourceEventsRequest
-	(*ListSourceEventsResponse)(nil),                      // 262: paprika.v1.ListSourceEventsResponse
-	(*RolloutHistoryEntry)(nil),                           // 263: paprika.v1.RolloutHistoryEntry
-	(*RolloutHistoryStats)(nil),                           // 264: paprika.v1.RolloutHistoryStats
-	(*ListRolloutHistoryRequest)(nil),                     // 265: paprika.v1.ListRolloutHistoryRequest
-	(*ListRolloutHistoryResponse)(nil),                    // 266: paprika.v1.ListRolloutHistoryResponse
-	(*StepResources)(nil),                                 // 267: paprika.v1.StepResources
-	(*PipelineRunStep)(nil),                               // 268: paprika.v1.PipelineRunStep
-	(*PipelineTestSummary)(nil),                           // 269: paprika.v1.PipelineTestSummary
-	(*PipelineCacheSummary)(nil),                          // 270: paprika.v1.PipelineCacheSummary
-	(*PipelineRunSummary)(nil),                            // 271: paprika.v1.PipelineRunSummary
-	(*ListPipelineRunsRequest)(nil),                       // 272: paprika.v1.ListPipelineRunsRequest
-	(*ListPipelineRunsResponse)(nil),                      // 273: paprika.v1.ListPipelineRunsResponse
-	(*GetPipelineRunRequest)(nil),                         // 274: paprika.v1.GetPipelineRunRequest
-	(*GetPipelineRunResponse)(nil),                        // 275: paprika.v1.GetPipelineRunResponse
-	(*DrilldownLink)(nil),                                 // 276: paprika.v1.DrilldownLink
-	(*Ownership)(nil),                                     // 277: paprika.v1.Ownership
-	(*GetApplicationOwnershipRequest)(nil),                // 278: paprika.v1.GetApplicationOwnershipRequest
-	(*GetApplicationOwnershipResponse)(nil),               // 279: paprika.v1.GetApplicationOwnershipResponse
-	(*DriftedField)(nil),                                  // 280: paprika.v1.DriftedField
-	(*ResourceDriftDetail)(nil),                           // 281: paprika.v1.ResourceDriftDetail
-	(*ListDriftDetailsRequest)(nil),                       // 282: paprika.v1.ListDriftDetailsRequest
-	(*ListDriftDetailsResponse)(nil),                      // 283: paprika.v1.ListDriftDetailsResponse
-	(*LifecycleVector)(nil),                               // 284: paprika.v1.LifecycleVector
-	(*LifecyclePhaseStatus)(nil),                          // 285: paprika.v1.LifecyclePhaseStatus
-	(*ApplicationLifecycle)(nil),                          // 286: paprika.v1.ApplicationLifecycle
-	(*GetApplicationLifecycleRequest)(nil),                // 287: paprika.v1.GetApplicationLifecycleRequest
-	(*GetApplicationLifecycleResponse)(nil),               // 288: paprika.v1.GetApplicationLifecycleResponse
-	(*RolloutHold)(nil),                                   // 289: paprika.v1.RolloutHold
-	(*GetRolloutHoldRequest)(nil),                         // 290: paprika.v1.GetRolloutHoldRequest
-	(*GetRolloutHoldResponse)(nil),                        // 291: paprika.v1.GetRolloutHoldResponse
-	(*HoldRolloutRequest)(nil),                            // 292: paprika.v1.HoldRolloutRequest
-	(*HoldRolloutResponse)(nil),                           // 293: paprika.v1.HoldRolloutResponse
-	(*ResumeRolloutRequest)(nil),                          // 294: paprika.v1.ResumeRolloutRequest
-	(*ResumeRolloutResponse)(nil),                         // 295: paprika.v1.ResumeRolloutResponse
-	(*IgnoredFieldRule)(nil),                              // 296: paprika.v1.IgnoredFieldRule
-	(*IgnoreDriftedFieldRequest)(nil),                     // 297: paprika.v1.IgnoreDriftedFieldRequest
-	(*IgnoreDriftedFieldResponse)(nil),                    // 298: paprika.v1.IgnoreDriftedFieldResponse
-	(*ApplyResourcePatchRequest)(nil),                     // 299: paprika.v1.ApplyResourcePatchRequest
-	(*ApplyResourcePatchResponse)(nil),                    // 300: paprika.v1.ApplyResourcePatchResponse
-	(*ResourceSelector)(nil),                              // 301: paprika.v1.ResourceSelector
-	(*SyncResourcesRequest)(nil),                          // 302: paprika.v1.SyncResourcesRequest
-	(*SyncResourcesResponse)(nil),                         // 303: paprika.v1.SyncResourcesResponse
-	(*OwnershipSummary)(nil),                              // 304: paprika.v1.OwnershipSummary
-	(*CommitSummary)(nil),                                 // 305: paprika.v1.CommitSummary
-	(*GetApplicationSyncWindowsRequest)(nil),              // 306: paprika.v1.GetApplicationSyncWindowsRequest
-	(*SyncWindowSpan)(nil),                                // 307: paprika.v1.SyncWindowSpan
-	(*SyncWindowValidationError)(nil),                     // 308: paprika.v1.SyncWindowValidationError
-	(*SyncWindowRuleExplanation)(nil),                     // 309: paprika.v1.SyncWindowRuleExplanation
-	(*SyncWindowDecision)(nil),                            // 310: paprika.v1.SyncWindowDecision
-	(*SyncWindowTransition)(nil),                          // 311: paprika.v1.SyncWindowTransition
-	(*SyncWindowForecastInterval)(nil),                    // 312: paprika.v1.SyncWindowForecastInterval
-	(*SyncWindowCombinedBlock)(nil),                       // 313: paprika.v1.SyncWindowCombinedBlock
-	(*GetApplicationSyncWindowsResponse)(nil),             // 314: paprika.v1.GetApplicationSyncWindowsResponse
-	(*GetPipelineRetryPreviewRequest)(nil),                // 315: paprika.v1.GetPipelineRetryPreviewRequest
-	(*PipelineRetryBlocker)(nil),                          // 316: paprika.v1.PipelineRetryBlocker
-	(*PipelineRetryStepImpact)(nil),                       // 317: paprika.v1.PipelineRetryStepImpact
-	(*PipelineRetryJobEvidence)(nil),                      // 318: paprika.v1.PipelineRetryJobEvidence
-	(*PipelineRetryStopCheck)(nil),                        // 319: paprika.v1.PipelineRetryStopCheck
-	(*GetPipelineRetryPreviewResponse)(nil),               // 320: paprika.v1.GetPipelineRetryPreviewResponse
-	(*GetReleaseRollbackPlanRequest)(nil),                 // 321: paprika.v1.GetReleaseRollbackPlanRequest
-	(*RollbackReleaseIdentity)(nil),                       // 322: paprika.v1.RollbackReleaseIdentity
-	(*RollbackTargetIdentity)(nil),                        // 323: paprika.v1.RollbackTargetIdentity
-	(*RollbackResourceDelta)(nil),                         // 324: paprika.v1.RollbackResourceDelta
-	(*RollbackPlanBlocker)(nil),                           // 325: paprika.v1.RollbackPlanBlocker
-	(*RollbackCandidateSummary)(nil),                      // 326: paprika.v1.RollbackCandidateSummary
-	(*GetReleaseRollbackPlanResponse)(nil),                // 327: paprika.v1.GetReleaseRollbackPlanResponse
-	(*GetApplicationPromotionRequest)(nil),                // 328: paprika.v1.GetApplicationPromotionRequest
-	(*PromotionDeploymentSnapshot)(nil),                   // 329: paprika.v1.PromotionDeploymentSnapshot
-	(*PromotionCandidateDetail)(nil),                      // 330: paprika.v1.PromotionCandidateDetail
-	(*PromotionCheckItem)(nil),                            // 331: paprika.v1.PromotionCheckItem
-	(*GetApplicationPromotionResponse)(nil),               // 332: paprika.v1.GetApplicationPromotionResponse
-	(*ApproveApplicationPromotionRequest)(nil),            // 333: paprika.v1.ApproveApplicationPromotionRequest
-	(*ApproveApplicationPromotionResponse)(nil),           // 334: paprika.v1.ApproveApplicationPromotionResponse
-	(*RetryApplicationPromotionVerificationRequest)(nil),  // 335: paprika.v1.RetryApplicationPromotionVerificationRequest
-	(*RetryApplicationPromotionVerificationResponse)(nil), // 336: paprika.v1.RetryApplicationPromotionVerificationResponse
-	(*GetFleetDriftReviewRequest)(nil),                    // 337: paprika.v1.GetFleetDriftReviewRequest
-	(*FleetDriftClusterCell)(nil),                         // 338: paprika.v1.FleetDriftClusterCell
-	(*FleetDriftFieldEntry)(nil),                          // 339: paprika.v1.FleetDriftFieldEntry
-	(*FleetDriftResourceEntry)(nil),                       // 340: paprika.v1.FleetDriftResourceEntry
-	(*FleetDriftRecurrenceGroup)(nil),                     // 341: paprika.v1.FleetDriftRecurrenceGroup
-	(*GetFleetDriftReviewResponse)(nil),                   // 342: paprika.v1.GetFleetDriftReviewResponse
-	(*RolloutCheckEvidenceView)(nil),                      // 343: paprika.v1.RolloutCheckEvidenceView
-	(*RolloutDecisionReceiptView)(nil),                    // 344: paprika.v1.RolloutDecisionReceiptView
-	(*RolloutDecisionReceiptSummary)(nil),                 // 345: paprika.v1.RolloutDecisionReceiptSummary
-	(*GetRolloutDecisionEvidenceRequest)(nil),             // 346: paprika.v1.GetRolloutDecisionEvidenceRequest
-	(*GetRolloutDecisionEvidenceResponse)(nil),            // 347: paprika.v1.GetRolloutDecisionEvidenceResponse
-	(*PreflightCapability)(nil),                           // 348: paprika.v1.PreflightCapability
-	(*PreflightTargetIdentity)(nil),                       // 349: paprika.v1.PreflightTargetIdentity
-	(*PreflightPolicyFinding)(nil),                        // 350: paprika.v1.PreflightPolicyFinding
-	(*PreflightHookEntry)(nil),                            // 351: paprika.v1.PreflightHookEntry
-	(*PreflightResourceEntry)(nil),                        // 352: paprika.v1.PreflightResourceEntry
-	(*GetDeploymentPreflightRequest)(nil),                 // 353: paprika.v1.GetDeploymentPreflightRequest
-	(*GetDeploymentPreflightResponse)(nil),                // 354: paprika.v1.GetDeploymentPreflightResponse
-	(*ArtifactComponentImage)(nil),                        // 355: paprika.v1.ArtifactComponentImage
-	(*VersionedArtifactIdentity)(nil),                     // 356: paprika.v1.VersionedArtifactIdentity
-	(*ArtifactValidationIssue)(nil),                       // 357: paprika.v1.ArtifactValidationIssue
-	(*ArtifactTargetManifestSummary)(nil),                 // 358: paprika.v1.ArtifactTargetManifestSummary
-	(*GetArtifactComposerRequest)(nil),                    // 359: paprika.v1.GetArtifactComposerRequest
-	(*GetArtifactComposerResponse)(nil),                   // 360: paprika.v1.GetArtifactComposerResponse
-	(*ReviewArtifactPublicationRequest)(nil),              // 361: paprika.v1.ReviewArtifactPublicationRequest
-	(*ReviewArtifactPublicationResponse)(nil),             // 362: paprika.v1.ReviewArtifactPublicationResponse
-	(*PublishVersionedArtifactRequest)(nil),               // 363: paprika.v1.PublishVersionedArtifactRequest
-	(*PublishVersionedArtifactResponse)(nil),              // 364: paprika.v1.PublishVersionedArtifactResponse
-	(*ExecutionJournalComponent)(nil),                     // 365: paprika.v1.ExecutionJournalComponent
-	(*ExecutionJournalResourceRef)(nil),                   // 366: paprika.v1.ExecutionJournalResourceRef
-	(*ExecutionJournalLinkedReceipt)(nil),                 // 367: paprika.v1.ExecutionJournalLinkedReceipt
-	(*ExecutionJournalEvent)(nil),                         // 368: paprika.v1.ExecutionJournalEvent
-	(*ExecutionJournalGap)(nil),                           // 369: paprika.v1.ExecutionJournalGap
-	(*GetDeploymentExecutionJournalRequest)(nil),          // 370: paprika.v1.GetDeploymentExecutionJournalRequest
-	(*GetDeploymentExecutionJournalResponse)(nil),         // 371: paprika.v1.GetDeploymentExecutionJournalResponse
-	(*ReleaseTrainCompatibilityInput)(nil),                // 372: paprika.v1.ReleaseTrainCompatibilityInput
-	(*ReleaseTrainPinnedMember)(nil),                      // 373: paprika.v1.ReleaseTrainPinnedMember
-	(*ReleaseTrainRollingSyncContext)(nil),                // 374: paprika.v1.ReleaseTrainRollingSyncContext
-	(*ReleaseTrainDriftFinding)(nil),                      // 375: paprika.v1.ReleaseTrainDriftFinding
-	(*ReleaseTrainBlocker)(nil),                           // 376: paprika.v1.ReleaseTrainBlocker
-	(*ReleaseTrainDependencyEdge)(nil),                    // 377: paprika.v1.ReleaseTrainDependencyEdge
-	(*ReleaseTrainMemberLinks)(nil),                       // 378: paprika.v1.ReleaseTrainMemberLinks
-	(*ReleaseTrainEvaluatedMember)(nil),                   // 379: paprika.v1.ReleaseTrainEvaluatedMember
-	(*ReleaseTrainPlanSummary)(nil),                       // 380: paprika.v1.ReleaseTrainPlanSummary
-	(*ReleaseTrainPlanDetail)(nil),                        // 381: paprika.v1.ReleaseTrainPlanDetail
-	(*ListReleaseTrainPlansRequest)(nil),                  // 382: paprika.v1.ListReleaseTrainPlansRequest
-	(*ListReleaseTrainPlansResponse)(nil),                 // 383: paprika.v1.ListReleaseTrainPlansResponse
-	(*GetReleaseTrainPlanRequest)(nil),                    // 384: paprika.v1.GetReleaseTrainPlanRequest
-	(*GetReleaseTrainPlanResponse)(nil),                   // 385: paprika.v1.GetReleaseTrainPlanResponse
-	(*ReviewReleaseTrainPlanRequest)(nil),                 // 386: paprika.v1.ReviewReleaseTrainPlanRequest
-	(*ReviewReleaseTrainPlanResponse)(nil),                // 387: paprika.v1.ReviewReleaseTrainPlanResponse
-	(*SaveReleaseTrainPlanRequest)(nil),                   // 388: paprika.v1.SaveReleaseTrainPlanRequest
-	(*SaveReleaseTrainPlanResponse)(nil),                  // 389: paprika.v1.SaveReleaseTrainPlanResponse
-	(*RunbookCohortMetric)(nil),                           // 390: paprika.v1.RunbookCohortMetric
-	(*RunbookStepEvidence)(nil),                           // 391: paprika.v1.RunbookStepEvidence
-	(*RunbookChecklistStep)(nil),                          // 392: paprika.v1.RunbookChecklistStep
-	(*RunbookChecklistCounts)(nil),                        // 393: paprika.v1.RunbookChecklistCounts
-	(*RunbookChecklistSummary)(nil),                       // 394: paprika.v1.RunbookChecklistSummary
-	(*RunbookChecklistDetail)(nil),                        // 395: paprika.v1.RunbookChecklistDetail
-	(*ListRunbookChecklistsRequest)(nil),                  // 396: paprika.v1.ListRunbookChecklistsRequest
-	(*ListRunbookChecklistsResponse)(nil),                 // 397: paprika.v1.ListRunbookChecklistsResponse
-	(*GetRunbookChecklistRequest)(nil),                    // 398: paprika.v1.GetRunbookChecklistRequest
-	(*GetRunbookChecklistResponse)(nil),                   // 399: paprika.v1.GetRunbookChecklistResponse
-	(*SaveRunbookChecklistRequest)(nil),                   // 400: paprika.v1.SaveRunbookChecklistRequest
-	(*SaveRunbookChecklistResponse)(nil),                  // 401: paprika.v1.SaveRunbookChecklistResponse
-	(*RunChecklistDiagnosticReadRequest)(nil),             // 402: paprika.v1.RunChecklistDiagnosticReadRequest
-	(*RunChecklistDiagnosticReadResponse)(nil),            // 403: paprika.v1.RunChecklistDiagnosticReadResponse
-	(*CapacityScenarioDeltaInput)(nil),                    // 404: paprika.v1.CapacityScenarioDeltaInput
-	(*CapacityLiveSnapshot)(nil),                          // 405: paprika.v1.CapacityLiveSnapshot
-	(*CapacityHistorySummary)(nil),                        // 406: paprika.v1.CapacityHistorySummary
-	(*CapacityScenarioRow)(nil),                           // 407: paprika.v1.CapacityScenarioRow
-	(*GetClusterCapacityScenariosRequest)(nil),            // 408: paprika.v1.GetClusterCapacityScenariosRequest
-	(*GetClusterCapacityScenariosResponse)(nil),           // 409: paprika.v1.GetClusterCapacityScenariosResponse
-	(*CasebookObservationPoint)(nil),                      // 410: paprika.v1.CasebookObservationPoint
-	(*CasebookEvidenceItem)(nil),                          // 411: paprika.v1.CasebookEvidenceItem
-	(*CasebookSignalManifest)(nil),                        // 412: paprika.v1.CasebookSignalManifest
-	(*CasebookCaptureSnapshot)(nil),                       // 413: paprika.v1.CasebookCaptureSnapshot
-	(*CasebookNote)(nil),                                  // 414: paprika.v1.CasebookNote
-	(*CasebookSummary)(nil),                               // 415: paprika.v1.CasebookSummary
-	(*CasebookDetail)(nil),                                // 416: paprika.v1.CasebookDetail
-	(*ListInvestigationCasebooksRequest)(nil),             // 417: paprika.v1.ListInvestigationCasebooksRequest
-	(*ListInvestigationCasebooksResponse)(nil),            // 418: paprika.v1.ListInvestigationCasebooksResponse
-	(*GetInvestigationCasebookRequest)(nil),               // 419: paprika.v1.GetInvestigationCasebookRequest
-	(*GetInvestigationCasebookResponse)(nil),              // 420: paprika.v1.GetInvestigationCasebookResponse
-	(*CreateInvestigationCasebookRequest)(nil),            // 421: paprika.v1.CreateInvestigationCasebookRequest
-	(*CreateInvestigationCasebookResponse)(nil),           // 422: paprika.v1.CreateInvestigationCasebookResponse
-	(*SaveInvestigationCasebookNotesRequest)(nil),         // 423: paprika.v1.SaveInvestigationCasebookNotesRequest
-	(*SaveInvestigationCasebookNotesResponse)(nil),        // 424: paprika.v1.SaveInvestigationCasebookNotesResponse
-	(*CompareCasebookWithCurrentRequest)(nil),             // 425: paprika.v1.CompareCasebookWithCurrentRequest
-	(*CompareCasebookWithCurrentResponse)(nil),            // 426: paprika.v1.CompareCasebookWithCurrentResponse
-	(*ReplayScope)(nil),                                   // 427: paprika.v1.ReplayScope
-	(*ReplayRecord)(nil),                                  // 428: paprika.v1.ReplayRecord
-	(*EvaluatedReplayRecord)(nil),                         // 429: paprika.v1.EvaluatedReplayRecord
-	(*ReplayTrackGap)(nil),                                // 430: paprika.v1.ReplayTrackGap
-	(*GetIncidentReplayRequest)(nil),                      // 431: paprika.v1.GetIncidentReplayRequest
-	(*GetIncidentReplayResponse)(nil),                     // 432: paprika.v1.GetIncidentReplayResponse
-	(*VerificationCheck)(nil),                             // 433: paprika.v1.VerificationCheck
-	(*HealthCheckFailure)(nil),                            // 434: paprika.v1.HealthCheckFailure
-	(*SatelliteFrame)(nil),                                // 435: paprika.v1.SatelliteFrame
-	(*SatelliteHello)(nil),                                // 436: paprika.v1.SatelliteHello
-	(*SatelliteUpdate)(nil),                               // 437: paprika.v1.SatelliteUpdate
-	(*SatelliteAck)(nil),                                  // 438: paprika.v1.SatelliteAck
-	(*SatelliteTask)(nil),                                 // 439: paprika.v1.SatelliteTask
-	(*SatelliteApplyTask)(nil),                            // 440: paprika.v1.SatelliteApplyTask
-	(*SatelliteTaskResult)(nil),                           // 441: paprika.v1.SatelliteTaskResult
-	(*GetWorkloadResponse)(nil),                           // 442: paprika.v1.GetWorkloadResponse
-	(*WorkflowActionAdapter)(nil),                         // 443: paprika.v1.WorkflowActionAdapter
-	(*WorkflowActionFieldConstraints)(nil),                // 444: paprika.v1.WorkflowActionFieldConstraints
-	(*WorkflowActionField)(nil),                           // 445: paprika.v1.WorkflowActionField
-	(*WorkflowActionVerificationRule)(nil),                // 446: paprika.v1.WorkflowActionVerificationRule
-	(*WorkflowActionCredentialRef)(nil),                   // 447: paprika.v1.WorkflowActionCredentialRef
-	(*WorkflowActionTargetBinding)(nil),                   // 448: paprika.v1.WorkflowActionTargetBinding
-	(*WorkflowActionJobTransport)(nil),                    // 449: paprika.v1.WorkflowActionJobTransport
-	(*WorkflowActionCompensation)(nil),                    // 450: paprika.v1.WorkflowActionCompensation
-	(*WorkflowActionCapabilities)(nil),                    // 451: paprika.v1.WorkflowActionCapabilities
-	(*WorkflowActionContractSpec)(nil),                    // 452: paprika.v1.WorkflowActionContractSpec
-	(*WorkflowActionValidationIssue)(nil),                 // 453: paprika.v1.WorkflowActionValidationIssue
-	(*WorkflowActionVersion)(nil),                         // 454: paprika.v1.WorkflowActionVersion
-	(*WorkflowActionDraft)(nil),                           // 455: paprika.v1.WorkflowActionDraft
-	(*WorkflowActionUsageRef)(nil),                        // 456: paprika.v1.WorkflowActionUsageRef
-	(*WorkflowActionSummary)(nil),                         // 457: paprika.v1.WorkflowActionSummary
-	(*WorkflowActionDetail)(nil),                          // 458: paprika.v1.WorkflowActionDetail
-	(*ListWorkflowActionsRequest)(nil),                    // 459: paprika.v1.ListWorkflowActionsRequest
-	(*ListWorkflowActionsResponse)(nil),                   // 460: paprika.v1.ListWorkflowActionsResponse
-	(*GetWorkflowActionRequest)(nil),                      // 461: paprika.v1.GetWorkflowActionRequest
-	(*GetWorkflowActionResponse)(nil),                     // 462: paprika.v1.GetWorkflowActionResponse
-	(*SaveWorkflowActionDraftRequest)(nil),                // 463: paprika.v1.SaveWorkflowActionDraftRequest
-	(*SaveWorkflowActionDraftResponse)(nil),               // 464: paprika.v1.SaveWorkflowActionDraftResponse
-	(*PublishWorkflowActionVersionRequest)(nil),           // 465: paprika.v1.PublishWorkflowActionVersionRequest
-	(*PublishWorkflowActionVersionResponse)(nil),          // 466: paprika.v1.PublishWorkflowActionVersionResponse
-	(*WorkflowActionFixtureStep)(nil),                     // 467: paprika.v1.WorkflowActionFixtureStep
-	(*WorkflowActionOperationPreview)(nil),                // 468: paprika.v1.WorkflowActionOperationPreview
-	(*WorkflowActionResolvedConnection)(nil),              // 469: paprika.v1.WorkflowActionResolvedConnection
-	(*WorkflowActionDownstreamBinding)(nil),               // 470: paprika.v1.WorkflowActionDownstreamBinding
-	(*WorkflowActionFixtureResult)(nil),                   // 471: paprika.v1.WorkflowActionFixtureResult
-	(*TestWorkflowActionFixtureRequest)(nil),              // 472: paprika.v1.TestWorkflowActionFixtureRequest
-	(*TestWorkflowActionFixtureResponse)(nil),             // 473: paprika.v1.TestWorkflowActionFixtureResponse
-	(*PinnedWorkflowVersionProto)(nil),                    // 474: paprika.v1.PinnedWorkflowVersionProto
-	(*PinnedActionRefProto)(nil),                          // 475: paprika.v1.PinnedActionRefProto
-	(*PinnedAgentConfigProto)(nil),                        // 476: paprika.v1.PinnedAgentConfigProto
-	(*WorkflowTriggerPolicyProto)(nil),                    // 477: paprika.v1.WorkflowTriggerPolicyProto
-	(*WorkflowTriggerDeliveryProto)(nil),                  // 478: paprika.v1.WorkflowTriggerDeliveryProto
-	(*WorkflowStepDefProto)(nil),                          // 479: paprika.v1.WorkflowStepDefProto
-	(*WorkflowWorkerLeaseProto)(nil),                      // 480: paprika.v1.WorkflowWorkerLeaseProto
-	(*WorkflowStepAttemptProto)(nil),                      // 481: paprika.v1.WorkflowStepAttemptProto
-	(*WorkflowStepInvocationProto)(nil),                   // 482: paprika.v1.WorkflowStepInvocationProto
-	(*WorkflowConditionDecisionProto)(nil),                // 483: paprika.v1.WorkflowConditionDecisionProto
-	(*WorkflowFanInStateProto)(nil),                       // 484: paprika.v1.WorkflowFanInStateProto
-	(*WorkflowWaitRecordProto)(nil),                       // 485: paprika.v1.WorkflowWaitRecordProto
-	(*WorkflowUncertainOutcomeProto)(nil),                 // 486: paprika.v1.WorkflowUncertainOutcomeProto
-	(*WorkflowCancellationRecordProto)(nil),               // 487: paprika.v1.WorkflowCancellationRecordProto
-	(*WorkflowRunJournalEntryProto)(nil),                  // 488: paprika.v1.WorkflowRunJournalEntryProto
-	(*WorkflowReplayPlanProto)(nil),                       // 489: paprika.v1.WorkflowReplayPlanProto
-	(*WorkflowRunSummary)(nil),                            // 490: paprika.v1.WorkflowRunSummary
-	(*WorkflowRunDetail)(nil),                             // 491: paprika.v1.WorkflowRunDetail
-	(*ListWorkflowRunsRequest)(nil),                       // 492: paprika.v1.ListWorkflowRunsRequest
-	(*ListWorkflowRunsResponse)(nil),                      // 493: paprika.v1.ListWorkflowRunsResponse
-	(*GetWorkflowRunRequest)(nil),                         // 494: paprika.v1.GetWorkflowRunRequest
-	(*GetWorkflowRunResponse)(nil),                        // 495: paprika.v1.GetWorkflowRunResponse
-	(*CreateWorkflowRunRequest)(nil),                      // 496: paprika.v1.CreateWorkflowRunRequest
-	(*CreateWorkflowRunResponse)(nil),                     // 497: paprika.v1.CreateWorkflowRunResponse
-	(*HoldWorkflowRunRequest)(nil),                        // 498: paprika.v1.HoldWorkflowRunRequest
-	(*HoldWorkflowRunResponse)(nil),                       // 499: paprika.v1.HoldWorkflowRunResponse
-	(*ResumeWorkflowRunRequest)(nil),                      // 500: paprika.v1.ResumeWorkflowRunRequest
-	(*ResumeWorkflowRunResponse)(nil),                     // 501: paprika.v1.ResumeWorkflowRunResponse
-	(*ResumeWorkflowWaitRequest)(nil),                     // 502: paprika.v1.ResumeWorkflowWaitRequest
-	(*ResumeWorkflowWaitResponse)(nil),                    // 503: paprika.v1.ResumeWorkflowWaitResponse
-	(*CancelWorkflowRunRequest)(nil),                      // 504: paprika.v1.CancelWorkflowRunRequest
-	(*CancelWorkflowRunResponse)(nil),                     // 505: paprika.v1.CancelWorkflowRunResponse
-	nil,                                                   // 506: paprika.v1.HTTPProbe.HeadersEntry
-	nil,                                                   // 507: paprika.v1.AnalysisRun.ArgsEntry
-	nil,                                                   // 508: paprika.v1.Application.ParametersEntry
-	nil,                                                   // 509: paprika.v1.Application.OperationalMetadataEntry
-	nil,                                                   // 510: paprika.v1.Application.AppliedParametersEntry
-	nil,                                                   // 511: paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
-	nil,                                                   // 512: paprika.v1.NotificationDestination.HeadersEntry
-	nil,                                                   // 513: paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
-	nil,                                                   // 514: paprika.v1.GetResourceResponse.LabelsEntry
-	nil,                                                   // 515: paprika.v1.GetResourceResponse.AnnotationsEntry
-	nil,                                                   // 516: paprika.v1.Cluster.LabelsEntry
-	nil,                                                   // 517: paprika.v1.ReleaseTrainRollingSyncContext.MatchLabelsEntry
-	nil,                                                   // 518: paprika.v1.WorkflowFanInStateProto.CompletedRequiredEntry
-	nil,                                                   // 519: paprika.v1.WorkflowFanInStateProto.CompletedOptionalEntry
-	(*Workload)(nil),                                      // 520: paprika.v1.Workload
-	(*WorkloadRun)(nil),                                   // 521: paprika.v1.WorkloadRun
-	(*ListWorkloadsRequest)(nil),                          // 522: paprika.v1.ListWorkloadsRequest
-	(*GetWorkloadRequest)(nil),                            // 523: paprika.v1.GetWorkloadRequest
-	(*CreateWorkloadRequest)(nil),                         // 524: paprika.v1.CreateWorkloadRequest
-	(*CreateWorkloadRunRequest)(nil),                      // 525: paprika.v1.CreateWorkloadRunRequest
-	(*TerminateWorkloadRequest)(nil),                      // 526: paprika.v1.TerminateWorkloadRequest
-	(*ListComputeRequest)(nil),                            // 527: paprika.v1.ListComputeRequest
-	(*GetComputePodRequest)(nil),                          // 528: paprika.v1.GetComputePodRequest
-	(*ListWorkloadsResponse)(nil),                         // 529: paprika.v1.ListWorkloadsResponse
-	(*CreateWorkloadResponse)(nil),                        // 530: paprika.v1.CreateWorkloadResponse
-	(*CreateWorkloadRunResponse)(nil),                     // 531: paprika.v1.CreateWorkloadRunResponse
-	(*TerminateWorkloadResponse)(nil),                     // 532: paprika.v1.TerminateWorkloadResponse
-	(*ListComputeResponse)(nil),                           // 533: paprika.v1.ListComputeResponse
-	(*GetComputePodResponse)(nil),                         // 534: paprika.v1.GetComputePodResponse
+	(*NotificationDelivery)(nil),                          // 125: paprika.v1.NotificationDelivery
+	(*NotificationConfig)(nil),                            // 126: paprika.v1.NotificationConfig
+	(*ListNotificationConfigsRequest)(nil),                // 127: paprika.v1.ListNotificationConfigsRequest
+	(*ListNotificationConfigsResponse)(nil),               // 128: paprika.v1.ListNotificationConfigsResponse
+	(*ApproveGateRequest)(nil),                            // 129: paprika.v1.ApproveGateRequest
+	(*ApproveGateResponse)(nil),                           // 130: paprika.v1.ApproveGateResponse
+	(*ListGateStatusRequest)(nil),                         // 131: paprika.v1.ListGateStatusRequest
+	(*ListGateStatusResponse)(nil),                        // 132: paprika.v1.ListGateStatusResponse
+	(*RejectGateRequest)(nil),                             // 133: paprika.v1.RejectGateRequest
+	(*RejectGateResponse)(nil),                            // 134: paprika.v1.RejectGateResponse
+	(*ResolveSourceRequest)(nil),                          // 135: paprika.v1.ResolveSourceRequest
+	(*ResolveSourceResponse)(nil),                         // 136: paprika.v1.ResolveSourceResponse
+	(*RenderRequest)(nil),                                 // 137: paprika.v1.RenderRequest
+	(*RenderResponse)(nil),                                // 138: paprika.v1.RenderResponse
+	(*ApplyBundleRequest)(nil),                            // 139: paprika.v1.ApplyBundleRequest
+	(*ApplyBundleResponse)(nil),                           // 140: paprika.v1.ApplyBundleResponse
+	(*RollbackReleaseRequest)(nil),                        // 141: paprika.v1.RollbackReleaseRequest
+	(*RollbackReleaseResponse)(nil),                       // 142: paprika.v1.RollbackReleaseResponse
+	(*Rollout)(nil),                                       // 143: paprika.v1.Rollout
+	(*ListRolloutsRequest)(nil),                           // 144: paprika.v1.ListRolloutsRequest
+	(*ListRolloutsResponse)(nil),                          // 145: paprika.v1.ListRolloutsResponse
+	(*GetRolloutRequest)(nil),                             // 146: paprika.v1.GetRolloutRequest
+	(*GetRolloutResponse)(nil),                            // 147: paprika.v1.GetRolloutResponse
+	(*PromoteRolloutRequest)(nil),                         // 148: paprika.v1.PromoteRolloutRequest
+	(*PromoteRolloutResponse)(nil),                        // 149: paprika.v1.PromoteRolloutResponse
+	(*AbortRolloutRequest)(nil),                           // 150: paprika.v1.AbortRolloutRequest
+	(*AbortRolloutResponse)(nil),                          // 151: paprika.v1.AbortRolloutResponse
+	(*ListAnalysisRunsRequest)(nil),                       // 152: paprika.v1.ListAnalysisRunsRequest
+	(*ListAnalysisRunsResponse)(nil),                      // 153: paprika.v1.ListAnalysisRunsResponse
+	(*GetAnalysisRunRequest)(nil),                         // 154: paprika.v1.GetAnalysisRunRequest
+	(*GetAnalysisRunResponse)(nil),                        // 155: paprika.v1.GetAnalysisRunResponse
+	(*GetPipelineRequest)(nil),                            // 156: paprika.v1.GetPipelineRequest
+	(*GetPipelineResponse)(nil),                           // 157: paprika.v1.GetPipelineResponse
+	(*GetArtifactRequest)(nil),                            // 158: paprika.v1.GetArtifactRequest
+	(*GetArtifactResponse)(nil),                           // 159: paprika.v1.GetArtifactResponse
+	(*ListArtifactsRequest)(nil),                          // 160: paprika.v1.ListArtifactsRequest
+	(*ListArtifactsResponse)(nil),                         // 161: paprika.v1.ListArtifactsResponse
+	(*RetryStepRequest)(nil),                              // 162: paprika.v1.RetryStepRequest
+	(*RetryStepResponse)(nil),                             // 163: paprika.v1.RetryStepResponse
+	(*SkipStepRequest)(nil),                               // 164: paprika.v1.SkipStepRequest
+	(*SkipStepResponse)(nil),                              // 165: paprika.v1.SkipStepResponse
+	(*CancelPipelineRequest)(nil),                         // 166: paprika.v1.CancelPipelineRequest
+	(*CancelPipelineResponse)(nil),                        // 167: paprika.v1.CancelPipelineResponse
+	(*GetStepLogsRequest)(nil),                            // 168: paprika.v1.GetStepLogsRequest
+	(*GetStepLogsResponse)(nil),                           // 169: paprika.v1.GetStepLogsResponse
+	(*GetResourceRequest)(nil),                            // 170: paprika.v1.GetResourceRequest
+	(*KubernetesEvent)(nil),                               // 171: paprika.v1.KubernetesEvent
+	(*GetResourceResponse)(nil),                           // 172: paprika.v1.GetResourceResponse
+	(*GetResourceTreeRequest)(nil),                        // 173: paprika.v1.GetResourceTreeRequest
+	(*ResourceNode)(nil),                                  // 174: paprika.v1.ResourceNode
+	(*GetResourceTreeResponse)(nil),                       // 175: paprika.v1.GetResourceTreeResponse
+	(*GetResourceLogsRequest)(nil),                        // 176: paprika.v1.GetResourceLogsRequest
+	(*GetResourceLogsResponse)(nil),                       // 177: paprika.v1.GetResourceLogsResponse
+	(*GetResourceTreeDetailedRequest)(nil),                // 178: paprika.v1.GetResourceTreeDetailedRequest
+	(*ResourceTreeNode)(nil),                              // 179: paprika.v1.ResourceTreeNode
+	(*GetResourceTreeDetailedResponse)(nil),               // 180: paprika.v1.GetResourceTreeDetailedResponse
+	(*InvestigateRequest)(nil),                            // 181: paprika.v1.InvestigateRequest
+	(*FindingEvidence)(nil),                               // 182: paprika.v1.FindingEvidence
+	(*InvestigationFinding)(nil),                          // 183: paprika.v1.InvestigationFinding
+	(*InvestigateResponse)(nil),                           // 184: paprika.v1.InvestigateResponse
+	(*ListInvestigatorPluginsRequest)(nil),                // 185: paprika.v1.ListInvestigatorPluginsRequest
+	(*PluginInfo)(nil),                                    // 186: paprika.v1.PluginInfo
+	(*ListInvestigatorPluginsResponse)(nil),               // 187: paprika.v1.ListInvestigatorPluginsResponse
+	(*StreamResourceLogsRequest)(nil),                     // 188: paprika.v1.StreamResourceLogsRequest
+	(*LogChunk)(nil),                                      // 189: paprika.v1.LogChunk
+	(*FleetObjectKey)(nil),                                // 190: paprika.v1.FleetObjectKey
+	(*FleetFilter)(nil),                                   // 191: paprika.v1.FleetFilter
+	(*StageTargetSummary)(nil),                            // 192: paprika.v1.StageTargetSummary
+	(*ApplicationSummary)(nil),                            // 193: paprika.v1.ApplicationSummary
+	(*FleetFacetBucket)(nil),                              // 194: paprika.v1.FleetFacetBucket
+	(*FleetHealthBucket)(nil),                             // 195: paprika.v1.FleetHealthBucket
+	(*FleetSyncBucket)(nil),                               // 196: paprika.v1.FleetSyncBucket
+	(*GetSystemStatusRequest)(nil),                        // 197: paprika.v1.GetSystemStatusRequest
+	(*GetSystemStatusResponse)(nil),                       // 198: paprika.v1.GetSystemStatusResponse
+	(*GetSystemHealthRequest)(nil),                        // 199: paprika.v1.GetSystemHealthRequest
+	(*SystemHealthCheck)(nil),                             // 200: paprika.v1.SystemHealthCheck
+	(*StaleApplication)(nil),                              // 201: paprika.v1.StaleApplication
+	(*StuckRelease)(nil),                                  // 202: paprika.v1.StuckRelease
+	(*ControllerHealth)(nil),                              // 203: paprika.v1.ControllerHealth
+	(*GetSystemHealthResponse)(nil),                       // 204: paprika.v1.GetSystemHealthResponse
+	(*QueryApplicationsRequest)(nil),                      // 205: paprika.v1.QueryApplicationsRequest
+	(*QueryApplicationsResponse)(nil),                     // 206: paprika.v1.QueryApplicationsResponse
+	(*FleetMapNode)(nil),                                  // 207: paprika.v1.FleetMapNode
+	(*QueryFleetMapRequest)(nil),                          // 208: paprika.v1.QueryFleetMapRequest
+	(*QueryFleetMapResponse)(nil),                         // 209: paprika.v1.QueryFleetMapResponse
+	(*FleetMatrixHeader)(nil),                             // 210: paprika.v1.FleetMatrixHeader
+	(*FleetMatrixCell)(nil),                               // 211: paprika.v1.FleetMatrixCell
+	(*QueryFleetMatrixRequest)(nil),                       // 212: paprika.v1.QueryFleetMatrixRequest
+	(*QueryFleetMatrixResponse)(nil),                      // 213: paprika.v1.QueryFleetMatrixResponse
+	(*DataSourceStatus)(nil),                              // 214: paprika.v1.DataSourceStatus
+	(*GetDataSourcesRequest)(nil),                         // 215: paprika.v1.GetDataSourcesRequest
+	(*GetDataSourcesResponse)(nil),                        // 216: paprika.v1.GetDataSourcesResponse
+	(*ResourceMeter)(nil),                                 // 217: paprika.v1.ResourceMeter
+	(*ClusterInventory)(nil),                              // 218: paprika.v1.ClusterInventory
+	(*ClusterCapacity)(nil),                               // 219: paprika.v1.ClusterCapacity
+	(*ClusterAgentInfo)(nil),                              // 220: paprika.v1.ClusterAgentInfo
+	(*ClusterNodePool)(nil),                               // 221: paprika.v1.ClusterNodePool
+	(*ClusterProvider)(nil),                               // 222: paprika.v1.ClusterProvider
+	(*Cluster)(nil),                                       // 223: paprika.v1.Cluster
+	(*ClusterSatellite)(nil),                              // 224: paprika.v1.ClusterSatellite
+	(*ListClustersRequest)(nil),                           // 225: paprika.v1.ListClustersRequest
+	(*ListClustersResponse)(nil),                          // 226: paprika.v1.ListClustersResponse
+	(*GetClusterRequest)(nil),                             // 227: paprika.v1.GetClusterRequest
+	(*GetClusterResponse)(nil),                            // 228: paprika.v1.GetClusterResponse
+	(*SignalValue)(nil),                                   // 229: paprika.v1.SignalValue
+	(*ApplicationSignals)(nil),                            // 230: paprika.v1.ApplicationSignals
+	(*QueryApplicationSignalsRequest)(nil),                // 231: paprika.v1.QueryApplicationSignalsRequest
+	(*QueryApplicationSignalsResponse)(nil),               // 232: paprika.v1.QueryApplicationSignalsResponse
+	(*CostSummary)(nil),                                   // 233: paprika.v1.CostSummary
+	(*ApplicationCost)(nil),                               // 234: paprika.v1.ApplicationCost
+	(*ClusterCost)(nil),                                   // 235: paprika.v1.ClusterCost
+	(*QueryCostRequest)(nil),                              // 236: paprika.v1.QueryCostRequest
+	(*QueryCostResponse)(nil),                             // 237: paprika.v1.QueryCostResponse
+	(*ListObservabilityProvidersRequest)(nil),             // 238: paprika.v1.ListObservabilityProvidersRequest
+	(*ObservabilityProviderItem)(nil),                     // 239: paprika.v1.ObservabilityProviderItem
+	(*ListObservabilityProvidersResponse)(nil),            // 240: paprika.v1.ListObservabilityProvidersResponse
+	(*GetObservabilityUsageRequest)(nil),                  // 241: paprika.v1.GetObservabilityUsageRequest
+	(*ObservabilityToolUsage)(nil),                        // 242: paprika.v1.ObservabilityToolUsage
+	(*GetObservabilityUsageResponse)(nil),                 // 243: paprika.v1.GetObservabilityUsageResponse
+	(*ListObservabilityProviderTypesRequest)(nil),         // 244: paprika.v1.ListObservabilityProviderTypesRequest
+	(*ProviderTypeSummary)(nil),                           // 245: paprika.v1.ProviderTypeSummary
+	(*ListObservabilityProviderTypesResponse)(nil),        // 246: paprika.v1.ListObservabilityProviderTypesResponse
+	(*GetObservabilityProviderTypeRequest)(nil),           // 247: paprika.v1.GetObservabilityProviderTypeRequest
+	(*ProviderTypeField)(nil),                             // 248: paprika.v1.ProviderTypeField
+	(*ProviderTypeCredential)(nil),                        // 249: paprika.v1.ProviderTypeCredential
+	(*ProviderTypeStep)(nil),                              // 250: paprika.v1.ProviderTypeStep
+	(*ProviderTypeProbe)(nil),                             // 251: paprika.v1.ProviderTypeProbe
+	(*ProviderTypeDetail)(nil),                            // 252: paprika.v1.ProviderTypeDetail
+	(*GetObservabilityProviderTypeResponse)(nil),          // 253: paprika.v1.GetObservabilityProviderTypeResponse
+	(*ValidateObservabilityProviderRequest)(nil),          // 254: paprika.v1.ValidateObservabilityProviderRequest
+	(*ValidateObservabilityProviderResponse)(nil),         // 255: paprika.v1.ValidateObservabilityProviderResponse
+	(*CreateObservabilityProviderRequest)(nil),            // 256: paprika.v1.CreateObservabilityProviderRequest
+	(*CreateObservabilityProviderResponse)(nil),           // 257: paprika.v1.CreateObservabilityProviderResponse
+	(*CommitInfo)(nil),                                    // 258: paprika.v1.CommitInfo
+	(*GetRevisionInfoRequest)(nil),                        // 259: paprika.v1.GetRevisionInfoRequest
+	(*GetRevisionInfoResponse)(nil),                       // 260: paprika.v1.GetRevisionInfoResponse
+	(*SourceEvent)(nil),                                   // 261: paprika.v1.SourceEvent
+	(*ListSourceEventsRequest)(nil),                       // 262: paprika.v1.ListSourceEventsRequest
+	(*ListSourceEventsResponse)(nil),                      // 263: paprika.v1.ListSourceEventsResponse
+	(*RolloutHistoryEntry)(nil),                           // 264: paprika.v1.RolloutHistoryEntry
+	(*RolloutHistoryStats)(nil),                           // 265: paprika.v1.RolloutHistoryStats
+	(*ListRolloutHistoryRequest)(nil),                     // 266: paprika.v1.ListRolloutHistoryRequest
+	(*ListRolloutHistoryResponse)(nil),                    // 267: paprika.v1.ListRolloutHistoryResponse
+	(*StepResources)(nil),                                 // 268: paprika.v1.StepResources
+	(*PipelineRunStep)(nil),                               // 269: paprika.v1.PipelineRunStep
+	(*PipelineTestSummary)(nil),                           // 270: paprika.v1.PipelineTestSummary
+	(*PipelineCacheSummary)(nil),                          // 271: paprika.v1.PipelineCacheSummary
+	(*PipelineRunSummary)(nil),                            // 272: paprika.v1.PipelineRunSummary
+	(*ListPipelineRunsRequest)(nil),                       // 273: paprika.v1.ListPipelineRunsRequest
+	(*ListPipelineRunsResponse)(nil),                      // 274: paprika.v1.ListPipelineRunsResponse
+	(*GetPipelineRunRequest)(nil),                         // 275: paprika.v1.GetPipelineRunRequest
+	(*GetPipelineRunResponse)(nil),                        // 276: paprika.v1.GetPipelineRunResponse
+	(*DrilldownLink)(nil),                                 // 277: paprika.v1.DrilldownLink
+	(*Ownership)(nil),                                     // 278: paprika.v1.Ownership
+	(*GetApplicationOwnershipRequest)(nil),                // 279: paprika.v1.GetApplicationOwnershipRequest
+	(*GetApplicationOwnershipResponse)(nil),               // 280: paprika.v1.GetApplicationOwnershipResponse
+	(*DriftedField)(nil),                                  // 281: paprika.v1.DriftedField
+	(*ResourceDriftDetail)(nil),                           // 282: paprika.v1.ResourceDriftDetail
+	(*ListDriftDetailsRequest)(nil),                       // 283: paprika.v1.ListDriftDetailsRequest
+	(*ListDriftDetailsResponse)(nil),                      // 284: paprika.v1.ListDriftDetailsResponse
+	(*LifecycleVector)(nil),                               // 285: paprika.v1.LifecycleVector
+	(*LifecyclePhaseStatus)(nil),                          // 286: paprika.v1.LifecyclePhaseStatus
+	(*ApplicationLifecycle)(nil),                          // 287: paprika.v1.ApplicationLifecycle
+	(*GetApplicationLifecycleRequest)(nil),                // 288: paprika.v1.GetApplicationLifecycleRequest
+	(*GetApplicationLifecycleResponse)(nil),               // 289: paprika.v1.GetApplicationLifecycleResponse
+	(*RolloutHold)(nil),                                   // 290: paprika.v1.RolloutHold
+	(*GetRolloutHoldRequest)(nil),                         // 291: paprika.v1.GetRolloutHoldRequest
+	(*GetRolloutHoldResponse)(nil),                        // 292: paprika.v1.GetRolloutHoldResponse
+	(*HoldRolloutRequest)(nil),                            // 293: paprika.v1.HoldRolloutRequest
+	(*HoldRolloutResponse)(nil),                           // 294: paprika.v1.HoldRolloutResponse
+	(*ResumeRolloutRequest)(nil),                          // 295: paprika.v1.ResumeRolloutRequest
+	(*ResumeRolloutResponse)(nil),                         // 296: paprika.v1.ResumeRolloutResponse
+	(*IgnoredFieldRule)(nil),                              // 297: paprika.v1.IgnoredFieldRule
+	(*IgnoreDriftedFieldRequest)(nil),                     // 298: paprika.v1.IgnoreDriftedFieldRequest
+	(*IgnoreDriftedFieldResponse)(nil),                    // 299: paprika.v1.IgnoreDriftedFieldResponse
+	(*ApplyResourcePatchRequest)(nil),                     // 300: paprika.v1.ApplyResourcePatchRequest
+	(*ApplyResourcePatchResponse)(nil),                    // 301: paprika.v1.ApplyResourcePatchResponse
+	(*ResourceSelector)(nil),                              // 302: paprika.v1.ResourceSelector
+	(*SyncResourcesRequest)(nil),                          // 303: paprika.v1.SyncResourcesRequest
+	(*SyncResourcesResponse)(nil),                         // 304: paprika.v1.SyncResourcesResponse
+	(*OwnershipSummary)(nil),                              // 305: paprika.v1.OwnershipSummary
+	(*CommitSummary)(nil),                                 // 306: paprika.v1.CommitSummary
+	(*GetApplicationSyncWindowsRequest)(nil),              // 307: paprika.v1.GetApplicationSyncWindowsRequest
+	(*SyncWindowSpan)(nil),                                // 308: paprika.v1.SyncWindowSpan
+	(*SyncWindowValidationError)(nil),                     // 309: paprika.v1.SyncWindowValidationError
+	(*SyncWindowRuleExplanation)(nil),                     // 310: paprika.v1.SyncWindowRuleExplanation
+	(*SyncWindowDecision)(nil),                            // 311: paprika.v1.SyncWindowDecision
+	(*SyncWindowTransition)(nil),                          // 312: paprika.v1.SyncWindowTransition
+	(*SyncWindowForecastInterval)(nil),                    // 313: paprika.v1.SyncWindowForecastInterval
+	(*SyncWindowCombinedBlock)(nil),                       // 314: paprika.v1.SyncWindowCombinedBlock
+	(*GetApplicationSyncWindowsResponse)(nil),             // 315: paprika.v1.GetApplicationSyncWindowsResponse
+	(*GetPipelineRetryPreviewRequest)(nil),                // 316: paprika.v1.GetPipelineRetryPreviewRequest
+	(*PipelineRetryBlocker)(nil),                          // 317: paprika.v1.PipelineRetryBlocker
+	(*PipelineRetryStepImpact)(nil),                       // 318: paprika.v1.PipelineRetryStepImpact
+	(*PipelineRetryJobEvidence)(nil),                      // 319: paprika.v1.PipelineRetryJobEvidence
+	(*PipelineRetryStopCheck)(nil),                        // 320: paprika.v1.PipelineRetryStopCheck
+	(*GetPipelineRetryPreviewResponse)(nil),               // 321: paprika.v1.GetPipelineRetryPreviewResponse
+	(*GetReleaseRollbackPlanRequest)(nil),                 // 322: paprika.v1.GetReleaseRollbackPlanRequest
+	(*RollbackReleaseIdentity)(nil),                       // 323: paprika.v1.RollbackReleaseIdentity
+	(*RollbackTargetIdentity)(nil),                        // 324: paprika.v1.RollbackTargetIdentity
+	(*RollbackResourceDelta)(nil),                         // 325: paprika.v1.RollbackResourceDelta
+	(*RollbackPlanBlocker)(nil),                           // 326: paprika.v1.RollbackPlanBlocker
+	(*RollbackCandidateSummary)(nil),                      // 327: paprika.v1.RollbackCandidateSummary
+	(*GetReleaseRollbackPlanResponse)(nil),                // 328: paprika.v1.GetReleaseRollbackPlanResponse
+	(*GetApplicationPromotionRequest)(nil),                // 329: paprika.v1.GetApplicationPromotionRequest
+	(*PromotionDeploymentSnapshot)(nil),                   // 330: paprika.v1.PromotionDeploymentSnapshot
+	(*PromotionCandidateDetail)(nil),                      // 331: paprika.v1.PromotionCandidateDetail
+	(*PromotionCheckItem)(nil),                            // 332: paprika.v1.PromotionCheckItem
+	(*GetApplicationPromotionResponse)(nil),               // 333: paprika.v1.GetApplicationPromotionResponse
+	(*ApproveApplicationPromotionRequest)(nil),            // 334: paprika.v1.ApproveApplicationPromotionRequest
+	(*ApproveApplicationPromotionResponse)(nil),           // 335: paprika.v1.ApproveApplicationPromotionResponse
+	(*RetryApplicationPromotionVerificationRequest)(nil),  // 336: paprika.v1.RetryApplicationPromotionVerificationRequest
+	(*RetryApplicationPromotionVerificationResponse)(nil), // 337: paprika.v1.RetryApplicationPromotionVerificationResponse
+	(*GetFleetDriftReviewRequest)(nil),                    // 338: paprika.v1.GetFleetDriftReviewRequest
+	(*FleetDriftClusterCell)(nil),                         // 339: paprika.v1.FleetDriftClusterCell
+	(*FleetDriftFieldEntry)(nil),                          // 340: paprika.v1.FleetDriftFieldEntry
+	(*FleetDriftResourceEntry)(nil),                       // 341: paprika.v1.FleetDriftResourceEntry
+	(*FleetDriftRecurrenceGroup)(nil),                     // 342: paprika.v1.FleetDriftRecurrenceGroup
+	(*GetFleetDriftReviewResponse)(nil),                   // 343: paprika.v1.GetFleetDriftReviewResponse
+	(*RolloutCheckEvidenceView)(nil),                      // 344: paprika.v1.RolloutCheckEvidenceView
+	(*RolloutDecisionReceiptView)(nil),                    // 345: paprika.v1.RolloutDecisionReceiptView
+	(*RolloutDecisionReceiptSummary)(nil),                 // 346: paprika.v1.RolloutDecisionReceiptSummary
+	(*GetRolloutDecisionEvidenceRequest)(nil),             // 347: paprika.v1.GetRolloutDecisionEvidenceRequest
+	(*GetRolloutDecisionEvidenceResponse)(nil),            // 348: paprika.v1.GetRolloutDecisionEvidenceResponse
+	(*PreflightCapability)(nil),                           // 349: paprika.v1.PreflightCapability
+	(*PreflightTargetIdentity)(nil),                       // 350: paprika.v1.PreflightTargetIdentity
+	(*PreflightPolicyFinding)(nil),                        // 351: paprika.v1.PreflightPolicyFinding
+	(*PreflightHookEntry)(nil),                            // 352: paprika.v1.PreflightHookEntry
+	(*PreflightResourceEntry)(nil),                        // 353: paprika.v1.PreflightResourceEntry
+	(*GetDeploymentPreflightRequest)(nil),                 // 354: paprika.v1.GetDeploymentPreflightRequest
+	(*GetDeploymentPreflightResponse)(nil),                // 355: paprika.v1.GetDeploymentPreflightResponse
+	(*ArtifactComponentImage)(nil),                        // 356: paprika.v1.ArtifactComponentImage
+	(*VersionedArtifactIdentity)(nil),                     // 357: paprika.v1.VersionedArtifactIdentity
+	(*ArtifactValidationIssue)(nil),                       // 358: paprika.v1.ArtifactValidationIssue
+	(*ArtifactTargetManifestSummary)(nil),                 // 359: paprika.v1.ArtifactTargetManifestSummary
+	(*GetArtifactComposerRequest)(nil),                    // 360: paprika.v1.GetArtifactComposerRequest
+	(*GetArtifactComposerResponse)(nil),                   // 361: paprika.v1.GetArtifactComposerResponse
+	(*ReviewArtifactPublicationRequest)(nil),              // 362: paprika.v1.ReviewArtifactPublicationRequest
+	(*ReviewArtifactPublicationResponse)(nil),             // 363: paprika.v1.ReviewArtifactPublicationResponse
+	(*PublishVersionedArtifactRequest)(nil),               // 364: paprika.v1.PublishVersionedArtifactRequest
+	(*PublishVersionedArtifactResponse)(nil),              // 365: paprika.v1.PublishVersionedArtifactResponse
+	(*ExecutionJournalComponent)(nil),                     // 366: paprika.v1.ExecutionJournalComponent
+	(*ExecutionJournalResourceRef)(nil),                   // 367: paprika.v1.ExecutionJournalResourceRef
+	(*ExecutionJournalLinkedReceipt)(nil),                 // 368: paprika.v1.ExecutionJournalLinkedReceipt
+	(*ExecutionJournalEvent)(nil),                         // 369: paprika.v1.ExecutionJournalEvent
+	(*ExecutionJournalGap)(nil),                           // 370: paprika.v1.ExecutionJournalGap
+	(*GetDeploymentExecutionJournalRequest)(nil),          // 371: paprika.v1.GetDeploymentExecutionJournalRequest
+	(*GetDeploymentExecutionJournalResponse)(nil),         // 372: paprika.v1.GetDeploymentExecutionJournalResponse
+	(*ReleaseTrainCompatibilityInput)(nil),                // 373: paprika.v1.ReleaseTrainCompatibilityInput
+	(*ReleaseTrainPinnedMember)(nil),                      // 374: paprika.v1.ReleaseTrainPinnedMember
+	(*ReleaseTrainRollingSyncContext)(nil),                // 375: paprika.v1.ReleaseTrainRollingSyncContext
+	(*ReleaseTrainDriftFinding)(nil),                      // 376: paprika.v1.ReleaseTrainDriftFinding
+	(*ReleaseTrainBlocker)(nil),                           // 377: paprika.v1.ReleaseTrainBlocker
+	(*ReleaseTrainDependencyEdge)(nil),                    // 378: paprika.v1.ReleaseTrainDependencyEdge
+	(*ReleaseTrainMemberLinks)(nil),                       // 379: paprika.v1.ReleaseTrainMemberLinks
+	(*ReleaseTrainEvaluatedMember)(nil),                   // 380: paprika.v1.ReleaseTrainEvaluatedMember
+	(*ReleaseTrainPlanSummary)(nil),                       // 381: paprika.v1.ReleaseTrainPlanSummary
+	(*ReleaseTrainPlanDetail)(nil),                        // 382: paprika.v1.ReleaseTrainPlanDetail
+	(*ListReleaseTrainPlansRequest)(nil),                  // 383: paprika.v1.ListReleaseTrainPlansRequest
+	(*ListReleaseTrainPlansResponse)(nil),                 // 384: paprika.v1.ListReleaseTrainPlansResponse
+	(*GetReleaseTrainPlanRequest)(nil),                    // 385: paprika.v1.GetReleaseTrainPlanRequest
+	(*GetReleaseTrainPlanResponse)(nil),                   // 386: paprika.v1.GetReleaseTrainPlanResponse
+	(*ReviewReleaseTrainPlanRequest)(nil),                 // 387: paprika.v1.ReviewReleaseTrainPlanRequest
+	(*ReviewReleaseTrainPlanResponse)(nil),                // 388: paprika.v1.ReviewReleaseTrainPlanResponse
+	(*SaveReleaseTrainPlanRequest)(nil),                   // 389: paprika.v1.SaveReleaseTrainPlanRequest
+	(*SaveReleaseTrainPlanResponse)(nil),                  // 390: paprika.v1.SaveReleaseTrainPlanResponse
+	(*RunbookCohortMetric)(nil),                           // 391: paprika.v1.RunbookCohortMetric
+	(*RunbookStepEvidence)(nil),                           // 392: paprika.v1.RunbookStepEvidence
+	(*RunbookChecklistStep)(nil),                          // 393: paprika.v1.RunbookChecklistStep
+	(*RunbookChecklistCounts)(nil),                        // 394: paprika.v1.RunbookChecklistCounts
+	(*RunbookChecklistSummary)(nil),                       // 395: paprika.v1.RunbookChecklistSummary
+	(*RunbookChecklistDetail)(nil),                        // 396: paprika.v1.RunbookChecklistDetail
+	(*ListRunbookChecklistsRequest)(nil),                  // 397: paprika.v1.ListRunbookChecklistsRequest
+	(*ListRunbookChecklistsResponse)(nil),                 // 398: paprika.v1.ListRunbookChecklistsResponse
+	(*GetRunbookChecklistRequest)(nil),                    // 399: paprika.v1.GetRunbookChecklistRequest
+	(*GetRunbookChecklistResponse)(nil),                   // 400: paprika.v1.GetRunbookChecklistResponse
+	(*SaveRunbookChecklistRequest)(nil),                   // 401: paprika.v1.SaveRunbookChecklistRequest
+	(*SaveRunbookChecklistResponse)(nil),                  // 402: paprika.v1.SaveRunbookChecklistResponse
+	(*RunChecklistDiagnosticReadRequest)(nil),             // 403: paprika.v1.RunChecklistDiagnosticReadRequest
+	(*RunChecklistDiagnosticReadResponse)(nil),            // 404: paprika.v1.RunChecklistDiagnosticReadResponse
+	(*CapacityScenarioDeltaInput)(nil),                    // 405: paprika.v1.CapacityScenarioDeltaInput
+	(*CapacityLiveSnapshot)(nil),                          // 406: paprika.v1.CapacityLiveSnapshot
+	(*CapacityHistorySummary)(nil),                        // 407: paprika.v1.CapacityHistorySummary
+	(*CapacityScenarioRow)(nil),                           // 408: paprika.v1.CapacityScenarioRow
+	(*GetClusterCapacityScenariosRequest)(nil),            // 409: paprika.v1.GetClusterCapacityScenariosRequest
+	(*GetClusterCapacityScenariosResponse)(nil),           // 410: paprika.v1.GetClusterCapacityScenariosResponse
+	(*CasebookObservationPoint)(nil),                      // 411: paprika.v1.CasebookObservationPoint
+	(*CasebookEvidenceItem)(nil),                          // 412: paprika.v1.CasebookEvidenceItem
+	(*CasebookSignalManifest)(nil),                        // 413: paprika.v1.CasebookSignalManifest
+	(*CasebookCaptureSnapshot)(nil),                       // 414: paprika.v1.CasebookCaptureSnapshot
+	(*CasebookNote)(nil),                                  // 415: paprika.v1.CasebookNote
+	(*CasebookSummary)(nil),                               // 416: paprika.v1.CasebookSummary
+	(*CasebookDetail)(nil),                                // 417: paprika.v1.CasebookDetail
+	(*ListInvestigationCasebooksRequest)(nil),             // 418: paprika.v1.ListInvestigationCasebooksRequest
+	(*ListInvestigationCasebooksResponse)(nil),            // 419: paprika.v1.ListInvestigationCasebooksResponse
+	(*GetInvestigationCasebookRequest)(nil),               // 420: paprika.v1.GetInvestigationCasebookRequest
+	(*GetInvestigationCasebookResponse)(nil),              // 421: paprika.v1.GetInvestigationCasebookResponse
+	(*CreateInvestigationCasebookRequest)(nil),            // 422: paprika.v1.CreateInvestigationCasebookRequest
+	(*CreateInvestigationCasebookResponse)(nil),           // 423: paprika.v1.CreateInvestigationCasebookResponse
+	(*SaveInvestigationCasebookNotesRequest)(nil),         // 424: paprika.v1.SaveInvestigationCasebookNotesRequest
+	(*SaveInvestigationCasebookNotesResponse)(nil),        // 425: paprika.v1.SaveInvestigationCasebookNotesResponse
+	(*CompareCasebookWithCurrentRequest)(nil),             // 426: paprika.v1.CompareCasebookWithCurrentRequest
+	(*CompareCasebookWithCurrentResponse)(nil),            // 427: paprika.v1.CompareCasebookWithCurrentResponse
+	(*ReplayScope)(nil),                                   // 428: paprika.v1.ReplayScope
+	(*ReplayRecord)(nil),                                  // 429: paprika.v1.ReplayRecord
+	(*EvaluatedReplayRecord)(nil),                         // 430: paprika.v1.EvaluatedReplayRecord
+	(*ReplayTrackGap)(nil),                                // 431: paprika.v1.ReplayTrackGap
+	(*GetIncidentReplayRequest)(nil),                      // 432: paprika.v1.GetIncidentReplayRequest
+	(*GetIncidentReplayResponse)(nil),                     // 433: paprika.v1.GetIncidentReplayResponse
+	(*VerificationCheck)(nil),                             // 434: paprika.v1.VerificationCheck
+	(*HealthCheckFailure)(nil),                            // 435: paprika.v1.HealthCheckFailure
+	(*SatelliteFrame)(nil),                                // 436: paprika.v1.SatelliteFrame
+	(*SatelliteHello)(nil),                                // 437: paprika.v1.SatelliteHello
+	(*SatelliteUpdate)(nil),                               // 438: paprika.v1.SatelliteUpdate
+	(*SatelliteAck)(nil),                                  // 439: paprika.v1.SatelliteAck
+	(*SatelliteTask)(nil),                                 // 440: paprika.v1.SatelliteTask
+	(*SatelliteApplyTask)(nil),                            // 441: paprika.v1.SatelliteApplyTask
+	(*SatelliteTaskResult)(nil),                           // 442: paprika.v1.SatelliteTaskResult
+	(*GetWorkloadResponse)(nil),                           // 443: paprika.v1.GetWorkloadResponse
+	(*WorkflowActionAdapter)(nil),                         // 444: paprika.v1.WorkflowActionAdapter
+	(*WorkflowActionFieldConstraints)(nil),                // 445: paprika.v1.WorkflowActionFieldConstraints
+	(*WorkflowActionField)(nil),                           // 446: paprika.v1.WorkflowActionField
+	(*WorkflowActionVerificationRule)(nil),                // 447: paprika.v1.WorkflowActionVerificationRule
+	(*WorkflowActionCredentialRef)(nil),                   // 448: paprika.v1.WorkflowActionCredentialRef
+	(*WorkflowActionTargetBinding)(nil),                   // 449: paprika.v1.WorkflowActionTargetBinding
+	(*WorkflowActionJobTransport)(nil),                    // 450: paprika.v1.WorkflowActionJobTransport
+	(*WorkflowActionCompensation)(nil),                    // 451: paprika.v1.WorkflowActionCompensation
+	(*WorkflowActionCapabilities)(nil),                    // 452: paprika.v1.WorkflowActionCapabilities
+	(*WorkflowActionContractSpec)(nil),                    // 453: paprika.v1.WorkflowActionContractSpec
+	(*WorkflowActionValidationIssue)(nil),                 // 454: paprika.v1.WorkflowActionValidationIssue
+	(*WorkflowActionVersion)(nil),                         // 455: paprika.v1.WorkflowActionVersion
+	(*WorkflowActionDraft)(nil),                           // 456: paprika.v1.WorkflowActionDraft
+	(*WorkflowActionUsageRef)(nil),                        // 457: paprika.v1.WorkflowActionUsageRef
+	(*WorkflowActionSummary)(nil),                         // 458: paprika.v1.WorkflowActionSummary
+	(*WorkflowActionDetail)(nil),                          // 459: paprika.v1.WorkflowActionDetail
+	(*ListWorkflowActionsRequest)(nil),                    // 460: paprika.v1.ListWorkflowActionsRequest
+	(*ListWorkflowActionsResponse)(nil),                   // 461: paprika.v1.ListWorkflowActionsResponse
+	(*GetWorkflowActionRequest)(nil),                      // 462: paprika.v1.GetWorkflowActionRequest
+	(*GetWorkflowActionResponse)(nil),                     // 463: paprika.v1.GetWorkflowActionResponse
+	(*SaveWorkflowActionDraftRequest)(nil),                // 464: paprika.v1.SaveWorkflowActionDraftRequest
+	(*SaveWorkflowActionDraftResponse)(nil),               // 465: paprika.v1.SaveWorkflowActionDraftResponse
+	(*PublishWorkflowActionVersionRequest)(nil),           // 466: paprika.v1.PublishWorkflowActionVersionRequest
+	(*PublishWorkflowActionVersionResponse)(nil),          // 467: paprika.v1.PublishWorkflowActionVersionResponse
+	(*WorkflowActionFixtureStep)(nil),                     // 468: paprika.v1.WorkflowActionFixtureStep
+	(*WorkflowActionOperationPreview)(nil),                // 469: paprika.v1.WorkflowActionOperationPreview
+	(*WorkflowActionResolvedConnection)(nil),              // 470: paprika.v1.WorkflowActionResolvedConnection
+	(*WorkflowActionDownstreamBinding)(nil),               // 471: paprika.v1.WorkflowActionDownstreamBinding
+	(*WorkflowActionFixtureResult)(nil),                   // 472: paprika.v1.WorkflowActionFixtureResult
+	(*TestWorkflowActionFixtureRequest)(nil),              // 473: paprika.v1.TestWorkflowActionFixtureRequest
+	(*TestWorkflowActionFixtureResponse)(nil),             // 474: paprika.v1.TestWorkflowActionFixtureResponse
+	(*PinnedWorkflowVersionProto)(nil),                    // 475: paprika.v1.PinnedWorkflowVersionProto
+	(*PinnedActionRefProto)(nil),                          // 476: paprika.v1.PinnedActionRefProto
+	(*PinnedAgentConfigProto)(nil),                        // 477: paprika.v1.PinnedAgentConfigProto
+	(*WorkflowTriggerPolicyProto)(nil),                    // 478: paprika.v1.WorkflowTriggerPolicyProto
+	(*WorkflowTriggerDeliveryProto)(nil),                  // 479: paprika.v1.WorkflowTriggerDeliveryProto
+	(*WorkflowStepDefProto)(nil),                          // 480: paprika.v1.WorkflowStepDefProto
+	(*WorkflowWorkerLeaseProto)(nil),                      // 481: paprika.v1.WorkflowWorkerLeaseProto
+	(*WorkflowStepAttemptProto)(nil),                      // 482: paprika.v1.WorkflowStepAttemptProto
+	(*WorkflowStepInvocationProto)(nil),                   // 483: paprika.v1.WorkflowStepInvocationProto
+	(*WorkflowConditionDecisionProto)(nil),                // 484: paprika.v1.WorkflowConditionDecisionProto
+	(*WorkflowFanInStateProto)(nil),                       // 485: paprika.v1.WorkflowFanInStateProto
+	(*WorkflowWaitRecordProto)(nil),                       // 486: paprika.v1.WorkflowWaitRecordProto
+	(*WorkflowUncertainOutcomeProto)(nil),                 // 487: paprika.v1.WorkflowUncertainOutcomeProto
+	(*WorkflowCancellationRecordProto)(nil),               // 488: paprika.v1.WorkflowCancellationRecordProto
+	(*WorkflowRunJournalEntryProto)(nil),                  // 489: paprika.v1.WorkflowRunJournalEntryProto
+	(*WorkflowReplayPlanProto)(nil),                       // 490: paprika.v1.WorkflowReplayPlanProto
+	(*WorkflowRunSummary)(nil),                            // 491: paprika.v1.WorkflowRunSummary
+	(*WorkflowRunDetail)(nil),                             // 492: paprika.v1.WorkflowRunDetail
+	(*ListWorkflowRunsRequest)(nil),                       // 493: paprika.v1.ListWorkflowRunsRequest
+	(*ListWorkflowRunsResponse)(nil),                      // 494: paprika.v1.ListWorkflowRunsResponse
+	(*GetWorkflowRunRequest)(nil),                         // 495: paprika.v1.GetWorkflowRunRequest
+	(*GetWorkflowRunResponse)(nil),                        // 496: paprika.v1.GetWorkflowRunResponse
+	(*CreateWorkflowRunRequest)(nil),                      // 497: paprika.v1.CreateWorkflowRunRequest
+	(*CreateWorkflowRunResponse)(nil),                     // 498: paprika.v1.CreateWorkflowRunResponse
+	(*HoldWorkflowRunRequest)(nil),                        // 499: paprika.v1.HoldWorkflowRunRequest
+	(*HoldWorkflowRunResponse)(nil),                       // 500: paprika.v1.HoldWorkflowRunResponse
+	(*ResumeWorkflowRunRequest)(nil),                      // 501: paprika.v1.ResumeWorkflowRunRequest
+	(*ResumeWorkflowRunResponse)(nil),                     // 502: paprika.v1.ResumeWorkflowRunResponse
+	(*ResumeWorkflowWaitRequest)(nil),                     // 503: paprika.v1.ResumeWorkflowWaitRequest
+	(*ResumeWorkflowWaitResponse)(nil),                    // 504: paprika.v1.ResumeWorkflowWaitResponse
+	(*CancelWorkflowRunRequest)(nil),                      // 505: paprika.v1.CancelWorkflowRunRequest
+	(*CancelWorkflowRunResponse)(nil),                     // 506: paprika.v1.CancelWorkflowRunResponse
+	nil,                                                   // 507: paprika.v1.HTTPProbe.HeadersEntry
+	nil,                                                   // 508: paprika.v1.AnalysisRun.ArgsEntry
+	nil,                                                   // 509: paprika.v1.Application.ParametersEntry
+	nil,                                                   // 510: paprika.v1.Application.OperationalMetadataEntry
+	nil,                                                   // 511: paprika.v1.Application.AppliedParametersEntry
+	nil,                                                   // 512: paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
+	nil,                                                   // 513: paprika.v1.NotificationDestination.HeadersEntry
+	nil,                                                   // 514: paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
+	nil,                                                   // 515: paprika.v1.GetResourceResponse.LabelsEntry
+	nil,                                                   // 516: paprika.v1.GetResourceResponse.AnnotationsEntry
+	nil,                                                   // 517: paprika.v1.Cluster.LabelsEntry
+	nil,                                                   // 518: paprika.v1.ReleaseTrainRollingSyncContext.MatchLabelsEntry
+	nil,                                                   // 519: paprika.v1.WorkflowFanInStateProto.CompletedRequiredEntry
+	nil,                                                   // 520: paprika.v1.WorkflowFanInStateProto.CompletedOptionalEntry
+	(*Workload)(nil),                                      // 521: paprika.v1.Workload
+	(*WorkloadRun)(nil),                                   // 522: paprika.v1.WorkloadRun
+	(*ListWorkloadsRequest)(nil),                          // 523: paprika.v1.ListWorkloadsRequest
+	(*GetWorkloadRequest)(nil),                            // 524: paprika.v1.GetWorkloadRequest
+	(*CreateWorkloadRequest)(nil),                         // 525: paprika.v1.CreateWorkloadRequest
+	(*CreateWorkloadRunRequest)(nil),                      // 526: paprika.v1.CreateWorkloadRunRequest
+	(*TerminateWorkloadRequest)(nil),                      // 527: paprika.v1.TerminateWorkloadRequest
+	(*ListComputeRequest)(nil),                            // 528: paprika.v1.ListComputeRequest
+	(*GetComputePodRequest)(nil),                          // 529: paprika.v1.GetComputePodRequest
+	(*ListWorkloadsResponse)(nil),                         // 530: paprika.v1.ListWorkloadsResponse
+	(*CreateWorkloadResponse)(nil),                        // 531: paprika.v1.CreateWorkloadResponse
+	(*CreateWorkloadRunResponse)(nil),                     // 532: paprika.v1.CreateWorkloadRunResponse
+	(*TerminateWorkloadResponse)(nil),                     // 533: paprika.v1.TerminateWorkloadResponse
+	(*ListComputeResponse)(nil),                           // 534: paprika.v1.ListComputeResponse
+	(*GetComputePodResponse)(nil),                         // 535: paprika.v1.GetComputePodResponse
 }
 var file_paprika_v1_api_proto_depIdxs = []int32{
 	68,  // 0: paprika.v1.ApplicationSource.chart:type_name -> paprika.v1.ChartRef
 	69,  // 1: paprika.v1.ApplicationSource.inline:type_name -> paprika.v1.InlineSource
 	70,  // 2: paprika.v1.ApplicationSource.oci:type_name -> paprika.v1.OCISource
-	506, // 3: paprika.v1.HTTPProbe.headers:type_name -> paprika.v1.HTTPProbe.HeadersEntry
+	507, // 3: paprika.v1.HTTPProbe.headers:type_name -> paprika.v1.HTTPProbe.HeadersEntry
 	73,  // 4: paprika.v1.HealthCheck.http_probe:type_name -> paprika.v1.HTTPProbe
 	75,  // 5: paprika.v1.HealthCheck.slo:type_name -> paprika.v1.AvailabilitySLO
 	76,  // 6: paprika.v1.SLOSummary.timeline:type_name -> paprika.v1.SLOBucket
 	77,  // 7: paprika.v1.HealthCheckResult.slo:type_name -> paprika.v1.SLOSummary
-	434, // 8: paprika.v1.HealthCheckResult.recent_failures:type_name -> paprika.v1.HealthCheckFailure
-	507, // 9: paprika.v1.AnalysisRun.args:type_name -> paprika.v1.AnalysisRun.ArgsEntry
+	435, // 8: paprika.v1.HealthCheckResult.recent_failures:type_name -> paprika.v1.HealthCheckFailure
+	508, // 9: paprika.v1.AnalysisRun.args:type_name -> paprika.v1.AnalysisRun.ArgsEntry
 	84,  // 10: paprika.v1.AnalysisRun.results:type_name -> paprika.v1.AnalysisRunResult
 	82,  // 11: paprika.v1.AnalysisRun.conditions:type_name -> paprika.v1.Condition
 	72,  // 12: paprika.v1.Application.stages:type_name -> paprika.v1.ApplicationStage
 	71,  // 13: paprika.v1.Application.source:type_name -> paprika.v1.ApplicationSource
-	508, // 14: paprika.v1.Application.parameters:type_name -> paprika.v1.Application.ParametersEntry
+	509, // 14: paprika.v1.Application.parameters:type_name -> paprika.v1.Application.ParametersEntry
 	78,  // 15: paprika.v1.Application.health_checks:type_name -> paprika.v1.HealthCheckResult
 	79,  // 16: paprika.v1.Application.resources:type_name -> paprika.v1.ResourceSync
 	80,  // 17: paprika.v1.Application.resource_health:type_name -> paprika.v1.ResourceHealth
@@ -48062,9 +48176,9 @@ var file_paprika_v1_api_proto_depIdxs = []int32{
 	82,  // 19: paprika.v1.Application.conditions:type_name -> paprika.v1.Condition
 	83,  // 20: paprika.v1.Application.analysis_results:type_name -> paprika.v1.AnalysisResult
 	74,  // 21: paprika.v1.Application.health_check_definitions:type_name -> paprika.v1.HealthCheck
-	277, // 22: paprika.v1.Application.operations:type_name -> paprika.v1.Ownership
-	509, // 23: paprika.v1.Application.operational_metadata:type_name -> paprika.v1.Application.OperationalMetadataEntry
-	510, // 24: paprika.v1.Application.applied_parameters:type_name -> paprika.v1.Application.AppliedParametersEntry
+	278, // 22: paprika.v1.Application.operations:type_name -> paprika.v1.Ownership
+	510, // 23: paprika.v1.Application.operational_metadata:type_name -> paprika.v1.Application.OperationalMetadataEntry
+	511, // 24: paprika.v1.Application.applied_parameters:type_name -> paprika.v1.Application.AppliedParametersEntry
 	65,  // 25: paprika.v1.Pipeline.steps:type_name -> paprika.v1.Step
 	66,  // 26: paprika.v1.Pipeline.step_statuses:type_name -> paprika.v1.StepStatus
 	67,  // 27: paprika.v1.Pipeline.artifacts:type_name -> paprika.v1.ArtifactRef
@@ -48073,10 +48187,10 @@ var file_paprika_v1_api_proto_depIdxs = []int32{
 	89,  // 30: paprika.v1.Release.policy_results:type_name -> paprika.v1.PolicyResult
 	82,  // 31: paprika.v1.Release.conditions:type_name -> paprika.v1.Condition
 	92,  // 32: paprika.v1.Release.hook_statuses:type_name -> paprika.v1.HookStatus
-	433, // 33: paprika.v1.Release.verification_checks:type_name -> paprika.v1.VerificationCheck
+	434, // 33: paprika.v1.Release.verification_checks:type_name -> paprika.v1.VerificationCheck
 	95,  // 34: paprika.v1.TrafficRouter.istio:type_name -> paprika.v1.IstioRouterConfig
 	96,  // 35: paprika.v1.TrafficRouter.gateway_api:type_name -> paprika.v1.GatewayAPIRouterConfig
-	511, // 36: paprika.v1.RolloutAnalysisCheck.http_headers:type_name -> paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
+	512, // 36: paprika.v1.RolloutAnalysisCheck.http_headers:type_name -> paprika.v1.RolloutAnalysisCheck.HttpHeadersEntry
 	87,  // 37: paprika.v1.ListPipelinesResponse.pipelines:type_name -> paprika.v1.Pipeline
 	90,  // 38: paprika.v1.ListReleasesResponse.releases:type_name -> paprika.v1.Release
 	93,  // 39: paprika.v1.ListStagesResponse.stages:type_name -> paprika.v1.Stage
@@ -48087,728 +48201,730 @@ var file_paprika_v1_api_proto_depIdxs = []int32{
 	113, // 44: paprika.v1.ListApplicationSetsResponse.applicationsets:type_name -> paprika.v1.ApplicationSet
 	113, // 45: paprika.v1.GetApplicationSetResponse.applicationset:type_name -> paprika.v1.ApplicationSet
 	86,  // 46: paprika.v1.SyncApplicationResponse.application:type_name -> paprika.v1.Application
-	512, // 47: paprika.v1.NotificationDestination.headers:type_name -> paprika.v1.NotificationDestination.HeadersEntry
+	513, // 47: paprika.v1.NotificationDestination.headers:type_name -> paprika.v1.NotificationDestination.HeadersEntry
 	121, // 48: paprika.v1.NotificationConfig.triggers:type_name -> paprika.v1.NotificationTrigger
 	122, // 49: paprika.v1.NotificationConfig.destinations:type_name -> paprika.v1.NotificationDestination
 	123, // 50: paprika.v1.NotificationConfig.smtp:type_name -> paprika.v1.SMTPConfig
 	124, // 51: paprika.v1.NotificationConfig.rate_limit:type_name -> paprika.v1.NotificationRateLimit
-	125, // 52: paprika.v1.ListNotificationConfigsResponse.notification_configs:type_name -> paprika.v1.NotificationConfig
-	86,  // 53: paprika.v1.ApproveGateResponse.application:type_name -> paprika.v1.Application
-	81,  // 54: paprika.v1.ListGateStatusResponse.gates:type_name -> paprika.v1.GateStatus
-	86,  // 55: paprika.v1.RejectGateResponse.application:type_name -> paprika.v1.Application
-	513, // 56: paprika.v1.ApplyBundleRequest.policy_overrides:type_name -> paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
-	86,  // 57: paprika.v1.ApplyBundleResponse.application:type_name -> paprika.v1.Application
-	90,  // 58: paprika.v1.ApplyBundleResponse.release:type_name -> paprika.v1.Release
-	89,  // 59: paprika.v1.ApplyBundleResponse.policy_results:type_name -> paprika.v1.PolicyResult
-	90,  // 60: paprika.v1.RollbackReleaseResponse.release:type_name -> paprika.v1.Release
-	82,  // 61: paprika.v1.Rollout.conditions:type_name -> paprika.v1.Condition
-	94,  // 62: paprika.v1.Rollout.traffic_router:type_name -> paprika.v1.TrafficRouter
-	97,  // 63: paprika.v1.Rollout.canary_steps:type_name -> paprika.v1.RolloutStep
-	98,  // 64: paprika.v1.Rollout.analysis_checks:type_name -> paprika.v1.RolloutAnalysisCheck
-	99,  // 65: paprika.v1.Rollout.ab_routes:type_name -> paprika.v1.RolloutABRoute
-	142, // 66: paprika.v1.ListRolloutsResponse.rollouts:type_name -> paprika.v1.Rollout
-	142, // 67: paprika.v1.GetRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	142, // 68: paprika.v1.PromoteRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	142, // 69: paprika.v1.AbortRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	85,  // 70: paprika.v1.ListAnalysisRunsResponse.analysis_runs:type_name -> paprika.v1.AnalysisRun
-	85,  // 71: paprika.v1.GetAnalysisRunResponse.analysis_run:type_name -> paprika.v1.AnalysisRun
-	87,  // 72: paprika.v1.GetPipelineResponse.pipeline:type_name -> paprika.v1.Pipeline
-	67,  // 73: paprika.v1.GetArtifactResponse.artifact:type_name -> paprika.v1.ArtifactRef
-	67,  // 74: paprika.v1.ListArtifactsResponse.artifacts:type_name -> paprika.v1.ArtifactRef
-	170, // 75: paprika.v1.GetResourceResponse.events:type_name -> paprika.v1.KubernetesEvent
-	514, // 76: paprika.v1.GetResourceResponse.labels:type_name -> paprika.v1.GetResourceResponse.LabelsEntry
-	515, // 77: paprika.v1.GetResourceResponse.annotations:type_name -> paprika.v1.GetResourceResponse.AnnotationsEntry
-	173, // 78: paprika.v1.GetResourceTreeResponse.nodes:type_name -> paprika.v1.ResourceNode
-	178, // 79: paprika.v1.GetResourceTreeDetailedResponse.nodes:type_name -> paprika.v1.ResourceTreeNode
-	0,   // 80: paprika.v1.InvestigationFinding.severity:type_name -> paprika.v1.Severity
-	181, // 81: paprika.v1.InvestigationFinding.evidence:type_name -> paprika.v1.FindingEvidence
-	182, // 82: paprika.v1.InvestigateResponse.findings:type_name -> paprika.v1.InvestigationFinding
-	185, // 83: paprika.v1.ListInvestigatorPluginsResponse.plugins:type_name -> paprika.v1.PluginInfo
-	189, // 84: paprika.v1.FleetFilter.projects:type_name -> paprika.v1.FleetObjectKey
-	189, // 85: paprika.v1.FleetFilter.clusters:type_name -> paprika.v1.FleetObjectKey
-	1,   // 86: paprika.v1.FleetFilter.health:type_name -> paprika.v1.FleetHealth
-	2,   // 87: paprika.v1.FleetFilter.sync:type_name -> paprika.v1.FleetSyncState
-	4,   // 88: paprika.v1.FleetFilter.release_states:type_name -> paprika.v1.FleetReleaseState
-	5,   // 89: paprika.v1.FleetFilter.rollout_states:type_name -> paprika.v1.FleetRolloutState
-	3,   // 90: paprika.v1.FleetFilter.source_types:type_name -> paprika.v1.FleetSourceType
-	189, // 91: paprika.v1.StageTargetSummary.cluster:type_name -> paprika.v1.FleetObjectKey
-	1,   // 92: paprika.v1.StageTargetSummary.health:type_name -> paprika.v1.FleetHealth
-	12,  // 93: paprika.v1.StageTargetSummary.cluster_connection:type_name -> paprika.v1.FleetConnectionState
-	189, // 94: paprika.v1.ApplicationSummary.identity:type_name -> paprika.v1.FleetObjectKey
-	189, // 95: paprika.v1.ApplicationSummary.project:type_name -> paprika.v1.FleetObjectKey
-	191, // 96: paprika.v1.ApplicationSummary.targets:type_name -> paprika.v1.StageTargetSummary
-	189, // 97: paprika.v1.ApplicationSummary.current_cluster:type_name -> paprika.v1.FleetObjectKey
-	3,   // 98: paprika.v1.ApplicationSummary.source_type:type_name -> paprika.v1.FleetSourceType
-	1,   // 99: paprika.v1.ApplicationSummary.health:type_name -> paprika.v1.FleetHealth
-	2,   // 100: paprika.v1.ApplicationSummary.sync:type_name -> paprika.v1.FleetSyncState
-	4,   // 101: paprika.v1.ApplicationSummary.release_state:type_name -> paprika.v1.FleetReleaseState
-	5,   // 102: paprika.v1.ApplicationSummary.rollout_state:type_name -> paprika.v1.FleetRolloutState
-	189, // 103: paprika.v1.ApplicationSummary.repository:type_name -> paprika.v1.FleetObjectKey
-	12,  // 104: paprika.v1.ApplicationSummary.repository_connection:type_name -> paprika.v1.FleetConnectionState
-	189, // 105: paprika.v1.ApplicationSummary.effective_observability_source:type_name -> paprika.v1.FleetObjectKey
-	12,  // 106: paprika.v1.ApplicationSummary.observability_connection:type_name -> paprika.v1.FleetConnectionState
-	11,  // 107: paprika.v1.ApplicationSummary.capabilities:type_name -> paprika.v1.FleetCapability
-	284, // 108: paprika.v1.ApplicationSummary.lifecycle:type_name -> paprika.v1.LifecycleVector
-	304, // 109: paprika.v1.ApplicationSummary.ownership:type_name -> paprika.v1.OwnershipSummary
-	305, // 110: paprika.v1.ApplicationSummary.commit:type_name -> paprika.v1.CommitSummary
-	10,  // 111: paprika.v1.FleetFacetBucket.dimension:type_name -> paprika.v1.FleetFacetDimension
-	189, // 112: paprika.v1.FleetFacetBucket.object:type_name -> paprika.v1.FleetObjectKey
-	1,   // 113: paprika.v1.FleetHealthBucket.health:type_name -> paprika.v1.FleetHealth
-	2,   // 114: paprika.v1.FleetSyncBucket.sync:type_name -> paprika.v1.FleetSyncState
-	194, // 115: paprika.v1.GetSystemStatusResponse.health:type_name -> paprika.v1.FleetHealthBucket
-	195, // 116: paprika.v1.GetSystemStatusResponse.sync:type_name -> paprika.v1.FleetSyncBucket
-	192, // 117: paprika.v1.GetSystemStatusResponse.attention:type_name -> paprika.v1.ApplicationSummary
-	189, // 118: paprika.v1.StaleApplication.application:type_name -> paprika.v1.FleetObjectKey
-	189, // 119: paprika.v1.StuckRelease.release:type_name -> paprika.v1.FleetObjectKey
-	200, // 120: paprika.v1.GetSystemHealthResponse.stale_applications:type_name -> paprika.v1.StaleApplication
-	201, // 121: paprika.v1.GetSystemHealthResponse.stuck_releases:type_name -> paprika.v1.StuckRelease
-	202, // 122: paprika.v1.GetSystemHealthResponse.controller:type_name -> paprika.v1.ControllerHealth
-	199, // 123: paprika.v1.GetSystemHealthResponse.checks:type_name -> paprika.v1.SystemHealthCheck
-	190, // 124: paprika.v1.QueryApplicationsRequest.filter:type_name -> paprika.v1.FleetFilter
-	6,   // 125: paprika.v1.QueryApplicationsRequest.sort:type_name -> paprika.v1.FleetSortField
-	7,   // 126: paprika.v1.QueryApplicationsRequest.direction:type_name -> paprika.v1.FleetSortDirection
-	192, // 127: paprika.v1.QueryApplicationsResponse.applications:type_name -> paprika.v1.ApplicationSummary
-	193, // 128: paprika.v1.QueryApplicationsResponse.facets:type_name -> paprika.v1.FleetFacetBucket
-	13,  // 129: paprika.v1.FleetMapNode.kind:type_name -> paprika.v1.FleetMapNodeKind
-	189, // 130: paprika.v1.FleetMapNode.application:type_name -> paprika.v1.FleetObjectKey
-	189, // 131: paprika.v1.FleetMapNode.group_object:type_name -> paprika.v1.FleetObjectKey
-	194, // 132: paprika.v1.FleetMapNode.health:type_name -> paprika.v1.FleetHealthBucket
-	206, // 133: paprika.v1.FleetMapNode.children:type_name -> paprika.v1.FleetMapNode
-	190, // 134: paprika.v1.QueryFleetMapRequest.filter:type_name -> paprika.v1.FleetFilter
-	8,   // 135: paprika.v1.QueryFleetMapRequest.group:type_name -> paprika.v1.FleetGroupDimension
-	9,   // 136: paprika.v1.QueryFleetMapRequest.size_metric:type_name -> paprika.v1.FleetSizeMetric
-	206, // 137: paprika.v1.QueryFleetMapResponse.roots:type_name -> paprika.v1.FleetMapNode
-	193, // 138: paprika.v1.QueryFleetMapResponse.facets:type_name -> paprika.v1.FleetFacetBucket
-	189, // 139: paprika.v1.FleetMatrixHeader.object:type_name -> paprika.v1.FleetObjectKey
-	194, // 140: paprika.v1.FleetMatrixCell.health:type_name -> paprika.v1.FleetHealthBucket
-	190, // 141: paprika.v1.QueryFleetMatrixRequest.filter:type_name -> paprika.v1.FleetFilter
-	8,   // 142: paprika.v1.QueryFleetMatrixRequest.row_group:type_name -> paprika.v1.FleetGroupDimension
-	8,   // 143: paprika.v1.QueryFleetMatrixRequest.column_group:type_name -> paprika.v1.FleetGroupDimension
-	9,   // 144: paprika.v1.QueryFleetMatrixRequest.size_metric:type_name -> paprika.v1.FleetSizeMetric
-	209, // 145: paprika.v1.QueryFleetMatrixResponse.rows:type_name -> paprika.v1.FleetMatrixHeader
-	209, // 146: paprika.v1.QueryFleetMatrixResponse.columns:type_name -> paprika.v1.FleetMatrixHeader
-	210, // 147: paprika.v1.QueryFleetMatrixResponse.cells:type_name -> paprika.v1.FleetMatrixCell
-	193, // 148: paprika.v1.QueryFleetMatrixResponse.facets:type_name -> paprika.v1.FleetFacetBucket
-	15,  // 149: paprika.v1.DataSourceStatus.data_class:type_name -> paprika.v1.DataClass
-	14,  // 150: paprika.v1.DataSourceStatus.state:type_name -> paprika.v1.DataState
-	213, // 151: paprika.v1.GetDataSourcesResponse.sources:type_name -> paprika.v1.DataSourceStatus
-	16,  // 152: paprika.v1.ResourceMeter.unit:type_name -> paprika.v1.ResourceUnit
-	14,  // 153: paprika.v1.ResourceMeter.used_state:type_name -> paprika.v1.DataState
-	14,  // 154: paprika.v1.ResourceMeter.requested_state:type_name -> paprika.v1.DataState
-	14,  // 155: paprika.v1.ResourceMeter.allocatable_state:type_name -> paprika.v1.DataState
-	14,  // 156: paprika.v1.ClusterInventory.state:type_name -> paprika.v1.DataState
-	216, // 157: paprika.v1.ClusterCapacity.cpu:type_name -> paprika.v1.ResourceMeter
-	216, // 158: paprika.v1.ClusterCapacity.memory:type_name -> paprika.v1.ResourceMeter
-	14,  // 159: paprika.v1.ClusterAgentInfo.state:type_name -> paprika.v1.DataState
-	14,  // 160: paprika.v1.ClusterProvider.state:type_name -> paprika.v1.DataState
-	220, // 161: paprika.v1.ClusterProvider.node_pools:type_name -> paprika.v1.ClusterNodePool
-	189, // 162: paprika.v1.Cluster.identity:type_name -> paprika.v1.FleetObjectKey
-	17,  // 163: paprika.v1.Cluster.mode:type_name -> paprika.v1.ClusterMode
-	516, // 164: paprika.v1.Cluster.labels:type_name -> paprika.v1.Cluster.LabelsEntry
-	18,  // 165: paprika.v1.Cluster.phase:type_name -> paprika.v1.ClusterPhase
-	12,  // 166: paprika.v1.Cluster.connection:type_name -> paprika.v1.FleetConnectionState
-	82,  // 167: paprika.v1.Cluster.conditions:type_name -> paprika.v1.Condition
-	217, // 168: paprika.v1.Cluster.inventory:type_name -> paprika.v1.ClusterInventory
-	218, // 169: paprika.v1.Cluster.capacity:type_name -> paprika.v1.ClusterCapacity
-	232, // 170: paprika.v1.Cluster.cost:type_name -> paprika.v1.CostSummary
-	219, // 171: paprika.v1.Cluster.agent:type_name -> paprika.v1.ClusterAgentInfo
-	221, // 172: paprika.v1.Cluster.provider:type_name -> paprika.v1.ClusterProvider
-	223, // 173: paprika.v1.Cluster.satellite:type_name -> paprika.v1.ClusterSatellite
-	222, // 174: paprika.v1.ListClustersResponse.clusters:type_name -> paprika.v1.Cluster
-	222, // 175: paprika.v1.GetClusterResponse.cluster:type_name -> paprika.v1.Cluster
-	19,  // 176: paprika.v1.SignalValue.kind:type_name -> paprika.v1.SignalKind
-	14,  // 177: paprika.v1.SignalValue.state:type_name -> paprika.v1.DataState
-	20,  // 178: paprika.v1.SignalValue.unit:type_name -> paprika.v1.SignalUnit
-	189, // 179: paprika.v1.ApplicationSignals.application:type_name -> paprika.v1.FleetObjectKey
-	189, // 180: paprika.v1.ApplicationSignals.cluster:type_name -> paprika.v1.FleetObjectKey
-	14,  // 181: paprika.v1.ApplicationSignals.state:type_name -> paprika.v1.DataState
-	189, // 182: paprika.v1.ApplicationSignals.source:type_name -> paprika.v1.FleetObjectKey
-	228, // 183: paprika.v1.ApplicationSignals.signals:type_name -> paprika.v1.SignalValue
-	189, // 184: paprika.v1.QueryApplicationSignalsRequest.applications:type_name -> paprika.v1.FleetObjectKey
-	19,  // 185: paprika.v1.QueryApplicationSignalsRequest.signals:type_name -> paprika.v1.SignalKind
-	14,  // 186: paprika.v1.QueryApplicationSignalsResponse.state:type_name -> paprika.v1.DataState
-	229, // 187: paprika.v1.QueryApplicationSignalsResponse.applications:type_name -> paprika.v1.ApplicationSignals
-	14,  // 188: paprika.v1.CostSummary.state:type_name -> paprika.v1.DataState
-	21,  // 189: paprika.v1.CostSummary.basis:type_name -> paprika.v1.CostBasis
-	189, // 190: paprika.v1.ApplicationCost.application:type_name -> paprika.v1.FleetObjectKey
-	232, // 191: paprika.v1.ApplicationCost.cost:type_name -> paprika.v1.CostSummary
-	189, // 192: paprika.v1.ClusterCost.cluster:type_name -> paprika.v1.FleetObjectKey
-	232, // 193: paprika.v1.ClusterCost.cost:type_name -> paprika.v1.CostSummary
-	190, // 194: paprika.v1.QueryCostRequest.filter:type_name -> paprika.v1.FleetFilter
-	189, // 195: paprika.v1.QueryCostRequest.applications:type_name -> paprika.v1.FleetObjectKey
-	189, // 196: paprika.v1.QueryCostRequest.clusters:type_name -> paprika.v1.FleetObjectKey
-	14,  // 197: paprika.v1.QueryCostResponse.state:type_name -> paprika.v1.DataState
-	233, // 198: paprika.v1.QueryCostResponse.applications:type_name -> paprika.v1.ApplicationCost
-	234, // 199: paprika.v1.QueryCostResponse.clusters:type_name -> paprika.v1.ClusterCost
-	232, // 200: paprika.v1.QueryCostResponse.total:type_name -> paprika.v1.CostSummary
-	238, // 201: paprika.v1.ListObservabilityProvidersResponse.items:type_name -> paprika.v1.ObservabilityProviderItem
-	14,  // 202: paprika.v1.GetObservabilityUsageResponse.state:type_name -> paprika.v1.DataState
-	241, // 203: paprika.v1.GetObservabilityUsageResponse.tools:type_name -> paprika.v1.ObservabilityToolUsage
-	14,  // 204: paprika.v1.ListObservabilityProviderTypesResponse.state:type_name -> paprika.v1.DataState
-	244, // 205: paprika.v1.ListObservabilityProviderTypesResponse.types:type_name -> paprika.v1.ProviderTypeSummary
-	247, // 206: paprika.v1.ProviderTypeDetail.config_fields:type_name -> paprika.v1.ProviderTypeField
-	248, // 207: paprika.v1.ProviderTypeDetail.credential:type_name -> paprika.v1.ProviderTypeCredential
-	249, // 208: paprika.v1.ProviderTypeDetail.steps:type_name -> paprika.v1.ProviderTypeStep
-	250, // 209: paprika.v1.ProviderTypeDetail.probe:type_name -> paprika.v1.ProviderTypeProbe
-	14,  // 210: paprika.v1.GetObservabilityProviderTypeResponse.state:type_name -> paprika.v1.DataState
-	251, // 211: paprika.v1.GetObservabilityProviderTypeResponse.type_detail:type_name -> paprika.v1.ProviderTypeDetail
-	14,  // 212: paprika.v1.ValidateObservabilityProviderResponse.state:type_name -> paprika.v1.DataState
-	14,  // 213: paprika.v1.CommitInfo.state:type_name -> paprika.v1.DataState
-	257, // 214: paprika.v1.GetRevisionInfoResponse.commit:type_name -> paprika.v1.CommitInfo
-	189, // 215: paprika.v1.GetRevisionInfoResponse.repository:type_name -> paprika.v1.FleetObjectKey
-	14,  // 216: paprika.v1.GetRevisionInfoResponse.run_number_state:type_name -> paprika.v1.DataState
-	189, // 217: paprika.v1.SourceEvent.identity:type_name -> paprika.v1.FleetObjectKey
-	22,  // 218: paprika.v1.SourceEvent.kind:type_name -> paprika.v1.SourceEventKind
-	3,   // 219: paprika.v1.SourceEvent.source_type:type_name -> paprika.v1.FleetSourceType
-	189, // 220: paprika.v1.SourceEvent.repository:type_name -> paprika.v1.FleetObjectKey
-	257, // 221: paprika.v1.SourceEvent.commit:type_name -> paprika.v1.CommitInfo
-	23,  // 222: paprika.v1.SourceEvent.outcome:type_name -> paprika.v1.SourceEventOutcome
-	189, // 223: paprika.v1.SourceEvent.triggered_applications:type_name -> paprika.v1.FleetObjectKey
-	189, // 224: paprika.v1.ListSourceEventsRequest.applications:type_name -> paprika.v1.FleetObjectKey
-	22,  // 225: paprika.v1.ListSourceEventsRequest.kinds:type_name -> paprika.v1.SourceEventKind
-	14,  // 226: paprika.v1.ListSourceEventsResponse.state:type_name -> paprika.v1.DataState
-	260, // 227: paprika.v1.ListSourceEventsResponse.events:type_name -> paprika.v1.SourceEvent
-	189, // 228: paprika.v1.RolloutHistoryEntry.identity:type_name -> paprika.v1.FleetObjectKey
-	189, // 229: paprika.v1.RolloutHistoryEntry.application:type_name -> paprika.v1.FleetObjectKey
-	189, // 230: paprika.v1.RolloutHistoryEntry.rollout:type_name -> paprika.v1.FleetObjectKey
-	189, // 231: paprika.v1.RolloutHistoryEntry.release:type_name -> paprika.v1.FleetObjectKey
-	189, // 232: paprika.v1.RolloutHistoryEntry.cluster:type_name -> paprika.v1.FleetObjectKey
-	24,  // 233: paprika.v1.RolloutHistoryEntry.outcome:type_name -> paprika.v1.RolloutOutcome
-	257, // 234: paprika.v1.RolloutHistoryEntry.commit:type_name -> paprika.v1.CommitInfo
-	14,  // 235: paprika.v1.RolloutHistoryStats.state:type_name -> paprika.v1.DataState
-	189, // 236: paprika.v1.ListRolloutHistoryRequest.applications:type_name -> paprika.v1.FleetObjectKey
-	189, // 237: paprika.v1.ListRolloutHistoryRequest.clusters:type_name -> paprika.v1.FleetObjectKey
-	14,  // 238: paprika.v1.ListRolloutHistoryResponse.state:type_name -> paprika.v1.DataState
-	263, // 239: paprika.v1.ListRolloutHistoryResponse.entries:type_name -> paprika.v1.RolloutHistoryEntry
-	264, // 240: paprika.v1.ListRolloutHistoryResponse.stats:type_name -> paprika.v1.RolloutHistoryStats
-	14,  // 241: paprika.v1.StepResources.state:type_name -> paprika.v1.DataState
-	267, // 242: paprika.v1.PipelineRunStep.resources:type_name -> paprika.v1.StepResources
-	14,  // 243: paprika.v1.PipelineTestSummary.state:type_name -> paprika.v1.DataState
-	14,  // 244: paprika.v1.PipelineCacheSummary.state:type_name -> paprika.v1.DataState
-	189, // 245: paprika.v1.PipelineRunSummary.identity:type_name -> paprika.v1.FleetObjectKey
-	189, // 246: paprika.v1.PipelineRunSummary.pipeline:type_name -> paprika.v1.FleetObjectKey
-	189, // 247: paprika.v1.PipelineRunSummary.application:type_name -> paprika.v1.FleetObjectKey
-	25,  // 248: paprika.v1.PipelineRunSummary.outcome:type_name -> paprika.v1.PipelineRunOutcome
-	268, // 249: paprika.v1.PipelineRunSummary.steps:type_name -> paprika.v1.PipelineRunStep
-	257, // 250: paprika.v1.PipelineRunSummary.commit:type_name -> paprika.v1.CommitInfo
-	269, // 251: paprika.v1.PipelineRunSummary.tests:type_name -> paprika.v1.PipelineTestSummary
-	270, // 252: paprika.v1.PipelineRunSummary.cache:type_name -> paprika.v1.PipelineCacheSummary
-	14,  // 253: paprika.v1.PipelineRunSummary.compute_state:type_name -> paprika.v1.DataState
-	26,  // 254: paprika.v1.PipelineRunSummary.cpu_minutes_basis:type_name -> paprika.v1.ComputeBasis
-	67,  // 255: paprika.v1.PipelineRunSummary.artifacts:type_name -> paprika.v1.ArtifactRef
-	189, // 256: paprika.v1.ListPipelineRunsRequest.pipeline:type_name -> paprika.v1.FleetObjectKey
-	189, // 257: paprika.v1.ListPipelineRunsRequest.application:type_name -> paprika.v1.FleetObjectKey
-	14,  // 258: paprika.v1.ListPipelineRunsResponse.state:type_name -> paprika.v1.DataState
-	271, // 259: paprika.v1.ListPipelineRunsResponse.runs:type_name -> paprika.v1.PipelineRunSummary
-	271, // 260: paprika.v1.GetPipelineRunResponse.run:type_name -> paprika.v1.PipelineRunSummary
-	28,  // 261: paprika.v1.DrilldownLink.kind:type_name -> paprika.v1.DrilldownKind
-	14,  // 262: paprika.v1.Ownership.state:type_name -> paprika.v1.DataState
-	27,  // 263: paprika.v1.Ownership.tier:type_name -> paprika.v1.OwnershipTier
-	276, // 264: paprika.v1.Ownership.links:type_name -> paprika.v1.DrilldownLink
-	277, // 265: paprika.v1.GetApplicationOwnershipResponse.ownership:type_name -> paprika.v1.Ownership
-	2,   // 266: paprika.v1.ResourceDriftDetail.sync:type_name -> paprika.v1.FleetSyncState
-	29,  // 267: paprika.v1.ResourceDriftDetail.reason:type_name -> paprika.v1.DriftReason
-	280, // 268: paprika.v1.ResourceDriftDetail.fields:type_name -> paprika.v1.DriftedField
-	14,  // 269: paprika.v1.ResourceDriftDetail.detail_state:type_name -> paprika.v1.DataState
-	14,  // 270: paprika.v1.ListDriftDetailsResponse.state:type_name -> paprika.v1.DataState
-	281, // 271: paprika.v1.ListDriftDetailsResponse.resources:type_name -> paprika.v1.ResourceDriftDetail
-	31,  // 272: paprika.v1.LifecycleVector.states:type_name -> paprika.v1.LifecyclePhaseState
-	30,  // 273: paprika.v1.LifecyclePhaseStatus.phase:type_name -> paprika.v1.LifecyclePhase
-	31,  // 274: paprika.v1.LifecyclePhaseStatus.state:type_name -> paprika.v1.LifecyclePhaseState
-	189, // 275: paprika.v1.LifecyclePhaseStatus.reference:type_name -> paprika.v1.FleetObjectKey
-	189, // 276: paprika.v1.ApplicationLifecycle.application:type_name -> paprika.v1.FleetObjectKey
-	285, // 277: paprika.v1.ApplicationLifecycle.phases:type_name -> paprika.v1.LifecyclePhaseStatus
-	286, // 278: paprika.v1.GetApplicationLifecycleResponse.lifecycle:type_name -> paprika.v1.ApplicationLifecycle
-	289, // 279: paprika.v1.GetRolloutHoldResponse.hold:type_name -> paprika.v1.RolloutHold
-	142, // 280: paprika.v1.HoldRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	289, // 281: paprika.v1.HoldRolloutResponse.hold:type_name -> paprika.v1.RolloutHold
-	142, // 282: paprika.v1.ResumeRolloutResponse.rollout:type_name -> paprika.v1.Rollout
-	296, // 283: paprika.v1.IgnoreDriftedFieldResponse.rules:type_name -> paprika.v1.IgnoredFieldRule
-	32,  // 284: paprika.v1.ApplyResourcePatchRequest.patch_type:type_name -> paprika.v1.PatchType
-	301, // 285: paprika.v1.SyncResourcesRequest.resources:type_name -> paprika.v1.ResourceSelector
-	301, // 286: paprika.v1.SyncResourcesResponse.unmatched:type_name -> paprika.v1.ResourceSelector
-	27,  // 287: paprika.v1.OwnershipSummary.tier:type_name -> paprika.v1.OwnershipTier
-	307, // 288: paprika.v1.SyncWindowRuleExplanation.active_span:type_name -> paprika.v1.SyncWindowSpan
-	307, // 289: paprika.v1.SyncWindowRuleExplanation.next_span:type_name -> paprika.v1.SyncWindowSpan
-	307, // 290: paprika.v1.SyncWindowRuleExplanation.occurrences:type_name -> paprika.v1.SyncWindowSpan
-	308, // 291: paprika.v1.GetApplicationSyncWindowsResponse.validation_errors:type_name -> paprika.v1.SyncWindowValidationError
-	310, // 292: paprika.v1.GetApplicationSyncWindowsResponse.current:type_name -> paprika.v1.SyncWindowDecision
-	309, // 293: paprika.v1.GetApplicationSyncWindowsResponse.rules:type_name -> paprika.v1.SyncWindowRuleExplanation
-	311, // 294: paprika.v1.GetApplicationSyncWindowsResponse.transitions:type_name -> paprika.v1.SyncWindowTransition
-	312, // 295: paprika.v1.GetApplicationSyncWindowsResponse.intervals:type_name -> paprika.v1.SyncWindowForecastInterval
-	313, // 296: paprika.v1.GetApplicationSyncWindowsResponse.combined_blocks:type_name -> paprika.v1.SyncWindowCombinedBlock
-	307, // 297: paprika.v1.GetApplicationSyncWindowsResponse.current_eligible:type_name -> paprika.v1.SyncWindowSpan
-	307, // 298: paprika.v1.GetApplicationSyncWindowsResponse.next_eligible:type_name -> paprika.v1.SyncWindowSpan
-	33,  // 299: paprika.v1.PipelineRetryStepImpact.disposition:type_name -> paprika.v1.PipelineRetryDisposition
-	318, // 300: paprika.v1.PipelineRetryStopCheck.jobs:type_name -> paprika.v1.PipelineRetryJobEvidence
-	316, // 301: paprika.v1.GetPipelineRetryPreviewResponse.blockers:type_name -> paprika.v1.PipelineRetryBlocker
-	317, // 302: paprika.v1.GetPipelineRetryPreviewResponse.steps:type_name -> paprika.v1.PipelineRetryStepImpact
-	319, // 303: paprika.v1.GetPipelineRetryPreviewResponse.stop_check:type_name -> paprika.v1.PipelineRetryStopCheck
-	322, // 304: paprika.v1.GetReleaseRollbackPlanResponse.current_release:type_name -> paprika.v1.RollbackReleaseIdentity
-	322, // 305: paprika.v1.GetReleaseRollbackPlanResponse.restore_snapshot:type_name -> paprika.v1.RollbackReleaseIdentity
-	323, // 306: paprika.v1.GetReleaseRollbackPlanResponse.target:type_name -> paprika.v1.RollbackTargetIdentity
-	324, // 307: paprika.v1.GetReleaseRollbackPlanResponse.changes:type_name -> paprika.v1.RollbackResourceDelta
-	325, // 308: paprika.v1.GetReleaseRollbackPlanResponse.blockers:type_name -> paprika.v1.RollbackPlanBlocker
-	326, // 309: paprika.v1.GetReleaseRollbackPlanResponse.candidates:type_name -> paprika.v1.RollbackCandidateSummary
-	34,  // 310: paprika.v1.GetApplicationPromotionResponse.state:type_name -> paprika.v1.PromotionReviewState
-	329, // 311: paprika.v1.GetApplicationPromotionResponse.accepted_deployment:type_name -> paprika.v1.PromotionDeploymentSnapshot
-	330, // 312: paprika.v1.GetApplicationPromotionResponse.candidate:type_name -> paprika.v1.PromotionCandidateDetail
-	331, // 313: paprika.v1.GetApplicationPromotionResponse.checks:type_name -> paprika.v1.PromotionCheckItem
-	35,  // 314: paprika.v1.FleetDriftClusterCell.status:type_name -> paprika.v1.FleetDriftClusterStatus
-	2,   // 315: paprika.v1.FleetDriftResourceEntry.sync_state:type_name -> paprika.v1.FleetSyncState
-	14,  // 316: paprika.v1.FleetDriftResourceEntry.detail_state:type_name -> paprika.v1.DataState
-	29,  // 317: paprika.v1.FleetDriftResourceEntry.reason:type_name -> paprika.v1.DriftReason
-	339, // 318: paprika.v1.FleetDriftResourceEntry.fields:type_name -> paprika.v1.FleetDriftFieldEntry
-	296, // 319: paprika.v1.FleetDriftResourceEntry.existing_ignore_rules:type_name -> paprika.v1.IgnoredFieldRule
-	14,  // 320: paprika.v1.GetFleetDriftReviewResponse.state:type_name -> paprika.v1.DataState
-	338, // 321: paprika.v1.GetFleetDriftReviewResponse.clusters:type_name -> paprika.v1.FleetDriftClusterCell
-	340, // 322: paprika.v1.GetFleetDriftReviewResponse.resources:type_name -> paprika.v1.FleetDriftResourceEntry
-	341, // 323: paprika.v1.GetFleetDriftReviewResponse.recurring_differences:type_name -> paprika.v1.FleetDriftRecurrenceGroup
-	37,  // 324: paprika.v1.RolloutCheckEvidenceView.outcome:type_name -> paprika.v1.RolloutCheckOutcome
-	38,  // 325: paprika.v1.RolloutCheckEvidenceView.authority:type_name -> paprika.v1.RolloutDecisionAuthority
-	36,  // 326: paprika.v1.RolloutDecisionReceiptView.outcome:type_name -> paprika.v1.RolloutDecisionOutcome
-	38,  // 327: paprika.v1.RolloutDecisionReceiptView.authority:type_name -> paprika.v1.RolloutDecisionAuthority
-	343, // 328: paprika.v1.RolloutDecisionReceiptView.checks:type_name -> paprika.v1.RolloutCheckEvidenceView
-	36,  // 329: paprika.v1.RolloutDecisionReceiptSummary.outcome:type_name -> paprika.v1.RolloutDecisionOutcome
-	38,  // 330: paprika.v1.RolloutDecisionReceiptSummary.authority:type_name -> paprika.v1.RolloutDecisionAuthority
-	14,  // 331: paprika.v1.GetRolloutDecisionEvidenceResponse.state:type_name -> paprika.v1.DataState
-	189, // 332: paprika.v1.GetRolloutDecisionEvidenceResponse.rollout:type_name -> paprika.v1.FleetObjectKey
-	344, // 333: paprika.v1.GetRolloutDecisionEvidenceResponse.current_receipt:type_name -> paprika.v1.RolloutDecisionReceiptView
-	345, // 334: paprika.v1.GetRolloutDecisionEvidenceResponse.receipts:type_name -> paprika.v1.RolloutDecisionReceiptSummary
-	39,  // 335: paprika.v1.PreflightCapability.state:type_name -> paprika.v1.PreflightCapabilityState
-	39,  // 336: paprika.v1.PreflightHookEntry.capability_state:type_name -> paprika.v1.PreflightCapabilityState
-	40,  // 337: paprika.v1.PreflightResourceEntry.action:type_name -> paprika.v1.PreflightOperationAction
-	41,  // 338: paprika.v1.PreflightResourceEntry.status:type_name -> paprika.v1.PreflightResourceStatus
-	39,  // 339: paprika.v1.PreflightResourceEntry.admission_state:type_name -> paprika.v1.PreflightCapabilityState
-	339, // 340: paprika.v1.PreflightResourceEntry.fields:type_name -> paprika.v1.FleetDriftFieldEntry
-	14,  // 341: paprika.v1.GetDeploymentPreflightResponse.state:type_name -> paprika.v1.DataState
-	189, // 342: paprika.v1.GetDeploymentPreflightResponse.application:type_name -> paprika.v1.FleetObjectKey
-	349, // 343: paprika.v1.GetDeploymentPreflightResponse.target:type_name -> paprika.v1.PreflightTargetIdentity
-	348, // 344: paprika.v1.GetDeploymentPreflightResponse.apply_capability:type_name -> paprika.v1.PreflightCapability
-	348, // 345: paprika.v1.GetDeploymentPreflightResponse.read_capability:type_name -> paprika.v1.PreflightCapability
-	348, // 346: paprika.v1.GetDeploymentPreflightResponse.verification_capability:type_name -> paprika.v1.PreflightCapability
-	348, // 347: paprika.v1.GetDeploymentPreflightResponse.hooks_capability:type_name -> paprika.v1.PreflightCapability
-	348, // 348: paprika.v1.GetDeploymentPreflightResponse.rollout_capability:type_name -> paprika.v1.PreflightCapability
-	348, // 349: paprika.v1.GetDeploymentPreflightResponse.admission_capability:type_name -> paprika.v1.PreflightCapability
-	352, // 350: paprika.v1.GetDeploymentPreflightResponse.resources:type_name -> paprika.v1.PreflightResourceEntry
-	351, // 351: paprika.v1.GetDeploymentPreflightResponse.hooks:type_name -> paprika.v1.PreflightHookEntry
-	350, // 352: paprika.v1.GetDeploymentPreflightResponse.local_policy_findings:type_name -> paprika.v1.PreflightPolicyFinding
-	42,  // 353: paprika.v1.ArtifactComponentImage.binding_state:type_name -> paprika.v1.ArtifactComponentBindingState
-	355, // 354: paprika.v1.VersionedArtifactIdentity.components:type_name -> paprika.v1.ArtifactComponentImage
-	43,  // 355: paprika.v1.ArtifactTargetManifestSummary.publication_state:type_name -> paprika.v1.ArtifactPublicationState
-	42,  // 356: paprika.v1.ArtifactTargetManifestSummary.binding_state:type_name -> paprika.v1.ArtifactComponentBindingState
-	355, // 357: paprika.v1.ArtifactTargetManifestSummary.component_bindings:type_name -> paprika.v1.ArtifactComponentImage
-	357, // 358: paprika.v1.ArtifactTargetManifestSummary.validation_issues:type_name -> paprika.v1.ArtifactValidationIssue
-	14,  // 359: paprika.v1.GetArtifactComposerResponse.state:type_name -> paprika.v1.DataState
-	189, // 360: paprika.v1.GetArtifactComposerResponse.application:type_name -> paprika.v1.FleetObjectKey
-	356, // 361: paprika.v1.GetArtifactComposerResponse.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
-	358, // 362: paprika.v1.GetArtifactComposerResponse.targets:type_name -> paprika.v1.ArtifactTargetManifestSummary
-	356, // 363: paprika.v1.ReviewArtifactPublicationRequest.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
-	356, // 364: paprika.v1.ReviewArtifactPublicationResponse.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
-	355, // 365: paprika.v1.ReviewArtifactPublicationResponse.component_bindings:type_name -> paprika.v1.ArtifactComponentImage
-	357, // 366: paprika.v1.ReviewArtifactPublicationResponse.validation_issues:type_name -> paprika.v1.ArtifactValidationIssue
-	356, // 367: paprika.v1.PublishVersionedArtifactRequest.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
-	43,  // 368: paprika.v1.PublishVersionedArtifactResponse.publication_state:type_name -> paprika.v1.ArtifactPublicationState
-	46,  // 369: paprika.v1.ExecutionJournalResourceRef.retention_state:type_name -> paprika.v1.ExecutionResourceRetentionState
-	44,  // 370: paprika.v1.ExecutionJournalEvent.category:type_name -> paprika.v1.ExecutionJournalEventCategory
-	45,  // 371: paprika.v1.ExecutionJournalEvent.status:type_name -> paprika.v1.ExecutionJournalEventStatus
-	365, // 372: paprika.v1.ExecutionJournalEvent.components:type_name -> paprika.v1.ExecutionJournalComponent
-	366, // 373: paprika.v1.ExecutionJournalEvent.resource_ref:type_name -> paprika.v1.ExecutionJournalResourceRef
-	367, // 374: paprika.v1.ExecutionJournalEvent.linked_receipt:type_name -> paprika.v1.ExecutionJournalLinkedReceipt
-	14,  // 375: paprika.v1.GetDeploymentExecutionJournalResponse.state:type_name -> paprika.v1.DataState
-	189, // 376: paprika.v1.GetDeploymentExecutionJournalResponse.application:type_name -> paprika.v1.FleetObjectKey
-	368, // 377: paprika.v1.GetDeploymentExecutionJournalResponse.events:type_name -> paprika.v1.ExecutionJournalEvent
-	369, // 378: paprika.v1.GetDeploymentExecutionJournalResponse.gaps:type_name -> paprika.v1.ExecutionJournalGap
-	49,  // 379: paprika.v1.ReleaseTrainCompatibilityInput.status:type_name -> paprika.v1.ReleaseTrainCompatibilityStatus
-	517, // 380: paprika.v1.ReleaseTrainRollingSyncContext.match_labels:type_name -> paprika.v1.ReleaseTrainRollingSyncContext.MatchLabelsEntry
-	51,  // 381: paprika.v1.ReleaseTrainDriftFinding.kind:type_name -> paprika.v1.ReleaseTrainDriftKind
-	50,  // 382: paprika.v1.ReleaseTrainDependencyEdge.source:type_name -> paprika.v1.ReleaseTrainDependencySource
-	49,  // 383: paprika.v1.ReleaseTrainDependencyEdge.compatibility_status:type_name -> paprika.v1.ReleaseTrainCompatibilityStatus
-	373, // 384: paprika.v1.ReleaseTrainEvaluatedMember.pinned:type_name -> paprika.v1.ReleaseTrainPinnedMember
-	373, // 385: paprika.v1.ReleaseTrainEvaluatedMember.live:type_name -> paprika.v1.ReleaseTrainPinnedMember
-	48,  // 386: paprika.v1.ReleaseTrainEvaluatedMember.readiness:type_name -> paprika.v1.ReleaseTrainMemberReadiness
-	375, // 387: paprika.v1.ReleaseTrainEvaluatedMember.drift:type_name -> paprika.v1.ReleaseTrainDriftFinding
-	376, // 388: paprika.v1.ReleaseTrainEvaluatedMember.blockers:type_name -> paprika.v1.ReleaseTrainBlocker
-	374, // 389: paprika.v1.ReleaseTrainEvaluatedMember.rolling_sync:type_name -> paprika.v1.ReleaseTrainRollingSyncContext
-	378, // 390: paprika.v1.ReleaseTrainEvaluatedMember.links:type_name -> paprika.v1.ReleaseTrainMemberLinks
-	47,  // 391: paprika.v1.ReleaseTrainPlanSummary.plan_state:type_name -> paprika.v1.ReleaseTrainPlanState
-	47,  // 392: paprika.v1.ReleaseTrainPlanDetail.plan_state:type_name -> paprika.v1.ReleaseTrainPlanState
-	379, // 393: paprika.v1.ReleaseTrainPlanDetail.members:type_name -> paprika.v1.ReleaseTrainEvaluatedMember
-	377, // 394: paprika.v1.ReleaseTrainPlanDetail.dependencies:type_name -> paprika.v1.ReleaseTrainDependencyEdge
-	376, // 395: paprika.v1.ReleaseTrainPlanDetail.plan_blockers:type_name -> paprika.v1.ReleaseTrainBlocker
-	375, // 396: paprika.v1.ReleaseTrainPlanDetail.membership_drift:type_name -> paprika.v1.ReleaseTrainDriftFinding
-	380, // 397: paprika.v1.ListReleaseTrainPlansResponse.plans:type_name -> paprika.v1.ReleaseTrainPlanSummary
-	381, // 398: paprika.v1.GetReleaseTrainPlanResponse.plan:type_name -> paprika.v1.ReleaseTrainPlanDetail
-	189, // 399: paprika.v1.ReviewReleaseTrainPlanRequest.members:type_name -> paprika.v1.FleetObjectKey
-	372, // 400: paprika.v1.ReviewReleaseTrainPlanRequest.compatibility_assumptions:type_name -> paprika.v1.ReleaseTrainCompatibilityInput
-	381, // 401: paprika.v1.ReviewReleaseTrainPlanResponse.plan:type_name -> paprika.v1.ReleaseTrainPlanDetail
-	189, // 402: paprika.v1.SaveReleaseTrainPlanRequest.members:type_name -> paprika.v1.FleetObjectKey
-	372, // 403: paprika.v1.SaveReleaseTrainPlanRequest.compatibility_assumptions:type_name -> paprika.v1.ReleaseTrainCompatibilityInput
-	381, // 404: paprika.v1.SaveReleaseTrainPlanResponse.plan:type_name -> paprika.v1.ReleaseTrainPlanDetail
-	390, // 405: paprika.v1.RunbookStepEvidence.cohort_metrics:type_name -> paprika.v1.RunbookCohortMetric
-	52,  // 406: paprika.v1.RunbookChecklistStep.verification_state:type_name -> paprika.v1.RunbookStepVerificationState
-	53,  // 407: paprika.v1.RunbookChecklistStep.attestation_state:type_name -> paprika.v1.RunbookStepAttestationState
-	54,  // 408: paprika.v1.RunbookChecklistStep.action_state:type_name -> paprika.v1.RunbookStepActionState
-	391, // 409: paprika.v1.RunbookChecklistStep.evidence:type_name -> paprika.v1.RunbookStepEvidence
-	393, // 410: paprika.v1.RunbookChecklistSummary.counts:type_name -> paprika.v1.RunbookChecklistCounts
-	392, // 411: paprika.v1.RunbookChecklistDetail.steps:type_name -> paprika.v1.RunbookChecklistStep
-	393, // 412: paprika.v1.RunbookChecklistDetail.counts:type_name -> paprika.v1.RunbookChecklistCounts
-	394, // 413: paprika.v1.ListRunbookChecklistsResponse.checklists:type_name -> paprika.v1.RunbookChecklistSummary
-	395, // 414: paprika.v1.GetRunbookChecklistResponse.checklist:type_name -> paprika.v1.RunbookChecklistDetail
-	392, // 415: paprika.v1.SaveRunbookChecklistRequest.steps:type_name -> paprika.v1.RunbookChecklistStep
-	395, // 416: paprika.v1.SaveRunbookChecklistResponse.checklist:type_name -> paprika.v1.RunbookChecklistDetail
-	391, // 417: paprika.v1.RunChecklistDiagnosticReadResponse.candidate_evidence:type_name -> paprika.v1.RunbookStepEvidence
-	56,  // 418: paprika.v1.CapacityHistorySummary.statistic:type_name -> paprika.v1.CapacityDemandStatistic
-	57,  // 419: paprika.v1.CapacityHistorySummary.state:type_name -> paprika.v1.CapacityHistoryState
-	55,  // 420: paprika.v1.GetClusterCapacityScenariosRequest.resource:type_name -> paprika.v1.CapacityResourceKind
-	56,  // 421: paprika.v1.GetClusterCapacityScenariosRequest.statistic:type_name -> paprika.v1.CapacityDemandStatistic
-	404, // 422: paprika.v1.GetClusterCapacityScenariosRequest.scenarios:type_name -> paprika.v1.CapacityScenarioDeltaInput
-	14,  // 423: paprika.v1.GetClusterCapacityScenariosResponse.state:type_name -> paprika.v1.DataState
-	55,  // 424: paprika.v1.GetClusterCapacityScenariosResponse.resource:type_name -> paprika.v1.CapacityResourceKind
-	405, // 425: paprika.v1.GetClusterCapacityScenariosResponse.live:type_name -> paprika.v1.CapacityLiveSnapshot
-	406, // 426: paprika.v1.GetClusterCapacityScenariosResponse.history:type_name -> paprika.v1.CapacityHistorySummary
-	407, // 427: paprika.v1.GetClusterCapacityScenariosResponse.scenarios:type_name -> paprika.v1.CapacityScenarioRow
-	60,  // 428: paprika.v1.CasebookEvidenceItem.kind:type_name -> paprika.v1.CasebookEvidenceKind
-	410, // 429: paprika.v1.CasebookEvidenceItem.points:type_name -> paprika.v1.CasebookObservationPoint
-	59,  // 430: paprika.v1.CasebookSignalManifest.metrics_state:type_name -> paprika.v1.CasebookSignalState
-	59,  // 431: paprika.v1.CasebookSignalManifest.traces_state:type_name -> paprika.v1.CasebookSignalState
-	59,  // 432: paprika.v1.CasebookSignalManifest.logs_state:type_name -> paprika.v1.CasebookSignalState
-	58,  // 433: paprika.v1.CasebookCaptureSnapshot.capture_state:type_name -> paprika.v1.CasebookCaptureState
-	412, // 434: paprika.v1.CasebookCaptureSnapshot.manifest:type_name -> paprika.v1.CasebookSignalManifest
-	411, // 435: paprika.v1.CasebookCaptureSnapshot.items:type_name -> paprika.v1.CasebookEvidenceItem
-	61,  // 436: paprika.v1.CasebookNote.kind:type_name -> paprika.v1.CasebookNoteKind
-	58,  // 437: paprika.v1.CasebookSummary.capture_state:type_name -> paprika.v1.CasebookCaptureState
-	413, // 438: paprika.v1.CasebookDetail.capture:type_name -> paprika.v1.CasebookCaptureSnapshot
-	414, // 439: paprika.v1.CasebookDetail.notes:type_name -> paprika.v1.CasebookNote
-	415, // 440: paprika.v1.ListInvestigationCasebooksResponse.casebooks:type_name -> paprika.v1.CasebookSummary
-	416, // 441: paprika.v1.GetInvestigationCasebookResponse.casebook:type_name -> paprika.v1.CasebookDetail
-	412, // 442: paprika.v1.CreateInvestigationCasebookRequest.manifest:type_name -> paprika.v1.CasebookSignalManifest
-	411, // 443: paprika.v1.CreateInvestigationCasebookRequest.items:type_name -> paprika.v1.CasebookEvidenceItem
-	414, // 444: paprika.v1.CreateInvestigationCasebookRequest.notes:type_name -> paprika.v1.CasebookNote
-	416, // 445: paprika.v1.CreateInvestigationCasebookResponse.casebook:type_name -> paprika.v1.CasebookDetail
-	414, // 446: paprika.v1.SaveInvestigationCasebookNotesRequest.notes:type_name -> paprika.v1.CasebookNote
-	416, // 447: paprika.v1.SaveInvestigationCasebookNotesResponse.casebook:type_name -> paprika.v1.CasebookDetail
-	182, // 448: paprika.v1.CompareCasebookWithCurrentResponse.live_findings:type_name -> paprika.v1.InvestigationFinding
-	59,  // 449: paprika.v1.CompareCasebookWithCurrentResponse.current_logs_state:type_name -> paprika.v1.CasebookSignalState
-	63,  // 450: paprika.v1.ReplayRecord.track:type_name -> paprika.v1.ReplayTrackKind
-	64,  // 451: paprika.v1.ReplayRecord.status:type_name -> paprika.v1.ReplayEventStatus
-	428, // 452: paprika.v1.EvaluatedReplayRecord.record:type_name -> paprika.v1.ReplayRecord
-	63,  // 453: paprika.v1.ReplayTrackGap.track:type_name -> paprika.v1.ReplayTrackKind
-	62,  // 454: paprika.v1.GetIncidentReplayRequest.mode:type_name -> paprika.v1.ReplayMode
-	14,  // 455: paprika.v1.GetIncidentReplayResponse.state:type_name -> paprika.v1.DataState
-	427, // 456: paprika.v1.GetIncidentReplayResponse.scope:type_name -> paprika.v1.ReplayScope
-	62,  // 457: paprika.v1.GetIncidentReplayResponse.requested_mode:type_name -> paprika.v1.ReplayMode
-	62,  // 458: paprika.v1.GetIncidentReplayResponse.effective_mode:type_name -> paprika.v1.ReplayMode
-	429, // 459: paprika.v1.GetIncidentReplayResponse.visible_records:type_name -> paprika.v1.EvaluatedReplayRecord
-	430, // 460: paprika.v1.GetIncidentReplayResponse.gaps:type_name -> paprika.v1.ReplayTrackGap
-	436, // 461: paprika.v1.SatelliteFrame.hello:type_name -> paprika.v1.SatelliteHello
-	437, // 462: paprika.v1.SatelliteFrame.update:type_name -> paprika.v1.SatelliteUpdate
-	438, // 463: paprika.v1.SatelliteFrame.ack:type_name -> paprika.v1.SatelliteAck
-	439, // 464: paprika.v1.SatelliteFrame.task:type_name -> paprika.v1.SatelliteTask
-	441, // 465: paprika.v1.SatelliteFrame.task_result:type_name -> paprika.v1.SatelliteTaskResult
-	440, // 466: paprika.v1.SatelliteTask.apply:type_name -> paprika.v1.SatelliteApplyTask
-	520, // 467: paprika.v1.GetWorkloadResponse.workload:type_name -> paprika.v1.Workload
-	82,  // 468: paprika.v1.GetWorkloadResponse.conditions:type_name -> paprika.v1.Condition
-	521, // 469: paprika.v1.GetWorkloadResponse.runs:type_name -> paprika.v1.WorkloadRun
-	444, // 470: paprika.v1.WorkflowActionField.constraints:type_name -> paprika.v1.WorkflowActionFieldConstraints
-	450, // 471: paprika.v1.WorkflowActionCapabilities.compensation:type_name -> paprika.v1.WorkflowActionCompensation
-	445, // 472: paprika.v1.WorkflowActionContractSpec.inputs:type_name -> paprika.v1.WorkflowActionField
-	445, // 473: paprika.v1.WorkflowActionContractSpec.outputs:type_name -> paprika.v1.WorkflowActionField
-	446, // 474: paprika.v1.WorkflowActionContractSpec.verification_rules:type_name -> paprika.v1.WorkflowActionVerificationRule
-	448, // 475: paprika.v1.WorkflowActionContractSpec.target_binding:type_name -> paprika.v1.WorkflowActionTargetBinding
-	447, // 476: paprika.v1.WorkflowActionContractSpec.credentials:type_name -> paprika.v1.WorkflowActionCredentialRef
-	449, // 477: paprika.v1.WorkflowActionContractSpec.job_transport:type_name -> paprika.v1.WorkflowActionJobTransport
-	451, // 478: paprika.v1.WorkflowActionContractSpec.capabilities:type_name -> paprika.v1.WorkflowActionCapabilities
-	452, // 479: paprika.v1.WorkflowActionVersion.spec:type_name -> paprika.v1.WorkflowActionContractSpec
-	452, // 480: paprika.v1.WorkflowActionDraft.spec:type_name -> paprika.v1.WorkflowActionContractSpec
-	453, // 481: paprika.v1.WorkflowActionDraft.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
-	454, // 482: paprika.v1.WorkflowActionDetail.published_versions:type_name -> paprika.v1.WorkflowActionVersion
-	455, // 483: paprika.v1.WorkflowActionDetail.draft:type_name -> paprika.v1.WorkflowActionDraft
-	456, // 484: paprika.v1.WorkflowActionDetail.used_by:type_name -> paprika.v1.WorkflowActionUsageRef
-	457, // 485: paprika.v1.ListWorkflowActionsResponse.actions:type_name -> paprika.v1.WorkflowActionSummary
-	443, // 486: paprika.v1.ListWorkflowActionsResponse.adapters:type_name -> paprika.v1.WorkflowActionAdapter
-	458, // 487: paprika.v1.GetWorkflowActionResponse.action:type_name -> paprika.v1.WorkflowActionDetail
-	443, // 488: paprika.v1.GetWorkflowActionResponse.adapters:type_name -> paprika.v1.WorkflowActionAdapter
-	452, // 489: paprika.v1.SaveWorkflowActionDraftRequest.spec:type_name -> paprika.v1.WorkflowActionContractSpec
-	458, // 490: paprika.v1.SaveWorkflowActionDraftResponse.action:type_name -> paprika.v1.WorkflowActionDetail
-	453, // 491: paprika.v1.SaveWorkflowActionDraftResponse.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
-	458, // 492: paprika.v1.PublishWorkflowActionVersionResponse.action:type_name -> paprika.v1.WorkflowActionDetail
-	454, // 493: paprika.v1.PublishWorkflowActionVersionResponse.published_version:type_name -> paprika.v1.WorkflowActionVersion
-	453, // 494: paprika.v1.PublishWorkflowActionVersionResponse.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
-	453, // 495: paprika.v1.WorkflowActionDownstreamBinding.blocked_by:type_name -> paprika.v1.WorkflowActionValidationIssue
-	467, // 496: paprika.v1.WorkflowActionFixtureResult.steps:type_name -> paprika.v1.WorkflowActionFixtureStep
-	453, // 497: paprika.v1.WorkflowActionFixtureResult.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
-	469, // 498: paprika.v1.WorkflowActionFixtureResult.resolved_connection:type_name -> paprika.v1.WorkflowActionResolvedConnection
-	468, // 499: paprika.v1.WorkflowActionFixtureResult.preview:type_name -> paprika.v1.WorkflowActionOperationPreview
-	470, // 500: paprika.v1.WorkflowActionFixtureResult.downstream_bindings:type_name -> paprika.v1.WorkflowActionDownstreamBinding
-	471, // 501: paprika.v1.TestWorkflowActionFixtureResponse.result:type_name -> paprika.v1.WorkflowActionFixtureResult
-	481, // 502: paprika.v1.WorkflowStepInvocationProto.attempts:type_name -> paprika.v1.WorkflowStepAttemptProto
-	518, // 503: paprika.v1.WorkflowFanInStateProto.completed_required:type_name -> paprika.v1.WorkflowFanInStateProto.CompletedRequiredEntry
-	519, // 504: paprika.v1.WorkflowFanInStateProto.completed_optional:type_name -> paprika.v1.WorkflowFanInStateProto.CompletedOptionalEntry
-	486, // 505: paprika.v1.WorkflowCancellationRecordProto.uncertain_outcomes:type_name -> paprika.v1.WorkflowUncertainOutcomeProto
-	474, // 506: paprika.v1.WorkflowRunDetail.pinned_workflow:type_name -> paprika.v1.PinnedWorkflowVersionProto
-	475, // 507: paprika.v1.WorkflowRunDetail.pinned_actions:type_name -> paprika.v1.PinnedActionRefProto
-	476, // 508: paprika.v1.WorkflowRunDetail.pinned_agent:type_name -> paprika.v1.PinnedAgentConfigProto
-	477, // 509: paprika.v1.WorkflowRunDetail.trigger_policy:type_name -> paprika.v1.WorkflowTriggerPolicyProto
-	478, // 510: paprika.v1.WorkflowRunDetail.trigger:type_name -> paprika.v1.WorkflowTriggerDeliveryProto
-	478, // 511: paprika.v1.WorkflowRunDetail.coalesced_triggers:type_name -> paprika.v1.WorkflowTriggerDeliveryProto
-	480, // 512: paprika.v1.WorkflowRunDetail.lease:type_name -> paprika.v1.WorkflowWorkerLeaseProto
-	479, // 513: paprika.v1.WorkflowRunDetail.steps:type_name -> paprika.v1.WorkflowStepDefProto
-	482, // 514: paprika.v1.WorkflowRunDetail.invocations:type_name -> paprika.v1.WorkflowStepInvocationProto
-	483, // 515: paprika.v1.WorkflowRunDetail.conditions:type_name -> paprika.v1.WorkflowConditionDecisionProto
-	484, // 516: paprika.v1.WorkflowRunDetail.fan_ins:type_name -> paprika.v1.WorkflowFanInStateProto
-	485, // 517: paprika.v1.WorkflowRunDetail.waits:type_name -> paprika.v1.WorkflowWaitRecordProto
-	487, // 518: paprika.v1.WorkflowRunDetail.cancellation:type_name -> paprika.v1.WorkflowCancellationRecordProto
-	488, // 519: paprika.v1.WorkflowRunDetail.journal_entries:type_name -> paprika.v1.WorkflowRunJournalEntryProto
-	489, // 520: paprika.v1.WorkflowRunDetail.replay_plan:type_name -> paprika.v1.WorkflowReplayPlanProto
-	490, // 521: paprika.v1.ListWorkflowRunsResponse.runs:type_name -> paprika.v1.WorkflowRunSummary
-	491, // 522: paprika.v1.GetWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
-	474, // 523: paprika.v1.CreateWorkflowRunRequest.pinned_workflow:type_name -> paprika.v1.PinnedWorkflowVersionProto
-	475, // 524: paprika.v1.CreateWorkflowRunRequest.pinned_actions:type_name -> paprika.v1.PinnedActionRefProto
-	476, // 525: paprika.v1.CreateWorkflowRunRequest.pinned_agent:type_name -> paprika.v1.PinnedAgentConfigProto
-	477, // 526: paprika.v1.CreateWorkflowRunRequest.trigger_policy:type_name -> paprika.v1.WorkflowTriggerPolicyProto
-	478, // 527: paprika.v1.CreateWorkflowRunRequest.trigger:type_name -> paprika.v1.WorkflowTriggerDeliveryProto
-	479, // 528: paprika.v1.CreateWorkflowRunRequest.steps:type_name -> paprika.v1.WorkflowStepDefProto
-	491, // 529: paprika.v1.CreateWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
-	491, // 530: paprika.v1.HoldWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
-	491, // 531: paprika.v1.ResumeWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
-	491, // 532: paprika.v1.ResumeWorkflowWaitResponse.run:type_name -> paprika.v1.WorkflowRunDetail
-	491, // 533: paprika.v1.CancelWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
-	100, // 534: paprika.v1.PaprikaService.ListPipelines:input_type -> paprika.v1.ListPipelinesRequest
-	102, // 535: paprika.v1.PaprikaService.ListReleases:input_type -> paprika.v1.ListReleasesRequest
-	104, // 536: paprika.v1.PaprikaService.ListStages:input_type -> paprika.v1.ListStagesRequest
-	106, // 537: paprika.v1.PaprikaService.ListApplications:input_type -> paprika.v1.ListApplicationsRequest
-	108, // 538: paprika.v1.PaprikaService.ListPolicies:input_type -> paprika.v1.ListPoliciesRequest
-	115, // 539: paprika.v1.PaprikaService.ListApplicationSets:input_type -> paprika.v1.ListApplicationSetsRequest
-	117, // 540: paprika.v1.PaprikaService.GetApplicationSet:input_type -> paprika.v1.GetApplicationSetRequest
-	126, // 541: paprika.v1.PaprikaService.ListNotificationConfigs:input_type -> paprika.v1.ListNotificationConfigsRequest
-	111, // 542: paprika.v1.PaprikaService.GetApplication:input_type -> paprika.v1.GetApplicationRequest
-	119, // 543: paprika.v1.PaprikaService.SyncApplication:input_type -> paprika.v1.SyncApplicationRequest
-	128, // 544: paprika.v1.PaprikaService.ApproveGate:input_type -> paprika.v1.ApproveGateRequest
-	130, // 545: paprika.v1.PaprikaService.ListGateStatus:input_type -> paprika.v1.ListGateStatusRequest
-	132, // 546: paprika.v1.PaprikaService.RejectGate:input_type -> paprika.v1.RejectGateRequest
-	134, // 547: paprika.v1.PaprikaService.ResolveSource:input_type -> paprika.v1.ResolveSourceRequest
-	136, // 548: paprika.v1.PaprikaService.Render:input_type -> paprika.v1.RenderRequest
-	138, // 549: paprika.v1.PaprikaService.ApplyBundle:input_type -> paprika.v1.ApplyBundleRequest
-	140, // 550: paprika.v1.PaprikaService.RollbackRelease:input_type -> paprika.v1.RollbackReleaseRequest
-	143, // 551: paprika.v1.PaprikaService.ListRollouts:input_type -> paprika.v1.ListRolloutsRequest
-	145, // 552: paprika.v1.PaprikaService.GetRollout:input_type -> paprika.v1.GetRolloutRequest
-	147, // 553: paprika.v1.PaprikaService.PromoteRollout:input_type -> paprika.v1.PromoteRolloutRequest
-	149, // 554: paprika.v1.PaprikaService.AbortRollout:input_type -> paprika.v1.AbortRolloutRequest
-	151, // 555: paprika.v1.PaprikaService.ListAnalysisRuns:input_type -> paprika.v1.ListAnalysisRunsRequest
-	153, // 556: paprika.v1.PaprikaService.GetAnalysisRun:input_type -> paprika.v1.GetAnalysisRunRequest
-	155, // 557: paprika.v1.PaprikaService.GetPipeline:input_type -> paprika.v1.GetPipelineRequest
-	157, // 558: paprika.v1.PaprikaService.GetArtifact:input_type -> paprika.v1.GetArtifactRequest
-	159, // 559: paprika.v1.PaprikaService.ListArtifacts:input_type -> paprika.v1.ListArtifactsRequest
-	161, // 560: paprika.v1.PaprikaService.RetryStep:input_type -> paprika.v1.RetryStepRequest
-	163, // 561: paprika.v1.PaprikaService.SkipStep:input_type -> paprika.v1.SkipStepRequest
-	165, // 562: paprika.v1.PaprikaService.CancelPipeline:input_type -> paprika.v1.CancelPipelineRequest
-	167, // 563: paprika.v1.PaprikaService.GetStepLogs:input_type -> paprika.v1.GetStepLogsRequest
-	169, // 564: paprika.v1.PaprikaService.GetResource:input_type -> paprika.v1.GetResourceRequest
-	172, // 565: paprika.v1.PaprikaService.GetResourceTree:input_type -> paprika.v1.GetResourceTreeRequest
-	175, // 566: paprika.v1.PaprikaService.GetResourceLogs:input_type -> paprika.v1.GetResourceLogsRequest
-	177, // 567: paprika.v1.PaprikaService.GetResourceTreeDetailed:input_type -> paprika.v1.GetResourceTreeDetailedRequest
-	187, // 568: paprika.v1.PaprikaService.StreamResourceLogs:input_type -> paprika.v1.StreamResourceLogsRequest
-	180, // 569: paprika.v1.PaprikaService.Investigate:input_type -> paprika.v1.InvestigateRequest
-	184, // 570: paprika.v1.PaprikaService.ListInvestigatorPlugins:input_type -> paprika.v1.ListInvestigatorPluginsRequest
-	204, // 571: paprika.v1.PaprikaService.QueryApplications:input_type -> paprika.v1.QueryApplicationsRequest
-	207, // 572: paprika.v1.PaprikaService.QueryFleetMap:input_type -> paprika.v1.QueryFleetMapRequest
-	211, // 573: paprika.v1.PaprikaService.QueryFleetMatrix:input_type -> paprika.v1.QueryFleetMatrixRequest
-	196, // 574: paprika.v1.PaprikaService.GetSystemStatus:input_type -> paprika.v1.GetSystemStatusRequest
-	214, // 575: paprika.v1.PaprikaService.GetDataSources:input_type -> paprika.v1.GetDataSourcesRequest
-	224, // 576: paprika.v1.PaprikaService.ListClusters:input_type -> paprika.v1.ListClustersRequest
-	226, // 577: paprika.v1.PaprikaService.GetCluster:input_type -> paprika.v1.GetClusterRequest
-	230, // 578: paprika.v1.PaprikaService.QueryApplicationSignals:input_type -> paprika.v1.QueryApplicationSignalsRequest
-	235, // 579: paprika.v1.PaprikaService.QueryCost:input_type -> paprika.v1.QueryCostRequest
-	261, // 580: paprika.v1.PaprikaService.ListSourceEvents:input_type -> paprika.v1.ListSourceEventsRequest
-	265, // 581: paprika.v1.PaprikaService.ListRolloutHistory:input_type -> paprika.v1.ListRolloutHistoryRequest
-	272, // 582: paprika.v1.PaprikaService.ListPipelineRuns:input_type -> paprika.v1.ListPipelineRunsRequest
-	274, // 583: paprika.v1.PaprikaService.GetPipelineRun:input_type -> paprika.v1.GetPipelineRunRequest
-	258, // 584: paprika.v1.PaprikaService.GetRevisionInfo:input_type -> paprika.v1.GetRevisionInfoRequest
-	278, // 585: paprika.v1.PaprikaService.GetApplicationOwnership:input_type -> paprika.v1.GetApplicationOwnershipRequest
-	282, // 586: paprika.v1.PaprikaService.ListDriftDetails:input_type -> paprika.v1.ListDriftDetailsRequest
-	287, // 587: paprika.v1.PaprikaService.GetApplicationLifecycle:input_type -> paprika.v1.GetApplicationLifecycleRequest
-	290, // 588: paprika.v1.PaprikaService.GetRolloutHold:input_type -> paprika.v1.GetRolloutHoldRequest
-	292, // 589: paprika.v1.PaprikaService.HoldRollout:input_type -> paprika.v1.HoldRolloutRequest
-	294, // 590: paprika.v1.PaprikaService.ResumeRollout:input_type -> paprika.v1.ResumeRolloutRequest
-	297, // 591: paprika.v1.PaprikaService.IgnoreDriftedField:input_type -> paprika.v1.IgnoreDriftedFieldRequest
-	299, // 592: paprika.v1.PaprikaService.ApplyResourcePatch:input_type -> paprika.v1.ApplyResourcePatchRequest
-	302, // 593: paprika.v1.PaprikaService.SyncResources:input_type -> paprika.v1.SyncResourcesRequest
-	237, // 594: paprika.v1.PaprikaService.ListObservabilityProviders:input_type -> paprika.v1.ListObservabilityProvidersRequest
-	240, // 595: paprika.v1.PaprikaService.GetObservabilityUsage:input_type -> paprika.v1.GetObservabilityUsageRequest
-	243, // 596: paprika.v1.PaprikaService.ListObservabilityProviderTypes:input_type -> paprika.v1.ListObservabilityProviderTypesRequest
-	246, // 597: paprika.v1.PaprikaService.GetObservabilityProviderType:input_type -> paprika.v1.GetObservabilityProviderTypeRequest
-	253, // 598: paprika.v1.PaprikaService.ValidateObservabilityProvider:input_type -> paprika.v1.ValidateObservabilityProviderRequest
-	255, // 599: paprika.v1.PaprikaService.CreateObservabilityProvider:input_type -> paprika.v1.CreateObservabilityProviderRequest
-	198, // 600: paprika.v1.PaprikaService.GetSystemHealth:input_type -> paprika.v1.GetSystemHealthRequest
-	522, // 601: paprika.v1.PaprikaService.ListWorkloads:input_type -> paprika.v1.ListWorkloadsRequest
-	523, // 602: paprika.v1.PaprikaService.GetWorkload:input_type -> paprika.v1.GetWorkloadRequest
-	524, // 603: paprika.v1.PaprikaService.CreateWorkload:input_type -> paprika.v1.CreateWorkloadRequest
-	525, // 604: paprika.v1.PaprikaService.CreateWorkloadRun:input_type -> paprika.v1.CreateWorkloadRunRequest
-	526, // 605: paprika.v1.PaprikaService.TerminateWorkload:input_type -> paprika.v1.TerminateWorkloadRequest
-	527, // 606: paprika.v1.PaprikaService.ListCompute:input_type -> paprika.v1.ListComputeRequest
-	528, // 607: paprika.v1.PaprikaService.GetComputePod:input_type -> paprika.v1.GetComputePodRequest
-	306, // 608: paprika.v1.PaprikaService.GetApplicationSyncWindows:input_type -> paprika.v1.GetApplicationSyncWindowsRequest
-	315, // 609: paprika.v1.PaprikaService.GetPipelineRetryPreview:input_type -> paprika.v1.GetPipelineRetryPreviewRequest
-	321, // 610: paprika.v1.PaprikaService.GetReleaseRollbackPlan:input_type -> paprika.v1.GetReleaseRollbackPlanRequest
-	328, // 611: paprika.v1.PaprikaService.GetApplicationPromotion:input_type -> paprika.v1.GetApplicationPromotionRequest
-	333, // 612: paprika.v1.PaprikaService.ApproveApplicationPromotion:input_type -> paprika.v1.ApproveApplicationPromotionRequest
-	335, // 613: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:input_type -> paprika.v1.RetryApplicationPromotionVerificationRequest
-	337, // 614: paprika.v1.PaprikaService.GetFleetDriftReview:input_type -> paprika.v1.GetFleetDriftReviewRequest
-	346, // 615: paprika.v1.PaprikaService.GetRolloutDecisionEvidence:input_type -> paprika.v1.GetRolloutDecisionEvidenceRequest
-	353, // 616: paprika.v1.PaprikaService.GetDeploymentPreflight:input_type -> paprika.v1.GetDeploymentPreflightRequest
-	359, // 617: paprika.v1.PaprikaService.GetArtifactComposer:input_type -> paprika.v1.GetArtifactComposerRequest
-	361, // 618: paprika.v1.PaprikaService.ReviewArtifactPublication:input_type -> paprika.v1.ReviewArtifactPublicationRequest
-	363, // 619: paprika.v1.PaprikaService.PublishVersionedArtifact:input_type -> paprika.v1.PublishVersionedArtifactRequest
-	370, // 620: paprika.v1.PaprikaService.GetDeploymentExecutionJournal:input_type -> paprika.v1.GetDeploymentExecutionJournalRequest
-	382, // 621: paprika.v1.PaprikaService.ListReleaseTrainPlans:input_type -> paprika.v1.ListReleaseTrainPlansRequest
-	384, // 622: paprika.v1.PaprikaService.GetReleaseTrainPlan:input_type -> paprika.v1.GetReleaseTrainPlanRequest
-	386, // 623: paprika.v1.PaprikaService.ReviewReleaseTrainPlan:input_type -> paprika.v1.ReviewReleaseTrainPlanRequest
-	388, // 624: paprika.v1.PaprikaService.SaveReleaseTrainPlan:input_type -> paprika.v1.SaveReleaseTrainPlanRequest
-	396, // 625: paprika.v1.PaprikaService.ListRunbookChecklists:input_type -> paprika.v1.ListRunbookChecklistsRequest
-	398, // 626: paprika.v1.PaprikaService.GetRunbookChecklist:input_type -> paprika.v1.GetRunbookChecklistRequest
-	400, // 627: paprika.v1.PaprikaService.SaveRunbookChecklist:input_type -> paprika.v1.SaveRunbookChecklistRequest
-	402, // 628: paprika.v1.PaprikaService.RunChecklistDiagnosticRead:input_type -> paprika.v1.RunChecklistDiagnosticReadRequest
-	408, // 629: paprika.v1.PaprikaService.GetClusterCapacityScenarios:input_type -> paprika.v1.GetClusterCapacityScenariosRequest
-	417, // 630: paprika.v1.PaprikaService.ListInvestigationCasebooks:input_type -> paprika.v1.ListInvestigationCasebooksRequest
-	419, // 631: paprika.v1.PaprikaService.GetInvestigationCasebook:input_type -> paprika.v1.GetInvestigationCasebookRequest
-	421, // 632: paprika.v1.PaprikaService.CreateInvestigationCasebook:input_type -> paprika.v1.CreateInvestigationCasebookRequest
-	423, // 633: paprika.v1.PaprikaService.SaveInvestigationCasebookNotes:input_type -> paprika.v1.SaveInvestigationCasebookNotesRequest
-	425, // 634: paprika.v1.PaprikaService.CompareCasebookWithCurrent:input_type -> paprika.v1.CompareCasebookWithCurrentRequest
-	431, // 635: paprika.v1.PaprikaService.GetIncidentReplay:input_type -> paprika.v1.GetIncidentReplayRequest
-	459, // 636: paprika.v1.PaprikaService.ListWorkflowActions:input_type -> paprika.v1.ListWorkflowActionsRequest
-	461, // 637: paprika.v1.PaprikaService.GetWorkflowAction:input_type -> paprika.v1.GetWorkflowActionRequest
-	463, // 638: paprika.v1.PaprikaService.SaveWorkflowActionDraft:input_type -> paprika.v1.SaveWorkflowActionDraftRequest
-	465, // 639: paprika.v1.PaprikaService.PublishWorkflowActionVersion:input_type -> paprika.v1.PublishWorkflowActionVersionRequest
-	472, // 640: paprika.v1.PaprikaService.TestWorkflowActionFixture:input_type -> paprika.v1.TestWorkflowActionFixtureRequest
-	492, // 641: paprika.v1.PaprikaService.ListWorkflowRuns:input_type -> paprika.v1.ListWorkflowRunsRequest
-	494, // 642: paprika.v1.PaprikaService.GetWorkflowRun:input_type -> paprika.v1.GetWorkflowRunRequest
-	496, // 643: paprika.v1.PaprikaService.CreateWorkflowRun:input_type -> paprika.v1.CreateWorkflowRunRequest
-	498, // 644: paprika.v1.PaprikaService.HoldWorkflowRun:input_type -> paprika.v1.HoldWorkflowRunRequest
-	500, // 645: paprika.v1.PaprikaService.ResumeWorkflowRun:input_type -> paprika.v1.ResumeWorkflowRunRequest
-	502, // 646: paprika.v1.PaprikaService.ResumeWorkflowWait:input_type -> paprika.v1.ResumeWorkflowWaitRequest
-	504, // 647: paprika.v1.PaprikaService.CancelWorkflowRun:input_type -> paprika.v1.CancelWorkflowRunRequest
-	435, // 648: paprika.v1.SatelliteLink.Connect:input_type -> paprika.v1.SatelliteFrame
-	101, // 649: paprika.v1.PaprikaService.ListPipelines:output_type -> paprika.v1.ListPipelinesResponse
-	103, // 650: paprika.v1.PaprikaService.ListReleases:output_type -> paprika.v1.ListReleasesResponse
-	105, // 651: paprika.v1.PaprikaService.ListStages:output_type -> paprika.v1.ListStagesResponse
-	107, // 652: paprika.v1.PaprikaService.ListApplications:output_type -> paprika.v1.ListApplicationsResponse
-	109, // 653: paprika.v1.PaprikaService.ListPolicies:output_type -> paprika.v1.ListPoliciesResponse
-	116, // 654: paprika.v1.PaprikaService.ListApplicationSets:output_type -> paprika.v1.ListApplicationSetsResponse
-	118, // 655: paprika.v1.PaprikaService.GetApplicationSet:output_type -> paprika.v1.GetApplicationSetResponse
-	127, // 656: paprika.v1.PaprikaService.ListNotificationConfigs:output_type -> paprika.v1.ListNotificationConfigsResponse
-	112, // 657: paprika.v1.PaprikaService.GetApplication:output_type -> paprika.v1.GetApplicationResponse
-	120, // 658: paprika.v1.PaprikaService.SyncApplication:output_type -> paprika.v1.SyncApplicationResponse
-	129, // 659: paprika.v1.PaprikaService.ApproveGate:output_type -> paprika.v1.ApproveGateResponse
-	131, // 660: paprika.v1.PaprikaService.ListGateStatus:output_type -> paprika.v1.ListGateStatusResponse
-	133, // 661: paprika.v1.PaprikaService.RejectGate:output_type -> paprika.v1.RejectGateResponse
-	135, // 662: paprika.v1.PaprikaService.ResolveSource:output_type -> paprika.v1.ResolveSourceResponse
-	137, // 663: paprika.v1.PaprikaService.Render:output_type -> paprika.v1.RenderResponse
-	139, // 664: paprika.v1.PaprikaService.ApplyBundle:output_type -> paprika.v1.ApplyBundleResponse
-	141, // 665: paprika.v1.PaprikaService.RollbackRelease:output_type -> paprika.v1.RollbackReleaseResponse
-	144, // 666: paprika.v1.PaprikaService.ListRollouts:output_type -> paprika.v1.ListRolloutsResponse
-	146, // 667: paprika.v1.PaprikaService.GetRollout:output_type -> paprika.v1.GetRolloutResponse
-	148, // 668: paprika.v1.PaprikaService.PromoteRollout:output_type -> paprika.v1.PromoteRolloutResponse
-	150, // 669: paprika.v1.PaprikaService.AbortRollout:output_type -> paprika.v1.AbortRolloutResponse
-	152, // 670: paprika.v1.PaprikaService.ListAnalysisRuns:output_type -> paprika.v1.ListAnalysisRunsResponse
-	154, // 671: paprika.v1.PaprikaService.GetAnalysisRun:output_type -> paprika.v1.GetAnalysisRunResponse
-	156, // 672: paprika.v1.PaprikaService.GetPipeline:output_type -> paprika.v1.GetPipelineResponse
-	158, // 673: paprika.v1.PaprikaService.GetArtifact:output_type -> paprika.v1.GetArtifactResponse
-	160, // 674: paprika.v1.PaprikaService.ListArtifacts:output_type -> paprika.v1.ListArtifactsResponse
-	162, // 675: paprika.v1.PaprikaService.RetryStep:output_type -> paprika.v1.RetryStepResponse
-	164, // 676: paprika.v1.PaprikaService.SkipStep:output_type -> paprika.v1.SkipStepResponse
-	166, // 677: paprika.v1.PaprikaService.CancelPipeline:output_type -> paprika.v1.CancelPipelineResponse
-	168, // 678: paprika.v1.PaprikaService.GetStepLogs:output_type -> paprika.v1.GetStepLogsResponse
-	171, // 679: paprika.v1.PaprikaService.GetResource:output_type -> paprika.v1.GetResourceResponse
-	174, // 680: paprika.v1.PaprikaService.GetResourceTree:output_type -> paprika.v1.GetResourceTreeResponse
-	176, // 681: paprika.v1.PaprikaService.GetResourceLogs:output_type -> paprika.v1.GetResourceLogsResponse
-	179, // 682: paprika.v1.PaprikaService.GetResourceTreeDetailed:output_type -> paprika.v1.GetResourceTreeDetailedResponse
-	188, // 683: paprika.v1.PaprikaService.StreamResourceLogs:output_type -> paprika.v1.LogChunk
-	183, // 684: paprika.v1.PaprikaService.Investigate:output_type -> paprika.v1.InvestigateResponse
-	186, // 685: paprika.v1.PaprikaService.ListInvestigatorPlugins:output_type -> paprika.v1.ListInvestigatorPluginsResponse
-	205, // 686: paprika.v1.PaprikaService.QueryApplications:output_type -> paprika.v1.QueryApplicationsResponse
-	208, // 687: paprika.v1.PaprikaService.QueryFleetMap:output_type -> paprika.v1.QueryFleetMapResponse
-	212, // 688: paprika.v1.PaprikaService.QueryFleetMatrix:output_type -> paprika.v1.QueryFleetMatrixResponse
-	197, // 689: paprika.v1.PaprikaService.GetSystemStatus:output_type -> paprika.v1.GetSystemStatusResponse
-	215, // 690: paprika.v1.PaprikaService.GetDataSources:output_type -> paprika.v1.GetDataSourcesResponse
-	225, // 691: paprika.v1.PaprikaService.ListClusters:output_type -> paprika.v1.ListClustersResponse
-	227, // 692: paprika.v1.PaprikaService.GetCluster:output_type -> paprika.v1.GetClusterResponse
-	231, // 693: paprika.v1.PaprikaService.QueryApplicationSignals:output_type -> paprika.v1.QueryApplicationSignalsResponse
-	236, // 694: paprika.v1.PaprikaService.QueryCost:output_type -> paprika.v1.QueryCostResponse
-	262, // 695: paprika.v1.PaprikaService.ListSourceEvents:output_type -> paprika.v1.ListSourceEventsResponse
-	266, // 696: paprika.v1.PaprikaService.ListRolloutHistory:output_type -> paprika.v1.ListRolloutHistoryResponse
-	273, // 697: paprika.v1.PaprikaService.ListPipelineRuns:output_type -> paprika.v1.ListPipelineRunsResponse
-	275, // 698: paprika.v1.PaprikaService.GetPipelineRun:output_type -> paprika.v1.GetPipelineRunResponse
-	259, // 699: paprika.v1.PaprikaService.GetRevisionInfo:output_type -> paprika.v1.GetRevisionInfoResponse
-	279, // 700: paprika.v1.PaprikaService.GetApplicationOwnership:output_type -> paprika.v1.GetApplicationOwnershipResponse
-	283, // 701: paprika.v1.PaprikaService.ListDriftDetails:output_type -> paprika.v1.ListDriftDetailsResponse
-	288, // 702: paprika.v1.PaprikaService.GetApplicationLifecycle:output_type -> paprika.v1.GetApplicationLifecycleResponse
-	291, // 703: paprika.v1.PaprikaService.GetRolloutHold:output_type -> paprika.v1.GetRolloutHoldResponse
-	293, // 704: paprika.v1.PaprikaService.HoldRollout:output_type -> paprika.v1.HoldRolloutResponse
-	295, // 705: paprika.v1.PaprikaService.ResumeRollout:output_type -> paprika.v1.ResumeRolloutResponse
-	298, // 706: paprika.v1.PaprikaService.IgnoreDriftedField:output_type -> paprika.v1.IgnoreDriftedFieldResponse
-	300, // 707: paprika.v1.PaprikaService.ApplyResourcePatch:output_type -> paprika.v1.ApplyResourcePatchResponse
-	303, // 708: paprika.v1.PaprikaService.SyncResources:output_type -> paprika.v1.SyncResourcesResponse
-	239, // 709: paprika.v1.PaprikaService.ListObservabilityProviders:output_type -> paprika.v1.ListObservabilityProvidersResponse
-	242, // 710: paprika.v1.PaprikaService.GetObservabilityUsage:output_type -> paprika.v1.GetObservabilityUsageResponse
-	245, // 711: paprika.v1.PaprikaService.ListObservabilityProviderTypes:output_type -> paprika.v1.ListObservabilityProviderTypesResponse
-	252, // 712: paprika.v1.PaprikaService.GetObservabilityProviderType:output_type -> paprika.v1.GetObservabilityProviderTypeResponse
-	254, // 713: paprika.v1.PaprikaService.ValidateObservabilityProvider:output_type -> paprika.v1.ValidateObservabilityProviderResponse
-	256, // 714: paprika.v1.PaprikaService.CreateObservabilityProvider:output_type -> paprika.v1.CreateObservabilityProviderResponse
-	203, // 715: paprika.v1.PaprikaService.GetSystemHealth:output_type -> paprika.v1.GetSystemHealthResponse
-	529, // 716: paprika.v1.PaprikaService.ListWorkloads:output_type -> paprika.v1.ListWorkloadsResponse
-	442, // 717: paprika.v1.PaprikaService.GetWorkload:output_type -> paprika.v1.GetWorkloadResponse
-	530, // 718: paprika.v1.PaprikaService.CreateWorkload:output_type -> paprika.v1.CreateWorkloadResponse
-	531, // 719: paprika.v1.PaprikaService.CreateWorkloadRun:output_type -> paprika.v1.CreateWorkloadRunResponse
-	532, // 720: paprika.v1.PaprikaService.TerminateWorkload:output_type -> paprika.v1.TerminateWorkloadResponse
-	533, // 721: paprika.v1.PaprikaService.ListCompute:output_type -> paprika.v1.ListComputeResponse
-	534, // 722: paprika.v1.PaprikaService.GetComputePod:output_type -> paprika.v1.GetComputePodResponse
-	314, // 723: paprika.v1.PaprikaService.GetApplicationSyncWindows:output_type -> paprika.v1.GetApplicationSyncWindowsResponse
-	320, // 724: paprika.v1.PaprikaService.GetPipelineRetryPreview:output_type -> paprika.v1.GetPipelineRetryPreviewResponse
-	327, // 725: paprika.v1.PaprikaService.GetReleaseRollbackPlan:output_type -> paprika.v1.GetReleaseRollbackPlanResponse
-	332, // 726: paprika.v1.PaprikaService.GetApplicationPromotion:output_type -> paprika.v1.GetApplicationPromotionResponse
-	334, // 727: paprika.v1.PaprikaService.ApproveApplicationPromotion:output_type -> paprika.v1.ApproveApplicationPromotionResponse
-	336, // 728: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:output_type -> paprika.v1.RetryApplicationPromotionVerificationResponse
-	342, // 729: paprika.v1.PaprikaService.GetFleetDriftReview:output_type -> paprika.v1.GetFleetDriftReviewResponse
-	347, // 730: paprika.v1.PaprikaService.GetRolloutDecisionEvidence:output_type -> paprika.v1.GetRolloutDecisionEvidenceResponse
-	354, // 731: paprika.v1.PaprikaService.GetDeploymentPreflight:output_type -> paprika.v1.GetDeploymentPreflightResponse
-	360, // 732: paprika.v1.PaprikaService.GetArtifactComposer:output_type -> paprika.v1.GetArtifactComposerResponse
-	362, // 733: paprika.v1.PaprikaService.ReviewArtifactPublication:output_type -> paprika.v1.ReviewArtifactPublicationResponse
-	364, // 734: paprika.v1.PaprikaService.PublishVersionedArtifact:output_type -> paprika.v1.PublishVersionedArtifactResponse
-	371, // 735: paprika.v1.PaprikaService.GetDeploymentExecutionJournal:output_type -> paprika.v1.GetDeploymentExecutionJournalResponse
-	383, // 736: paprika.v1.PaprikaService.ListReleaseTrainPlans:output_type -> paprika.v1.ListReleaseTrainPlansResponse
-	385, // 737: paprika.v1.PaprikaService.GetReleaseTrainPlan:output_type -> paprika.v1.GetReleaseTrainPlanResponse
-	387, // 738: paprika.v1.PaprikaService.ReviewReleaseTrainPlan:output_type -> paprika.v1.ReviewReleaseTrainPlanResponse
-	389, // 739: paprika.v1.PaprikaService.SaveReleaseTrainPlan:output_type -> paprika.v1.SaveReleaseTrainPlanResponse
-	397, // 740: paprika.v1.PaprikaService.ListRunbookChecklists:output_type -> paprika.v1.ListRunbookChecklistsResponse
-	399, // 741: paprika.v1.PaprikaService.GetRunbookChecklist:output_type -> paprika.v1.GetRunbookChecklistResponse
-	401, // 742: paprika.v1.PaprikaService.SaveRunbookChecklist:output_type -> paprika.v1.SaveRunbookChecklistResponse
-	403, // 743: paprika.v1.PaprikaService.RunChecklistDiagnosticRead:output_type -> paprika.v1.RunChecklistDiagnosticReadResponse
-	409, // 744: paprika.v1.PaprikaService.GetClusterCapacityScenarios:output_type -> paprika.v1.GetClusterCapacityScenariosResponse
-	418, // 745: paprika.v1.PaprikaService.ListInvestigationCasebooks:output_type -> paprika.v1.ListInvestigationCasebooksResponse
-	420, // 746: paprika.v1.PaprikaService.GetInvestigationCasebook:output_type -> paprika.v1.GetInvestigationCasebookResponse
-	422, // 747: paprika.v1.PaprikaService.CreateInvestigationCasebook:output_type -> paprika.v1.CreateInvestigationCasebookResponse
-	424, // 748: paprika.v1.PaprikaService.SaveInvestigationCasebookNotes:output_type -> paprika.v1.SaveInvestigationCasebookNotesResponse
-	426, // 749: paprika.v1.PaprikaService.CompareCasebookWithCurrent:output_type -> paprika.v1.CompareCasebookWithCurrentResponse
-	432, // 750: paprika.v1.PaprikaService.GetIncidentReplay:output_type -> paprika.v1.GetIncidentReplayResponse
-	460, // 751: paprika.v1.PaprikaService.ListWorkflowActions:output_type -> paprika.v1.ListWorkflowActionsResponse
-	462, // 752: paprika.v1.PaprikaService.GetWorkflowAction:output_type -> paprika.v1.GetWorkflowActionResponse
-	464, // 753: paprika.v1.PaprikaService.SaveWorkflowActionDraft:output_type -> paprika.v1.SaveWorkflowActionDraftResponse
-	466, // 754: paprika.v1.PaprikaService.PublishWorkflowActionVersion:output_type -> paprika.v1.PublishWorkflowActionVersionResponse
-	473, // 755: paprika.v1.PaprikaService.TestWorkflowActionFixture:output_type -> paprika.v1.TestWorkflowActionFixtureResponse
-	493, // 756: paprika.v1.PaprikaService.ListWorkflowRuns:output_type -> paprika.v1.ListWorkflowRunsResponse
-	495, // 757: paprika.v1.PaprikaService.GetWorkflowRun:output_type -> paprika.v1.GetWorkflowRunResponse
-	497, // 758: paprika.v1.PaprikaService.CreateWorkflowRun:output_type -> paprika.v1.CreateWorkflowRunResponse
-	499, // 759: paprika.v1.PaprikaService.HoldWorkflowRun:output_type -> paprika.v1.HoldWorkflowRunResponse
-	501, // 760: paprika.v1.PaprikaService.ResumeWorkflowRun:output_type -> paprika.v1.ResumeWorkflowRunResponse
-	503, // 761: paprika.v1.PaprikaService.ResumeWorkflowWait:output_type -> paprika.v1.ResumeWorkflowWaitResponse
-	505, // 762: paprika.v1.PaprikaService.CancelWorkflowRun:output_type -> paprika.v1.CancelWorkflowRunResponse
-	435, // 763: paprika.v1.SatelliteLink.Connect:output_type -> paprika.v1.SatelliteFrame
-	649, // [649:764] is the sub-list for method output_type
-	534, // [534:649] is the sub-list for method input_type
-	534, // [534:534] is the sub-list for extension type_name
-	534, // [534:534] is the sub-list for extension extendee
-	0,   // [0:534] is the sub-list for field type_name
+	125, // 52: paprika.v1.NotificationConfig.deliveries:type_name -> paprika.v1.NotificationDelivery
+	126, // 53: paprika.v1.ListNotificationConfigsResponse.notification_configs:type_name -> paprika.v1.NotificationConfig
+	86,  // 54: paprika.v1.ApproveGateResponse.application:type_name -> paprika.v1.Application
+	81,  // 55: paprika.v1.ListGateStatusResponse.gates:type_name -> paprika.v1.GateStatus
+	86,  // 56: paprika.v1.RejectGateResponse.application:type_name -> paprika.v1.Application
+	514, // 57: paprika.v1.ApplyBundleRequest.policy_overrides:type_name -> paprika.v1.ApplyBundleRequest.PolicyOverridesEntry
+	86,  // 58: paprika.v1.ApplyBundleResponse.application:type_name -> paprika.v1.Application
+	90,  // 59: paprika.v1.ApplyBundleResponse.release:type_name -> paprika.v1.Release
+	89,  // 60: paprika.v1.ApplyBundleResponse.policy_results:type_name -> paprika.v1.PolicyResult
+	90,  // 61: paprika.v1.RollbackReleaseResponse.release:type_name -> paprika.v1.Release
+	82,  // 62: paprika.v1.Rollout.conditions:type_name -> paprika.v1.Condition
+	94,  // 63: paprika.v1.Rollout.traffic_router:type_name -> paprika.v1.TrafficRouter
+	97,  // 64: paprika.v1.Rollout.canary_steps:type_name -> paprika.v1.RolloutStep
+	98,  // 65: paprika.v1.Rollout.analysis_checks:type_name -> paprika.v1.RolloutAnalysisCheck
+	99,  // 66: paprika.v1.Rollout.ab_routes:type_name -> paprika.v1.RolloutABRoute
+	143, // 67: paprika.v1.ListRolloutsResponse.rollouts:type_name -> paprika.v1.Rollout
+	143, // 68: paprika.v1.GetRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	143, // 69: paprika.v1.PromoteRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	143, // 70: paprika.v1.AbortRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	85,  // 71: paprika.v1.ListAnalysisRunsResponse.analysis_runs:type_name -> paprika.v1.AnalysisRun
+	85,  // 72: paprika.v1.GetAnalysisRunResponse.analysis_run:type_name -> paprika.v1.AnalysisRun
+	87,  // 73: paprika.v1.GetPipelineResponse.pipeline:type_name -> paprika.v1.Pipeline
+	67,  // 74: paprika.v1.GetArtifactResponse.artifact:type_name -> paprika.v1.ArtifactRef
+	67,  // 75: paprika.v1.ListArtifactsResponse.artifacts:type_name -> paprika.v1.ArtifactRef
+	171, // 76: paprika.v1.GetResourceResponse.events:type_name -> paprika.v1.KubernetesEvent
+	515, // 77: paprika.v1.GetResourceResponse.labels:type_name -> paprika.v1.GetResourceResponse.LabelsEntry
+	516, // 78: paprika.v1.GetResourceResponse.annotations:type_name -> paprika.v1.GetResourceResponse.AnnotationsEntry
+	174, // 79: paprika.v1.GetResourceTreeResponse.nodes:type_name -> paprika.v1.ResourceNode
+	179, // 80: paprika.v1.GetResourceTreeDetailedResponse.nodes:type_name -> paprika.v1.ResourceTreeNode
+	0,   // 81: paprika.v1.InvestigationFinding.severity:type_name -> paprika.v1.Severity
+	182, // 82: paprika.v1.InvestigationFinding.evidence:type_name -> paprika.v1.FindingEvidence
+	183, // 83: paprika.v1.InvestigateResponse.findings:type_name -> paprika.v1.InvestigationFinding
+	186, // 84: paprika.v1.ListInvestigatorPluginsResponse.plugins:type_name -> paprika.v1.PluginInfo
+	190, // 85: paprika.v1.FleetFilter.projects:type_name -> paprika.v1.FleetObjectKey
+	190, // 86: paprika.v1.FleetFilter.clusters:type_name -> paprika.v1.FleetObjectKey
+	1,   // 87: paprika.v1.FleetFilter.health:type_name -> paprika.v1.FleetHealth
+	2,   // 88: paprika.v1.FleetFilter.sync:type_name -> paprika.v1.FleetSyncState
+	4,   // 89: paprika.v1.FleetFilter.release_states:type_name -> paprika.v1.FleetReleaseState
+	5,   // 90: paprika.v1.FleetFilter.rollout_states:type_name -> paprika.v1.FleetRolloutState
+	3,   // 91: paprika.v1.FleetFilter.source_types:type_name -> paprika.v1.FleetSourceType
+	190, // 92: paprika.v1.StageTargetSummary.cluster:type_name -> paprika.v1.FleetObjectKey
+	1,   // 93: paprika.v1.StageTargetSummary.health:type_name -> paprika.v1.FleetHealth
+	12,  // 94: paprika.v1.StageTargetSummary.cluster_connection:type_name -> paprika.v1.FleetConnectionState
+	190, // 95: paprika.v1.ApplicationSummary.identity:type_name -> paprika.v1.FleetObjectKey
+	190, // 96: paprika.v1.ApplicationSummary.project:type_name -> paprika.v1.FleetObjectKey
+	192, // 97: paprika.v1.ApplicationSummary.targets:type_name -> paprika.v1.StageTargetSummary
+	190, // 98: paprika.v1.ApplicationSummary.current_cluster:type_name -> paprika.v1.FleetObjectKey
+	3,   // 99: paprika.v1.ApplicationSummary.source_type:type_name -> paprika.v1.FleetSourceType
+	1,   // 100: paprika.v1.ApplicationSummary.health:type_name -> paprika.v1.FleetHealth
+	2,   // 101: paprika.v1.ApplicationSummary.sync:type_name -> paprika.v1.FleetSyncState
+	4,   // 102: paprika.v1.ApplicationSummary.release_state:type_name -> paprika.v1.FleetReleaseState
+	5,   // 103: paprika.v1.ApplicationSummary.rollout_state:type_name -> paprika.v1.FleetRolloutState
+	190, // 104: paprika.v1.ApplicationSummary.repository:type_name -> paprika.v1.FleetObjectKey
+	12,  // 105: paprika.v1.ApplicationSummary.repository_connection:type_name -> paprika.v1.FleetConnectionState
+	190, // 106: paprika.v1.ApplicationSummary.effective_observability_source:type_name -> paprika.v1.FleetObjectKey
+	12,  // 107: paprika.v1.ApplicationSummary.observability_connection:type_name -> paprika.v1.FleetConnectionState
+	11,  // 108: paprika.v1.ApplicationSummary.capabilities:type_name -> paprika.v1.FleetCapability
+	285, // 109: paprika.v1.ApplicationSummary.lifecycle:type_name -> paprika.v1.LifecycleVector
+	305, // 110: paprika.v1.ApplicationSummary.ownership:type_name -> paprika.v1.OwnershipSummary
+	306, // 111: paprika.v1.ApplicationSummary.commit:type_name -> paprika.v1.CommitSummary
+	10,  // 112: paprika.v1.FleetFacetBucket.dimension:type_name -> paprika.v1.FleetFacetDimension
+	190, // 113: paprika.v1.FleetFacetBucket.object:type_name -> paprika.v1.FleetObjectKey
+	1,   // 114: paprika.v1.FleetHealthBucket.health:type_name -> paprika.v1.FleetHealth
+	2,   // 115: paprika.v1.FleetSyncBucket.sync:type_name -> paprika.v1.FleetSyncState
+	195, // 116: paprika.v1.GetSystemStatusResponse.health:type_name -> paprika.v1.FleetHealthBucket
+	196, // 117: paprika.v1.GetSystemStatusResponse.sync:type_name -> paprika.v1.FleetSyncBucket
+	193, // 118: paprika.v1.GetSystemStatusResponse.attention:type_name -> paprika.v1.ApplicationSummary
+	190, // 119: paprika.v1.StaleApplication.application:type_name -> paprika.v1.FleetObjectKey
+	190, // 120: paprika.v1.StuckRelease.release:type_name -> paprika.v1.FleetObjectKey
+	201, // 121: paprika.v1.GetSystemHealthResponse.stale_applications:type_name -> paprika.v1.StaleApplication
+	202, // 122: paprika.v1.GetSystemHealthResponse.stuck_releases:type_name -> paprika.v1.StuckRelease
+	203, // 123: paprika.v1.GetSystemHealthResponse.controller:type_name -> paprika.v1.ControllerHealth
+	200, // 124: paprika.v1.GetSystemHealthResponse.checks:type_name -> paprika.v1.SystemHealthCheck
+	191, // 125: paprika.v1.QueryApplicationsRequest.filter:type_name -> paprika.v1.FleetFilter
+	6,   // 126: paprika.v1.QueryApplicationsRequest.sort:type_name -> paprika.v1.FleetSortField
+	7,   // 127: paprika.v1.QueryApplicationsRequest.direction:type_name -> paprika.v1.FleetSortDirection
+	193, // 128: paprika.v1.QueryApplicationsResponse.applications:type_name -> paprika.v1.ApplicationSummary
+	194, // 129: paprika.v1.QueryApplicationsResponse.facets:type_name -> paprika.v1.FleetFacetBucket
+	13,  // 130: paprika.v1.FleetMapNode.kind:type_name -> paprika.v1.FleetMapNodeKind
+	190, // 131: paprika.v1.FleetMapNode.application:type_name -> paprika.v1.FleetObjectKey
+	190, // 132: paprika.v1.FleetMapNode.group_object:type_name -> paprika.v1.FleetObjectKey
+	195, // 133: paprika.v1.FleetMapNode.health:type_name -> paprika.v1.FleetHealthBucket
+	207, // 134: paprika.v1.FleetMapNode.children:type_name -> paprika.v1.FleetMapNode
+	191, // 135: paprika.v1.QueryFleetMapRequest.filter:type_name -> paprika.v1.FleetFilter
+	8,   // 136: paprika.v1.QueryFleetMapRequest.group:type_name -> paprika.v1.FleetGroupDimension
+	9,   // 137: paprika.v1.QueryFleetMapRequest.size_metric:type_name -> paprika.v1.FleetSizeMetric
+	207, // 138: paprika.v1.QueryFleetMapResponse.roots:type_name -> paprika.v1.FleetMapNode
+	194, // 139: paprika.v1.QueryFleetMapResponse.facets:type_name -> paprika.v1.FleetFacetBucket
+	190, // 140: paprika.v1.FleetMatrixHeader.object:type_name -> paprika.v1.FleetObjectKey
+	195, // 141: paprika.v1.FleetMatrixCell.health:type_name -> paprika.v1.FleetHealthBucket
+	191, // 142: paprika.v1.QueryFleetMatrixRequest.filter:type_name -> paprika.v1.FleetFilter
+	8,   // 143: paprika.v1.QueryFleetMatrixRequest.row_group:type_name -> paprika.v1.FleetGroupDimension
+	8,   // 144: paprika.v1.QueryFleetMatrixRequest.column_group:type_name -> paprika.v1.FleetGroupDimension
+	9,   // 145: paprika.v1.QueryFleetMatrixRequest.size_metric:type_name -> paprika.v1.FleetSizeMetric
+	210, // 146: paprika.v1.QueryFleetMatrixResponse.rows:type_name -> paprika.v1.FleetMatrixHeader
+	210, // 147: paprika.v1.QueryFleetMatrixResponse.columns:type_name -> paprika.v1.FleetMatrixHeader
+	211, // 148: paprika.v1.QueryFleetMatrixResponse.cells:type_name -> paprika.v1.FleetMatrixCell
+	194, // 149: paprika.v1.QueryFleetMatrixResponse.facets:type_name -> paprika.v1.FleetFacetBucket
+	15,  // 150: paprika.v1.DataSourceStatus.data_class:type_name -> paprika.v1.DataClass
+	14,  // 151: paprika.v1.DataSourceStatus.state:type_name -> paprika.v1.DataState
+	214, // 152: paprika.v1.GetDataSourcesResponse.sources:type_name -> paprika.v1.DataSourceStatus
+	16,  // 153: paprika.v1.ResourceMeter.unit:type_name -> paprika.v1.ResourceUnit
+	14,  // 154: paprika.v1.ResourceMeter.used_state:type_name -> paprika.v1.DataState
+	14,  // 155: paprika.v1.ResourceMeter.requested_state:type_name -> paprika.v1.DataState
+	14,  // 156: paprika.v1.ResourceMeter.allocatable_state:type_name -> paprika.v1.DataState
+	14,  // 157: paprika.v1.ClusterInventory.state:type_name -> paprika.v1.DataState
+	217, // 158: paprika.v1.ClusterCapacity.cpu:type_name -> paprika.v1.ResourceMeter
+	217, // 159: paprika.v1.ClusterCapacity.memory:type_name -> paprika.v1.ResourceMeter
+	14,  // 160: paprika.v1.ClusterAgentInfo.state:type_name -> paprika.v1.DataState
+	14,  // 161: paprika.v1.ClusterProvider.state:type_name -> paprika.v1.DataState
+	221, // 162: paprika.v1.ClusterProvider.node_pools:type_name -> paprika.v1.ClusterNodePool
+	190, // 163: paprika.v1.Cluster.identity:type_name -> paprika.v1.FleetObjectKey
+	17,  // 164: paprika.v1.Cluster.mode:type_name -> paprika.v1.ClusterMode
+	517, // 165: paprika.v1.Cluster.labels:type_name -> paprika.v1.Cluster.LabelsEntry
+	18,  // 166: paprika.v1.Cluster.phase:type_name -> paprika.v1.ClusterPhase
+	12,  // 167: paprika.v1.Cluster.connection:type_name -> paprika.v1.FleetConnectionState
+	82,  // 168: paprika.v1.Cluster.conditions:type_name -> paprika.v1.Condition
+	218, // 169: paprika.v1.Cluster.inventory:type_name -> paprika.v1.ClusterInventory
+	219, // 170: paprika.v1.Cluster.capacity:type_name -> paprika.v1.ClusterCapacity
+	233, // 171: paprika.v1.Cluster.cost:type_name -> paprika.v1.CostSummary
+	220, // 172: paprika.v1.Cluster.agent:type_name -> paprika.v1.ClusterAgentInfo
+	222, // 173: paprika.v1.Cluster.provider:type_name -> paprika.v1.ClusterProvider
+	224, // 174: paprika.v1.Cluster.satellite:type_name -> paprika.v1.ClusterSatellite
+	223, // 175: paprika.v1.ListClustersResponse.clusters:type_name -> paprika.v1.Cluster
+	223, // 176: paprika.v1.GetClusterResponse.cluster:type_name -> paprika.v1.Cluster
+	19,  // 177: paprika.v1.SignalValue.kind:type_name -> paprika.v1.SignalKind
+	14,  // 178: paprika.v1.SignalValue.state:type_name -> paprika.v1.DataState
+	20,  // 179: paprika.v1.SignalValue.unit:type_name -> paprika.v1.SignalUnit
+	190, // 180: paprika.v1.ApplicationSignals.application:type_name -> paprika.v1.FleetObjectKey
+	190, // 181: paprika.v1.ApplicationSignals.cluster:type_name -> paprika.v1.FleetObjectKey
+	14,  // 182: paprika.v1.ApplicationSignals.state:type_name -> paprika.v1.DataState
+	190, // 183: paprika.v1.ApplicationSignals.source:type_name -> paprika.v1.FleetObjectKey
+	229, // 184: paprika.v1.ApplicationSignals.signals:type_name -> paprika.v1.SignalValue
+	190, // 185: paprika.v1.QueryApplicationSignalsRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	19,  // 186: paprika.v1.QueryApplicationSignalsRequest.signals:type_name -> paprika.v1.SignalKind
+	14,  // 187: paprika.v1.QueryApplicationSignalsResponse.state:type_name -> paprika.v1.DataState
+	230, // 188: paprika.v1.QueryApplicationSignalsResponse.applications:type_name -> paprika.v1.ApplicationSignals
+	14,  // 189: paprika.v1.CostSummary.state:type_name -> paprika.v1.DataState
+	21,  // 190: paprika.v1.CostSummary.basis:type_name -> paprika.v1.CostBasis
+	190, // 191: paprika.v1.ApplicationCost.application:type_name -> paprika.v1.FleetObjectKey
+	233, // 192: paprika.v1.ApplicationCost.cost:type_name -> paprika.v1.CostSummary
+	190, // 193: paprika.v1.ClusterCost.cluster:type_name -> paprika.v1.FleetObjectKey
+	233, // 194: paprika.v1.ClusterCost.cost:type_name -> paprika.v1.CostSummary
+	191, // 195: paprika.v1.QueryCostRequest.filter:type_name -> paprika.v1.FleetFilter
+	190, // 196: paprika.v1.QueryCostRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	190, // 197: paprika.v1.QueryCostRequest.clusters:type_name -> paprika.v1.FleetObjectKey
+	14,  // 198: paprika.v1.QueryCostResponse.state:type_name -> paprika.v1.DataState
+	234, // 199: paprika.v1.QueryCostResponse.applications:type_name -> paprika.v1.ApplicationCost
+	235, // 200: paprika.v1.QueryCostResponse.clusters:type_name -> paprika.v1.ClusterCost
+	233, // 201: paprika.v1.QueryCostResponse.total:type_name -> paprika.v1.CostSummary
+	239, // 202: paprika.v1.ListObservabilityProvidersResponse.items:type_name -> paprika.v1.ObservabilityProviderItem
+	14,  // 203: paprika.v1.GetObservabilityUsageResponse.state:type_name -> paprika.v1.DataState
+	242, // 204: paprika.v1.GetObservabilityUsageResponse.tools:type_name -> paprika.v1.ObservabilityToolUsage
+	14,  // 205: paprika.v1.ListObservabilityProviderTypesResponse.state:type_name -> paprika.v1.DataState
+	245, // 206: paprika.v1.ListObservabilityProviderTypesResponse.types:type_name -> paprika.v1.ProviderTypeSummary
+	248, // 207: paprika.v1.ProviderTypeDetail.config_fields:type_name -> paprika.v1.ProviderTypeField
+	249, // 208: paprika.v1.ProviderTypeDetail.credential:type_name -> paprika.v1.ProviderTypeCredential
+	250, // 209: paprika.v1.ProviderTypeDetail.steps:type_name -> paprika.v1.ProviderTypeStep
+	251, // 210: paprika.v1.ProviderTypeDetail.probe:type_name -> paprika.v1.ProviderTypeProbe
+	14,  // 211: paprika.v1.GetObservabilityProviderTypeResponse.state:type_name -> paprika.v1.DataState
+	252, // 212: paprika.v1.GetObservabilityProviderTypeResponse.type_detail:type_name -> paprika.v1.ProviderTypeDetail
+	14,  // 213: paprika.v1.ValidateObservabilityProviderResponse.state:type_name -> paprika.v1.DataState
+	14,  // 214: paprika.v1.CommitInfo.state:type_name -> paprika.v1.DataState
+	258, // 215: paprika.v1.GetRevisionInfoResponse.commit:type_name -> paprika.v1.CommitInfo
+	190, // 216: paprika.v1.GetRevisionInfoResponse.repository:type_name -> paprika.v1.FleetObjectKey
+	14,  // 217: paprika.v1.GetRevisionInfoResponse.run_number_state:type_name -> paprika.v1.DataState
+	190, // 218: paprika.v1.SourceEvent.identity:type_name -> paprika.v1.FleetObjectKey
+	22,  // 219: paprika.v1.SourceEvent.kind:type_name -> paprika.v1.SourceEventKind
+	3,   // 220: paprika.v1.SourceEvent.source_type:type_name -> paprika.v1.FleetSourceType
+	190, // 221: paprika.v1.SourceEvent.repository:type_name -> paprika.v1.FleetObjectKey
+	258, // 222: paprika.v1.SourceEvent.commit:type_name -> paprika.v1.CommitInfo
+	23,  // 223: paprika.v1.SourceEvent.outcome:type_name -> paprika.v1.SourceEventOutcome
+	190, // 224: paprika.v1.SourceEvent.triggered_applications:type_name -> paprika.v1.FleetObjectKey
+	190, // 225: paprika.v1.ListSourceEventsRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	22,  // 226: paprika.v1.ListSourceEventsRequest.kinds:type_name -> paprika.v1.SourceEventKind
+	14,  // 227: paprika.v1.ListSourceEventsResponse.state:type_name -> paprika.v1.DataState
+	261, // 228: paprika.v1.ListSourceEventsResponse.events:type_name -> paprika.v1.SourceEvent
+	190, // 229: paprika.v1.RolloutHistoryEntry.identity:type_name -> paprika.v1.FleetObjectKey
+	190, // 230: paprika.v1.RolloutHistoryEntry.application:type_name -> paprika.v1.FleetObjectKey
+	190, // 231: paprika.v1.RolloutHistoryEntry.rollout:type_name -> paprika.v1.FleetObjectKey
+	190, // 232: paprika.v1.RolloutHistoryEntry.release:type_name -> paprika.v1.FleetObjectKey
+	190, // 233: paprika.v1.RolloutHistoryEntry.cluster:type_name -> paprika.v1.FleetObjectKey
+	24,  // 234: paprika.v1.RolloutHistoryEntry.outcome:type_name -> paprika.v1.RolloutOutcome
+	258, // 235: paprika.v1.RolloutHistoryEntry.commit:type_name -> paprika.v1.CommitInfo
+	14,  // 236: paprika.v1.RolloutHistoryStats.state:type_name -> paprika.v1.DataState
+	190, // 237: paprika.v1.ListRolloutHistoryRequest.applications:type_name -> paprika.v1.FleetObjectKey
+	190, // 238: paprika.v1.ListRolloutHistoryRequest.clusters:type_name -> paprika.v1.FleetObjectKey
+	14,  // 239: paprika.v1.ListRolloutHistoryResponse.state:type_name -> paprika.v1.DataState
+	264, // 240: paprika.v1.ListRolloutHistoryResponse.entries:type_name -> paprika.v1.RolloutHistoryEntry
+	265, // 241: paprika.v1.ListRolloutHistoryResponse.stats:type_name -> paprika.v1.RolloutHistoryStats
+	14,  // 242: paprika.v1.StepResources.state:type_name -> paprika.v1.DataState
+	268, // 243: paprika.v1.PipelineRunStep.resources:type_name -> paprika.v1.StepResources
+	14,  // 244: paprika.v1.PipelineTestSummary.state:type_name -> paprika.v1.DataState
+	14,  // 245: paprika.v1.PipelineCacheSummary.state:type_name -> paprika.v1.DataState
+	190, // 246: paprika.v1.PipelineRunSummary.identity:type_name -> paprika.v1.FleetObjectKey
+	190, // 247: paprika.v1.PipelineRunSummary.pipeline:type_name -> paprika.v1.FleetObjectKey
+	190, // 248: paprika.v1.PipelineRunSummary.application:type_name -> paprika.v1.FleetObjectKey
+	25,  // 249: paprika.v1.PipelineRunSummary.outcome:type_name -> paprika.v1.PipelineRunOutcome
+	269, // 250: paprika.v1.PipelineRunSummary.steps:type_name -> paprika.v1.PipelineRunStep
+	258, // 251: paprika.v1.PipelineRunSummary.commit:type_name -> paprika.v1.CommitInfo
+	270, // 252: paprika.v1.PipelineRunSummary.tests:type_name -> paprika.v1.PipelineTestSummary
+	271, // 253: paprika.v1.PipelineRunSummary.cache:type_name -> paprika.v1.PipelineCacheSummary
+	14,  // 254: paprika.v1.PipelineRunSummary.compute_state:type_name -> paprika.v1.DataState
+	26,  // 255: paprika.v1.PipelineRunSummary.cpu_minutes_basis:type_name -> paprika.v1.ComputeBasis
+	67,  // 256: paprika.v1.PipelineRunSummary.artifacts:type_name -> paprika.v1.ArtifactRef
+	190, // 257: paprika.v1.ListPipelineRunsRequest.pipeline:type_name -> paprika.v1.FleetObjectKey
+	190, // 258: paprika.v1.ListPipelineRunsRequest.application:type_name -> paprika.v1.FleetObjectKey
+	14,  // 259: paprika.v1.ListPipelineRunsResponse.state:type_name -> paprika.v1.DataState
+	272, // 260: paprika.v1.ListPipelineRunsResponse.runs:type_name -> paprika.v1.PipelineRunSummary
+	272, // 261: paprika.v1.GetPipelineRunResponse.run:type_name -> paprika.v1.PipelineRunSummary
+	28,  // 262: paprika.v1.DrilldownLink.kind:type_name -> paprika.v1.DrilldownKind
+	14,  // 263: paprika.v1.Ownership.state:type_name -> paprika.v1.DataState
+	27,  // 264: paprika.v1.Ownership.tier:type_name -> paprika.v1.OwnershipTier
+	277, // 265: paprika.v1.Ownership.links:type_name -> paprika.v1.DrilldownLink
+	278, // 266: paprika.v1.GetApplicationOwnershipResponse.ownership:type_name -> paprika.v1.Ownership
+	2,   // 267: paprika.v1.ResourceDriftDetail.sync:type_name -> paprika.v1.FleetSyncState
+	29,  // 268: paprika.v1.ResourceDriftDetail.reason:type_name -> paprika.v1.DriftReason
+	281, // 269: paprika.v1.ResourceDriftDetail.fields:type_name -> paprika.v1.DriftedField
+	14,  // 270: paprika.v1.ResourceDriftDetail.detail_state:type_name -> paprika.v1.DataState
+	14,  // 271: paprika.v1.ListDriftDetailsResponse.state:type_name -> paprika.v1.DataState
+	282, // 272: paprika.v1.ListDriftDetailsResponse.resources:type_name -> paprika.v1.ResourceDriftDetail
+	297, // 273: paprika.v1.ListDriftDetailsResponse.ignore_rules:type_name -> paprika.v1.IgnoredFieldRule
+	31,  // 274: paprika.v1.LifecycleVector.states:type_name -> paprika.v1.LifecyclePhaseState
+	30,  // 275: paprika.v1.LifecyclePhaseStatus.phase:type_name -> paprika.v1.LifecyclePhase
+	31,  // 276: paprika.v1.LifecyclePhaseStatus.state:type_name -> paprika.v1.LifecyclePhaseState
+	190, // 277: paprika.v1.LifecyclePhaseStatus.reference:type_name -> paprika.v1.FleetObjectKey
+	190, // 278: paprika.v1.ApplicationLifecycle.application:type_name -> paprika.v1.FleetObjectKey
+	286, // 279: paprika.v1.ApplicationLifecycle.phases:type_name -> paprika.v1.LifecyclePhaseStatus
+	287, // 280: paprika.v1.GetApplicationLifecycleResponse.lifecycle:type_name -> paprika.v1.ApplicationLifecycle
+	290, // 281: paprika.v1.GetRolloutHoldResponse.hold:type_name -> paprika.v1.RolloutHold
+	143, // 282: paprika.v1.HoldRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	290, // 283: paprika.v1.HoldRolloutResponse.hold:type_name -> paprika.v1.RolloutHold
+	143, // 284: paprika.v1.ResumeRolloutResponse.rollout:type_name -> paprika.v1.Rollout
+	297, // 285: paprika.v1.IgnoreDriftedFieldResponse.rules:type_name -> paprika.v1.IgnoredFieldRule
+	32,  // 286: paprika.v1.ApplyResourcePatchRequest.patch_type:type_name -> paprika.v1.PatchType
+	302, // 287: paprika.v1.SyncResourcesRequest.resources:type_name -> paprika.v1.ResourceSelector
+	302, // 288: paprika.v1.SyncResourcesResponse.unmatched:type_name -> paprika.v1.ResourceSelector
+	27,  // 289: paprika.v1.OwnershipSummary.tier:type_name -> paprika.v1.OwnershipTier
+	308, // 290: paprika.v1.SyncWindowRuleExplanation.active_span:type_name -> paprika.v1.SyncWindowSpan
+	308, // 291: paprika.v1.SyncWindowRuleExplanation.next_span:type_name -> paprika.v1.SyncWindowSpan
+	308, // 292: paprika.v1.SyncWindowRuleExplanation.occurrences:type_name -> paprika.v1.SyncWindowSpan
+	309, // 293: paprika.v1.GetApplicationSyncWindowsResponse.validation_errors:type_name -> paprika.v1.SyncWindowValidationError
+	311, // 294: paprika.v1.GetApplicationSyncWindowsResponse.current:type_name -> paprika.v1.SyncWindowDecision
+	310, // 295: paprika.v1.GetApplicationSyncWindowsResponse.rules:type_name -> paprika.v1.SyncWindowRuleExplanation
+	312, // 296: paprika.v1.GetApplicationSyncWindowsResponse.transitions:type_name -> paprika.v1.SyncWindowTransition
+	313, // 297: paprika.v1.GetApplicationSyncWindowsResponse.intervals:type_name -> paprika.v1.SyncWindowForecastInterval
+	314, // 298: paprika.v1.GetApplicationSyncWindowsResponse.combined_blocks:type_name -> paprika.v1.SyncWindowCombinedBlock
+	308, // 299: paprika.v1.GetApplicationSyncWindowsResponse.current_eligible:type_name -> paprika.v1.SyncWindowSpan
+	308, // 300: paprika.v1.GetApplicationSyncWindowsResponse.next_eligible:type_name -> paprika.v1.SyncWindowSpan
+	33,  // 301: paprika.v1.PipelineRetryStepImpact.disposition:type_name -> paprika.v1.PipelineRetryDisposition
+	319, // 302: paprika.v1.PipelineRetryStopCheck.jobs:type_name -> paprika.v1.PipelineRetryJobEvidence
+	317, // 303: paprika.v1.GetPipelineRetryPreviewResponse.blockers:type_name -> paprika.v1.PipelineRetryBlocker
+	318, // 304: paprika.v1.GetPipelineRetryPreviewResponse.steps:type_name -> paprika.v1.PipelineRetryStepImpact
+	320, // 305: paprika.v1.GetPipelineRetryPreviewResponse.stop_check:type_name -> paprika.v1.PipelineRetryStopCheck
+	323, // 306: paprika.v1.GetReleaseRollbackPlanResponse.current_release:type_name -> paprika.v1.RollbackReleaseIdentity
+	323, // 307: paprika.v1.GetReleaseRollbackPlanResponse.restore_snapshot:type_name -> paprika.v1.RollbackReleaseIdentity
+	324, // 308: paprika.v1.GetReleaseRollbackPlanResponse.target:type_name -> paprika.v1.RollbackTargetIdentity
+	325, // 309: paprika.v1.GetReleaseRollbackPlanResponse.changes:type_name -> paprika.v1.RollbackResourceDelta
+	326, // 310: paprika.v1.GetReleaseRollbackPlanResponse.blockers:type_name -> paprika.v1.RollbackPlanBlocker
+	327, // 311: paprika.v1.GetReleaseRollbackPlanResponse.candidates:type_name -> paprika.v1.RollbackCandidateSummary
+	34,  // 312: paprika.v1.GetApplicationPromotionResponse.state:type_name -> paprika.v1.PromotionReviewState
+	330, // 313: paprika.v1.GetApplicationPromotionResponse.accepted_deployment:type_name -> paprika.v1.PromotionDeploymentSnapshot
+	331, // 314: paprika.v1.GetApplicationPromotionResponse.candidate:type_name -> paprika.v1.PromotionCandidateDetail
+	332, // 315: paprika.v1.GetApplicationPromotionResponse.checks:type_name -> paprika.v1.PromotionCheckItem
+	35,  // 316: paprika.v1.FleetDriftClusterCell.status:type_name -> paprika.v1.FleetDriftClusterStatus
+	2,   // 317: paprika.v1.FleetDriftResourceEntry.sync_state:type_name -> paprika.v1.FleetSyncState
+	14,  // 318: paprika.v1.FleetDriftResourceEntry.detail_state:type_name -> paprika.v1.DataState
+	29,  // 319: paprika.v1.FleetDriftResourceEntry.reason:type_name -> paprika.v1.DriftReason
+	340, // 320: paprika.v1.FleetDriftResourceEntry.fields:type_name -> paprika.v1.FleetDriftFieldEntry
+	297, // 321: paprika.v1.FleetDriftResourceEntry.existing_ignore_rules:type_name -> paprika.v1.IgnoredFieldRule
+	14,  // 322: paprika.v1.GetFleetDriftReviewResponse.state:type_name -> paprika.v1.DataState
+	339, // 323: paprika.v1.GetFleetDriftReviewResponse.clusters:type_name -> paprika.v1.FleetDriftClusterCell
+	341, // 324: paprika.v1.GetFleetDriftReviewResponse.resources:type_name -> paprika.v1.FleetDriftResourceEntry
+	342, // 325: paprika.v1.GetFleetDriftReviewResponse.recurring_differences:type_name -> paprika.v1.FleetDriftRecurrenceGroup
+	37,  // 326: paprika.v1.RolloutCheckEvidenceView.outcome:type_name -> paprika.v1.RolloutCheckOutcome
+	38,  // 327: paprika.v1.RolloutCheckEvidenceView.authority:type_name -> paprika.v1.RolloutDecisionAuthority
+	36,  // 328: paprika.v1.RolloutDecisionReceiptView.outcome:type_name -> paprika.v1.RolloutDecisionOutcome
+	38,  // 329: paprika.v1.RolloutDecisionReceiptView.authority:type_name -> paprika.v1.RolloutDecisionAuthority
+	344, // 330: paprika.v1.RolloutDecisionReceiptView.checks:type_name -> paprika.v1.RolloutCheckEvidenceView
+	36,  // 331: paprika.v1.RolloutDecisionReceiptSummary.outcome:type_name -> paprika.v1.RolloutDecisionOutcome
+	38,  // 332: paprika.v1.RolloutDecisionReceiptSummary.authority:type_name -> paprika.v1.RolloutDecisionAuthority
+	14,  // 333: paprika.v1.GetRolloutDecisionEvidenceResponse.state:type_name -> paprika.v1.DataState
+	190, // 334: paprika.v1.GetRolloutDecisionEvidenceResponse.rollout:type_name -> paprika.v1.FleetObjectKey
+	345, // 335: paprika.v1.GetRolloutDecisionEvidenceResponse.current_receipt:type_name -> paprika.v1.RolloutDecisionReceiptView
+	346, // 336: paprika.v1.GetRolloutDecisionEvidenceResponse.receipts:type_name -> paprika.v1.RolloutDecisionReceiptSummary
+	39,  // 337: paprika.v1.PreflightCapability.state:type_name -> paprika.v1.PreflightCapabilityState
+	39,  // 338: paprika.v1.PreflightHookEntry.capability_state:type_name -> paprika.v1.PreflightCapabilityState
+	40,  // 339: paprika.v1.PreflightResourceEntry.action:type_name -> paprika.v1.PreflightOperationAction
+	41,  // 340: paprika.v1.PreflightResourceEntry.status:type_name -> paprika.v1.PreflightResourceStatus
+	39,  // 341: paprika.v1.PreflightResourceEntry.admission_state:type_name -> paprika.v1.PreflightCapabilityState
+	340, // 342: paprika.v1.PreflightResourceEntry.fields:type_name -> paprika.v1.FleetDriftFieldEntry
+	14,  // 343: paprika.v1.GetDeploymentPreflightResponse.state:type_name -> paprika.v1.DataState
+	190, // 344: paprika.v1.GetDeploymentPreflightResponse.application:type_name -> paprika.v1.FleetObjectKey
+	350, // 345: paprika.v1.GetDeploymentPreflightResponse.target:type_name -> paprika.v1.PreflightTargetIdentity
+	349, // 346: paprika.v1.GetDeploymentPreflightResponse.apply_capability:type_name -> paprika.v1.PreflightCapability
+	349, // 347: paprika.v1.GetDeploymentPreflightResponse.read_capability:type_name -> paprika.v1.PreflightCapability
+	349, // 348: paprika.v1.GetDeploymentPreflightResponse.verification_capability:type_name -> paprika.v1.PreflightCapability
+	349, // 349: paprika.v1.GetDeploymentPreflightResponse.hooks_capability:type_name -> paprika.v1.PreflightCapability
+	349, // 350: paprika.v1.GetDeploymentPreflightResponse.rollout_capability:type_name -> paprika.v1.PreflightCapability
+	349, // 351: paprika.v1.GetDeploymentPreflightResponse.admission_capability:type_name -> paprika.v1.PreflightCapability
+	353, // 352: paprika.v1.GetDeploymentPreflightResponse.resources:type_name -> paprika.v1.PreflightResourceEntry
+	352, // 353: paprika.v1.GetDeploymentPreflightResponse.hooks:type_name -> paprika.v1.PreflightHookEntry
+	351, // 354: paprika.v1.GetDeploymentPreflightResponse.local_policy_findings:type_name -> paprika.v1.PreflightPolicyFinding
+	42,  // 355: paprika.v1.ArtifactComponentImage.binding_state:type_name -> paprika.v1.ArtifactComponentBindingState
+	356, // 356: paprika.v1.VersionedArtifactIdentity.components:type_name -> paprika.v1.ArtifactComponentImage
+	43,  // 357: paprika.v1.ArtifactTargetManifestSummary.publication_state:type_name -> paprika.v1.ArtifactPublicationState
+	42,  // 358: paprika.v1.ArtifactTargetManifestSummary.binding_state:type_name -> paprika.v1.ArtifactComponentBindingState
+	356, // 359: paprika.v1.ArtifactTargetManifestSummary.component_bindings:type_name -> paprika.v1.ArtifactComponentImage
+	358, // 360: paprika.v1.ArtifactTargetManifestSummary.validation_issues:type_name -> paprika.v1.ArtifactValidationIssue
+	14,  // 361: paprika.v1.GetArtifactComposerResponse.state:type_name -> paprika.v1.DataState
+	190, // 362: paprika.v1.GetArtifactComposerResponse.application:type_name -> paprika.v1.FleetObjectKey
+	357, // 363: paprika.v1.GetArtifactComposerResponse.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
+	359, // 364: paprika.v1.GetArtifactComposerResponse.targets:type_name -> paprika.v1.ArtifactTargetManifestSummary
+	357, // 365: paprika.v1.ReviewArtifactPublicationRequest.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
+	357, // 366: paprika.v1.ReviewArtifactPublicationResponse.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
+	356, // 367: paprika.v1.ReviewArtifactPublicationResponse.component_bindings:type_name -> paprika.v1.ArtifactComponentImage
+	358, // 368: paprika.v1.ReviewArtifactPublicationResponse.validation_issues:type_name -> paprika.v1.ArtifactValidationIssue
+	357, // 369: paprika.v1.PublishVersionedArtifactRequest.artifact:type_name -> paprika.v1.VersionedArtifactIdentity
+	43,  // 370: paprika.v1.PublishVersionedArtifactResponse.publication_state:type_name -> paprika.v1.ArtifactPublicationState
+	46,  // 371: paprika.v1.ExecutionJournalResourceRef.retention_state:type_name -> paprika.v1.ExecutionResourceRetentionState
+	44,  // 372: paprika.v1.ExecutionJournalEvent.category:type_name -> paprika.v1.ExecutionJournalEventCategory
+	45,  // 373: paprika.v1.ExecutionJournalEvent.status:type_name -> paprika.v1.ExecutionJournalEventStatus
+	366, // 374: paprika.v1.ExecutionJournalEvent.components:type_name -> paprika.v1.ExecutionJournalComponent
+	367, // 375: paprika.v1.ExecutionJournalEvent.resource_ref:type_name -> paprika.v1.ExecutionJournalResourceRef
+	368, // 376: paprika.v1.ExecutionJournalEvent.linked_receipt:type_name -> paprika.v1.ExecutionJournalLinkedReceipt
+	14,  // 377: paprika.v1.GetDeploymentExecutionJournalResponse.state:type_name -> paprika.v1.DataState
+	190, // 378: paprika.v1.GetDeploymentExecutionJournalResponse.application:type_name -> paprika.v1.FleetObjectKey
+	369, // 379: paprika.v1.GetDeploymentExecutionJournalResponse.events:type_name -> paprika.v1.ExecutionJournalEvent
+	370, // 380: paprika.v1.GetDeploymentExecutionJournalResponse.gaps:type_name -> paprika.v1.ExecutionJournalGap
+	49,  // 381: paprika.v1.ReleaseTrainCompatibilityInput.status:type_name -> paprika.v1.ReleaseTrainCompatibilityStatus
+	518, // 382: paprika.v1.ReleaseTrainRollingSyncContext.match_labels:type_name -> paprika.v1.ReleaseTrainRollingSyncContext.MatchLabelsEntry
+	51,  // 383: paprika.v1.ReleaseTrainDriftFinding.kind:type_name -> paprika.v1.ReleaseTrainDriftKind
+	50,  // 384: paprika.v1.ReleaseTrainDependencyEdge.source:type_name -> paprika.v1.ReleaseTrainDependencySource
+	49,  // 385: paprika.v1.ReleaseTrainDependencyEdge.compatibility_status:type_name -> paprika.v1.ReleaseTrainCompatibilityStatus
+	374, // 386: paprika.v1.ReleaseTrainEvaluatedMember.pinned:type_name -> paprika.v1.ReleaseTrainPinnedMember
+	374, // 387: paprika.v1.ReleaseTrainEvaluatedMember.live:type_name -> paprika.v1.ReleaseTrainPinnedMember
+	48,  // 388: paprika.v1.ReleaseTrainEvaluatedMember.readiness:type_name -> paprika.v1.ReleaseTrainMemberReadiness
+	376, // 389: paprika.v1.ReleaseTrainEvaluatedMember.drift:type_name -> paprika.v1.ReleaseTrainDriftFinding
+	377, // 390: paprika.v1.ReleaseTrainEvaluatedMember.blockers:type_name -> paprika.v1.ReleaseTrainBlocker
+	375, // 391: paprika.v1.ReleaseTrainEvaluatedMember.rolling_sync:type_name -> paprika.v1.ReleaseTrainRollingSyncContext
+	379, // 392: paprika.v1.ReleaseTrainEvaluatedMember.links:type_name -> paprika.v1.ReleaseTrainMemberLinks
+	47,  // 393: paprika.v1.ReleaseTrainPlanSummary.plan_state:type_name -> paprika.v1.ReleaseTrainPlanState
+	47,  // 394: paprika.v1.ReleaseTrainPlanDetail.plan_state:type_name -> paprika.v1.ReleaseTrainPlanState
+	380, // 395: paprika.v1.ReleaseTrainPlanDetail.members:type_name -> paprika.v1.ReleaseTrainEvaluatedMember
+	378, // 396: paprika.v1.ReleaseTrainPlanDetail.dependencies:type_name -> paprika.v1.ReleaseTrainDependencyEdge
+	377, // 397: paprika.v1.ReleaseTrainPlanDetail.plan_blockers:type_name -> paprika.v1.ReleaseTrainBlocker
+	376, // 398: paprika.v1.ReleaseTrainPlanDetail.membership_drift:type_name -> paprika.v1.ReleaseTrainDriftFinding
+	381, // 399: paprika.v1.ListReleaseTrainPlansResponse.plans:type_name -> paprika.v1.ReleaseTrainPlanSummary
+	382, // 400: paprika.v1.GetReleaseTrainPlanResponse.plan:type_name -> paprika.v1.ReleaseTrainPlanDetail
+	190, // 401: paprika.v1.ReviewReleaseTrainPlanRequest.members:type_name -> paprika.v1.FleetObjectKey
+	373, // 402: paprika.v1.ReviewReleaseTrainPlanRequest.compatibility_assumptions:type_name -> paprika.v1.ReleaseTrainCompatibilityInput
+	382, // 403: paprika.v1.ReviewReleaseTrainPlanResponse.plan:type_name -> paprika.v1.ReleaseTrainPlanDetail
+	190, // 404: paprika.v1.SaveReleaseTrainPlanRequest.members:type_name -> paprika.v1.FleetObjectKey
+	373, // 405: paprika.v1.SaveReleaseTrainPlanRequest.compatibility_assumptions:type_name -> paprika.v1.ReleaseTrainCompatibilityInput
+	382, // 406: paprika.v1.SaveReleaseTrainPlanResponse.plan:type_name -> paprika.v1.ReleaseTrainPlanDetail
+	391, // 407: paprika.v1.RunbookStepEvidence.cohort_metrics:type_name -> paprika.v1.RunbookCohortMetric
+	52,  // 408: paprika.v1.RunbookChecklistStep.verification_state:type_name -> paprika.v1.RunbookStepVerificationState
+	53,  // 409: paprika.v1.RunbookChecklistStep.attestation_state:type_name -> paprika.v1.RunbookStepAttestationState
+	54,  // 410: paprika.v1.RunbookChecklistStep.action_state:type_name -> paprika.v1.RunbookStepActionState
+	392, // 411: paprika.v1.RunbookChecklistStep.evidence:type_name -> paprika.v1.RunbookStepEvidence
+	394, // 412: paprika.v1.RunbookChecklistSummary.counts:type_name -> paprika.v1.RunbookChecklistCounts
+	393, // 413: paprika.v1.RunbookChecklistDetail.steps:type_name -> paprika.v1.RunbookChecklistStep
+	394, // 414: paprika.v1.RunbookChecklistDetail.counts:type_name -> paprika.v1.RunbookChecklistCounts
+	395, // 415: paprika.v1.ListRunbookChecklistsResponse.checklists:type_name -> paprika.v1.RunbookChecklistSummary
+	396, // 416: paprika.v1.GetRunbookChecklistResponse.checklist:type_name -> paprika.v1.RunbookChecklistDetail
+	393, // 417: paprika.v1.SaveRunbookChecklistRequest.steps:type_name -> paprika.v1.RunbookChecklistStep
+	396, // 418: paprika.v1.SaveRunbookChecklistResponse.checklist:type_name -> paprika.v1.RunbookChecklistDetail
+	392, // 419: paprika.v1.RunChecklistDiagnosticReadResponse.candidate_evidence:type_name -> paprika.v1.RunbookStepEvidence
+	56,  // 420: paprika.v1.CapacityHistorySummary.statistic:type_name -> paprika.v1.CapacityDemandStatistic
+	57,  // 421: paprika.v1.CapacityHistorySummary.state:type_name -> paprika.v1.CapacityHistoryState
+	55,  // 422: paprika.v1.GetClusterCapacityScenariosRequest.resource:type_name -> paprika.v1.CapacityResourceKind
+	56,  // 423: paprika.v1.GetClusterCapacityScenariosRequest.statistic:type_name -> paprika.v1.CapacityDemandStatistic
+	405, // 424: paprika.v1.GetClusterCapacityScenariosRequest.scenarios:type_name -> paprika.v1.CapacityScenarioDeltaInput
+	14,  // 425: paprika.v1.GetClusterCapacityScenariosResponse.state:type_name -> paprika.v1.DataState
+	55,  // 426: paprika.v1.GetClusterCapacityScenariosResponse.resource:type_name -> paprika.v1.CapacityResourceKind
+	406, // 427: paprika.v1.GetClusterCapacityScenariosResponse.live:type_name -> paprika.v1.CapacityLiveSnapshot
+	407, // 428: paprika.v1.GetClusterCapacityScenariosResponse.history:type_name -> paprika.v1.CapacityHistorySummary
+	408, // 429: paprika.v1.GetClusterCapacityScenariosResponse.scenarios:type_name -> paprika.v1.CapacityScenarioRow
+	60,  // 430: paprika.v1.CasebookEvidenceItem.kind:type_name -> paprika.v1.CasebookEvidenceKind
+	411, // 431: paprika.v1.CasebookEvidenceItem.points:type_name -> paprika.v1.CasebookObservationPoint
+	59,  // 432: paprika.v1.CasebookSignalManifest.metrics_state:type_name -> paprika.v1.CasebookSignalState
+	59,  // 433: paprika.v1.CasebookSignalManifest.traces_state:type_name -> paprika.v1.CasebookSignalState
+	59,  // 434: paprika.v1.CasebookSignalManifest.logs_state:type_name -> paprika.v1.CasebookSignalState
+	58,  // 435: paprika.v1.CasebookCaptureSnapshot.capture_state:type_name -> paprika.v1.CasebookCaptureState
+	413, // 436: paprika.v1.CasebookCaptureSnapshot.manifest:type_name -> paprika.v1.CasebookSignalManifest
+	412, // 437: paprika.v1.CasebookCaptureSnapshot.items:type_name -> paprika.v1.CasebookEvidenceItem
+	61,  // 438: paprika.v1.CasebookNote.kind:type_name -> paprika.v1.CasebookNoteKind
+	58,  // 439: paprika.v1.CasebookSummary.capture_state:type_name -> paprika.v1.CasebookCaptureState
+	414, // 440: paprika.v1.CasebookDetail.capture:type_name -> paprika.v1.CasebookCaptureSnapshot
+	415, // 441: paprika.v1.CasebookDetail.notes:type_name -> paprika.v1.CasebookNote
+	416, // 442: paprika.v1.ListInvestigationCasebooksResponse.casebooks:type_name -> paprika.v1.CasebookSummary
+	417, // 443: paprika.v1.GetInvestigationCasebookResponse.casebook:type_name -> paprika.v1.CasebookDetail
+	413, // 444: paprika.v1.CreateInvestigationCasebookRequest.manifest:type_name -> paprika.v1.CasebookSignalManifest
+	412, // 445: paprika.v1.CreateInvestigationCasebookRequest.items:type_name -> paprika.v1.CasebookEvidenceItem
+	415, // 446: paprika.v1.CreateInvestigationCasebookRequest.notes:type_name -> paprika.v1.CasebookNote
+	417, // 447: paprika.v1.CreateInvestigationCasebookResponse.casebook:type_name -> paprika.v1.CasebookDetail
+	415, // 448: paprika.v1.SaveInvestigationCasebookNotesRequest.notes:type_name -> paprika.v1.CasebookNote
+	417, // 449: paprika.v1.SaveInvestigationCasebookNotesResponse.casebook:type_name -> paprika.v1.CasebookDetail
+	183, // 450: paprika.v1.CompareCasebookWithCurrentResponse.live_findings:type_name -> paprika.v1.InvestigationFinding
+	59,  // 451: paprika.v1.CompareCasebookWithCurrentResponse.current_logs_state:type_name -> paprika.v1.CasebookSignalState
+	63,  // 452: paprika.v1.ReplayRecord.track:type_name -> paprika.v1.ReplayTrackKind
+	64,  // 453: paprika.v1.ReplayRecord.status:type_name -> paprika.v1.ReplayEventStatus
+	429, // 454: paprika.v1.EvaluatedReplayRecord.record:type_name -> paprika.v1.ReplayRecord
+	63,  // 455: paprika.v1.ReplayTrackGap.track:type_name -> paprika.v1.ReplayTrackKind
+	62,  // 456: paprika.v1.GetIncidentReplayRequest.mode:type_name -> paprika.v1.ReplayMode
+	14,  // 457: paprika.v1.GetIncidentReplayResponse.state:type_name -> paprika.v1.DataState
+	428, // 458: paprika.v1.GetIncidentReplayResponse.scope:type_name -> paprika.v1.ReplayScope
+	62,  // 459: paprika.v1.GetIncidentReplayResponse.requested_mode:type_name -> paprika.v1.ReplayMode
+	62,  // 460: paprika.v1.GetIncidentReplayResponse.effective_mode:type_name -> paprika.v1.ReplayMode
+	430, // 461: paprika.v1.GetIncidentReplayResponse.visible_records:type_name -> paprika.v1.EvaluatedReplayRecord
+	431, // 462: paprika.v1.GetIncidentReplayResponse.gaps:type_name -> paprika.v1.ReplayTrackGap
+	437, // 463: paprika.v1.SatelliteFrame.hello:type_name -> paprika.v1.SatelliteHello
+	438, // 464: paprika.v1.SatelliteFrame.update:type_name -> paprika.v1.SatelliteUpdate
+	439, // 465: paprika.v1.SatelliteFrame.ack:type_name -> paprika.v1.SatelliteAck
+	440, // 466: paprika.v1.SatelliteFrame.task:type_name -> paprika.v1.SatelliteTask
+	442, // 467: paprika.v1.SatelliteFrame.task_result:type_name -> paprika.v1.SatelliteTaskResult
+	441, // 468: paprika.v1.SatelliteTask.apply:type_name -> paprika.v1.SatelliteApplyTask
+	521, // 469: paprika.v1.GetWorkloadResponse.workload:type_name -> paprika.v1.Workload
+	82,  // 470: paprika.v1.GetWorkloadResponse.conditions:type_name -> paprika.v1.Condition
+	522, // 471: paprika.v1.GetWorkloadResponse.runs:type_name -> paprika.v1.WorkloadRun
+	445, // 472: paprika.v1.WorkflowActionField.constraints:type_name -> paprika.v1.WorkflowActionFieldConstraints
+	451, // 473: paprika.v1.WorkflowActionCapabilities.compensation:type_name -> paprika.v1.WorkflowActionCompensation
+	446, // 474: paprika.v1.WorkflowActionContractSpec.inputs:type_name -> paprika.v1.WorkflowActionField
+	446, // 475: paprika.v1.WorkflowActionContractSpec.outputs:type_name -> paprika.v1.WorkflowActionField
+	447, // 476: paprika.v1.WorkflowActionContractSpec.verification_rules:type_name -> paprika.v1.WorkflowActionVerificationRule
+	449, // 477: paprika.v1.WorkflowActionContractSpec.target_binding:type_name -> paprika.v1.WorkflowActionTargetBinding
+	448, // 478: paprika.v1.WorkflowActionContractSpec.credentials:type_name -> paprika.v1.WorkflowActionCredentialRef
+	450, // 479: paprika.v1.WorkflowActionContractSpec.job_transport:type_name -> paprika.v1.WorkflowActionJobTransport
+	452, // 480: paprika.v1.WorkflowActionContractSpec.capabilities:type_name -> paprika.v1.WorkflowActionCapabilities
+	453, // 481: paprika.v1.WorkflowActionVersion.spec:type_name -> paprika.v1.WorkflowActionContractSpec
+	453, // 482: paprika.v1.WorkflowActionDraft.spec:type_name -> paprika.v1.WorkflowActionContractSpec
+	454, // 483: paprika.v1.WorkflowActionDraft.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
+	455, // 484: paprika.v1.WorkflowActionDetail.published_versions:type_name -> paprika.v1.WorkflowActionVersion
+	456, // 485: paprika.v1.WorkflowActionDetail.draft:type_name -> paprika.v1.WorkflowActionDraft
+	457, // 486: paprika.v1.WorkflowActionDetail.used_by:type_name -> paprika.v1.WorkflowActionUsageRef
+	458, // 487: paprika.v1.ListWorkflowActionsResponse.actions:type_name -> paprika.v1.WorkflowActionSummary
+	444, // 488: paprika.v1.ListWorkflowActionsResponse.adapters:type_name -> paprika.v1.WorkflowActionAdapter
+	459, // 489: paprika.v1.GetWorkflowActionResponse.action:type_name -> paprika.v1.WorkflowActionDetail
+	444, // 490: paprika.v1.GetWorkflowActionResponse.adapters:type_name -> paprika.v1.WorkflowActionAdapter
+	453, // 491: paprika.v1.SaveWorkflowActionDraftRequest.spec:type_name -> paprika.v1.WorkflowActionContractSpec
+	459, // 492: paprika.v1.SaveWorkflowActionDraftResponse.action:type_name -> paprika.v1.WorkflowActionDetail
+	454, // 493: paprika.v1.SaveWorkflowActionDraftResponse.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
+	459, // 494: paprika.v1.PublishWorkflowActionVersionResponse.action:type_name -> paprika.v1.WorkflowActionDetail
+	455, // 495: paprika.v1.PublishWorkflowActionVersionResponse.published_version:type_name -> paprika.v1.WorkflowActionVersion
+	454, // 496: paprika.v1.PublishWorkflowActionVersionResponse.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
+	454, // 497: paprika.v1.WorkflowActionDownstreamBinding.blocked_by:type_name -> paprika.v1.WorkflowActionValidationIssue
+	468, // 498: paprika.v1.WorkflowActionFixtureResult.steps:type_name -> paprika.v1.WorkflowActionFixtureStep
+	454, // 499: paprika.v1.WorkflowActionFixtureResult.validation_issues:type_name -> paprika.v1.WorkflowActionValidationIssue
+	470, // 500: paprika.v1.WorkflowActionFixtureResult.resolved_connection:type_name -> paprika.v1.WorkflowActionResolvedConnection
+	469, // 501: paprika.v1.WorkflowActionFixtureResult.preview:type_name -> paprika.v1.WorkflowActionOperationPreview
+	471, // 502: paprika.v1.WorkflowActionFixtureResult.downstream_bindings:type_name -> paprika.v1.WorkflowActionDownstreamBinding
+	472, // 503: paprika.v1.TestWorkflowActionFixtureResponse.result:type_name -> paprika.v1.WorkflowActionFixtureResult
+	482, // 504: paprika.v1.WorkflowStepInvocationProto.attempts:type_name -> paprika.v1.WorkflowStepAttemptProto
+	519, // 505: paprika.v1.WorkflowFanInStateProto.completed_required:type_name -> paprika.v1.WorkflowFanInStateProto.CompletedRequiredEntry
+	520, // 506: paprika.v1.WorkflowFanInStateProto.completed_optional:type_name -> paprika.v1.WorkflowFanInStateProto.CompletedOptionalEntry
+	487, // 507: paprika.v1.WorkflowCancellationRecordProto.uncertain_outcomes:type_name -> paprika.v1.WorkflowUncertainOutcomeProto
+	475, // 508: paprika.v1.WorkflowRunDetail.pinned_workflow:type_name -> paprika.v1.PinnedWorkflowVersionProto
+	476, // 509: paprika.v1.WorkflowRunDetail.pinned_actions:type_name -> paprika.v1.PinnedActionRefProto
+	477, // 510: paprika.v1.WorkflowRunDetail.pinned_agent:type_name -> paprika.v1.PinnedAgentConfigProto
+	478, // 511: paprika.v1.WorkflowRunDetail.trigger_policy:type_name -> paprika.v1.WorkflowTriggerPolicyProto
+	479, // 512: paprika.v1.WorkflowRunDetail.trigger:type_name -> paprika.v1.WorkflowTriggerDeliveryProto
+	479, // 513: paprika.v1.WorkflowRunDetail.coalesced_triggers:type_name -> paprika.v1.WorkflowTriggerDeliveryProto
+	481, // 514: paprika.v1.WorkflowRunDetail.lease:type_name -> paprika.v1.WorkflowWorkerLeaseProto
+	480, // 515: paprika.v1.WorkflowRunDetail.steps:type_name -> paprika.v1.WorkflowStepDefProto
+	483, // 516: paprika.v1.WorkflowRunDetail.invocations:type_name -> paprika.v1.WorkflowStepInvocationProto
+	484, // 517: paprika.v1.WorkflowRunDetail.conditions:type_name -> paprika.v1.WorkflowConditionDecisionProto
+	485, // 518: paprika.v1.WorkflowRunDetail.fan_ins:type_name -> paprika.v1.WorkflowFanInStateProto
+	486, // 519: paprika.v1.WorkflowRunDetail.waits:type_name -> paprika.v1.WorkflowWaitRecordProto
+	488, // 520: paprika.v1.WorkflowRunDetail.cancellation:type_name -> paprika.v1.WorkflowCancellationRecordProto
+	489, // 521: paprika.v1.WorkflowRunDetail.journal_entries:type_name -> paprika.v1.WorkflowRunJournalEntryProto
+	490, // 522: paprika.v1.WorkflowRunDetail.replay_plan:type_name -> paprika.v1.WorkflowReplayPlanProto
+	491, // 523: paprika.v1.ListWorkflowRunsResponse.runs:type_name -> paprika.v1.WorkflowRunSummary
+	492, // 524: paprika.v1.GetWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
+	475, // 525: paprika.v1.CreateWorkflowRunRequest.pinned_workflow:type_name -> paprika.v1.PinnedWorkflowVersionProto
+	476, // 526: paprika.v1.CreateWorkflowRunRequest.pinned_actions:type_name -> paprika.v1.PinnedActionRefProto
+	477, // 527: paprika.v1.CreateWorkflowRunRequest.pinned_agent:type_name -> paprika.v1.PinnedAgentConfigProto
+	478, // 528: paprika.v1.CreateWorkflowRunRequest.trigger_policy:type_name -> paprika.v1.WorkflowTriggerPolicyProto
+	479, // 529: paprika.v1.CreateWorkflowRunRequest.trigger:type_name -> paprika.v1.WorkflowTriggerDeliveryProto
+	480, // 530: paprika.v1.CreateWorkflowRunRequest.steps:type_name -> paprika.v1.WorkflowStepDefProto
+	492, // 531: paprika.v1.CreateWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
+	492, // 532: paprika.v1.HoldWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
+	492, // 533: paprika.v1.ResumeWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
+	492, // 534: paprika.v1.ResumeWorkflowWaitResponse.run:type_name -> paprika.v1.WorkflowRunDetail
+	492, // 535: paprika.v1.CancelWorkflowRunResponse.run:type_name -> paprika.v1.WorkflowRunDetail
+	100, // 536: paprika.v1.PaprikaService.ListPipelines:input_type -> paprika.v1.ListPipelinesRequest
+	102, // 537: paprika.v1.PaprikaService.ListReleases:input_type -> paprika.v1.ListReleasesRequest
+	104, // 538: paprika.v1.PaprikaService.ListStages:input_type -> paprika.v1.ListStagesRequest
+	106, // 539: paprika.v1.PaprikaService.ListApplications:input_type -> paprika.v1.ListApplicationsRequest
+	108, // 540: paprika.v1.PaprikaService.ListPolicies:input_type -> paprika.v1.ListPoliciesRequest
+	115, // 541: paprika.v1.PaprikaService.ListApplicationSets:input_type -> paprika.v1.ListApplicationSetsRequest
+	117, // 542: paprika.v1.PaprikaService.GetApplicationSet:input_type -> paprika.v1.GetApplicationSetRequest
+	127, // 543: paprika.v1.PaprikaService.ListNotificationConfigs:input_type -> paprika.v1.ListNotificationConfigsRequest
+	111, // 544: paprika.v1.PaprikaService.GetApplication:input_type -> paprika.v1.GetApplicationRequest
+	119, // 545: paprika.v1.PaprikaService.SyncApplication:input_type -> paprika.v1.SyncApplicationRequest
+	129, // 546: paprika.v1.PaprikaService.ApproveGate:input_type -> paprika.v1.ApproveGateRequest
+	131, // 547: paprika.v1.PaprikaService.ListGateStatus:input_type -> paprika.v1.ListGateStatusRequest
+	133, // 548: paprika.v1.PaprikaService.RejectGate:input_type -> paprika.v1.RejectGateRequest
+	135, // 549: paprika.v1.PaprikaService.ResolveSource:input_type -> paprika.v1.ResolveSourceRequest
+	137, // 550: paprika.v1.PaprikaService.Render:input_type -> paprika.v1.RenderRequest
+	139, // 551: paprika.v1.PaprikaService.ApplyBundle:input_type -> paprika.v1.ApplyBundleRequest
+	141, // 552: paprika.v1.PaprikaService.RollbackRelease:input_type -> paprika.v1.RollbackReleaseRequest
+	144, // 553: paprika.v1.PaprikaService.ListRollouts:input_type -> paprika.v1.ListRolloutsRequest
+	146, // 554: paprika.v1.PaprikaService.GetRollout:input_type -> paprika.v1.GetRolloutRequest
+	148, // 555: paprika.v1.PaprikaService.PromoteRollout:input_type -> paprika.v1.PromoteRolloutRequest
+	150, // 556: paprika.v1.PaprikaService.AbortRollout:input_type -> paprika.v1.AbortRolloutRequest
+	152, // 557: paprika.v1.PaprikaService.ListAnalysisRuns:input_type -> paprika.v1.ListAnalysisRunsRequest
+	154, // 558: paprika.v1.PaprikaService.GetAnalysisRun:input_type -> paprika.v1.GetAnalysisRunRequest
+	156, // 559: paprika.v1.PaprikaService.GetPipeline:input_type -> paprika.v1.GetPipelineRequest
+	158, // 560: paprika.v1.PaprikaService.GetArtifact:input_type -> paprika.v1.GetArtifactRequest
+	160, // 561: paprika.v1.PaprikaService.ListArtifacts:input_type -> paprika.v1.ListArtifactsRequest
+	162, // 562: paprika.v1.PaprikaService.RetryStep:input_type -> paprika.v1.RetryStepRequest
+	164, // 563: paprika.v1.PaprikaService.SkipStep:input_type -> paprika.v1.SkipStepRequest
+	166, // 564: paprika.v1.PaprikaService.CancelPipeline:input_type -> paprika.v1.CancelPipelineRequest
+	168, // 565: paprika.v1.PaprikaService.GetStepLogs:input_type -> paprika.v1.GetStepLogsRequest
+	170, // 566: paprika.v1.PaprikaService.GetResource:input_type -> paprika.v1.GetResourceRequest
+	173, // 567: paprika.v1.PaprikaService.GetResourceTree:input_type -> paprika.v1.GetResourceTreeRequest
+	176, // 568: paprika.v1.PaprikaService.GetResourceLogs:input_type -> paprika.v1.GetResourceLogsRequest
+	178, // 569: paprika.v1.PaprikaService.GetResourceTreeDetailed:input_type -> paprika.v1.GetResourceTreeDetailedRequest
+	188, // 570: paprika.v1.PaprikaService.StreamResourceLogs:input_type -> paprika.v1.StreamResourceLogsRequest
+	181, // 571: paprika.v1.PaprikaService.Investigate:input_type -> paprika.v1.InvestigateRequest
+	185, // 572: paprika.v1.PaprikaService.ListInvestigatorPlugins:input_type -> paprika.v1.ListInvestigatorPluginsRequest
+	205, // 573: paprika.v1.PaprikaService.QueryApplications:input_type -> paprika.v1.QueryApplicationsRequest
+	208, // 574: paprika.v1.PaprikaService.QueryFleetMap:input_type -> paprika.v1.QueryFleetMapRequest
+	212, // 575: paprika.v1.PaprikaService.QueryFleetMatrix:input_type -> paprika.v1.QueryFleetMatrixRequest
+	197, // 576: paprika.v1.PaprikaService.GetSystemStatus:input_type -> paprika.v1.GetSystemStatusRequest
+	215, // 577: paprika.v1.PaprikaService.GetDataSources:input_type -> paprika.v1.GetDataSourcesRequest
+	225, // 578: paprika.v1.PaprikaService.ListClusters:input_type -> paprika.v1.ListClustersRequest
+	227, // 579: paprika.v1.PaprikaService.GetCluster:input_type -> paprika.v1.GetClusterRequest
+	231, // 580: paprika.v1.PaprikaService.QueryApplicationSignals:input_type -> paprika.v1.QueryApplicationSignalsRequest
+	236, // 581: paprika.v1.PaprikaService.QueryCost:input_type -> paprika.v1.QueryCostRequest
+	262, // 582: paprika.v1.PaprikaService.ListSourceEvents:input_type -> paprika.v1.ListSourceEventsRequest
+	266, // 583: paprika.v1.PaprikaService.ListRolloutHistory:input_type -> paprika.v1.ListRolloutHistoryRequest
+	273, // 584: paprika.v1.PaprikaService.ListPipelineRuns:input_type -> paprika.v1.ListPipelineRunsRequest
+	275, // 585: paprika.v1.PaprikaService.GetPipelineRun:input_type -> paprika.v1.GetPipelineRunRequest
+	259, // 586: paprika.v1.PaprikaService.GetRevisionInfo:input_type -> paprika.v1.GetRevisionInfoRequest
+	279, // 587: paprika.v1.PaprikaService.GetApplicationOwnership:input_type -> paprika.v1.GetApplicationOwnershipRequest
+	283, // 588: paprika.v1.PaprikaService.ListDriftDetails:input_type -> paprika.v1.ListDriftDetailsRequest
+	288, // 589: paprika.v1.PaprikaService.GetApplicationLifecycle:input_type -> paprika.v1.GetApplicationLifecycleRequest
+	291, // 590: paprika.v1.PaprikaService.GetRolloutHold:input_type -> paprika.v1.GetRolloutHoldRequest
+	293, // 591: paprika.v1.PaprikaService.HoldRollout:input_type -> paprika.v1.HoldRolloutRequest
+	295, // 592: paprika.v1.PaprikaService.ResumeRollout:input_type -> paprika.v1.ResumeRolloutRequest
+	298, // 593: paprika.v1.PaprikaService.IgnoreDriftedField:input_type -> paprika.v1.IgnoreDriftedFieldRequest
+	300, // 594: paprika.v1.PaprikaService.ApplyResourcePatch:input_type -> paprika.v1.ApplyResourcePatchRequest
+	303, // 595: paprika.v1.PaprikaService.SyncResources:input_type -> paprika.v1.SyncResourcesRequest
+	238, // 596: paprika.v1.PaprikaService.ListObservabilityProviders:input_type -> paprika.v1.ListObservabilityProvidersRequest
+	241, // 597: paprika.v1.PaprikaService.GetObservabilityUsage:input_type -> paprika.v1.GetObservabilityUsageRequest
+	244, // 598: paprika.v1.PaprikaService.ListObservabilityProviderTypes:input_type -> paprika.v1.ListObservabilityProviderTypesRequest
+	247, // 599: paprika.v1.PaprikaService.GetObservabilityProviderType:input_type -> paprika.v1.GetObservabilityProviderTypeRequest
+	254, // 600: paprika.v1.PaprikaService.ValidateObservabilityProvider:input_type -> paprika.v1.ValidateObservabilityProviderRequest
+	256, // 601: paprika.v1.PaprikaService.CreateObservabilityProvider:input_type -> paprika.v1.CreateObservabilityProviderRequest
+	199, // 602: paprika.v1.PaprikaService.GetSystemHealth:input_type -> paprika.v1.GetSystemHealthRequest
+	523, // 603: paprika.v1.PaprikaService.ListWorkloads:input_type -> paprika.v1.ListWorkloadsRequest
+	524, // 604: paprika.v1.PaprikaService.GetWorkload:input_type -> paprika.v1.GetWorkloadRequest
+	525, // 605: paprika.v1.PaprikaService.CreateWorkload:input_type -> paprika.v1.CreateWorkloadRequest
+	526, // 606: paprika.v1.PaprikaService.CreateWorkloadRun:input_type -> paprika.v1.CreateWorkloadRunRequest
+	527, // 607: paprika.v1.PaprikaService.TerminateWorkload:input_type -> paprika.v1.TerminateWorkloadRequest
+	528, // 608: paprika.v1.PaprikaService.ListCompute:input_type -> paprika.v1.ListComputeRequest
+	529, // 609: paprika.v1.PaprikaService.GetComputePod:input_type -> paprika.v1.GetComputePodRequest
+	307, // 610: paprika.v1.PaprikaService.GetApplicationSyncWindows:input_type -> paprika.v1.GetApplicationSyncWindowsRequest
+	316, // 611: paprika.v1.PaprikaService.GetPipelineRetryPreview:input_type -> paprika.v1.GetPipelineRetryPreviewRequest
+	322, // 612: paprika.v1.PaprikaService.GetReleaseRollbackPlan:input_type -> paprika.v1.GetReleaseRollbackPlanRequest
+	329, // 613: paprika.v1.PaprikaService.GetApplicationPromotion:input_type -> paprika.v1.GetApplicationPromotionRequest
+	334, // 614: paprika.v1.PaprikaService.ApproveApplicationPromotion:input_type -> paprika.v1.ApproveApplicationPromotionRequest
+	336, // 615: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:input_type -> paprika.v1.RetryApplicationPromotionVerificationRequest
+	338, // 616: paprika.v1.PaprikaService.GetFleetDriftReview:input_type -> paprika.v1.GetFleetDriftReviewRequest
+	347, // 617: paprika.v1.PaprikaService.GetRolloutDecisionEvidence:input_type -> paprika.v1.GetRolloutDecisionEvidenceRequest
+	354, // 618: paprika.v1.PaprikaService.GetDeploymentPreflight:input_type -> paprika.v1.GetDeploymentPreflightRequest
+	360, // 619: paprika.v1.PaprikaService.GetArtifactComposer:input_type -> paprika.v1.GetArtifactComposerRequest
+	362, // 620: paprika.v1.PaprikaService.ReviewArtifactPublication:input_type -> paprika.v1.ReviewArtifactPublicationRequest
+	364, // 621: paprika.v1.PaprikaService.PublishVersionedArtifact:input_type -> paprika.v1.PublishVersionedArtifactRequest
+	371, // 622: paprika.v1.PaprikaService.GetDeploymentExecutionJournal:input_type -> paprika.v1.GetDeploymentExecutionJournalRequest
+	383, // 623: paprika.v1.PaprikaService.ListReleaseTrainPlans:input_type -> paprika.v1.ListReleaseTrainPlansRequest
+	385, // 624: paprika.v1.PaprikaService.GetReleaseTrainPlan:input_type -> paprika.v1.GetReleaseTrainPlanRequest
+	387, // 625: paprika.v1.PaprikaService.ReviewReleaseTrainPlan:input_type -> paprika.v1.ReviewReleaseTrainPlanRequest
+	389, // 626: paprika.v1.PaprikaService.SaveReleaseTrainPlan:input_type -> paprika.v1.SaveReleaseTrainPlanRequest
+	397, // 627: paprika.v1.PaprikaService.ListRunbookChecklists:input_type -> paprika.v1.ListRunbookChecklistsRequest
+	399, // 628: paprika.v1.PaprikaService.GetRunbookChecklist:input_type -> paprika.v1.GetRunbookChecklistRequest
+	401, // 629: paprika.v1.PaprikaService.SaveRunbookChecklist:input_type -> paprika.v1.SaveRunbookChecklistRequest
+	403, // 630: paprika.v1.PaprikaService.RunChecklistDiagnosticRead:input_type -> paprika.v1.RunChecklistDiagnosticReadRequest
+	409, // 631: paprika.v1.PaprikaService.GetClusterCapacityScenarios:input_type -> paprika.v1.GetClusterCapacityScenariosRequest
+	418, // 632: paprika.v1.PaprikaService.ListInvestigationCasebooks:input_type -> paprika.v1.ListInvestigationCasebooksRequest
+	420, // 633: paprika.v1.PaprikaService.GetInvestigationCasebook:input_type -> paprika.v1.GetInvestigationCasebookRequest
+	422, // 634: paprika.v1.PaprikaService.CreateInvestigationCasebook:input_type -> paprika.v1.CreateInvestigationCasebookRequest
+	424, // 635: paprika.v1.PaprikaService.SaveInvestigationCasebookNotes:input_type -> paprika.v1.SaveInvestigationCasebookNotesRequest
+	426, // 636: paprika.v1.PaprikaService.CompareCasebookWithCurrent:input_type -> paprika.v1.CompareCasebookWithCurrentRequest
+	432, // 637: paprika.v1.PaprikaService.GetIncidentReplay:input_type -> paprika.v1.GetIncidentReplayRequest
+	460, // 638: paprika.v1.PaprikaService.ListWorkflowActions:input_type -> paprika.v1.ListWorkflowActionsRequest
+	462, // 639: paprika.v1.PaprikaService.GetWorkflowAction:input_type -> paprika.v1.GetWorkflowActionRequest
+	464, // 640: paprika.v1.PaprikaService.SaveWorkflowActionDraft:input_type -> paprika.v1.SaveWorkflowActionDraftRequest
+	466, // 641: paprika.v1.PaprikaService.PublishWorkflowActionVersion:input_type -> paprika.v1.PublishWorkflowActionVersionRequest
+	473, // 642: paprika.v1.PaprikaService.TestWorkflowActionFixture:input_type -> paprika.v1.TestWorkflowActionFixtureRequest
+	493, // 643: paprika.v1.PaprikaService.ListWorkflowRuns:input_type -> paprika.v1.ListWorkflowRunsRequest
+	495, // 644: paprika.v1.PaprikaService.GetWorkflowRun:input_type -> paprika.v1.GetWorkflowRunRequest
+	497, // 645: paprika.v1.PaprikaService.CreateWorkflowRun:input_type -> paprika.v1.CreateWorkflowRunRequest
+	499, // 646: paprika.v1.PaprikaService.HoldWorkflowRun:input_type -> paprika.v1.HoldWorkflowRunRequest
+	501, // 647: paprika.v1.PaprikaService.ResumeWorkflowRun:input_type -> paprika.v1.ResumeWorkflowRunRequest
+	503, // 648: paprika.v1.PaprikaService.ResumeWorkflowWait:input_type -> paprika.v1.ResumeWorkflowWaitRequest
+	505, // 649: paprika.v1.PaprikaService.CancelWorkflowRun:input_type -> paprika.v1.CancelWorkflowRunRequest
+	436, // 650: paprika.v1.SatelliteLink.Connect:input_type -> paprika.v1.SatelliteFrame
+	101, // 651: paprika.v1.PaprikaService.ListPipelines:output_type -> paprika.v1.ListPipelinesResponse
+	103, // 652: paprika.v1.PaprikaService.ListReleases:output_type -> paprika.v1.ListReleasesResponse
+	105, // 653: paprika.v1.PaprikaService.ListStages:output_type -> paprika.v1.ListStagesResponse
+	107, // 654: paprika.v1.PaprikaService.ListApplications:output_type -> paprika.v1.ListApplicationsResponse
+	109, // 655: paprika.v1.PaprikaService.ListPolicies:output_type -> paprika.v1.ListPoliciesResponse
+	116, // 656: paprika.v1.PaprikaService.ListApplicationSets:output_type -> paprika.v1.ListApplicationSetsResponse
+	118, // 657: paprika.v1.PaprikaService.GetApplicationSet:output_type -> paprika.v1.GetApplicationSetResponse
+	128, // 658: paprika.v1.PaprikaService.ListNotificationConfigs:output_type -> paprika.v1.ListNotificationConfigsResponse
+	112, // 659: paprika.v1.PaprikaService.GetApplication:output_type -> paprika.v1.GetApplicationResponse
+	120, // 660: paprika.v1.PaprikaService.SyncApplication:output_type -> paprika.v1.SyncApplicationResponse
+	130, // 661: paprika.v1.PaprikaService.ApproveGate:output_type -> paprika.v1.ApproveGateResponse
+	132, // 662: paprika.v1.PaprikaService.ListGateStatus:output_type -> paprika.v1.ListGateStatusResponse
+	134, // 663: paprika.v1.PaprikaService.RejectGate:output_type -> paprika.v1.RejectGateResponse
+	136, // 664: paprika.v1.PaprikaService.ResolveSource:output_type -> paprika.v1.ResolveSourceResponse
+	138, // 665: paprika.v1.PaprikaService.Render:output_type -> paprika.v1.RenderResponse
+	140, // 666: paprika.v1.PaprikaService.ApplyBundle:output_type -> paprika.v1.ApplyBundleResponse
+	142, // 667: paprika.v1.PaprikaService.RollbackRelease:output_type -> paprika.v1.RollbackReleaseResponse
+	145, // 668: paprika.v1.PaprikaService.ListRollouts:output_type -> paprika.v1.ListRolloutsResponse
+	147, // 669: paprika.v1.PaprikaService.GetRollout:output_type -> paprika.v1.GetRolloutResponse
+	149, // 670: paprika.v1.PaprikaService.PromoteRollout:output_type -> paprika.v1.PromoteRolloutResponse
+	151, // 671: paprika.v1.PaprikaService.AbortRollout:output_type -> paprika.v1.AbortRolloutResponse
+	153, // 672: paprika.v1.PaprikaService.ListAnalysisRuns:output_type -> paprika.v1.ListAnalysisRunsResponse
+	155, // 673: paprika.v1.PaprikaService.GetAnalysisRun:output_type -> paprika.v1.GetAnalysisRunResponse
+	157, // 674: paprika.v1.PaprikaService.GetPipeline:output_type -> paprika.v1.GetPipelineResponse
+	159, // 675: paprika.v1.PaprikaService.GetArtifact:output_type -> paprika.v1.GetArtifactResponse
+	161, // 676: paprika.v1.PaprikaService.ListArtifacts:output_type -> paprika.v1.ListArtifactsResponse
+	163, // 677: paprika.v1.PaprikaService.RetryStep:output_type -> paprika.v1.RetryStepResponse
+	165, // 678: paprika.v1.PaprikaService.SkipStep:output_type -> paprika.v1.SkipStepResponse
+	167, // 679: paprika.v1.PaprikaService.CancelPipeline:output_type -> paprika.v1.CancelPipelineResponse
+	169, // 680: paprika.v1.PaprikaService.GetStepLogs:output_type -> paprika.v1.GetStepLogsResponse
+	172, // 681: paprika.v1.PaprikaService.GetResource:output_type -> paprika.v1.GetResourceResponse
+	175, // 682: paprika.v1.PaprikaService.GetResourceTree:output_type -> paprika.v1.GetResourceTreeResponse
+	177, // 683: paprika.v1.PaprikaService.GetResourceLogs:output_type -> paprika.v1.GetResourceLogsResponse
+	180, // 684: paprika.v1.PaprikaService.GetResourceTreeDetailed:output_type -> paprika.v1.GetResourceTreeDetailedResponse
+	189, // 685: paprika.v1.PaprikaService.StreamResourceLogs:output_type -> paprika.v1.LogChunk
+	184, // 686: paprika.v1.PaprikaService.Investigate:output_type -> paprika.v1.InvestigateResponse
+	187, // 687: paprika.v1.PaprikaService.ListInvestigatorPlugins:output_type -> paprika.v1.ListInvestigatorPluginsResponse
+	206, // 688: paprika.v1.PaprikaService.QueryApplications:output_type -> paprika.v1.QueryApplicationsResponse
+	209, // 689: paprika.v1.PaprikaService.QueryFleetMap:output_type -> paprika.v1.QueryFleetMapResponse
+	213, // 690: paprika.v1.PaprikaService.QueryFleetMatrix:output_type -> paprika.v1.QueryFleetMatrixResponse
+	198, // 691: paprika.v1.PaprikaService.GetSystemStatus:output_type -> paprika.v1.GetSystemStatusResponse
+	216, // 692: paprika.v1.PaprikaService.GetDataSources:output_type -> paprika.v1.GetDataSourcesResponse
+	226, // 693: paprika.v1.PaprikaService.ListClusters:output_type -> paprika.v1.ListClustersResponse
+	228, // 694: paprika.v1.PaprikaService.GetCluster:output_type -> paprika.v1.GetClusterResponse
+	232, // 695: paprika.v1.PaprikaService.QueryApplicationSignals:output_type -> paprika.v1.QueryApplicationSignalsResponse
+	237, // 696: paprika.v1.PaprikaService.QueryCost:output_type -> paprika.v1.QueryCostResponse
+	263, // 697: paprika.v1.PaprikaService.ListSourceEvents:output_type -> paprika.v1.ListSourceEventsResponse
+	267, // 698: paprika.v1.PaprikaService.ListRolloutHistory:output_type -> paprika.v1.ListRolloutHistoryResponse
+	274, // 699: paprika.v1.PaprikaService.ListPipelineRuns:output_type -> paprika.v1.ListPipelineRunsResponse
+	276, // 700: paprika.v1.PaprikaService.GetPipelineRun:output_type -> paprika.v1.GetPipelineRunResponse
+	260, // 701: paprika.v1.PaprikaService.GetRevisionInfo:output_type -> paprika.v1.GetRevisionInfoResponse
+	280, // 702: paprika.v1.PaprikaService.GetApplicationOwnership:output_type -> paprika.v1.GetApplicationOwnershipResponse
+	284, // 703: paprika.v1.PaprikaService.ListDriftDetails:output_type -> paprika.v1.ListDriftDetailsResponse
+	289, // 704: paprika.v1.PaprikaService.GetApplicationLifecycle:output_type -> paprika.v1.GetApplicationLifecycleResponse
+	292, // 705: paprika.v1.PaprikaService.GetRolloutHold:output_type -> paprika.v1.GetRolloutHoldResponse
+	294, // 706: paprika.v1.PaprikaService.HoldRollout:output_type -> paprika.v1.HoldRolloutResponse
+	296, // 707: paprika.v1.PaprikaService.ResumeRollout:output_type -> paprika.v1.ResumeRolloutResponse
+	299, // 708: paprika.v1.PaprikaService.IgnoreDriftedField:output_type -> paprika.v1.IgnoreDriftedFieldResponse
+	301, // 709: paprika.v1.PaprikaService.ApplyResourcePatch:output_type -> paprika.v1.ApplyResourcePatchResponse
+	304, // 710: paprika.v1.PaprikaService.SyncResources:output_type -> paprika.v1.SyncResourcesResponse
+	240, // 711: paprika.v1.PaprikaService.ListObservabilityProviders:output_type -> paprika.v1.ListObservabilityProvidersResponse
+	243, // 712: paprika.v1.PaprikaService.GetObservabilityUsage:output_type -> paprika.v1.GetObservabilityUsageResponse
+	246, // 713: paprika.v1.PaprikaService.ListObservabilityProviderTypes:output_type -> paprika.v1.ListObservabilityProviderTypesResponse
+	253, // 714: paprika.v1.PaprikaService.GetObservabilityProviderType:output_type -> paprika.v1.GetObservabilityProviderTypeResponse
+	255, // 715: paprika.v1.PaprikaService.ValidateObservabilityProvider:output_type -> paprika.v1.ValidateObservabilityProviderResponse
+	257, // 716: paprika.v1.PaprikaService.CreateObservabilityProvider:output_type -> paprika.v1.CreateObservabilityProviderResponse
+	204, // 717: paprika.v1.PaprikaService.GetSystemHealth:output_type -> paprika.v1.GetSystemHealthResponse
+	530, // 718: paprika.v1.PaprikaService.ListWorkloads:output_type -> paprika.v1.ListWorkloadsResponse
+	443, // 719: paprika.v1.PaprikaService.GetWorkload:output_type -> paprika.v1.GetWorkloadResponse
+	531, // 720: paprika.v1.PaprikaService.CreateWorkload:output_type -> paprika.v1.CreateWorkloadResponse
+	532, // 721: paprika.v1.PaprikaService.CreateWorkloadRun:output_type -> paprika.v1.CreateWorkloadRunResponse
+	533, // 722: paprika.v1.PaprikaService.TerminateWorkload:output_type -> paprika.v1.TerminateWorkloadResponse
+	534, // 723: paprika.v1.PaprikaService.ListCompute:output_type -> paprika.v1.ListComputeResponse
+	535, // 724: paprika.v1.PaprikaService.GetComputePod:output_type -> paprika.v1.GetComputePodResponse
+	315, // 725: paprika.v1.PaprikaService.GetApplicationSyncWindows:output_type -> paprika.v1.GetApplicationSyncWindowsResponse
+	321, // 726: paprika.v1.PaprikaService.GetPipelineRetryPreview:output_type -> paprika.v1.GetPipelineRetryPreviewResponse
+	328, // 727: paprika.v1.PaprikaService.GetReleaseRollbackPlan:output_type -> paprika.v1.GetReleaseRollbackPlanResponse
+	333, // 728: paprika.v1.PaprikaService.GetApplicationPromotion:output_type -> paprika.v1.GetApplicationPromotionResponse
+	335, // 729: paprika.v1.PaprikaService.ApproveApplicationPromotion:output_type -> paprika.v1.ApproveApplicationPromotionResponse
+	337, // 730: paprika.v1.PaprikaService.RetryApplicationPromotionVerification:output_type -> paprika.v1.RetryApplicationPromotionVerificationResponse
+	343, // 731: paprika.v1.PaprikaService.GetFleetDriftReview:output_type -> paprika.v1.GetFleetDriftReviewResponse
+	348, // 732: paprika.v1.PaprikaService.GetRolloutDecisionEvidence:output_type -> paprika.v1.GetRolloutDecisionEvidenceResponse
+	355, // 733: paprika.v1.PaprikaService.GetDeploymentPreflight:output_type -> paprika.v1.GetDeploymentPreflightResponse
+	361, // 734: paprika.v1.PaprikaService.GetArtifactComposer:output_type -> paprika.v1.GetArtifactComposerResponse
+	363, // 735: paprika.v1.PaprikaService.ReviewArtifactPublication:output_type -> paprika.v1.ReviewArtifactPublicationResponse
+	365, // 736: paprika.v1.PaprikaService.PublishVersionedArtifact:output_type -> paprika.v1.PublishVersionedArtifactResponse
+	372, // 737: paprika.v1.PaprikaService.GetDeploymentExecutionJournal:output_type -> paprika.v1.GetDeploymentExecutionJournalResponse
+	384, // 738: paprika.v1.PaprikaService.ListReleaseTrainPlans:output_type -> paprika.v1.ListReleaseTrainPlansResponse
+	386, // 739: paprika.v1.PaprikaService.GetReleaseTrainPlan:output_type -> paprika.v1.GetReleaseTrainPlanResponse
+	388, // 740: paprika.v1.PaprikaService.ReviewReleaseTrainPlan:output_type -> paprika.v1.ReviewReleaseTrainPlanResponse
+	390, // 741: paprika.v1.PaprikaService.SaveReleaseTrainPlan:output_type -> paprika.v1.SaveReleaseTrainPlanResponse
+	398, // 742: paprika.v1.PaprikaService.ListRunbookChecklists:output_type -> paprika.v1.ListRunbookChecklistsResponse
+	400, // 743: paprika.v1.PaprikaService.GetRunbookChecklist:output_type -> paprika.v1.GetRunbookChecklistResponse
+	402, // 744: paprika.v1.PaprikaService.SaveRunbookChecklist:output_type -> paprika.v1.SaveRunbookChecklistResponse
+	404, // 745: paprika.v1.PaprikaService.RunChecklistDiagnosticRead:output_type -> paprika.v1.RunChecklistDiagnosticReadResponse
+	410, // 746: paprika.v1.PaprikaService.GetClusterCapacityScenarios:output_type -> paprika.v1.GetClusterCapacityScenariosResponse
+	419, // 747: paprika.v1.PaprikaService.ListInvestigationCasebooks:output_type -> paprika.v1.ListInvestigationCasebooksResponse
+	421, // 748: paprika.v1.PaprikaService.GetInvestigationCasebook:output_type -> paprika.v1.GetInvestigationCasebookResponse
+	423, // 749: paprika.v1.PaprikaService.CreateInvestigationCasebook:output_type -> paprika.v1.CreateInvestigationCasebookResponse
+	425, // 750: paprika.v1.PaprikaService.SaveInvestigationCasebookNotes:output_type -> paprika.v1.SaveInvestigationCasebookNotesResponse
+	427, // 751: paprika.v1.PaprikaService.CompareCasebookWithCurrent:output_type -> paprika.v1.CompareCasebookWithCurrentResponse
+	433, // 752: paprika.v1.PaprikaService.GetIncidentReplay:output_type -> paprika.v1.GetIncidentReplayResponse
+	461, // 753: paprika.v1.PaprikaService.ListWorkflowActions:output_type -> paprika.v1.ListWorkflowActionsResponse
+	463, // 754: paprika.v1.PaprikaService.GetWorkflowAction:output_type -> paprika.v1.GetWorkflowActionResponse
+	465, // 755: paprika.v1.PaprikaService.SaveWorkflowActionDraft:output_type -> paprika.v1.SaveWorkflowActionDraftResponse
+	467, // 756: paprika.v1.PaprikaService.PublishWorkflowActionVersion:output_type -> paprika.v1.PublishWorkflowActionVersionResponse
+	474, // 757: paprika.v1.PaprikaService.TestWorkflowActionFixture:output_type -> paprika.v1.TestWorkflowActionFixtureResponse
+	494, // 758: paprika.v1.PaprikaService.ListWorkflowRuns:output_type -> paprika.v1.ListWorkflowRunsResponse
+	496, // 759: paprika.v1.PaprikaService.GetWorkflowRun:output_type -> paprika.v1.GetWorkflowRunResponse
+	498, // 760: paprika.v1.PaprikaService.CreateWorkflowRun:output_type -> paprika.v1.CreateWorkflowRunResponse
+	500, // 761: paprika.v1.PaprikaService.HoldWorkflowRun:output_type -> paprika.v1.HoldWorkflowRunResponse
+	502, // 762: paprika.v1.PaprikaService.ResumeWorkflowRun:output_type -> paprika.v1.ResumeWorkflowRunResponse
+	504, // 763: paprika.v1.PaprikaService.ResumeWorkflowWait:output_type -> paprika.v1.ResumeWorkflowWaitResponse
+	506, // 764: paprika.v1.PaprikaService.CancelWorkflowRun:output_type -> paprika.v1.CancelWorkflowRunResponse
+	436, // 765: paprika.v1.SatelliteLink.Connect:output_type -> paprika.v1.SatelliteFrame
+	651, // [651:766] is the sub-list for method output_type
+	536, // [536:651] is the sub-list for method input_type
+	536, // [536:536] is the sub-list for extension type_name
+	536, // [536:536] is the sub-list for extension extendee
+	0,   // [0:536] is the sub-list for field type_name
 }
 
 func init() { file_paprika_v1_api_proto_init() }
@@ -48825,52 +48941,52 @@ func file_paprika_v1_api_proto_init() {
 	file_paprika_v1_api_proto_msgTypes[41].OneofWrappers = []any{}
 	file_paprika_v1_api_proto_msgTypes[43].OneofWrappers = []any{}
 	file_paprika_v1_api_proto_msgTypes[50].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[61].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[75].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[78].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[86].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[94].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[96].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[128].OneofWrappers = []any{
+	file_paprika_v1_api_proto_msgTypes[62].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[76].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[79].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[87].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[95].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[97].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[129].OneofWrappers = []any{
 		(*FleetFacetBucket_Object)(nil),
 		(*FleetFacetBucket_Value)(nil),
 	}
-	file_paprika_v1_api_proto_msgTypes[131].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[141].OneofWrappers = []any{
+	file_paprika_v1_api_proto_msgTypes[132].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[142].OneofWrappers = []any{
 		(*FleetMapNode_GroupObject)(nil),
 		(*FleetMapNode_GroupValue)(nil),
 	}
-	file_paprika_v1_api_proto_msgTypes[144].OneofWrappers = []any{
+	file_paprika_v1_api_proto_msgTypes[145].OneofWrappers = []any{
 		(*FleetMatrixHeader_Object)(nil),
 		(*FleetMatrixHeader_Value)(nil),
 	}
-	file_paprika_v1_api_proto_msgTypes[149].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[157].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[159].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[172].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[196].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[200].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[207].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[278].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[343].OneofWrappers = []any{}
-	file_paprika_v1_api_proto_msgTypes[370].OneofWrappers = []any{
+	file_paprika_v1_api_proto_msgTypes[150].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[158].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[160].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[173].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[197].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[201].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[208].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[279].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[344].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[371].OneofWrappers = []any{
 		(*SatelliteFrame_Hello)(nil),
 		(*SatelliteFrame_Update)(nil),
 		(*SatelliteFrame_Ack)(nil),
 		(*SatelliteFrame_Task)(nil),
 		(*SatelliteFrame_TaskResult)(nil),
 	}
-	file_paprika_v1_api_proto_msgTypes[374].OneofWrappers = []any{
+	file_paprika_v1_api_proto_msgTypes[375].OneofWrappers = []any{
 		(*SatelliteTask_Apply)(nil),
 	}
-	file_paprika_v1_api_proto_msgTypes[379].OneofWrappers = []any{}
+	file_paprika_v1_api_proto_msgTypes[380].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_paprika_v1_api_proto_rawDesc), len(file_paprika_v1_api_proto_rawDesc)),
 			NumEnums:      65,
-			NumMessages:   455,
+			NumMessages:   456,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

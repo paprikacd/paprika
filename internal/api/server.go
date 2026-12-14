@@ -692,12 +692,26 @@ func convertNotificationConfig(c *pipelinesv1alpha1.NotificationConfig) *paprika
 			Headers:         d.Headers,
 		})
 	}
+	deliveries := make([]*paprikav1.NotificationDelivery, 0, len(c.Status.Deliveries))
+	for _, d := range c.Status.Deliveries {
+		entry := &paprikav1.NotificationDelivery{
+			DestinationName: d.DestinationName,
+			Phase:           d.Phase,
+			Success:         d.Success,
+			Error:           d.Error,
+		}
+		if d.SentAt != nil {
+			entry.SentAtUnixMs = d.SentAt.UnixMilli()
+		}
+		deliveries = append(deliveries, entry)
+	}
 	cfg := &paprikav1.NotificationConfig{
 		Name:         c.Name,
 		Namespace:    c.Namespace,
 		Triggers:     triggers,
 		Destinations: destinations,
 		Template:     c.Spec.Template,
+		Deliveries:   deliveries,
 	}
 	if c.Spec.SMTP != nil {
 		cfg.Smtp = &paprikav1.SMTPConfig{
@@ -1602,6 +1616,7 @@ func convertHookStatuses(statuses []pipelinesv1alpha1.HookStatus) []*paprikav1.H
 			Phase:     h.Phase,
 			Status:    h.Status,
 			Message:   h.Message,
+			SyncWave:  h.SyncWave,
 		}
 		if h.StartedAt != nil {
 			converted.StartedAt = h.StartedAt.Unix()

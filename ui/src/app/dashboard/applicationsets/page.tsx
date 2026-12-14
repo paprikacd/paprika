@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { isRollingSyncActive } from "@/components/dashboard/applicationset-rolling-sync";
 
 import { PaprikaService } from "@/gen/paprika/v1/api_connect";
 import type { ApplicationSet } from "@/gen/paprika/v1/api_pb";
@@ -145,6 +146,22 @@ function ApplicationSetList() {
                       </p>
                     </div>
                   </div>
+
+                  {isRollingSyncActive(set.rollingSync) && set.rollingSync ? (
+                    <div
+                      data-testid={`applicationset-rollingsync-badge-${set.name}`}
+                      className="flex flex-wrap items-center justify-between gap-1.5 rounded-[2px] border border-rule bg-inset px-2.5 py-1.5 font-mono text-[11px]"
+                    >
+                      <span className="font-semibold text-foreground">
+                        RollingSync · Step {set.rollingSync.step}
+                      </span>
+                      <span className="truncate text-muted-foreground">
+                        {set.rollingSync.waitingFor
+                          ? `waiting on ${set.rollingSync.waitingFor}`
+                          : `${set.rollingSync.pending.length} pending`}
+                      </span>
+                    </div>
+                  ) : null}
 
                   <Link
                     href={detailHref}

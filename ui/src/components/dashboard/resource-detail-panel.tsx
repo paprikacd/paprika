@@ -1,12 +1,14 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { applicationQueryKey } from "@/lib/use-application-data"
 import { createPromiseClient } from "@connectrpc/connect"
 import { GitCompare } from "lucide-react"
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { InvestigationPanel } from "@/components/dashboard/investigation-panel"
+import { ResourceActionsMenu } from "@/components/dashboard/resource-actions-menu"
+import { ruleMatchesResource } from "@/components/dashboard/sync-diff-workbench"
 import {
   resourceHealthTone,
   resourceSyncLabel,
@@ -18,8 +20,10 @@ import { StatusGlyph } from "@/components/ui/status-chip"
 import { MorphTabList, MorphTabPanel, type MorphTabDirection } from "@/components/ui/morph-tabs"
 import { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import type {
+  IgnoredFieldRule,
   KubernetesEvent,
   LogChunk,
+  ResourceDriftDetail,
 } from "@/gen/paprika/v1/api_pb"
 import { getSessionSnapshot, recoverUnauthorized } from "@/lib/browser-session"
 import { STATUS_TONES } from "@/lib/status-tone"
@@ -98,13 +102,46 @@ export function ResourceDetailPanel({
   resource: InspectedResource
   onClose: () => void
 }) {
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState<Tab>("diff")
+  const resourceQueryKey = useMemo(
+    () => [
+      ...applicationQueryKey(applicationNamespace, applicationName),
+      "resource",
+      resource.namespace,
+      resource.kind,
+      resource.name,
+    ],
+    [applicationNamespace, applicationName, resource.namespace, resource.kind, resource.name],
+  )
   const query = useQuery({
-    queryKey: [...applicationQueryKey(applicationNamespace, applicationName), "resource", resource.namespace, resource.kind, resource.name],
+    queryKey: resourceQueryKey,
     staleTime: 15_000,
     gcTime: 60_000,
     queryFn: ({ signal }) => client.getResource({ applicationNamespace, applicationName,
       resourceKind: resource.kind, resourceName: resource.name, resourceNamespace: resource.namespace }, { signal }),
+  })
+  const driftQueryKey = useMemo(
+    () => [...applicationQueryKey(applicationNamespace, applicationName), "drift-details"],
+    [applicationNamespace, applicationName],
+  )
+  const driftQuery = useQuery({
+    queryKey: driftQueryKey,
+    staleTime: 15_000,
+    retry: false,
+    enabled: tab === "diff" && typeof client.listDriftDetails === "function",
+    queryFn: async () => {
+      try {
+        return await client.listDriftDetails({
+          namespace: applicationNamespace,
+          application: applicationName,
+          includeFields: true,
+          pageSize: 100,
+        })
+      } catch {
+        return null
+      }
+    },
   })
   const data = query.data
   const loading = query.isPending
@@ -201,6 +238,18 @@ export function ResourceDetailPanel({
               ) : null}
             </div>
             <div className="flex flex-none items-center gap-1.5">
+              <ResourceActionsMenu
+                applicationNamespace={applicationNamespace}
+                applicationName={applicationName}
+                resourceKind={resource.kind}
+                resourceName={resource.name}
+                resourceNamespace={resource.namespace}
+                liveManifest={data?.liveManifest}
+                client={client}
+                onApplied={() => {
+                  void queryClient.invalidateQueries({ queryKey: resourceQueryKey })
+                }}
+              />
               <button
                 type="button"
                 onClick={() => setInvestigationOpen(true)}
@@ -265,7 +314,31 @@ export function ResourceDetailPanel({
           ) : tab === "desired" ? (
             <ManifestView manifest={data.desiredManifest} label="Desired manifest" />
           ) : tab === "diff" ? (
-            <DiffView diff={data.diff} />
+            <div className="space-y-3.5">
+              <DiffView diff={data.diff} />
+              <ResourceDriftIgnoreSection
+                applicationNamespace={applicationNamespace}
+                applicationName={applicationName}
+                resource={resource}
+                detail={driftQuery.data?.resources?.find(
+                  (entry) =>
+                    entry.kind === resource.kind &&
+                    entry.name === resource.name &&
+                    (entry.namespace === resource.namespace || entry.namespace === ""),
+                )}
+                ignoreRules={(driftQuery.data?.ignoreRules ?? []).filter((rule) =>
+                  ruleMatchesResource(rule, {
+                    kind: resource.kind,
+                    name: resource.name,
+                    namespace: resource.namespace,
+                  }),
+                )}
+                onUpdated={() => {
+                  void queryClient.invalidateQueries({ queryKey: driftQueryKey })
+                  void queryClient.invalidateQueries({ queryKey: resourceQueryKey })
+                }}
+              />
+            </div>
           ) : (
             <EventsView events={data.events} />
           )}
@@ -351,6 +424,181 @@ function DiffView({ diff }: { diff?: string }) {
         ))}
       </div>
     </div>
+  )
+}
+
+function ResourceDriftIgnoreSection({
+  applicationNamespace,
+  applicationName,
+  resource,
+  detail,
+  ignoreRules,
+  onUpdated,
+}: {
+  applicationNamespace: string
+  applicationName: string
+  resource: InspectedResource
+  detail?: ResourceDriftDetail
+  ignoreRules: readonly IgnoredFieldRule[]
+  onUpdated: () => void
+}) {
+  const [reason, setReason] = useState("")
+  const [statusMessage, setStatusMessage] = useState<string | null>(null)
+  const [busyPointer, setBusyPointer] = useState<string | null>(null)
+
+  const fields = detail?.fields ?? []
+  if (fields.length === 0 && ignoreRules.length === 0) return null
+
+  const handleIgnore = async (pointer: string) => {
+    if (typeof client.ignoreDriftedField !== "function") return
+    setBusyPointer(pointer)
+    setStatusMessage(null)
+    try {
+      await client.ignoreDriftedField({
+        namespace: applicationNamespace,
+        name: applicationName,
+        group: detail?.group ?? "",
+        kind: resource.kind,
+        resourceName: resource.name,
+        resourceNamespace: resource.namespace,
+        jsonPointers: [pointer],
+        reason: reason.trim() || "Ignored from resource inspector",
+      })
+      setStatusMessage(`Ignored ${pointer}.`)
+      setReason("")
+      onUpdated()
+    } catch {
+      setStatusMessage(`Could not record ignore rule for ${pointer}.`)
+    } finally {
+      setBusyPointer(null)
+    }
+  }
+
+  const handleRemove = async (rule: IgnoredFieldRule) => {
+    if (typeof client.ignoreDriftedField !== "function") return
+    const key = rule.jsonPointers.join(", ")
+    setBusyPointer(key)
+    setStatusMessage(null)
+    try {
+      await client.ignoreDriftedField({
+        namespace: applicationNamespace,
+        name: applicationName,
+        group: rule.group,
+        kind: rule.kind,
+        resourceName: rule.name,
+        resourceNamespace: rule.namespace,
+        jsonPointers: [...rule.jsonPointers],
+        reason: "Removed from resource inspector",
+        remove: true,
+      })
+      setStatusMessage(`Removed ignore rule for ${key}.`)
+      onUpdated()
+    } catch {
+      setStatusMessage(`Could not remove ignore rule for ${key}.`)
+    } finally {
+      setBusyPointer(null)
+    }
+  }
+
+  return (
+    <section
+      aria-label="Drift ignore rules"
+      data-testid="resource-drift-ignore-section"
+      className="space-y-2.5 border border-rule bg-card px-3 py-2.5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-cond text-note font-semibold tracking-[0.06em] uppercase">
+          Drift explanations &amp; ignore rules
+        </h3>
+        {detail?.lastAppliedBy ? (
+          <span className="font-mono text-meta text-muted-foreground">
+            last written by {detail.lastAppliedBy}
+          </span>
+        ) : null}
+      </div>
+
+      {statusMessage ? (
+        <p role="status" className="font-mono text-meta text-neutral-700">
+          {statusMessage}
+        </p>
+      ) : null}
+
+      {fields.some((f) => !f.ignored) ? (
+        <input
+          type="text"
+          aria-label="Resource ignore rule reason"
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Optional reason for ignoring a field"
+          className="h-7 w-full border border-rule bg-inset px-2 text-note text-foreground placeholder:text-neutral-500"
+        />
+      ) : null}
+
+      {fields.length > 0 ? (
+        <ul className="divide-y divide-rule-faint border-t border-rule-faint list-none">
+          {fields.map((field) => (
+            <li
+              key={field.path}
+              className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-note"
+            >
+              <span className="font-mono text-foreground">{field.path}</span>
+              <span className="font-mono text-meta text-diff-del-text">{field.live || "—"}</span>
+              <span aria-hidden className="text-meta text-neutral-500">
+                →
+              </span>
+              <span className="font-mono text-meta text-diff-add-text">{field.desired || "—"}</span>
+              {field.ignored ? (
+                <span className="ml-auto font-mono text-meta text-muted-foreground">ignored</span>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyPointer !== null}
+                  onClick={() => void handleIgnore(field.path)}
+                  className="ml-auto inline-flex h-6 items-center border border-rule bg-card px-2 font-cond text-meta font-semibold hover:bg-inset disabled:opacity-50"
+                >
+                  Ignore {field.path}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {ignoreRules.length > 0 ? (
+        <div className="space-y-1.5 border-t border-rule pt-2">
+          <p className="font-mono text-meta text-muted-foreground uppercase">
+            Active ignore rules ({ignoreRules.length})
+          </p>
+          <ul className="space-y-1.5 list-none">
+            {ignoreRules.map((rule, idx) => {
+              const pointers = rule.jsonPointers.join(", ")
+              return (
+                <li
+                  key={`${rule.kind}-${rule.name}-${pointers}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-2 border border-rule-soft bg-inset px-2 py-1.5"
+                >
+                  <div className="min-w-0">
+                    <p className="font-mono text-meta font-semibold text-foreground">{pointers}</p>
+                    <p className="text-meta text-muted-foreground">
+                      {rule.reason || "No explanation recorded."}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busyPointer !== null}
+                    onClick={() => void handleRemove(rule)}
+                    aria-label={`Remove ignore rule for ${pointers}`}
+                    className="inline-flex h-6 items-center border border-rule bg-card px-2 font-cond text-meta font-semibold text-status-failed-text hover:bg-status-failed-fill disabled:opacity-50"
+                  >
+                    Remove
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ) : null}
+    </section>
   )
 }
 

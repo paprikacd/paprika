@@ -13,6 +13,9 @@ const mockClient = vi.hoisted(() => ({
   streamResourceLogs: vi.fn(),
   investigate: vi.fn(),
   listInvestigatorPlugins: vi.fn(),
+  listDriftDetails: vi.fn(),
+  ignoreDriftedField: vi.fn(),
+  applyResourcePatch: vi.fn(),
 }))
 
 // The session module is stubbed so the recovery before an Unauthenticated retry can
@@ -108,6 +111,9 @@ describe("ResourceDetailPanel", () => {
     vi.clearAllMocks()
     mockClient.investigate.mockResolvedValue({ summary: "All clear", narrator: "deterministic", findings: [] })
     mockClient.listInvestigatorPlugins.mockResolvedValue({ plugins: [] })
+    mockClient.listDriftDetails.mockResolvedValue({ resources: [], ignoreRules: [] })
+    mockClient.ignoreDriftedField.mockResolvedValue({ rules: [] })
+    mockClient.applyResourcePatch.mockResolvedValue({ dryRun: true, applied: false, diff: "" })
   })
 
   it("shows loading state while fetching", () => {
@@ -1303,6 +1309,72 @@ describe("ResourceDetailPanel", () => {
         expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest$/)
       })
     })
+  })
+
+  it("renders resource actions menu and drift ignore controls on Diff tab", async () => {
+    const user = userEvent.setup()
+    mockClient.getResource.mockResolvedValue({
+      kind: "Deployment",
+      name: "demo-deploy",
+      namespace: "test-ns",
+      syncStatus: "OutOfSync",
+      healthStatus: "Healthy",
+      healthMessage: "",
+      liveManifest: "spec:\n  replicas: 3",
+      desiredManifest: "spec:\n  replicas: 1",
+      diff: "--- Desired\n+++ Live\n-  replicas: 1\n+  replicas: 3",
+      apiVersion: "apps/v1",
+      resource: "deployments",
+      events: [],
+    })
+    mockClient.listDriftDetails.mockResolvedValue({
+      resources: [
+        {
+          group: "apps",
+          version: "v1",
+          kind: "Deployment",
+          name: "demo-deploy",
+          namespace: "test-ns",
+          lastAppliedBy: "hpa-controller",
+          fields: [{ path: "/spec/replicas", live: "3", desired: "1", ignored: false }],
+        },
+      ],
+      ignoreRules: [
+        {
+          group: "apps",
+          kind: "Deployment",
+          name: "demo-deploy",
+          namespace: "test-ns",
+          jsonPointers: ["/spec/replicas"],
+          reason: "Managed by HPA",
+        },
+      ],
+    })
+
+    render(
+      <ResourceDetailPanel
+        applicationNamespace="test-ns"
+        applicationName="demo-app"
+        resource={resource}
+        onClose={vi.fn()}
+      />,
+    )
+
+    expect(screen.getByTestId("resource-actions-trigger")).toBeInTheDocument()
+    expect(await screen.findByTestId("resource-drift-ignore-section")).toBeInTheDocument()
+    expect(screen.getByText(/last written by hpa-controller/)).toBeInTheDocument()
+    expect(screen.getByText("Managed by HPA")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Remove ignore rule for /spec/replicas" }))
+    await waitFor(() =>
+      expect(mockClient.ignoreDriftedField).toHaveBeenCalledWith(
+        expect.objectContaining({
+          resourceName: "demo-deploy",
+          jsonPointers: ["/spec/replicas"],
+          remove: true,
+        }),
+      ),
+    )
   })
 })
 

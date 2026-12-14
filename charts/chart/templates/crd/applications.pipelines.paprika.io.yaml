@@ -4485,6 +4485,12 @@ spec:
                       - Failed
                       - Terminated
                       type: string
+                    syncWave:
+                      description: |-
+                        SyncWave is the paprika.io/sync-wave (or argocd.argoproj.io/sync-wave) wave
+                        number annotated on the hook resource, defaulting to 0 when omitted.
+                      format: int32
+                      type: integer
                   required:
                   - kind
                   - name

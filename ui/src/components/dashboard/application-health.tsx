@@ -11,6 +11,7 @@ import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
 import { StatusPill } from "@/components/ui/status-chip"
 import { ResourceKindIcon } from "@/components/dashboard/resource-kind-icon"
 import { ApplicationSLOs } from "@/components/dashboard/application-slos"
+import { HookTimeline } from "@/components/dashboard/hook-timeline"
 import { resourceHealthTone, type FlatTreeNode } from "@/components/dashboard/resource-list-table"
 import type { InspectedResource } from "@/components/dashboard/resource-detail-panel"
 import type { Application, Condition, Release } from "@/gen/paprika/v1/api_pb"
@@ -110,11 +111,7 @@ export function ApplicationHealth({ application, release, resources, observedAt,
               <p className="text-meta text-muted-foreground">{check.timeoutSeconds ? `${check.timeoutSeconds}s limit` : "Controller default timeout"}</p>
             </li>)}
           </ul> : <p className="text-note text-muted-foreground">No verification gate configuration was reported.</p>}
-          {(release.hookStatuses ?? []).map((hook) => <div key={`${hook.phase}/${hook.kind}/${hook.name}`} className="border-l-2 border-rule-strong pl-3">
-            <div className="flex flex-wrap items-center gap-2"><span className="font-mono text-meta">{hook.phase} · {hook.kind}/{hook.name}</span><StatusPill tone={resultTone(hook.status)} label={hook.status || "Unknown"} /></div>
-            <p className="mt-1 text-note text-muted-foreground">{hook.message || "No hook message reported."}</p>
-            <p className="mt-1 font-mono text-meta text-muted-foreground">Started {time(hook.startedAt)} · finished {time(hook.completedAt)}</p>
-          </div>)}
+          <HookTimeline hooks={release.hookStatuses ?? []} />
         </div>}
       </details>
     </div>

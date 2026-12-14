@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -2830,6 +2831,23 @@ func findHookStatus(release *paprikav1.Release, obj *unstructured.Unstructured, 
 	return -1, nil
 }
 
+func hookSyncWave(obj *unstructured.Unstructured) int32 {
+	if obj == nil {
+		return 0
+	}
+	w, err := syncWaveOf(obj)
+	if err != nil {
+		return 0
+	}
+	if w > math.MaxInt32 {
+		return math.MaxInt32
+	}
+	if w < math.MinInt32 {
+		return math.MinInt32
+	}
+	return int32(w)
+}
+
 // setHookStatus upserts the HookStatus for obj+phase. When idx==-1 the entry
 // is appended (with StartedAt stamped). When idx>=0 the existing entry is
 // updated. CompletedAt is stamped only for terminal statuses
@@ -2843,6 +2861,7 @@ func setHookStatus(
 	now time.Time,
 ) int {
 	metaNow := metav1.Time{Time: now}
+	wave := hookSyncWave(obj)
 	if idx == -1 {
 		hs := paprikav1.HookStatus{
 			Kind:      obj.GetKind(),
@@ -2852,6 +2871,7 @@ func setHookStatus(
 			Status:    status,
 			StartedAt: &metaNow,
 			Message:   msg,
+			SyncWave:  wave,
 		}
 		if isTerminalHookStatus(status) {
 			hs.CompletedAt = &metaNow
@@ -2862,6 +2882,9 @@ func setHookStatus(
 	hs := &release.Status.HookStatuses[idx]
 	hs.Status = status
 	hs.Message = msg
+	if obj != nil {
+		hs.SyncWave = wave
+	}
 	if isTerminalHookStatus(status) {
 		hs.CompletedAt = &metaNow
 	}

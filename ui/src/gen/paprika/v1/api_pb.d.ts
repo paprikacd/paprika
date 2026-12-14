@@ -3886,6 +3886,11 @@ export declare class HookStatus extends Message<HookStatus> {
    */
   message: string;
 
+  /**
+   * @generated from field: int32 sync_wave = 9;
+   */
+  syncWave: number;
+
   constructor(data?: PartialMessage<HookStatus>);
 
   static readonly runtime: typeof proto3;
@@ -4980,6 +4985,52 @@ export declare class NotificationRateLimit extends Message<NotificationRateLimit
 }
 
 /**
+ * @generated from message paprika.v1.NotificationDelivery
+ */
+export declare class NotificationDelivery extends Message<NotificationDelivery> {
+  /**
+   * @generated from field: string destination_name = 1;
+   */
+  destinationName: string;
+
+  /**
+   * @generated from field: string phase = 2;
+   */
+  phase: string;
+
+  /**
+   * Unix epoch milliseconds when the dispatch was attempted.
+   *
+   * @generated from field: int64 sent_at_unix_ms = 3;
+   */
+  sentAtUnixMs: bigint;
+
+  /**
+   * @generated from field: bool success = 4;
+   */
+  success: boolean;
+
+  /**
+   * @generated from field: string error = 5;
+   */
+  error: string;
+
+  constructor(data?: PartialMessage<NotificationDelivery>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.NotificationDelivery";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): NotificationDelivery;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): NotificationDelivery;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): NotificationDelivery;
+
+  static equals(a: NotificationDelivery | PlainMessage<NotificationDelivery> | undefined, b: NotificationDelivery | PlainMessage<NotificationDelivery> | undefined): boolean;
+}
+
+/**
  * @generated from message paprika.v1.NotificationConfig
  */
 export declare class NotificationConfig extends Message<NotificationConfig> {
@@ -5017,6 +5068,11 @@ export declare class NotificationConfig extends Message<NotificationConfig> {
    * @generated from field: paprika.v1.NotificationRateLimit rate_limit = 7;
    */
   rateLimit?: NotificationRateLimit;
+
+  /**
+   * @generated from field: repeated paprika.v1.NotificationDelivery deliveries = 8;
+   */
+  deliveries: NotificationDelivery[];
 
   constructor(data?: PartialMessage<NotificationConfig>);
 
@@ -12390,6 +12446,13 @@ export declare class ListDriftDetailsResponse extends Message<ListDriftDetailsRe
    * @generated from field: int64 evaluated_at_unix_ms = 7;
    */
   evaluatedAtUnixMs: bigint;
+
+  /**
+   * Active drift-ignore rules configured on the application spec.
+   *
+   * @generated from field: repeated paprika.v1.IgnoredFieldRule ignore_rules = 8;
+   */
+  ignoreRules: IgnoredFieldRule[];
 
   constructor(data?: PartialMessage<ListDriftDetailsResponse>);
 
