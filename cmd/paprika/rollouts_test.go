@@ -32,8 +32,18 @@ import (
 
 type fakeRolloutCLI struct {
 	v1connect.PaprikaServiceClient
-	lastReq *paprikav1.GetRolloutDecisionEvidenceRequest
-	resp    *paprikav1.GetRolloutDecisionEvidenceResponse
+	lastReq       *paprikav1.GetRolloutDecisionEvidenceRequest
+	resp          *paprikav1.GetRolloutDecisionEvidenceResponse
+	listReq       *paprikav1.ListRolloutsRequest
+	listResp      *paprikav1.ListRolloutsResponse
+	getReq        *paprikav1.GetRolloutRequest
+	getResp       *paprikav1.GetRolloutResponse
+	promoteReq    *paprikav1.PromoteRolloutRequest
+	promoteResp   *paprikav1.PromoteRolloutResponse
+	promoteCalled bool
+	abortReq      *paprikav1.AbortRolloutRequest
+	abortResp     *paprikav1.AbortRolloutResponse
+	abortCalled   bool
 }
 
 func (f *fakeRolloutCLI) GetRolloutDecisionEvidence(
@@ -42,6 +52,40 @@ func (f *fakeRolloutCLI) GetRolloutDecisionEvidence(
 ) (*connect.Response[paprikav1.GetRolloutDecisionEvidenceResponse], error) {
 	f.lastReq = req.Msg
 	return connect.NewResponse(f.resp), nil
+}
+
+func (f *fakeRolloutCLI) ListRollouts(
+	_ context.Context,
+	req *connect.Request[paprikav1.ListRolloutsRequest],
+) (*connect.Response[paprikav1.ListRolloutsResponse], error) {
+	f.listReq = req.Msg
+	return connect.NewResponse(f.listResp), nil
+}
+
+func (f *fakeRolloutCLI) GetRollout(
+	_ context.Context,
+	req *connect.Request[paprikav1.GetRolloutRequest],
+) (*connect.Response[paprikav1.GetRolloutResponse], error) {
+	f.getReq = req.Msg
+	return connect.NewResponse(f.getResp), nil
+}
+
+func (f *fakeRolloutCLI) PromoteRollout(
+	_ context.Context,
+	req *connect.Request[paprikav1.PromoteRolloutRequest],
+) (*connect.Response[paprikav1.PromoteRolloutResponse], error) {
+	f.promoteCalled = true
+	f.promoteReq = req.Msg
+	return connect.NewResponse(f.promoteResp), nil
+}
+
+func (f *fakeRolloutCLI) AbortRollout(
+	_ context.Context,
+	req *connect.Request[paprikav1.AbortRolloutRequest],
+) (*connect.Response[paprikav1.AbortRolloutResponse], error) {
+	f.abortCalled = true
+	f.abortReq = req.Msg
+	return connect.NewResponse(f.abortResp), nil
 }
 
 func TestRolloutsEvidenceCmd_TableAndJSON(t *testing.T) {
@@ -148,4 +192,157 @@ func TestRolloutsEvidenceCmd_TableAndJSON(t *testing.T) {
 	var decoded map[string]any
 	require.NoError(t, json.Unmarshal(buf.Bytes(), &decoded))
 	require.Equal(t, "rls-1042", decoded["liveReleaseName"])
+}
+
+func TestRolloutsListCmd_TableAndJSON(t *testing.T) {
+	t.Parallel()
+	fc := &fakeRolloutCLI{
+		listResp: &paprikav1.ListRolloutsResponse{
+			Rollouts: []*paprikav1.Rollout{
+				{
+					Namespace:           "payments",
+					Name:                "checkout-bg",
+					StrategyType:        "BlueGreen",
+					Phase:               "Healthy",
+					ActiveService:       "checkout-active",
+					PreviewService:      "checkout-preview",
+					Replicas:            3,
+					StableReadyReplicas: 3,
+					PreviousActiveRs:    "checkout-bg-6f9c8",
+				},
+			},
+		},
+	}
+	outFmt := outputTable
+	cmd := newRolloutsCmd(
+		t.Context(),
+		func() (v1connect.PaprikaServiceClient, error) { return fc, nil },
+		func() string { return "payments" },
+		&outFmt,
+	)
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+	cmd.SetArgs([]string{"list", "--project", "core"})
+	require.NoError(t, cmd.Execute())
+	require.Equal(t, "core", fc.listReq.Project)
+	out := buf.String()
+	require.Contains(t, out, "checkout-bg")
+	require.Contains(t, out, "active=checkout-active preview=checkout-preview")
+	require.Contains(t, out, "checkout-bg-6f9c8")
+}
+
+func TestRolloutsPromoteAndAbort_PreviewAndYes(t *testing.T) {
+	t.Parallel()
+	ro := &paprikav1.Rollout{
+		Namespace:           "payments",
+		Name:                "checkout-bg",
+		StrategyType:        "BlueGreen",
+		Phase:               "Paused",
+		ActiveService:       "checkout-active",
+		PreviewService:      "checkout-preview",
+		StableRs:            "checkout-bg-old",
+		CanaryRs:            "checkout-bg-new",
+		Replicas:            3,
+		StableReadyReplicas: 3,
+		CanaryReadyReplicas: 3,
+	}
+	fc := &fakeRolloutCLI{
+		getResp:     &paprikav1.GetRolloutResponse{Rollout: ro},
+		promoteResp: &paprikav1.PromoteRolloutResponse{Rollout: &paprikav1.Rollout{Namespace: "payments", Name: "checkout-bg", StrategyType: "BlueGreen", Phase: "Healthy", ActiveService: "checkout-active", PreviewService: "checkout-preview"}},
+		abortResp:   &paprikav1.AbortRolloutResponse{Rollout: &paprikav1.Rollout{Namespace: "payments", Name: "checkout-bg", StrategyType: "BlueGreen", Phase: "Aborted", ActiveService: "checkout-active", PreviewService: "checkout-preview"}},
+	}
+
+	outFmt := outputTable
+	cmd := newRolloutsCmd(
+		t.Context(),
+		func() (v1connect.PaprikaServiceClient, error) { return fc, nil },
+		func() string { return "payments" },
+		&outFmt,
+	)
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+	cmd.SetArgs([]string{"promote", "checkout-bg"})
+	require.NoError(t, cmd.Execute())
+	require.False(t, fc.promoteCalled)
+	require.Contains(t, buf.String(), "re-run with --yes to promote")
+
+	buf.Reset()
+	cmd.SetArgs([]string{"promote", "checkout-bg", "--yes"})
+	require.NoError(t, cmd.Execute())
+	require.True(t, fc.promoteCalled)
+	require.Contains(t, buf.String(), "Promoted payments/checkout-bg")
+
+	buf.Reset()
+	cmd.SetArgs([]string{"abort", "checkout-bg"})
+	require.NoError(t, cmd.Execute())
+	require.False(t, fc.abortCalled)
+	require.Contains(t, buf.String(), "re-run with --yes to abort")
+
+	buf.Reset()
+	cmd.SetArgs([]string{"abort", "checkout-bg", "--yes"})
+	require.NoError(t, cmd.Execute())
+	require.True(t, fc.abortCalled)
+	require.Contains(t, buf.String(), "Aborted payments/checkout-bg")
+}
+
+func TestRolloutsSwitchback_PreviewYesAndGuards(t *testing.T) {
+	t.Parallel()
+	warmBG := &paprikav1.Rollout{
+		Namespace:             "payments",
+		Name:                  "checkout-bg",
+		StrategyType:          "BlueGreen",
+		Phase:                 "Healthy",
+		ActiveService:         "checkout-active",
+		PreviewService:        "checkout-preview",
+		StableRs:              "checkout-bg-v2",
+		PreviousActiveRs:      "checkout-bg-v1",
+		ScaleDownDelaySeconds: 120,
+	}
+	fc := &fakeRolloutCLI{
+		getResp:   &paprikav1.GetRolloutResponse{Rollout: warmBG},
+		abortResp: &paprikav1.AbortRolloutResponse{Rollout: &paprikav1.Rollout{Namespace: "payments", Name: "checkout-bg", StrategyType: "BlueGreen", Phase: "Aborted", ActiveService: "checkout-active", PreviewService: "checkout-preview"}},
+	}
+
+	outFmt := outputTable
+	cmd := newRolloutsCmd(
+		t.Context(),
+		func() (v1connect.PaprikaServiceClient, error) { return fc, nil },
+		func() string { return "payments" },
+		&outFmt,
+	)
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+	cmd.SetArgs([]string{"switchback", "checkout-bg"})
+	require.NoError(t, cmd.Execute())
+	require.False(t, fc.abortCalled)
+	out := buf.String()
+	require.Contains(t, out, "checkout-bg-v1")
+	require.Contains(t, out, "120s")
+	require.Contains(t, out, "re-run with --yes to execute fast switchback")
+
+	buf.Reset()
+	cmd.SetArgs([]string{"switchback", "checkout-bg", "--yes"})
+	require.NoError(t, cmd.Execute())
+	require.True(t, fc.abortCalled)
+	require.Contains(t, buf.String(), "Switchback triggered for payments/checkout-bg")
+
+	// Guard: non-BlueGreen strategy refuses.
+	fc.abortCalled = false
+	fc.getResp = &paprikav1.GetRolloutResponse{
+		Rollout: &paprikav1.Rollout{Namespace: "payments", Name: "canary-api", StrategyType: "Canary", Phase: "Paused"},
+	}
+	buf.Reset()
+	cmd.SetErr(&buf)
+	cmd.SetArgs([]string{"switchback", "canary-api", "--yes"})
+	require.ErrorContains(t, cmd.Execute(), "not BlueGreen")
+	require.False(t, fc.abortCalled)
+
+	// Guard: BlueGreen without warm PreviousActiveRs refuses.
+	fc.getResp = &paprikav1.GetRolloutResponse{
+		Rollout: &paprikav1.Rollout{Namespace: "payments", Name: "checkout-bg", StrategyType: "BlueGreen", Phase: "Healthy"},
+	}
+	buf.Reset()
+	cmd.SetArgs([]string{"switchback", "checkout-bg", "--yes"})
+	require.ErrorContains(t, cmd.Execute(), "no warm previous active ReplicaSet")
+	require.False(t, fc.abortCalled)
 }
