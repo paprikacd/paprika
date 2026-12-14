@@ -8,7 +8,7 @@ import { timeZones } from "./time-zones.generated"
 import { parseDocument, stringify } from "yaml"
 import type { EvidenceCoverage } from "./evidence-coverage"
 
-export const MAX_WIDGETS = 48
+export const MAX_WIDGETS = 64
 export const MAX_DOCUMENT_BYTES = 256 * 1024
 export const timeRanges = {
   "15m": 900,

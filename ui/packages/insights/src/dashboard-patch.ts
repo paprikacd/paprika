@@ -57,6 +57,7 @@ export interface DashboardPatchResult {
 }
 
 export const WIDGET_EDIT_LIMIT = 48
+export const DASHBOARD_WIDGET_LIMIT = 64
 export const DOCUMENT_ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/
 
 const PATCH_BYTES = 256 * 1024
@@ -290,7 +291,7 @@ function editWidgets(
     placements.push({ id, layout: placed, requested: want })
   }
   const remaining = widgets.filter((_, index) => !removed.has(index))
-  if (remaining.length > WIDGET_EDIT_LIMIT) return { error: invalid("limit", "dashboard may contain at most 48 widgets") }
+  if (remaining.length > DASHBOARD_WIDGET_LIMIT) return { error: invalid("limit", `dashboard may contain at most ${DASHBOARD_WIDGET_LIMIT} widgets`) }
   return { document: { ...document, widgets: remaining as JSONObject[] }, placements }
 }
 

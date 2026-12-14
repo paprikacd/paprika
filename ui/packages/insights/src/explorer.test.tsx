@@ -235,12 +235,12 @@ describe("Explore query workspace", () => {
   });
   it("reports dashboard capacity errors without losing the saved query", async () => {
     const onUse = vi.fn<(query: SavedQuery) => void>(() => {
-      throw new Error("A dashboard supports up to 48 widgets.");
+      throw new Error("A dashboard supports up to 64 widgets.");
     });
     render(<Harness api={client()} initial={[saved]} onUse={onUse} />);
     await openSaved();
     fireEvent.click(screen.getByRole("button", { name: "Use in dashboard" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("48 widgets");
+    expect(screen.getByRole("alert")).toHaveTextContent("64 widgets");
     expect(screen.getByLabelText("Query name")).toHaveValue("Availability");
     expect(onUse.mock.calls[0][0]).not.toHaveProperty("etag");
     expect(screen.queryByRole("button", { name: "Save as new query" })).not.toBeInTheDocument();

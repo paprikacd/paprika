@@ -7,7 +7,7 @@ import InsightsApp from "./insights-app"
 import type { InsightsClient } from "./client"
 import { InsightsHTTPError } from "./client"
 import { CheckFinding, CheckReport, Severity, Source } from "./gen/paprika/insights/v1/checks_pb"
-import type { Dashboard, SavedQuery } from "./schema"
+import { MAX_WIDGETS, type Dashboard, type SavedQuery } from "./schema"
 import { readExampleWorkspace, writeExampleWorkspace } from "./example-storage"
 import { EXAMPLE_SAVED_QUERIES_KEY } from "./saved-query-storage"
 import { parseDashboardBundle, serializeDashboardLibrary } from "./workspace-transfer"
@@ -993,7 +993,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
     })
 
     it("disables menu Duplicate at the widget limit", async () => {
-      const full = Array.from({ length: 48 }, (_, index) => ({ ...latency, id: `chart-${index}`, title: `Chart ${index}`, layout: { x: 0, y: index * 4, w: 6, h: 4 } }))
+      const full = Array.from({ length: MAX_WIDGETS }, (_, index) => ({ ...latency, id: `chart-${index}`, title: `Chart ${index}`, layout: { x: 0, y: index * 4, w: 6, h: 4 } }))
       await editTiles(tilesClient(full))
       fireEvent.click(screen.getByRole("button", { name: "Actions for Chart 0" }))
       expect(screen.getByRole("menuitem", { name: /^Duplicate/ })).toHaveAttribute("aria-disabled", "true")

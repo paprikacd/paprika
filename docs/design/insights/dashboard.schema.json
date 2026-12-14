@@ -478,7 +478,7 @@
       ]
     },
     "widgets": {
-      "maxItems": 48,
+      "maxItems": 64,
       "type": "array",
       "items": {
         "type": "object",

@@ -66,8 +66,8 @@ func TestOversizedArraysStayWithinAllocationBudget(t *testing.T) {
 		wantTotal uint32
 		wantRule  string
 	}{
-		"widgets of objects":   {oversizedWidgetsDocument(87000, "{}"), 48 + 1, "schema.widgets"},
-		"widgets of numbers":   {oversizedWidgetsDocument(131000, "1"), 48 + 1, "schema.widgets"},
+		"widgets of objects":   {oversizedWidgetsDocument(87000, "{}"), maxDashboardWidgets + 1, "schema.widgets"},
+		"widgets of numbers":   {oversizedWidgetsDocument(131000, "1"), maxDashboardWidgets + 1, "schema.widgets"},
 		"variables of objects": {oversizedMemberDocument("variables", 87000, "{}"), 1, "schema.document.variables"},
 		"variables of numbers": {oversizedMemberDocument("variables", 131000, "1"), 1, "schema.document.variables"},
 	}
