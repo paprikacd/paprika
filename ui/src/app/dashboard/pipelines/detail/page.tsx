@@ -1,8 +1,9 @@
 "use client"
 
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Loader2 } from "lucide-react"
+import { CopyPlus, FileCode2, Loader2 } from "lucide-react"
 
 import {
   DataClass,
@@ -15,6 +16,7 @@ import {
 import { ArtifactCard } from "@/components/dashboard/artifact-card"
 import { PipelineDAG } from "@/components/dashboard/pipeline-dag"
 import { PipelineRetryPreviewPanel } from "@/components/dashboard/pipeline-retry-preview"
+import { PipelineRunHistoryBoard } from "@/components/dashboard/pipeline-run-history"
 import { StepDetailPanel } from "@/components/dashboard/step-detail-panel"
 import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
@@ -69,6 +71,7 @@ function PipelineDetail() {
 
   const [pipeline, setPipeline] = useState<Pipeline | null>(null)
   const [run, setRun] = useState<PipelineRunSummary | null>(null)
+  const [runHistory, setRunHistory] = useState<readonly PipelineRunSummary[]>([])
   const [runState, setRunState] = useState<DataState | null>(null)
   const [runsReachable, setRunsReachable] = useState(true)
   const [selectedStep, setSelectedStep] = useState<string | null>(null)
@@ -117,16 +120,18 @@ function PipelineDetail() {
     try {
       const response = await pipelineApi().listPipelineRuns({
         pipeline: { namespace, name },
-        pageSize: 1,
+        pageSize: 20,
       })
       setRunsReachable(true)
       setRunState(response.state)
+      setRunHistory(response.runs)
       setRun(response.runs[0] ?? null)
     } catch {
       // A control plane that cannot answer at all is treated as if the class
       // were never configured: the run-derived surfaces disappear rather than
       // showing a number nobody stands behind.
       setRunsReachable(false)
+      setRunHistory([])
       setRun(null)
       setRunState(null)
     }
@@ -551,20 +556,36 @@ function PipelineDetail() {
               </p>
             ) : null}
           </div>
-          {terminal ? null : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="flex-none text-destructive"
-              disabled={cancelling}
-              onClick={() => void handleCancel()}
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}`}
+              className="inline-flex h-8 items-center gap-1.5 border border-rule bg-card px-2.5 font-mono text-meta text-foreground hover:bg-inset"
             >
-              {cancelling ? (
-                <Loader2 aria-hidden className="size-3 animate-spin" />
-              ) : null}
-              Cancel run
-            </Button>
-          )}
+              <FileCode2 aria-hidden className="size-3.5" />
+              Edit YAML
+            </Link>
+            <Link
+              href={`/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}&clone=1`}
+              className="inline-flex h-8 items-center gap-1.5 border border-rule bg-card px-2.5 font-mono text-meta text-foreground hover:bg-inset"
+            >
+              <CopyPlus aria-hidden className="size-3.5" />
+              Clone &amp; re-run
+            </Link>
+            {terminal ? null : (
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex-none text-destructive"
+                disabled={cancelling}
+                onClick={() => void handleCancel()}
+              >
+                {cancelling ? (
+                  <Loader2 aria-hidden className="size-3 animate-spin" />
+                ) : null}
+                Cancel run
+              </Button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -612,6 +633,24 @@ function PipelineDetail() {
               onConfirmRetry={() => void handleConfirmRetry()}
               onClose={() => setRetryReviewOpen(false)}
               onSelectStep={handleSelectStep}
+            />
+          ) : null}
+
+          {hasNumerics(runsAvailability) ? (
+            <PipelineRunHistoryBoard
+              pipelineNamespace={pipeline.namespace}
+              pipelineName={pipeline.name}
+              runs={runHistory}
+              canRetryInPlace={pipeline.phase === "Failed"}
+              onSelectStep={handleSelectStep}
+              onOpenRetryStep={(stepName) => {
+                setSelectedStep(stepName)
+                setActionError(null)
+                setRetryActionError(null)
+                setConfirmedExecutionId(null)
+                setRetryReviewOpen(true)
+                setPreviewNonce((n) => n + 1)
+              }}
             />
           ) : null}
         </div>

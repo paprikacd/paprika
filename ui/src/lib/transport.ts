@@ -17,7 +17,7 @@ const renewableReads = new Set([
   "ListRolloutHistory", "ListPipelineRuns", "GetPipelineRun", "GetRevisionInfo",
   "GetApplicationOwnership", "ListDriftDetails", "GetFleetDriftReview", "GetApplicationLifecycle", "GetApplicationSyncWindows", "GetPipelineRetryPreview", "GetReleaseRollbackPlan", "GetApplicationPromotion", "GetRolloutHold", "GetRolloutDecisionEvidence", "GetDeploymentPreflight", "GetArtifactComposer", "ReviewArtifactPublication", "GetDeploymentExecutionJournal", "ListReleaseTrainPlans", "GetReleaseTrainPlan", "ReviewReleaseTrainPlan", "ListRunbookChecklists", "GetRunbookChecklist", "RunChecklistDiagnosticRead", "GetClusterCapacityScenarios", "ListInvestigationCasebooks", "GetInvestigationCasebook", "CompareCasebookWithCurrent", "GetIncidentReplay", "ListWorkflowActions", "GetWorkflowAction", "TestWorkflowActionFixture", "ListWorkflowRuns", "GetWorkflowRun",
   "ListObservabilityProviders", "GetObservabilityUsage", "ListObservabilityProviderTypes",
-  "GetObservabilityProviderType", "GetSystemHealth",
+  "GetObservabilityProviderType", "GetSystemHealth", "ValidatePipelineYAML",
 ])
 
 const renewableWorkflowReads = new Set([
