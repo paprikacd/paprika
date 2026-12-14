@@ -58,6 +58,7 @@ import { ApplicationHealth } from "@/components/dashboard/application-health"
 import { ApplicationDashboards, ApplicationMetricsLink } from "@/components/dashboard/application-insights"
 import { ApplicationSLOs } from "@/components/dashboard/application-slos"
 import { ApplicationSyncWindows } from "@/components/dashboard/application-sync-windows"
+import { ApplicationNotifications } from "@/components/dashboard/application-notifications"
 import { OperationalLinkIcon } from "@/components/dashboard/operational-link-icon"
 import { OperationalMetadata, safeOperationalLink } from "@/components/dashboard/application-operations"
 import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
@@ -1584,6 +1585,11 @@ function PolicyBoards({
         name={application.name}
         onManualSync={onManualSync}
         manualSyncBusy={manualSyncBusy}
+      />
+
+      <ApplicationNotifications
+        namespace={application.namespace}
+        applicationName={application.name}
       />
 
       {conditions.length === 0 && policyResults.length === 0 && gates.length === 0 ? (

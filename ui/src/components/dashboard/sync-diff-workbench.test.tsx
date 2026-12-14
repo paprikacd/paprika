@@ -514,6 +514,61 @@ describe("SyncDiffWorkbench mutations", () => {
       ),
     )
   })
+
+  it("sends custom ignore reasons and renders/removes active ignore rules", async () => {
+    const user = userEvent.setup()
+    const ignoreDriftedField = vi.fn(async () => new IgnoreDriftedFieldResponse({}))
+    const detailsWithRules = new ListDriftDetailsResponse({
+      state: DataState.OK,
+      driftedCount: 1,
+      resources: driftDetailsResponse().resources,
+      ignoreRules: [
+        {
+          group: "apps",
+          kind: "Deployment",
+          name: "checkout-api",
+          namespace: "payments",
+          jsonPointers: ["/spec/replicas"],
+          reason: "HPA owns replicas",
+          createdBy: "alice",
+          createdAtUnixMs: BigInt(Date.now() - 60_000),
+        },
+      ],
+    })
+
+    renderWorkbench(
+      makeClient({
+        listDriftDetails: vi.fn(async () => detailsWithRules),
+        ignoreDriftedField,
+      }),
+    )
+    await selectDeployment(user)
+
+    await screen.findByRole("heading", { name: /why this drifted/i })
+    expect(screen.getByTestId("active-ignore-rules")).toBeInTheDocument()
+    expect(screen.getByText(/HPA owns replicas/)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText("Ignore rule reason"), "Managed by autoscaler")
+    await user.click(screen.getByRole("button", { name: "Ignore /spec/replicas" }))
+    await waitFor(() =>
+      expect(ignoreDriftedField).toHaveBeenCalledWith(
+        expect.objectContaining({
+          jsonPointers: ["/spec/replicas"],
+          reason: "Managed by autoscaler",
+        }),
+      ),
+    )
+
+    await user.click(screen.getByRole("button", { name: "Remove ignore rule for /spec/replicas" }))
+    await waitFor(() =>
+      expect(ignoreDriftedField).toHaveBeenCalledWith(
+        expect.objectContaining({
+          jsonPointers: ["/spec/replicas"],
+          remove: true,
+        }),
+      ),
+    )
+  })
 })
 
 describe("SyncDiffWorkbench application scope", () => {

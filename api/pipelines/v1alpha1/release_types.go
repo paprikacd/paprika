@@ -94,6 +94,10 @@ type HookStatus struct {
 	StartedAt   *metav1.Time `json:"startedAt,omitempty"`
 	CompletedAt *metav1.Time `json:"completedAt,omitempty"`
 	Message     string       `json:"message,omitempty"`
+	// SyncWave is the paprika.io/sync-wave (or argocd.argoproj.io/sync-wave) wave
+	// number annotated on the hook resource, defaulting to 0 when omitted.
+	// +optional
+	SyncWave int32 `json:"syncWave,omitempty"`
 }
 
 // ReleaseStatus represents the status of a release.

@@ -1453,6 +1453,7 @@ export const HookStatus = /*@__PURE__*/ proto3.makeMessageType(
     { no: 6, name: "started_at", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 7, name: "completed_at", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
     { no: 8, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "sync_wave", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
   ],
 );
 
@@ -1841,6 +1842,20 @@ export const NotificationRateLimit = /*@__PURE__*/ proto3.makeMessageType(
 );
 
 /**
+ * @generated from message paprika.v1.NotificationDelivery
+ */
+export const NotificationDelivery = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.NotificationDelivery",
+  () => [
+    { no: 1, name: "destination_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "sent_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "success", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 5, name: "error", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
  * @generated from message paprika.v1.NotificationConfig
  */
 export const NotificationConfig = /*@__PURE__*/ proto3.makeMessageType(
@@ -1853,6 +1868,7 @@ export const NotificationConfig = /*@__PURE__*/ proto3.makeMessageType(
     { no: 5, name: "template", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "smtp", kind: "message", T: SMTPConfig },
     { no: 7, name: "rate_limit", kind: "message", T: NotificationRateLimit },
+    { no: 8, name: "deliveries", kind: "message", T: NotificationDelivery, repeated: true },
   ],
 );
 
@@ -4076,6 +4092,7 @@ export const ListDriftDetailsResponse = /*@__PURE__*/ proto3.makeMessageType(
     { no: 5, name: "pruned_count", kind: "scalar", T: 13 /* ScalarType.UINT32 */ },
     { no: 6, name: "next_cursor", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "evaluated_at_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 8, name: "ignore_rules", kind: "message", T: IgnoredFieldRule, repeated: true },
   ],
 );
 

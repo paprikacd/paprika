@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math"
 	"time"
 
 	"connectrpc.com/connect"
@@ -29,6 +30,7 @@ var writeToolRPCs = map[string][]string{
 	"hold_rollout":        {"HoldRollout"},
 	"resume_rollout":      {"ResumeRollout"},
 	"restart_workload":    {"ApplyResourcePatch"},
+	"scale_workload":      {"ApplyResourcePatch"},
 	"create_workload":     {"CreateWorkload"},
 	"create_workload_run": {"CreateWorkloadRun"},
 	"terminate_workload":  {"TerminateWorkload"},
@@ -60,6 +62,7 @@ func RegisterWriteTools(r *Registry) error {
 		writeHoldRolloutTool(),
 		writeResumeRolloutTool(),
 		writeRestartWorkloadTool(),
+		writeScaleWorkloadTool(),
 		createWorkloadTool(),
 		createWorkloadRunTool(),
 		terminateWorkloadTool(),
@@ -508,6 +511,82 @@ func writeRestartWorkloadTool() Tool {
 			}))
 			if err != nil {
 				return nil, fmt.Errorf("restart_workload: %w", err)
+			}
+			return resp.Msg, nil
+		},
+	}
+}
+
+const maxScaleReplicas = 500
+
+// writeScaleWorkloadTool scales an app-managed Deployment or StatefulSet via
+// the curated ApplyResourcePatch RPC. Destructive: scaling replicas alters
+// live serving capacity (including scaling to 0).
+func writeScaleWorkloadTool() Tool {
+	return Tool{
+		Name:        "scale_workload",
+		Description: "Scale an application-managed Deployment or StatefulSet to a target replica count (0-500). Destructive: requires confirmation.",
+		Scope:       ScopeWrite,
+		Destructive: true,
+		InputSchema: json.RawMessage(`{
+			"type":"object",
+			"properties":{
+				"namespace":{"type":"string","description":"Application namespace"},
+				"name":{"type":"string","description":"Application name"},
+				"kind":{"type":"string","description":"Deployment or StatefulSet"},
+				"resource_name":{"type":"string"},
+				"resource_namespace":{"type":"string","description":"Namespace the workload lives in (defaults to the app namespace)"},
+				"replicas":{"type":"integer","minimum":0,"maximum":500,"description":"Desired replica count"},
+				` + confirmationTokenProperty + `
+			},
+			"required":["namespace","name","kind","resource_name","replicas"],
+			"additionalProperties":false
+		}`),
+		Invoke: func(ctx context.Context, c v1connect.PaprikaServiceClient, args json.RawMessage) (any, error) {
+			in, err := decodeArgs(args)
+			if err != nil {
+				return nil, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+			kind := in.string("kind")
+			// Reject only when the caller named an unsupported kind; an absent
+			// kind falls through to ApplyResourcePatch so the Connect audit
+			// interceptor records the attempt.
+			switch kind {
+			case "", "Deployment", "StatefulSet":
+			default:
+				return nil, connect.NewError(connect.CodeInvalidArgument,
+					fmt.Errorf("kind %q is not scalable (Deployment or StatefulSet only)", kind))
+			}
+
+			var patch string
+			if rawReplicas, present := in["replicas"]; present {
+				f, ok := rawReplicas.(float64)
+				if !ok || math.IsNaN(f) || math.IsInf(f, 0) || math.Trunc(f) != f {
+					return nil, connect.NewError(connect.CodeInvalidArgument,
+						fmt.Errorf("replicas must be an integer between 0 and %d", maxScaleReplicas))
+				}
+				replicas := int64(f)
+				if replicas < 0 || replicas > maxScaleReplicas {
+					return nil, connect.NewError(connect.CodeInvalidArgument,
+						fmt.Errorf("replicas %d out of range [0, %d]", replicas, maxScaleReplicas))
+				}
+				patch = fmt.Sprintf(`{"spec":{"replicas":%d}}`, replicas)
+			}
+
+			resp, err := c.ApplyResourcePatch(ctx, connect.NewRequest(&v1.ApplyResourcePatchRequest{
+				Namespace:         in.string("namespace"),
+				Name:              in.string("name"),
+				Group:             "apps",
+				Version:           "v1",
+				Kind:              kind,
+				ResourceName:      in.string("resource_name"),
+				ResourceNamespace: in.string("resource_namespace"),
+				PatchType:         v1.PatchType_PATCH_TYPE_MERGE_PATCH,
+				Patch:             patch,
+				Confirm:           true,
+			}))
+			if err != nil {
+				return nil, fmt.Errorf("scale_workload: %w", err)
 			}
 			return resp.Msg, nil
 		},

@@ -16,6 +16,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { ApplicationSetRollingSync } from "@/components/dashboard/applicationset-rolling-sync";
 
 import { PaprikaService } from "@/gen/paprika/v1/api_connect";
 import type { ApplicationSet } from "@/gen/paprika/v1/api_pb";
@@ -128,41 +129,45 @@ function ApplicationSetDetail() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <FolderTree className="h-5 w-5" />
-                Status
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between py-2 text-sm">
-                <span className="text-muted-foreground">Phase</span>
-                <StatusBadge status={set.phase} />
-              </div>
-              <div className="flex items-center justify-between py-2 text-sm">
-                <span className="text-muted-foreground">Applications generated</span>
-                <span className="font-medium">{set.applications}</span>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <FolderTree className="h-5 w-5" />
+                  Status
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center justify-between py-2 text-sm">
+                  <span className="text-muted-foreground">Phase</span>
+                  <StatusBadge status={set.phase} />
+                </div>
+                <div className="flex items-center justify-between py-2 text-sm">
+                  <span className="text-muted-foreground">Applications generated</span>
+                  <span className="font-medium">{set.applications}</span>
+                </div>
+              </CardContent>
+            </Card>
 
-          <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <Rocket className="h-5 w-5" />
-                Generated Applications
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {set.applications === 0
-                  ? "This application set has not generated any applications yet."
-                  : `${set.applications} application${set.applications === 1 ? "" : "s"} managed by this set.`}
-              </p>
-            </CardContent>
-          </Card>
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Rocket className="h-5 w-5" />
+                  Generated Applications
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-sm text-muted-foreground">
+                  {set.applications === 0
+                    ? "This application set has not generated any applications yet."
+                    : `${set.applications} application${set.applications === 1 ? "" : "s"} managed by this set.`}
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <ApplicationSetRollingSync applicationSet={set} />
         </div>
       )}
     </div>

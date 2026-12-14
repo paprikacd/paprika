@@ -1,7 +1,7 @@
 "use client"
 
 import { Code, ConnectError } from "@connectrpc/connect"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { GitCompare, Search } from "lucide-react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -31,6 +31,7 @@ import {
   type GetDataSourcesResponse,
   type GetResourceResponse,
   type IgnoreDriftedFieldResponse,
+  type IgnoredFieldRule,
   type ListDriftDetailsResponse,
   type ResourceDriftDetail,
   type SyncResourcesResponse,
@@ -334,6 +335,18 @@ interface IgnoreFieldRequest {
   resourceNamespace: string
   jsonPointers: string[]
   reason: string
+  remove?: boolean
+}
+
+export function ruleMatchesResource(
+  rule: IgnoredFieldRule,
+  target: { group?: string; kind: string; name: string; namespace: string },
+): boolean {
+  if (rule.group && target.group && rule.group !== target.group) return false
+  if (rule.kind && rule.kind !== target.kind) return false
+  if (rule.name && rule.name !== target.name) return false
+  if (rule.namespace && rule.namespace !== target.namespace) return false
+  return true
 }
 
 interface SyncResourcesRequestShape {
@@ -394,6 +407,7 @@ export function SyncDiffWorkbench({
 }: {
   client?: SyncDiffWorkbenchClient
 }) {
+  const queryClient = useQueryClient()
   const router = useRouter()
   const searchParams = useSearchParams()
   const raw = searchParams.toString()
@@ -576,9 +590,10 @@ export function SyncDiffWorkbench({
     return options
   }, [patchAvailable])
 
-  const runIgnore = async (pointer: string) => {
+  const runIgnore = async (pointer: string, customReason?: string) => {
     if (!selected || !selectedDetail) return
     setOutcome(null)
+    const reason = customReason?.trim() || "Ignored from the sync and diff workbench"
     try {
       await client.ignoreDriftedField({
         namespace,
@@ -588,11 +603,36 @@ export function SyncDiffWorkbench({
         resourceName: selected.name,
         resourceNamespace: selected.namespace,
         jsonPointers: [pointer],
-        reason: "Ignored from the sync and diff workbench",
+        reason,
       })
       setOutcome({ tone: "note", message: `Ignore rule recorded for ${pointer}.` })
+      await queryClient.invalidateQueries({ queryKey: ["diff", "drift-details", namespace, name] })
     } catch (error) {
       setOutcome(refusal("Ignoring a drifted field", error))
+    }
+  }
+
+  const runRemoveIgnore = async (rule: IgnoredFieldRule) => {
+    setOutcome(null)
+    try {
+      await client.ignoreDriftedField({
+        namespace,
+        name,
+        group: rule.group,
+        kind: rule.kind,
+        resourceName: rule.name,
+        resourceNamespace: rule.namespace,
+        jsonPointers: [...rule.jsonPointers],
+        reason: "Removed from the sync and diff workbench",
+        remove: true,
+      })
+      setOutcome({
+        tone: "note",
+        message: `Removed ignore rule for ${rule.jsonPointers.join(", ")}.`,
+      })
+      await queryClient.invalidateQueries({ queryKey: ["diff", "drift-details", namespace, name] })
+    } catch (error) {
+      setOutcome(refusal("Removing an ignore rule", error))
     }
   }
 
@@ -798,6 +838,7 @@ export function SyncDiffWorkbench({
             responseState: driftDetails.data?.state,
             reason: driftDetailSource?.unavailableReason ?? "",
             detail: selectedDetail,
+            ignoreRules: driftDetails.data?.ignoreRules ?? [],
             evaluatedAtUnixMs: driftDetails.data?.evaluatedAtUnixMs,
           }}
           emptyMessage={
@@ -806,6 +847,7 @@ export function SyncDiffWorkbench({
               : "Select an object in the drift queue to see its diff."
           }
           onIgnore={runIgnore}
+          onRemoveIgnore={runRemoveIgnore}
         />
       </div>
         </>
@@ -833,6 +875,7 @@ function ResourceDiffPane({
   drift,
   emptyMessage,
   onIgnore,
+  onRemoveIgnore,
 }: {
   selected: DriftQueueItem | undefined
   diff: string
@@ -849,10 +892,12 @@ function ResourceDiffPane({
     responseState?: DataState
     reason: string
     detail?: ResourceDriftDetail
+    ignoreRules: readonly IgnoredFieldRule[]
     evaluatedAtUnixMs?: bigint
   }
   emptyMessage: string
-  onIgnore: (pointer: string) => void
+  onIgnore: (pointer: string, reason?: string) => void
+  onRemoveIgnore: (rule: IgnoredFieldRule) => void
 }) {
   const headingId = useId()
 
@@ -945,12 +990,15 @@ function ResourceDiffPane({
         )}
 
         <WhyThisDrifted
+          selected={selected}
           state={drift.state}
           responseState={drift.responseState}
           reason={drift.reason}
           detail={drift.detail}
+          ignoreRules={drift.ignoreRules}
           evaluatedAtUnixMs={drift.evaluatedAtUnixMs}
           onIgnore={onIgnore}
+          onRemoveIgnore={onRemoveIgnore}
         />
       </div>
     </section>
@@ -1030,21 +1078,29 @@ function ApplicationPicker({
  * blanks in it.
  */
 function WhyThisDrifted({
+  selected,
   state,
   responseState,
   reason,
   detail,
+  ignoreRules,
   evaluatedAtUnixMs,
   onIgnore,
+  onRemoveIgnore,
 }: {
+  selected: DriftQueueItem
   state: DataState
   responseState?: DataState
   reason: string
   detail?: ResourceDriftDetail
+  ignoreRules: readonly IgnoredFieldRule[]
   evaluatedAtUnixMs?: bigint
-  onIgnore: (pointer: string) => void
+  onIgnore: (pointer: string, reason?: string) => void
+  onRemoveIgnore: (rule: IgnoredFieldRule) => void
 }) {
   const headingId = useId()
+  const reasonInputId = useId()
+  const [ignoreReason, setIgnoreReason] = useState("")
 
   // NOT_CONFIGURED and FORBIDDEN are absences the console must not narrate:
   // one has nothing to say, the other must not hint that there is something.
@@ -1070,14 +1126,24 @@ function WhyThisDrifted({
     )
   }
 
-  if (!detail) return null
+  const matchingRules = ignoreRules.filter((rule) =>
+    ruleMatchesResource(rule, {
+      group: detail?.group,
+      kind: selected.kind,
+      name: selected.name,
+      namespace: selected.namespace,
+    }),
+  )
+
+  if (!detail && matchingRules.length === 0) return null
 
   const stale =
     state === DataState.STALE ||
     responseState === DataState.STALE ||
-    detail.detailState === DataState.STALE
-  const fields = detail.fields
+    detail?.detailState === DataState.STALE
+  const fields = detail?.fields ?? []
   const shown = fields.length
+  const hasIgnorableField = fields.some((field) => !field.ignored)
 
   return (
     <section
@@ -1103,26 +1169,48 @@ function WhyThisDrifted({
         ) : null}
       </div>
 
-      <p className="mt-1.5 text-chip leading-relaxed text-neutral-800">
-        {detail.lastAppliedBy ? (
-          <>
-            The live object was last written by{" "}
-            <span className="font-mono text-note">{detail.lastAppliedBy}</span>
-            {Number(detail.lastAppliedAtUnixMs) > 0
-              ? ` ${formatAgo(Number(detail.lastAppliedAtUnixMs))}`
-              : ""}
-            .{" "}
-          </>
-        ) : (
-          <>Kubernetes recorded no field manager for the live object, so the last writer is unknown. </>
-        )}
-        {driftReasonSentence(detail.reason)}{" "}
-        {detail.changedFieldCount > 0
-          ? `${detail.changedFieldCount} ${
-              detail.changedFieldCount === 1 ? "field differs" : "fields differ"
-            } from the rendered manifest.`
-          : ""}
-      </p>
+      {detail ? (
+        <p className="mt-1.5 text-chip leading-relaxed text-neutral-800">
+          {detail.lastAppliedBy ? (
+            <>
+              The live object was last written by{" "}
+              <span className="font-mono text-note">{detail.lastAppliedBy}</span>
+              {Number(detail.lastAppliedAtUnixMs) > 0
+                ? ` ${formatAgo(Number(detail.lastAppliedAtUnixMs))}`
+                : ""}
+              .{" "}
+            </>
+          ) : (
+            <>Kubernetes recorded no field manager for the live object, so the last writer is unknown. </>
+          )}
+          {driftReasonSentence(detail.reason)}{" "}
+          {detail.changedFieldCount > 0
+            ? `${detail.changedFieldCount} ${
+                detail.changedFieldCount === 1 ? "field differs" : "fields differ"
+              } from the rendered manifest.`
+            : ""}
+        </p>
+      ) : null}
+
+      {hasIgnorableField ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <label
+            htmlFor={reasonInputId}
+            className="font-mono text-meta tracking-[0.06em] text-muted-foreground uppercase"
+          >
+            Ignore reason
+          </label>
+          <input
+            id={reasonInputId}
+            type="text"
+            aria-label="Ignore rule reason"
+            value={ignoreReason}
+            onChange={(event) => setIgnoreReason(event.target.value)}
+            placeholder="Optional explanation (e.g. HPA manages replicas)"
+            className="h-7 min-w-60 flex-1 border border-rule bg-inset px-2 text-note text-foreground placeholder:text-neutral-500"
+          />
+        </div>
+      ) : null}
 
       {shown > 0 ? (
         <ul className="mt-2 list-none border-t border-rule-faint">
@@ -1140,11 +1228,11 @@ function WhyThisDrifted({
                 {field.desired || "—"}
               </span>
               {field.ignored ? (
-                <span className="font-mono text-meta text-neutral-600">ignored</span>
+                <span className="ml-auto font-mono text-meta text-neutral-600">ignored</span>
               ) : (
                 <button
                   type="button"
-                  onClick={() => onIgnore(field.path)}
+                  onClick={() => onIgnore(field.path, ignoreReason)}
                   className="ml-auto inline-flex h-11 items-center border border-rule bg-card px-2 font-cond text-note font-semibold hover:bg-inset sm:h-6"
                 >
                   Ignore {field.path}
@@ -1155,10 +1243,62 @@ function WhyThisDrifted({
         </ul>
       ) : null}
 
-      {detail.fieldsTruncated ? (
+      {detail?.fieldsTruncated ? (
         <p className="mt-2 font-mono text-meta text-neutral-700">
           Showing {shown} of {detail.changedFieldCount} changed fields; the server caps the list.
         </p>
+      ) : null}
+
+      {matchingRules.length > 0 ? (
+        <div className="mt-3 border-t border-rule pt-2.5" data-testid="active-ignore-rules">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="font-cond text-note font-semibold tracking-[0.06em] text-neutral-700 uppercase">
+              Active ignore rules ({matchingRules.length})
+            </h4>
+          </div>
+          <ul className="mt-1.5 space-y-1.5 list-none">
+            {matchingRules.map((rule, idx) => {
+              const scopeLabel = [
+                rule.kind || "Any kind",
+                rule.name ? `/${rule.name}` : "",
+                rule.namespace ? ` (${rule.namespace})` : "",
+              ].join("")
+              const pointers = rule.jsonPointers.join(", ")
+              return (
+                <li
+                  key={`${rule.group}-${rule.kind}-${rule.namespace}-${rule.name}-${pointers}-${idx}`}
+                  className="flex flex-wrap items-center justify-between gap-2 border border-rule-soft bg-inset px-2.5 py-2"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-note font-semibold text-foreground">
+                        {pointers}
+                      </span>
+                      <span className="font-mono text-meta text-muted-foreground">
+                        {scopeLabel}
+                      </span>
+                    </div>
+                    <p className="text-note text-neutral-700">
+                      {rule.reason || "No explanation recorded."}
+                      {rule.createdBy ? ` · by ${rule.createdBy}` : ""}
+                      {Number(rule.createdAtUnixMs) > 0
+                        ? ` · ${formatAgo(Number(rule.createdAtUnixMs))}`
+                        : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onRemoveIgnore(rule)}
+                    aria-label={`Remove ignore rule for ${pointers}`}
+                    className="inline-flex h-8 items-center border border-rule bg-card px-2 font-cond text-note font-semibold text-status-failed-text hover:bg-status-failed-fill sm:h-6"
+                  >
+                    Remove
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
       ) : null}
     </section>
   )

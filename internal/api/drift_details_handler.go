@@ -126,6 +126,7 @@ func (s *PaprikaServer) listDriftDetailsLive(
 		PrunedCount:       collected.prunedCount,
 		NextCursor:        nextCursor,
 		EvaluatedAtUnixMs: evaluatedAt.UnixMilli(),
+		IgnoreRules:       ignoreDiffRulesToProto(app.Spec.IgnoreDifferences),
 	}), nil
 }
 
