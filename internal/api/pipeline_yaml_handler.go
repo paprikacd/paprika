@@ -444,8 +444,8 @@ func validatePipelineOutputField(prefix string, out pipelinesv1alpha1.PipelineOu
 	path := strings.TrimSpace(out.Path)
 	if path == "" {
 		issues = append(issues, issueError(prefix+".path", "artifact path is required"))
-	} else if !strings.HasPrefix(path, "oci://") && !strings.HasPrefix(path, "configmap://") {
-		issues = append(issues, issueError(prefix+".path", fmt.Sprintf("unsupported artifact scheme in %q (expected oci:// or configmap://)", path)))
+	} else if strings.TrimSpace(out.RepositoryRef) == "" && !strings.HasPrefix(path, "oci://") && !strings.HasPrefix(path, "configmap://") {
+		issues = append(issues, issueError(prefix+".path", fmt.Sprintf("unsupported artifact scheme in %q (expected oci:// or configmap://, or set repositoryRef)", path)))
 	}
 	return issues
 }

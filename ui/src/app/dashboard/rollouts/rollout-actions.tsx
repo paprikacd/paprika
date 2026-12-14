@@ -128,9 +128,20 @@ export function RolloutActions({
 
   const target = { namespace: rollout.namespace, name: rollout.name }
   const settled = SETTLED.has(rollout.phase)
+  const isBlueGreen = rollout.strategyType === "BlueGreen"
   const nextWeight = nextStepWeight(rollout)
   const promoteLabel =
-    nextWeight === undefined ? "Promote" : `Promote to ${nextWeight}%`
+    isBlueGreen && rollout.canaryRs
+      ? "Promote preview"
+      : nextWeight === undefined
+        ? "Promote"
+        : `Promote to ${nextWeight}%`
+  const abortLabel =
+    isBlueGreen && rollout.previousActiveRs ? "Fast switchback" : "Abort & roll back"
+  const abortDescription =
+    isBlueGreen && rollout.previousActiveRs
+      ? `Switches ${rollout.activeService || "active service"} immediately back to warm ${rollout.previousActiveRs}.`
+      : "Stops the rollout and restores the previous revision."
   const holdKey = rollout.paused ? "resume" : "hold"
   const holdLabel = rollout.paused ? "Resume" : "Hold"
   const holdUnavailable = unsupported[holdKey] === true
@@ -155,7 +166,7 @@ export function RolloutActions({
             return
           }
           if (id === "abort") {
-            void run("abort", "Abort & roll back", () =>
+            void run("abort", abortLabel, () =>
               client.abortRollout(target),
             )
           }
@@ -172,9 +183,9 @@ export function RolloutActions({
           },
           {
             id: "abort",
-            label: "Abort & roll back",
+            label: abortLabel,
             shortcut: "A",
-            description: "Stops the rollout and restores the previous revision.",
+            description: abortDescription,
             danger: true,
           },
         ]}

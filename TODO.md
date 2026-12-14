@@ -66,12 +66,12 @@ All items from the original roadmap have been implemented.
 
 - [x] **Pipeline DAG detail page** — interactive DAG visualization, step logs, Retry/Skip/Cancel actions, per-pipeline SSE. Merged to master.
 
-- [ ] **Pipeline DAG live execution streaming** — show real-time step progress (start/running/completed timestamps) via SSE as the controller executes steps.
-- [ ] **Pipeline step artifacts / outputs** — expose produced artifacts in the step detail panel with download links for OCI artifacts and config-map outputs.
-- [ ] **Pipeline run history / executions** — add `PipelineRun` CRD or history entries so users can view previous runs, compare outcomes, and retry from an old run.
-- [ ] **Pipeline as-code editor** — an edit page for the pipeline CRD with a YAML editor and validation, plus dry-run execution preview.
-- [ ] **Global pipeline list enhancements** — filters by phase, namespace, project; search; sorting; bulk cancel.
-- [ ] **Pipeline step-level metrics** — duration, success/failure rates per step surfaced in the UI and Prometheus metrics.
+- [x] **Pipeline DAG live execution streaming** — authorized Connect server-streaming RPC (`StreamPipelineEvents`) pushing live step start/running/completed transitions with automatic polling fallback.
+- [x] **Pipeline step artifacts / outputs** — step outputs surfaced directly inside `StepDetailPanel` alongside lazy ConfigMap `GetArtifact` download links and OCI digest refs.
+- [x] **Pipeline run history / executions** — durable `CategoryPipelineRun` journal recording from `PipelineReconciler`, wired into operator mode, with side-by-side Baseline/Target run comparison, step duration deltas, in-place retry, and clone-to-editor re-run.
+- [x] **Pipeline as-code editor** — `/dashboard/pipelines/editor/` YAML editor backed by `ValidatePipelineYAML` and `ApplyPipelineYAML` with schema/cycle validation, topological DAG execution waves, and guarded dry-run unified diffs.
+- [x] **Global pipeline list enhancements** — server-side `project` filtering, phase filter chips with counts, namespace filter, search, column sorting, and confirmed bulk cancel.
+- [x] **Pipeline step-level metrics** — OTel SDK `paprika_pipeline_step_duration_seconds` and `paprika_pipeline_step_executions_total` metrics recorded once per terminal step transition and surfaced as avg/slowest step stats and timestamps in the UI.
 
 ## How to Pick Up Work
 

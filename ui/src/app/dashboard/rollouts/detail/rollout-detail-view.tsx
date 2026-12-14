@@ -11,6 +11,7 @@ import { rolloutLabel } from "@/lib/status-tone"
 import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
 
 import { AnalysisBoard } from "../analysis-board"
+import { BlueGreenPreviewBoard } from "../bluegreen-preview-board"
 import { RolloutActions } from "../rollout-actions"
 import { PageBand, PageBody, useNow } from "../rollout-chrome"
 import { RolloutDecisionEvidenceBoard } from "../rollout-decision-evidence"
@@ -177,7 +178,20 @@ export function RolloutDetailView({
         }
       />
       <PageBody>
-        <TrafficLadder rollout={rollout} />
+        {rollout.strategyType === "BlueGreen" ? (
+          <BlueGreenPreviewBoard
+            rollout={rollout}
+            analysisRows={analysisRows}
+            nowMs={now ?? 0}
+            client={client}
+            onCompleted={() => {
+              void detail.refetch()
+              void decisionEvidence.refetch()
+            }}
+          />
+        ) : (
+          <TrafficLadder rollout={rollout} />
+        )}
         <RolloutDecisionEvidenceBoard
           evidence={decisionEvidence.data}
           isLoading={decisionEvidence.isPending && Boolean(client.getRolloutDecisionEvidence)}

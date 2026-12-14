@@ -58,6 +58,12 @@ spec:
                 type: object
               reference:
                 type: string
+              repositoryRef:
+                description: |-
+                  RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
+                  Repository (type: oci) in the same namespace providing registry base URL,
+                  TLS settings, and credentials for OCI verification.
+                type: string
               type:
                 enum:
                 - oci
