@@ -55,6 +55,15 @@ var (
 		"Number of resource patch operations")
 )
 
+// Pipeline step metrics
+var (
+	PipelineStepDuration = mustFloatHistogram(meter, "paprika.pipeline.step.duration", "s",
+		"Duration of individual pipeline step executions", metric.WithExplicitBucketBoundaries(defBuckets...))
+
+	PipelineStepExecutions = mustCounter(meter, "paprika.pipeline.step.executions",
+		"Number of pipeline step executions by terminal outcome")
+)
+
 // Auth metrics
 var (
 	AuthAttempts = mustCounter(meter, "paprika.auth.attempts",

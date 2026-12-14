@@ -2609,6 +2609,9 @@ service PaprikaService {
   rpc ResumeWorkflowRun(ResumeWorkflowRunRequest) returns (ResumeWorkflowRunResponse);
   rpc ResumeWorkflowWait(ResumeWorkflowWaitRequest) returns (ResumeWorkflowWaitResponse);
   rpc CancelWorkflowRun(CancelWorkflowRunRequest) returns (CancelWorkflowRunResponse);
+
+  // Authorized live execution stream for a single Pipeline and its DAG steps.
+  rpc StreamPipelineEvents(StreamPipelineEventsRequest) returns (stream PipelineEvent);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -5261,4 +5264,24 @@ message CancelWorkflowRunRequest {
 
 message CancelWorkflowRunResponse {
   WorkflowRunDetail run = 1;
+}
+
+message StreamPipelineEventsRequest {
+  string namespace = 1;
+  string name = 2;
+}
+
+message PipelineEvent {
+  string pipeline_name = 1;
+  string pipeline_namespace = 2;
+  string pipeline_phase = 3;
+  // Empty for pipeline-level phase updates; step name for step-level updates.
+  string step_name = 4;
+  string step_phase = 5;
+  // Seconds since Unix epoch when the step started, if recorded.
+  optional int64 started_at = 6;
+  // Seconds since Unix epoch when the step finished, if recorded.
+  optional int64 completed_at = 7;
+  // Unix epoch milliseconds when this event was emitted.
+  int64 timestamp_unix_ms = 8;
 }

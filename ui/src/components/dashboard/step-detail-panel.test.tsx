@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { StepDetailPanel } from "@/components/dashboard/step-detail-panel"
-import { Step, StepStatus } from "@/gen/paprika/v1/api_pb"
+import { ArtifactRef, Step, StepStatus } from "@/gen/paprika/v1/api_pb"
 
 const buildStep = new Step({
   name: "unit-test",
@@ -140,5 +140,30 @@ describe("StepDetailPanel", () => {
     )
     await userEvent.click(screen.getByRole("button", { name: "Full logs" }))
     expect(onLoadFullLogs).toHaveBeenCalledTimes(1)
+  })
+
+  it("renders step timing metrics and produced step artifacts with download URLs", () => {
+    const artifact = new ArtifactRef({
+      name: "test-report",
+      kind: "configmap",
+      reference: "configmap://reports/junit.json",
+      phase: "Ready",
+      producingStep: "unit-test",
+    })
+    renderPanel({
+      status: new StepStatus({
+        name: "unit-test",
+        phase: "Succeeded",
+        startedAt: BigInt(1_700_000_000),
+        completedAt: BigInt(1_700_000_024),
+      }),
+      nowMs: 1_700_000_030_000,
+      artifacts: [artifact],
+      artifactDownloadUrls: new Map([["test-report", "data:application/json;base64,e30="]]),
+    })
+    expect(screen.getByTestId("step-timing-metrics")).toHaveTextContent(/Started .*Finished/)
+    expect(screen.getByTestId("step-artifacts-section")).toBeInTheDocument()
+    const downloadLink = screen.getByRole("link", { name: "Download test-report" })
+    expect(downloadLink).toHaveAttribute("href", "data:application/json;base64,e30=")
   })
 })

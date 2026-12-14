@@ -7893,3 +7893,31 @@ export const CancelWorkflowRunResponse = /*@__PURE__*/ proto3.makeMessageType(
   ],
 );
 
+/**
+ * @generated from message paprika.v1.StreamPipelineEventsRequest
+ */
+export const StreamPipelineEventsRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.StreamPipelineEventsRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PipelineEvent
+ */
+export const PipelineEvent = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PipelineEvent",
+  () => [
+    { no: 1, name: "pipeline_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "pipeline_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "pipeline_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "step_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "step_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "started_at", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 7, name: "completed_at", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
+    { no: 8, name: "timestamp_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+

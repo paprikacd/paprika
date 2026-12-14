@@ -893,6 +893,7 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "ResumeWorkflowRun", input: "paprika.v1.ResumeWorkflowRunRequest", output: "paprika.v1.ResumeWorkflowRunResponse"},
 	{name: "ResumeWorkflowWait", input: "paprika.v1.ResumeWorkflowWaitRequest", output: "paprika.v1.ResumeWorkflowWaitResponse"},
 	{name: "CancelWorkflowRun", input: "paprika.v1.CancelWorkflowRunRequest", output: "paprika.v1.CancelWorkflowRunResponse"},
+	{name: "StreamPipelineEvents", input: "paprika.v1.StreamPipelineEventsRequest", output: "paprika.v1.PipelineEvent", serverStreaming: true},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

@@ -23,6 +23,9 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/controller/controllerutil"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
+
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	"github.com/benebsworth/paprika/internal/api/events"
 	"github.com/benebsworth/paprika/internal/clock"
@@ -267,6 +270,7 @@ func (r *PipelineReconciler) reconcilePipeline(ctx context.Context, req ctrl.Req
 		return ctrl.Result{}, fmt.Errorf("running pipeline workflow: %w", err)
 	}
 
+	recordTerminalStepMetrics(ctx, pipeline, pipelineCopy.Status.StepStatuses, stepStatuses)
 	pipeline.Status.StepStatuses = stepStatuses
 	return r.handlePipelineResult(ctx, pipeline, stepStatuses, start, result)
 }
@@ -635,10 +639,58 @@ func (r *PipelineReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	return nil
 }
 
+func isTerminalStepPhase(phase pipelinesv1alpha1.StepPhase) bool {
+	return phase == pipelinesv1alpha1.StepSucceeded ||
+		phase == pipelinesv1alpha1.StepFailed ||
+		phase == pipelinesv1alpha1.StepSkipped ||
+		phase == pipelinesv1alpha1.StepCancelled
+}
+
+func recordStepMetricsIfTerminal(
+	ctx context.Context,
+	pipeline *pipelinesv1alpha1.Pipeline,
+	prevPhase pipelinesv1alpha1.StepPhase,
+	st pipelinesv1alpha1.StepStatus,
+) {
+	if !isTerminalStepPhase(st.Phase) || isTerminalStepPhase(prevPhase) {
+		return
+	}
+	attrs := metric.WithAttributes(
+		attribute.String("pipeline", pipeline.Name),
+		attribute.String("namespace", pipeline.Namespace),
+		attribute.String("step", st.Name),
+		attribute.String("phase", string(st.Phase)),
+	)
+	metrics.PipelineStepExecutions.Add(ctx, 1, attrs)
+	if st.StartedAt != nil && st.CompletedAt != nil {
+		dur := st.CompletedAt.Sub(st.StartedAt.Time).Seconds()
+		if dur < 0 {
+			dur = 0
+		}
+		metrics.PipelineStepDuration.Record(ctx, dur, attrs)
+	}
+}
+
+func recordTerminalStepMetrics(
+	ctx context.Context,
+	pipeline *pipelinesv1alpha1.Pipeline,
+	previous, next []pipelinesv1alpha1.StepStatus,
+) {
+	prevByName := make(map[string]pipelinesv1alpha1.StepPhase, len(previous))
+	for _, st := range previous {
+		prevByName[st.Name] = st.Phase
+	}
+	for _, st := range next {
+		recordStepMetricsIfTerminal(ctx, pipeline, prevByName[st.Name], st)
+	}
+}
+
 func (r *PipelineReconciler) updateStepStatus(ctx context.Context, pipeline *pipelinesv1alpha1.Pipeline, st pipelinesv1alpha1.StepStatus) {
+	var prevPhase pipelinesv1alpha1.StepPhase
 	found := false
 	for i := range pipeline.Status.StepStatuses {
 		if pipeline.Status.StepStatuses[i].Name == st.Name {
+			prevPhase = pipeline.Status.StepStatuses[i].Phase
 			pipeline.Status.StepStatuses[i] = st
 			found = true
 			break
@@ -647,6 +699,7 @@ func (r *PipelineReconciler) updateStepStatus(ctx context.Context, pipeline *pip
 	if !found {
 		pipeline.Status.StepStatuses = append(pipeline.Status.StepStatuses, st)
 	}
+	recordStepMetricsIfTerminal(ctx, pipeline, prevPhase, st)
 	if err := r.patchPipelineStatus(ctx, pipeline); err != nil {
 		logf.FromContext(ctx).Error(err, "Failed to patch step status", "pipeline", pipeline.Name, "step", st.Name)
 	}

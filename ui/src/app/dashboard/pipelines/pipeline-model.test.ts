@@ -7,6 +7,7 @@ import {
   DataState,
   Pipeline,
   PipelineCacheSummary,
+  PipelineEvent,
   PipelineRunStep,
   PipelineRunSummary,
   PipelineTestSummary,
@@ -17,6 +18,7 @@ import {
 } from "@/gen/paprika/v1/api_pb"
 
 import {
+  applyPipelineEvent,
   availabilityOf,
   classAvailability,
   defaultSelectedStep,
@@ -32,6 +34,7 @@ import {
   pipelineElapsedMs,
   pipelineStatCells,
   runProvenance,
+  stepMetricsSummary,
   stepProgress,
   stepResourceLabel,
 } from "./pipeline-model"
@@ -470,5 +473,63 @@ describe("defaultSelectedStep", () => {
     ).toBe("build")
 
     expect(defaultSelectedStep(pipeline())).toBe("checkout")
+  })
+})
+
+describe("stepMetricsSummary and applyPipelineEvent", () => {
+  it("computes real average and slowest completed step durations", () => {
+    const p = pipeline({
+      statuses: [
+        { name: "checkout", phase: "Succeeded", startedAt: 1000, completedAt: 1010 },
+        { name: "build", phase: "Succeeded", startedAt: 1010, completedAt: 1050 },
+        { name: "unit-test", phase: "Running", startedAt: 1050 },
+      ],
+    })
+    const summary = stepMetricsSummary(p)
+    expect(summary.succeeded).toBe(2)
+    expect(summary.running).toBe(1)
+    expect(summary.completedCount).toBe(2)
+    expect(summary.avgDurationMs).toBe(25_000)
+    expect(summary.slowestStep).toEqual({ name: "build", durationMs: 40_000 })
+
+    const cells = pipelineStatCells({
+      pipeline: p,
+      nowMs: 1_060_000,
+      runs: { availability: { kind: "absent" }, run: null },
+    })
+    expect(cells.find((c) => c.key === "step-duration")).toMatchObject({
+      label: "Avg step",
+      value: "25s",
+      note: "slowest build (40s)",
+    })
+  })
+
+  it("merges live step and pipeline events immutably", () => {
+    const base = pipeline({
+      statuses: [{ name: "checkout", phase: "Running", startedAt: 1000 }],
+    })
+    const afterStep = applyPipelineEvent(
+      base,
+      new PipelineEvent({
+        pipelineName: "checkout-api-build",
+        pipelineNamespace: "payments",
+        stepName: "checkout",
+        stepPhase: "Succeeded",
+        completedAt: BigInt(1012),
+      })
+    )
+    expect(afterStep.stepStatuses[0].phase).toBe("Succeeded")
+    expect(afterStep.stepStatuses[0].startedAt).toBe(BigInt(1000))
+    expect(afterStep.stepStatuses[0].completedAt).toBe(BigInt(1012))
+
+    const afterDone = applyPipelineEvent(
+      afterStep,
+      new PipelineEvent({
+        pipelineName: "checkout-api-build",
+        pipelineNamespace: "payments",
+        pipelinePhase: "Succeeded",
+      })
+    )
+    expect(afterDone.phase).toBe("Succeeded")
   })
 })

@@ -37,7 +37,8 @@ var optedOutRPCs = map[string]string{
 	"IgnoreDriftedField": "Durably suppresses drift detection. A configuration-governance decision that should be made by a human in the console, not inferred by a model from a log line.",
 
 	// --- server-streaming: incompatible with request/response tool calls ---
-	"StreamResourceLogs": "server-streaming RPC; MCP tool calls are request/response. get_logs wraps GetResourceLogs/GetStepLogs with a required tail limit instead.",
+	"StreamResourceLogs":   "server-streaming RPC; MCP tool calls are request/response. get_logs wraps GetResourceLogs/GetStepLogs with a required tail limit instead.",
+	"StreamPipelineEvents": "server-streaming RPC; MCP tool calls are request/response. get_pipeline_run covers pipeline execution inspection.",
 
 	// --- reachable through a merged tool ---
 	"ListStages":     "Application.stages is already embedded in get_application's response; a separate stage listing duplicates it.",

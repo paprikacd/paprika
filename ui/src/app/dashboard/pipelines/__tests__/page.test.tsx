@@ -17,6 +17,7 @@ const mockClient = vi.hoisted(() => ({
   listPipelines: vi.fn(),
   listPipelineRuns: vi.fn(),
   getDataSources: vi.fn(),
+  cancelPipeline: vi.fn(),
 }))
 
 const mockSearch = vi.hoisted(() => ({ value: "" }))
@@ -177,5 +178,47 @@ describe("PipelinesPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "pipeline index unavailable"
     )
+  })
+
+  it("filters by phase chip and supports confirmed bulk cancel of active pipelines", async () => {
+    const user = userEvent.setup()
+    mockClient.cancelPipeline.mockResolvedValue({})
+    mockClient.listPipelines.mockResolvedValue({
+      pipelines: [
+        ...pipelines,
+        new Pipeline({
+          name: "billing-deploy",
+          namespace: "billing",
+          phase: "Succeeded",
+          steps: [new Step({ name: "deploy", depends: [] })],
+          stepStatuses: [new StepStatus({ name: "deploy", phase: "Succeeded" })],
+        }),
+      ],
+    })
+
+    render(<PipelinesPage />)
+    await screen.findByRole("link", { name: "checkout-api-build" })
+    expect(screen.getByRole("link", { name: "billing-deploy" })).toBeInTheDocument()
+
+    // Filter to Succeeded only
+    await user.click(screen.getByRole("button", { name: /^Succeeded\s+1$/ }))
+    expect(screen.queryByRole("link", { name: "checkout-api-build" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "billing-deploy" })).toBeInTheDocument()
+
+    // Return to All and bulk cancel the active pipeline
+    await user.click(screen.getByRole("button", { name: /^All\s+2$/ }))
+    await user.click(screen.getByRole("checkbox", { name: "Select pipeline checkout-api-build" }))
+    expect(screen.getByTestId("bulk-cancel-bar")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Cancel selected" }))
+    await user.click(screen.getByRole("button", { name: "Confirm cancel (1)" }))
+
+    await waitFor(() =>
+      expect(mockClient.cancelPipeline).toHaveBeenCalledWith({
+        namespace: "payments",
+        name: "checkout-api-build",
+      })
+    )
+    expect(await screen.findByRole("status")).toHaveTextContent(/Cancelled 1 pipeline\./)
   })
 })

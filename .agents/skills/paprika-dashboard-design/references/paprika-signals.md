@@ -134,6 +134,8 @@ is in the block below the table.
 | `paprika_out_of_sync` | `paprika_out_of_sync` | Gauge | `app`, `namespace` | Number of out-of-sync resources (added, modified, or deleted) per application | 0; `metrics.md` alert example fires above 0 | `paprika_out_of_sync > 0` |
 | `paprika_pipeline_duration_seconds` | `paprika_pipeline_duration_seconds` | Histogram | `pipeline`, `namespace` | Duration of pipeline execution in seconds | — | — |
 | `paprika_pipeline_phase_total` | `paprika_pipeline_phase_total` | Counter | `pipeline`, `namespace`, `phase` | Number of pipeline phase transitions | — | — |
+| `paprika_pipeline_step_duration_seconds` | `paprika.pipeline.step.duration` | Histogram | `pipeline`, `namespace`, `step`, `phase` | Duration of individual pipeline step executions in seconds | — | `histogram_quantile(0.95, sum by (le, step) (rate(paprika_pipeline_step_duration_seconds_bucket[15m])))` |
+| `paprika_pipeline_step_executions_total` | `paprika.pipeline.step.executions` | Counter | `pipeline`, `namespace`, `step`, `phase` | Number of pipeline step executions by terminal outcome | — | `sum by (phase) (rate(paprika_pipeline_step_executions_total[15m]))` |
 | `paprika_prunable` | `paprika_prunable` | Gauge | `app`, `namespace` | Number of prunable resources (live, paprika-labelled, not in desired set) per application | 0; `metrics.md` alert example fires above 0 | `paprika_prunable > 0` |
 | `paprika_prune_total` | `paprika_prune_total` | Counter | `app`, `namespace`, `kind` | Number of resources pruned after apply | — | `increase(paprika_prune_total[5m]) > 5` |
 | `paprika_reconcile_duration_seconds` | `paprika_reconcile_duration_seconds` | Histogram | `controller` | Duration of controller reconciliations in seconds | — | — |

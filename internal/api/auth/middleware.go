@@ -153,7 +153,8 @@ func (a *authInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc
 // TestStreamingProceduresAreListedOrDenied fails when a generated streaming
 // procedure is missing from this list and is not denied.
 var handlerAuthorizedStreams = map[string]bool{
-	v1connect.PaprikaServiceStreamResourceLogsProcedure: true,
+	v1connect.PaprikaServiceStreamResourceLogsProcedure:   true,
+	v1connect.PaprikaServiceStreamPipelineEventsProcedure: true,
 }
 
 // authenticate runs the configured authenticators and records the same
@@ -433,6 +434,7 @@ type procedureClassification struct {
 var explicitProcedureClassifications = map[string]procedureClassification{
 	v1connect.PaprikaServiceInvestigateProcedure:                                          {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceStreamResourceLogsProcedure:                                   {ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceStreamPipelineEventsProcedure:                                 {ActionRead, ResourcePipelines},
 	v1connect.PaprikaServiceGetArtifactComposerProcedure:                                  {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceReviewArtifactPublicationProcedure:                            {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure:                        {ActionRead, ResourceApplications},

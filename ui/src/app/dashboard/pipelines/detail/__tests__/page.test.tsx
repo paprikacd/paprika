@@ -11,6 +11,7 @@ import {
   GetPipelineRetryPreviewResponse,
   Pipeline,
   PipelineCacheSummary,
+  PipelineEvent,
   PipelineRetryDisposition,
   PipelineRetryStepImpact,
   PipelineRetryStopCheck,
@@ -25,6 +26,8 @@ const mockClient = vi.hoisted(() => ({
   getPipeline: vi.fn(),
   getPipelineRetryPreview: vi.fn(),
   getStepLogs: vi.fn().mockResolvedValue({ logs: "" }),
+  getArtifact: vi.fn(),
+  streamPipelineEvents: vi.fn(),
   listPipelineRuns: vi.fn(),
   getDataSources: vi.fn(),
   retryStep: vi.fn(),
@@ -140,6 +143,8 @@ describe("PipelineDetailPage", () => {
     resetDataSourcesCache()
     mockClient.getPipeline.mockResolvedValue({ pipeline: makePipeline() })
     mockClient.getStepLogs.mockResolvedValue({ logs: "ok checkout/cart 0.42s" })
+    mockClient.getArtifact.mockResolvedValue({ downloadUrl: "" })
+    mockClient.streamPipelineEvents.mockImplementation(async function* () {})
     mockClient.getDataSources.mockResolvedValue(sources())
     mockClient.listPipelineRuns.mockResolvedValue({ state: DataState.OK, runs: [run()] })
     originalEventSource = globalThis.EventSource
@@ -280,7 +285,7 @@ describe("PipelineDetailPage", () => {
     })
     render(<PipelineDetailPage />)
     expect(await screen.findByText("Artifacts")).toBeInTheDocument()
-    expect(screen.getByText("junit-report.xml")).toBeInTheDocument()
+    expect(screen.getAllByText("junit-report.xml").length).toBeGreaterThanOrEqual(2)
   })
 
   it("attaches test counts to the report only when PIPELINE_RUNS supplies them", async () => {
@@ -295,7 +300,7 @@ describe("PipelineDetailPage", () => {
       ]),
     })
     const { unmount } = render(<PipelineDetailPage />)
-    await screen.findByText("junit-report.xml")
+    await screen.findAllByText("junit-report.xml")
     await waitFor(() => expect(mockClient.getDataSources).toHaveBeenCalled())
     expect(screen.queryByText(/214 tests/)).not.toBeInTheDocument()
     unmount()
@@ -458,5 +463,44 @@ describe("PipelineDetailPage", () => {
       await screen.findByText(/Cancelled executions cannot be retried in place/i)
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Review retry" })).toBeDisabled()
+  })
+
+  it("streams live step updates over StreamPipelineEvents and resolves ConfigMap artifact download URLs", async () => {
+    const cmArtifact = new ArtifactRef({
+      name: "unit-report",
+      kind: "configmap",
+      reference: "configmap://unit-cm/report.json",
+      phase: "Ready",
+      producingStep: "unit-test",
+    })
+    mockClient.getPipeline.mockResolvedValue({ pipeline: makePipeline([cmArtifact]) })
+    mockClient.getArtifact.mockResolvedValue({
+      artifact: cmArtifact,
+      downloadUrl: "data:application/json;base64,eyJvayI6dHJ1ZX0=",
+    })
+    mockClient.streamPipelineEvents.mockImplementation(async function* () {
+      yield new PipelineEvent({
+        pipelineName: "checkout-api-build",
+        pipelineNamespace: "payments",
+        stepName: "unit-test",
+        stepPhase: "Succeeded",
+        completedAt: BigInt(STARTED_AT + 45),
+      })
+    })
+
+    render(<PipelineDetailPage />)
+
+    expect(await screen.findByTestId("step-artifacts-section")).toBeInTheDocument()
+    const downloadLinks = await screen.findAllByRole("link", { name: "Download unit-report" })
+    expect(downloadLinks.length).toBeGreaterThanOrEqual(2)
+    expect(downloadLinks[0]).toHaveAttribute(
+      "href",
+      "data:application/json;base64,eyJvayI6dHJ1ZX0="
+    )
+    expect(mockClient.streamPipelineEvents).toHaveBeenCalledWith(
+      { namespace: "payments", name: "checkout-api-build" },
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(globalThis.EventSource).not.toHaveBeenCalled()
   })
 })
