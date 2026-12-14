@@ -9,6 +9,7 @@ import {
   serializeSeriesIdentity,
   type CardinalityCaptureSnapshot,
 } from "./cardinality-comparison";
+import "./lazy-style-boundary.css?cardinality-comparison-view";
 import styles from "./cardinality-comparison-view.module.css";
 
 export interface CardinalityComparisonViewProps {

@@ -6,6 +6,7 @@ import styles from "../insights.module.css"
 import { DashboardHistory, DocumentEditor, ProviderManager, DashboardManager, AIBuilder, RepositoryGallery, StarterPicker } from "./lazy-panels"
 import type { Shell } from "./types"
 import type { ManagedRecord } from "../client"
+import type { PreflightSampleFetcher } from "../target-preflight"
 
 export function renderPanelRouter(
   acceptCatalog: Shell["acceptCatalog"],
@@ -53,6 +54,14 @@ export function renderPanelRouter(
   workspace: Shell["workspace"],
   workspaceFailed: Shell["workspaceFailed"],
 ) {
+  const preflightFetcher: PreflightSampleFetcher = (request, signal) => {
+    const { maxSeries, ...queryRequest } = request
+    return client.query(queryRequest, signal, { replayCapacity: false }).then((result) => ({
+      ...result,
+      series: result.series ? result.series.slice(0, maxSeries) : result.series,
+    }))
+  }
+
   return (
     <aside
       ref={builderPanel}
@@ -65,7 +74,7 @@ export function renderPanelRouter(
       ) : workspace ? (
         <LazyPanelBoundary label="Dashboard examples" unsaved={dirty || widgetDraftDirty} onClose={close}>
           <Suspense fallback={<p className={styles.loading} role="status">Loading examples…</p>}>
-            <RepositoryGallery entries={workspace.repositoryExamples} mode={backend.kind} providers={providers} onImportBundle={importBundle} onReviewBundle={reviewBundle} validateDocument={client.validate} onRefreshQueries={refreshSavedQueries} onClose={close} />
+            <RepositoryGallery entries={workspace.repositoryExamples} mode={backend.kind} providers={providers} onImportBundle={importBundle} onReviewBundle={reviewBundle} validateDocument={client.validate} preflightFetcher={preflightFetcher} onRefreshQueries={refreshSavedQueries} onClose={close} />
             <MountSignal onMount={markGalleryMounted} />
           </Suspense>
         </LazyPanelBoundary>
@@ -80,6 +89,7 @@ export function renderPanelRouter(
               onImportBundle={importBundle}
               onReviewBundle={reviewBundle}
               validateDocument={client.validate}
+              preflightFetcher={preflightFetcher}
               onRefreshQueries={refreshSavedQueries}
               onClose={close}
             />
@@ -97,6 +107,7 @@ export function renderPanelRouter(
               onReviewBundle={reviewBundle}
               onRefreshQueries={refreshSavedQueries}
               checkDocument={client.validate}
+              preflightFetcher={preflightFetcher}
               onFocusWidget={selectWidget}
               onApply={applyDocument}
               onClose={close}
@@ -200,6 +211,7 @@ export function renderPanelRouter(
               onImportBundle={importBundle}
               onReviewBundle={reviewBundle}
               validateDocument={client.validate}
+              preflightFetcher={preflightFetcher}
               onRefreshQueries={refreshSavedQueries}
             />
             <MountSignal onMount={markManageMounted} />

@@ -14,6 +14,7 @@ import {
   type PreflightSampleFetcher,
   type TargetPreflightReceipt,
 } from "./target-preflight";
+import "./lazy-style-boundary.css?target-preflight-panel";
 import styles from "./target-preflight-panel.module.css";
 
 function statusLabel(status: PreflightOverallStatus): string {

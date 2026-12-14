@@ -2,13 +2,13 @@ apiVersion: v2
 name: paprika
 description: A Kubernetes operator for progressive delivery and application lifecycle management
 type: application
-version: 0.3.3
-appVersion: "0.3.3"
+version: 0.0.0-dev
+appVersion: "0.0.0-dev"
 kubeVersion: ">=1.27.0-0"
 
-home: https://opencode.ai
+home: https://paprikacd.github.io/paprika/
 sources:
-  - https://github.com/anomalyco/paprika
+  - https://github.com/paprikacd/paprika
 
 maintainers:
   - name: Ben Ebsworth

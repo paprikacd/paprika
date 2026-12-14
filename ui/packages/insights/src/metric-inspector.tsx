@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react"
 import { ChartNoAxesCombined, ChevronDown, Plus, ScanSearch, Tags, X } from "lucide-react"
 import type { InsightsClient, MetricSeriesMetadata, ProviderMetadata } from "./client"
 import { GammaButton } from "./gamma/button"
@@ -7,6 +7,10 @@ import { usePortalContainer } from "./platform/portal-container"
 import "./lazy-style-boundary.css?metric-inspector"
 import styles from "./metric-inspector.module.css"
 import { activeElementFrom, focusLeftWith } from "./platform/dom-root"
+
+const MetricInspectorCompare = lazy(() =>
+  import("./metric-inspector-compare").then((module) => ({ default: module.MetricInspectorCompare })),
+)
 
 interface InspectionProps {
   client?: InsightsClient
@@ -56,7 +60,18 @@ function LabelValues({ client, providerId, metric, name, known, canAddFilter, on
   </div>
 }
 
-function Inspection({ client, providerId, metric, labels, labelsLoading, labelsUnavailable, labelsTruncated, canAddFilter, onAddFilter }: InspectionProps) {
+function Inspection({
+  client,
+  providerId,
+  metric,
+  labels,
+  labelsLoading,
+  labelsUnavailable,
+  labelsTruncated,
+  canAddFilter,
+  onAddFilter,
+  mode,
+}: InspectionProps & { mode: "labels" | "compare" }) {
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<{ key: string; data?: MetricSeriesMetadata; error?: boolean }>()
   const [expanded, setExpanded] = useState<string[]>([])
@@ -75,6 +90,19 @@ function Inspection({ client, providerId, metric, labels, labelsLoading, labelsU
   const stats = current?.data
   const names = [...new Set([...labels, ...(stats?.labels.map((label) => label.name) ?? [])])].filter((name) => name !== "__name__").sort()
   const date = (seconds: number) => new Date(seconds * 1000).toLocaleString()
+  if (mode === "compare") {
+    return (
+      <Suspense fallback={<p className={styles.status} role="status">Loading cardinality comparison…</p>}>
+        <MetricInspectorCompare
+          providerId={providerId}
+          metric={metric}
+          stats={stats}
+          loading={!current}
+          onRefreshLive={() => setAttempt((value) => value + 1)}
+        />
+      </Suspense>
+    )
+  }
   return <>
     <div className={styles.overview}>
       <div className={styles.stat}><ChartNoAxesCombined size={17} aria-hidden="true" />
@@ -111,6 +139,7 @@ function Inspection({ client, providerId, metric, labels, labelsLoading, labelsU
 
 export function MetricInspector(props: InspectionProps) {
   const [open, setOpen] = useState(false)
+  const [mode, setMode] = useState<"labels" | "compare">("labels")
   const id = useId()
   const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
@@ -131,17 +160,23 @@ export function MetricInspector(props: InspectionProps) {
     }
   }, [open, scrollRoot])
   return <>
-    <GammaButton size="sm" iconOnly variant="quiet" aria-label="Inspect metric" title={valid ? "Inspect metric labels and cardinality" : "Choose a metric to inspect its labels and cardinality"} disabled={!props.client || !valid} onClick={() => setOpen(true)}>
+    <GammaButton size="sm" iconOnly variant="quiet" aria-label="Inspect metric" title={valid ? "Inspect metric labels and cardinality" : "Choose a metric to inspect its labels and cardinality"} disabled={!props.client || !valid} onClick={() => { setMode("labels"); setOpen(true) }}>
       <ScanSearch size={16} aria-hidden="true" />
     </GammaButton>
-    <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`}
+    <dialog ref={dialog} className={styles.dialog} data-compare={mode === "compare" ? "true" : undefined} aria-labelledby={`${id}-title`}
       onKeyDown={(event) => event.stopPropagation()}
       onCancel={(event) => { event.preventDefault(); setOpen(false) }}>
       {open && <>
         <header className={styles.header}><div><span className={styles.eyebrow}>Metric explorer</span><h2 id={`${id}-title`}>{props.metric}</h2></div>
-          <GammaButton ref={close} size="sm" iconOnly variant="quiet" aria-label="Close metric inspector" onClick={() => setOpen(false)}><X size={17} /></GammaButton>
+          <div className={styles.headerActions}>
+            <div className={styles.modeSwitch} role="group" aria-label="Metric inspector view">
+              <GammaButton size="sm" variant={mode === "labels" ? "secondary" : "quiet"} aria-pressed={mode === "labels"} onClick={() => setMode("labels")}>Labels</GammaButton>
+              <GammaButton size="sm" variant={mode === "compare" ? "secondary" : "quiet"} aria-pressed={mode === "compare"} onClick={() => setMode("compare")}>Compare snapshots</GammaButton>
+            </div>
+            <GammaButton ref={close} size="sm" iconOnly variant="quiet" aria-label="Close metric inspector" onClick={() => setOpen(false)}><X size={17} /></GammaButton>
+          </div>
         </header>
-        <Inspection key={`${props.providerId}\0${props.metric}`} {...props} onAddFilter={(label, value) => { props.onAddFilter(label, value); setOpen(false) }} />
+        <Inspection key={`${props.providerId}\0${props.metric}`} {...props} mode={mode} onAddFilter={(label, value) => { props.onAddFilter(label, value); setOpen(false) }} />
       </>}
     </dialog>
   </>
