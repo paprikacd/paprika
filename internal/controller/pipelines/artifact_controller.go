@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
@@ -56,6 +57,8 @@ type ArtifactReconciler struct {
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=artifacts,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=artifacts/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=artifacts/finalizers,verbs=update
+// +kubebuilder:rbac:groups=core.paprika.io,resources=repositories,verbs=get;list;watch
+// +kubebuilder:rbac:groups="",resources=secrets,verbs=get
 // +kubebuilder:rbac:groups="",resources=configmaps,verbs=get;list
 // +kubebuilder:rbac:groups="",resources=configmaps/status,verbs=get
 
@@ -172,12 +175,22 @@ func (r *ArtifactReconciler) reconcileOCI(
 		return r.setFailed(ctx, artifact, "VerificationFailed", "oci artifact reference is required", result)
 	}
 
-	verifier := r.Verifier
-	if verifier == nil {
-		verifier = oci.NewVerifier()
+	effectiveRef := artifact.Spec.Reference
+	var verifyOpts oci.VerifyOptions
+	if repoRef := strings.TrimSpace(artifact.Spec.RepositoryRef); repoRef != "" {
+		resolved, err := resolveArtifactRepository(ctx, r.client, artifact.Namespace, repoRef, artifact.Spec.Reference)
+		if err != nil {
+			var repoErr *artifactRepoError
+			if errors.As(err, &repoErr) {
+				return r.setFailed(ctx, artifact, repoErr.reason, repoErr.message, result)
+			}
+			return err
+		}
+		effectiveRef = resolved.reference
+		verifyOpts = resolved.options
 	}
 
-	digest, err := verifier.Verify(ctx, artifact.Spec.Reference)
+	digest, err := r.verifyOCIReference(ctx, effectiveRef, verifyOpts)
 	if err != nil {
 		return r.setFailed(ctx, artifact, "VerificationFailed", "verify oci reference: "+err.Error(), result)
 	}
@@ -189,7 +202,26 @@ func (r *ArtifactReconciler) reconcileOCI(
 	}
 
 	artifact.Status.ResolvedDigest = digest
-	return r.setReady(ctx, artifact, fmt.Sprintf("Resolved artifact %q", artifact.Spec.Reference))
+	return r.setReady(ctx, artifact, fmt.Sprintf("Resolved artifact %q", effectiveRef))
+}
+
+func (r *ArtifactReconciler) verifyOCIReference(ctx context.Context, ref string, opts oci.VerifyOptions) (string, error) {
+	verifier := r.Verifier
+	if verifier == nil {
+		verifier = oci.NewVerifier()
+	}
+	if optsVerifier, ok := verifier.(oci.OptionsVerifier); ok {
+		digest, err := optsVerifier.VerifyWithOptions(ctx, ref, opts)
+		if err != nil {
+			return "", fmt.Errorf("verify with options: %w", err)
+		}
+		return digest, nil
+	}
+	digest, err := verifier.Verify(ctx, ref)
+	if err != nil {
+		return "", fmt.Errorf("verify: %w", err)
+	}
+	return digest, nil
 }
 
 func (r *ArtifactReconciler) reconcileConfigMap(

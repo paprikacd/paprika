@@ -22,29 +22,33 @@ Primary references:
 | Area | Argo behavior | Paprika status |
 | --- | --- | --- |
 | Desired vs live diff | Argo CD compares desired and live state and exposes diffs in the app UI. | Resource RPC returns desired, live, and unified diff. UI now has an application sync diff workbench and richer resource diff viewer. |
-| Diff customization | Argo CD supports ignored JSON pointers and field managers. | `IgnoreDiff` supports resource-scoped rules (group/kind/name/namespace) and the `IgnoreDriftedField` RPC manages them (add/remove, audit-stamped). UI surface for ignored paths remains a gap. |
-| Auto sync | Argo CD can automatically sync on drift. | `syncPolicy: Auto` and self-heal config exist. UI now makes drift visible at app scope. |
-| Sync options | Argo CD supports prune, replace, force, apply out-of-sync only, and selective resource sync. | `SyncOptions` covers prune propagation, replace, force, apply out-of-sync only, and `ServerSideValidate` (dry-run admission pre-flight). `SyncResources` performs selective sync with optional selective prune. UI should expose these in source/sync detail. |
-| Resource actions | Argo CD exposes curated per-resource actions (restart, scale). | `ApplyResourcePatch` patches app-managed resources with a mandatory dry-run preview and unified diff; the `restart_workload` MCP tool wraps it for Deployment/StatefulSet/DaemonSet rolling restarts. A broader action catalog (scale, retry) and UI action menu remain. |
-| Resource health | Argo CD rolls resource health into app health. | Resource health and custom CEL health checks exist. E2E demo now uses real pod probes plus HTTP-backed app health. |
-| Sync waves | Argo CD orders sync-phase resources by `argocd.argoproj.io/sync-wave` and health-gates each wave before the next. | `paprika.io/sync-wave` (plus the Argo annotation for portability) orders sync-phase docs and health-gates each wave via `AssessObject`; pending waves requeue, Degraded fails, and the wait is bounded by `HookTimeoutSeconds`. |
-| Progressive delivery | Argo Rollouts canary and analysis gate promotion. | Paprika stages support canary steps and analysis checks. E2E demo now runs a canary promotion path. |
+| Diff customization | Argo CD supports ignored JSON pointers and field managers. | `IgnoreDiff` supports resource-scoped rules (group/kind/name/namespace), `IgnoreDriftedField` manages them (add/remove, audit-stamped), and the Sync & Diff workbench + Resource Detail panel display active ignore rules with optional reason and removal controls. |
+| Auto sync | Argo CD can automatically sync on drift. | `syncPolicy: Auto` and self-heal config exist. UI makes drift visible at app scope. |
+| Sync options | Argo CD supports prune, replace, force, apply out-of-sync only, and selective resource sync. | `SyncOptions` covers prune propagation, replace, force, apply out-of-sync only, and `ServerSideValidate` (dry-run admission pre-flight). `SyncResources` performs selective sync with optional selective prune. |
+| Resource actions | Argo CD exposes curated per-resource actions (restart, scale). | `ApplyResourcePatch` patches app-managed resources with mandatory dry-run preview and unified diff; `restart_workload` and `scale_workload` MCP tools plus the `ResourceActionsMenu` (Restart, Scale, Pause, Resume) cover workload actions in the console. |
+| Resource health | Argo CD rolls resource health into app health. | Resource health and custom CEL health checks exist. E2E demo uses real pod probes plus HTTP-backed app health. |
+| Sync waves & hooks | Argo CD orders sync-phase resources by `argocd.argoproj.io/sync-wave` and health-gates each wave before the next. | `paprika.io/sync-wave` (plus the Argo annotation for portability) orders sync-phase docs and health-gates each wave via `AssessObject`; `HookStatus.SyncWave` and the ordered `HookTimeline` (`PreSync → Sync waves → PostSync → SyncFail`) surface wave/hook progress in the Application view. |
+| Progressive delivery | Argo Rollouts canary, blue-green preview, and analysis gate promotion. | Canary steps, Blue-Green revision-pinned active/preview services, fail-closed pre-promotion analysis gating `autoPromotionSeconds`, fast post-promotion switchback while `PreviousActiveRS` is warm, and the dedicated `BlueGreenPreviewBoard` UI cover progressive cutover. |
+| ApplicationSet progressive sync | Argo CD ApplicationSet `RollingSync` batches generated applications by wave. | `strategy.type: RollingSync` with `status.rollingSync` and the `ApplicationSetRollingSyncBoard` UI surface batch step progression, waiting apps, and `RollingSync · Step N` badges. |
 | Analysis metric providers | Argo Rollouts supports Prometheus, Datadog, and other metric providers for analysis. | Analysis checks support `http`, `podMetrics`, and `prometheus` (PromQL instant query + CEL `successCondition`/`failureCondition` over `result` samples). |
-| Rollout operations | Argo Rollouts exposes promote and abort operations. | UI has rollout detail/debug surfaces and RPCs for promote/abort. |
-| Workflow templates | Argo Workflows reuses cluster WorkflowTemplates. | Paprika Templates and Pipeline steps cover the build/release execution model. |
-| Artifacts | Argo Workflows supports artifact repositories for step outputs. | Paprika has artifact RPCs and UI cards. Artifact repository abstraction is still lighter than Argo Workflows. |
+| Rollout operations | Argo Rollouts exposes promote, abort, and blue-green cutover/switchback operations. | UI has Canary traffic ladder, Blue-Green preview & fast switchback board, decision evidence ledger, and promote/abort RPCs. |
+| Notifications | Argo CD notifies Slack, email, and webhooks on sync/health transitions. | `NotificationConfig` tracks bounded `status.deliveries`; the Application Policy board displays redacted subscriptions, rate limits, and recent delivery outcomes. |
+| Workflow templates | Argo Workflows reuses cluster WorkflowTemplates. | Paprika Templates, Pipeline steps, durable run history with comparison, and the Pipeline-as-Code YAML editor cover CI/CD workflow authoring and execution. |
+| Artifacts | Argo Workflows supports artifact repositories for step outputs. | `PipelineOutput.repositoryRef` and `ArtifactSpec.repositoryRef` resolve reusable `Repository` (`type: oci`) base URLs, TLS settings, and Secret credentials; step outputs and ConfigMap download links appear in `StepDetailPanel` and artifact cards. |
 
-## Next Highest-Value Gaps
+## Tracked Coverage Gaps — Resolved
 
-| Priority | Feature | Reason |
+All 7 previously tracked Argo coverage gaps have been implemented and merged:
+
+| Priority | Feature | Resolution |
 | --- | --- | --- |
-| 1 | Diff ignore UI and explanations | `IgnoreDriftedField` manages scoped rules via API, but the UI must show which drift is intentionally ignored — otherwise operators can't distinguish real drift. |
-| 2 | Hook timeline UI | Hooks (PreSync/Sync/PostSync/SyncFail) and sync waves now exist controller-side; the remaining gap is an Argo-like ordered timeline view in the UI. |
-| 3 | Broader resource action catalog | `ApplyResourcePatch` + `restart_workload` cover restart; scale and rollback-per-resource would follow the same pattern. A UI action menu on the resource view is the missing surface. |
-| 4 | ApplicationSet progressive sync UI | `strategy.type: RollingSync` batches generated-app updates by labeled, health-gated steps; `status.rollingSync` (step, pending apps, waitingFor) is now queryable via kubectl and `ApplicationSet.rolling_sync` in the API — the UI surface for batch progress remains. |
-| 5 | Artifact repository refs | Move artifact storage config out of pipeline definitions, matching the Argo Workflows pattern of reusable repository refs. |
-| 6 | Blue-green preview service workflow | Paprika supports BlueGreen as a strategy enum, but needs a first-class preview service, pre-promotion analysis, and fast rollback UX. |
-| 7 | Notification subscriptions | Argo CD notifications are a major operator workflow. Paprika has notification configs, but app detail should show subscriptions and recent sends. |
+| 1 | Diff ignore UI and explanations | Delivered in PR #478: `ListDriftDetailsResponse.ignore_rules`, active ignore rules list with reason & removal in `SyncDiffWorkbench` and `ResourceDetailPanel`. |
+| 2 | Hook timeline UI | Delivered in PR #478: `HookStatus.SyncWave` CRD/proto + `HookTimeline` (`PreSync → Sync waves → PostSync → SyncFail`) in `ApplicationHealth`. |
+| 3 | Broader resource action catalog | Delivered in PR #478: audited `scale_workload` MCP tool + `ResourceActionsMenu` (Restart, Scale, Pause, Resume) with mandatory dry-run diff preview. |
+| 4 | ApplicationSet progressive sync UI | Delivered in PR #478: `ApplicationSetRollingSyncBoard` detail view + `RollingSync · Step N` list badges. |
+| 5 | Artifact repository refs | Delivered: `repositoryRef` on `PipelineOutput` and `ArtifactSpec` resolving `Repository` (`core.paprika.io/v1alpha1`, `type: oci`) base URL, TLS, and credentials in `PipelineReconciler` and `ArtifactReconciler`. |
+| 6 | Blue-green preview service workflow | Delivered: revision-pinned Active/Preview services, fail-closed pre-promotion analysis gating `autoPromotionSeconds`, fast post-promotion switchback to warm `PreviousActiveRS`, and `BlueGreenPreviewBoard` UI. |
+| 7 | Notification subscriptions | Delivered in PR #478: `NotificationConfig.Status.Deliveries` proto + `ApplicationNotificationsBoard` in Application Policy tab. |
 
 ## Implementation Bias
 

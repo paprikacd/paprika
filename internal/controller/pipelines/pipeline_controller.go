@@ -60,6 +60,7 @@ type PipelineReconciler struct {
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=pipelines/status,verbs=get;update;patch
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=pipelines/finalizers,verbs=update
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=artifacts,verbs=get;list;watch;create;update;patch;delete
+// +kubebuilder:rbac:groups=core.paprika.io,resources=repositories,verbs=get;list;watch
 // +kubebuilder:rbac:groups=batch,resources=jobs,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=core,resources=pods,verbs=get;list;watch
 // +kubebuilder:rbac:groups=core,resources=pods/log,verbs=get;list
@@ -389,7 +390,7 @@ func (r *PipelineReconciler) reconcileArtifacts(ctx context.Context, pipeline *p
 }
 
 func (r *PipelineReconciler) createArtifact(ctx context.Context, pipeline *pipelinesv1alpha1.Pipeline, output pipelinesv1alpha1.PipelineOutput, artifactName string) error {
-	kind, reference, err := parseArtifactReference(output.Path)
+	kind, reference, err := r.resolvePipelineOutputReference(ctx, pipeline.Namespace, output)
 	if err != nil {
 		return fmt.Errorf("parsing artifact reference for %q: %w", output.Name, err)
 	}
@@ -407,8 +408,9 @@ func (r *PipelineReconciler) createArtifact(ctx context.Context, pipeline *pipel
 			Annotations: map[string]string{},
 		},
 		Spec: pipelinesv1alpha1.ArtifactSpec{
-			Type:      kind,
-			Reference: reference,
+			Type:          kind,
+			Reference:     reference,
+			RepositoryRef: strings.TrimSpace(output.RepositoryRef),
 			Provenance: pipelinesv1alpha1.ArtifactProvenance{
 				Pipeline: pipeline.Name,
 				Build:    pipeline.Status.LastExecutionID,
@@ -449,10 +451,29 @@ func (r *PipelineReconciler) createArtifact(ctx context.Context, pipeline *pipel
 	return nil
 }
 
+func (r *PipelineReconciler) resolvePipelineOutputReference(
+	ctx context.Context,
+	namespace string,
+	output pipelinesv1alpha1.PipelineOutput,
+) (kind, reference string, err error) {
+	if repoRef := strings.TrimSpace(output.RepositoryRef); repoRef != "" {
+		resolved, repoErr := resolveArtifactRepository(ctx, r.client, namespace, repoRef, output.Path)
+		if repoErr != nil {
+			return "", "", repoErr
+		}
+		return "oci", resolved.reference, nil
+	}
+	return parseArtifactReference(output.Path)
+}
+
 func (r *PipelineReconciler) upsertPendingArtifactRef(pipeline *pipelinesv1alpha1.Pipeline, output pipelinesv1alpha1.PipelineOutput, artifactName string) {
+	kind := artifactKind(output.Path)
+	if kind == "" && strings.TrimSpace(output.RepositoryRef) != "" {
+		kind = "oci"
+	}
 	ref := pipelinesv1alpha1.PipelineArtifactRef{
 		Name:          artifactName,
-		Kind:          artifactKind(output.Path),
+		Kind:          kind,
 		Reference:     output.Path,
 		Phase:         pipelinesv1alpha1.PipelineArtifactPhasePending,
 		ProducingStep: output.Step,

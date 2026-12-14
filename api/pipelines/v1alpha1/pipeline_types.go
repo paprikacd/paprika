@@ -66,6 +66,11 @@ type PipelineOutput struct {
 	Path string `json:"path"`
 	// +optional
 	Step string `json:"step,omitempty"`
+	// RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
+	// Repository (type: oci) in the same namespace whose base URL and
+	// credentials resolve a relative artifact Path.
+	// +optional
+	RepositoryRef string `json:"repositoryRef,omitempty"`
 }
 
 // StepStatus represents the status of a pipeline step.

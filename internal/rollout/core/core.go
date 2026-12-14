@@ -25,6 +25,27 @@ type Strategy interface {
 	Cleanup(ctx context.Context, ro *rolloutsv1alpha1.Rollout) error
 }
 
+// AnalysisGateStatus describes the outcome of pre-promotion analysis evaluated
+// before a strategy decides whether to cut over traffic.
+type AnalysisGateStatus string
+
+const (
+	// AnalysisGateNotConfigured indicates no pre-promotion analysis checks are declared.
+	AnalysisGateNotConfigured AnalysisGateStatus = ""
+	// AnalysisGatePending indicates pre-promotion analysis cannot pass yet (e.g. preview pods not ready).
+	AnalysisGatePending AnalysisGateStatus = "Pending"
+	// AnalysisGatePassed indicates all required pre-promotion analysis checks passed.
+	AnalysisGatePassed AnalysisGateStatus = "Passed"
+	// AnalysisGateFailed indicates at least one required pre-promotion analysis check failed or was blocked.
+	AnalysisGateFailed AnalysisGateStatus = "Failed"
+)
+
+// AnalysisGateState carries the pre-promotion analysis verdict into strategy Sync.
+type AnalysisGateState struct {
+	Status  AnalysisGateStatus
+	Message string
+}
+
 // SyncInputs carries controller-observed state into a strategy Sync call.
 // Strategies must not reach back into the cluster; everything they need to
 // make a decision is on the Rollout, the status, or this struct.
@@ -40,6 +61,10 @@ type SyncInputs struct {
 	// CanaryReadyReplicas is the observed .status.readyReplicas of the RS
 	// named in status.CanaryRS (or the preview RS for BlueGreen). Zero if absent.
 	CanaryReadyReplicas int32
+
+	// PrePromotionAnalysis carries the controller's pre-promotion analysis
+	// verdict when BlueGreen pre-promotion checks are declared.
+	PrePromotionAnalysis AnalysisGateState
 }
 
 // NewSyncInputs builds a SyncInputs with a real clock and zero readiness.
@@ -56,6 +81,12 @@ func NewSyncInputs(clk clock.Clock) SyncInputs {
 func (in SyncInputs) WithReadyReplicas(stable, canary int32) SyncInputs {
 	in.StableReadyReplicas = stable
 	in.CanaryReadyReplicas = canary
+	return in
+}
+
+// WithPrePromotionAnalysis returns a copy of in with the pre-promotion analysis gate state.
+func (in SyncInputs) WithPrePromotionAnalysis(gate AnalysisGateState) SyncInputs {
+	in.PrePromotionAnalysis = gate
 	return in
 }
 

@@ -16,10 +16,15 @@ type ArtifactProvenance struct {
 // ArtifactSpec defines the specification for an artifact.
 type ArtifactSpec struct {
 	// +kubebuilder:validation:Enum=oci;configmap
-	Type       string             `json:"type"`
-	Reference  string             `json:"reference"`
-	Digest     string             `json:"digest,omitempty"`
-	Provenance ArtifactProvenance `json:"provenance,omitempty"`
+	Type       string `json:"type"`
+	Reference  string `json:"reference"`
+	Digest     string `json:"digest,omitempty"`
+	// RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
+	// Repository (type: oci) in the same namespace providing registry base URL,
+	// TLS settings, and credentials for OCI verification.
+	// +optional
+	RepositoryRef string             `json:"repositoryRef,omitempty"`
+	Provenance    ArtifactProvenance `json:"provenance,omitempty"`
 }
 
 // ArtifactStatus represents the status of an artifact.

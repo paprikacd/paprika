@@ -62,6 +62,9 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 	}
 
 	if core.IsAborted(ro, status) {
+		if status.PreviousActiveRS != "" {
+			return switchbackResult(ro, status, desiredReplicas), nil
+		}
 		return core.AbortResult(ro, status, hashFromRSName(status.StableRS), desiredReplicas), nil
 	}
 
@@ -72,55 +75,90 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 		return res, err
 	}
 
-	// First time seeing the new template: create preview.
 	if status.CanaryRS == "" {
-		if hash == activeHash {
-			return &core.SyncResult{
-				Phase:   rolloutsv1alpha1.RolloutPhaseHealthy,
-				Action:  core.ActionComplete,
-				Message: "Active ReplicaSet matches desired template",
-				ReplicaSets: []core.ReplicaSetAction{
-					makeActiveRS(ro, hash, desiredReplicas),
-				},
-			}, nil
-		}
-		previewReplicas := desiredReplicas
-		if s.cfg.PreviewReplicaCount != nil {
-			previewReplicas = *s.cfg.PreviewReplicaCount
-		}
-		// Reset PreviewHealthyAt for the new preview; the controller re-stamps it
-		// once the new preview becomes fully ready.
-		status.PreviewHealthyAt = nil
+		return s.syncInitialPreview(ro, status, hash, activeHash, desiredReplicas), nil
+	}
+
+	return s.syncPendingPromotion(ro, status, hash, activeHash, desiredReplicas, in)
+}
+
+func (s *Strategy) previewReplicas(desiredReplicas int32) int32 {
+	if s.cfg.PreviewReplicaCount != nil {
+		return *s.cfg.PreviewReplicaCount
+	}
+	return desiredReplicas
+}
+
+func (s *Strategy) syncInitialPreview(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.RolloutStatus, hash, activeHash string, desiredReplicas int32) *core.SyncResult {
+	if hash == activeHash {
 		return &core.SyncResult{
-			Phase:   rolloutsv1alpha1.RolloutPhasePaused,
-			Action:  core.ActionPause,
-			Message: "Preview ReplicaSet created; waiting for promotion",
+			Phase:   rolloutsv1alpha1.RolloutPhaseHealthy,
+			Action:  core.ActionComplete,
+			Message: "Active ReplicaSet matches desired template",
 			ReplicaSets: []core.ReplicaSetAction{
-				makeActiveRS(ro, activeHash, desiredReplicas),
-				makePreviewRS(ro, hash, previewReplicas),
+				makeActiveRS(ro, hash, desiredReplicas),
 			},
-		}, nil
+		}
 	}
+	// Reset PreviewHealthyAt for the new preview; the controller re-stamps it
+	// once the new preview becomes fully ready.
+	status.PreviewHealthyAt = nil
+	return &core.SyncResult{
+		Phase:   rolloutsv1alpha1.RolloutPhasePaused,
+		Action:  core.ActionPause,
+		Message: "Preview ReplicaSet created; waiting for promotion",
+		ReplicaSets: []core.ReplicaSetAction{
+			makeActiveRS(ro, activeHash, desiredReplicas),
+			makePreviewRS(ro, hash, s.previewReplicas(desiredReplicas)),
+		},
+	}
+}
 
+func (s *Strategy) syncPendingPromotion(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.RolloutStatus, hash, activeHash string, desiredReplicas int32, in core.SyncInputs) (*core.SyncResult, error) {
 	previewHash := hashFromRSName(status.CanaryRS)
+	previewReplicas := s.previewReplicas(desiredReplicas)
 
-	// Auto-promote: if AutoPromotionSeconds is set and preview has been healthy
-	// for at least that long, promote without an annotation.
-	if s.cfg.AutoPromotionSeconds != nil && *s.cfg.AutoPromotionSeconds > 0 &&
-		status.PreviewHealthyAt != nil &&
-		in.Now().Sub(status.PreviewHealthyAt.Time) >= time.Duration(*s.cfg.AutoPromotionSeconds)*time.Second {
-		return promoteResult(ro, status, hash, activeHash, desiredReplicas, in)
-	}
-
-	// Manual promote.
+	// Manual promote overrides auto-promotion timers as an explicit operator decision.
 	if _, promoted := ro.Annotations[core.PromoteAnnotation]; promoted {
 		return promoteResult(ro, status, hash, activeHash, desiredReplicas, in)
 	}
 
-	previewReplicas := desiredReplicas
-	if s.cfg.PreviewReplicaCount != nil {
-		previewReplicas = *s.cfg.PreviewReplicaCount
+	// Pre-promotion analysis failure blocks auto-promotion fail-closed while
+	// keeping the active ReplicaSet intact.
+	if in.PrePromotionAnalysis.Status == core.AnalysisGateFailed {
+		msg := "Pre-promotion analysis failed; promotion blocked"
+		if strings.TrimSpace(in.PrePromotionAnalysis.Message) != "" {
+			msg = msg + ": " + strings.TrimSpace(in.PrePromotionAnalysis.Message)
+		}
+		return &core.SyncResult{
+			Phase:   rolloutsv1alpha1.RolloutPhaseDegraded,
+			Action:  core.ActionPause,
+			Message: msg,
+			ReplicaSets: []core.ReplicaSetAction{
+				makeActiveRS(ro, activeHash, desiredReplicas),
+				makePreviewRS(ro, previewHash, previewReplicas),
+			},
+		}, nil
 	}
+
+	// Auto-promote: if AutoPromotionSeconds is set and preview has been healthy
+	// for at least that long, promote only once any declared pre-promotion
+	// analysis has passed.
+	if s.readyForAutoPromotion(status, in) {
+		if in.PrePromotionAnalysis.Status == core.AnalysisGatePending {
+			return &core.SyncResult{
+				Phase:   rolloutsv1alpha1.RolloutPhasePaused,
+				Action:  core.ActionPause,
+				Message: "Waiting for pre-promotion analysis to pass",
+				ReplicaSets: []core.ReplicaSetAction{
+					makeActiveRS(ro, activeHash, desiredReplicas),
+					makePreviewRS(ro, previewHash, previewReplicas),
+				},
+			}, nil
+		}
+		return promoteResult(ro, status, hash, activeHash, desiredReplicas, in)
+	}
+
 	return &core.SyncResult{
 		Phase:   rolloutsv1alpha1.RolloutPhasePaused,
 		Action:  core.ActionPause,
@@ -130,6 +168,65 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 			makePreviewRS(ro, previewHash, previewReplicas),
 		},
 	}, nil
+}
+
+func (s *Strategy) readyForAutoPromotion(status *rolloutsv1alpha1.RolloutStatus, in core.SyncInputs) bool {
+	if s.cfg.AutoPromotionSeconds == nil || *s.cfg.AutoPromotionSeconds <= 0 {
+		return false
+	}
+	if status.PreviewHealthyAt == nil {
+		return false
+	}
+	return in.Now().Sub(status.PreviewHealthyAt.Time) >= time.Duration(*s.cfg.AutoPromotionSeconds)*time.Second
+}
+
+// switchbackResult performs an instant post-promotion rollback while
+// PreviousActiveRS is still warm in the scale-down drain window. It flips
+// active traffic back to PreviousActiveRS without recreating its pods and
+// scales the newly promoted ReplicaSet down to 0.
+func switchbackResult(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.RolloutStatus, desiredReplicas int32) *core.SyncResult {
+	prevRS := status.PreviousActiveRS
+	prevHash := hashFromRSName(prevRS)
+	failedActiveRS := status.StableRS
+	failedHash := hashFromRSName(failedActiveRS)
+
+	status.StableRS = prevRS
+	status.PreviousActiveRS = ""
+	status.CanaryRS = ""
+	status.PromotedAt = nil
+	status.PreviewHealthyAt = nil
+
+	rs := []core.ReplicaSetAction{
+		{
+			Name:     prevRS,
+			Replicas: desiredReplicas,
+			Template: nil, // retain warm previous active pods without recreating them
+			Labels: map[string]string{
+				"rollouts.paprika.io/active":   "true",
+				"rollouts.paprika.io/stable":   "true",
+				"rollouts.paprika.io/revision": prevHash,
+				"rollouts.paprika.io/rollout":  ro.Name,
+			},
+		},
+	}
+	if failedActiveRS != "" && failedActiveRS != prevRS {
+		rs = append(rs, core.ReplicaSetAction{
+			Name:     failedActiveRS,
+			Replicas: 0,
+			Template: nil,
+			Labels: map[string]string{
+				"rollouts.paprika.io/aborted":  "true",
+				"rollouts.paprika.io/revision": failedHash,
+				"rollouts.paprika.io/rollout":  ro.Name,
+			},
+		})
+	}
+	return &core.SyncResult{
+		Phase:       rolloutsv1alpha1.RolloutPhaseAborted,
+		Action:      core.ActionAbort,
+		Message:     "Fast switchback to previous active ReplicaSet " + prevRS,
+		ReplicaSets: rs,
+	}
 }
 
 // drainResult handles the post-promotion drain phase. It returns a non-nil

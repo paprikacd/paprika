@@ -14,9 +14,22 @@ import (
 	"oras.land/oras-go/v2/registry/remote/auth"
 )
 
+// VerifyOptions configures registry authentication and transport for OCI verification.
+type VerifyOptions struct {
+	Username  string
+	Password  string
+	PlainHTTP bool
+}
+
 // Verifier resolves an OCI reference and returns the descriptor digest.
 type Verifier interface {
 	Verify(ctx context.Context, ref string) (digest string, err error)
+}
+
+// OptionsVerifier is an optional extension of Verifier supporting per-repository
+// credentials and plain-HTTP registries resolved from a Repository CR.
+type OptionsVerifier interface {
+	VerifyWithOptions(ctx context.Context, ref string, opts VerifyOptions) (digest string, err error)
 }
 
 // RemoteVerifier resolves references against an OCI registry.
@@ -33,6 +46,11 @@ func NewVerifier() *RemoteVerifier {
 
 // Verify resolves the OCI reference and returns the descriptor digest.
 func (r *RemoteVerifier) Verify(ctx context.Context, ref string) (string, error) {
+	return r.VerifyWithOptions(ctx, ref, VerifyOptions{})
+}
+
+// VerifyWithOptions resolves the OCI reference using optional credentials and transport settings.
+func (r *RemoteVerifier) VerifyWithOptions(ctx context.Context, ref string, opts VerifyOptions) (string, error) {
 	ref = strings.TrimPrefix(ref, "oci://")
 	parsed, err := reference.ParseAnyReference(ref)
 	if err != nil {
@@ -49,10 +67,18 @@ func (r *RemoteVerifier) Verify(ctx context.Context, ref string) (string, error)
 	if err != nil {
 		return "", fmt.Errorf("create repository client for %q: %w", repoName, err)
 	}
-	repo.Client = &auth.Client{
+	repo.PlainHTTP = opts.PlainHTTP
+	authClient := &auth.Client{
 		Client: r.HTTPClient,
 		Cache:  auth.DefaultCache,
 	}
+	if opts.Username != "" || opts.Password != "" {
+		authClient.Credential = auth.StaticCredential(reference.Domain(named), auth.Credential{
+			Username: opts.Username,
+			Password: opts.Password,
+		})
+	}
+	repo.Client = authClient
 
 	var targetRef string
 	switch v := parsed.(type) {

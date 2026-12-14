@@ -174,6 +174,12 @@ spec:
                           type: string
                         path:
                           type: string
+                        repositoryRef:
+                          description: |-
+                            RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
+                            Repository (type: oci) in the same namespace whose base URL and
+                            credentials resolve a relative artifact Path.
+                          type: string
                         step:
                           type: string
                       required:
@@ -2025,6 +2031,12 @@ spec:
                               type: string
                             path:
                               type: string
+                            repositoryRef:
+                              description: |-
+                                RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
+                                Repository (type: oci) in the same namespace whose base URL and
+                                credentials resolve a relative artifact Path.
+                              type: string
                             step:
                               type: string
                           required:
@@ -2231,6 +2243,12 @@ spec:
                             name:
                               type: string
                             path:
+                              type: string
+                            repositoryRef:
+                              description: |-
+                                RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
+                                Repository (type: oci) in the same namespace whose base URL and
+                                credentials resolve a relative artifact Path.
                               type: string
                             step:
                               type: string
@@ -4100,6 +4118,12 @@ spec:
                                 name:
                                   type: string
                                 path:
+                                  type: string
+                                repositoryRef:
+                                  description: |-
+                                    RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
+                                    Repository (type: oci) in the same namespace whose base URL and
+                                    credentials resolve a relative artifact Path.
                                   type: string
                                 step:
                                   type: string

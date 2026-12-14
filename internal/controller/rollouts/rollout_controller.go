@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	appsv1 "k8s.io/api/apps/v1"
@@ -233,6 +234,9 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 		// Non-fatal: continue with possibly-stale counts.
 	}
 	inputs := core.NewSyncInputs(r.Clock).WithReadyReplicas(ro.Status.StableReadyReplicas, ro.Status.CanaryReadyReplicas)
+	prePromoGate, ranPrePromo := r.evaluateBlueGreenPrePromotionAnalysis(ctx, &ro)
+	inputs = inputs.WithPrePromotionAnalysis(prePromoGate)
+
 	result, err := strategy.Sync(ctx, &ro, &ro.Status, inputs)
 	if err != nil {
 		r.failRollout(ctx, &ro, err, log)
@@ -254,16 +258,7 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 		return ctrl.Result{}, fmt.Errorf("ensuring services: %w", err)
 	}
 
-	if err := r.configureTraffic(ctx, &ro, result); err != nil {
-		log.Error(err, "Failed to configure traffic")
-		setCondition(&ro, progressingCondition, metav1.ConditionFalse, "TrafficConfigFailed", err.Error())
-	} else {
-		removeCondition(&ro, progressingCondition)
-	}
-
-	if err := r.runAnalysis(ctx, &ro, result); err != nil {
-		log.Error(err, "Analysis failed")
-	}
+	r.reconcileTrafficAndAnalysis(ctx, &ro, result, prePromoGate, ranPrePromo, log)
 
 	r.updateStatusFromResult(&ro, result, prevStepIdx)
 
@@ -279,6 +274,28 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 		return ctrl.Result{RequeueAfter: r.stepRequeueInterval(&ro)}, nil
 	}
 	return ctrl.Result{Requeue: true}, nil
+}
+
+func (r *RolloutReconciler) reconcileTrafficAndAnalysis(
+	ctx context.Context,
+	ro *rolloutsv1alpha1.Rollout,
+	result *core.SyncResult,
+	prePromoGate core.AnalysisGateState,
+	ranPrePromo bool,
+	log logr.Logger,
+) {
+	if err := r.configureTraffic(ctx, ro, result); err != nil {
+		log.Error(err, "Failed to configure traffic")
+		setCondition(ro, progressingCondition, metav1.ConditionFalse, "TrafficConfigFailed", err.Error())
+	} else if !ranPrePromo || prePromoGate.Status != core.AnalysisGateFailed {
+		removeCondition(ro, progressingCondition)
+	}
+
+	if !ranPrePromo {
+		if err := r.runAnalysis(ctx, ro, result); err != nil {
+			log.Error(err, "Analysis failed")
+		}
+	}
 }
 
 // workload returns the client the rollout's own workloads are read and written
@@ -693,17 +710,63 @@ func (r *RolloutReconciler) pruneReplicaSets(ctx context.Context, ro *rolloutsv1
 
 func (r *RolloutReconciler) ensureServices(ctx context.Context, ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) error {
 	services := r.serviceNames(ro)
-	for svcName, selector := range services {
+	for svcName, role := range services {
 		if svcName == "" {
 			continue
 		}
-		if err := r.ensureService(ctx, ro, svcName, selector); err != nil {
+		selector := serviceSelectorForRole(ro, result, role)
+		if err := r.ensureService(ctx, ro, svcName, role, selector); err != nil {
 			return fmt.Errorf("ensure service %s: %w", svcName, err)
 		}
 	}
 
 	r.updateServiceStatus(ro)
 	return nil
+}
+
+// serviceSelectorForRole builds the Pod selector for a Rollout Service.
+// BlueGreen pins ActiveService and PreviewService to the exact target pod
+// revision hash so cutover and fast post-promotion switchback move live traffic
+// atomically without recreating warm pods or double-serving during drain.
+func serviceSelectorForRole(ro *rolloutsv1alpha1.Rollout, result *core.SyncResult, role string) map[string]string {
+	selector := map[string]string{
+		"rollouts.paprika.io/rollout": ro.Name,
+	}
+	if ro.Spec.Strategy.Type == "BlueGreen" {
+		if rev := blueGreenRevisionForRole(ro, result, role); rev != "" {
+			selector["rollouts.paprika.io/revision"] = rev
+			return selector
+		}
+	}
+	selector["rollouts.paprika.io/"+role] = "true"
+	return selector
+}
+
+func blueGreenRevisionForRole(ro *rolloutsv1alpha1.Rollout, result *core.SyncResult, role string) string {
+	if result != nil {
+		for _, rs := range result.ReplicaSets {
+			if rs.Labels["rollouts.paprika.io/"+role] == "true" {
+				if rev := rs.Labels["rollouts.paprika.io/revision"]; rev != "" {
+					return rev
+				}
+			}
+		}
+	}
+	switch role {
+	case "active":
+		return revisionSuffix(ro.Status.StableRS)
+	case "preview":
+		return revisionSuffix(ro.Status.CanaryRS)
+	default:
+		return ""
+	}
+}
+
+func revisionSuffix(rsName string) string {
+	if idx := strings.LastIndex(rsName, "-"); idx >= 0 && idx+1 < len(rsName) {
+		return rsName[idx+1:]
+	}
+	return ""
 }
 
 func (r *RolloutReconciler) serviceNames(ro *rolloutsv1alpha1.Rollout) map[string]string {
@@ -744,17 +807,13 @@ func (r *RolloutReconciler) serviceNames(ro *rolloutsv1alpha1.Rollout) map[strin
 	return nil
 }
 
-func (r *RolloutReconciler) ensureService(ctx context.Context, ro *rolloutsv1alpha1.Rollout, name, role string) error {
+func (r *RolloutReconciler) ensureService(ctx context.Context, ro *rolloutsv1alpha1.Rollout, name, role string, selector map[string]string) error {
 	var svc corev1.Service
 	err := r.workload().Get(ctx, client.ObjectKey{Namespace: ro.Namespace, Name: name}, &svc)
 	if err != nil && !apierrors.IsNotFound(err) {
 		return fmt.Errorf("getting service %s: %w", name, err)
 	}
 
-	selector := map[string]string{
-		"rollouts.paprika.io/rollout": ro.Name,
-		"rollouts.paprika.io/" + role: "true",
-	}
 	desired := &corev1.Service{
 		ObjectMeta: metav1.ObjectMeta{
 			Name:      name,
@@ -939,6 +998,38 @@ func (r *RolloutReconciler) convertTrafficRouter(rt *rolloutsv1alpha1.TrafficRou
 	return out
 }
 
+func (r *RolloutReconciler) evaluateBlueGreenPrePromotionAnalysis(ctx context.Context, ro *rolloutsv1alpha1.Rollout) (core.AnalysisGateState, bool) {
+	if ro.Spec.Strategy.Type != "BlueGreen" || ro.Spec.Strategy.BlueGreen == nil {
+		return core.AnalysisGateState{Status: core.AnalysisGateNotConfigured}, false
+	}
+	analysisCfg := ro.Spec.Strategy.BlueGreen.Analysis
+	if analysisCfg == nil || len(analysisCfg.Checks) == 0 {
+		return core.AnalysisGateState{Status: core.AnalysisGateNotConfigured}, false
+	}
+	if ro.Status.CanaryRS == "" || core.IsAborted(ro, &ro.Status) {
+		return core.AnalysisGateState{Status: core.AnalysisGateNotConfigured}, false
+	}
+	if ro.Status.PreviewHealthyAt == nil {
+		return core.AnalysisGateState{
+			Status:  core.AnalysisGatePending,
+			Message: "preview ReplicaSet is not yet ready",
+		}, false
+	}
+	if r.Analyzer == nil {
+		return core.AnalysisGateState{
+			Status:  core.AnalysisGatePending,
+			Message: "analysis runner is not configured",
+		}, false
+	}
+	if err := r.executeAnalysisChecks(ctx, ro, analysisCfg); err != nil {
+		return core.AnalysisGateState{
+			Status:  core.AnalysisGateFailed,
+			Message: err.Error(),
+		}, true
+	}
+	return core.AnalysisGateState{Status: core.AnalysisGatePassed}, true
+}
+
 func (r *RolloutReconciler) runAnalysis(ctx context.Context, ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) error {
 	if r.Analyzer == nil {
 		return nil
@@ -947,6 +1038,10 @@ func (r *RolloutReconciler) runAnalysis(ctx context.Context, ro *rolloutsv1alpha
 	if analysisCfg == nil || len(analysisCfg.Checks) == 0 {
 		return nil
 	}
+	return r.executeAnalysisChecks(ctx, ro, analysisCfg)
+}
+
+func (r *RolloutReconciler) executeAnalysisChecks(ctx context.Context, ro *rolloutsv1alpha1.Rollout, analysisCfg *rolloutsv1alpha1.RolloutAnalysis) error {
 	now := r.nowUTC()
 	results := r.Analyzer.RunChecks(ctx, ro.Namespace, convertAnalysisChecks(analysisCfg.Checks))
 	checks := make([]rolloutsv1alpha1.RolloutCheckEvidence, 0, len(results)+1)

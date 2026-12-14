@@ -295,6 +295,136 @@ func TestBlueGreenAutoPromoteResetsAcrossRollouts(t *testing.T) {
 	}
 }
 
+func TestBlueGreenPrePromotionAnalysisBlocksAutoPromote(t *testing.T) {
+	autoSec := int32(30)
+	s := NewStrategy(&rolloutsv1alpha1.BlueGreenStrategy{
+		ActiveService:        "bg-active",
+		PreviewService:       "bg-preview",
+		AutoPromotionSeconds: &autoSec,
+	})
+	tmpl1 := EmptyTemplate("v1")
+	tmpl2 := EmptyTemplate("v2")
+	ro := makeRollout("bg", tmpl2)
+	healthyAt := testutil.TimeAt(-60 * time.Second)
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:         "bg-active-" + hash.Template(tmpl1),
+		CanaryRS:         "bg-preview-" + hash.Template(tmpl2),
+		PreviewHealthyAt: &healthyAt,
+	}
+
+	inputs := testutil.Inputs().WithPrePromotionAnalysis(core.AnalysisGateState{
+		Status:  core.AnalysisGateFailed,
+		Message: "http smoke probe returned 500",
+	})
+	res, err := s.Sync(context.Background(), ro, &status, inputs)
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if res.Action != core.ActionPause {
+		t.Fatalf("expected ActionPause when pre-promotion analysis failed, got %s", res.Action)
+	}
+	if res.Phase != rolloutsv1alpha1.RolloutPhaseDegraded {
+		t.Fatalf("expected RolloutPhaseDegraded, got %s", res.Phase)
+	}
+	if status.StableRS != "bg-active-"+hash.Template(tmpl1) {
+		t.Fatalf("active RS must remain v1 when analysis fails; got %s", status.StableRS)
+	}
+	if status.PromotedAt != nil {
+		t.Fatalf("PromotedAt must stay nil when analysis fails")
+	}
+}
+
+func TestBlueGreenPrePromotionAnalysisPendingHoldsAndPassedPromotes(t *testing.T) {
+	autoSec := int32(30)
+	s := NewStrategy(&rolloutsv1alpha1.BlueGreenStrategy{
+		ActiveService:        "bg-active",
+		PreviewService:       "bg-preview",
+		AutoPromotionSeconds: &autoSec,
+	})
+	tmpl1 := EmptyTemplate("v1")
+	tmpl2 := EmptyTemplate("v2")
+	ro := makeRollout("bg", tmpl2)
+	healthyAt := testutil.TimeAt(-60 * time.Second)
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:         "bg-active-" + hash.Template(tmpl1),
+		CanaryRS:         "bg-preview-" + hash.Template(tmpl2),
+		PreviewHealthyAt: &healthyAt,
+	}
+
+	// Pending analysis must hold auto-promotion.
+	pendingInputs := testutil.Inputs().WithPrePromotionAnalysis(core.AnalysisGateState{
+		Status: core.AnalysisGatePending,
+	})
+	res, err := s.Sync(context.Background(), ro, &status, pendingInputs)
+	if err != nil {
+		t.Fatalf("sync pending: %v", err)
+	}
+	if res.Action != core.ActionPause {
+		t.Fatalf("expected ActionPause while analysis pending, got %s", res.Action)
+	}
+
+	// Passing analysis unlocks auto-promotion.
+	passedInputs := testutil.Inputs().WithPrePromotionAnalysis(core.AnalysisGateState{
+		Status: core.AnalysisGatePassed,
+	})
+	res, err = s.Sync(context.Background(), ro, &status, passedInputs)
+	if err != nil {
+		t.Fatalf("sync passed: %v", err)
+	}
+	if res.Action != core.ActionPromote {
+		t.Fatalf("expected ActionPromote once analysis passes, got %s", res.Action)
+	}
+	if status.PreviousActiveRS != "bg-active-"+hash.Template(tmpl1) {
+		t.Fatalf("expected PreviousActiveRS=v1, got %s", status.PreviousActiveRS)
+	}
+}
+
+func TestBlueGreenFastSwitchbackRestoresPreviousActive(t *testing.T) {
+	s := NewStrategy(&rolloutsv1alpha1.BlueGreenStrategy{
+		ActiveService:  "bg-active",
+		PreviewService: "bg-preview",
+	})
+	tmpl1 := EmptyTemplate("v1")
+	tmpl2 := EmptyTemplate("v2")
+	v1RS := "bg-active-" + hash.Template(tmpl1)
+	v2RS := "bg-active-" + hash.Template(tmpl2)
+	promotedAt := testutil.TimeAt(-5 * time.Second)
+
+	ro := makeRollout("bg", tmpl2)
+	ro.Annotations = map[string]string{core.AbortAnnotation: "true"}
+	replicas := int32(3)
+	ro.Spec.Replicas = &replicas
+
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:         v2RS,
+		PreviousActiveRS: v1RS,
+		PromotedAt:       &promotedAt,
+	}
+
+	res, err := s.Sync(context.Background(), ro, &status, testutil.Inputs().WithReadyReplicas(3, 3))
+	if err != nil {
+		t.Fatalf("sync switchback: %v", err)
+	}
+	if res.Action != core.ActionAbort || res.Phase != rolloutsv1alpha1.RolloutPhaseAborted {
+		t.Fatalf("expected ActionAbort/Aborted, got %s/%s", res.Action, res.Phase)
+	}
+	if status.StableRS != v1RS {
+		t.Fatalf("expected StableRS to switch back to %s, got %s", v1RS, status.StableRS)
+	}
+	if status.PreviousActiveRS != "" || status.PromotedAt != nil {
+		t.Fatalf("expected drain state cleared after switchback, got prev=%q promotedAt=%v", status.PreviousActiveRS, status.PromotedAt)
+	}
+	if len(res.ReplicaSets) != 2 {
+		t.Fatalf("expected 2 ReplicaSet actions (restore v1, scale v2 to 0), got %d", len(res.ReplicaSets))
+	}
+	if res.ReplicaSets[0].Name != v1RS || res.ReplicaSets[0].Replicas != 3 || res.ReplicaSets[0].Template != nil {
+		t.Fatalf("expected v1 retained warm at 3 replicas with nil Template, got %+v", res.ReplicaSets[0])
+	}
+	if res.ReplicaSets[1].Name != v2RS || res.ReplicaSets[1].Replicas != 0 {
+		t.Fatalf("expected v2 scaled to 0, got %+v", res.ReplicaSets[1])
+	}
+}
+
 func makeRollout(name string, tmpl *corev1.PodTemplateSpec) *rolloutsv1alpha1.Rollout {
 	return &rolloutsv1alpha1.Rollout{
 		ObjectMeta: metav1.ObjectMeta{Name: name},
