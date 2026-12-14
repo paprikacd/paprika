@@ -2,13 +2,14 @@
 
 import { Loader2 } from "lucide-react"
 
-import type { Step, StepStatus } from "@/gen/paprika/v1/api_pb"
+import type { ArtifactRef, Step, StepStatus } from "@/gen/paprika/v1/api_pb"
 import {
   formatDuration,
   phaseLabel,
   phaseTone,
   stepElapsedMs,
 } from "@/app/dashboard/pipelines/pipeline-model"
+import { ArtifactCard } from "@/components/dashboard/artifact-card"
 import { Button } from "@/components/ui/button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { cn } from "@/lib/utils"
@@ -38,7 +39,17 @@ interface StepDetailPanelProps {
   showingFullLogs?: boolean
   /** Clock for a running step's elapsed time. */
   nowMs?: number
+  /** Artifacts produced by this specific step. */
+  artifacts?: readonly ArtifactRef[]
+  /** Resolved download URLs keyed by artifact name (e.g. ConfigMap artifacts). */
+  artifactDownloadUrls?: ReadonlyMap<string, string>
   className?: string
+}
+
+function formatStepTimestamp(sec: bigint | undefined): string | null {
+  if (!sec || sec === BigInt(0)) return null
+  const date = new Date(Number(sec) * 1000)
+  return Number.isNaN(date.getTime()) ? null : date.toLocaleTimeString()
 }
 
 export function StepDetailPanel({
@@ -56,6 +67,8 @@ export function StepDetailPanel({
   onLoadFullLogs,
   showingFullLogs = false,
   nowMs,
+  artifacts,
+  artifactDownloadUrls,
   className,
 }: StepDetailPanelProps) {
   if (!step) {
@@ -73,6 +86,8 @@ export function StepDetailPanel({
 
   const phase = status?.phase ?? ""
   const elapsed = nowMs ? stepElapsedMs(status, nowMs) : null
+  const startedLabel = formatStepTimestamp(status?.startedAt)
+  const completedLabel = formatStepTimestamp(status?.completedAt)
   const meta = [
     step.image,
     resourceLabel ?? "",
@@ -88,7 +103,7 @@ export function StepDetailPanel({
     <div className={cn("flex min-h-0 flex-col", className)}>
       <div className="border-b border-rule px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="min-w-0 truncate font-cond text-card font-semibold tracking-[0.04em]">
+          <h3 className="min-w-0 truncate font-cond text-board font-semibold tracking-[0.02em] text-foreground">
             {step.name}
           </h3>
           <StatusPill tone={phaseTone(phase)} label={phaseLabel(phase)} />
@@ -96,6 +111,15 @@ export function StepDetailPanel({
         {meta.length > 0 ? (
           <p className="mt-1 truncate font-mono text-meta text-neutral-600">
             {meta.join(" · ")}
+          </p>
+        ) : null}
+        {startedLabel ? (
+          <p
+            data-testid="step-timing-metrics"
+            className="mt-1 font-mono text-meta text-neutral-600 tabular-nums"
+          >
+            Started {startedLabel}
+            {completedLabel ? ` · Finished ${completedLabel}` : " · In progress"}
           </p>
         ) : null}
       </div>
@@ -171,6 +195,32 @@ export function StepDetailPanel({
         <p className="border-t border-rule/70 bg-inset/40 px-3 py-1.5 text-meta text-neutral-600">
           {retryHint}
         </p>
+      ) : null}
+
+      {artifacts && artifacts.length > 0 ? (
+        <section
+          aria-label={`Outputs for ${step.name}`}
+          data-testid="step-artifacts-section"
+          className="border-t border-rule"
+        >
+          <div className="flex items-center justify-between border-b border-rule-soft bg-inset px-3 py-1.5">
+            <h4 className="font-mono text-kicker tracking-[0.12em] text-neutral-700 uppercase">
+              Step outputs
+            </h4>
+            <span className="font-mono text-meta text-neutral-600">
+              {artifacts.length}
+            </span>
+          </div>
+          <ul className="list-none">
+            {artifacts.map((artifact) => (
+              <ArtifactCard
+                key={`${artifact.producingStep}/${artifact.name}`}
+                artifact={artifact}
+                downloadUrl={artifactDownloadUrls?.get(artifact.name)}
+              />
+            ))}
+          </ul>
+        </section>
       ) : null}
     </div>
   )

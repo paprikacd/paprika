@@ -1,7 +1,7 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 
 import {
@@ -27,6 +27,7 @@ import { usePipelineRefresh } from "@/lib/pipeline-refresh"
 
 import { pipelineApi, useDataSources, useNow } from "../pipeline-data"
 import {
+  applyPipelineEvent,
   availabilityOf,
   classAvailability,
   hasNumerics,
@@ -90,6 +91,11 @@ function PipelineDetail() {
   const [retrying, setRetrying] = useState(false)
   const [retryActionError, setRetryActionError] = useState<string | null>(null)
   const [confirmedExecutionId, setConfirmedExecutionId] = useState<string | null>(null)
+  const [streamLive, setStreamLive] = useState(false)
+  const [artifactDownloadUrls, setArtifactDownloadUrls] = useState<ReadonlyMap<string, string>>(
+    () => new Map()
+  )
+  const requestedArtifactsRef = useRef<Set<string>>(new Set())
   const { reportRequestOutcome } = useConnection()
 
   const reviewParam = searchParams.get("review")
@@ -142,6 +148,86 @@ function PipelineDetail() {
   usePipelineRefresh(namespace, name, fetchPipeline, {
     onRequestOutcome: reportRequestOutcome,
   })
+
+  // Authorized live execution stream via Connect server-streaming RPC while the
+  // pipeline is active. Falls back cleanly to usePipelineRefresh polling if the
+  // server does not support streaming or disconnects.
+  useEffect(() => {
+    if (!namespace || !name || !running) return
+    const api = pipelineApi()
+    if (typeof api.streamPipelineEvents !== "function") return
+
+    const controller = new AbortController()
+    let active = true
+
+    async function consumeStream() {
+      try {
+        const iterable = api.streamPipelineEvents(
+          { namespace, name },
+          { signal: controller.signal }
+        )
+        for await (const event of iterable) {
+          if (!active) break
+          setStreamLive(true)
+          setRefreshedAt(Date.now())
+          setPipeline((prev) => (prev ? applyPipelineEvent(prev, event) : prev))
+          if (
+            (event.stepName && isTerminalPhase(event.stepPhase)) ||
+            (!event.stepName && isTerminalPhase(event.pipelinePhase))
+          ) {
+            void fetchPipeline()
+          }
+        }
+      } catch {
+        // Polling remains active as the authoritative fallback.
+      } finally {
+        if (active) setStreamLive(false)
+      }
+    }
+
+    void consumeStream()
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [namespace, name, running, fetchPipeline])
+
+  // Lazily resolve ConfigMap artifact download URLs via GetArtifact so both
+  // StepDetailPanel and the Artifacts board expose direct download links.
+  useEffect(() => {
+    if (!pipeline || !namespace) return
+    const api = pipelineApi()
+    if (typeof api.getArtifact !== "function") return
+
+    const candidates = pipeline.artifacts.filter(
+      (artifact) =>
+        artifact.kind.toLowerCase() === "configmap" &&
+        artifact.name &&
+        !requestedArtifactsRef.current.has(artifact.name)
+    )
+    if (candidates.length === 0) return
+
+    let active = true
+    for (const artifact of candidates) {
+      requestedArtifactsRef.current.add(artifact.name)
+      void api
+        .getArtifact({ namespace, name: artifact.name })
+        .then((res) => {
+          if (!active || !res.downloadUrl) return
+          setArtifactDownloadUrls((prev) => {
+            const next = new Map(prev)
+            next.set(artifact.name, res.downloadUrl)
+            return next
+          })
+        })
+        .catch(() => {
+          // Leave copy-reference fallback when GetArtifact cannot provide a download URL.
+        })
+    }
+    return () => {
+      active = false
+    }
+  }, [pipeline, namespace])
 
   // Run history is a separately-gated request on the same cadence. It only
   // becomes enabled once the capability probe says PIPELINE_RUNS can answer
@@ -421,6 +507,11 @@ function PipelineDetail() {
     runsAvailability
   )
 
+  const activeStepArtifacts = activeStep
+    ? pipeline.artifacts.filter((artifact) => artifact.producingStep === activeStep)
+    : []
+  const isStreamLive = running && streamLive
+
   const subline = [
     provenance.runNumber,
     provenance.triggeredBy ? `by ${provenance.triggeredBy}` : undefined,
@@ -492,7 +583,7 @@ function PipelineDetail() {
           <Blueprint>
             <BoardHeader
               title="Step graph"
-              meta={`${pipeline.steps.length} steps · max parallel ${pipeline.maxParallel || 1}`}
+              meta={`${pipeline.steps.length} steps · max parallel ${pipeline.maxParallel || 1}${running ? (isStreamLive ? " · live stream" : " · polling") : ""}`}
             />
             <div className="overflow-x-auto">
               <PipelineDAG
@@ -525,7 +616,7 @@ function PipelineDetail() {
           ) : null}
         </div>
 
-        <div className="flex flex-col gap-3.5">
+        <div className="flex min-w-0 flex-col gap-3.5">
           <Blueprint>
             <StepDetailPanel
               step={activeStepObj}
@@ -542,6 +633,8 @@ function PipelineDetail() {
               onLoadFullLogs={() => setFullLogs(true)}
               showingFullLogs={fullLogs}
               nowMs={nowMs}
+              artifacts={activeStepArtifacts}
+              artifactDownloadUrls={artifactDownloadUrls}
             />
           </Blueprint>
 
@@ -553,6 +646,7 @@ function PipelineDetail() {
                   <ArtifactCard
                     key={`${artifact.producingStep}/${artifact.name}`}
                     artifact={artifact}
+                    downloadUrl={artifactDownloadUrls.get(artifact.name)}
                     extraMeta={testMeta(artifact, run, runsAvailability)}
                   />
                 ))}

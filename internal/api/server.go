@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -402,9 +403,13 @@ func (s *PaprikaServer) ListPipelines(
 		recordAPIList(ctx, "pipelines", started, 0, err)
 		return nil, fmt.Errorf("listing pipelines: %w", err)
 	}
+	projectFilter := strings.TrimSpace(req.Msg.Project)
 	pipelines := make([]*paprikav1.Pipeline, 0, len(list.Items))
 	for i := range list.Items {
 		p := &list.Items[i]
+		if projectFilter != "" && p.GetLabels()[projectLabelKey] != projectFilter {
+			continue
+		}
 		if !s.authorizeProjectFromLabels(ctx, p, auth.ResourcePipelines) {
 			continue
 		}

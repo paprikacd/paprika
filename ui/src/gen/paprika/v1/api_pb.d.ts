@@ -25642,3 +25642,99 @@ export declare class CancelWorkflowRunResponse extends Message<CancelWorkflowRun
   static equals(a: CancelWorkflowRunResponse | PlainMessage<CancelWorkflowRunResponse> | undefined, b: CancelWorkflowRunResponse | PlainMessage<CancelWorkflowRunResponse> | undefined): boolean;
 }
 
+/**
+ * @generated from message paprika.v1.StreamPipelineEventsRequest
+ */
+export declare class StreamPipelineEventsRequest extends Message<StreamPipelineEventsRequest> {
+  /**
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  constructor(data?: PartialMessage<StreamPipelineEventsRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.StreamPipelineEventsRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StreamPipelineEventsRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StreamPipelineEventsRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StreamPipelineEventsRequest;
+
+  static equals(a: StreamPipelineEventsRequest | PlainMessage<StreamPipelineEventsRequest> | undefined, b: StreamPipelineEventsRequest | PlainMessage<StreamPipelineEventsRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PipelineEvent
+ */
+export declare class PipelineEvent extends Message<PipelineEvent> {
+  /**
+   * @generated from field: string pipeline_name = 1;
+   */
+  pipelineName: string;
+
+  /**
+   * @generated from field: string pipeline_namespace = 2;
+   */
+  pipelineNamespace: string;
+
+  /**
+   * @generated from field: string pipeline_phase = 3;
+   */
+  pipelinePhase: string;
+
+  /**
+   * Empty for pipeline-level phase updates; step name for step-level updates.
+   *
+   * @generated from field: string step_name = 4;
+   */
+  stepName: string;
+
+  /**
+   * @generated from field: string step_phase = 5;
+   */
+  stepPhase: string;
+
+  /**
+   * Seconds since Unix epoch when the step started, if recorded.
+   *
+   * @generated from field: optional int64 started_at = 6;
+   */
+  startedAt?: bigint;
+
+  /**
+   * Seconds since Unix epoch when the step finished, if recorded.
+   *
+   * @generated from field: optional int64 completed_at = 7;
+   */
+  completedAt?: bigint;
+
+  /**
+   * Unix epoch milliseconds when this event was emitted.
+   *
+   * @generated from field: int64 timestamp_unix_ms = 8;
+   */
+  timestampUnixMs: bigint;
+
+  constructor(data?: PartialMessage<PipelineEvent>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PipelineEvent";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PipelineEvent;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PipelineEvent;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineEvent;
+
+  static equals(a: PipelineEvent | PlainMessage<PipelineEvent> | undefined, b: PipelineEvent | PlainMessage<PipelineEvent> | undefined): boolean;
+}
+

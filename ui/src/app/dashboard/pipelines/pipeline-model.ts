@@ -2,11 +2,12 @@ import {
   ComputeBasis,
   DataClass,
   DataState,
-  type Pipeline,
+  Pipeline,
+  type PipelineEvent,
   type PipelineRunSummary,
   type PipelineRunStep,
   PipelineRunOutcome,
-  type StepStatus,
+  StepStatus,
 } from "@/gen/paprika/v1/api_pb"
 import { indexDataSources, type DataSourceIndex } from "@/lib/data-state"
 import type { StatusTone } from "@/lib/status-tone"
@@ -192,6 +193,103 @@ export interface StepProgress {
   total: number
 }
 
+export interface StepMetricsSummary {
+  succeeded: number
+  failed: number
+  skipped: number
+  running: number
+  pending: number
+  completedCount: number
+  avgDurationMs: number | null
+  slowestStep: { name: string; durationMs: number } | null
+}
+
+/**
+ * Summarizes real per-step execution outcomes and durations from stepStatuses.
+ * Never invents durations: only steps with both startedAt and completedAt
+ * contribute to avgDurationMs and slowestStep.
+ */
+export function stepMetricsSummary(pipeline: Pipeline): StepMetricsSummary {
+  let succeeded = 0
+  let failed = 0
+  let skipped = 0
+  let running = 0
+  let totalCompletedMs = 0
+  let completedCount = 0
+  let slowestStep: { name: string; durationMs: number } | null = null
+
+  for (const status of pipeline.stepStatuses) {
+    switch (status.phase) {
+      case "Succeeded":
+        succeeded++
+        break
+      case "Failed":
+        failed++
+        break
+      case "Skipped":
+        skipped++
+        break
+      case "Running":
+        running++
+        break
+    }
+    const startMs = secondsToMs(status.startedAt)
+    const endMs = secondsToMs(status.completedAt)
+    if (startMs !== null && endMs !== null) {
+      const durationMs = Math.max(0, endMs - startMs)
+      totalCompletedMs += durationMs
+      completedCount++
+      if (!slowestStep || durationMs > slowestStep.durationMs) {
+        slowestStep = { name: status.name, durationMs }
+      }
+    }
+  }
+
+  const accounted = succeeded + failed + skipped + running
+  const pending = Math.max(0, pipeline.steps.length - accounted)
+
+  return {
+    succeeded,
+    failed,
+    skipped,
+    running,
+    pending,
+    completedCount,
+    avgDurationMs: completedCount > 0 ? Math.round(totalCompletedMs / completedCount) : null,
+    slowestStep,
+  }
+}
+
+/**
+ * Applies a live PipelineEvent from StreamPipelineEvents onto the current
+ * Pipeline snapshot immutably so DAG nodes and step timers update immediately.
+ */
+export function applyPipelineEvent(pipeline: Pipeline, event: PipelineEvent): Pipeline {
+  const nextPhase = event.pipelinePhase || pipeline.phase
+  if (!event.stepName) {
+    if (nextPhase === pipeline.phase) return pipeline
+    return new Pipeline({ ...pipeline, phase: nextPhase })
+  }
+
+  const nextStatuses = pipeline.stepStatuses.map((st) => new StepStatus({ ...st }))
+  const idx = nextStatuses.findIndex((st) => st.name === event.stepName)
+  const existing = idx >= 0 ? nextStatuses[idx] : undefined
+  const updated = new StepStatus({
+    name: event.stepName,
+    phase: event.stepPhase || existing?.phase || "Pending",
+    startedAt: event.startedAt ?? existing?.startedAt,
+    completedAt: event.completedAt ?? existing?.completedAt,
+  })
+  if (idx >= 0) nextStatuses[idx] = updated
+  else nextStatuses.push(updated)
+
+  return new Pipeline({
+    ...pipeline,
+    phase: nextPhase,
+    stepStatuses: nextStatuses,
+  })
+}
+
 export function stepProgress(pipeline: Pipeline): StepProgress {
   const total = pipeline.steps.length
   const done = pipeline.stepStatuses.filter((status) =>
@@ -257,11 +355,27 @@ export function pipelineStatCells(input: {
 
   const progress = stepProgress(pipeline)
   if (progress.total > 0) {
+    const stepMetrics = stepMetricsSummary(pipeline)
+    const outcomeParts: string[] = []
+    if (stepMetrics.succeeded > 0) outcomeParts.push(`${stepMetrics.succeeded} ok`)
+    if (stepMetrics.failed > 0) outcomeParts.push(`${stepMetrics.failed} failed`)
+    if (stepMetrics.skipped > 0) outcomeParts.push(`${stepMetrics.skipped} skipped`)
     cells.push({
       key: "steps",
       label: "Steps",
       value: `${progress.done}/${progress.total}`,
+      note: outcomeParts.length > 0 ? outcomeParts.join(" · ") : undefined,
+      tone: stepMetrics.failed > 0 ? "failed" : undefined,
     })
+
+    if (stepMetrics.avgDurationMs !== null && stepMetrics.slowestStep) {
+      cells.push({
+        key: "step-duration",
+        label: "Avg step",
+        value: formatDuration(stepMetrics.avgDurationMs),
+        note: `slowest ${stepMetrics.slowestStep.name} (${formatDuration(stepMetrics.slowestStep.durationMs)})`,
+      })
+    }
   }
 
   if (runs.availability.kind === "absent") return cells

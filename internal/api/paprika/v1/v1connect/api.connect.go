@@ -375,6 +375,9 @@ const (
 	// PaprikaServiceCancelWorkflowRunProcedure is the fully-qualified name of the PaprikaService's
 	// CancelWorkflowRun RPC.
 	PaprikaServiceCancelWorkflowRunProcedure = "/paprika.v1.PaprikaService/CancelWorkflowRun"
+	// PaprikaServiceStreamPipelineEventsProcedure is the fully-qualified name of the PaprikaService's
+	// StreamPipelineEvents RPC.
+	PaprikaServiceStreamPipelineEventsProcedure = "/paprika.v1.PaprikaService/StreamPipelineEvents"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -516,6 +519,8 @@ type PaprikaServiceClient interface {
 	ResumeWorkflowRun(context.Context, *connect.Request[v1.ResumeWorkflowRunRequest]) (*connect.Response[v1.ResumeWorkflowRunResponse], error)
 	ResumeWorkflowWait(context.Context, *connect.Request[v1.ResumeWorkflowWaitRequest]) (*connect.Response[v1.ResumeWorkflowWaitResponse], error)
 	CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error)
+	// Authorized live execution stream for a single Pipeline and its DAG steps.
+	StreamPipelineEvents(context.Context, *connect.Request[v1.StreamPipelineEventsRequest]) (*connect.ServerStreamForClient[v1.PipelineEvent], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1213,6 +1218,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("CancelWorkflowRun")),
 			connect.WithClientOptions(opts...),
 		),
+		streamPipelineEvents: connect.NewClient[v1.StreamPipelineEventsRequest, v1.PipelineEvent](
+			httpClient,
+			baseURL+PaprikaServiceStreamPipelineEventsProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("StreamPipelineEvents")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1332,6 +1343,7 @@ type paprikaServiceClient struct {
 	resumeWorkflowRun                     *connect.Client[v1.ResumeWorkflowRunRequest, v1.ResumeWorkflowRunResponse]
 	resumeWorkflowWait                    *connect.Client[v1.ResumeWorkflowWaitRequest, v1.ResumeWorkflowWaitResponse]
 	cancelWorkflowRun                     *connect.Client[v1.CancelWorkflowRunRequest, v1.CancelWorkflowRunResponse]
+	streamPipelineEvents                  *connect.Client[v1.StreamPipelineEventsRequest, v1.PipelineEvent]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1905,6 +1917,11 @@ func (c *paprikaServiceClient) CancelWorkflowRun(ctx context.Context, req *conne
 	return c.cancelWorkflowRun.CallUnary(ctx, req)
 }
 
+// StreamPipelineEvents calls paprika.v1.PaprikaService.StreamPipelineEvents.
+func (c *paprikaServiceClient) StreamPipelineEvents(ctx context.Context, req *connect.Request[v1.StreamPipelineEventsRequest]) (*connect.ServerStreamForClient[v1.PipelineEvent], error) {
+	return c.streamPipelineEvents.CallServerStream(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -2042,6 +2059,8 @@ type PaprikaServiceHandler interface {
 	ResumeWorkflowRun(context.Context, *connect.Request[v1.ResumeWorkflowRunRequest]) (*connect.Response[v1.ResumeWorkflowRunResponse], error)
 	ResumeWorkflowWait(context.Context, *connect.Request[v1.ResumeWorkflowWaitRequest]) (*connect.Response[v1.ResumeWorkflowWaitResponse], error)
 	CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error)
+	// Authorized live execution stream for a single Pipeline and its DAG steps.
+	StreamPipelineEvents(context.Context, *connect.Request[v1.StreamPipelineEventsRequest], *connect.ServerStream[v1.PipelineEvent]) error
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2735,6 +2754,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("CancelWorkflowRun")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceStreamPipelineEventsHandler := connect.NewServerStreamHandler(
+		PaprikaServiceStreamPipelineEventsProcedure,
+		svc.StreamPipelineEvents,
+		connect.WithSchema(paprikaServiceMethods.ByName("StreamPipelineEvents")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2965,6 +2990,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceResumeWorkflowWaitHandler.ServeHTTP(w, r)
 		case PaprikaServiceCancelWorkflowRunProcedure:
 			paprikaServiceCancelWorkflowRunHandler.ServeHTTP(w, r)
+		case PaprikaServiceStreamPipelineEventsProcedure:
+			paprikaServiceStreamPipelineEventsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3428,6 +3455,10 @@ func (UnimplementedPaprikaServiceHandler) ResumeWorkflowWait(context.Context, *c
 
 func (UnimplementedPaprikaServiceHandler) CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.CancelWorkflowRun is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) StreamPipelineEvents(context.Context, *connect.Request[v1.StreamPipelineEventsRequest], *connect.ServerStream[v1.PipelineEvent]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.StreamPipelineEvents is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.
