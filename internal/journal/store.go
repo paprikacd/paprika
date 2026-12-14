@@ -3,6 +3,7 @@ package journal
 import (
 	"bufio"
 	"cmp"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -16,6 +17,18 @@ import (
 	"sync"
 	"time"
 )
+
+// ErrInvalidRecord indicates that a journal event failed schema validation
+// before persistence (for example missing namespace, application, or pipeline
+// run metadata).
+var ErrInvalidRecord = errors.New("invalid journal record")
+
+// PipelineRunRecorder appends durable terminal pipeline run records to an
+// execution journal, either directly on a local Store or over the authenticated
+// internal ingest endpoint in split-plane deployments.
+type PipelineRunRecorder interface {
+	RecordPipelineRun(ctx context.Context, in *EventRecord) (EventRecord, error)
+}
 
 const (
 	eventsFileName      = "events.jsonl"
@@ -51,6 +64,7 @@ type Store struct {
 	events           []EventRecord
 	byEventID        map[string]int
 	latestOccurredBy map[string]time.Time
+	maxRunByPipeline map[string]uint64
 	gaps             []RecorderGap
 	lastSeq          uint64
 	evictedCount     uint64
@@ -79,6 +93,7 @@ func Open(opts StoreOptions) (*Store, error) {
 		nowFn:            nowFn,
 		byEventID:        make(map[string]int),
 		latestOccurredBy: make(map[string]time.Time),
+		maxRunByPipeline: make(map[string]uint64),
 	}
 	if s.dir != "" {
 		if err := s.loadFromDisk(); err != nil {
@@ -92,10 +107,10 @@ func Open(opts StoreOptions) (*Store, error) {
 // IngestionSeq, RecordedAt, OutOfOrder, and Delayed flags, and sanitizing any
 // credential-bearing text before durable write.
 func (s *Store) Record(in *EventRecord) (EventRecord, error) {
-	if in == nil || strings.TrimSpace(in.Namespace) == "" || strings.TrimSpace(in.Application) == "" {
-		return EventRecord{}, errors.New("journal record requires namespace and application")
+	if err := validateBaseRecord(in); err != nil {
+		return EventRecord{}, err
 	}
-	rec := *in
+	rec := cloneEventRecord(in)
 	sanitizeRecord(&rec)
 
 	s.mu.Lock()
@@ -103,18 +118,88 @@ func (s *Store) Record(in *EventRecord) (EventRecord, error) {
 
 	now := s.nowFn().UTC()
 	normalizeRecordTimestampsAndID(&rec, now)
-
 	if idx, dup := s.byEventID[rec.EventID]; dup {
-		return s.events[idx], nil
+		return cloneEventRecord(&s.events[idx]), nil
 	}
+	return s.appendNormalizedLocked(&rec, now)
+}
 
-	s.assignSequenceAndOrderingLocked(&rec)
-	s.events = append(s.events, rec)
+// RecordPipelineRun atomically deduplicates by EventID, assigns the next
+// monotonic per-pipeline RunNumber when PipelineRun.RunNumber is 0, and
+// durably appends the CategoryPipelineRun event under a single store lock.
+func (s *Store) RecordPipelineRun(ctx context.Context, in *EventRecord) (EventRecord, error) {
+	if ctx != nil {
+		if err := ctx.Err(); err != nil {
+			return EventRecord{}, fmt.Errorf("record pipeline run canceled: %w", err)
+		}
+	}
+	if err := validatePipelineRunRecord(in); err != nil {
+		return EventRecord{}, err
+	}
+	rec := cloneEventRecord(in)
+	sanitizeRecord(&rec)
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	now := s.nowFn().UTC()
+	normalizeRecordTimestampsAndID(&rec, now)
+	if idx, dup := s.byEventID[rec.EventID]; dup {
+		return cloneEventRecord(&s.events[idx]), nil
+	}
+	if rec.PipelineRun.RunNumber == 0 {
+		rec.PipelineRun.RunNumber = s.nextPipelineRunNumberLocked(rec.Namespace, rec.PipelineRun.PipelineName)
+	}
+	return s.appendNormalizedLocked(&rec, now)
+}
+
+func validateBaseRecord(in *EventRecord) error {
+	if in == nil || strings.TrimSpace(in.Namespace) == "" || strings.TrimSpace(in.Application) == "" {
+		return fmt.Errorf("%w: namespace and application are required", ErrInvalidRecord)
+	}
+	return nil
+}
+
+func validatePipelineRunRecord(in *EventRecord) error {
+	if err := validateBaseRecord(in); err != nil {
+		return err
+	}
+	if in.Category != CategoryPipelineRun {
+		return fmt.Errorf("%w: category must be %q", ErrInvalidRecord, CategoryPipelineRun)
+	}
+	if in.PipelineRun == nil || strings.TrimSpace(in.PipelineRun.PipelineName) == "" {
+		return fmt.Errorf("%w: pipelineRun.pipelineName is required", ErrInvalidRecord)
+	}
+	return nil
+}
+
+func pipelineRunScopeKey(namespace, pipelineName string) string {
+	return namespace + "/" + pipelineName
+}
+
+func (s *Store) nextPipelineRunNumberLocked(namespace, pipelineName string) uint64 {
+	return s.maxRunByPipeline[pipelineRunScopeKey(namespace, pipelineName)] + 1
+}
+
+func (s *Store) trackPipelineRunLocked(rec *EventRecord) {
+	if rec.Category != CategoryPipelineRun || rec.PipelineRun == nil {
+		return
+	}
+	key := pipelineRunScopeKey(rec.Namespace, rec.PipelineRun.PipelineName)
+	if rec.PipelineRun.RunNumber > s.maxRunByPipeline[key] {
+		s.maxRunByPipeline[key] = rec.PipelineRun.RunNumber
+	}
+}
+
+func (s *Store) appendNormalizedLocked(rec *EventRecord, now time.Time) (EventRecord, error) {
+	s.assignSequenceAndOrderingLocked(rec)
+	s.trackPipelineRunLocked(rec)
+	s.events = append(s.events, *rec)
 	s.byEventID[rec.EventID] = len(s.events) - 1
 
 	compacted := s.compactLocked(now)
 	if s.dir != "" {
-		if err := s.persistAfterRecordLocked(&rec, compacted); err != nil {
+		if err := s.persistAfterRecordLocked(rec, compacted); err != nil {
 			s.recordGapLocked(&RecorderGap{
 				GapID:   fmt.Sprintf("gap-write-%d", s.lastSeq),
 				StartAt: now,
@@ -122,10 +207,40 @@ func (s *Store) Record(in *EventRecord) (EventRecord, error) {
 				Reason:  "storage_write_error",
 				Detail:  fmt.Sprintf("Durable append failed for sequence %d: %v", rec.IngestionSeq, err),
 			})
-			return rec, err
+			return cloneEventRecord(rec), err
 		}
 	}
-	return rec, nil
+	return cloneEventRecord(rec), nil
+}
+
+func cloneEventRecord(in *EventRecord) EventRecord {
+	rec := *in
+	if len(in.Components) > 0 {
+		rec.Components = slices.Clone(in.Components)
+	}
+	if in.ResourceRef != nil {
+		ref := *in.ResourceRef
+		rec.ResourceRef = &ref
+	}
+	if in.LinkedReceipt != nil {
+		receipt := *in.LinkedReceipt
+		rec.LinkedReceipt = &receipt
+	}
+	if in.SourceEvent != nil {
+		se := *in.SourceEvent
+		if len(se.TriggeredApps) > 0 {
+			se.TriggeredApps = slices.Clone(se.TriggeredApps)
+		}
+		rec.SourceEvent = &se
+	}
+	if in.PipelineRun != nil {
+		pr := *in.PipelineRun
+		if len(pr.Steps) > 0 {
+			pr.Steps = slices.Clone(pr.Steps)
+		}
+		rec.PipelineRun = &pr
+	}
+	return rec
 }
 
 func normalizeRecordTimestampsAndID(rec *EventRecord, now time.Time) {
@@ -485,6 +600,7 @@ func (s *Store) ingestDiskEventLineLocked(line string) bool {
 	if rec.IngestionSeq > s.lastSeq {
 		s.lastSeq = rec.IngestionSeq
 	}
+	s.trackPipelineRunLocked(&rec)
 	s.events = append(s.events, rec)
 	s.byEventID[rec.EventID] = len(s.events) - 1
 	return true

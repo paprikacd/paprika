@@ -49,34 +49,38 @@ Already enforced in CI on every pull request:
   all 36 chart types (6 built-ins + 30 plugins), widget option JSON tags, and
   Gamma light/dark token hex parity.
 
-## 3. Split-Plane vs Monolith Persistence (`--execution-journal-dir`)
+## 3. Split-Plane & Monolith Persistence (`executionJournal`)
 
 The append-oriented durable execution journal (`internal/journal`) backs
 `GetDeploymentExecutionJournal`, `ListSourceEvents`, `ListPipelineRuns`, and
-`GetPipelineRun`. Operators should account for deployment topology when
-enabling `--execution-journal-dir`:
+`GetPipelineRun`. Both topologies enforce a single-writer POSIX journal boundary
+via Helm chart validation (`paprika.validateExecutionJournal`):
 
 <Columns cols="2">
 <Column title="Monolith / operator mode">
 `PipelineReconciler` and `PaprikaServer` share one process and one
-`internal/journal.Store` instance backed by a single `ReadWriteOnce` PVC.
-Terminal `Pipeline` runs (`CategoryPipelineRun`) persist immediately across
-restarts and appear in both `PipelineRunHistoryBoard` and `paprika pipelines runs`.
+`internal/journal.Store` instance backed by a single `ReadWriteOnce` PVC
+(`executionJournal.enabled=true`, `--execution-journal-dir`). Terminal `Pipeline`
+runs (`CategoryPipelineRun`) persist immediately across restarts and appear in
+both `PipelineRunHistoryBoard` and `paprika pipelines runs`.
 </Column>
 <Column title="Split deployment mode (deploymentMode: split)">
-`controller-manager` and `api-server` run as separate Deployments. Because
-`internal/journal` appends to local POSIX files (`events.jsonl`, `gaps.jsonl`,
-`meta.json`) with single-writer process semantics, mounting one directory into
-separate pods is **not** supported without a shared writer boundary.
+The single-replica `api-server` owns the `ReadWriteOnce` PVC (`--execution-journal-dir`,
+`strategy: Recreate`, `helm.sh/resource-policy: keep`) and exposes an
+authenticated cluster-internal ingest route (`POST /internal/journal/events` on
+`:8082`, isolated from public `Ingress`/`HTTPRoute` traffic and separate from
+satellite task dispatch credentials). `controller-manager` pods (including
+sharded StatefulSets) forward terminal `Pipeline` runs via `--execution-journal-url`
+and `--execution-journal-token-file`, relying on server-side atomic `RunNumber`
+allocation and `EventID` deduplication (`Store.RecordPipelineRun`).
 </Column>
 </Columns>
 
-**Pre-GA requirement for split-plane durable journal**: before enabling
-`CategoryPipelineRun` persistence by default in `deploymentMode: split`, either
-route controller journal appends over an authenticated internal RPC to the
-API/journal owner pod (single-writer RWO PVC) or introduce a replicated storage
-backend with explicit leader fencing. Until then, split clusters without
-`--execution-journal-dir` honestly return `DATA_STATE_NOT_CONFIGURED`.
+Enabling `executionJournal.enabled=true` remains opt-in so clusters without
+persistent journal volumes continue to report `DATA_STATE_NOT_CONFIGURED`
+honestly. Helm rejects multi-replica writers (`apiServer.replicas > 1`, HPA,
+overlapping `RollingUpdate` surge on RWO volumes, or monolith sharding) at
+render time.
 
 ## 4. Helm Chart, Upgrade & Rollback Hygiene
 
@@ -104,9 +108,11 @@ Before tagging `v1.0.0`, all six exit gates must hold with dated evidence:
    `Pipeline`, `Rollout`, `AppProject`, `Repository`, `Cluster`, and
    `ObservabilityProvider` graduated through `v1beta1` with conversion tests
    verified across N-1 → N upgrades on Kind.
-2. **Split-plane durable journal**: `CategoryPipelineRun` and deployment
-   execution journal persistence verified under `deploymentMode: split` with
-   zero split-brain writers and crash-recovery quarantine tests.
+2. **Split-plane durable journal** *(implemented; verified in unit & chart matrices)*:
+   `CategoryPipelineRun` and deployment execution journal persistence wired for
+   both monolith and `deploymentMode: split` via authenticated cluster-internal
+   ingest (`POST /internal/journal/events`), atomic server-side run numbering,
+   single-writer Helm validation, and crash-recovery quarantine tests.
 3. **Zero-downtime upgrade & rollback soak**: Automated Kind upgrade test from
    prior minor release (`N-1` → `N` → `helm rollback`) verifying zero dropped
    `/healthz`/`/readyz` probes, zero unexpected resource prunes, and preserved

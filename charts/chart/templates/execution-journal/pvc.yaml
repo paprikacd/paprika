@@ -1,0 +1,27 @@
+{{- if and (include "paprika.executionJournalPersistent" .) (not .Values.executionJournal.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "paprika.executionJournalClaimName" . }}
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    # Durable execution journal history must survive release removal or toggle.
+    helm.sh/resource-policy: keep
+  labels:
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+    app.kubernetes.io/name: {{ include "paprika.name" . }}
+    helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: execution-journal
+    {{- range $k, $v := .Values.commonLabels }}
+    {{ $k }}: {{ $v | quote }}
+    {{- end }}
+spec:
+  accessModes: [{{ .Values.executionJournal.persistence.accessMode | default "ReadWriteOnce" | quote }}]
+  {{- with .Values.executionJournal.persistence.storageClassName }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.executionJournal.persistence.size | default "2Gi" }}
+{{- end }}

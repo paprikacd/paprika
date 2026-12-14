@@ -296,7 +296,9 @@ paprika pipelines apply -f pipeline.yaml --project platform --yes  # persist Pip
 
 ## Durable Pipeline Run History & Side-by-Side Comparison
 
-When the operator runs with `--execution-journal-dir=<path>` enabled,
+When the deployment enables the execution journal (`executionJournal.enabled=true`
+in Helm, `--execution-journal-dir=<path>` in monolith mode, or
+`--execution-journal-url` + `--execution-journal-token-file` in split mode),
 `PipelineReconciler` idempotently records every terminal `Pipeline` execution
 (`CategoryPipelineRun`) into the durable execution journal:
 

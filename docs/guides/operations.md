@@ -883,10 +883,21 @@ plan snapshot.
 
 ## Deployment Execution Journal
 
-Enable `--execution-journal-dir=<path>` on the API server (and in monolith/operator
-mode so `PipelineReconciler` shares the same journal store) to activate Paprika's
-append-oriented durable execution journal (`internal/journal`):
+Enable `executionJournal.enabled=true` in Helm values (or pass
+`--execution-journal-dir=<path>` directly) to activate Paprika's append-oriented
+durable execution journal (`internal/journal`):
 
+- **Monolith mode (`deploymentMode: monolith`)**: `controller-manager` owns the
+  single-writer PVC (`helm.sh/resource-policy: keep`, `strategy: Recreate`) and
+  mounts `--execution-journal-dir=/var/lib/paprika/journal` directly.
+- **Split mode (`deploymentMode: split`)**: a single-replica `api-server`
+  (`apiServer.replicas: 1`) owns the PVC and serves an authenticated
+  cluster-internal ingest route (`POST /internal/journal/events` on `:8082`,
+  protected by a dedicated Secret-backed bearer token isolated from satellite
+  dispatch and never exposed via `Ingress`/`HTTPRoute`). `controller-manager`
+  pods (including sharded StatefulSets) forward terminal `Pipeline` runs via
+  `--execution-journal-url` and `--execution-journal-token-file` with atomic
+  server-side `RunNumber` assignment and idempotent retries.
 - **Durable storage & crash recovery**: events append with `fsync` to
   `<dir>/events.jsonl` alongside `<dir>/gaps.jsonl` and `<dir>/meta.json` (up to
   `5000` retained events / `30d` by default, compacting oldest entries forward

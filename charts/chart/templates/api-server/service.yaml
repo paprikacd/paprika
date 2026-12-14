@@ -36,9 +36,9 @@ spec:
     port: 8080
     targetPort: 8080
     protocol: TCP
-  {{- if .Values.satellite.internalDispatch.enabled }}
-  # Component-to-component only: the ingress and HTTPRoute route the api port,
-  # never this one.
+  {{- if include "paprika.apiServerInternalListenerEnabled" . }}
+  # Component-to-component only (satellite dispatch and/or execution journal
+  # ingest): the ingress and HTTPRoute route the api port, never this one.
   - name: internal
     port: {{ .Values.satellite.internalDispatch.port }}
     targetPort: {{ .Values.satellite.internalDispatch.port }}

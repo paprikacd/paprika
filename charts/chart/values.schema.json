@@ -221,6 +221,29 @@
           }
         }
       }
+    },
+    "executionJournal": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "dir": {"type": "string", "minLength": 1, "pattern": "^/"},
+        "existingSecret": {"type": ["string", "null"]},
+        "tokenMountPath": {"type": "string", "minLength": 1, "pattern": "^/"},
+        "tokenFile": {"type": "string", "minLength": 1, "pattern": "^/"},
+        "persistence": {
+          "type": "object",
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "existingClaim": {"type": ["string", "null"]},
+            "storageClassName": {"type": ["string", "null"]},
+            "accessMode": {
+              "type": "string",
+              "enum": ["ReadWriteOnce", "ReadWriteOncePod", "ReadWriteMany"]
+            },
+            "size": {"type": "string", "minLength": 1}
+          }
+        }
+      }
     }
   }
 }

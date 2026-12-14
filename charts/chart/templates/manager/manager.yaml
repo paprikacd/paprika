@@ -23,9 +23,14 @@ metadata:
     {{- toYaml .Values.manager.annotations | nindent 4 }}
   {{- end }}
 spec:
-  {{- with .Values.manager.strategy }}
+  {{- if .Values.manager.strategy }}
   strategy:
-    {{- toYaml . | nindent 4 }}
+    {{- toYaml .Values.manager.strategy | nindent 4 }}
+  {{- else if and (eq .Values.deploymentMode "monolith") (include "paprika.executionJournalPersistent" .) }}
+  # The monolith execution journal volume is single-writer (ReadWriteOnce by default):
+  # stop the old pod before the new one attaches it.
+  strategy:
+    type: Recreate
   {{- end }}
   {{- with .Values.revisionHistoryLimit }}
   revisionHistoryLimit: {{ . }}
@@ -138,6 +143,14 @@ spec:
         - --satellite-dispatch-addr=http://{{ include "paprika.resourceName" (dict "suffix" "api-server" "context" .) }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.satellite.internalDispatch.port }}
         - --satellite-dispatch-token-file={{ .Values.satellite.internalDispatch.tokenFile }}
         {{- end }}
+        {{- if include "paprika.executionJournalEnabled" . }}
+        {{- if eq .Values.deploymentMode "split" }}
+        - --execution-journal-url=http://{{ include "paprika.resourceName" (dict "suffix" "api-server" "context" .) }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.satellite.internalDispatch.port }}
+        - --execution-journal-token-file={{ .Values.executionJournal.tokenFile }}
+        {{- else }}
+        - --execution-journal-dir={{ .Values.executionJournal.dir }}
+        {{- end }}
+        {{- end }}
         {{- /* In split mode, manager.args cannot re-enable the console or the inline webhook. */}}
         {{- with include "paprika.managerArgs" . | trim }}
         {{- . | nindent 8 }}
@@ -202,6 +215,16 @@ spec:
             mountPath: {{ .Values.satellite.internalDispatch.mountPath }}
             readOnly: true
           {{- end }}
+          {{- if include "paprika.executionJournalEnabled" . }}
+          {{- if eq .Values.deploymentMode "split" }}
+          - name: execution-journal-token
+            mountPath: {{ .Values.executionJournal.tokenMountPath }}
+            readOnly: true
+          {{- else }}
+          - name: execution-journal
+            mountPath: {{ .Values.executionJournal.dir }}
+          {{- end }}
+          {{- end }}
           {{- if .Values.certManager.enable }}
           - name: webhook-cert
             mountPath: /tmp/k8s-webhook-server/serving-certs
@@ -260,8 +283,12 @@ spec:
         {{- include "paprika.extraEnvFrom" . | nindent 8 }}
         {{- end }}
       securityContext:
-        {{- if .Values.manager.podSecurityContext }}
-        {{- toYaml .Values.manager.podSecurityContext | nindent 8 }}
+        {{- $mgrPSC := .Values.manager.podSecurityContext | default dict }}
+        {{- if and (eq .Values.deploymentMode "monolith") (include "paprika.executionJournalPersistent" .) (not (hasKey $mgrPSC "fsGroup")) }}
+        {{- $mgrPSC = merge (dict "fsGroup" 65532) (deepCopy $mgrPSC) }}
+        {{- end }}
+        {{- if $mgrPSC }}
+        {{- toYaml $mgrPSC | nindent 8 }}
         {{- else }}
         {}
         {{- end }}
@@ -276,6 +303,21 @@ spec:
         - name: satellite-internal
           secret:
             secretName: {{ include "paprika.resourceName" (dict "suffix" "satellite-internal" "context" $) }}
+        {{- end }}
+        {{- if include "paprika.executionJournalEnabled" . }}
+        {{- if eq .Values.deploymentMode "split" }}
+        - name: execution-journal-token
+          secret:
+            secretName: {{ include "paprika.executionJournalSecretName" . }}
+        {{- else }}
+        - name: execution-journal
+          {{- if include "paprika.executionJournalPersistent" . }}
+          persistentVolumeClaim:
+            claimName: {{ include "paprika.executionJournalClaimName" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- end }}
         {{- end }}
         {{- if .Values.certManager.enable }}
         - name: webhook-cert
