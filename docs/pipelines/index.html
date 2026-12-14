@@ -44,8 +44,8 @@
 <header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Run Kubernetes delivery pipelines</span></li></ol></nav></div>
 <div class="article-layout shell">
-<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/" aria-current="page">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li><li class="toc-level-2"><a href="#typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</a></li><li class="toc-level-2"><a href="#durable-workflow-runs-conditions-fencing-and-resumable-waits">Durable workflow runs, conditions, fencing, and resumable waits</a></li><li class="toc-level-2"><a href="#bounded-agent-tasks-with-typed-findings-and-evidence">Bounded agent tasks with typed findings and evidence</a></li><li class="toc-level-2"><a href="#workflow-studio-canonical-canvas-outline-and-source-authoring">Workflow Studio: canonical Canvas, Outline, and Source authoring</a></li><li class="toc-level-2"><a href="#target-bound-action-dispatch-and-uncertain-effect-reconciliation">Target-bound action dispatch and uncertain effect reconciliation</a></li><li class="toc-level-2"><a href="#run-inspector-and-template-draft-promotion">Run Inspector and template draft promotion</a></li><li class="toc-level-2"><a href="#incident-intelligence-with-versioned-hypotheses-and-exact-evidence">Incident intelligence with versioned hypotheses and exact evidence</a></li><li class="toc-level-2"><a href="#living-system-atlas-recovery-rehearsal-agent-operations-and-incident-memory">Living System Atlas, Recovery Rehearsal, Agent Operations, and Incident Memory</a></li></ol></nav></details></aside>
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/" aria-current="page">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#run-a-dependency-example">Run a dependency example</a></li><li class="toc-level-2"><a href="#step-fields-and-execution">Step fields and execution</a></li><li class="toc-level-2"><a href="#check-out-source-explicitly">Check out source explicitly</a></li><li class="toc-level-2"><a href="#artifacts">Artifacts</a></li><li class="toc-level-3"><a href="#reusable-oci-artifact-repository-refs-repositoryref">Reusable OCI artifact repository refs (repositoryRef)</a></li><li class="toc-level-2"><a href="#pipeline-as-code-yaml-editor--guarded-apply">Pipeline-as-Code YAML Editor &amp; Guarded Apply</a></li><li class="toc-level-2"><a href="#live-dag-streaming-global-controls--step-otel-metrics">Live DAG Streaming, Global Controls &amp; Step OTel Metrics</a></li><li class="toc-level-2"><a href="#durable-pipeline-run-history--side-by-side-comparison">Durable Pipeline Run History &amp; Side-by-Side Comparison</a></li><li class="toc-level-2"><a href="#inspect-jobs-and-logs">Inspect Jobs and logs</a></li><li class="toc-level-2"><a href="#add-a-build-to-an-application">Add a build to an Application</a></li><li class="toc-level-2"><a href="#typed-reusable-actions-and-action-definition-workbench">Typed reusable actions and Action Definition workbench</a></li><li class="toc-level-2"><a href="#durable-workflow-runs-conditions-fencing-and-resumable-waits">Durable workflow runs, conditions, fencing, and resumable waits</a></li><li class="toc-level-2"><a href="#bounded-agent-tasks-with-typed-findings-and-evidence">Bounded agent tasks with typed findings and evidence</a></li><li class="toc-level-2"><a href="#workflow-studio-canonical-canvas-outline-and-source-authoring">Workflow Studio: canonical Canvas, Outline, and Source authoring</a></li><li class="toc-level-2"><a href="#target-bound-action-dispatch-and-uncertain-effect-reconciliation">Target-bound action dispatch and uncertain effect reconciliation</a></li><li class="toc-level-2"><a href="#run-inspector-and-template-draft-promotion">Run Inspector and template draft promotion</a></li><li class="toc-level-2"><a href="#incident-intelligence-with-versioned-hypotheses-and-exact-evidence">Incident intelligence with versioned hypotheses and exact evidence</a></li><li class="toc-level-2"><a href="#living-system-atlas-recovery-rehearsal-agent-operations-and-incident-memory">Living System Atlas, Recovery Rehearsal, Agent Operations, and Incident Memory</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="pipeline-workflows">Run Kubernetes delivery pipelines</h1><p class="article-description">Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/pipelines.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -270,6 +270,96 @@ reference when constructing the Pipeline, and inspect the resulting
 <code>Artifact</code> and <code>status.artifactRefs</code>. The
 <a href="https://github.com/paprikacd/paprika/blob/master/internal/controller/pipelines/pipeline_controller.go">Pipeline artifact reconciliation</a>
 is the source of truth for this behaviour.</p>
+<h3 id="reusable-oci-artifact-repository-refs-repositoryref">Reusable OCI artifact repository refs (<code>repositoryRef</code>)</h3>
+<p>Instead of repeating registry hostnames and credentials across every Pipeline
+output or standalone <code>Artifact</code>, set <code>repositoryRef</code> to reference a namespaced
+<code>Repository</code> (<code>core.paprika.io/v1alpha1</code>) with <code>type: oci</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 6"><code class="language-yaml">apiVersion: core.paprika.io/v1alpha1
+kind: Repository
+metadata:
+  name: team-oci-registry
+  namespace: paprika-system
+spec:
+  type: oci
+  url: oci://ghcr.io/example-org
+  secretRef:
+    name: ghcr-credentials
+---
+apiVersion: pipelines.paprika.io/v1alpha1
+kind: Pipeline
+metadata:
+  name: build-checkout
+  namespace: paprika-system
+spec:
+  steps:
+    - name: publish
+      image: alpine:3.19
+      script: echo &quot;publish image&quot;
+      outputs:
+        - name: app-image
+          repositoryRef: team-oci-registry
+          path: checkout@sha256:&lt;actual-image-digest&gt;
+</code></pre></div>
+<p>The Pipeline and Artifact controllers resolve the referenced <code>Repository</code>'s base
+URL, <code>insecure</code> TLS flag, and <code>secretRef</code> credentials before verifying the OCI
+artifact. Missing repositories, non-<code>oci</code> repository types, or missing
+credential Secrets fail closed with explicit <code>RepositoryNotFound</code>,
+<code>InvalidRepositoryType</code>, and <code>RepositorySecretNotFound</code> status conditions.</p>
+<p>In the Fleet Console, selecting a step opens <code>StepDetailPanel</code>, which displays
+every artifact produced by that step along with lazy <code>GetArtifact</code> download
+links for <code>configmap://</code> outputs.</p>
+<h2 id="pipeline-as-code-yaml-editor--guarded-apply">Pipeline-as-Code YAML Editor &amp; Guarded Apply</h2>
+<p>Author, validate, and apply <code>Pipeline</code> manifests directly from the browser at
+<strong>Delivery → Pipelines → YAML Editor</strong> (<code>/dashboard/pipelines/editor/</code>) or from
+the CLI via <code>paprika pipelines validate</code> and <code>paprika pipelines apply</code>:</p>
+<ul>
+<li><strong>Starter templates &amp; live cloning</strong>: start from built-in DAG starters or load
+any existing <code>Pipeline</code> CR into canonical YAML (<code>ValidatePipelineYAML</code> with
+<code>load_pipeline_name</code>).</li>
+<li><strong>Schema &amp; DAG wave preview</strong>: every validation pass checks Kubernetes DNS
+naming, source declarations, step definitions, artifact schemes /
+<code>repositoryRef</code>, and dependency cycles via <code>engine.ResolveDAG</code>, returning the
+topological execution wave ladder (<code>Wave 1</code>, <code>Wave 2</code>, ...).</li>
+<li><strong>Guarded two-phase apply</strong>: <code>ApplyPipelineYAML</code> runs with <code>confirm=false</code>
+first to render a unified diff against any existing Pipeline CR and warn if an
+existing Pipeline has already entered an execution phase. Applying requires
+explicit confirmation (<code>confirm=true</code> in the UI or <code>--yes</code> in the CLI).</li>
+</ul>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 7"><code class="language-sh">paprika pipelines validate -f pipeline.yaml
+paprika pipelines apply -f pipeline.yaml --project platform        # dry-run diff
+paprika pipelines apply -f pipeline.yaml --project platform --yes  # persist Pipeline CR
+</code></pre></div>
+<h2 id="live-dag-streaming-global-controls--step-otel-metrics">Live DAG Streaming, Global Controls &amp; Step OTel Metrics</h2>
+<ul>
+<li><strong>Authorized live event streaming</strong>: <code>StreamPipelineEvents</code> is an
+RBAC-enforced, periodically re-authenticated Connect server-streaming RPC that
+emits the initial Pipeline and step snapshot immediately and streams live
+phase transitions until completion. The console DAG graph subscribes
+automatically (falling back to polling on transient disconnects), and CLI
+users can stream transitions with <code>paprika pipelines watch NAME [-o json]</code>.</li>
+<li><strong>Global pipeline controls</strong>: the Pipelines list supports server-side
+<code>project</code> filtering, phase filter chips with live counts, namespace and text
+search, column sorting, and confirmed <strong>Bulk Cancel</strong> for active runs.</li>
+<li><strong>Step-level OTel telemetry</strong>: every step records
+<code>paprika_pipeline_step_duration_seconds</code> and
+<code>paprika_pipeline_step_executions_total</code> once on terminal phase transition
+(<code>Succeeded</code>, <code>Failed</code>, <code>Skipped</code>, <code>Cancelled</code>), surfaced in the console as
+average and slowest step metrics alongside start/finish timestamps.</li>
+</ul>
+<h2 id="durable-pipeline-run-history--side-by-side-comparison">Durable Pipeline Run History &amp; Side-by-Side Comparison</h2>
+<p>When the operator runs with <code>--execution-journal-dir=&lt;path&gt;</code> enabled,
+<code>PipelineReconciler</code> idempotently records every terminal <code>Pipeline</code> execution
+(<code>CategoryPipelineRun</code>) into the durable execution journal:</p>
+<ul>
+<li>Inspect historical runs in the console's <strong>Run History &amp; Comparison</strong> board or
+from the CLI with <code>paprika pipelines runs [NAME]</code>.</li>
+<li>Select any <strong>Baseline (A)</strong> and <strong>Target (B)</strong> run to compare step outcomes
+and duration deltas side by side, trigger an in-place scoped retry on a failed
+step, or jump directly to <strong>Clone &amp; re-run</strong> in the YAML editor.</li>
+<li>Retained run records survive Kubernetes <code>Pipeline</code> and <code>Job</code> garbage
+collection. When <code>--execution-journal-dir</code> is not configured, <code>ListPipelineRuns</code>
+honestly reports <code>DATA_STATE_NOT_CONFIGURED</code>.</li>
+</ul>
 <p>If another step needs a build output, explicitly publish it to an appropriate
 store and fetch it in that step, or keep the dependent commands together in
 one script. Authentication and permissions for those tools must be configured
@@ -278,13 +368,13 @@ expose per-step environment or volume-mount fields.</p>
 <h2 id="inspect-jobs-and-logs">Inspect Jobs and logs</h2>
 <p>Use the configured execution namespace, not automatically the Pipeline
 namespace. In this example both happen to be <code>paprika-system</code>:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 6"><code class="language-sh">kubectl -n paprika-system get jobs \
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 8"><code class="language-sh">kubectl -n paprika-system get jobs \
   -l paprika.io/pipeline=pipeline-demo,paprika.io/pipeline-namespace=paprika-system
 kubectl -n paprika-system get pods \
   -l paprika.io/pipeline=pipeline-demo,paprika.io/pipeline-namespace=paprika-system
 </code></pre></div>
 <p>Select a returned Job name and read its logs:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 7"><code class="language-sh">kubectl -n paprika-system logs job/REPLACE_WITH_RETURNED_JOB_NAME
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 9"><code class="language-sh">kubectl -n paprika-system logs job/REPLACE_WITH_RETURNED_JOB_NAME
 </code></pre></div>
 <p>A retry creates a fresh Job. Inspect the attempt relevant to the failing
 step; several Jobs can share the same Pipeline and step labels.</p>
@@ -328,7 +418,7 @@ block downstream bindings whenever outputs violate the result contract, redact
 credential references from saved arguments/receipts, and cannot dispatch live
 production mutations.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 8"><code class="language-sh">paprika actions list --namespace commerce --project payments
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 10"><code class="language-sh">paprika actions list --namespace commerce --project payments
 paprika actions adapters
 paprika actions get kubernetes.patch-env --namespace commerce
 paprika actions test kubernetes.patch-env --version 2 --scenario lost_response
@@ -363,7 +453,7 @@ scheduling; cancelling records in-flight operations and uncertain external
 effects separately from rollback/compensation (<code>not_started</code>) and projects
 causal transition records into the <code>#246</code> execution journal.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 9"><code class="language-sh">paprika runs list --namespace commerce --project payments
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 11"><code class="language-sh">paprika runs list --namespace commerce --project payments
 paprika runs get run-1843 --namespace commerce
 paprika runs pause run-1843 --reason &quot;Maintenance window&quot;
 paprika runs resume run-1843
@@ -395,7 +485,7 @@ actions, or scope change.</li>
 <code>misleading_hypothesis</code>, <code>unavailable_sources</code>, <code>wrong_branch</code>,
 <code>stale_evidence</code>, and <code>budget_exhaustion</code> with all effects stubbed.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 10"><code class="language-sh">paprika agents list --namespace commerce
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 12"><code class="language-sh">paprika agents list --namespace commerce
 paprika agents get agent-canary-284 --namespace commerce
 paprika agents continue agent-canary-284 --add-queries 3 --objective &quot;Verify DB pool&quot;
 paprika agents cancel agent-canary-284 --reason &quot;Operator halt&quot;
@@ -426,7 +516,7 @@ support add, connect, reorder, reposition, and inspect (with ordered steps
 and a reachable inspector at <code>390px</code>). Deliberate node positions are
 persisted and elapsed-time refresh never reruns graph layout.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 11"><code class="language-sh">paprika workflows list --namespace commerce
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 13"><code class="language-sh">paprika workflows list --namespace commerce
 paprika workflows save canary-recovery --file draft.json --expected-revision 7
 paprika workflows propose canary-recovery --prompt &quot;Add missing evidence path and approval gate&quot;
 paprika workflows test canary-recovery --branch unknown
@@ -455,7 +545,7 @@ completion, post-change verification, and incident recovery (<code>recovered</co
 <code>not_recovered</code>, <code>inconclusive</code>) are tracked independently. Compensation is
 dispatched as a separate action with its own operation key and receipt.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 12"><code class="language-sh">paprika effects list --namespace commerce
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 14"><code class="language-sh">paprika effects list --namespace commerce
 paprika effects get inv-1843 --namespace commerce
 paprika effects reconcile inv-1843 --target-at-desired --receipt-found=false
 paprika effects verify inv-1843 --verification passed --recovery inconclusive
@@ -484,7 +574,7 @@ disabled draft in Workflow Studio (<code>published=false</code>, <code>auto_enab
 <code>unconfigured</code> journal history explicitly alongside missing/expired step
 evidence notices.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 13"><code class="language-sh">paprika runs inspect run-1843 --namespace commerce --page-size 20
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 15"><code class="language-sh">paprika runs inspect run-1843 --namespace commerce --page-size 20
 paprika runs test-inputs run-1843 --namespace commerce
 paprika runs fork run-1843 --new-run-id run-1843-fork-1
 paprika runs promote-template run-1843 --draft-id canary-recovery-template
@@ -512,7 +602,7 @@ the leading hypothesis. The synthetic <code>INC-284</code> evaluator measures
 unsupported claims, missed contradictions, pending-as-support leaks, unit
 violations, and population mixes without mutating live state.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 14"><code class="language-sh">paprika intelligence incidents list --namespace production --project commerce
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 16"><code class="language-sh">paprika intelligence incidents list --namespace production --project commerce
 paprika intelligence incidents get INC-284 --namespace production --project commerce
 paprika intelligence incidents test-hypothesis INC-284 --namespace production --project commerce --hypothesis hyp-pool-contention
 paprika intelligence incidents eval-fixture --fixture INC-284
@@ -548,7 +638,7 @@ and expired captures), explains both match reasons and material differences
 from predictions, and promotes editable unpublished template drafts
 (<code>published=false</code>, <code>auto_enabled=false</code>) linked to <code>#234</code>/<code>#266</code>.</li>
 </ul>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 15"><code class="language-sh">paprika intelligence atlas --mode historical --at 10:08
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 17"><code class="language-sh">paprika intelligence atlas --mode historical --at 10:08
 paprika intelligence recovery --prepare-handoff plan-a-restore-pool
 paprika intelligence agent-ops --steer redirect_scope --extra-budget 4
 paprika intelligence memory --promote-template INC-219

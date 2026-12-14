@@ -44,8 +44,8 @@
 <header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Paprika CLI reference</span></li></ol></nav></div>
 <div class="article-layout shell">
-<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/" aria-current="page">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure canary deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#install">Install</a></li><li class="toc-level-2"><a href="#paprika-login">paprika login</a></li><li class="toc-level-2"><a href="#paprika-status">paprika status</a></li><li class="toc-level-2"><a href="#paprika-version">paprika version</a></li><li class="toc-level-2"><a href="#paprika-apps">paprika apps</a></li><li class="toc-level-2"><a href="#paprika-apply">paprika apply</a></li><li class="toc-level-2"><a href="#overview">Overview</a></li><li class="toc-level-2"><a href="#flags">Flags</a></li><li class="toc-level-2"><a href="#workflow">Workflow</a></li><li class="toc-level-3"><a href="#namespace-and-naming">Namespace and naming</a></li><li class="toc-level-3"><a href="#policy-evaluation">Policy evaluation</a></li><li class="toc-level-3"><a href="#dry-run">Dry run</a></li><li class="toc-level-3"><a href="#watching">Watching</a></li><li class="toc-level-2"><a href="#exit-codes">Exit codes</a></li><li class="toc-level-2"><a href="#examples">Examples</a></li><li class="toc-level-3"><a href="#basic-apply">Basic apply</a></li><li class="toc-level-3"><a href="#dry-run-with-policy-override">Dry-run with policy override</a></li><li class="toc-level-2"><a href="#reading-policy-results">Reading policy results</a></li><li class="toc-level-2"><a href="#dashboards-as-code-paprika-insights-and-paprika-insights">Dashboards as code (paprika insights and paprika-insights)</a></li><li class="toc-level-3"><a href="#server-commands-paprika-insights">Server commands (paprika insights)</a></li><li class="toc-level-3"><a href="#offline-authoring-commands-paprika-insights">Offline authoring commands (paprika-insights)</a></li></ol></nav></details></aside>
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/" aria-current="page">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#install">Install</a></li><li class="toc-level-2"><a href="#paprika-login">paprika login</a></li><li class="toc-level-2"><a href="#paprika-status">paprika status</a></li><li class="toc-level-2"><a href="#paprika-version">paprika version</a></li><li class="toc-level-2"><a href="#paprika-apps">paprika apps</a></li><li class="toc-level-2"><a href="#paprika-pipelines">paprika pipelines</a></li><li class="toc-level-2"><a href="#paprika-rollouts">paprika rollouts</a></li><li class="toc-level-2"><a href="#paprika-apply">paprika apply</a></li><li class="toc-level-2"><a href="#overview">Overview</a></li><li class="toc-level-2"><a href="#flags">Flags</a></li><li class="toc-level-2"><a href="#workflow">Workflow</a></li><li class="toc-level-3"><a href="#namespace-and-naming">Namespace and naming</a></li><li class="toc-level-3"><a href="#policy-evaluation">Policy evaluation</a></li><li class="toc-level-3"><a href="#dry-run">Dry run</a></li><li class="toc-level-3"><a href="#watching">Watching</a></li><li class="toc-level-2"><a href="#exit-codes">Exit codes</a></li><li class="toc-level-2"><a href="#examples">Examples</a></li><li class="toc-level-3"><a href="#basic-apply">Basic apply</a></li><li class="toc-level-3"><a href="#dry-run-with-policy-override">Dry-run with policy override</a></li><li class="toc-level-2"><a href="#reading-policy-results">Reading policy results</a></li><li class="toc-level-2"><a href="#dashboards-as-code-paprika-insights-and-paprika-insights">Dashboards as code (paprika insights and paprika-insights)</a></li><li class="toc-level-3"><a href="#server-commands-paprika-insights">Server commands (paprika insights)</a></li><li class="toc-level-3"><a href="#offline-authoring-commands-paprika-insights">Offline authoring commands (paprika-insights)</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="paprika-cli">Paprika CLI reference</h1><p class="article-description">Install and authenticate the Paprika command-line client, inspect applications and releases, and work with delivery controls.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Start</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/cli.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -182,6 +182,60 @@ by the named application can be restarted.</p>
 <code>spec.ignoreDifferences</code> rules — scope by <code>--group</code>, <code>--kind</code>,
 <code>--resource-name</code>, <code>--resource-namespace</code> (empty = wildcard), with
 repeatable <code>--field</code> JSON pointers.</p>
+<h2 id="paprika-pipelines"><code>paprika pipelines</code></h2>
+<p>Validate Pipeline-as-Code YAML manifests, preview unified diffs before applying,
+stream live DAG execution updates, inspect durable historical runs, and execute
+snapshot-bound step retries:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 15"><code class="language-sh">paprika pipelines list --project platform
+paprika pipelines validate -f pipeline.yaml
+paprika pipelines validate --from nightly-build -n ci --print-yaml
+paprika pipelines apply -f pipeline.yaml --project platform        # dry-run diff preview
+paprika pipelines apply -f pipeline.yaml --project platform --yes  # create or update Pipeline CR
+paprika pipelines watch build-api -n ci --fail-on-error
+paprika pipelines watch build-api -n ci -o json                    # NDJSON event stream
+paprika pipelines runs build-api -n ci --limit 20
+paprika pipelines retry build-api -n ci --step deploy              # impact &amp; stop-check preview
+paprika pipelines retry build-api -n ci --step deploy --yes        # snapshot-bound retry
+</code></pre></div>
+<ul>
+<li><code>validate</code> calls <code>ValidatePipelineYAML</code>, prints schema diagnostics and
+topological DAG execution waves (<code>Wave 1</code>, <code>Wave 2</code>, ...), and exits with
+code <code>1</code> when invalid. Pass <code>-f -</code> to read YAML from stdin or <code>--from NAME</code>
+to load an existing Pipeline CR into canonical YAML.</li>
+<li><code>apply</code> defaults to dry-run (<code>Confirm: false</code>), rendering the server-computed
+unified diff against any existing Pipeline CR without mutating Kubernetes.
+Pass <code>--yes</code> to persist the validated Pipeline.</li>
+<li><code>watch</code> consumes the RBAC-enforced <code>StreamPipelineEvents</code> Connect server
+stream, printing timestamped pipeline and step transitions (with elapsed step
+durations) until a terminal phase is reached. Add <code>--fail-on-error</code> in CI to
+exit non-zero if the Pipeline finishes in <code>Failed</code> or <code>Cancelled</code>.</li>
+<li><code>runs</code> queries <code>ListPipelineRuns</code> for retained runs persisted in the execution
+journal (filterable by Pipeline name or <code>--app</code>).</li>
+<li><code>retry</code> previews preserved, rerun, and reset steps plus Kubernetes Job/Pod
+stop checks before binding <code>--yes</code> to the exact <code>UID</code>, <code>ObservedGeneration</code>,
+<code>ResourceVersion</code>, and <code>ExecutionId</code>.</li>
+</ul>
+<h2 id="paprika-rollouts"><code>paprika rollouts</code></h2>
+<p>Inspect progressive rollouts, typed decision evidence, and execute guarded
+Canary promotions or Blue-Green fast switchbacks:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 16"><code class="language-sh">paprika rollouts list -n payments --project core
+paprika rollouts promote checkout-bg -n payments        # preview only
+paprika rollouts promote checkout-bg -n payments --yes  # promote step or cut over preview to active
+paprika rollouts switchback checkout-bg -n payments     # preview warm PreviousActiveRS target
+paprika rollouts switchback checkout-bg -n payments --yes
+paprika rollouts abort checkout-canary -n payments --yes
+paprika rollouts evidence checkout-api -n payments [--receipt ID]
+</code></pre></div>
+<ul>
+<li><code>promote</code> and <code>abort</code> inspect live rollout state via <code>GetRollout</code> and print a
+preview by default; <code>--yes</code> is required to mutate the cluster.</li>
+<li><code>switchback</code> fails closed unless the Rollout uses <code>BlueGreen</code> strategy and
+still retains a warm <code>PreviousActiveRS</code> within <code>scaleDownDelaySeconds</code>. With
+<code>--yes</code>, it invokes <code>AbortRollout</code> to flip <code>ActiveService</code> back to the warm
+previous ReplicaSet immediately without waiting for pod recreation.</li>
+<li><code>evidence</code> is strictly read-only and displays typed gate thresholds, observed
+values, freshness, sample eligibility, and retained decision receipts.</li>
+</ul>
 <h2 id="paprika-apply"><code>paprika apply</code></h2>
 <p>Apply raw Kubernetes manifests through Paprika so they are versioned, governed by policy, and tracked in the dashboard.</p>
 <h2 id="overview">Overview</h2>
@@ -301,14 +355,14 @@ repeatable <code>--field</code> JSON pointers.</p>
 </table></div>
 <h2 id="examples">Examples</h2>
 <h3 id="basic-apply">Basic apply</h3>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 15"><code class="language-sh">paprika apply -f ./manifests \
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 17"><code class="language-sh">paprika apply -f ./manifests \
   -n production \
   --name payments-api \
   --project payments
 </code></pre></div>
 <p>The command loads all <code>.yaml</code> and <code>.yml</code> files in <code>./manifests</code>, creates an Application named <code>payments-api</code> in the <code>production</code> namespace, and watches the rollout.</p>
 <h3 id="dry-run-with-policy-override">Dry-run with policy override</h3>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 16"><code class="language-sh">paprika apply -f deployment.yaml \
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 18"><code class="language-sh">paprika apply -f deployment.yaml \
   -n staging \
   --name checkout \
   --project payments \
@@ -319,18 +373,18 @@ repeatable <code>--field</code> JSON pointers.</p>
 <p>This renders the bundle, evaluates policies, downgrades <code>require-labels</code> to a warning, skips <code>no-latest-tag</code>, and exits without mutating the cluster.</p>
 <h2 id="reading-policy-results">Reading policy results</h2>
 <p>Successful applies print a summary table:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">Text</span></div><pre tabindex="0" aria-label="Text code example 17"><code>Policy results:
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">Text</span></div><pre tabindex="0" aria-label="Text code example 19"><code>Policy results:
   require-labels                 PASS  severity=critical action=enforce
   no-latest-tag                  FAIL  severity=critical action=enforce  (Deployment/nginx uses image &#39;nginx:latest&#39;)
 </code></pre></div>
 <p>If the apply is blocked, the CLI exits with the blocking reason:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">Text</span></div><pre tabindex="0" aria-label="Text code example 18"><code>Policy results:
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">Text</span></div><pre tabindex="0" aria-label="Text code example 20"><code>Policy results:
   no-latest-tag                  FAIL  severity=critical action=enforce  (Deployment/nginx uses image &#39;nginx:latest&#39;)
 
 apply blocked: policy no-latest-tag failed
 </code></pre></div>
 <p>A warning-only result looks like this:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">Text</span></div><pre tabindex="0" aria-label="Text code example 19"><code>Policy results:
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">Text</span></div><pre tabindex="0" aria-label="Text code example 21"><code>Policy results:
   require-labels                 FAIL  severity=warning action=warn  (missing label &#39;team&#39;)
 </code></pre></div>
 <p>The apply proceeds and the warning is stored in the <code>Release</code> status.</p>
@@ -338,7 +392,7 @@ apply blocked: policy no-latest-tag failed
 <p>Manage Insights dashboards and saved queries from version-controlled YAML (<code>rows</code> shorthand), JSON, TypeScript (<code>@paprika/insights</code>), or Terraform (<code>paprikacd/paprika</code>). See <a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Dashboards as code</a> for the complete reference.</p>
 <h3 id="server-commands-paprika-insights">Server commands (<code>paprika insights</code>)</h3>
 <p><code>paprika insights</code> uses your configured Paprika server and sign-in from <code>paprika login</code>:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 20"><code class="language-sh">paprika insights export --as yaml --out dashboards/
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 22"><code class="language-sh">paprika insights export --as yaml --out dashboards/
 paprika insights plan dashboards/
 paprika insights apply --source git@example.com:team/dashboards.git dashboards/
 paprika insights release checkout-health
@@ -351,7 +405,7 @@ paprika insights release checkout-health
 </ul>
 <h3 id="offline-authoring-commands-paprika-insights">Offline authoring commands (<code>paprika-insights</code>)</h3>
 <p>The companion <code>paprika-insights</code> binary runs locally without a server:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 21"><code class="language-sh">paprika-insights lint dashboards/
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 23"><code class="language-sh">paprika-insights lint dashboards/
 paprika-insights convert --to yaml dashboards/checkout.json --out dashboards/checkout.yaml
 paprika-insights convert --to typescript dashboards/checkout.yaml --out dashboards/checkout.ts
 paprika-insights convert --to terraform dashboards/checkout.yaml --out dashboards/checkout.tf
