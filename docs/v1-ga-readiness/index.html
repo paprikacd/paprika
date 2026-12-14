@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Paprika v1.0.0 GA readiness assessment · Paprika docs</title>
+<meta name="description" content="Review Paprika&#39;s 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/v1-ga-readiness/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Paprika v1.0.0 GA readiness assessment · Paprika docs"/>
+<meta property="og:description" content="Review Paprika&#39;s 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/v1-ga-readiness/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/evidence.png"/>
+<meta property="og:image:alt" content="CRD stability matrix, wire-contract hashes, split-plane persistence, and immutable supply-chain gates required for v1.0.0 GA."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="620"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Paprika v1.0.0 GA readiness assessment · Paprika docs"/>
+<meta name="twitter:description" content="Review Paprika&#39;s 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/evidence.png"/>
+<meta name="twitter:image:alt" content="CRD stability matrix, wire-contract hashes, split-plane persistence, and immutable supply-chain gates required for v1.0.0 GA."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#webpage","url":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/","name":"Paprika v1.0.0 GA readiness assessment · Paprika docs","description":"Review Paprika's 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Paprika v1.0.0 GA readiness assessment","item":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#article","headline":"Paprika v1.0.0 GA readiness assessment","description":"Review Paprika's 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA.","url":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Start","image":{"@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/v1-ga-readiness/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/evidence.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/evidence.png","width":1200,"height":620,"encodingFormat":"image/png","description":"CRD stability matrix, wire-contract hashes, split-plane persistence, and immutable supply-chain gates required for v1.0.0 GA.","caption":"Every v1.0.0 GA exit gate distinguishes verified CI guarantees from remaining pre-GA architecture work.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Paprika v1.0.0 GA readiness assessment</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/" aria-current="page">Paprika v1.0.0 GA readiness assessment</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#1-crd--api-group-stability-matrix">1. CRD &amp; API Group Stability Matrix</a></li><li class="toc-level-2"><a href="#2-wire-contract--mcp-boundary-guarantees">2. Wire-Contract &amp; MCP Boundary Guarantees</a></li><li class="toc-level-2"><a href="#3-split-plane-vs-monolith-persistence---execution-journal-dir">3. Split-Plane vs Monolith Persistence (--execution-journal-dir)</a></li><li class="toc-level-2"><a href="#4-helm-chart-upgrade--rollback-hygiene">4. Helm Chart, Upgrade &amp; Rollback Hygiene</a></li><li class="toc-level-2"><a href="#5-pre-v100-exit-checklist">5. Pre-v1.0.0 Exit Checklist</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="paprika-v100-ga-readiness-assessment">Paprika v1.0.0 GA readiness assessment</h1><p class="article-description">Review Paprika&#39;s 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Start</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/v1-ga-readiness.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>This guide records the factual readiness posture of Paprika following <code>v0.7.0</code>
+and defines the explicit engineering gates required before declaring a <code>v1.0.0</code>
+General Availability release. It separates verified capabilities already
+enforced in CI from remaining pre-GA work.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/evidence-mobile.png" width="600" height="860"/><img src="../../article-images/evidence.png" alt="CRD stability matrix, wire-contract hashes, split-plane persistence, and immutable supply-chain gates required for v1.0.0 GA." width="1200" height="620" decoding="async"/></picture><figcaption><span>Every v1.0.0 GA exit gate distinguishes verified CI guarantees from remaining pre-GA architecture work.</span> <a href="../../article-images/evidence.png">Open full-size diagram</a></figcaption></figure>
+<aside class="mdx-callout mdx-callout--important" aria-label="Current API stability tier: pre-1.0 (v1alpha1)"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Current API stability tier: pre-1.0 (v1alpha1)</strong></div><div class="mdx-callout-body"><p>All 23 Paprika CRDs across 8 API groups are currently served at <code>v1alpha1</code>.
+Breaking schema or Helm value changes follow Paprika's pre-1.0 SemVer policy
+(minor bump <code>0.(y+1).0</code>) until graduation to <code>v1beta1</code> / <code>v1</code> with conversion
+support.</p>
+</div></aside>
+<h2 id="1-crd--api-group-stability-matrix">1. CRD &amp; API Group Stability Matrix</h2>
+<p>Every custom resource in <code>config/crd/bases/</code> is wrapped into the Helm chart via
+<code>task chart:crds</code> with both <code>crd.enable</code> gating and
+<code>helm.sh/resource-policy: keep</code> so Helm uninstalls never delete cluster CRDs.</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>API Group</th>
+<th>Version</th>
+<th>CRDs</th>
+<th>Current Maturity</th>
+<th>GA Gate (<code>v1.0.0</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pipelines.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>Application</code>, <code>ApplicationSet</code>, <code>Release</code>, <code>Stage</code>, <code>Template</code>, <code>Pipeline</code>, <code>Artifact</code>, <code>AnalysisTemplate</code>, <code>AnalysisRun</code>, <code>ConftestPolicy</code>, <code>NotificationConfig</code></td>
+<td>Core delivery &amp; CI system of record; exercised by envtest, Kind, and live clusters</td>
+<td>Graduate core delivery CRDs to <code>v1beta1</code> → <code>v1</code> with stored-version conversion webhooks and backward-compatible soak tests</td>
+</tr>
+<tr>
+<td><code>rollouts.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>Rollout</code></td>
+<td>Rolling, Canary, Blue-Green (revision-pinned services, pre-promotion analysis, warm switchback), A/B, and Mirror strategies</td>
+<td>Freeze strategy status &amp; condition semantics; verify zero-downtime upgrade from <code>v1alpha1</code></td>
+</tr>
+<tr>
+<td><code>core.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>AppProject</code>, <code>Repository</code></td>
+<td>Project RBAC boundaries and reusable Git/Helm/OCI (<code>repositoryRef</code>) credentials</td>
+<td>Validate schema freeze and secret-reference validation invariants</td>
+</tr>
+<tr>
+<td><code>clusters.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>Cluster</code></td>
+<td>In-cluster, direct, and satellite multi-cluster inventory &amp; cloud provider enrichment</td>
+<td>Finalize credential document contracts and status inventory stability</td>
+</tr>
+<tr>
+<td><code>observability.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>ObservabilityProvider</code></td>
+<td>Gateway connectors for Prometheus, Loki, Tempo, Pyroscope, OpenCost, PostgreSQL, Uptime, and cloud monitoring</td>
+<td>Lock connector capability schema and Secret label (<code>observability.paprika.io/credentials=true</code>) contract</td>
+</tr>
+<tr>
+<td><code>policy.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>Policy</code></td>
+<td>Admission &amp; apply-bundle policy enforcement (<code>enforce</code>/<code>warn</code>)</td>
+<td>Document policy evaluation precedence and upgrade compatibility</td>
+</tr>
+<tr>
+<td><code>featureflags.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>FeatureFlag</code>, <code>FeatureFlagBinding</code></td>
+<td>Progressive feature targeting CRDs</td>
+<td>Decide GA inclusion vs keeping in <code>v1alpha1</code> experimental track</td>
+</tr>
+<tr>
+<td><code>providers.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>CapacityProvider</code>, <code>DataProviderBinding</code></td>
+<td>Capacity &amp; data provider bindings</td>
+<td>Decide GA inclusion vs keeping in <code>v1alpha1</code> experimental track</td>
+</tr>
+<tr>
+<td><code>sandboxes.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>Sandbox</code>, <code>SandboxRun</code></td>
+<td>Opt-in provider-backed isolated sandbox execution with AppProject quotas &amp; fencing</td>
+<td>Keep opt-in behind explicit feature flag or graduate after multi-provider soak</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-wire-contract--mcp-boundary-guarantees">2. Wire-Contract &amp; MCP Boundary Guarantees</h2>
+<p>Already enforced in CI on every pull request:</p>
+<ul>
+<li><strong>Connect-RPC / Protobuf wire contract</strong>: <code>internal/api/fleet_contract_test.go</code>
+asserts SHA-256 schema hashes for fleet RPC request/response descriptors and
+streaming RPCs (<code>StreamPipelineEvents</code>, <code>StreamResourceLogs</code>), catching
+accidental wire-breaking edits before merge.</li>
+<li><strong>MCP surface isolation &amp; coverage</strong>: <code>/mcp</code> (Fleet delivery) and
+<code>/observe/mcp</code> (Observability &amp; Insights) enforce separate OAuth audiences,
+explicit scopes (<code>paprika:observe</code>, <code>paprika:insights:write</code>), and
+caller-delegated Kubernetes RBAC. <code>internal/api/mcp/coverage_test.go</code> and
+<code>internal/api/audit_coverage_test.go</code> fail CI if a new RPC lacks audit or MCP
+accounting.</li>
+<li><strong>Insights 36-chart UI ↔ Go native renderer parity</strong>:
+<code>go test -race ./internal/insights/render/...</code> enforces 1:1 coverage across
+all 36 chart types (6 built-ins + 30 plugins), widget option JSON tags, and
+Gamma light/dark token hex parity.</li>
+</ul>
+<h2 id="3-split-plane-vs-monolith-persistence---execution-journal-dir">3. Split-Plane vs Monolith Persistence (<code>--execution-journal-dir</code>)</h2>
+<p>The append-oriented durable execution journal (<code>internal/journal</code>) backs
+<code>GetDeploymentExecutionJournal</code>, <code>ListSourceEvents</code>, <code>ListPipelineRuns</code>, and
+<code>GetPipelineRun</code>. Operators should account for deployment topology when
+enabling <code>--execution-journal-dir</code>:</p>
+<div class="mdx-columns mdx-columns--2"><div class="mdx-column"><p class="mdx-column-title">Monolith / operator mode</p><p><code>PipelineReconciler</code> and <code>PaprikaServer</code> share one process and one
+<code>internal/journal.Store</code> instance backed by a single <code>ReadWriteOnce</code> PVC.
+Terminal <code>Pipeline</code> runs (<code>CategoryPipelineRun</code>) persist immediately across
+restarts and appear in both <code>PipelineRunHistoryBoard</code> and <code>paprika pipelines runs</code>.</p>
+</div><div class="mdx-column"><p class="mdx-column-title">Split deployment mode (deploymentMode: split)</p><p><code>controller-manager</code> and <code>api-server</code> run as separate Deployments. Because
+<code>internal/journal</code> appends to local POSIX files (<code>events.jsonl</code>, <code>gaps.jsonl</code>,
+<code>meta.json</code>) with single-writer process semantics, mounting one directory into
+separate pods is <strong>not</strong> supported without a shared writer boundary.</p>
+</div></div>
+<p><strong>Pre-GA requirement for split-plane durable journal</strong>: before enabling
+<code>CategoryPipelineRun</code> persistence by default in <code>deploymentMode: split</code>, either
+route controller journal appends over an authenticated internal RPC to the
+API/journal owner pod (single-writer RWO PVC) or introduce a replicated storage
+backend with explicit leader fencing. Until then, split clusters without
+<code>--execution-journal-dir</code> honestly return <code>DATA_STATE_NOT_CONFIGURED</code>.</p>
+<h2 id="4-helm-chart-upgrade--rollback-hygiene">4. Helm Chart, Upgrade &amp; Rollback Hygiene</h2>
+<ul>
+<li><strong>Development vs tagged chart versions</strong>: <code>charts/chart/Chart.yaml</code> carries
+<code>version: 0.0.0-dev</code> / <code>appVersion: &quot;0.0.0-dev&quot;</code> on <code>master</code> (mirroring CI
+server images stamped <code>0.0.0-dev+sha.&lt;sha&gt;</code>). Official releases stamp exact
+SemVer (<code>X.Y.Z</code>) during <code>.github/workflows/release.yml</code> and publish immutable
+OCI artifacts to <code>oci://ghcr.io/paprikacd/charts/paprika:X.Y.Z</code>.</li>
+<li><strong>Helm v3 / v4 template parity</strong>: CI validates <code>helm lint charts/chart/</code> and
+<code>helm template paprika charts/chart/</code> under Helm <code>v3.21.2</code> (<code>task chart:validate</code>)
+to prevent template <code>hasKey</code>/<code>with</code>/null regressions across Helm 3 and 4.</li>
+<li><strong>Stateful preservation during upgrades</strong>:
+<ul>
+<li>Preserve Secret-backed token signing keys across upgrades so active browser
+and CLI sessions remain valid.</li>
+<li>Retain <code>paprika-e2e-insights</code> / Insights PVCs (<code>ReclaimPolicy: Retain</code>) so
+saved dashboards, saved queries, and 20-revision histories survive rollouts.</li>
+<li>When installing with <code>crd.enable=false</code>, apply <code>config/crd/bases/</code> before
+upgrading controller deployments.</li>
+</ul>
+</li>
+</ul>
+<h2 id="5-pre-v100-exit-checklist">5. Pre-<code>v1.0.0</code> Exit Checklist</h2>
+<p>Before tagging <code>v1.0.0</code>, all six exit gates must hold with dated evidence:</p>
+<ol>
+<li><strong>Core CRD <code>v1</code> graduation</strong>: <code>Application</code>, <code>Release</code>, <code>Stage</code>, <code>Template</code>,
+<code>Pipeline</code>, <code>Rollout</code>, <code>AppProject</code>, <code>Repository</code>, <code>Cluster</code>, and
+<code>ObservabilityProvider</code> graduated through <code>v1beta1</code> with conversion tests
+verified across N-1 → N upgrades on Kind.</li>
+<li><strong>Split-plane durable journal</strong>: <code>CategoryPipelineRun</code> and deployment
+execution journal persistence verified under <code>deploymentMode: split</code> with
+zero split-brain writers and crash-recovery quarantine tests.</li>
+<li><strong>Zero-downtime upgrade &amp; rollback soak</strong>: Automated Kind upgrade test from
+prior minor release (<code>N-1</code> → <code>N</code> → <code>helm rollback</code>) verifying zero dropped
+<code>/healthz</code>/<code>/readyz</code> probes, zero unexpected resource prunes, and preserved
+Insights data.</li>
+<li><strong>Full CI &amp; browser matrix green</strong>: Go race (core, envtest, Insights &amp;
+gateway), Kind &amp; Helm integration, Insights UI package &amp; budget gates,
+Fleet console &amp; Insights Playwright smoke suites, and release/distribution
+contracts green on the release commit.</li>
+<li><strong>Immutable supply-chain attestation</strong>: Tag-driven <code>.github/workflows/release.yml</code>
+stamping verified <code>@sha256:</code> server image and OCI Helm chart digests,
+SHA-256 <code>checksums.txt</code>, and SPDX 2.3 SBOMs on every binary archive.</li>
+<li><strong>Runbook &amp; migration docs</strong>: Published upgrade and CRD migration guides
+covering every breaking change since <code>v0.7.0</code>.</li>
+</ol>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/production-credibility/" rel="prev"><span>Previous guide</span><strong>Production credibility and verification gates</strong></a><a data-analytics-event="blog_open" href="../../blog/"><span>Keep exploring</span><strong>Read the engineering blog</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>
