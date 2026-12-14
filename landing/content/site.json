@@ -116,8 +116,8 @@
     },
     {
       "slug": "canary",
-      "title": "Configure canary deployments",
-      "description": "Set canary steps and intervals, connect traffic routing, inspect rollout progress, and configure analysis for Kubernetes releases.",
+      "title": "Configure Canary and Blue-Green deployments",
+      "description": "Set Canary steps and analysis gates, or run Blue-Green preview services with fail-closed pre-promotion analysis and instant warm switchback.",
       "section": "Deliver",
       "source": "docs/guides/canary.md",
       "image": {
@@ -707,6 +707,31 @@
         "src": "editorial/visual-testing-observability-dashboards.svg",
         "alt": "Desktop and phone dashboard screens show validation of KPI cards, tooltips, missing data and responsive layout.",
         "caption": "Data verification and actual browser inspection are separate acceptance checks for every dashboard."
+      }
+    },
+    {
+      "slug": "paprika-v070-argo-parity-live-pipelines-bluegreen",
+      "title": "Paprika v0.7.0: Argo CD console parity, live DAG pipelines, YAML editor, and Blue-Green fast switchback",
+      "description": "Inside Paprika v0.7.0: diff-ignore rules, SyncWave hook timelines, audited scale_workload, live StreamPipelineEvents DAGs, Pipeline-as-Code YAML editor, durable run comparison, and Blue-Green fast switchback.",
+      "category": "Delivery",
+      "date": "2026-12-15T00:00:00Z",
+      "source": "landing/content/blog/paprika-v070-argo-parity-live-pipelines-bluegreen.md",
+      "image": {
+        "src": "article-images/pipeline-running.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/pipeline-running-mobile.png",
+          "width": 600,
+          "height": 880
+        },
+        "alt": "Paprika v0.7.0 combines Argo CD fleet console parity, live streaming DAG pipelines, Pipeline-as-Code YAML editing, and Blue-Green fast switchback.",
+        "caption": "Four major tracks in v0.7.0 unify day-two GitOps controls, live DAG execution, durable run comparison, and atomic Blue-Green cutover."
+      },
+      "cover": {
+        "src": "editorial/paprika-v070-release.svg",
+        "alt": "Four engineering pillars of Paprika v0.7.0: Console Parity, Live DAG & OTel, YAML Editor & History, and Blue-Green Fast Switchback.",
+        "caption": "Paprika v0.7.0 pairs Argo CD fleet console parity with live DAG pipelines, guarded YAML editing, and fail-closed Blue-Green switchback."
       }
     },
     {
