@@ -519,6 +519,24 @@ func writeRestartWorkloadTool() Tool {
 
 const maxScaleReplicas = 500
 
+func parseScaleReplicasPatch(in toolArgs) (string, error) {
+	rawReplicas, present := in["replicas"]
+	if !present {
+		return "", nil
+	}
+	f, ok := rawReplicas.(float64)
+	if !ok || math.IsNaN(f) || math.IsInf(f, 0) || math.Trunc(f) != f {
+		return "", connect.NewError(connect.CodeInvalidArgument,
+			fmt.Errorf("replicas must be an integer between 0 and %d", maxScaleReplicas))
+	}
+	replicas := int64(f)
+	if replicas < 0 || replicas > maxScaleReplicas {
+		return "", connect.NewError(connect.CodeInvalidArgument,
+			fmt.Errorf("replicas %d out of range [0, %d]", replicas, maxScaleReplicas))
+	}
+	return fmt.Sprintf(`{"spec":{"replicas":%d}}`, replicas), nil
+}
+
 // writeScaleWorkloadTool scales an app-managed Deployment or StatefulSet via
 // the curated ApplyResourcePatch RPC. Destructive: scaling replicas alters
 // live serving capacity (including scaling to 0).
@@ -558,19 +576,9 @@ func writeScaleWorkloadTool() Tool {
 					fmt.Errorf("kind %q is not scalable (Deployment or StatefulSet only)", kind))
 			}
 
-			var patch string
-			if rawReplicas, present := in["replicas"]; present {
-				f, ok := rawReplicas.(float64)
-				if !ok || math.IsNaN(f) || math.IsInf(f, 0) || math.Trunc(f) != f {
-					return nil, connect.NewError(connect.CodeInvalidArgument,
-						fmt.Errorf("replicas must be an integer between 0 and %d", maxScaleReplicas))
-				}
-				replicas := int64(f)
-				if replicas < 0 || replicas > maxScaleReplicas {
-					return nil, connect.NewError(connect.CodeInvalidArgument,
-						fmt.Errorf("replicas %d out of range [0, %d]", replicas, maxScaleReplicas))
-				}
-				patch = fmt.Sprintf(`{"spec":{"replicas":%d}}`, replicas)
+			patch, err := parseScaleReplicasPatch(in)
+			if err != nil {
+				return nil, err
 			}
 
 			resp, err := c.ApplyResourcePatch(ctx, connect.NewRequest(&v1.ApplyResourcePatchRequest{

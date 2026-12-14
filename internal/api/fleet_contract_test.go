@@ -1818,9 +1818,9 @@ var consoleMessageDescriptorContracts = map[string]map[string]fleetFieldDescript
 			number: 8, kind: protoreflect.MessageKind, cardinality: protoreflect.Repeated,
 			referencedType: "paprika.v1.IgnoredFieldRule",
 		},
-		"missing_count":        {number: 4, kind: protoreflect.Uint32Kind, cardinality: protoreflect.Optional},
-		"next_cursor":          {number: 6, kind: protoreflect.StringKind, cardinality: protoreflect.Optional},
-		"pruned_count":         {number: 5, kind: protoreflect.Uint32Kind, cardinality: protoreflect.Optional},
+		"missing_count": {number: 4, kind: protoreflect.Uint32Kind, cardinality: protoreflect.Optional},
+		"next_cursor":   {number: 6, kind: protoreflect.StringKind, cardinality: protoreflect.Optional},
+		"pruned_count":  {number: 5, kind: protoreflect.Uint32Kind, cardinality: protoreflect.Optional},
 		"resources": {
 			number: 2, kind: protoreflect.MessageKind, cardinality: protoreflect.Repeated,
 			referencedType: "paprika.v1.ResourceDriftDetail",
