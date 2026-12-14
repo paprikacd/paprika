@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-14
+
+### ✨ Features
+
+- 🎯 **Argo CD Fleet Console Parity** (`#478`):
+  - Populated `ListDriftDetailsResponse.ignore_rules` and added active diff-ignore rule explanations, optional ignore reasons, and removal controls in `SyncDiffWorkbench` and `ResourceDetailPanel`.
+  - Added `HookStatus.SyncWave` (CRD/proto/controller) and ordered `HookTimeline` (`PreSync → Sync waves → PostSync → SyncFail`) in Application health views.
+  - Added the audited `scale_workload` MCP tool and `ResourceActionsMenu` (Restart, Scale, Pause, Resume) with mandatory server-side dry-run diff previews.
+  - Added `ApplicationSetRollingSyncBoard` with `RollingSync · Step N` badges and exposed `NotificationConfig.Status.Deliveries` in `ApplicationNotificationsBoard`.
+- ⚡ **Live Pipeline Operations, Step Outputs & Step-Level OTel Metrics** (`#479`):
+  - Added RBAC-authorized Connect server-streaming RPC `StreamPipelineEvents` for live DAG phase/step updates with polling fallback.
+  - Surfaced step outputs and lazy ConfigMap `GetArtifact` download links in `StepDetailPanel` and the Artifacts board.
+  - Added server-side `project` filtering on `ListPipelines`, phase filter chips with counts, namespace/project/search filters, column sorting, and confirmed bulk cancel.
+  - Added OTel SDK `paprika_pipeline_step_duration_seconds` and `paprika_pipeline_step_executions_total` metrics plus avg/slowest step stats and step timestamps in the UI.
+- 📝 **Durable Pipeline Run History Comparison & Pipeline-as-Code YAML Editor** (`#480`):
+  - Recorded terminal `Pipeline` executions (`CategoryPipelineRun`) idempotently from `PipelineReconciler` and wired `--execution-journal-dir` in operator mode.
+  - Added `PipelineRunHistoryBoard` with side-by-side Baseline/Target step outcome and duration delta comparison, in-place failed-step retry shortcuts, and clone-to-editor re-run links.
+  - Added `ValidatePipelineYAML` and `ApplyPipelineYAML` Connect RPCs plus `/dashboard/pipelines/editor/` with schema/cycle validation, topological DAG execution waves, and guarded dry-run unified diff apply.
+- 🔵🟢 **Blue-Green Preview/Switchback Workflow & Reusable Artifact Repository Refs** (`#481`):
+  - Added fail-closed pre-promotion analysis gating `autoPromotionSeconds`, revision-pinned Blue-Green Active/Preview Service selectors, instant post-promotion switchback to warm `PreviousActiveRS`, and the `BlueGreenPreviewBoard` UI.
+  - Added optional `repositoryRef` on `PipelineOutput` and `ArtifactSpec` resolving reusable `Repository` (`core.paprika.io/v1alpha1`, `type: oci`) base URLs, `insecure` TLS settings, and `secretRef` credentials in `PipelineReconciler` and `ArtifactReconciler`.
+  - Reconciled `TODO.md` and `docs/argo-feature-coverage.md` with all completed backlog items.
+
+### 📦 Other Changes
+
+- Updated landing page CLI download links to `v0.6.0` (`#477`).
+
 ## [0.6.0] - 2026-12-13
 
 ### ✨ Features
@@ -146,7 +173,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Prevented cluster status writers from overwriting each other (`c37a10ac`).
 
-[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/paprikacd/paprika/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/paprikacd/paprika/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/paprikacd/paprika/compare/v0.4.8...v0.5.0
 [0.4.8]: https://github.com/paprikacd/paprika/compare/v0.4.7...v0.4.8
