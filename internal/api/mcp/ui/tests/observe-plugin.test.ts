@@ -22,6 +22,11 @@ test("observe is an optional separate package with consistent supported manifest
   }
   assert.deepEqual(codex.interface, portable.extensions["com.openai"].interface);
   assert.deepEqual(codex.interface.capabilities, ["Read", "Write"]);
+  assert.ok(codex.interface.shortDescription.length <= 30, "plugin subtitle must fit the listing");
+  const prompts = codex.interface.defaultPrompt;
+  assert.ok(Array.isArray(prompts) && prompts.length >= 1 && prompts.length <= 3,
+    "Codex discards the entire prompt list above three entries");
+  for (const prompt of prompts) assert.ok(typeof prompt === "string" && prompt.trim());
   for (const manifest of [codex, claude]) {
     assert.equal(manifest.mcpServers, "./.mcp.json");
     assert.equal(manifest.skills, "./skills/");
