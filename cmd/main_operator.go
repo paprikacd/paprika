@@ -68,6 +68,7 @@ import (
 	"github.com/benebsworth/paprika/internal/fleet"
 	"github.com/benebsworth/paprika/internal/governance"
 	"github.com/benebsworth/paprika/internal/httpx"
+	"github.com/benebsworth/paprika/internal/journal"
 	"github.com/benebsworth/paprika/internal/kube"
 	"github.com/benebsworth/paprika/internal/metrics"
 	"github.com/benebsworth/paprika/internal/observability"
@@ -86,13 +87,14 @@ type operatorCache interface {
 }
 
 type operatorDependencies struct {
-	cache          operatorCache
-	telemetry      *observability.Telemetry
-	shardFilter    *sharding.Filter
-	broker         *events.Broker
-	repoServerAddr string
-	coordinator    *coordinator.Coordinator
-	fleetReader    fleet.Reader
+	cache            operatorCache
+	telemetry        *observability.Telemetry
+	shardFilter      *sharding.Filter
+	broker           *events.Broker
+	repoServerAddr   string
+	coordinator      *coordinator.Coordinator
+	fleetReader      fleet.Reader
+	executionJournal *journal.Store
 	// satelliteTasks is what the release controller dispatches through: the
 	// local hub in a single-process deployment, or a dispatcher pointed at the
 	// API server's internal listener when the links live in another pod.
@@ -149,12 +151,21 @@ func buildOperatorDependencies(ctx context.Context, cfg *cliConfig, setupLog log
 		return nil, fmt.Errorf("create event broker: %w", err)
 	}
 
+	var executionJournal *journal.Store
+	if dir := strings.TrimSpace(cfg.ExecutionJournalDir); dir != "" {
+		executionJournal, err = journal.Open(journal.StoreOptions{Dir: dir})
+		if err != nil {
+			return nil, fmt.Errorf("open execution journal store: %w", err)
+		}
+	}
+
 	return &operatorDependencies{
-		cache:          c,
-		telemetry:      telemetry,
-		shardFilter:    shardFilter,
-		broker:         broker,
-		repoServerAddr: cfg.RepoServerAddr,
+		cache:            c,
+		telemetry:        telemetry,
+		shardFilter:      shardFilter,
+		broker:           broker,
+		repoServerAddr:   cfg.RepoServerAddr,
+		executionJournal: executionJournal,
 	}, nil
 }
 
@@ -263,7 +274,7 @@ func runOperatorMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 	}
 
 	if operatorConsoleEnabled(cfg.UIAddr) {
-		if err := startOperatorUIServer(opCtx, mgr, cfg, gov.k8sClient, gov.authCfg, gov.projectValidator, gov.policyEvaluator, gov.authz, deps.broker, deps.fleetReader, cfg.AuditLogEnabled, gov.capacityProviders, deps.satelliteHub, setupLog); err != nil {
+		if err := startOperatorUIServer(opCtx, mgr, cfg, gov.k8sClient, gov.authCfg, gov.projectValidator, gov.policyEvaluator, gov.authz, deps.broker, deps.fleetReader, deps.executionJournal, cfg.AuditLogEnabled, gov.capacityProviders, deps.satelliteHub, setupLog); err != nil {
 			return fmt.Errorf("start UI server: %w", err)
 		}
 	} else {
@@ -611,9 +622,9 @@ func isLoopbackListenAddr(addr string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func startOperatorUIServer(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, setupLog logr.Logger) error {
+func startOperatorUIServer(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, executionJournal *journal.Store, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, setupLog logr.Logger) error {
 	warnConsoleAuthDisabled(setupLog, cfg.UIAddr, authCfg.Enabled)
-	uiServer, err := buildOperatorUI(ctx, mgr, cfg, k8sClient, authCfg, projectValidator, policyEvaluator, authz, broker, fleetReader, auditEnabled, capacityRegistry, satelliteHub, setupLog)
+	uiServer, err := buildOperatorUI(ctx, mgr, cfg, k8sClient, authCfg, projectValidator, policyEvaluator, authz, broker, fleetReader, executionJournal, auditEnabled, capacityRegistry, satelliteHub, setupLog)
 	if err != nil {
 		return fmt.Errorf("build operator UI server: %w", err)
 	}
@@ -647,34 +658,13 @@ func buildInlineWebhookServer(c client.Client, addr, secret string) *http.Server
 	}
 }
 
-func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, setupLog logr.Logger) (*http.Server, error) {
+func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, executionJournal *journal.Store, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, setupLog logr.Logger) (*http.Server, error) {
 	authInterceptor, err := auth.Interceptor(ctx, authCfg, mgr.GetCache())
 	if err != nil {
 		return nil, fmt.Errorf("failed to build auth interceptor: %w", err)
 	}
 
-	opts := []apiserver.ServerOption{
-		apiserver.WithGovernanceValidator(projectValidator),
-		apiserver.WithGovernancePolicyEvaluator(policyEvaluator),
-		apiserver.WithFleetIndex(fleetReader),
-	}
-	if authz != nil {
-		opts = append(opts, apiserver.WithAuthorizer(authz))
-	}
-	if auditEnabled {
-		opts = append(opts, apiserver.WithAuditor(audit.NewLogAuditor()))
-	}
-	opts = append(opts, apiserver.WithK8sClient(k8sClient))
-	if dc, dErr := dynamic.NewForConfig(mgr.GetConfig()); dErr == nil {
-		opts = append(opts, apiserver.WithDynamicClient(dc))
-	}
-	opts = append(opts,
-		apiserver.WithRESTMapper(mgr.GetRESTMapper()),
-		apiserver.WithCapacityProviders(capacityRegistry),
-		apiserver.WithControlPlaneNamespace(cfg.OperatorNamespace),
-		apiserver.WithObservabilityGateway(cfg.ObservabilityGatewayAddr, authCfg.TokenSecret, cfg.MCPPublicURL),
-		apiserver.WithLogStreamLimit(cfg.APILogStreamLimit),
-	)
+	opts := buildOperatorAPIServerOptions(mgr, cfg, k8sClient, authCfg, projectValidator, policyEvaluator, authz, fleetReader, executionJournal, auditEnabled, capacityRegistry)
 	paprikaServer := apiserver.NewPaprikaServer(mgr.GetClient(), broker, opts...)
 
 	otelInterceptor, err := otelconnect.NewInterceptor()
@@ -715,6 +705,45 @@ func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sC
 		IdleTimeout:       apiServerIdleTimeout,
 		MaxHeaderBytes:    apiServerMaxHeaderBytes,
 	}), nil
+}
+
+func buildOperatorAPIServerOptions(
+	mgr ctrl.Manager,
+	cfg *cliConfig,
+	k8sClient kubernetes.Interface,
+	authCfg auth.Config,
+	projectValidator *governance.ProjectValidator,
+	policyEvaluator *governance.PolicyEvaluator,
+	authz auth.Authorizer,
+	fleetReader fleet.Reader,
+	executionJournal *journal.Store,
+	auditEnabled bool,
+	capacityRegistry *dataprovider.Registry,
+) []apiserver.ServerOption {
+	opts := []apiserver.ServerOption{
+		apiserver.WithGovernanceValidator(projectValidator),
+		apiserver.WithGovernancePolicyEvaluator(policyEvaluator),
+		apiserver.WithFleetIndex(fleetReader),
+		apiserver.WithK8sClient(k8sClient),
+		apiserver.WithRESTMapper(mgr.GetRESTMapper()),
+		apiserver.WithCapacityProviders(capacityRegistry),
+		apiserver.WithControlPlaneNamespace(cfg.OperatorNamespace),
+		apiserver.WithObservabilityGateway(cfg.ObservabilityGatewayAddr, authCfg.TokenSecret, cfg.MCPPublicURL),
+		apiserver.WithLogStreamLimit(cfg.APILogStreamLimit),
+	}
+	if executionJournal != nil {
+		opts = append(opts, apiserver.WithExecutionJournal(executionJournal))
+	}
+	if authz != nil {
+		opts = append(opts, apiserver.WithAuthorizer(authz))
+	}
+	if auditEnabled {
+		opts = append(opts, apiserver.WithAuditor(audit.NewLogAuditor()))
+	}
+	if dc, dErr := dynamic.NewForConfig(mgr.GetConfig()); dErr == nil {
+		opts = append(opts, apiserver.WithDynamicClient(dc))
+	}
+	return opts
 }
 
 func buildOperatorAuthHandlers(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config) ([]func(*http.ServeMux), error) {

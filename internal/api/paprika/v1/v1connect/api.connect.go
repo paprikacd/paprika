@@ -378,6 +378,12 @@ const (
 	// PaprikaServiceStreamPipelineEventsProcedure is the fully-qualified name of the PaprikaService's
 	// StreamPipelineEvents RPC.
 	PaprikaServiceStreamPipelineEventsProcedure = "/paprika.v1.PaprikaService/StreamPipelineEvents"
+	// PaprikaServiceValidatePipelineYAMLProcedure is the fully-qualified name of the PaprikaService's
+	// ValidatePipelineYAML RPC.
+	PaprikaServiceValidatePipelineYAMLProcedure = "/paprika.v1.PaprikaService/ValidatePipelineYAML"
+	// PaprikaServiceApplyPipelineYAMLProcedure is the fully-qualified name of the PaprikaService's
+	// ApplyPipelineYAML RPC.
+	PaprikaServiceApplyPipelineYAMLProcedure = "/paprika.v1.PaprikaService/ApplyPipelineYAML"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -521,6 +527,12 @@ type PaprikaServiceClient interface {
 	CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error)
 	// Authorized live execution stream for a single Pipeline and its DAG steps.
 	StreamPipelineEvents(context.Context, *connect.Request[v1.StreamPipelineEventsRequest]) (*connect.ServerStreamForClient[v1.PipelineEvent], error)
+	// Validates a Pipeline-as-Code YAML manifest, returning field-level issues,
+	// topological DAG execution waves, and canonical normalized YAML.
+	ValidatePipelineYAML(context.Context, *connect.Request[v1.ValidatePipelineYAMLRequest]) (*connect.Response[v1.ValidatePipelineYAMLResponse], error)
+	// Validates and previews (confirm=false) or applies (confirm=true) a Pipeline
+	// CR from YAML with a unified diff against any existing Pipeline.
+	ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1224,6 +1236,18 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("StreamPipelineEvents")),
 			connect.WithClientOptions(opts...),
 		),
+		validatePipelineYAML: connect.NewClient[v1.ValidatePipelineYAMLRequest, v1.ValidatePipelineYAMLResponse](
+			httpClient,
+			baseURL+PaprikaServiceValidatePipelineYAMLProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ValidatePipelineYAML")),
+			connect.WithClientOptions(opts...),
+		),
+		applyPipelineYAML: connect.NewClient[v1.ApplyPipelineYAMLRequest, v1.ApplyPipelineYAMLResponse](
+			httpClient,
+			baseURL+PaprikaServiceApplyPipelineYAMLProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("ApplyPipelineYAML")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1344,6 +1368,8 @@ type paprikaServiceClient struct {
 	resumeWorkflowWait                    *connect.Client[v1.ResumeWorkflowWaitRequest, v1.ResumeWorkflowWaitResponse]
 	cancelWorkflowRun                     *connect.Client[v1.CancelWorkflowRunRequest, v1.CancelWorkflowRunResponse]
 	streamPipelineEvents                  *connect.Client[v1.StreamPipelineEventsRequest, v1.PipelineEvent]
+	validatePipelineYAML                  *connect.Client[v1.ValidatePipelineYAMLRequest, v1.ValidatePipelineYAMLResponse]
+	applyPipelineYAML                     *connect.Client[v1.ApplyPipelineYAMLRequest, v1.ApplyPipelineYAMLResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1922,6 +1948,16 @@ func (c *paprikaServiceClient) StreamPipelineEvents(ctx context.Context, req *co
 	return c.streamPipelineEvents.CallServerStream(ctx, req)
 }
 
+// ValidatePipelineYAML calls paprika.v1.PaprikaService.ValidatePipelineYAML.
+func (c *paprikaServiceClient) ValidatePipelineYAML(ctx context.Context, req *connect.Request[v1.ValidatePipelineYAMLRequest]) (*connect.Response[v1.ValidatePipelineYAMLResponse], error) {
+	return c.validatePipelineYAML.CallUnary(ctx, req)
+}
+
+// ApplyPipelineYAML calls paprika.v1.PaprikaService.ApplyPipelineYAML.
+func (c *paprikaServiceClient) ApplyPipelineYAML(ctx context.Context, req *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error) {
+	return c.applyPipelineYAML.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -2061,6 +2097,12 @@ type PaprikaServiceHandler interface {
 	CancelWorkflowRun(context.Context, *connect.Request[v1.CancelWorkflowRunRequest]) (*connect.Response[v1.CancelWorkflowRunResponse], error)
 	// Authorized live execution stream for a single Pipeline and its DAG steps.
 	StreamPipelineEvents(context.Context, *connect.Request[v1.StreamPipelineEventsRequest], *connect.ServerStream[v1.PipelineEvent]) error
+	// Validates a Pipeline-as-Code YAML manifest, returning field-level issues,
+	// topological DAG execution waves, and canonical normalized YAML.
+	ValidatePipelineYAML(context.Context, *connect.Request[v1.ValidatePipelineYAMLRequest]) (*connect.Response[v1.ValidatePipelineYAMLResponse], error)
+	// Validates and previews (confirm=false) or applies (confirm=true) a Pipeline
+	// CR from YAML with a unified diff against any existing Pipeline.
+	ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2760,6 +2802,18 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("StreamPipelineEvents")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceValidatePipelineYAMLHandler := connect.NewUnaryHandler(
+		PaprikaServiceValidatePipelineYAMLProcedure,
+		svc.ValidatePipelineYAML,
+		connect.WithSchema(paprikaServiceMethods.ByName("ValidatePipelineYAML")),
+		connect.WithHandlerOptions(opts...),
+	)
+	paprikaServiceApplyPipelineYAMLHandler := connect.NewUnaryHandler(
+		PaprikaServiceApplyPipelineYAMLProcedure,
+		svc.ApplyPipelineYAML,
+		connect.WithSchema(paprikaServiceMethods.ByName("ApplyPipelineYAML")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -2992,6 +3046,10 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceCancelWorkflowRunHandler.ServeHTTP(w, r)
 		case PaprikaServiceStreamPipelineEventsProcedure:
 			paprikaServiceStreamPipelineEventsHandler.ServeHTTP(w, r)
+		case PaprikaServiceValidatePipelineYAMLProcedure:
+			paprikaServiceValidatePipelineYAMLHandler.ServeHTTP(w, r)
+		case PaprikaServiceApplyPipelineYAMLProcedure:
+			paprikaServiceApplyPipelineYAMLHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3459,6 +3517,14 @@ func (UnimplementedPaprikaServiceHandler) CancelWorkflowRun(context.Context, *co
 
 func (UnimplementedPaprikaServiceHandler) StreamPipelineEvents(context.Context, *connect.Request[v1.StreamPipelineEventsRequest], *connect.ServerStream[v1.PipelineEvent]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.StreamPipelineEvents is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ValidatePipelineYAML(context.Context, *connect.Request[v1.ValidatePipelineYAMLRequest]) (*connect.Response[v1.ValidatePipelineYAMLResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ValidatePipelineYAML is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ApplyPipelineYAML is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

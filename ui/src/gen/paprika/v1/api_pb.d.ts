@@ -25738,3 +25738,258 @@ export declare class PipelineEvent extends Message<PipelineEvent> {
   static equals(a: PipelineEvent | PlainMessage<PipelineEvent> | undefined, b: PipelineEvent | PlainMessage<PipelineEvent> | undefined): boolean;
 }
 
+/**
+ * @generated from message paprika.v1.ValidatePipelineYAMLRequest
+ */
+export declare class ValidatePipelineYAMLRequest extends Message<ValidatePipelineYAMLRequest> {
+  /**
+   * Default namespace when metadata.namespace is omitted in YAML, or the
+   * namespace of load_pipeline_name when loading an existing Pipeline CR.
+   *
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string yaml = 2;
+   */
+  yaml: string;
+
+  /**
+   * Optional existing Pipeline name to load and serialize into normalized YAML
+   * when yaml is empty.
+   *
+   * @generated from field: string load_pipeline_name = 3;
+   */
+  loadPipelineName: string;
+
+  constructor(data?: PartialMessage<ValidatePipelineYAMLRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ValidatePipelineYAMLRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ValidatePipelineYAMLRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ValidatePipelineYAMLRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ValidatePipelineYAMLRequest;
+
+  static equals(a: ValidatePipelineYAMLRequest | PlainMessage<ValidatePipelineYAMLRequest> | undefined, b: ValidatePipelineYAMLRequest | PlainMessage<ValidatePipelineYAMLRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PipelineValidationIssue
+ */
+export declare class PipelineValidationIssue extends Message<PipelineValidationIssue> {
+  /**
+   * @generated from field: string field = 1;
+   */
+  field: string;
+
+  /**
+   * @generated from field: string message = 2;
+   */
+  message: string;
+
+  /**
+   * "error" or "warning".
+   *
+   * @generated from field: string severity = 3;
+   */
+  severity: string;
+
+  constructor(data?: PartialMessage<PipelineValidationIssue>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PipelineValidationIssue";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PipelineValidationIssue;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PipelineValidationIssue;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineValidationIssue;
+
+  static equals(a: PipelineValidationIssue | PlainMessage<PipelineValidationIssue> | undefined, b: PipelineValidationIssue | PlainMessage<PipelineValidationIssue> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.PipelineExecutionWave
+ */
+export declare class PipelineExecutionWave extends Message<PipelineExecutionWave> {
+  /**
+   * @generated from field: int32 wave_index = 1;
+   */
+  waveIndex: number;
+
+  /**
+   * @generated from field: repeated string step_names = 2;
+   */
+  stepNames: string[];
+
+  constructor(data?: PartialMessage<PipelineExecutionWave>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.PipelineExecutionWave";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): PipelineExecutionWave;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): PipelineExecutionWave;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineExecutionWave;
+
+  static equals(a: PipelineExecutionWave | PlainMessage<PipelineExecutionWave> | undefined, b: PipelineExecutionWave | PlainMessage<PipelineExecutionWave> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ValidatePipelineYAMLResponse
+ */
+export declare class ValidatePipelineYAMLResponse extends Message<ValidatePipelineYAMLResponse> {
+  /**
+   * @generated from field: bool valid = 1;
+   */
+  valid: boolean;
+
+  /**
+   * @generated from field: string pipeline_name = 2;
+   */
+  pipelineName: string;
+
+  /**
+   * @generated from field: string pipeline_namespace = 3;
+   */
+  pipelineNamespace: string;
+
+  /**
+   * @generated from field: int32 max_parallel = 4;
+   */
+  maxParallel: number;
+
+  /**
+   * @generated from field: repeated paprika.v1.PipelineValidationIssue issues = 5;
+   */
+  issues: PipelineValidationIssue[];
+
+  /**
+   * @generated from field: repeated paprika.v1.PipelineExecutionWave waves = 6;
+   */
+  waves: PipelineExecutionWave[];
+
+  /**
+   * @generated from field: string normalized_yaml = 7;
+   */
+  normalizedYaml: string;
+
+  constructor(data?: PartialMessage<ValidatePipelineYAMLResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ValidatePipelineYAMLResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ValidatePipelineYAMLResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ValidatePipelineYAMLResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ValidatePipelineYAMLResponse;
+
+  static equals(a: ValidatePipelineYAMLResponse | PlainMessage<ValidatePipelineYAMLResponse> | undefined, b: ValidatePipelineYAMLResponse | PlainMessage<ValidatePipelineYAMLResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ApplyPipelineYAMLRequest
+ */
+export declare class ApplyPipelineYAMLRequest extends Message<ApplyPipelineYAMLRequest> {
+  /**
+   * Target namespace when metadata.namespace is omitted in YAML.
+   *
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * Optional project label applied to the Pipeline ("default" when omitted).
+   *
+   * @generated from field: string project = 2;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string yaml = 3;
+   */
+  yaml: string;
+
+  /**
+   * When false, validates and computes a dry-run diff without mutating Kubernetes.
+   *
+   * @generated from field: bool confirm = 4;
+   */
+  confirm: boolean;
+
+  constructor(data?: PartialMessage<ApplyPipelineYAMLRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ApplyPipelineYAMLRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApplyPipelineYAMLRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ApplyPipelineYAMLRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ApplyPipelineYAMLRequest;
+
+  static equals(a: ApplyPipelineYAMLRequest | PlainMessage<ApplyPipelineYAMLRequest> | undefined, b: ApplyPipelineYAMLRequest | PlainMessage<ApplyPipelineYAMLRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.ApplyPipelineYAMLResponse
+ */
+export declare class ApplyPipelineYAMLResponse extends Message<ApplyPipelineYAMLResponse> {
+  /**
+   * @generated from field: bool applied = 1;
+   */
+  applied: boolean;
+
+  /**
+   * @generated from field: bool dry_run = 2;
+   */
+  dryRun: boolean;
+
+  /**
+   * "create", "update", or "unchanged".
+   *
+   * @generated from field: string action = 3;
+   */
+  action: string;
+
+  /**
+   * @generated from field: paprika.v1.ValidatePipelineYAMLResponse validation = 4;
+   */
+  validation?: ValidatePipelineYAMLResponse;
+
+  /**
+   * @generated from field: string diff = 5;
+   */
+  diff: string;
+
+  /**
+   * @generated from field: paprika.v1.Pipeline pipeline = 6;
+   */
+  pipeline?: Pipeline;
+
+  constructor(data?: PartialMessage<ApplyPipelineYAMLResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.ApplyPipelineYAMLResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ApplyPipelineYAMLResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ApplyPipelineYAMLResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ApplyPipelineYAMLResponse;
+
+  static equals(a: ApplyPipelineYAMLResponse | PlainMessage<ApplyPipelineYAMLResponse> | undefined, b: ApplyPipelineYAMLResponse | PlainMessage<ApplyPipelineYAMLResponse> | undefined): boolean;
+}
+

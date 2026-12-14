@@ -30,6 +30,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/events"
 	"github.com/benebsworth/paprika/internal/clock"
 	"github.com/benebsworth/paprika/internal/controller/pipelines/progress"
+	"github.com/benebsworth/paprika/internal/journal"
 	"github.com/benebsworth/paprika/internal/metrics"
 	"github.com/benebsworth/paprika/internal/observability"
 	"github.com/benebsworth/paprika/internal/sharding"
@@ -42,14 +43,15 @@ type PipelineReconciler struct {
 	client client.Client
 	// APIReader admits executions from live status so stale cached Running
 	// objects cannot replay a workflow that has already reached a terminal phase.
-	APIReader      client.Reader
-	Scheme         *runtime.Scheme
-	K8sClient      kubernetes.Interface
-	Namespace      string
-	WorkflowEngine PipelineRunner
-	ShardFilter    *sharding.Filter
-	Clock          clock.Clock
-	EventBroker    *events.Broker
+	APIReader        client.Reader
+	Scheme           *runtime.Scheme
+	K8sClient        kubernetes.Interface
+	Namespace        string
+	WorkflowEngine   PipelineRunner
+	ShardFilter      *sharding.Filter
+	Clock            clock.Clock
+	EventBroker      *events.Broker
+	ExecutionJournal *journal.Store
 	// MaxConcurrentWorkers bounds parallel reconciles; <=0 uses the default.
 	MaxConcurrentWorkers int
 }
@@ -190,6 +192,7 @@ func (r *PipelineReconciler) handlePipelineResult(ctx context.Context, pipeline 
 		*result = resultError
 		return ctrl.Result{}, fmt.Errorf("failed to update pipeline status to %s: %w", strings.ToLower(string(pipeline.Status.Phase)), err)
 	}
+	r.recordPipelineRunHistory(ctx, pipeline)
 	r.publishPipelineEvents(ctx, pipeline)
 	return ctrl.Result{}, nil
 }
@@ -233,6 +236,7 @@ func (r *PipelineReconciler) reconcilePipeline(ctx context.Context, req ctrl.Req
 			*result = resultError
 			return ctrl.Result{}, fmt.Errorf("failed to update pipeline status: %w", err)
 		}
+		r.recordPipelineRunHistory(ctx, pipeline)
 		r.publishPipelineEvents(ctx, pipeline)
 		return ctrl.Result{}, nil
 	}
@@ -266,6 +270,7 @@ func (r *PipelineReconciler) reconcilePipeline(ctx context.Context, req ctrl.Req
 			*result = resultError
 			return ctrl.Result{}, fmt.Errorf("failed to update pipeline status to failed: %w", updateErr)
 		}
+		r.recordPipelineRunHistory(ctx, pipeline)
 		r.publishPipelineEvents(ctx, pipeline)
 		return ctrl.Result{}, fmt.Errorf("running pipeline workflow: %w", err)
 	}

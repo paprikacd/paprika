@@ -7921,3 +7921,82 @@ export const PipelineEvent = /*@__PURE__*/ proto3.makeMessageType(
   ],
 );
 
+/**
+ * @generated from message paprika.v1.ValidatePipelineYAMLRequest
+ */
+export const ValidatePipelineYAMLRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ValidatePipelineYAMLRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "yaml", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "load_pipeline_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PipelineValidationIssue
+ */
+export const PipelineValidationIssue = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PipelineValidationIssue",
+  () => [
+    { no: 1, name: "field", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "severity", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.PipelineExecutionWave
+ */
+export const PipelineExecutionWave = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.PipelineExecutionWave",
+  () => [
+    { no: 1, name: "wave_index", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 2, name: "step_names", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ValidatePipelineYAMLResponse
+ */
+export const ValidatePipelineYAMLResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ValidatePipelineYAMLResponse",
+  () => [
+    { no: 1, name: "valid", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "pipeline_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "pipeline_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "max_parallel", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "issues", kind: "message", T: PipelineValidationIssue, repeated: true },
+    { no: 6, name: "waves", kind: "message", T: PipelineExecutionWave, repeated: true },
+    { no: 7, name: "normalized_yaml", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ApplyPipelineYAMLRequest
+ */
+export const ApplyPipelineYAMLRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ApplyPipelineYAMLRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "yaml", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "confirm", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.ApplyPipelineYAMLResponse
+ */
+export const ApplyPipelineYAMLResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.ApplyPipelineYAMLResponse",
+  () => [
+    { no: 1, name: "applied", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 2, name: "dry_run", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "action", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "validation", kind: "message", T: ValidatePipelineYAMLResponse },
+    { no: 5, name: "diff", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "pipeline", kind: "message", T: Pipeline },
+  ],
+);
+

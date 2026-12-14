@@ -435,6 +435,8 @@ var explicitProcedureClassifications = map[string]procedureClassification{
 	v1connect.PaprikaServiceInvestigateProcedure:                                          {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceStreamResourceLogsProcedure:                                   {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceStreamPipelineEventsProcedure:                                 {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceValidatePipelineYAMLProcedure:                                 {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceApplyPipelineYAMLProcedure:                                    {ActionWrite, ResourcePipelines},
 	v1connect.PaprikaServiceGetArtifactComposerProcedure:                                  {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceReviewArtifactPublicationProcedure:                            {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure:                        {ActionRead, ResourceApplications},

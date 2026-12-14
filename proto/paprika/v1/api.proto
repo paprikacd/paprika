@@ -2612,6 +2612,14 @@ service PaprikaService {
 
   // Authorized live execution stream for a single Pipeline and its DAG steps.
   rpc StreamPipelineEvents(StreamPipelineEventsRequest) returns (stream PipelineEvent);
+
+  // Validates a Pipeline-as-Code YAML manifest, returning field-level issues,
+  // topological DAG execution waves, and canonical normalized YAML.
+  rpc ValidatePipelineYAML(ValidatePipelineYAMLRequest) returns (ValidatePipelineYAMLResponse);
+
+  // Validates and previews (confirm=false) or applies (confirm=true) a Pipeline
+  // CR from YAML with a unified diff against any existing Pipeline.
+  rpc ApplyPipelineYAML(ApplyPipelineYAMLRequest) returns (ApplyPipelineYAMLResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -5284,4 +5292,56 @@ message PipelineEvent {
   optional int64 completed_at = 7;
   // Unix epoch milliseconds when this event was emitted.
   int64 timestamp_unix_ms = 8;
+}
+
+message ValidatePipelineYAMLRequest {
+  // Default namespace when metadata.namespace is omitted in YAML, or the
+  // namespace of load_pipeline_name when loading an existing Pipeline CR.
+  string namespace = 1;
+  string yaml = 2;
+  // Optional existing Pipeline name to load and serialize into normalized YAML
+  // when yaml is empty.
+  string load_pipeline_name = 3;
+}
+
+message PipelineValidationIssue {
+  string field = 1;
+  string message = 2;
+  // "error" or "warning".
+  string severity = 3;
+}
+
+message PipelineExecutionWave {
+  int32 wave_index = 1;
+  repeated string step_names = 2;
+}
+
+message ValidatePipelineYAMLResponse {
+  bool valid = 1;
+  string pipeline_name = 2;
+  string pipeline_namespace = 3;
+  int32 max_parallel = 4;
+  repeated PipelineValidationIssue issues = 5;
+  repeated PipelineExecutionWave waves = 6;
+  string normalized_yaml = 7;
+}
+
+message ApplyPipelineYAMLRequest {
+  // Target namespace when metadata.namespace is omitted in YAML.
+  string namespace = 1;
+  // Optional project label applied to the Pipeline ("default" when omitted).
+  string project = 2;
+  string yaml = 3;
+  // When false, validates and computes a dry-run diff without mutating Kubernetes.
+  bool confirm = 4;
+}
+
+message ApplyPipelineYAMLResponse {
+  bool applied = 1;
+  bool dry_run = 2;
+  // "create", "update", or "unchanged".
+  string action = 3;
+  ValidatePipelineYAMLResponse validation = 4;
+  string diff = 5;
+  Pipeline pipeline = 6;
 }
