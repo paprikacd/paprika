@@ -1,8 +1,11 @@
 name: Publish Helm Chart
 
-# Tag-driven releases publish OCI Helm charts via .github/workflows/release.yml.
-# This workflow handles explicit manual/automation dispatches with a requested semantic version.
 on:
+  push:
+    paths:
+      - "charts/chart/**"
+    branches:
+      - master
   repository_dispatch:
     types: [publish-helm]
 
@@ -66,6 +69,10 @@ jobs:
           GHCR_USERNAME: ${{ github.actor }}
         run: |
           set -euo pipefail
+          if [ "${EVENT_NAME}" != "repository_dispatch" ] && [[ "${CHART_VERSION}" == *-dev* ]]; then
+            printf 'Skipping OCI push for development chart version %s; tag a vX.Y.Z release or dispatch publish-helm to publish.\n' "${CHART_VERSION}"
+            exit 0
+          fi
           printf '%s' "${GHCR_TOKEN}" | helm registry login ghcr.io \
             --username "${GHCR_USERNAME}" \
             --password-stdin
