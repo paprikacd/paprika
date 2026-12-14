@@ -883,7 +883,8 @@ plan snapshot.
 
 ## Deployment Execution Journal
 
-Enable `--execution-journal-dir=<path>` on the API server to activate Paprika's
+Enable `--execution-journal-dir=<path>` on the API server (and in monolith/operator
+mode so `PipelineReconciler` shares the same journal store) to activate Paprika's
 append-oriented durable execution journal (`internal/journal`):
 
 - **Durable storage & crash recovery**: events append with `fsync` to

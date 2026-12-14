@@ -294,3 +294,92 @@ What happens:
 Always qualify the resource: `releases.pipelines.paprika.io` — a bare
 `kubectl get release` may resolve to a different CRD on clusters with
 multiple release kinds installed.
+
+## Blue-Green Deployments, Preview Service & Fast Switchback
+
+In addition to weighted Canary steps, Paprika's `Rollout` CRD (`rollouts.paprika.io/v1alpha1`)
+supports **Blue-Green** deployments with revision-pinned Active and Preview
+Services, fail-closed pre-promotion analysis, and instant post-promotion
+switchback.
+
+### How Blue-Green works in Paprika
+
+1. **Revision-pinned Services**: `RolloutReconciler` stamps every managed pod
+   template with `rollouts.paprika.io/revision` and points `activeService` and
+   `previewService` directly at the active and candidate ReplicaSet revisions.
+   Traffic cutover and rollback flip Service selectors atomically with zero pod
+   recreation.
+2. **Preview verification before cutover**: when a new template revision arrives,
+   Paprika scales the Preview ReplicaSet (to `previewReplicaCount` or full
+   `replicas`) behind `previewService` while `activeService` remains untouched.
+3. **Fail-closed pre-promotion analysis**: when `blueGreen.analysis` is
+   configured, Paprika evaluates all checks against the ready Preview ReplicaSet
+   before allowing promotion. Pending or failing checks block
+   `autoPromotionSeconds` fail-closed and keep live traffic on the active
+   ReplicaSet.
+4. **Warm standby & fast switchback**: after cutover, the previous active
+   ReplicaSet stays warm as `status.previousActiveRS` for
+   `scaleDownDelaySeconds`. If an issue appears after promotion, operators can
+   trigger an immediate **Fast switchback** from the console's
+   **Blue-Green Preview & Cutover** board (`BlueGreenPreviewBoard`) or via CLI
+   before the scale-down window elapses.
+
+### Blue-Green Rollout example
+
+```yaml
+apiVersion: rollouts.paprika.io/v1alpha1
+kind: Rollout
+metadata:
+  name: checkout-api
+  namespace: payments
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: checkout-api
+  template:
+    metadata:
+      labels:
+        app: checkout-api
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/example-org/checkout-api@sha256:<digest>
+          ports:
+            - containerPort: 8080
+  strategy:
+    type: BlueGreen
+    blueGreen:
+      activeService: checkout-api-active
+      previewService: checkout-api-preview
+      previewReplicaCount: 3
+      autoPromotionSeconds: 300
+      scaleDownDelaySeconds: 600
+      analysis:
+        checks:
+          - type: http
+            url: http://checkout-api-preview.payments.svc.cluster.local/healthz
+            successThreshold: "100"
+            timeoutSeconds: 5
+            requestCount: 5
+```
+
+### Operating Blue-Green from the CLI and Console
+
+```sh
+# List rollouts and inspect active/preview services and warm switchback windows
+paprika rollouts list -n payments
+
+# Preview or execute promotion from PreviewService to ActiveService
+paprika rollouts promote checkout-api -n payments
+paprika rollouts promote checkout-api -n payments --yes
+
+# Preview or execute instant switchback to warm PreviousActiveRS
+paprika rollouts switchback checkout-api -n payments
+paprika rollouts switchback checkout-api -n payments --yes
+```
+
+`paprika rollouts switchback` fails closed if the rollout is not `BlueGreen` or
+if `scaleDownDelaySeconds` has already drained `PreviousActiveRS`. Inspect typed
+gate evaluations and durable receipts read-only at any time with
+`paprika rollouts evidence checkout-api -n payments`.

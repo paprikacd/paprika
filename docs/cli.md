@@ -192,6 +192,66 @@ by the named application can be restarted.
 `--resource-name`, `--resource-namespace` (empty = wildcard), with
 repeatable `--field` JSON pointers.
 
+## `paprika pipelines`
+
+Validate Pipeline-as-Code YAML manifests, preview unified diffs before applying,
+stream live DAG execution updates, inspect durable historical runs, and execute
+snapshot-bound step retries:
+
+```sh
+paprika pipelines list --project platform
+paprika pipelines validate -f pipeline.yaml
+paprika pipelines validate --from nightly-build -n ci --print-yaml
+paprika pipelines apply -f pipeline.yaml --project platform        # dry-run diff preview
+paprika pipelines apply -f pipeline.yaml --project platform --yes  # create or update Pipeline CR
+paprika pipelines watch build-api -n ci --fail-on-error
+paprika pipelines watch build-api -n ci -o json                    # NDJSON event stream
+paprika pipelines runs build-api -n ci --limit 20
+paprika pipelines retry build-api -n ci --step deploy              # impact & stop-check preview
+paprika pipelines retry build-api -n ci --step deploy --yes        # snapshot-bound retry
+```
+
+- `validate` calls `ValidatePipelineYAML`, prints schema diagnostics and
+  topological DAG execution waves (`Wave 1`, `Wave 2`, ...), and exits with
+  code `1` when invalid. Pass `-f -` to read YAML from stdin or `--from NAME`
+  to load an existing Pipeline CR into canonical YAML.
+- `apply` defaults to dry-run (`Confirm: false`), rendering the server-computed
+  unified diff against any existing Pipeline CR without mutating Kubernetes.
+  Pass `--yes` to persist the validated Pipeline.
+- `watch` consumes the RBAC-enforced `StreamPipelineEvents` Connect server
+  stream, printing timestamped pipeline and step transitions (with elapsed step
+  durations) until a terminal phase is reached. Add `--fail-on-error` in CI to
+  exit non-zero if the Pipeline finishes in `Failed` or `Cancelled`.
+- `runs` queries `ListPipelineRuns` for retained runs persisted in the execution
+  journal (filterable by Pipeline name or `--app`).
+- `retry` previews preserved, rerun, and reset steps plus Kubernetes Job/Pod
+  stop checks before binding `--yes` to the exact `UID`, `ObservedGeneration`,
+  `ResourceVersion`, and `ExecutionId`.
+
+## `paprika rollouts`
+
+Inspect progressive rollouts, typed decision evidence, and execute guarded
+Canary promotions or Blue-Green fast switchbacks:
+
+```sh
+paprika rollouts list -n payments --project core
+paprika rollouts promote checkout-bg -n payments        # preview only
+paprika rollouts promote checkout-bg -n payments --yes  # promote step or cut over preview to active
+paprika rollouts switchback checkout-bg -n payments     # preview warm PreviousActiveRS target
+paprika rollouts switchback checkout-bg -n payments --yes
+paprika rollouts abort checkout-canary -n payments --yes
+paprika rollouts evidence checkout-api -n payments [--receipt ID]
+```
+
+- `promote` and `abort` inspect live rollout state via `GetRollout` and print a
+  preview by default; `--yes` is required to mutate the cluster.
+- `switchback` fails closed unless the Rollout uses `BlueGreen` strategy and
+  still retains a warm `PreviousActiveRS` within `scaleDownDelaySeconds`. With
+  `--yes`, it invokes `AbortRollout` to flip `ActiveService` back to the warm
+  previous ReplicaSet immediately without waiting for pod recreation.
+- `evidence` is strictly read-only and displays typed gate thresholds, observed
+  values, freshness, sample eligibility, and retained decision receipts.
+
 ## `paprika apply`
 
 Apply raw Kubernetes manifests through Paprika so they are versioned, governed by policy, and tracked in the dashboard.
