@@ -12,6 +12,9 @@ on:
       - 'ui/e2e/workloads-agent.mjs'
       - 'ui/e2e/workloads-console.e2e.mjs'
       - '.github/workflows/sandbox-provisioning-trace.yml'
+concurrency:
+  group: sandbox-provisioning-trace-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:

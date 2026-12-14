@@ -1457,11 +1457,12 @@ func testGitHubPagesPublishing(t *testing.T) {
 	}
 	assertExactRepositoryDispatch(t, workflow, "publish-pages")
 	concurrency := requireMappingValue(t, workflow.document, "concurrency", "gh-pages.yml")
-	if scalarString(concurrency["group"]) != "publish-pages" {
-		t.Errorf("gh-pages.yml concurrency.group = %q, want publish-pages", concurrency["group"])
+	const pagesGroup = "github.event_name == 'pull_request' && format('pages-verify-{0}', github.ref) || 'publish-pages'"
+	if group := normalizeExpression(scalarString(concurrency["group"])); group != pagesGroup {
+		t.Errorf("gh-pages.yml concurrency.group = %q after normalization, want %q so every publish shares publish-pages and pull requests verify in their own group", group, pagesGroup)
 	}
-	if cancel, ok := concurrency["cancel-in-progress"].(bool); !ok || cancel {
-		t.Errorf("gh-pages.yml concurrency.cancel-in-progress = %v, want false", concurrency["cancel-in-progress"])
+	if cancel := normalizeExpression(scalarString(concurrency["cancel-in-progress"])); cancel != "github.event_name == 'pull_request'" {
+		t.Errorf("gh-pages.yml concurrency.cancel-in-progress = %q after normalization, want exact PR-only cancellation so a publish is never cancelled", cancel)
 	}
 	deploy := requireMappingValue(t, workflow.jobs, "deploy", "gh-pages.yml jobs")
 	checkout := requireUsesStep(t, deploy, "actions/checkout@", "gh-pages.yml deploy job")
