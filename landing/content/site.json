@@ -77,6 +77,25 @@
       }
     },
     {
+      "slug": "v1-ga-readiness",
+      "title": "Paprika v1.0.0 GA readiness assessment",
+      "description": "Review Paprika's 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA.",
+      "section": "Start",
+      "source": "docs/guides/v1-ga-readiness.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "CRD stability matrix, wire-contract hashes, split-plane persistence, and immutable supply-chain gates required for v1.0.0 GA.",
+        "caption": "Every v1.0.0 GA exit gate distinguishes verified CI guarantees from remaining pre-GA architecture work."
+      }
+    },
+    {
       "slug": "pipelines",
       "title": "Run Kubernetes delivery pipelines",
       "description": "Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.",

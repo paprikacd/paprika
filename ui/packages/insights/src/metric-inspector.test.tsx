@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import type { InsightsClient, ProviderMetadata } from "./client"
+import { createF14CardinalityFixture } from "./cardinality-comparison"
 import { MetricInspector } from "./metric-inspector"
 import { QueryBuilder } from "./query-builder"
 
@@ -90,5 +91,41 @@ describe("metric inspection", () => {
     expect(query).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole("button", { name: "Use generated query" }))
     expect(onChange).toHaveBeenCalledWith('up{service="api"}')
+  })
+
+  it("wires F14 CardinalityComparisonView inside Compare snapshots with lower-bound honesty and JSON fixture import", async () => {
+    const truncatedStats: ProviderMetadata = {
+      values: [],
+      series: {
+        count: 1000,
+        limit: 1000,
+        start: 1760000000,
+        end: 1760086400,
+        truncated: true,
+        labels: [{ name: "request_id", cardinality: 1000, values: ["req-1"] }],
+      },
+    }
+    const metadata = vi.fn().mockResolvedValue(truncatedStats)
+    render(<MetricInspector {...props} client={{ metadata } as unknown as InsightsClient} />)
+    fireEvent.click(screen.getByRole("button", { name: "Inspect metric" }))
+    await screen.findByText(/series and cardinalities are lower bounds/)
+
+    fireEvent.click(screen.getByRole("button", { name: "Compare snapshots" }))
+    const comparePane = await screen.findByTestId("metric-inspector-compare")
+    fireEvent.click(within(comparePane).getByRole("button", { name: "Capture baseline" }))
+    fireEvent.click(within(comparePane).getByRole("button", { name: "Capture comparison" }))
+
+    expect(await within(comparePane).findByTestId("cardinality-completeness-badge")).toHaveTextContent(
+      "Bounded sample (lower bound only)",
+    )
+    expect(within(comparePane).getByTestId("cardinality-growth")).not.toHaveTextContent("%")
+
+    // Importing a complete JSON capture pair renders exact +40% growth and lossless collisions.
+    const fixture = createF14CardinalityFixture()
+    const textarea = within(comparePane).getByLabelText("Cardinality capture pair JSON")
+    fireEvent.change(textarea, { target: { value: JSON.stringify(fixture) } })
+    fireEvent.click(within(comparePane).getByRole("button", { name: "Load comparison JSON" }))
+    expect(await within(comparePane).findByTestId("cardinality-growth")).toHaveTextContent("+40%")
+    expect(within(comparePane).getByTestId("projection-total-row")).toHaveTextContent("8,000")
   })
 })

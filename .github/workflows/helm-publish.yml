@@ -1,11 +1,8 @@
 name: Publish Helm Chart
 
+# Tag-driven releases publish OCI Helm charts via .github/workflows/release.yml.
+# This workflow handles explicit manual/automation dispatches with a requested semantic version.
 on:
-  push:
-    paths:
-      - "charts/chart/**"
-    branches:
-      - master
   repository_dispatch:
     types: [publish-helm]
 
