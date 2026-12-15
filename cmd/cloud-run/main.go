@@ -40,8 +40,11 @@ import (
 	crmetrics "sigs.k8s.io/controller-runtime/pkg/metrics"
 
 	clustersv1alpha1 "github.com/benebsworth/paprika/api/clusters/v1alpha1"
+	clustersv1beta1 "github.com/benebsworth/paprika/api/clusters/v1beta1"
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
+	corev1beta1 "github.com/benebsworth/paprika/api/core/v1beta1"
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	pipelinesv1beta1 "github.com/benebsworth/paprika/api/pipelines/v1beta1"
 	policyv1alpha1 "github.com/benebsworth/paprika/api/policy/v1alpha1"
 	sandboxesv1alpha1 "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
 	apiserver "github.com/benebsworth/paprika/internal/api"
@@ -71,8 +74,11 @@ func newScheme() *runtime.Scheme {
 	scheme := runtime.NewScheme()
 	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
 	utilruntime.Must(pipelinesv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(pipelinesv1beta1.AddToScheme(scheme))
 	utilruntime.Must(corev1alpha1.AddToScheme(scheme))
+	utilruntime.Must(corev1beta1.AddToScheme(scheme))
 	utilruntime.Must(clustersv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(clustersv1beta1.AddToScheme(scheme))
 	utilruntime.Must(policyv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(sandboxesv1alpha1.AddToScheme(scheme))
 	return scheme

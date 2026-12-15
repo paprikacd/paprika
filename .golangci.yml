@@ -117,6 +117,13 @@ linters:
           - funlen
           - gocognit
           - nestif
+      # Multi-version Kubernetes CRD schema packages (v1alpha1 + v1beta1)
+      # intentionally mirror struct definitions and conversion shims across
+      # served API versions so controller-gen emits lossless multi-version CRDs.
+      - path: api/.*/v1(alpha1|beta1)/.*
+        regex: true
+        linters:
+          - dupl
       - path: internal/api/paprika/.*
         regex: true
         linters:

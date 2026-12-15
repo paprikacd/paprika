@@ -96,6 +96,25 @@
       }
     },
     {
+      "slug": "crd-migration",
+      "title": "CRD upgrade and migration runbook (v1alpha1 to v1beta1)",
+      "description": "Upgrade live clusters across Paprika's 16-CRD v1beta1 graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0.",
+      "section": "Operate",
+      "source": "docs/guides/crd-migration.md",
+      "image": {
+        "src": "article-images/promotion.png",
+        "width": 1200,
+        "height": 720,
+        "mobile": {
+          "src": "article-images/promotion-mobile.png",
+          "width": 600,
+          "height": 1090
+        },
+        "alt": "Dual-version v1alpha1 and v1beta1 CRDs preserve lossless conversion across Helm upgrades, etcd storage migration, and rollbacks.",
+        "caption": "All 16 graduated core CRDs serve both v1alpha1 and v1beta1 simultaneously with structurally verified lossless conversion."
+      }
+    },
+    {
       "slug": "pipelines",
       "title": "Run Kubernetes delivery pipelines",
       "description": "Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.",
