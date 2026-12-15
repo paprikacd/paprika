@@ -6,14 +6,16 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
 
 const root = fileURLToPath(new URL("../src/", import.meta.url))
-const entries = {
+export const CHART_ENTRIES = {
   ".": "./chart-kit/public.ts",
+  "./math": "./chart-kit/math.ts",
   "./react": "./chart-kit/react.ts",
   "./studio": "./chart-kit/studio.tsx",
   "./pie": "./chart-kit/pie.tsx",
   "./series": "./chart-kit/series.ts",
   "./sparkline": "./chart-kit/sparkline.tsx",
 }
+const entries = CHART_ENTRIES
 
 export function chartFiles() {
   const files = new Map()
@@ -33,7 +35,7 @@ export function chartFiles() {
   }
   for (const [name, path] of Object.entries(entries)) {
     visit(path.slice(2), {
-      react: name !== "." && name !== "./series",
+      react: name !== "." && name !== "./math" && name !== "./series",
       shape: ["./pie", "./series", "./sparkline"].includes(name),
     })
   }

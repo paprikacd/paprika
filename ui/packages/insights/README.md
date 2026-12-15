@@ -50,6 +50,7 @@ go to `dist/dev-check/`.
 | `@paprika/insights-ui/testing` | Node-loadable helpers and fixtures for tooling (`ui/e2e`, `hack/`, `demo/`). |
 | `@paprika/insights-ui/trace` | `TraceWaterfall` and `TraceFetcherProvider` alone, for console pages outside the workspace (the Compute pod detail). |
 | `@paprika/insights-ui/charts` | Sampling, gradients, series colours, density ramps, event lookup, time windows and plot coordinates. No React or runtime dependencies. |
+| `@paprika/insights-ui/charts/math` | Pure statistical & financial overlay transforms (SMA, EMA, Bollinger bands, z-score, rate of change, drawdown, rolling correlation, percentile rank, rebased index, spread, ratio, `applyOverlayTransform`, `transformPoints`). No React or runtime dependencies. |
 | `@paprika/insights-ui/charts/react` | SVG event ticks, linked cursors and local chart zoom. |
 | `@paprika/insights-ui/charts/studio` | Chart Browser controls, authored looks and seeded random styles. |
 | `@paprika/insights-ui/charts/series` | D3 curve factories and a path for one observed run. |
@@ -61,7 +62,8 @@ workspace symlink in its `node_modules`.
 
 ### Charts in another app
 
-Use the entries above directly in the workspace. For a TypeScript app that only needs charts, run
+Use the entries above directly in the workspace. For a compiled, ready-to-install npm package (ESM `.js` + `.d.ts` + `package.json` + `LICENSE`), run
+`npm run build:charts -- /tmp/chart-kit` (pass `--version X.Y.Z --public` for publishing, then `npm pack` inside the directory). For a raw TypeScript source export instead, run
 `npm run export:charts -- /tmp/kit` here with a new directory. The result is a private source package.
 Copy the Apache 2.0 licence from Paprika with it. Install the directory locally or map the entries you need in your bundler.
 Use a bundler that transpiles TypeScript and JSX in this package. The standalone entries support ES2022 with DOM types. The core needs no runtime dependencies. Use React 18 or 19 for `/react`, `/studio`, `/sparkline` and `/pie`.
