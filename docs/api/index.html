@@ -62,6 +62,7 @@ additionally requires explicit <code>paprika:insights:write</code> consent and t
 Insights write permission. These document-authoring tools do not grant provider
 configuration or fleet delivery writes.
 See the <a data-analytics-event="docs_open" href="../../docs/observability-gateway/">observability gateway guide</a>.</p>
+<p>For pushing operational deployment, incident, alert, and maintenance markers onto Insights charts from CI/CD pipelines or webhooks, use the HMAC-SHA256 signed <code>POST /api/events/ingest</code> endpoint (authenticated with <code>PAPRIKA_EVENTS_WEBHOOK_SECRET</code>) or the authenticated <code>/api/events</code> CRUD endpoints. See the <a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/events-api.md">Events Push API guide</a>.</p>
 <h2 id="direct-connect-json-requests">Direct Connect JSON requests</h2>
 <p>Unary RPCs are available at
 <code>/{package}.{service}/{method}</code>. A direct JSON client must send both
