@@ -146,6 +146,7 @@ func testCanonicalCIValidation(t *testing.T) {
 			"make helm-deploy",
 			"make helm-status",
 			"kubectl wait --for=condition=available deployment/paprika-controller-manager -n paprika-system --timeout=120s",
+			"bash hack/test-helm-upgrade-rollback.sh",
 		}},
 	}
 	for _, contract := range contracts {

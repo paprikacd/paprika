@@ -113,10 +113,12 @@ Before tagging `v1.0.0`, all six exit gates must hold with dated evidence:
    both monolith and `deploymentMode: split` via authenticated cluster-internal
    ingest (`POST /internal/journal/events`), atomic server-side run numbering,
    single-writer Helm validation, and crash-recovery quarantine tests.
-3. **Zero-downtime upgrade & rollback soak**: Automated Kind upgrade test from
-   prior minor release (`N-1` → `N` → `helm rollback`) verifying zero dropped
-   `/healthz`/`/readyz` probes, zero unexpected resource prunes, and preserved
-   Insights data.
+3. **Zero-downtime upgrade & rollback soak** *(enforced in `cluster-integration` via `hack/test-helm-upgrade-rollback.sh`)*:
+   Automated Kind split-plane `helm install` → `helm upgrade` → `helm rollback`
+   → `helm uninstall` soak verifying HTTP `200` on `/healthz` and `/readyz`,
+   zero pod restarts, zero unexpected resource/CR prunes, preserved signing-key
+   and Helm `lookup` journal Secrets, preserved `ReadWriteOnce` PVC (`helm.sh/resource-policy: keep`),
+   and durable execution journal survival across pod replacement.
 4. **Full CI & browser matrix green**: Go race (core, envtest, Insights &
    gateway), Kind & Helm integration, Insights UI package & budget gates,
    Fleet console & Insights Playwright smoke suites, and release/distribution
