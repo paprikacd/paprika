@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="v090-t v090-d">
+<title id="v090-t">Paprika v0.9.0 core CRD v1beta1 graduation and ConfigMap execution journal architecture</title>
+<desc id="v090-d">Architecture overview of Paprika v0.9.0: 16 core CRDs graduated across 5 API groups to v1beta1 storage with dual-version v1alpha1 serving, lossless schema parity and admission webhook equivalence, PVC-free ConfigMap execution journal mirror, and live Kind soak verification.</desc>
+<defs>
+  <linearGradient id="v090-bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111a26"/><stop offset="1" stop-color="#1c2a3a"/></linearGradient>
+  <pattern id="v090-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#96b4ce" stroke-width=".7" stroke-opacity=".11"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#v090-bg)"/><rect width="1200" height="675" fill="url(#v090-grid)"/>
+<path d="M0 112H1200M0 594H1200" stroke="#6f8da8" stroke-opacity=".45"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#e6eff7">
+  <text x="64" y="76" font-size="18" font-weight="700" letter-spacing="4">RELEASE / PAPRIKA v0.9.0</text>
+  <text x="1136" y="76" font-size="13" letter-spacing="3" text-anchor="end" fill="#a8c7e0">16 CORE CRDS AT v1beta1 · CONFIGMAP JOURNAL · GA GATES 1–6</text>
+
+  <rect x="64" y="148" width="520" height="410" fill="#172434" stroke="#8ad4b8" stroke-width="2"/>
+  <text x="88" y="186" font-size="14" font-weight="700" letter-spacing="2" fill="#8ad4b8">01 · 16 CORE CRDS GRADUATED TO v1beta1</text>
+
+  <rect x="88" y="210" width="212" height="72" fill="#20354b" stroke="#7ea2be"/>
+  <text x="104" y="236" font-size="13" font-weight="700">v1alpha1 (served)</text>
+  <text x="104" y="256" font-size="11.5" font-family="monospace" fill="#b7d0e5">storage: false</text>
+  <text x="104" y="272" font-size="11" fill="#9bb8d0">Zero breaking manifest churn</text>
+
+  <path d="M306 246H342" stroke="#8ad4b8" stroke-width="2.5"/>
+  <polygon points="336,239 348,246 336,253" fill="#8ad4b8"/>
+  <polygon points="312,239 300,246 312,253" fill="#8ad4b8"/>
+
+  <rect x="352" y="210" width="208" height="72" fill="#1d423e" stroke="#8ad4b8" stroke-width="1.8"/>
+  <text x="368" y="236" font-size="13" font-weight="700" fill="#dcf6eb">v1beta1 (storage hub)</text>
+  <text x="368" y="256" font-size="11.5" font-family="monospace" fill="#a7e6ce">storage: true</text>
+  <text x="368" y="272" font-size="11" fill="#b7ecd7">Lossless strategy: None</text>
+
+  <rect x="88" y="302" width="472" height="128" fill="#121e2b" stroke="#5d7c97"/>
+  <text x="104" y="328" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3c978">5 GRADUATED CORE API GROUPS</text>
+  <text x="104" y="352" font-size="12" font-family="monospace" fill="#d7e7f4">pipelines.paprika.io      (11 CRDs: Application, Release, Stage...)</text>
+  <text x="104" y="372" font-size="12" font-family="monospace" fill="#d7e7f4">rollouts.paprika.io       (Rollout · compact 441 KiB maxDescLen=0)</text>
+  <text x="104" y="392" font-size="12" font-family="monospace" fill="#d7e7f4">core.paprika.io           (AppProject, Repository)</text>
+  <text x="104" y="412" font-size="12" font-family="monospace" fill="#d7e7f4">clusters · observability  (Cluster, ObservabilityProvider)</text>
+
+  <rect x="88" y="448" width="228" height="84" fill="#1c3044" stroke="#7ea2be"/>
+  <text x="104" y="474" font-size="12.5" font-weight="700">Webhook Parity</text>
+  <text x="104" y="494" font-size="11.5" font-family="monospace" fill="#8ad4b8">matchPolicy: Equivalent</text>
+  <text x="104" y="514" font-size="11.5" fill="#9dbbd3">All 19 validating/mutating rules</text>
+
+  <rect x="332" y="448" width="228" height="84" fill="#1c3044" stroke="#7ea2be"/>
+  <text x="348" y="474" font-size="12.5" font-weight="700">CI Schema Parity Guard</text>
+  <text x="348" y="494" font-size="11.5" font-family="monospace" fill="#f3c978">16 Hub/Spoke round-trips</text>
+  <text x="348" y="514" font-size="11.5" fill="#9dbbd3">Kind dual-version upgrade soak</text>
+
+  <rect x="614" y="148" width="522" height="196" fill="#172434" stroke="#6d92b0" stroke-width="1.5"/>
+  <text x="638" y="186" font-size="14" font-weight="700" letter-spacing="2" fill="#a8c7e0">02 · PVC-FREE CONFIGMAP JOURNAL STORE</text>
+  <rect x="638" y="208" width="224" height="112" fill="#121e2b" stroke="#7ea2be"/>
+  <text x="654" y="234" font-size="12.5" font-weight="700">KubeConfigMapMirror</text>
+  <text x="654" y="256" font-size="11.5" font-family="monospace" fill="#8ad4b8">events.jsonl.gz + meta.json</text>
+  <text x="654" y="276" font-size="11.5" fill="#b7d0e5">768 KiB gzip cap · 16 MiB bound</text>
+  <text x="654" y="296" font-size="11.5" fill="#9bb8d0">RetryOnConflict · fail-closed boot</text>
+  <rect x="884" y="208" width="228" height="112" fill="#1d423e" stroke="#8ad4b8"/>
+  <text x="900" y="234" font-size="12.5" font-weight="700" fill="#dcf6eb">Zero Block-Storage Friction</text>
+  <text x="900" y="256" font-size="11.5" font-family="monospace" fill="#a7e6ce">kubernetesStore.enabled=true</text>
+  <text x="900" y="276" font-size="11.5" fill="#cceee0">Persists across pod restarts</text>
+  <text x="900" y="296" font-size="11.5" fill="#cceee0">Verified live on Omega VKE</text>
+
+  <rect x="614" y="366" width="522" height="192" fill="#172434" stroke="#6d92b0" stroke-width="1.5"/>
+  <text x="638" y="404" font-size="14" font-weight="700" letter-spacing="2" fill="#a8c7e0">03 · FINAL PRE-v1.0.0 GA MILESTONE</text>
+  <rect x="638" y="424" width="474" height="50" fill="#121e2b" stroke="#8ad4b8"/>
+  <text x="654" y="454" font-size="12.5" font-family="monospace" fill="#8ad4b8">GA Gates 1–6 ✓  CRDs · Split Journal · Kind Soak · CI · SBOM · Runbook</text>
+  <rect x="638" y="488" width="228" height="48" fill="#1c3044" stroke="#7ea2be"/>
+  <text x="654" y="517" font-size="12" fill="#dce9f4">CRD Migration Runbook</text>
+  <rect x="884" y="488" width="228" height="48" fill="#1c3044" stroke="#f3c978"/>
+  <text x="900" y="517" font-size="12" font-family="monospace" fill="#f3c978">Next: v1beta1 → v1 (v1.0.0)</text>
+
+  <text x="64" y="634" font-size="13" letter-spacing="3" fill="#9bc0d8">BACKWARD-COMPATIBLE DUAL-VERSION CRDS · CONFIGMAP JOURNAL MIRROR · VERIFIED SUPPLY CHAIN</text>
+</g>
+</svg>
