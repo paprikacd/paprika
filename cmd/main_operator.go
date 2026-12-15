@@ -665,6 +665,7 @@ func startOperatorUIServer(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig
 			setupLog.Error(srvErr, "UI server exited with error")
 		}
 	}()
+	startWorkflowRunWorker(ctx, mgr.GetClient(), cfg.APINamespace, executionJournal, setupLog)
 	return nil
 }
 
