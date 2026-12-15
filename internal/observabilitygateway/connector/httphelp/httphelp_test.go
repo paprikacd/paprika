@@ -148,14 +148,17 @@ func TestGetRetryBudgetAndCancellation(t *testing.T) {
 				w.WriteHeader(status)
 			}))
 			t.Cleanup(server.Close)
-			ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+			// 400ms gives the initial loopback request comfortable scheduling
+			// headroom under -race load while remaining strictly under the 1s
+			// minRetryBudget so retries are still suppressed.
+			ctx, cancel := context.WithTimeout(context.Background(), 400*time.Millisecond)
 			defer cancel()
 			_, err := Get(ctx, Config{Endpoint: server.URL}, "/query", nil, nil)
 			require.Error(t, err)
 			require.EqualValues(t, 1, calls.Load())
 			if status == http.StatusServiceUnavailable {
-				// Under 50ms of deadline a retry is not sent, so the 503
-				// is reported as the backend's status.
+				// Under 1s of remaining deadline a retry is not sent, so the
+				// 503 is reported as the backend's status.
 				require.ErrorContains(t, err, "backend returned status 503")
 			}
 		})

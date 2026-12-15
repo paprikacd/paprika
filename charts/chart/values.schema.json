@@ -242,6 +242,13 @@
             },
             "size": {"type": "string", "minLength": 1}
           }
+        },
+        "kubernetesStore": {
+          "type": "object",
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "configMapName": {"type": ["string", "null"]}
+          }
         }
       }
     }
