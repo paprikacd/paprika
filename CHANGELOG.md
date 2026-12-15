@@ -22,6 +22,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Wired lazy-loaded `CardinalityComparisonView` into `MetricInspector` and live `preflightFetcher` into `TargetPreflightPanel` across repository gallery, starter picker, editor, and dashboard manager within first-view CSS budgets.
   - Normalized `charts/chart/Chart.yaml` dev version to `0.0.0-dev` (with `helm-publish.yml` skipping OCI pushes for `*-dev*`) and published `docs/guides/v1-ga-readiness.md`.
 
+- 🌐 **Interactive Landing Page Platform Uplift** (`#498`):
+  - Added an Orchestration Capability Atlas + CLI preview, interactive Canary & Blue-Green healthcheck/rollback simulator, Multi-Runtime Pod Compute & Sandboxes explorer, and an instant scrubbable SVG Telemetry Playground linked directly into the 39-dashboard / 36-chart live Insights demo console, with unit and Playwright verification coverage (`0.0000` CLS).
+
+### 🐛 Bug Fixes
+
+- Hardened `paprika.validateExecutionJournal` and Deployment `spec.strategy` rendering so values overlays switching `strategy.type: Recreate` with `rollingUpdate: null` (including `deploy/omega-values.yaml` enabling split-plane `executionJournal`) validate and render cleanly across Helm 3 and 4.
+
 ### 🛡️ Reliability & CI
 
 - Added automated Kind split-plane `helm install` → `helm upgrade` → `helm rollback` → `helm uninstall` soak test (`hack/test-helm-upgrade-rollback.sh`) verifying PVC/Secret/CR preservation, HTTP 200 probes, fail-closed internal journal auth, and durable journal survival (`#496`).

@@ -826,6 +826,23 @@ tasks:
                 echo "FAIL[$name]: monolith controller-manager must not set --execution-journal-url"; rc=1
               fi
               ;;
+            execution-journal-omega)
+              pvc="$(printf '%s\n' "$out" | awk 'BEGIN { RS="---" } /kind: PersistentVolumeClaim/ && /name: paprika-execution-journal/ { print }')"
+              for want in 'helm.sh/resource-policy: keep' 'storageClassName: "vultr-block-storage-retain"' 'storage: 2Gi'; do
+                if ! printf '%s\n' "$pvc" | grep -qF -- "$want"; then
+                  echo "FAIL[$name]: omega execution journal PVC lacks: $want"; rc=1
+                fi
+              done
+              api_doc="$(printf '%s\n' "$out" | awk 'BEGIN { RS="---" } /kind: Deployment/ && /name: paprika-api-server/ { print }')"
+              for want in 'type: Recreate' 'fsGroup: 65532' '--internal-bind-address=:8082' '--execution-journal-dir=/var/lib/paprika/journal' '--execution-journal-token-file=/etc/paprika-execution-journal/token'; do
+                if ! printf '%s\n' "$api_doc" | grep -qF -- "$want"; then
+                  echo "FAIL[$name]: omega api-server lacks: $want"; rc=1
+                fi
+              done
+              if printf '%s\n' "$api_doc" | grep -qF -- 'rollingUpdate:'; then
+                echo "FAIL[$name]: omega api-server Recreate strategy must not render rollingUpdate"; rc=1
+              fi
+              ;;
             execution-journal-split-existing)
               if printf '%s\n' "$out" | awk 'BEGIN { RS="---" } (/kind: PersistentVolumeClaim/ || /kind: Secret/) && /name: paprika-execution-journal/ { found=1 } END { exit !found }'; then
                 echo "FAIL[$name]: existingClaim/existingSecret must suppress chart-managed PVC and Secret"; rc=1
@@ -1241,6 +1258,8 @@ tasks:
         check_render execution-journal-split --set deploymentMode=split --set apiServer.enabled=true \
           --set apiServer.replicas=1 --set executionJournal.enabled=true --set networkPolicy.enabled=true
         check_render execution-journal-monolith --set deploymentMode=monolith --set executionJournal.enabled=true
+        check_render execution-journal-omega -f deploy/test-values.yaml -f deploy/omega-values.yaml \
+          -f deploy/insights-omega-values.yaml
         check_render execution-journal-split-existing --set deploymentMode=split --set apiServer.enabled=true \
           --set apiServer.replicas=1 --set executionJournal.enabled=true \
           --set executionJournal.existingSecret=my-journal-secret \

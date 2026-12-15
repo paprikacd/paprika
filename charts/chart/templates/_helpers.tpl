@@ -659,9 +659,12 @@ non-overlapping rollout strategy when backed by a non-RWX PVC.
 {{- if and $persistent (ne $accessMode "ReadWriteMany") -}}
 {{- with $api.strategy -}}
 {{- $type := toString (.type | default "RollingUpdate") -}}
-{{- $surge := toString (dig "rollingUpdate" "maxSurge" "25%" .) -}}
-{{- if not (or (eq $type "Recreate") (and (eq $type "RollingUpdate") (has $surge (list "0" "0%")))) -}}
+{{- if ne $type "Recreate" -}}
+{{- $ru := .rollingUpdate | default dict -}}
+{{- $surge := toString (dig "maxSurge" "25%" $ru) -}}
+{{- if not (and (eq $type "RollingUpdate") (has $surge (list "0" "0%"))) -}}
 {{- fail "executionJournal.persistence: a ReadWriteOnce volume needs apiServer.strategy Recreate or RollingUpdate with maxSurge 0" -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}
@@ -679,9 +682,12 @@ non-overlapping rollout strategy when backed by a non-RWX PVC.
 {{- if and $persistent (ne $accessMode "ReadWriteMany") -}}
 {{- with $mgr.strategy -}}
 {{- $type := toString (.type | default "RollingUpdate") -}}
-{{- $surge := toString (dig "rollingUpdate" "maxSurge" "25%" .) -}}
-{{- if not (or (eq $type "Recreate") (and (eq $type "RollingUpdate") (has $surge (list "0" "0%")))) -}}
+{{- if ne $type "Recreate" -}}
+{{- $ru := .rollingUpdate | default dict -}}
+{{- $surge := toString (dig "maxSurge" "25%" $ru) -}}
+{{- if not (and (eq $type "RollingUpdate") (has $surge (list "0" "0%"))) -}}
 {{- fail "executionJournal.persistence: a ReadWriteOnce volume needs manager.strategy Recreate or RollingUpdate with maxSurge 0" -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}
