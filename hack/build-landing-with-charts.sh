@@ -25,7 +25,7 @@ const excluded = new Set([
   'build-content.mjs', 'build-content.test.mjs', 'docs-components.mjs', 'docs-components.test.mjs',
   'analytics.test.mjs', 'verify-browser.mjs',
   'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs',
-  'k8s-tools.test.mjs', 'seo-contracts.test.mjs',
+  'k8s-tools.test.mjs', 'seo-contracts.test.mjs', 'platform-uplift.test.mjs',
   'DESIGN.md', 'README.md',
 ]);
 cpSync(process.argv[2], process.argv[3], {
