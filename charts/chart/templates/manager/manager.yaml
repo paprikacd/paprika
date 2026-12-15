@@ -25,7 +25,11 @@ metadata:
 spec:
   {{- if .Values.manager.strategy }}
   strategy:
+    {{- if eq (toString (.Values.manager.strategy.type | default "RollingUpdate")) "Recreate" }}
+    type: Recreate
+    {{- else }}
     {{- toYaml .Values.manager.strategy | nindent 4 }}
+    {{- end }}
   {{- else if and (eq .Values.deploymentMode "monolith") (include "paprika.executionJournalPersistent" .) }}
   # The monolith execution journal volume is single-writer (ReadWriteOnce by default):
   # stop the old pod before the new one attaches it.

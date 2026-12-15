@@ -22,7 +22,11 @@ metadata:
 spec:
   {{- if .Values.apiServer.strategy }}
   strategy:
+    {{- if eq (toString (.Values.apiServer.strategy.type | default "RollingUpdate")) "Recreate" }}
+    type: Recreate
+    {{- else }}
     {{- toYaml .Values.apiServer.strategy | nindent 4 }}
+    {{- end }}
   {{- else if include "paprika.executionJournalPersistent" . }}
   # The execution journal volume is single-writer (ReadWriteOnce by default):
   # stop the old pod before the new one attaches it.
