@@ -151,7 +151,7 @@ assert_journal_contains_run() {
   log "${phase}: ListPipelineRuns verified durable run ${expected_run} (DATA_STATE_OK)"
 }
 
-assert_graduated_crds_serve_v1beta1() {
+assert_graduated_crds_serve_v1() {
   local crd versions
   local graduated_crds=(
     clusters.clusters.paprika.io
@@ -175,45 +175,54 @@ assert_graduated_crds_serve_v1beta1() {
     versions="$(kubectl get crd "${crd}" -o jsonpath='{range .spec.versions[*]}{.name}:{.served}:{.storage} {end}')"
     grep -Fq 'v1alpha1:true:false' <<<"${versions}" \
       || die "CRD ${crd} missing served non-storage v1alpha1 version (got: ${versions})"
-    grep -Fq 'v1beta1:true:true' <<<"${versions}" \
-      || die "CRD ${crd} missing served storage v1beta1 version (got: ${versions})"
+    grep -Fq 'v1beta1:true:false' <<<"${versions}" \
+      || die "CRD ${crd} missing served non-storage v1beta1 version (got: ${versions})"
+    grep -Fq 'v1:true:true' <<<"${versions}" \
+      || die "CRD ${crd} missing served storage v1 version (got: ${versions})"
   done
-  log "Verified all ${#graduated_crds[@]} graduated CRDs serve v1alpha1 + v1beta1 (storage=v1beta1)"
+  log "Verified all ${#graduated_crds[@]} graduated CRDs serve v1alpha1 + v1beta1 + v1 (storage=v1)"
 }
 
-assert_dual_version_conversion() {
+assert_multiversion_conversion() {
   local phase="$1"
   local got
 
-  got="$(kubectl -n "${NAMESPACE}" get appprojects.v1beta1.core.paprika.io soak-project -o jsonpath='{.apiVersion}|{.spec.description}')"
-  [[ "${got}" == "core.paprika.io/v1beta1|Upgrade soak sentinel project" ]] \
-    || die "${phase}: AppProject v1alpha1->v1beta1 readback mismatch: ${got}"
+  # v1alpha1-created resources readable via v1beta1 and v1
+  got="$(kubectl -n "${NAMESPACE}" get appprojects.v1.core.paprika.io soak-project -o jsonpath='{.apiVersion}|{.spec.description}')"
+  [[ "${got}" == "core.paprika.io/v1|Upgrade soak sentinel project" ]] \
+    || die "${phase}: AppProject v1alpha1->v1 readback mismatch: ${got}"
 
-  got="$(kubectl -n "${NAMESPACE}" get stages.v1beta1.pipelines.paprika.io soak-stage -o jsonpath='{.apiVersion}|{.spec.ring}')"
-  [[ "${got}" == "pipelines.paprika.io/v1beta1|1" ]] \
-    || die "${phase}: Stage v1alpha1->v1beta1 readback mismatch: ${got}"
+  got="$(kubectl -n "${NAMESPACE}" get stages.v1.pipelines.paprika.io soak-stage -o jsonpath='{.apiVersion}|{.spec.ring}')"
+  [[ "${got}" == "pipelines.paprika.io/v1|1" ]] \
+    || die "${phase}: Stage v1alpha1->v1 readback mismatch: ${got}"
 
-  got="$(kubectl -n "${NAMESPACE}" get templates.v1alpha1.pipelines.paprika.io soak-template-v1beta1 -o jsonpath='{.apiVersion}|{.spec.type}')"
-  [[ "${got}" == "pipelines.paprika.io/v1alpha1|oci" ]] \
-    || die "${phase}: Template v1beta1->v1alpha1 readback mismatch: ${got}"
+  # v1beta1-created resources readable via v1 and v1alpha1
+  got="$(kubectl -n "${NAMESPACE}" get templates.v1.pipelines.paprika.io soak-template-v1beta1 -o jsonpath='{.apiVersion}|{.spec.type}')"
+  [[ "${got}" == "pipelines.paprika.io/v1|oci" ]] \
+    || die "${phase}: Template v1beta1->v1 readback mismatch: ${got}"
 
-  got="$(kubectl -n "${NAMESPACE}" get repositories.v1alpha1.core.paprika.io soak-repo-v1beta1 -o jsonpath='{.apiVersion}|{.spec.url}')"
-  [[ "${got}" == "core.paprika.io/v1alpha1|oci://ghcr.io/paprikacd/charts" ]] \
-    || die "${phase}: Repository v1beta1->v1alpha1 readback mismatch: ${got}"
+  got="$(kubectl -n "${NAMESPACE}" get repositories.v1.core.paprika.io soak-repo-v1beta1 -o jsonpath='{.apiVersion}|{.spec.url}')"
+  [[ "${got}" == "core.paprika.io/v1|oci://ghcr.io/paprikacd/charts" ]] \
+    || die "${phase}: Repository v1beta1->v1 readback mismatch: ${got}"
 
-  got="$(kubectl -n "${NAMESPACE}" get observabilityproviders.v1alpha1.observability.paprika.io soak-obs-v1beta1 -o jsonpath='{.apiVersion}|{.spec.type}')"
+  # v1-created resources readable via both v1beta1 and v1alpha1
+  got="$(kubectl -n "${NAMESPACE}" get observabilityproviders.v1beta1.observability.paprika.io soak-obs-v1 -o jsonpath='{.apiVersion}|{.spec.type}')"
+  [[ "${got}" == "observability.paprika.io/v1beta1|mock" ]] \
+    || die "${phase}: ObservabilityProvider v1->v1beta1 readback mismatch: ${got}"
+
+  got="$(kubectl -n "${NAMESPACE}" get observabilityproviders.v1alpha1.observability.paprika.io soak-obs-v1 -o jsonpath='{.apiVersion}|{.spec.type}')"
   [[ "${got}" == "observability.paprika.io/v1alpha1|mock" ]] \
-    || die "${phase}: ObservabilityProvider v1beta1->v1alpha1 readback mismatch: ${got}"
+    || die "${phase}: ObservabilityProvider v1->v1alpha1 readback mismatch: ${got}"
 
-  got="$(kubectl -n "${NAMESPACE}" get clusters.v1alpha1.clusters.paprika.io soak-cluster-v1beta1 -o jsonpath='{.apiVersion}|{.spec.displayName}')"
-  [[ "${got}" == "clusters.paprika.io/v1alpha1|Soak v1beta1 Cluster" ]] \
-    || die "${phase}: Cluster v1beta1->v1alpha1 readback mismatch: ${got}"
+  got="$(kubectl -n "${NAMESPACE}" get clusters.v1alpha1.clusters.paprika.io soak-cluster-v1 -o jsonpath='{.apiVersion}|{.spec.displayName}')"
+  [[ "${got}" == "clusters.paprika.io/v1alpha1|Soak v1 Cluster" ]] \
+    || die "${phase}: Cluster v1->v1alpha1 readback mismatch: ${got}"
 
-  got="$(kubectl -n "${NAMESPACE}" get rollouts.v1alpha1.rollouts.paprika.io soak-rollout-v1beta1 -o jsonpath='{.apiVersion}|{.spec.strategy.type}')"
-  [[ "${got}" == "rollouts.paprika.io/v1alpha1|Rolling" ]] \
-    || die "${phase}: Rollout v1beta1->v1alpha1 readback mismatch: ${got}"
+  got="$(kubectl -n "${NAMESPACE}" get rollouts.v1beta1.rollouts.paprika.io soak-rollout-v1 -o jsonpath='{.apiVersion}|{.spec.strategy.type}')"
+  [[ "${got}" == "rollouts.paprika.io/v1beta1|Rolling" ]] \
+    || die "${phase}: Rollout v1->v1beta1 readback mismatch: ${got}"
 
-  log "${phase}: Verified lossless v1alpha1 <-> v1beta1 API server conversion across all 5 core API groups"
+  log "${phase}: Verified lossless v1alpha1 <-> v1beta1 <-> v1 API server conversion across all 5 core API groups"
 }
 
 main() {
@@ -280,10 +289,10 @@ main() {
   grep -Fq -- "--execution-journal-token-file=/etc/paprika-execution-journal/token" <<<"${mgr_args}" \
     || die "rev1-install: controller-manager missing --execution-journal-token-file"
 
-  # Verify all 16 graduated core CRDs serve both v1alpha1 and v1beta1 (storage=v1beta1).
-  assert_graduated_crds_serve_v1beta1
+  # Verify all 16 graduated core CRDs serve v1alpha1, v1beta1, and v1 (storage=v1).
+  assert_graduated_crds_serve_v1
 
-  # Create baseline Paprika CRs across both v1alpha1 and v1beta1 and capture their UIDs
+  # Create baseline Paprika CRs across v1alpha1, v1beta1, and v1 and capture their UIDs
   # to prove zero unexpected prunes and lossless multi-version API conversion across
   # upgrade and rollback.
   kubectl apply -n "${NAMESPACE}" -f - <<EOF
@@ -320,26 +329,26 @@ spec:
   type: oci
   url: oci://ghcr.io/paprikacd/charts
 ---
-apiVersion: observability.paprika.io/v1beta1
+apiVersion: observability.paprika.io/v1
 kind: ObservabilityProvider
 metadata:
-  name: soak-obs-v1beta1
+  name: soak-obs-v1
 spec:
   type: mock
 ---
-apiVersion: clusters.paprika.io/v1beta1
+apiVersion: clusters.paprika.io/v1
 kind: Cluster
 metadata:
-  name: soak-cluster-v1beta1
+  name: soak-cluster-v1
 spec:
-  displayName: Soak v1beta1 Cluster
+  displayName: Soak v1 Cluster
   mode: direct
   disabled: true
 ---
-apiVersion: rollouts.paprika.io/v1beta1
+apiVersion: rollouts.paprika.io/v1
 kind: Rollout
 metadata:
-  name: soak-rollout-v1beta1
+  name: soak-rollout-v1
 spec:
   target:
     kind: Deployment
@@ -352,7 +361,7 @@ EOF
   project_uid_v1="$(kubectl -n "${NAMESPACE}" get appproject soak-project -o jsonpath='{.metadata.uid}')"
   stage_uid_v1="$(kubectl -n "${NAMESPACE}" get stage soak-stage -o jsonpath='{.metadata.uid}')"
   template_uid_v1="$(kubectl -n "${NAMESPACE}" get template soak-template-v1beta1 -o jsonpath='{.metadata.uid}')"
-  assert_dual_version_conversion "rev1-install"
+  assert_multiversion_conversion "rev1-install"
 
   # Verify fail-closed internal ingest auth (401) and durable write + idempotency (200, runNumber=1).
   start_api_port_forward
@@ -406,7 +415,7 @@ EOF
   template_uid_v2="$(kubectl -n "${NAMESPACE}" get template soak-template-v1beta1 -o jsonpath='{.metadata.uid}')"
   [[ "${project_uid_v2}" == "${project_uid_v1}" && "${stage_uid_v2}" == "${stage_uid_v1}" && "${template_uid_v2}" == "${template_uid_v1}" ]] \
     || die "rev2-upgrade: baseline CRs were recreated or pruned unexpectedly"
-  assert_dual_version_conversion "rev2-upgrade"
+  assert_multiversion_conversion "rev2-upgrade"
 
   start_api_port_forward
   assert_journal_contains_run "rev2-upgrade" "exec-soak-1"
@@ -435,14 +444,14 @@ EOF
   template_uid_v3="$(kubectl -n "${NAMESPACE}" get template soak-template-v1beta1 -o jsonpath='{.metadata.uid}')"
   [[ "${project_uid_v3}" == "${project_uid_v1}" && "${stage_uid_v3}" == "${stage_uid_v1}" && "${template_uid_v3}" == "${template_uid_v1}" ]] \
     || die "rev3-rollback: baseline CRs were recreated or pruned on rollback"
-  assert_dual_version_conversion "rev3-rollback"
+  assert_multiversion_conversion "rev3-rollback"
 
   start_api_port_forward
   assert_journal_contains_run "rev3-rollback" "exec-soak-1"
   stop_port_forward
 
   # Remove sentinel Rollout cleanly before uninstalling the release controller so its finalizer clears promptly.
-  kubectl -n "${NAMESPACE}" delete rollout soak-rollout-v1beta1 --ignore-not-found --wait=true --timeout=60s
+  kubectl -n "${NAMESPACE}" delete rollout soak-rollout-v1 --ignore-not-found --wait=true --timeout=60s
 
   log "Phase 4: Verifying helm uninstall preserves PVC via helm.sh/resource-policy: keep"
   helm uninstall "${RELEASE}" --namespace "${NAMESPACE}" --wait

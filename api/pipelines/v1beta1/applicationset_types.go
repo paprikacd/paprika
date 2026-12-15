@@ -180,7 +180,6 @@ type ApplicationSetStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced
 // +kubebuilder:printcolumn:name="Applications",type=integer,JSONPath=".status.applications"

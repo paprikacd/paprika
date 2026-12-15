@@ -25,6 +25,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/conversion"
 
+	v1 "github.com/benebsworth/paprika/api/rollouts/v1"
 	"github.com/benebsworth/paprika/api/rollouts/v1beta1"
 )
 
@@ -91,37 +92,51 @@ func TestRolloutConversionRoundTrip(t *testing.T) {
 		},
 	}
 
-	hub := &v1beta1.Rollout{
+	// Tri-version round-trip: v1alpha1 -> v1 (hub) -> v1beta1 -> v1 (hub) -> v1alpha1.
+	hub := &v1.Rollout{
 		ObjectMeta: metav1.ObjectMeta{Name: "stale-name"},
-		Spec:       v1beta1.RolloutSpec{Paused: false},
+		Spec:       v1.RolloutSpec{Paused: false},
 	}
 	require.NoError(t, orig.ConvertTo(hub))
-	require.Equal(t, v1beta1.SchemeGroupVersion.String(), hub.APIVersion)
+	require.Equal(t, v1.SchemeGroupVersion.String(), hub.APIVersion)
 	require.Equal(t, "checkout-rollout", hub.Name)
 	require.Equal(t, "checkout-preview", hub.Spec.Strategy.BlueGreen.PreviewService)
 	require.Equal(t, int32(50), hub.Status.CurrentStepWeight)
 
+	beta := &v1beta1.Rollout{ObjectMeta: metav1.ObjectMeta{Name: "stale-beta"}}
+	require.NoError(t, beta.ConvertFrom(hub))
+	require.Equal(t, v1beta1.SchemeGroupVersion.String(), beta.APIVersion)
+	require.Equal(t, "checkout-preview", beta.Spec.Strategy.BlueGreen.PreviewService)
+
+	hubFromBeta := &v1.Rollout{}
+	require.NoError(t, beta.ConvertTo(hubFromBeta))
+	require.Equal(t, hub, hubFromBeta)
+
 	roundTripped := &Rollout{ObjectMeta: metav1.ObjectMeta{Name: "stale-back"}}
-	require.NoError(t, roundTripped.ConvertFrom(hub))
+	require.NoError(t, roundTripped.ConvertFrom(hubFromBeta))
 	require.Equal(t, orig, roundTripped)
 
 	// Empty TypeMeta remains empty across round-trip.
 	emptyMeta := orig.DeepCopy()
 	emptyMeta.TypeMeta = metav1.TypeMeta{}
-	hubEmpty := &v1beta1.Rollout{}
+	hubEmpty := &v1.Rollout{}
 	require.NoError(t, emptyMeta.ConvertTo(hubEmpty))
 	require.Empty(t, hubEmpty.APIVersion)
 	backEmpty := &Rollout{}
 	require.NoError(t, backEmpty.ConvertFrom(hubEmpty))
 	require.Equal(t, emptyMeta, backEmpty)
 
-	// Wrong hub types fail closed.
+	// Wrong hub types fail closed for both v1alpha1 and v1beta1 spokes.
 	require.Error(t, orig.ConvertTo(&bogusHub{}))
 	require.Error(t, roundTripped.ConvertFrom(&bogusHub{}))
+	require.Error(t, beta.ConvertTo(&bogusHub{}))
+	require.Error(t, beta.ConvertFrom(&bogusHub{}))
 
-	// Scheme registers both v1alpha1 and v1beta1 cleanly.
+	// Scheme registers v1alpha1, v1beta1, and v1 cleanly.
 	scheme := runtime.NewScheme()
 	require.NoError(t, AddToScheme(scheme))
 	require.NoError(t, v1beta1.AddToScheme(scheme))
+	require.NoError(t, v1.AddToScheme(scheme))
 	require.True(t, scheme.Recognizes(v1beta1.SchemeGroupVersion.WithKind("Rollout")))
+	require.True(t, scheme.Recognizes(v1.SchemeGroupVersion.WithKind("Rollout")))
 }

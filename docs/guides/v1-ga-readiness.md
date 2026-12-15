@@ -5,15 +5,15 @@ and defines the explicit engineering gates required before declaring a `v1.0.0`
 General Availability release. It separates verified capabilities already
 enforced in CI from remaining pre-GA work.
 
-<Important title="Current API stability tier: v1beta1 core graduation">
+<Important title="Current API stability tier: v1 GA core graduation">
 All 16 core Paprika CRDs across 5 API groups (`pipelines.paprika.io`,
 `rollouts.paprika.io`, `core.paprika.io`, `clusters.paprika.io`, and
-`observability.paprika.io`) now serve **both** `v1alpha1` (`served: true`,
-`storage: false`) and `v1beta1` (`served: true`, `storage: true`) with lossless
-conversion and explicit `matchPolicy: Equivalent` admission webhook parity. The
-remaining 7 experimental/opt-in CRDs stay at `v1alpha1`. See the
-[CRD Upgrade & Migration Runbook](crd-migration.md) for upgrade and storage
-migration procedures.
+`observability.paprika.io`) now serve **`v1alpha1`, `v1beta1`, and `v1`**
+simultaneously (`v1` is the storage version; `v1alpha1` and `v1beta1` remain
+served) with lossless conversion and explicit `matchPolicy: Equivalent`
+admission webhook parity. The remaining 7 experimental/opt-in CRDs stay on
+`v1alpha1`. See the [CRD Upgrade & Migration Runbook](crd-migration.md) for
+upgrade and storage migration procedures.
 </Important>
 
 ## 1. CRD & API Group Stability Matrix
@@ -24,12 +24,12 @@ Every custom resource in `config/crd/bases/` is wrapped into the Helm chart via
 
 | API Group | Version | CRDs | Current Maturity | GA Gate (`v1.0.0`) |
 | --- | --- | --- | --- | --- |
-| `pipelines.paprika.io` | `v1beta1` (`v1alpha1` served) | `Application`, `ApplicationSet`, `Release`, `Stage`, `Template`, `Pipeline`, `Artifact`, `AnalysisTemplate`, `AnalysisRun`, `ConftestPolicy`, `NotificationConfig` | Graduated to `v1beta1` storage version with Go hub/spoke conversion, schema-parity CI guard, and live Kind dual-version soak | Promote storage version `v1beta1` → `v1` at GA cut after `v0.9.x` soak |
-| `rollouts.paprika.io` | `v1beta1` (`v1alpha1` served) | `Rollout` | Graduated to `v1beta1` storage version; Rolling, Canary, Blue-Green (revision-pinned services, pre-promotion analysis, warm switchback), A/B, and Mirror strategies | Promote `v1beta1` → `v1` at GA cut |
-| `core.paprika.io` | `v1beta1` (`v1alpha1` served) | `AppProject`, `Repository` | Graduated to `v1beta1` storage version; project RBAC boundaries and reusable Git/Helm/OCI (`repositoryRef`) credentials | Promote `v1beta1` → `v1` at GA cut |
-| `clusters.paprika.io` | `v1beta1` (`v1alpha1` served) | `Cluster` | Graduated to `v1beta1` storage version; in-cluster, direct, and satellite multi-cluster inventory & cloud provider enrichment | Promote `v1beta1` → `v1` at GA cut |
-| `observability.paprika.io` | `v1beta1` (`v1alpha1` served) | `ObservabilityProvider` | Graduated to `v1beta1` storage version; gateway connectors with `observability.paprika.io/credentials=true` Secret contract | Promote `v1beta1` → `v1` at GA cut |
-| `policy.paprika.io` | `v1alpha1` | `Policy` | Admission & apply-bundle policy enforcement (`enforce`/`warn`) | Keep on `v1alpha1` pre-GA track or graduate after policy precedence freeze |
+| `pipelines.paprika.io` | `v1` (`v1alpha1`, `v1beta1` served) | `Application`, `ApplicationSet`, `Release`, `Stage`, `Template`, `Pipeline`, `Artifact`, `AnalysisTemplate`, `AnalysisRun`, `ConftestPolicy`, `NotificationConfig` | Graduated to `v1` storage version with Go hub/spoke tri-version conversion, schema-parity CI guard, and live Kind soak | Ready for `v1.0.0` GA |
+| `rollouts.paprika.io` | `v1` (`v1alpha1`, `v1beta1` served) | `Rollout` | Graduated to `v1` storage version; Rolling, Canary, Blue-Green (revision-pinned services, pre-promotion analysis, warm switchback), A/B, and Mirror strategies | Ready for `v1.0.0` GA |
+| `core.paprika.io` | `v1` (`v1alpha1`, `v1beta1` served) | `AppProject`, `Repository` | Graduated to `v1` storage version; project RBAC boundaries and reusable Git/Helm/OCI (`repositoryRef`) credentials | Ready for `v1.0.0` GA |
+| `clusters.paprika.io` | `v1` (`v1alpha1`, `v1beta1` served) | `Cluster` | Graduated to `v1` storage version; in-cluster, direct, and satellite multi-cluster inventory & cloud provider enrichment | Ready for `v1.0.0` GA |
+| `observability.paprika.io` | `v1` (`v1alpha1`, `v1beta1` served) | `ObservabilityProvider` | Graduated to `v1` storage version; gateway connectors with `observability.paprika.io/credentials=true` Secret contract | Ready for `v1.0.0` GA |
+| `policy.paprika.io` | `v1alpha1` | `Policy` | Admission & apply-bundle policy enforcement (`enforce`/`warn`) | Keep on `v1alpha1` pre-GA track |
 | `featureflags.paprika.io` | `v1alpha1` | `FeatureFlag`, `FeatureFlagBinding` | Progressive feature targeting CRDs | Keep in `v1alpha1` experimental track for `v1.0.0` |
 | `providers.paprika.io` | `v1alpha1` | `CapacityProvider`, `DataProviderBinding` | Capacity & data provider bindings | Keep in `v1alpha1` experimental track for `v1.0.0` |
 | `sandboxes.paprika.io` | `v1alpha1` | `Sandbox`, `SandboxRun` | Opt-in provider-backed isolated sandbox execution with AppProject quotas & fencing | Keep opt-in behind explicit feature flag in `v1alpha1` until multi-provider soak completes |
@@ -111,13 +111,14 @@ render time.
 
 Before tagging `v1.0.0`, all six exit gates must hold with dated evidence:
 
-1. **Core CRD `v1beta1` graduation** *(implemented; enforced in unit, contract, and Kind soak tests)*:
+1. **Core CRD `v1` GA graduation** *(implemented; enforced in unit, contract, and Kind soak tests)*:
    All 16 core CRDs across `pipelines.paprika.io`, `rollouts.paprika.io`,
    `core.paprika.io`, `clusters.paprika.io`, and `observability.paprika.io`
-   serve both `v1alpha1` and `v1beta1` (`storage: true` on `v1beta1`), backed
-   by Go hub/spoke conversion round-trip tests, `TestMultiVersionCRDContract`,
-   explicit `matchPolicy: Equivalent` on admission webhooks, and live Kind
-   dual-version `v1alpha1` ↔ `v1beta1` upgrade/rollback verification.
+   serve `v1alpha1`, `v1beta1`, and `v1` (`storage: true` on `v1`), backed by
+   Go hub/spoke tri-version conversion round-trip tests,
+   `TestMultiVersionCRDContract`, explicit `matchPolicy: Equivalent` on
+   admission webhooks, and live Kind `v1alpha1` ↔ `v1beta1` ↔ `v1`
+   upgrade/rollback verification.
 2. **Split-plane durable journal** *(implemented; verified in unit, chart matrices, Kind soak, and live Omega ConfigMap mirror)*:
    `CategoryPipelineRun` and deployment execution journal persistence wired for
    both monolith and `deploymentMode: split` via authenticated cluster-internal
@@ -128,7 +129,7 @@ Before tagging `v1.0.0`, all six exit gates must hold with dated evidence:
    Automated Kind split-plane `helm install` → `helm upgrade` → `helm rollback`
    → `helm uninstall` soak verifying HTTP `200` on `/healthz` and `/readyz`,
    zero pod restarts, zero unexpected resource/CR prunes, live `v1alpha1` ↔
-   `v1beta1` CRD conversion across all 5 graduated API groups, preserved
+   `v1beta1` ↔ `v1` CRD conversion across all 5 graduated API groups, preserved
    signing-key and Helm `lookup` journal Secrets, preserved `ReadWriteOnce` PVC
    (`helm.sh/resource-policy: keep`), and durable execution journal survival
    across pod replacement.
@@ -136,7 +137,7 @@ Before tagging `v1.0.0`, all six exit gates must hold with dated evidence:
    gateway), Kind & Helm integration, Insights UI package & budget gates,
    Fleet console & Insights Playwright smoke suites, and release/distribution
    contracts green on the release commit.
-5. **Immutable supply-chain attestation** *(verified on `v0.8.0`)*: Tag-driven
+5. **Immutable supply-chain attestation** *(verified on `v0.8.0` and `v0.9.0`)*: Tag-driven
    `.github/workflows/release.yml` stamping verified `@sha256:` server image
    and OCI Helm chart digests, SHA-256 `checksums.txt`, and SPDX 2.3 SBOMs on
    every binary archive.

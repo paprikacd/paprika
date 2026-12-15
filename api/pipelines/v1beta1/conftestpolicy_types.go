@@ -48,7 +48,6 @@ type ConftestPolicyStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced
 // +kubebuilder:printcolumn:name="Enforce",type=string,JSONPath=".spec.enforcement"

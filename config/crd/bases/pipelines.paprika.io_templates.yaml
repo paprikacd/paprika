@@ -14,6 +14,156 @@ spec:
     singular: template
   scope: Namespaced
   versions:
+  - name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              chart:
+                properties:
+                  name:
+                    type: string
+                  path:
+                    type: string
+                  repo:
+                    type: string
+                  version:
+                    type: string
+                type: object
+              git:
+                properties:
+                  depth:
+                    format: int32
+                    type: integer
+                  fetchAllRefs:
+                    type: boolean
+                  fetchTtl:
+                    type: string
+                  path:
+                    type: string
+                  repoUrl:
+                    type: string
+                  revision:
+                    type: string
+                  secretRef:
+                    type: string
+                  shallow:
+                    type: boolean
+                required:
+                - repoUrl
+                type: object
+              kustomize:
+                properties:
+                  commonAnnotations:
+                    additionalProperties:
+                      type: string
+                    type: object
+                  commonLabels:
+                    additionalProperties:
+                      type: string
+                    type: object
+                  images:
+                    items:
+                      properties:
+                        digest:
+                          type: string
+                        name:
+                          type: string
+                        newName:
+                          type: string
+                        newTag:
+                          type: string
+                      required:
+                      - name
+                      type: object
+                    type: array
+                  inputFromPrevious:
+                    type: boolean
+                  namePrefix:
+                    type: string
+                  nameSuffix:
+                    type: string
+                  namespace:
+                    type: string
+                  path:
+                    type: string
+                type: object
+              namespace:
+                type: string
+              oci:
+                properties:
+                  insecure:
+                    type: boolean
+                  secretRef:
+                    type: string
+                  tag:
+                    type: string
+                  url:
+                    pattern: ^oci://
+                    type: string
+                required:
+                - url
+                type: object
+              repoRef:
+                type: string
+              s3:
+                properties:
+                  bucket:
+                    type: string
+                  endpoint:
+                    type: string
+                  key:
+                    type: string
+                  path:
+                    type: string
+                  region:
+                    type: string
+                  secretRef:
+                    type: string
+                required:
+                - bucket
+                - key
+                type: object
+              type:
+                enum:
+                - helm
+                - kustomize
+                - git
+                - s3
+                - oci
+                type: string
+              valuesFile:
+                type: string
+            required:
+            - type
+            type: object
+          status:
+            properties:
+              lastRenderHash:
+                type: string
+              lastRendered:
+                format: date-time
+                type: string
+              sourceHash:
+                type: string
+              sourceRevision:
+                type: string
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
   - name: v1alpha1
     schema:
       openAPIV3Schema:
@@ -311,6 +461,6 @@ spec:
         - spec
         type: object
     served: true
-    storage: true
+    storage: false
     subresources:
       status: {}

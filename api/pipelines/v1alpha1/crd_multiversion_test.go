@@ -26,14 +26,15 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-// TestMultiVersionCRDContract enforces the v1beta1 graduation invariants across
+// TestMultiVersionCRDContract enforces the v1 GA graduation invariants across
 // every generated CRD under config/crd/bases/ and its Helm chart wrapper under
 // charts/chart/templates/crd/:
 //
-//  1. All 16 core CRDs serve both v1alpha1 (storage=false) and v1beta1 (storage=true).
-//  2. Every graduated CRD keeps structurally identical OpenAPI v3 schemas between
-//     v1alpha1 and v1beta1 so Kubernetes conversion.strategy=None stays strictly lossless.
-//  3. Every CRD manifest stays well below etcd's 1.5 MiB object limit (< 600 KiB).
+//  1. All 16 core CRDs serve v1alpha1 (storage=false), v1beta1 (storage=false),
+//     and v1 (storage=true).
+//  2. Every graduated CRD keeps structurally identical OpenAPI v3 schemas across
+//     v1alpha1, v1beta1, and v1 so Kubernetes conversion.strategy=None stays lossless.
+//  3. Every CRD manifest stays well below etcd's 1.5 MiB object limit (< 750 KiB).
 //  4. Every base CRD has a matching chart template with crd.enable and keep policy.
 func TestMultiVersionCRDContract(t *testing.T) {
 	t.Parallel()
@@ -65,7 +66,7 @@ func TestMultiVersionCRDContract(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, entries)
 
-	const maxCRDBytes = 600 * 1024
+	const maxCRDBytes = 750 * 1024
 	seenGraduated := make(map[string]bool, len(graduatedCRDs))
 
 	for _, entry := range entries {
@@ -96,14 +97,21 @@ func TestMultiVersionCRDContract(t *testing.T) {
 			seenGraduated[crd.Name] = true
 			alpha, hasAlpha := byVersion["v1alpha1"]
 			beta, hasBeta := byVersion["v1beta1"]
+			stable, hasV1 := byVersion["v1"]
 			require.True(t, hasAlpha, "graduated CRD %s must continue serving v1alpha1", crd.Name)
-			require.True(t, hasBeta, "graduated CRD %s must serve v1beta1", crd.Name)
+			require.True(t, hasBeta, "graduated CRD %s must continue serving v1beta1", crd.Name)
+			require.True(t, hasV1, "graduated CRD %s must serve v1", crd.Name)
 			require.True(t, alpha.Served, "%s v1alpha1 must be served", crd.Name)
 			require.False(t, alpha.Storage, "%s v1alpha1 must not be storage version", crd.Name)
 			require.True(t, beta.Served, "%s v1beta1 must be served", crd.Name)
-			require.True(t, beta.Storage, "%s v1beta1 must be storage version", crd.Name)
+			require.False(t, beta.Storage, "%s v1beta1 must not be storage version", crd.Name)
+			require.True(t, stable.Served, "%s v1 must be served", crd.Name)
+			require.True(t, stable.Storage, "%s v1 must be storage version", crd.Name)
 			require.Equal(t, alpha.Schema, beta.Schema,
 				"%s v1alpha1 and v1beta1 OpenAPI schemas diverged; keep them identical for lossless strategy=None conversion",
+				crd.Name)
+			require.Equal(t, beta.Schema, stable.Schema,
+				"%s v1beta1 and v1 OpenAPI schemas diverged; keep them identical for lossless strategy=None conversion",
 				crd.Name)
 		} else {
 			alpha, hasAlpha := byVersion["v1alpha1"]

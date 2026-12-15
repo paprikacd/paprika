@@ -143,7 +143,6 @@ type ReleaseStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 
 // Release represents a deployment release.

@@ -65,17 +65,22 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	clustersv1 "github.com/benebsworth/paprika/api/clusters/v1"
 	clustersv1alpha1 "github.com/benebsworth/paprika/api/clusters/v1alpha1"
 	clustersv1beta1 "github.com/benebsworth/paprika/api/clusters/v1beta1"
+	corev1api "github.com/benebsworth/paprika/api/core/v1"
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
 	corev1beta1 "github.com/benebsworth/paprika/api/core/v1beta1"
 	featureflagsv1alpha1 "github.com/benebsworth/paprika/api/featureflags/v1alpha1"
+	observabilityv1 "github.com/benebsworth/paprika/api/observability/v1"
 	observabilityv1alpha1 "github.com/benebsworth/paprika/api/observability/v1alpha1"
 	observabilityv1beta1 "github.com/benebsworth/paprika/api/observability/v1beta1"
+	pipelinesv1 "github.com/benebsworth/paprika/api/pipelines/v1"
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	pipelinesv1beta1 "github.com/benebsworth/paprika/api/pipelines/v1beta1"
 	policyv1alpha1 "github.com/benebsworth/paprika/api/policy/v1alpha1"
 	providersv1alpha1 "github.com/benebsworth/paprika/api/providers/v1alpha1"
+	rolloutsv1 "github.com/benebsworth/paprika/api/rollouts/v1"
 	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
 	rolloutsv1beta1 "github.com/benebsworth/paprika/api/rollouts/v1beta1"
 	sandboxesv1alpha1 "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
@@ -139,17 +144,22 @@ func newScheme() *runtime.Scheme {
 
 	utilruntime.Must(pipelinesv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(pipelinesv1beta1.AddToScheme(scheme))
+	utilruntime.Must(pipelinesv1.AddToScheme(scheme))
 	utilruntime.Must(featureflagsv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(clustersv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(clustersv1beta1.AddToScheme(scheme))
+	utilruntime.Must(clustersv1.AddToScheme(scheme))
 	utilruntime.Must(corev1alpha1.AddToScheme(scheme))
 	utilruntime.Must(corev1beta1.AddToScheme(scheme))
+	utilruntime.Must(corev1api.AddToScheme(scheme))
 	utilruntime.Must(policyv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(providersv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(rolloutsv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(rolloutsv1beta1.AddToScheme(scheme))
+	utilruntime.Must(rolloutsv1.AddToScheme(scheme))
 	utilruntime.Must(observabilityv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(observabilityv1beta1.AddToScheme(scheme))
+	utilruntime.Must(observabilityv1.AddToScheme(scheme))
 	utilruntime.Must(sandboxesv1alpha1.AddToScheme(scheme))
 	// +kubebuilder:scaffold:scheme
 	return scheme

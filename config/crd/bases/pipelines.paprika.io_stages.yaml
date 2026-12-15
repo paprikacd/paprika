@@ -14,6 +14,778 @@ spec:
     singular: stage
   scope: Namespaced
   versions:
+  - name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              approvalGates:
+                items:
+                  properties:
+                    body:
+                      type: string
+                    headers:
+                      additionalProperties:
+                        type: string
+                      type: object
+                    method:
+                      default: POST
+                      type: string
+                    name:
+                      type: string
+                    required:
+                      default: true
+                      type: boolean
+                    secretRef:
+                      type: string
+                    slackChannel:
+                      type: string
+                    slackWebhookUrl:
+                      type: string
+                    stage:
+                      type: string
+                    successStatus:
+                      default: 200
+                      type: integer
+                    type:
+                      enum:
+                      - manual
+                      - webhook
+                      - slack
+                      type: string
+                    url:
+                      type: string
+                  required:
+                  - name
+                  - type
+                  type: object
+                type: array
+              canary:
+                properties:
+                  analysis:
+                    properties:
+                      checks:
+                        items:
+                          properties:
+                            address:
+                              type: string
+                            dryRun:
+                              type: boolean
+                            failureCondition:
+                              type: string
+                            httpHeaders:
+                              additionalProperties:
+                                type: string
+                              type: object
+                            maxStalenessSeconds:
+                              format: int32
+                              minimum: 1
+                              type: integer
+                            metric:
+                              enum:
+                              - errorRate
+                              - latencyP99
+                              - restartRate
+                              type: string
+                            minCoveragePercent:
+                              format: int32
+                              maximum: 100
+                              minimum: 0
+                              type: integer
+                            minSamples:
+                              format: int32
+                              minimum: 1
+                              type: integer
+                            name:
+                              type: string
+                            podSelector:
+                              type: string
+                            query:
+                              type: string
+                            requestCount:
+                              type: integer
+                            successCondition:
+                              type: string
+                            successThreshold:
+                              type: string
+                            threshold:
+                              type: string
+                            timeoutSeconds:
+                              type: integer
+                            type:
+                              enum:
+                              - http
+                              - podMetrics
+                              - prometheus
+                              type: string
+                            unit:
+                              type: string
+                            url:
+                              type: string
+                            windowSeconds:
+                              type: integer
+                          required:
+                          - type
+                          type: object
+                        type: array
+                      intervalSeconds:
+                        type: integer
+                      rollbackOnFail:
+                        type: boolean
+                    type: object
+                  intervalSeconds:
+                    type: integer
+                  progressDeadlineSeconds:
+                    minimum: 1
+                    type: integer
+                  steps:
+                    items:
+                      type: integer
+                    type: array
+                required:
+                - steps
+                type: object
+              cluster:
+                properties:
+                  agentAddress:
+                    type: string
+                  kubeconfigSecret:
+                    type: string
+                  mode:
+                    type: string
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+                  server:
+                    type: string
+                  serviceAccount:
+                    type: string
+                required:
+                - name
+                type: object
+              gates:
+                items:
+                  properties:
+                    endpoint:
+                      type: string
+                    timeout:
+                      type: integer
+                    type:
+                      enum:
+                      - smoke-test
+                      - duration
+                      type: string
+                  required:
+                  - type
+                  type: object
+                type: array
+              managementPolicies:
+                items:
+                  enum:
+                  - Observe
+                  - Apply
+                  - Prune
+                  - Delete
+                  - SelfHeal
+                  - Rollout
+                  - '*'
+                  type: string
+                maxItems: 8
+                type: array
+              name:
+                type: string
+              ring:
+                type: integer
+              rolloutStrategy:
+                properties:
+                  abTest:
+                    properties:
+                      analysis:
+                        properties:
+                          checks:
+                            items:
+                              properties:
+                                address:
+                                  type: string
+                                dryRun:
+                                  type: boolean
+                                failureCondition:
+                                  type: string
+                                httpHeaders:
+                                  additionalProperties:
+                                    type: string
+                                  type: object
+                                maxStalenessSeconds:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                metric:
+                                  enum:
+                                  - errorRate
+                                  - latencyP99
+                                  - restartRate
+                                  type: string
+                                minCoveragePercent:
+                                  format: int32
+                                  maximum: 100
+                                  minimum: 0
+                                  type: integer
+                                minSamples:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                name:
+                                  type: string
+                                podSelector:
+                                  type: string
+                                query:
+                                  type: string
+                                requestCount:
+                                  type: integer
+                                successCondition:
+                                  type: string
+                                successThreshold:
+                                  type: string
+                                threshold:
+                                  type: string
+                                timeoutSeconds:
+                                  type: integer
+                                type:
+                                  enum:
+                                  - http
+                                  - podMetrics
+                                  - prometheus
+                                  type: string
+                                unit:
+                                  type: string
+                                url:
+                                  type: string
+                                windowSeconds:
+                                  type: integer
+                              required:
+                              - type
+                              type: object
+                            type: array
+                          failedThreshold:
+                            format: int32
+                            type: integer
+                          interval:
+                            type: string
+                          successThreshold:
+                            format: int32
+                            type: integer
+                        type: object
+                      canaryService:
+                        type: string
+                      routes:
+                        items:
+                          properties:
+                            name:
+                              type: string
+                            service:
+                              type: string
+                            type:
+                              type: string
+                            value:
+                              type: string
+                          required:
+                          - name
+                          - service
+                          - type
+                          - value
+                          type: object
+                        type: array
+                      stableService:
+                        type: string
+                    required:
+                    - routes
+                    type: object
+                  blueGreen:
+                    properties:
+                      activeService:
+                        type: string
+                      analysis:
+                        properties:
+                          checks:
+                            items:
+                              properties:
+                                address:
+                                  type: string
+                                dryRun:
+                                  type: boolean
+                                failureCondition:
+                                  type: string
+                                httpHeaders:
+                                  additionalProperties:
+                                    type: string
+                                  type: object
+                                maxStalenessSeconds:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                metric:
+                                  enum:
+                                  - errorRate
+                                  - latencyP99
+                                  - restartRate
+                                  type: string
+                                minCoveragePercent:
+                                  format: int32
+                                  maximum: 100
+                                  minimum: 0
+                                  type: integer
+                                minSamples:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                name:
+                                  type: string
+                                podSelector:
+                                  type: string
+                                query:
+                                  type: string
+                                requestCount:
+                                  type: integer
+                                successCondition:
+                                  type: string
+                                successThreshold:
+                                  type: string
+                                threshold:
+                                  type: string
+                                timeoutSeconds:
+                                  type: integer
+                                type:
+                                  enum:
+                                  - http
+                                  - podMetrics
+                                  - prometheus
+                                  type: string
+                                unit:
+                                  type: string
+                                url:
+                                  type: string
+                                windowSeconds:
+                                  type: integer
+                              required:
+                              - type
+                              type: object
+                            type: array
+                          failedThreshold:
+                            format: int32
+                            type: integer
+                          interval:
+                            type: string
+                          successThreshold:
+                            format: int32
+                            type: integer
+                        type: object
+                      autoPromotionSeconds:
+                        format: int32
+                        type: integer
+                      previewReplicaCount:
+                        format: int32
+                        type: integer
+                      previewService:
+                        type: string
+                      scaleDownDelaySeconds:
+                        format: int32
+                        type: integer
+                    required:
+                    - activeService
+                    type: object
+                  canary:
+                    properties:
+                      analysis:
+                        properties:
+                          checks:
+                            items:
+                              properties:
+                                address:
+                                  type: string
+                                dryRun:
+                                  type: boolean
+                                failureCondition:
+                                  type: string
+                                httpHeaders:
+                                  additionalProperties:
+                                    type: string
+                                  type: object
+                                maxStalenessSeconds:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                metric:
+                                  enum:
+                                  - errorRate
+                                  - latencyP99
+                                  - restartRate
+                                  type: string
+                                minCoveragePercent:
+                                  format: int32
+                                  maximum: 100
+                                  minimum: 0
+                                  type: integer
+                                minSamples:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                name:
+                                  type: string
+                                podSelector:
+                                  type: string
+                                query:
+                                  type: string
+                                requestCount:
+                                  type: integer
+                                successCondition:
+                                  type: string
+                                successThreshold:
+                                  type: string
+                                threshold:
+                                  type: string
+                                timeoutSeconds:
+                                  type: integer
+                                type:
+                                  enum:
+                                  - http
+                                  - podMetrics
+                                  - prometheus
+                                  type: string
+                                unit:
+                                  type: string
+                                url:
+                                  type: string
+                                windowSeconds:
+                                  type: integer
+                              required:
+                              - type
+                              type: object
+                            type: array
+                          failedThreshold:
+                            format: int32
+                            type: integer
+                          interval:
+                            type: string
+                          successThreshold:
+                            format: int32
+                            type: integer
+                        type: object
+                      canaryService:
+                        type: string
+                      stableService:
+                        type: string
+                      steps:
+                        items:
+                          properties:
+                            analysis:
+                              properties:
+                                checks:
+                                  items:
+                                    properties:
+                                      address:
+                                        type: string
+                                      dryRun:
+                                        type: boolean
+                                      failureCondition:
+                                        type: string
+                                      httpHeaders:
+                                        additionalProperties:
+                                          type: string
+                                        type: object
+                                      maxStalenessSeconds:
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
+                                      metric:
+                                        enum:
+                                        - errorRate
+                                        - latencyP99
+                                        - restartRate
+                                        type: string
+                                      minCoveragePercent:
+                                        format: int32
+                                        maximum: 100
+                                        minimum: 0
+                                        type: integer
+                                      minSamples:
+                                        format: int32
+                                        minimum: 1
+                                        type: integer
+                                      name:
+                                        type: string
+                                      podSelector:
+                                        type: string
+                                      query:
+                                        type: string
+                                      requestCount:
+                                        type: integer
+                                      successCondition:
+                                        type: string
+                                      successThreshold:
+                                        type: string
+                                      threshold:
+                                        type: string
+                                      timeoutSeconds:
+                                        type: integer
+                                      type:
+                                        enum:
+                                        - http
+                                        - podMetrics
+                                        - prometheus
+                                        type: string
+                                      unit:
+                                        type: string
+                                      url:
+                                        type: string
+                                      windowSeconds:
+                                        type: integer
+                                    required:
+                                    - type
+                                    type: object
+                                  type: array
+                                failedThreshold:
+                                  format: int32
+                                  type: integer
+                                interval:
+                                  type: string
+                                successThreshold:
+                                  format: int32
+                                  type: integer
+                              type: object
+                            duration:
+                              type: string
+                            setWeight:
+                              format: int32
+                              type: integer
+                          required:
+                          - setWeight
+                          type: object
+                        type: array
+                    required:
+                    - steps
+                    type: object
+                  mirror:
+                    properties:
+                      analysis:
+                        properties:
+                          checks:
+                            items:
+                              properties:
+                                address:
+                                  type: string
+                                dryRun:
+                                  type: boolean
+                                failureCondition:
+                                  type: string
+                                httpHeaders:
+                                  additionalProperties:
+                                    type: string
+                                  type: object
+                                maxStalenessSeconds:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                metric:
+                                  enum:
+                                  - errorRate
+                                  - latencyP99
+                                  - restartRate
+                                  type: string
+                                minCoveragePercent:
+                                  format: int32
+                                  maximum: 100
+                                  minimum: 0
+                                  type: integer
+                                minSamples:
+                                  format: int32
+                                  minimum: 1
+                                  type: integer
+                                name:
+                                  type: string
+                                podSelector:
+                                  type: string
+                                query:
+                                  type: string
+                                requestCount:
+                                  type: integer
+                                successCondition:
+                                  type: string
+                                successThreshold:
+                                  type: string
+                                threshold:
+                                  type: string
+                                timeoutSeconds:
+                                  type: integer
+                                type:
+                                  enum:
+                                  - http
+                                  - podMetrics
+                                  - prometheus
+                                  type: string
+                                unit:
+                                  type: string
+                                url:
+                                  type: string
+                                windowSeconds:
+                                  type: integer
+                              required:
+                              - type
+                              type: object
+                            type: array
+                          failedThreshold:
+                            format: int32
+                            type: integer
+                          interval:
+                            type: string
+                          successThreshold:
+                            format: int32
+                            type: integer
+                        type: object
+                      canaryService:
+                        type: string
+                      duration:
+                        type: string
+                      mirrorPercent:
+                        format: int32
+                        type: integer
+                      stableService:
+                        type: string
+                    required:
+                    - mirrorPercent
+                    type: object
+                  rolling:
+                    properties:
+                      maxSurge:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        x-kubernetes-int-or-string: true
+                      maxUnavailable:
+                        anyOf:
+                        - type: integer
+                        - type: string
+                        x-kubernetes-int-or-string: true
+                    type: object
+                  type:
+                    enum:
+                    - Rolling
+                    - Canary
+                    - BlueGreen
+                    - ABTest
+                    - Mirror
+                    type: string
+                required:
+                - type
+                type: object
+              templates:
+                items:
+                  type: string
+                type: array
+              trafficRouter:
+                properties:
+                  gatewayApi:
+                    properties:
+                      canaryService:
+                        type: string
+                      httpRoute:
+                        type: string
+                      stableService:
+                        type: string
+                    type: object
+                  istio:
+                    properties:
+                      canaryService:
+                        type: string
+                      hosts:
+                        items:
+                          type: string
+                        type: array
+                      routes:
+                        items:
+                          type: string
+                        type: array
+                      stableService:
+                        type: string
+                      virtualService:
+                        type: string
+                    type: object
+                  provider:
+                    enum:
+                    - istio
+                    - gateway-api
+                    type: string
+                required:
+                - provider
+                type: object
+            required:
+            - name
+            - ring
+            - templates
+            type: object
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              lastPromotion:
+                format: date-time
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
   - name: v1alpha1
     schema:
       openAPIV3Schema:
@@ -1555,6 +2327,6 @@ spec:
         - spec
         type: object
     served: true
-    storage: true
+    storage: false
     subresources:
       status: {}

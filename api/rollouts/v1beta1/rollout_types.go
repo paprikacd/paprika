@@ -469,7 +469,6 @@ type RolloutStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced,shortName=ro
 // +kubebuilder:printcolumn:name="Strategy",type=string,JSONPath=".spec.strategy.type"

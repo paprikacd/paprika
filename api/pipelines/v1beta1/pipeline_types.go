@@ -135,7 +135,6 @@ type PipelineStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 
 // Pipeline represents a CI/CD pipeline.
