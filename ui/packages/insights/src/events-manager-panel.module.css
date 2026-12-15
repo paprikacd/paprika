@@ -348,7 +348,7 @@
 }
 
 .webhookHint code {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-ink);
   background: color-mix(in srgb, var(--gamma-muted) 12%, transparent);
@@ -366,7 +366,7 @@
 }
 
 .webhookEndpoint {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   font-weight: 600;
   color: var(--gamma-ink);
@@ -379,7 +379,7 @@
   border: 1px solid var(--gamma-border);
   background: var(--gamma-bg);
   color: var(--gamma-ink);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   line-height: 1.45;
   overflow-x: auto;
@@ -421,7 +421,7 @@
 }
 
 .simByteCount {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
@@ -465,7 +465,7 @@
   border-radius: 5px;
   background: var(--gamma-bg);
   color: var(--gamma-ink);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   line-height: 1.45;
   padding: 7px 8px;
@@ -531,7 +531,7 @@
 }
 
 .simResponseMeta {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
@@ -541,7 +541,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10px;
   color: var(--gamma-muted);
   overflow-wrap: anywhere;

@@ -63,7 +63,7 @@ import {
   resolveApplicationsForDashboard,
   type ApplicationRef,
   type PaprikaApplicationSummary,
-} from "./application-unification"
+} from "./application-matching"
 import {
   buildFocusedDashboardViewState,
   computeIncidentFocusWindow,
@@ -711,16 +711,19 @@ function InsightsWorkspace({
   )
 
   const [alertAppFilter, setAlertAppFilter] = useState<ApplicationRef | null>(initialAlertApp ?? null)
-  const [selectedAlertId, setSelectedAlertId] = useState<string | null>(initialAlertId ?? null)
-  const appliedInitialPanel = useRef(false)
-
-  useEffect(() => {
+  const [prevInitialAlertApp, setPrevInitialAlertApp] = useState(initialAlertApp)
+  if (initialAlertApp !== prevInitialAlertApp) {
+    setPrevInitialAlertApp(initialAlertApp)
     setAlertAppFilter(initialAlertApp ?? null)
-  }, [initialAlertApp])
+  }
 
-  useEffect(() => {
+  const [selectedAlertId, setSelectedAlertId] = useState<string | null>(initialAlertId ?? null)
+  const [prevInitialAlertId, setPrevInitialAlertId] = useState(initialAlertId)
+  if (initialAlertId !== prevInitialAlertId) {
+    setPrevInitialAlertId(initialAlertId)
     setSelectedAlertId(initialAlertId ?? null)
-  }, [initialAlertId])
+  }
+  const appliedInitialPanel = useRef(false)
 
   useEffect(() => {
     if (!initialPanel || appliedInitialPanel.current) return

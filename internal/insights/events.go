@@ -77,32 +77,40 @@ type eventStore struct {
 	events map[string]StoredEvent
 }
 
-func openEventStore(dataDir string) (*eventStore, error) {
-	dir := filepath.Join(dataDir, "events")
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return nil, fmt.Errorf("create event store: %w", err)
+func loadJSONCollection[T any](dataDir, subDir, filename, label string) (dir, path string, items []T, err error) {
+	dir = filepath.Join(dataDir, subDir)
+	if err = os.MkdirAll(dir, 0700); err != nil {
+		return "", "", nil, fmt.Errorf("create %s: %w", label, err)
 	}
-	path := filepath.Join(dir, "events.json")
+	path = filepath.Join(dir, filename)
+	raw, readErr := os.ReadFile(path) //nolint:gosec // Path is constructed from trusted operator dataDir + fixed filename.
+	if readErr != nil {
+		if errors.Is(readErr, os.ErrNotExist) {
+			return dir, path, nil, nil
+		}
+		return "", "", nil, fmt.Errorf("read %s: %w", label, readErr)
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return dir, path, nil, nil
+	}
+	if err = json.Unmarshal(raw, &items); err != nil {
+		return "", "", nil, fmt.Errorf("parse %s: %w", label, err)
+	}
+	return dir, path, items, nil
+}
+
+func openEventStore(dataDir string) (*eventStore, error) {
+	dir, path, list, err := loadJSONCollection[StoredEvent](dataDir, "events", "events.json", "event store")
+	if err != nil {
+		return nil, err
+	}
 	s := &eventStore{
 		dir:    dir,
 		path:   path,
-		events: make(map[string]StoredEvent),
+		events: make(map[string]StoredEvent, len(list)),
 	}
-	raw, err := os.ReadFile(path) //nolint:gosec // Path is constructed from trusted operator dataDir + fixed filename.
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return s, nil
-		}
-		return nil, fmt.Errorf("read event store: %w", err)
-	}
-	if len(bytes.TrimSpace(raw)) == 0 {
-		return s, nil
-	}
-	var list []StoredEvent
-	if err := json.Unmarshal(raw, &list); err != nil {
-		return nil, fmt.Errorf("parse event store: %w", err)
-	}
-	for _, ev := range list {
+	for i := range list {
+		ev := list[i]
 		if validEventIDPattern.MatchString(ev.ID) {
 			s.events[ev.ID] = ev
 		}
@@ -114,34 +122,10 @@ func (s *eventStore) list(dashboardID, category, severity string, fromMs, toMs i
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	out := make([]StoredEvent, 0, len(s.events))
-	for _, ev := range s.events {
-		if dashboardID != "" && ev.DashboardID != "" && ev.DashboardID != dashboardID {
+	for id := range s.events {
+		ev := s.events[id]
+		if !matchesEventFilter(&ev, dashboardID, category, severity, fromMs, toMs) {
 			continue
-		}
-		if category != "" && ev.Category != category {
-			continue
-		}
-		if severity != "" && ev.Severity != severity {
-			continue
-		}
-		if fromMs > 0 || toMs > 0 {
-			ts, err := time.Parse(time.RFC3339Nano, ev.Timestamp)
-			if err != nil {
-				continue
-			}
-			startMs := ts.UnixMilli()
-			endMs := startMs
-			if ev.EndTimestamp != "" {
-				if parsedEnd, endErr := time.Parse(time.RFC3339Nano, ev.EndTimestamp); endErr == nil {
-					endMs = parsedEnd.UnixMilli()
-				}
-			}
-			if fromMs > 0 && endMs < fromMs {
-				continue
-			}
-			if toMs > 0 && startMs > toMs {
-				continue
-			}
 		}
 		out = append(out, ev)
 	}
@@ -157,20 +141,56 @@ func (s *eventStore) list(dashboardID, category, severity string, fromMs, toMs i
 	return out
 }
 
+func matchesEventFilter(ev *StoredEvent, dashboardID, category, severity string, fromMs, toMs int64) bool {
+	if dashboardID != "" && ev.DashboardID != "" && ev.DashboardID != dashboardID {
+		return false
+	}
+	if category != "" && ev.Category != category {
+		return false
+	}
+	if severity != "" && ev.Severity != severity {
+		return false
+	}
+	return eventOverlapsWindow(ev, fromMs, toMs)
+}
+
+func eventOverlapsWindow(ev *StoredEvent, fromMs, toMs int64) bool {
+	if fromMs <= 0 && toMs <= 0 {
+		return true
+	}
+	ts, err := time.Parse(time.RFC3339Nano, ev.Timestamp)
+	if err != nil {
+		return false
+	}
+	startMs := ts.UnixMilli()
+	endMs := startMs
+	if ev.EndTimestamp != "" {
+		if parsedEnd, endErr := time.Parse(time.RFC3339Nano, ev.EndTimestamp); endErr == nil {
+			endMs = parsedEnd.UnixMilli()
+		}
+	}
+	if fromMs > 0 && endMs < fromMs {
+		return false
+	}
+	return toMs <= 0 || startMs <= toMs
+}
+
 func (s *eventStore) upsert(items []StoredEvent) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for _, ev := range items {
+	for i := range items {
+		ev := items[i]
 		s.events[ev.ID] = ev
 	}
 	if len(s.events) > maxStoredEvents {
 		all := make([]StoredEvent, 0, len(s.events))
-		for _, ev := range s.events {
-			all = append(all, ev)
+		for id := range s.events {
+			all = append(all, s.events[id])
 		}
 		sort.Slice(all, func(i, j int) bool { return all[i].Timestamp > all[j].Timestamp })
 		trimmed := make(map[string]StoredEvent, maxStoredEvents)
-		for _, ev := range all[:maxStoredEvents] {
+		for i := range all[:maxStoredEvents] {
+			ev := all[i]
 			trimmed[ev.ID] = ev
 		}
 		s.events = trimmed
@@ -190,8 +210,8 @@ func (s *eventStore) remove(id string) (bool, error) {
 
 func (s *eventStore) persistLocked() error {
 	all := make([]StoredEvent, 0, len(s.events))
-	for _, ev := range s.events {
-		all = append(all, ev)
+	for id := range s.events {
+		all = append(all, s.events[id])
 	}
 	sort.Slice(all, func(i, j int) bool {
 		if all[i].Timestamp == all[j].Timestamp {
@@ -203,104 +223,175 @@ func (s *eventStore) persistLocked() error {
 	if err != nil {
 		return fmt.Errorf("encode events: %w", err)
 	}
-	tmp, err := os.CreateTemp(s.dir, "events-*.tmp")
+	return writeAtomicEventFile(s.dir, s.path, data)
+}
+
+func writeAtomicEventFile(dir, targetPath string, data []byte) error {
+	tmp, err := os.CreateTemp(dir, "events-*.tmp")
 	if err != nil {
 		return fmt.Errorf("create temp event file: %w", err)
 	}
 	tmpName := tmp.Name()
-	if err := tmp.Chmod(0600); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpName)
-		return fmt.Errorf("chmod temp event file: %w", err)
+	defer removeTempEventFile(tmpName)
+	if err = tmp.Chmod(0600); err == nil {
+		if _, err = tmp.Write(data); err == nil {
+			err = tmp.Sync()
+		}
 	}
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		_ = os.Remove(tmpName)
+	closeErr := tmp.Close()
+	if err != nil {
 		return fmt.Errorf("write temp event file: %w", err)
 	}
-	if err := tmp.Close(); err != nil {
-		_ = os.Remove(tmpName)
-		return fmt.Errorf("close temp event file: %w", err)
+	if closeErr != nil {
+		return fmt.Errorf("close temp event file: %w", closeErr)
 	}
-	if err := os.Rename(tmpName, s.path); err != nil {
-		_ = os.Remove(tmpName)
+	if err := os.Rename(tmpName, targetPath); err != nil {
 		return fmt.Errorf("commit event store: %w", err)
 	}
 	return nil
 }
 
-func normalizeEventInput(in eventInput, fallbackID, defaultSource string, now time.Time) (StoredEvent, error) {
-	title := strings.TrimSpace(in.Title)
+func removeTempEventFile(path string) {
+	// #nosec G703 -- filename created by os.CreateTemp inside operator-configured store dir.
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return
+	}
+}
+
+func normalizeEventInput(in *eventInput, fallbackID, defaultSource string, now time.Time) (StoredEvent, error) {
+	title, desc, err := normalizeEventCopy(in.Title, in.Description)
+	if err != nil {
+		return StoredEvent{}, err
+	}
+	category, err := normalizeEventCategory(in.Category)
+	if err != nil {
+		return StoredEvent{}, err
+	}
+	severity, err := normalizeEventSeverity(in.Severity, category)
+	if err != nil {
+		return StoredEvent{}, err
+	}
+	source, err := normalizeEventSource(in.Source, defaultSource)
+	if err != nil {
+		return StoredEvent{}, err
+	}
+	startTime, endISO, err := normalizeEventTimestamps(in.Timestamp, in.EndTimestamp, now)
+	if err != nil {
+		return StoredEvent{}, err
+	}
+	id, err := normalizeEventID(in.ID, fallbackID, now)
+	if err != nil {
+		return StoredEvent{}, err
+	}
+	service, dashboardID, author, err := normalizeEventAttribution(in.Service, in.DashboardID, in.Author)
+	if err != nil {
+		return StoredEvent{}, err
+	}
+	return StoredEvent{
+		ID:           id,
+		Title:        title,
+		Description:  desc,
+		Category:     category,
+		Severity:     severity,
+		Timestamp:    startTime.Format(time.RFC3339),
+		EndTimestamp: endISO,
+		Tags:         normalizeEventTags(in.Tags),
+		DashboardID:  dashboardID,
+		Service:      service,
+		Author:       author,
+		Source:       source,
+		CreatedAt:    now.UTC().Format(time.RFC3339),
+	}, nil
+}
+
+func normalizeEventCopy(rawTitle, rawDesc string) (title, desc string, err error) {
+	title = strings.TrimSpace(rawTitle)
 	if title == "" {
-		return StoredEvent{}, errors.New("event title is required")
+		return "", "", errors.New("event title is required")
 	}
 	if len(title) > 100 {
-		return StoredEvent{}, errors.New("event title must be 100 characters or fewer")
+		return "", "", errors.New("event title must be 100 characters or fewer")
 	}
-	desc := strings.TrimSpace(in.Description)
+	desc = strings.TrimSpace(rawDesc)
 	if len(desc) > 500 {
-		return StoredEvent{}, errors.New("event description must be 500 characters or fewer")
+		return "", "", errors.New("event description must be 500 characters or fewer")
 	}
-	category := strings.TrimSpace(strings.ToLower(in.Category))
+	return title, desc, nil
+}
+
+func normalizeEventCategory(rawCategory string) (string, error) {
+	category := strings.TrimSpace(strings.ToLower(rawCategory))
 	if category == "" {
-		category = "deployment"
+		return "deployment", nil
 	}
 	switch category {
 	case "deployment", "release", "incident", "alert", "maintenance", "annotation":
+		return category, nil
 	default:
-		return StoredEvent{}, fmt.Errorf("unsupported event category %q", in.Category)
+		return "", fmt.Errorf("unsupported event category %q", rawCategory)
 	}
-	severity := strings.TrimSpace(strings.ToLower(in.Severity))
+}
+
+func normalizeEventSeverity(rawSeverity, category string) (string, error) {
+	severity := strings.TrimSpace(strings.ToLower(rawSeverity))
 	if severity == "" {
-		if category == "incident" {
-			severity = "critical"
-		} else if category == "alert" {
-			severity = "warning"
-		} else {
-			severity = "info"
+		switch category {
+		case "incident":
+			return "critical", nil
+		case "alert":
+			return "warning", nil
+		default:
+			return "info", nil
 		}
 	}
 	switch severity {
 	case "info", "warning", "critical":
+		return severity, nil
 	default:
-		return StoredEvent{}, fmt.Errorf("unsupported event severity %q", in.Severity)
+		return "", fmt.Errorf("unsupported event severity %q", rawSeverity)
 	}
-	source := strings.TrimSpace(strings.ToLower(in.Source))
+}
+
+func normalizeEventSource(rawSource, defaultSource string) (string, error) {
+	source := strings.TrimSpace(strings.ToLower(rawSource))
 	if source == "" {
 		source = defaultSource
 	}
 	switch source {
 	case "manual", "alert", "deploy", "system", "webhook":
+		return source, nil
 	default:
-		return StoredEvent{}, fmt.Errorf("unsupported event source %q", in.Source)
+		return "", fmt.Errorf("unsupported event source %q", rawSource)
 	}
+}
 
-	var startTime time.Time
-	if strings.TrimSpace(in.Timestamp) == "" {
-		startTime = now.UTC()
-	} else {
-		parsed, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(in.Timestamp))
+func normalizeEventTimestamps(rawTimestamp, rawEnd string, now time.Time) (time.Time, string, error) {
+	startTime := now.UTC()
+	if trimmed := strings.TrimSpace(rawTimestamp); trimmed != "" {
+		parsed, err := time.Parse(time.RFC3339Nano, trimmed)
 		if err != nil {
-			return StoredEvent{}, errors.New("timestamp must be a valid RFC3339 date-time")
+			return time.Time{}, "", errors.New("timestamp must be a valid RFC3339 date-time")
 		}
 		startTime = parsed.UTC()
 	}
-
 	var endISO string
-	if strings.TrimSpace(in.EndTimestamp) != "" {
-		parsedEnd, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(in.EndTimestamp))
+	if trimmed := strings.TrimSpace(rawEnd); trimmed != "" {
+		parsedEnd, err := time.Parse(time.RFC3339Nano, trimmed)
 		if err != nil {
-			return StoredEvent{}, errors.New("endTimestamp must be a valid RFC3339 date-time")
+			return time.Time{}, "", errors.New("endTimestamp must be a valid RFC3339 date-time")
 		}
 		if parsedEnd.Before(startTime) {
-			return StoredEvent{}, errors.New("endTimestamp must not precede timestamp")
+			return time.Time{}, "", errors.New("endTimestamp must not precede timestamp")
 		}
 		if parsedEnd.After(startTime) {
 			endISO = parsedEnd.UTC().Format(time.RFC3339)
 		}
 	}
+	return startTime, endISO, nil
+}
 
-	id := strings.TrimSpace(in.ID)
+func normalizeEventID(rawID, fallbackID string, now time.Time) (string, error) {
+	id := strings.TrimSpace(rawID)
 	if id == "" {
 		id = strings.TrimSpace(fallbackID)
 	}
@@ -308,25 +399,31 @@ func normalizeEventInput(in eventInput, fallbackID, defaultSource string, now ti
 		id = fmt.Sprintf("evt-%d-%s", now.UTC().UnixMilli(), strings.ToLower(randHex(4)))
 	}
 	if !validEventIDPattern.MatchString(id) {
-		return StoredEvent{}, errors.New("event id must be 1-80 letters, digits, dots, hyphens, or underscores")
+		return "", errors.New("event id must be 1-80 letters, digits, dots, hyphens, or underscores")
 	}
+	return id, nil
+}
 
-	service := strings.TrimSpace(in.Service)
+func normalizeEventAttribution(rawService, rawDashboardID, rawAuthor string) (service, dashboardID, author string, err error) {
+	service = strings.TrimSpace(rawService)
 	if len(service) > 80 {
-		return StoredEvent{}, errors.New("service must be 80 characters or fewer")
+		return "", "", "", errors.New("service must be 80 characters or fewer")
 	}
-	dashboardID := strings.TrimSpace(in.DashboardID)
+	dashboardID = strings.TrimSpace(rawDashboardID)
 	if len(dashboardID) > 80 {
-		return StoredEvent{}, errors.New("dashboardId must be 80 characters or fewer")
+		return "", "", "", errors.New("dashboardId must be 80 characters or fewer")
 	}
-	author := strings.TrimSpace(in.Author)
+	author = strings.TrimSpace(rawAuthor)
 	if len(author) > 120 {
-		return StoredEvent{}, errors.New("author must be 120 characters or fewer")
+		return "", "", "", errors.New("author must be 120 characters or fewer")
 	}
+	return service, dashboardID, author, nil
+}
 
-	seenTags := make(map[string]struct{}, len(in.Tags))
-	tags := make([]string, 0, len(in.Tags))
-	for _, rawTag := range in.Tags {
+func normalizeEventTags(rawTags []string) []string {
+	seenTags := make(map[string]struct{}, len(rawTags))
+	tags := make([]string, 0, len(rawTags))
+	for _, rawTag := range rawTags {
 		tag := strings.ToLower(strings.TrimSpace(rawTag))
 		if tag == "" || len(tag) > 40 {
 			continue
@@ -340,22 +437,7 @@ func normalizeEventInput(in eventInput, fallbackID, defaultSource string, now ti
 			break
 		}
 	}
-
-	return StoredEvent{
-		ID:           id,
-		Title:        title,
-		Description:  desc,
-		Category:     category,
-		Severity:     severity,
-		Timestamp:    startTime.Format(time.RFC3339),
-		EndTimestamp: endISO,
-		Tags:         tags,
-		DashboardID:  dashboardID,
-		Service:      service,
-		Author:       author,
-		Source:       source,
-		CreatedAt:    now.UTC().Format(time.RFC3339),
-	}, nil
+	return tags
 }
 
 func randHex(n int) string {
@@ -454,7 +536,7 @@ func (s *Server) putEvent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	input.ID = id
-	normalized, err := normalizeEventInput(input, id, "manual", time.Now())
+	normalized, err := normalizeEventInput(&input, id, "manual", time.Now())
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -510,66 +592,16 @@ func (s *Server) ingestEventsWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	raw := bytes.TrimSpace(body)
-	if len(raw) == 0 {
-		writeError(w, http.StatusBadRequest, "empty event payload")
+	inputs, err := decodeWebhookEventInputs(body)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-
-	var inputs []eventInput
-	var probe map[string]json.RawMessage
-	if err := json.Unmarshal(raw, &probe); err != nil {
-		writeError(w, http.StatusBadRequest, "webhook body must be a JSON object")
+	stored, err := buildIngestedEvents(inputs, strings.TrimSpace(r.Header.Get(eventDeliveryIDHeader)), time.Now().UTC())
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	if _, isBatch := probe["events"]; isBatch {
-		var batch eventBatchInput
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&batch); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid event batch payload")
-			return
-		}
-		if len(batch.Events) == 0 {
-			writeError(w, http.StatusBadRequest, "events array must contain at least one event")
-			return
-		}
-		if len(batch.Events) > maxEventBatchSize {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("at most %d events may be pushed per request", maxEventBatchSize))
-			return
-		}
-		inputs = batch.Events
-	} else {
-		var single eventInput
-		dec := json.NewDecoder(bytes.NewReader(raw))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(&single); err != nil {
-			writeError(w, http.StatusBadRequest, "invalid event payload")
-			return
-		}
-		inputs = []eventInput{single}
-	}
-
-	deliveryID := strings.TrimSpace(r.Header.Get(eventDeliveryIDHeader))
-	now := time.Now().UTC()
-	stored := make([]StoredEvent, 0, len(inputs))
-	for i, item := range inputs {
-		fallbackID := ""
-		if deliveryID != "" && validEventIDPattern.MatchString(deliveryID) {
-			if len(inputs) == 1 {
-				fallbackID = deliveryID
-			} else if len(deliveryID) <= 74 {
-				fallbackID = fmt.Sprintf("%s-%d", deliveryID, i)
-			}
-		}
-		ev, err := normalizeEventInput(item, fallbackID, "webhook", now)
-		if err != nil {
-			writeError(w, http.StatusBadRequest, fmt.Sprintf("event[%d]: %s", i, err.Error()))
-			return
-		}
-		stored = append(stored, ev)
-	}
-
 	if err := s.events.upsert(stored); err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to store ingested events")
 		return
@@ -578,4 +610,68 @@ func (s *Server) ingestEventsWebhook(w http.ResponseWriter, r *http.Request) {
 		"ingested": len(stored),
 		"events":   stored,
 	})
+}
+
+func decodeWebhookEventInputs(body []byte) ([]eventInput, error) {
+	raw := bytes.TrimSpace(body)
+	if len(raw) == 0 {
+		return nil, errors.New("empty event payload")
+	}
+	var probe map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &probe); err != nil {
+		return nil, errors.New("webhook body must be a JSON object")
+	}
+	if _, isBatch := probe["events"]; isBatch {
+		return decodeWebhookEventBatch(raw)
+	}
+	var single eventInput
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&single); err != nil {
+		return nil, errors.New("invalid event payload")
+	}
+	return []eventInput{single}, nil
+}
+
+func decodeWebhookEventBatch(raw []byte) ([]eventInput, error) {
+	var batch eventBatchInput
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&batch); err != nil {
+		return nil, errors.New("invalid event batch payload")
+	}
+	if len(batch.Events) == 0 {
+		return nil, errors.New("events array must contain at least one event")
+	}
+	if len(batch.Events) > maxEventBatchSize {
+		return nil, fmt.Errorf("at most %d events may be pushed per request", maxEventBatchSize)
+	}
+	return batch.Events, nil
+}
+
+func buildIngestedEvents(inputs []eventInput, deliveryID string, now time.Time) ([]StoredEvent, error) {
+	validDelivery := deliveryID != "" && validEventIDPattern.MatchString(deliveryID)
+	stored := make([]StoredEvent, 0, len(inputs))
+	for i := range inputs {
+		fallbackID := webhookDeliveryEventID(deliveryID, validDelivery, i, len(inputs))
+		ev, err := normalizeEventInput(&inputs[i], fallbackID, "webhook", now)
+		if err != nil {
+			return nil, fmt.Errorf("event[%d]: %w", i, err)
+		}
+		stored = append(stored, ev)
+	}
+	return stored, nil
+}
+
+func webhookDeliveryEventID(deliveryID string, valid bool, index, count int) string {
+	if !valid {
+		return ""
+	}
+	if count == 1 {
+		return deliveryID
+	}
+	if len(deliveryID) <= 74 {
+		return fmt.Sprintf("%s-%d", deliveryID, index)
+	}
+	return ""
 }

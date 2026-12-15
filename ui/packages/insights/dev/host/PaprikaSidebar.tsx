@@ -11,7 +11,7 @@ import {
   type LucideIcon,
 } from "lucide-react"
 import { useState } from "react"
-import paprikaMarkUrl from "../../../../../assets/brand/paprika-mark.png"
+import paprikaMarkUrl from "./paprika-mark.png"
 import type { HostViewId } from "./HostTopBar"
 import { cn } from "./PaprikaPrimitives"
 

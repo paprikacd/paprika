@@ -13,6 +13,7 @@ import {
   type LogEntry,
   type LogLevel,
 } from "./log-explorer"
+import "./lazy-style-boundary.css?log-explorer-view"
 import styles from "./log-explorer-view.module.css"
 
 const QUICK_QUERIES = [
@@ -63,7 +64,13 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
   )
 
   useEffect(() => {
-    void runQuery(queryText, windowMinutes)
+    let cancelled = false
+    void Promise.resolve().then(() => {
+      if (!cancelled) void runQuery(queryText, windowMinutes)
+    })
+    return () => {
+      cancelled = true
+    }
     // Run on initial mount and when time window changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [windowMinutes])

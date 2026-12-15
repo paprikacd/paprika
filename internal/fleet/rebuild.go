@@ -1351,7 +1351,7 @@ func exactControllerMetadata(
 		}
 		controller = &owners[i]
 	}
-	if controller == nil || controller.APIVersion != apiVersion || controller.Kind != kind ||
+	if controller == nil || !matchesOwnerAPIVersion(controller.APIVersion, apiVersion) || controller.Kind != kind ||
 		controller.Name == "" || controller.UID == "" {
 		return metav1.OwnerReference{}, false
 	}

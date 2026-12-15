@@ -78,6 +78,7 @@ import { AlertDetailView } from "./alert-detail-view"
 import { computeIncidentFocusWindow } from "./incident-focus"
 import { TagBadge } from "./tag-badge"
 import type { ObservationWindow } from "./time-window"
+import "./lazy-style-boundary.css?alerting-view"
 import styles from "./alerting-view.module.css"
 
 const ALL_CHANNELS: AlertChannel[] = ["slack", "pagerduty", "webhook", "email"]
@@ -311,9 +312,11 @@ export function AlertingView({
   const [selectedRuleId, setSelectedRuleId] = useState<string | null>(
     () => initialSelectedAlertId ?? null,
   )
-  useEffect(() => {
+  const [prevInitialSelectedAlertId, setPrevInitialSelectedAlertId] = useState(initialSelectedAlertId)
+  if (initialSelectedAlertId !== prevInitialSelectedAlertId) {
+    setPrevInitialSelectedAlertId(initialSelectedAlertId)
     setSelectedRuleId(initialSelectedAlertId ?? null)
-  }, [initialSelectedAlertId])
+  }
   useEffect(() => {
     onSelectedAlertChange?.(selectedRuleId)
   }, [selectedRuleId, onSelectedAlertChange])
@@ -336,12 +339,6 @@ export function AlertingView({
   const [tagFilter, setTagFilter] = useState<string>("all")
   const [groupBy, setGroupBy] = useState<AlertGroupByMode>("application")
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({})
-
-  useEffect(() => {
-    if (initialSelectedAlertId) {
-      setSelectedRuleId(initialSelectedAlertId)
-    }
-  }, [initialSelectedAlertId])
 
   // Form state
   const [name, setName] = useState("")

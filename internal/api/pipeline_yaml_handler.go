@@ -326,8 +326,8 @@ func validatePipelineDocument(doc *pipelineYAMLDocument, defaultNamespace string
 
 func validatePipelineHeaderAndMeta(doc *pipelineYAMLDocument, defaultNamespace string) []*paprikav1.PipelineValidationIssue {
 	var issues []*paprikav1.PipelineValidationIssue
-	if doc.APIVersion != "" && doc.APIVersion != pipelineAPIVersion {
-		issues = append(issues, issueError("apiVersion", fmt.Sprintf("expected %q, got %q", pipelineAPIVersion, doc.APIVersion)))
+	if doc.APIVersion != "" && !isPipelinesAPIVersion(doc.APIVersion) {
+		issues = append(issues, issueError("apiVersion", fmt.Sprintf("expected pipelines.paprika.io/v1 (or v1beta1/v1alpha1), got %q", doc.APIVersion)))
 	}
 	if doc.Kind != "" && doc.Kind != pipelineKind {
 		issues = append(issues, issueError("kind", fmt.Sprintf("expected %q, got %q", pipelineKind, doc.Kind)))

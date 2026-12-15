@@ -56,6 +56,7 @@ type Server struct {
 	providers    *providerRegistry
 	savedQueries *savedQueryStore
 	events       *eventStore
+	alertRules   *alertRuleStore
 	// ownership holds the record of each dashboard and saved query applied from code. It is written under mutations.
 	ownership *ownershipStore
 	observe   *observeGateway
@@ -65,9 +66,9 @@ type Server struct {
 	tokenHash           [32]byte
 	eventsWebhookSecret string
 	insecureDev         bool
-	queries          chan struct{}
-	queryWaiting     chan struct{}
-	queryWaitTimeout time.Duration
+	queries             chan struct{}
+	queryWaiting        chan struct{}
+	queryWaitTimeout    time.Duration
 	// dashboardParallelism is how many queries one dashboard read runs at once. A read runs its first query on
 	// its own slot and takes the others from dashboardExtra, a pool all reads share and only ever try without waiting.
 	dashboardParallelism int
@@ -137,7 +138,7 @@ const maxActiveDashboardChecks = 4
 // maxActiveDryRunQueries is the number of dry runs with execute that may run their queries at once.
 const maxActiveDryRunQueries = 4
 
-func NewServer(config Config, store *Store) (*Server, error) {
+func NewServer(config Config, store *Store) (*Server, error) { //nolint:gocritic // hugeParam: value-type Config is the exported constructor API.
 	if err := validateServerConfig(&config, store); err != nil {
 		return nil, err
 	}
@@ -158,6 +159,33 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if validateErr := validateProviderIDs(registry, observe); validateErr != nil {
 		return nil, validateErr
 	}
+	aux, err := openAuxiliaryStores(store)
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: aux.savedQueries, events: aux.events, alertRules: aux.alertRules, ownership: aux.ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), eventsWebhookSecret: strings.TrimSpace(config.EventsWebhookSecret), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
+	s.bootTag = rand.Text()
+	if err := s.createInstruments(); err != nil {
+		return nil, err
+	}
+	s.results = newResultCache(int(config.ResultCacheMiB)<<20, s.resultMetrics, time.Now)
+	// Only a startup that has succeeded may move documents out of the stores, so the instruments come first.
+	if err := commitStartupQuarantine(store, aux.savedQueries); err != nil {
+		return nil, err
+	}
+	// Baselines are seeded before the saved-query store opens, so their pins are recorded here.
+	store.backfillBaselinePins(s.savedQueryPins)
+	return s, nil
+}
+
+type auxiliaryStores struct {
+	savedQueries *savedQueryStore
+	ownership    *ownershipStore
+	events       *eventStore
+	alertRules   *alertRuleStore
+}
+
+func openAuxiliaryStores(store *Store) (*auxiliaryStores, error) {
 	savedQueries, err := openSavedQueryStore(store.dir)
 	if err != nil {
 		return nil, err
@@ -172,19 +200,16 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, events: events, ownership: ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), eventsWebhookSecret: strings.TrimSpace(config.EventsWebhookSecret), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
-	s.bootTag = rand.Text()
-	if err := s.createInstruments(); err != nil {
+	alertRules, err := openAlertRuleStore(store.dir)
+	if err != nil {
 		return nil, err
 	}
-	s.results = newResultCache(int(config.ResultCacheMiB)<<20, s.resultMetrics, time.Now)
-	// Only a startup that has succeeded may move documents out of the stores, so the instruments come first.
-	if err := commitStartupQuarantine(store, savedQueries); err != nil {
-		return nil, err
-	}
-	// Baselines are seeded before the saved-query store opens, so their pins are recorded here.
-	store.backfillBaselinePins(s.savedQueryPins)
-	return s, nil
+	return &auxiliaryStores{
+		savedQueries: savedQueries,
+		ownership:    ownership,
+		events:       events,
+		alertRules:   alertRules,
+	}, nil
 }
 
 // createInstruments creates the Insights metrics instruments.
@@ -277,6 +302,9 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /api/events", s.listEvents)
 	api.HandleFunc("PUT /api/events/{id}", s.putEvent)
 	api.HandleFunc("DELETE /api/events/{id}", s.deleteEvent)
+	api.HandleFunc("GET /api/alert-rules", s.listAlertRules)
+	api.HandleFunc("PUT /api/alert-rules/{id}", s.putAlertRule)
+	api.HandleFunc("DELETE /api/alert-rules/{id}", s.deleteAlertRule)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions", s.listDashboardRevisions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions/{revision}", s.getDashboardRevision)
 	api.HandleFunc("POST /api/dashboards/{id}/revisions/{revision}/restore", s.restoreDashboardRevision)

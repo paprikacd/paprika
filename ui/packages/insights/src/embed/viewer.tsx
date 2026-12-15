@@ -8,7 +8,6 @@ import {
   interpolateQuery,
   resolveApplicationLink,
   resolveDashboardVariables,
-  resolveDrilldown,
   resolveLinkView,
   resolveSelectionBindings,
   type DashboardNavigation,

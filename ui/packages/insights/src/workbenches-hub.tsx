@@ -23,6 +23,7 @@ import type { CostAllocationLedgerInput } from "./cost-allocation"
 import { SyntheticJourneyView } from "./synthetic-journey-view"
 import type { JourneyScheduleManifest, RecordedJourneyRun } from "./synthetic-journey"
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step"
+import "./lazy-style-boundary.css?workbenches-hub"
 import styles from "./workbenches-hub.module.css"
 
 type WorkbenchTab = "investigate" | "multiquery" | "profiling" | "finops" | "synthetics"
@@ -401,8 +402,15 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
   }, [client, providerA, queryA, providerB, queryB])
 
   useEffect(() => {
-    void runInvestigation(targetService)
-    void runMultiQuery()
+    let cancelled = false
+    void Promise.resolve().then(() => {
+      if (cancelled) return
+      void runInvestigation(targetService)
+      void runMultiQuery()
+    })
+    return () => {
+      cancelled = true
+    }
     // Initial hydration
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

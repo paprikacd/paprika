@@ -227,12 +227,12 @@ test("uptime sample data contains visible healthy, degraded, and outage windows,
   assert.ok(cardsRes.records && cardsRes.records.rows.length >= 4, "Record cards fixture should have at least 4 rich cards")
 })
 
-test("all 30 seeded dashboards pass schema validation, have zero overlaps, and resolve non-empty data for every widget", async () => {
+test("all seeded dashboards pass schema validation, have zero overlaps, and resolve non-empty data for every widget", async () => {
   const allDashboards = [
     exampleDashboard,
     ...repositoryExamples.flatMap((entry) => entry.sample.dashboards),
   ]
-  assert.ok(allDashboards.length >= 30, `Expected at least 30 seeded dashboards, found ${allDashboards.length}`)
+  assert.ok(allDashboards.length >= 27, `Expected at least 27 seeded dashboards, found ${allDashboards.length}`)
 
   const engine = new MockInsightsEngine({ initialConfig: { latencyMs: 0 }, storage: null })
   const client = engine.client

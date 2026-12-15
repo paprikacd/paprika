@@ -57,7 +57,7 @@ func (r *ProjectResolver) resolveFromOwnerApplication(ctx context.Context, names
 
 func (r *ProjectResolver) resolveOwnerApplication(ctx context.Context, namespace string, owners []metav1.OwnerReference) (*pipelinesv1alpha1.Application, error) {
 	for _, ref := range owners {
-		if ref.Kind == "Application" && ref.APIVersion == pipelinesv1alpha1.GroupVersion.String() {
+		if ref.Kind == "Application" && isServedPipelinesAPIVersion(ref.APIVersion) {
 			var app pipelinesv1alpha1.Application
 			if err := r.client.Get(ctx, client.ObjectKey{Name: ref.Name, Namespace: namespace}, &app); err != nil {
 				return nil, fmt.Errorf("get application %s/%s: %w", namespace, ref.Name, err)
@@ -66,6 +66,15 @@ func (r *ProjectResolver) resolveOwnerApplication(ctx context.Context, namespace
 		}
 	}
 	return nil, fmt.Errorf("no Application owner reference found") //nolint:perfsprint // consistency with other error constructors
+}
+
+func isServedPipelinesAPIVersion(v string) bool {
+	switch v {
+	case "pipelines.paprika.io/v1alpha1", "pipelines.paprika.io/v1beta1", "pipelines.paprika.io/v1":
+		return true
+	default:
+		return false
+	}
 }
 
 func (r *ProjectResolver) resolveByName(ctx context.Context, namespace, name string) (*corev1alpha1.AppProject, error) {

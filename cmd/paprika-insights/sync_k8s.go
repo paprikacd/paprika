@@ -87,7 +87,7 @@ func validateDevListen(dev bool, listen string) error {
 	return nil
 }
 
-func openConfiguredService(listen, dataDir string, cfg insights.Config, k8sStore k8sStoreFlags) (*insights.Server, net.Listener, error) {
+func openConfiguredService(listen, dataDir string, cfg *insights.Config, k8sStore k8sStoreFlags) (*insights.Server, net.Listener, error) {
 	mirror, err := k8sStore.openMirror()
 	if err != nil {
 		return nil, nil, err

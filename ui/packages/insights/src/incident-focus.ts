@@ -6,11 +6,11 @@ import {
   buildDashboardVariableSearch,
   resolveDashboardVariablesForApplication,
   type ApplicationRef,
-} from "./application-unification"
+} from "./application-matching"
 import type { DashboardNavigation } from "./drilldown"
 import type { Dashboard } from "./schema"
 import type { ObservationWindow } from "./time-window"
-import type { StoredEvent } from "./workspace-events"
+import type { StoredEvent } from "./workspace-events-core"
 
 export interface FocusableEventLike {
   id?: string

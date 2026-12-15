@@ -49,7 +49,7 @@ func requireBoundedReceiveBuffer(t *testing.T, conn *net.TCPConn) {
 // the bound. A startup that binds without listenInsights accepts connections with the
 // autotuned buffer, and this test fails on that.
 func TestServeBoundsAcceptedReceiveBuffers(t *testing.T) {
-	_, listener, err := openService("127.0.0.1:0", t.TempDir(), insights.Config{InsecureDev: true})
+	_, listener, err := openService("127.0.0.1:0", t.TempDir(), &insights.Config{InsecureDev: true})
 	require.NoError(t, err)
 	addr := listener.Addr().String()
 

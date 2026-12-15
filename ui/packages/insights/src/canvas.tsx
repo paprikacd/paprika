@@ -43,7 +43,7 @@ import { truncationOf } from "./truncation";
 import { TraceFetcherProvider } from "./trace-fetcher";
 import { AnnotationEventsProvider, useRecordedEvents, type AnnotationEventsRetention, type RetainedAnnotationEvents } from "./annotation-events";
 import { useWorkspaceOperations } from "./workspace-events-context";
-import { mergeRecordedEvents } from "./workspace-events";
+import { mergeRecordedEvents } from "./workspace-events-core";
 import {
   isApplicationLink,
   type Dashboard,

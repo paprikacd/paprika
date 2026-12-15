@@ -24,7 +24,7 @@ import { resolveSavedQueryReference } from "./saved-queries";
 import { isApplicationLink, type Dashboard, type Provider, type QueryRequest, type SavedQueryEntry, type WidgetLink } from "./schema";
 import { alignedDashboardEnd, dashboardRange } from "./time-range";
 import { WorkspaceOperationsProvider } from "./workspace-events-context";
-import { createSeededPaprikaApplications, resolveApplicationsForDashboard } from "./application-unification";
+import { resolveApplicationsForDashboard, type ApplicationRef } from "./application-matching";
 import gammaTheme from "./gamma/gamma-theme.module.css";
 import styles from "./insights.module.css";
 
@@ -188,10 +188,20 @@ export function EmbedView({
       }
     };
   }, [enableDrilldowns, loaded, shown, client, activeRange, bridge, fullHref]);
+  const [seededApps, setSeededApps] = useState<readonly ApplicationRef[]>([]);
+  useEffect(() => {
+    if (!shown) return;
+    let active = true;
+    void import("./application-unification").then((mod) => {
+      if (active) setSeededApps(mod.createSeededPaprikaApplications());
+    });
+    return () => {
+      active = false;
+    };
+  }, [shown]);
   const coveredApplications = useMemo(() => {
-    if (!shown) return undefined;
-    const apps = createSeededPaprikaApplications();
-    const matched = resolveApplicationsForDashboard(shown.dashboard, apps, shown.values);
+    if (!shown || seededApps.length === 0) return undefined;
+    const matched = resolveApplicationsForDashboard(shown.dashboard, seededApps, shown.values);
     const nameVar = Object.entries(shown.dashboard.covers?.variables ?? {}).find(
       ([, target]) => target === "name",
     )?.[0];
@@ -207,7 +217,7 @@ export function EmbedView({
       if (exact.length > 0) return exact;
     }
     return matched;
-  }, [shown]);
+  }, [shown, seededApps]);
 
   let notice = "";
   if ("error" in link) notice = link.error;

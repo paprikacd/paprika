@@ -1,5 +1,4 @@
 import type { QueryResult } from "./schema"
-import type { StoredEvent } from "./workspace-events"
 
 export type AlertOperator = ">" | ">=" | "<" | "<="
 export type AlertSeverity = "info" | "warning" | "critical"
@@ -222,8 +221,9 @@ export function extractLatestMetricSample(
       for (const row of result.records.rows) {
         const val = row[numColIdx]
         if (typeof val === "number" && Number.isFinite(val)) {
-          const name = labelColIdx >= 0 && typeof row[labelColIdx] === "string"
-            ? String(row[labelColIdx])
+          const labelCell = labelColIdx >= 0 ? row[labelColIdx] : undefined
+          const name = typeof labelCell === "string"
+            ? labelCell
             : result.records.columns[numColIdx].label ?? result.records.columns[numColIdx].key
           if (!best || (maximize ? val > best.value : val < best.value)) {
             best = { value: val, seriesName: name }
@@ -299,37 +299,7 @@ export function evaluateAlertRuleAgainstResult(
   }
 }
 
-export function alertRulesToChartEvents(rules: readonly AlertRule[]): StoredEvent[] {
-  const events: StoredEvent[] = []
-  for (const rule of rules) {
-    if (!rule.enabled || !rule.emitChartEvents || rule.state !== "firing") continue
-    const stamp = rule.firingSince ?? rule.lastEvaluatedAt ?? new Date().toISOString()
-    const mergedTags = Array.from(
-      new Set([
-        "alert-rule",
-        rule.severity,
-        ...(rule.service ? [rule.service] : []),
-        ...(rule.tags ?? []),
-      ]),
-    )
-    events.push({
-      id: `evt-alert-rule-${rule.id}`,
-      title: `Alert: ${rule.name}`,
-      description: `${rule.lastSeries ?? rule.service ?? rule.providerId} crossed ${rule.operator} ${rule.threshold}${rule.unit ? ` ${rule.unit}` : ""} (last: ${rule.lastValue ?? "—"}).`,
-      category: "alert",
-      severity: rule.severity,
-      timestamp: stamp,
-      tags: mergedTags,
-      ...(rule.application ? { application: rule.application } : {}),
-      ...(rule.dashboardId ? { dashboardId: rule.dashboardId } : {}),
-      service: rule.service ?? rule.application?.name,
-      author: "paprika-alerts",
-      source: "alert",
-      createdAt: stamp,
-    })
-  }
-  return events
-}
+export { alertRulesToChartEvents } from "./alert-events-bridge"
 
 function makeBadgeSvgDataUri(bg: string, fg: string, glyph: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="${bg}"/><text x="16" y="21" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="13" font-weight="700" fill="${fg}">${glyph}</text></svg>`

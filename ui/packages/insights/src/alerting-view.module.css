@@ -237,7 +237,7 @@
 }
 
 .textarea {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   min-height: 58px;
 }
 
@@ -352,7 +352,7 @@
   border-radius: 5px;
   background: var(--gamma-bg);
   border: 1px solid var(--gamma-border);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-ink);
   overflow-x: auto;
@@ -445,7 +445,7 @@
 .evalStatus[data-state="normal"] { color: var(--gamma-status-ok, #1b7f5a); }
 
 .evalMeta {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
@@ -494,7 +494,7 @@
   justify-content: space-between;
   font-size: 10.5px;
   color: var(--gamma-muted);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-variant-numeric: tabular-nums;
 }
 
@@ -533,7 +533,7 @@
 
 .numCol {
   text-align: right;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   white-space: nowrap;
 }
 
@@ -613,7 +613,7 @@
   border-radius: 5px;
   border: 1px solid var(--gamma-border);
   background: var(--gamma-surface);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   line-height: 1.45;
   max-height: 180px;
@@ -652,7 +652,7 @@
   border: 1px solid var(--gamma-border);
   background: var(--gamma-bg);
   color: var(--gamma-ink);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
@@ -739,7 +739,7 @@
   border-radius: 6px;
   background: var(--gamma-bg);
   color: var(--gamma-ink);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11.5px;
   line-height: 1.5;
   resize: vertical;
@@ -803,13 +803,13 @@
 }
 
 .yamlPreviewItemMeta {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-muted);
 }
 
 .kpiSub {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
@@ -886,7 +886,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-muted);
 }
@@ -908,7 +908,7 @@
 }
 
 .rollupMetric {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--gamma-ink);
@@ -955,7 +955,7 @@
 .groupTitle {
   font-size: 13px;
   font-weight: 650;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
 .groupStats {
@@ -963,7 +963,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   color: var(--gamma-muted);

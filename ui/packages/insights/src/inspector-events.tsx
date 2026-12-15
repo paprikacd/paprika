@@ -2,7 +2,7 @@
 
 import { ArrowUpRight, BellRing, CalendarClock, Layers, LayoutDashboard } from "lucide-react";
 import type { RecordedEvent } from "./annotation-events";
-import { formatApplicationRef } from "./application-unification";
+import { formatApplicationRef } from "./application-matching";
 import { formatEventDuration } from "./chart-event-handles";
 import { useDashboardTimeZone } from "./dashboard-time-zone";
 import { formatFocusWindowShort, resolveEventTargets } from "./incident-focus";

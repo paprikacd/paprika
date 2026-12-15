@@ -69,7 +69,7 @@ import { useBaseline } from "./baseline-context";
 import { InspectorEvents } from "./inspector-events";
 import { ArrowUpRight, BellRing, CalendarClock, Layers, LayoutDashboard } from "lucide-react";
 import { TagBadge } from "./tag-badge";
-import { formatApplicationRef } from "./application-unification";
+import { formatApplicationRef } from "./application-matching";
 import { formatFocusWindowShort, resolveEventTargets } from "./incident-focus";
 import { useWorkspaceOperations } from "./workspace-events-context";
 import type { RecordedEvent } from "./annotation-events";
@@ -216,13 +216,13 @@ const BreachBands = memo(function BreachBands({ spans, timeDomain, left, width, 
 });
 
 const EventTooltipHost = memo(function EventTooltipHost({
-  anchor,
+  anchorRef,
   anchorX,
   anchorY,
   popoverWidth,
   children,
 }: {
-  anchor: HTMLElement | null;
+  anchorRef: { current: HTMLElement | null };
   anchorX: number;
   anchorY: number;
   popoverWidth: number;
@@ -233,6 +233,7 @@ const EventTooltipHost = memo(function EventTooltipHost({
   const [coords, setCoords] = useState<{ left: number; top: number } | null>(null);
 
   useLayoutEffect(() => {
+    const anchor = anchorRef.current;
     const host = hostRef.current;
     if (!anchor || !host) return;
     const stopTheme = inheritGammaTheme(anchor, host);
@@ -260,9 +261,9 @@ const EventTooltipHost = memo(function EventTooltipHost({
       window.removeEventListener("scroll", updatePosition, true);
       window.removeEventListener("resize", updatePosition);
     };
-  }, [anchor, anchorX, anchorY, popoverWidth]);
+  }, [anchorRef, anchorX, anchorY, popoverWidth]);
 
-  if (!anchor || !container) return null;
+  if (!container) return null;
   return createPortal(
     <div
       ref={hostRef}
@@ -557,7 +558,9 @@ export function TimeSeriesChart({
   const plotDomain = yScale.domain;
   // Plot insets: the TanStack margins and every overlay (cursor, bands, events, brush) map time through these bounds.
   const { left: plotLeft, right: plotRight, plotWidth } = horizontalPlotBounds(width, !showAxis ? 6 : options.plotInsetLeft ?? axisLeft, !showAxis ? 6 : options.plotInsetRight ?? 8);
-  eventSpanRef.current = { timeSpan, plotWidth };
+  useEffect(() => {
+    eventSpanRef.current = { timeSpan, plotWidth };
+  }, [timeSpan, plotWidth]);
   const xAt = useCallback(
     (time: number) => (timeDomain ? temporalPosition(time, timeDomain[0], timeDomain[1], plotLeft, plotLeft + plotWidth) : 0),
     [timeDomain, plotLeft, plotWidth],
@@ -866,6 +869,36 @@ export function TimeSeriesChart({
     ],
   );
 
+  const activeEventPopover = !embedded && tooltipEnabled && activeEventHandle
+    ? {
+        ev: activeEventHandle.event,
+        severity: activeEventHandle.event.severity ?? "unclassified",
+        duration: formatEventDuration(activeEventHandle.event.timestamp, activeEventHandle.event.endTimestamp),
+        isPinned: pinnedEventKey === activeEventHandle.key,
+        popoverWidth: Math.min(276, Math.max(210, width - 16)),
+        anchorX: activeEventHandle.centerPx,
+        anchorY: eventTop + (activeEventHandle.showFlag ? 27 : activeEventHandle.railRow === 1 ? 26 : 16),
+        nearbyHandles: activeEventHandle.nearbyIndices
+          .map((idx) => eventHandles[idx])
+          .filter((item): item is NonNullable<typeof item> => !!item)
+          .slice(0, 4),
+        categoryLabel:
+          activeEventHandle.event.category === "deployment"
+            ? "Deploy"
+            : activeEventHandle.event.category === "release"
+              ? "Release"
+              : activeEventHandle.event.category === "incident"
+                ? "Incident"
+                : activeEventHandle.event.category === "alert"
+                  ? "Alert"
+                  : activeEventHandle.event.category === "maintenance"
+                    ? "Maint"
+                    : activeEventHandle.event.category === "annotation"
+                      ? "Note"
+                      : "Event",
+      }
+    : null;
+
   return (
     <div className={`${styles.chart}${refinedFor?.state === "pending" ? ` ${styles.refreshHost}` : ""}`} aria-busy={refinedFor?.state === "pending" || undefined} data-series-count={data.length} data-plotted-samples={data.reduce((count, entry) => count + entry.points.length, 0)} data-chart-window-start={zoom?.start} data-chart-window-end={zoom?.end} data-time-domain-start={timeDomain?.[0]} data-time-domain-end={timeDomain?.[1]} data-prior-overlay={previousData.length || undefined}>
       {/* The crop stays on screen while the finer samples load, so the cue says a finer line is on its way. */}
@@ -1020,6 +1053,7 @@ export function TimeSeriesChart({
           return (
             <span
               key={handle.key}
+              aria-hidden={embedded || !tooltipEnabled ? "true" : undefined}
               data-annotation-timestamp={event.timestamp}
               data-annotation-interval={isRange ? "true" : undefined}
               data-severity={severity}
@@ -1087,131 +1121,105 @@ export function TimeSeriesChart({
             </span>
           );
         })}
-        {!embedded && tooltipEnabled && activeEventHandle && (() => {
-          const ev = activeEventHandle.event;
-          const severity = ev.severity ?? "unclassified";
-          const duration = formatEventDuration(ev.timestamp, ev.endTimestamp);
-          const isPinned = pinnedEventKey === activeEventHandle.key;
-          const popoverWidth = Math.min(276, Math.max(210, width - 16));
-          const anchorY = eventTop + (activeEventHandle.showFlag ? 27 : activeEventHandle.railRow === 1 ? 26 : 16);
-          const nearbyHandles = activeEventHandle.nearbyIndices
-            .map((idx) => eventHandles[idx])
-            .filter((item): item is NonNullable<typeof item> => !!item)
-            .slice(0, 4);
-          const categoryLabel =
-            ev.category === "deployment"
-              ? "Deploy"
-              : ev.category === "release"
-                ? "Release"
-                : ev.category === "incident"
-                  ? "Incident"
-                  : ev.category === "alert"
-                    ? "Alert"
-                    : ev.category === "maintenance"
-                      ? "Maint"
-                      : ev.category === "annotation"
-                        ? "Note"
-                        : "Event";
-          return (
-            <EventTooltipHost
-              anchor={ref.current}
-              anchorX={activeEventHandle.centerPx}
-              anchorY={anchorY}
-              popoverWidth={popoverWidth}
+        {activeEventPopover && (
+          <EventTooltipHost
+            anchorRef={ref}
+            anchorX={activeEventPopover.anchorX}
+            anchorY={activeEventPopover.anchorY}
+            popoverWidth={activeEventPopover.popoverWidth}
+          >
+            <div
+              role="dialog"
+              aria-label={`Event details: ${activeEventPopover.ev.label}`}
+              data-event-tooltip="true"
+              data-severity={activeEventPopover.severity}
+              className={styles.eventTooltip}
+              style={{ width: activeEventPopover.popoverWidth }}
+              onPointerEnter={() => {
+                clearCloseEventTimer();
+                plotTooltip.dismissHover();
+              }}
+              onPointerLeave={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
+              onPointerDownCapture={(e) => e.stopPropagation()}
             >
-              <div
-                role="dialog"
-                aria-label={`Event details: ${ev.label}`}
-                data-event-tooltip="true"
-                data-severity={severity}
-                className={styles.eventTooltip}
-                style={{ width: popoverWidth }}
-                onPointerEnter={() => {
-                  clearCloseEventTimer();
-                  plotTooltip.dismissHover();
-                }}
-                onPointerLeave={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
-                onPointerDownCapture={(e) => e.stopPropagation()}
-              >
-                <div className={styles.eventTooltipHeader}>
-                  <span className={styles.eventTooltipBadges}>
-                    <span className={styles.eventTooltipBadge} data-severity={severity}>
-                      {categoryLabel}
-                    </span>
-                    {ev.service && <span className={styles.eventTooltipTag}>{ev.service}</span>}
-                    {isPinned && <span className={styles.eventTooltipPin}>Pinned</span>}
+              <div className={styles.eventTooltipHeader}>
+                <span className={styles.eventTooltipBadges}>
+                  <span className={styles.eventTooltipBadge} data-severity={activeEventPopover.severity}>
+                    {activeEventPopover.categoryLabel}
                   </span>
-                  {isPinned && (
-                    <button
-                      type="button"
-                      className={styles.eventTooltipClose}
-                      aria-label="Close event details"
-                      onClick={() => {
-                        setPinnedEventKey(null);
-                        setHoveredEventKey(null);
-                      }}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-                <p className={styles.eventTooltipTitle}>{ev.label}</p>
-                <div className={styles.eventTooltipMeta}>
-                  <time dateTime={ev.timestamp}>{detailTimeFormat.format(new Date(ev.timestamp))}</time>
-                  {ev.endTimestamp && (
-                    <>
-                      <span>→</span>
-                      <time dateTime={ev.endTimestamp}>{detailTimeFormat.format(new Date(ev.endTimestamp))}</time>
-                    </>
-                  )}
-                  {duration && <span>· {duration}</span>}
-                </div>
-                {ev.description && <p className={styles.eventTooltipDesc}>{ev.description}</p>}
-                {ev.tags && ev.tags.length > 0 && (
-                  <div className={styles.eventTooltipTags}>
-                    {ev.tags.slice(0, 5).map((tag) => (
-                      <TagBadge key={tag} tag={tag} size="xs" />
-                    ))}
-                  </div>
-                )}
-                <EventPopoverQuickLinks
-                  event={ev}
-                  timeZone={timeZone}
-                  onAction={() => {
-                    setPinnedEventKey(null);
-                    setHoveredEventKey(null);
-                  }}
-                />
-                {nearbyHandles.length > 0 && (
-                  <div className={styles.eventTooltipNearby}>
-                    <span className={styles.eventTooltipNearbyLabel}>
-                      Also nearby ({nearbyHandles.length})
-                    </span>
-                    <div className={styles.eventTooltipNearbyList}>
-                      {nearbyHandles.map((sibling) => (
-                        <button
-                          key={sibling.key}
-                          type="button"
-                          className={styles.eventTooltipNearbyBtn}
-                          onMouseEnter={() => {
-                            if (!pinnedEventKey) setHoveredEventKey(sibling.key);
-                          }}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setPinnedEventKey(sibling.key);
-                            setHoveredEventKey(sibling.key);
-                          }}
-                        >
-                          {sibling.shortLabel}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  {activeEventPopover.ev.service && <span className={styles.eventTooltipTag}>{activeEventPopover.ev.service}</span>}
+                  {activeEventPopover.isPinned && <span className={styles.eventTooltipPin}>Pinned</span>}
+                </span>
+                {activeEventPopover.isPinned && (
+                  <button
+                    type="button"
+                    className={styles.eventTooltipClose}
+                    aria-label="Close event details"
+                    onClick={() => {
+                      setPinnedEventKey(null);
+                      setHoveredEventKey(null);
+                    }}
+                  >
+                    ×
+                  </button>
                 )}
               </div>
-            </EventTooltipHost>
-          );
-        })()}
+              <p className={styles.eventTooltipTitle}>{activeEventPopover.ev.label}</p>
+              <div className={styles.eventTooltipMeta}>
+                <time dateTime={activeEventPopover.ev.timestamp}>{detailTimeFormat.format(new Date(activeEventPopover.ev.timestamp))}</time>
+                {activeEventPopover.ev.endTimestamp && (
+                  <>
+                    <span>→</span>
+                    <time dateTime={activeEventPopover.ev.endTimestamp}>{detailTimeFormat.format(new Date(activeEventPopover.ev.endTimestamp))}</time>
+                  </>
+                )}
+                {activeEventPopover.duration && <span>· {activeEventPopover.duration}</span>}
+              </div>
+              {activeEventPopover.ev.description && <p className={styles.eventTooltipDesc}>{activeEventPopover.ev.description}</p>}
+              {activeEventPopover.ev.tags && activeEventPopover.ev.tags.length > 0 && (
+                <div className={styles.eventTooltipTags}>
+                  {activeEventPopover.ev.tags.slice(0, 5).map((tag) => (
+                    <TagBadge key={tag} tag={tag} size="xs" />
+                  ))}
+                </div>
+              )}
+              <EventPopoverQuickLinks
+                event={activeEventPopover.ev}
+                timeZone={timeZone}
+                onAction={() => {
+                  setPinnedEventKey(null);
+                  setHoveredEventKey(null);
+                }}
+              />
+              {activeEventPopover.nearbyHandles.length > 0 && (
+                <div className={styles.eventTooltipNearby}>
+                  <span className={styles.eventTooltipNearbyLabel}>
+                    Also nearby ({activeEventPopover.nearbyHandles.length})
+                  </span>
+                  <div className={styles.eventTooltipNearbyList}>
+                    {activeEventPopover.nearbyHandles.map((sibling) => (
+                      <button
+                        key={sibling.key}
+                        type="button"
+                        className={styles.eventTooltipNearbyBtn}
+                        onMouseEnter={() => {
+                          if (!pinnedEventKey) setHoveredEventKey(sibling.key);
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPinnedEventKey(sibling.key);
+                          setHoveredEventKey(sibling.key);
+                        }}
+                      >
+                        {sibling.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </EventTooltipHost>
+        )}
       </div>
       {(options.showLegend !== false || !embedded) && <div className={styles.chartFooter} data-chart-footer data-timeseries-footer role="group" aria-label="Chart legend and controls" tabIndex={previousData.length > 0 ? 0 : undefined}>
       {emptyCurrent && previousData.length > 0 && <span role="status" className={styles.notice}>No current observations in this window; the dashed lines show the preceding period.</span>}

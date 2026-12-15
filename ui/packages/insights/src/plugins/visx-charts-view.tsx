@@ -33,6 +33,7 @@ import {
   scatterQuadrantConfig,
   streamgraphConfig,
 } from "./visx-charts-data"
+import "../lazy-style-boundary.css?visx-charts"
 import styles from "./visx-charts.module.css"
 
 function truncateText(text: string, maxChars: number): string {
@@ -558,29 +559,28 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
           {baselinePoints && <polyline points={baselinePoints} className={styles.histBaselineLine} />}
 
           {/* Quantile vertical markers */}
-          {(() => {
-            let lastBadgeX = -Infinity
-            let stagger = false
-            return data.quantiles.map((q) => {
+          {data.quantiles
+            .reduce<Array<{ label: string; qx: number; color: string; badgeY: number; stagger: boolean }>>((acc, q) => {
               const qx = pad.left + Math.min(n - 0.08, Math.max(0.08, q.fractionalIndex)) * stepX
-              const color = quantileColors[q.label]
-              if (qx - lastBadgeX < 26) {
-                stagger = !stagger
-              } else {
-                stagger = false
-              }
-              lastBadgeX = qx
-              const badgeY = stagger ? pad.top - 22 : pad.top - 10
-              return (
-                <g key={q.label}>
-                  <line x1={qx} x2={qx} y1={badgeY + 4} y2={pad.top + plotH} stroke={color} className={styles.quantileLine} />
-                  <text x={qx} y={badgeY} textAnchor="middle" fill={color} className={styles.quantileBadge}>
-                    {q.label}
-                  </text>
-                </g>
-              )
-            })
-          })()}
+              const prev = acc[acc.length - 1]
+              const stagger = prev && qx - prev.qx < 26 ? !prev.stagger : false
+              acc.push({
+                label: q.label,
+                qx,
+                color: quantileColors[q.label],
+                badgeY: stagger ? pad.top - 22 : pad.top - 10,
+                stagger,
+              })
+              return acc
+            }, [])
+            .map((marker) => (
+              <g key={marker.label}>
+                <line x1={marker.qx} x2={marker.qx} y1={marker.badgeY + 4} y2={pad.top + plotH} stroke={marker.color} className={styles.quantileLine} />
+                <text x={marker.qx} y={marker.badgeY} textAnchor="middle" fill={marker.color} className={styles.quantileBadge}>
+                  {marker.label}
+                </text>
+              </g>
+            ))}
 
           {/* Baseline X axis */}
           <line x1={pad.left} x2={pad.left + plotW} y1={pad.top + plotH} y2={pad.top + plotH} className={styles.axisLine} />

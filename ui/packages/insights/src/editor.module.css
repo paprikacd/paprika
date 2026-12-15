@@ -765,7 +765,7 @@
 }
 
 .providerDiagMeta {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
@@ -798,7 +798,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-ink);
   font-variant-numeric: tabular-nums;
