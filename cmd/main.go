@@ -109,6 +109,7 @@ import (
 	"github.com/benebsworth/paprika/internal/sharding"
 	buildinfo "github.com/benebsworth/paprika/internal/version"
 	webhookreceiver "github.com/benebsworth/paprika/internal/webhook/receiver"
+	"github.com/benebsworth/paprika/internal/workflows"
 )
 
 const (
@@ -1151,6 +1152,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	// authentication warning that operator mode logs for its console.
 	warnConsoleAuthDisabled(setupLog, cfg.UIAddr, clients.authCfg.Enabled)
 	if clients.cacheBundle == nil {
+		startWorkflowRunWorker(apiCtx, clients.client, cfg.APINamespace, bundle.executionJournal, setupLog)
 		return startAPIServer(apiCtx, wrappedHandler, cfg.UIAddr, cfg.APIMaxConns, setupLog)
 	}
 	return runFleetCacheLifecycle(
@@ -1160,9 +1162,28 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 		cfg.CacheSyncTimeout,
 		func(ctx context.Context) error {
 			setupLog.Info("API informer cache and fleet index ready")
+			startWorkflowRunWorker(ctx, clients.client, cfg.APINamespace, bundle.executionJournal, setupLog)
 			return startAPIServer(ctx, wrappedHandler, cfg.UIAddr, cfg.APIMaxConns, setupLog)
 		},
 	)
+}
+
+// startWorkflowRunWorker starts the bounded background WorkflowPlatform run
+// worker that leases persisted workflow runs, expires due timer waits, opens
+// human-review waits for approval-gated/side-effect steps, and executes safe
+// read-only diagnostic steps.
+func startWorkflowRunWorker(ctx context.Context, apiClient client.Client, namespace string, executionJournal *journal.Store, setupLog logr.Logger) {
+	worker, err := workflows.NewRunWorker(&workflows.WorkerConfig{
+		Client:    apiClient,
+		Namespace: namespace,
+		Journal:   executionJournal,
+	})
+	if err != nil {
+		setupLog.Error(err, "Workflow run worker disabled; failed to initialize")
+		return
+	}
+	go worker.Run(ctx)
+	setupLog.Info("Workflow run worker started", "namespace", namespace)
 }
 
 // startInternalDispatchServer serves the component-to-component routes when the

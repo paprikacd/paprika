@@ -1,0 +1,184 @@
+name: Publish SDKs & Terraform Provider
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version (without leading v, e.g. 1.0.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "Validate and package artifacts without publishing externally"
+        required: false
+        default: true
+        type: boolean
+
+concurrency:
+  group: publish-sdks-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  typescript-sdk:
+    name: Package & Publish @paprika/insights
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Verify @paprika/insights SDK tests and generated types
+        working-directory: sdk/typescript
+        run: |
+          set -euo pipefail
+          node --test
+
+      - name: Stage and pack @paprika/insights tarball
+        id: pack
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${REF_NAME#v}"
+          fi
+          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! "${VERSION}" =~ ${version_pattern} ]]; then
+            printf 'invalid semantic version: %q\n' "${VERSION}" >&2
+            exit 1
+          fi
+          STAGE_DIR="$(mktemp -d)"
+          cp -R sdk/typescript/. "${STAGE_DIR}/"
+          node -e '
+            const fs = require("node:fs");
+            const p = process.argv[1];
+            const ver = process.argv[2];
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.version = ver;
+            delete pkg.private;
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          ' "${STAGE_DIR}/package.json" "${VERSION}"
+          mkdir -p dist/sdk-typescript
+          TARBALL="$(cd "${STAGE_DIR}" && npm pack --pack-destination "${GITHUB_WORKSPACE}/dist/sdk-typescript")"
+          (cd dist/sdk-typescript && sha256sum "${TARBALL}" > SHA256SUMS)
+          printf 'version=%s\n' "${VERSION}" >>"${GITHUB_OUTPUT}"
+          printf 'tarball=dist/sdk-typescript/%s\n' "${TARBALL}" >>"${GITHUB_OUTPUT}"
+          printf 'stage_dir=%s\n' "${STAGE_DIR}" >>"${GITHUB_OUTPUT}"
+
+      - name: Publish @paprika/insights to npm
+        if: github.event_name == 'push' || inputs.dry_run == false
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          STAGE_DIR: ${{ steps.pack.outputs.stage_dir }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
+            echo "NPM_TOKEN secret is not configured; skipping npm registry publish (tarball artifact uploaded)."
+            exit 0
+          fi
+          cd "${STAGE_DIR}"
+          npm publish --provenance --access public
+
+      - name: Upload TypeScript SDK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paprika-insights-sdk-${{ steps.pack.outputs.version }}
+          path: dist/sdk-typescript/
+          retention-days: 30
+
+  terraform-provider:
+    name: Build & Package terraform-provider-paprika
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: terraform/provider/go.mod
+          cache-dependency-path: terraform/provider/go.sum
+
+      - name: Run Terraform provider tests
+        working-directory: terraform/provider
+        run: |
+          set -euo pipefail
+          go test -race -count=1 ./...
+
+      - name: Cross-compile and package Terraform Registry archives
+        id: build
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "${EVENT_NAME}" == "workflow_dispatch" ]]; then
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${REF_NAME#v}"
+          fi
+          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! "${VERSION}" =~ ${version_pattern} ]]; then
+            printf 'invalid semantic version: %q\n' "${VERSION}" >&2
+            exit 1
+          fi
+          OUT_DIR="${GITHUB_WORKSPACE}/dist/terraform-provider"
+          mkdir -p "${OUT_DIR}"
+          TARGETS=(
+            "linux amd64"
+            "linux arm64"
+            "darwin amd64"
+            "darwin arm64"
+            "windows amd64"
+          )
+          for target in "${TARGETS[@]}"; do
+            read -r GOOS GOARCH <<<"${target}"
+            EXT=""
+            if [[ "${GOOS}" == "windows" ]]; then
+              EXT=".exe"
+            fi
+            BIN_NAME="terraform-provider-paprika_v${VERSION}${EXT}"
+            BUILD_DIR="$(mktemp -d)"
+            (
+              cd terraform/provider
+              CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" \
+                go build -trimpath -ldflags "-s -w" -o "${BUILD_DIR}/${BIN_NAME}" .
+            )
+            ARCHIVE="terraform-provider-paprika_${VERSION}_${GOOS}_${GOARCH}.zip"
+            (cd "${BUILD_DIR}" && zip -q "${OUT_DIR}/${ARCHIVE}" "${BIN_NAME}")
+            rm -rf "${BUILD_DIR}"
+          done
+          (cd "${OUT_DIR}" && sha256sum terraform-provider-paprika_"${VERSION}"_*.zip > "terraform-provider-paprika_${VERSION}_SHA256SUMS")
+          printf 'version=%s\n' "${VERSION}" >>"${GITHUB_OUTPUT}"
+
+      - name: Upload Terraform provider archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terraform-provider-paprika-${{ steps.build.outputs.version }}
+          path: dist/terraform-provider/
+          retention-days: 30
