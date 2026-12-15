@@ -34,7 +34,7 @@ func TestOpenServiceTakenPortMovesNothing(t *testing.T) {
 	dir := t.TempDir()
 	broken := writeInvalidDashboard(t, dir)
 
-	_, listener, err := openService(taken.Addr().String(), dir, insights.Config{InsecureDev: true})
+	_, listener, err := openService(taken.Addr().String(), dir, &insights.Config{InsecureDev: true})
 	require.ErrorContains(t, err, "listen Insights")
 	require.Nil(t, listener)
 	require.FileExists(t, broken, "a failed listen must leave the invalid document in place")
@@ -46,7 +46,7 @@ func TestOpenServiceBadAddressMovesNothing(t *testing.T) {
 	dir := t.TempDir()
 	broken := writeInvalidDashboard(t, dir)
 
-	_, listener, err := openService("127.0.0.1:99999", dir, insights.Config{InsecureDev: true})
+	_, listener, err := openService("127.0.0.1:99999", dir, &insights.Config{InsecureDev: true})
 	require.ErrorContains(t, err, "listen Insights")
 	require.Nil(t, listener)
 	require.FileExists(t, broken)
@@ -58,7 +58,7 @@ func TestOpenServiceCommitsQuarantineAfterBinding(t *testing.T) {
 	dir := t.TempDir()
 	broken := writeInvalidDashboard(t, dir)
 
-	service, listener, err := openService("127.0.0.1:0", dir, insights.Config{InsecureDev: true})
+	service, listener, err := openService("127.0.0.1:0", dir, &insights.Config{InsecureDev: true})
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = listener.Close() })
 	require.NotNil(t, service)
@@ -71,7 +71,7 @@ func TestOpenServiceCommitsQuarantineAfterBinding(t *testing.T) {
 
 // The metrics listener serves /metrics and no API route, so a scraper admitted to its port cannot reach /api.
 func TestMetricsServerServesOnlyMetrics(t *testing.T) {
-	service, listener, err := openService("127.0.0.1:0", t.TempDir(), insights.Config{Token: "0123456789abcdef0123456789abcdef"})
+	service, listener, err := openService("127.0.0.1:0", t.TempDir(), &insights.Config{Token: "0123456789abcdef0123456789abcdef"})
 	require.NoError(t, err)
 	require.NoError(t, listener.Close())
 	metricsListener, err := listenMetrics("127.0.0.1:0")

@@ -77,30 +77,37 @@ type eventStore struct {
 	events map[string]StoredEvent
 }
 
-func openEventStore(dataDir string) (*eventStore, error) {
-	dir := filepath.Join(dataDir, "events")
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		return nil, fmt.Errorf("create event store: %w", err)
+func loadJSONCollection[T any](dataDir, subDir, filename, label string) (dir, path string, items []T, err error) {
+	dir = filepath.Join(dataDir, subDir)
+	if err = os.MkdirAll(dir, 0700); err != nil {
+		return "", "", nil, fmt.Errorf("create %s: %w", label, err)
 	}
-	path := filepath.Join(dir, "events.json")
+	path = filepath.Join(dir, filename)
+	raw, readErr := os.ReadFile(path) //nolint:gosec // Path is constructed from trusted operator dataDir + fixed filename.
+	if readErr != nil {
+		if errors.Is(readErr, os.ErrNotExist) {
+			return dir, path, nil, nil
+		}
+		return "", "", nil, fmt.Errorf("read %s: %w", label, readErr)
+	}
+	if len(bytes.TrimSpace(raw)) == 0 {
+		return dir, path, nil, nil
+	}
+	if err = json.Unmarshal(raw, &items); err != nil {
+		return "", "", nil, fmt.Errorf("parse %s: %w", label, err)
+	}
+	return dir, path, items, nil
+}
+
+func openEventStore(dataDir string) (*eventStore, error) {
+	dir, path, list, err := loadJSONCollection[StoredEvent](dataDir, "events", "events.json", "event store")
+	if err != nil {
+		return nil, err
+	}
 	s := &eventStore{
 		dir:    dir,
 		path:   path,
-		events: make(map[string]StoredEvent),
-	}
-	raw, err := os.ReadFile(path) //nolint:gosec // Path is constructed from trusted operator dataDir + fixed filename.
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return s, nil
-		}
-		return nil, fmt.Errorf("read event store: %w", err)
-	}
-	if len(bytes.TrimSpace(raw)) == 0 {
-		return s, nil
-	}
-	var list []StoredEvent
-	if err := json.Unmarshal(raw, &list); err != nil {
-		return nil, fmt.Errorf("parse event store: %w", err)
+		events: make(map[string]StoredEvent, len(list)),
 	}
 	for i := range list {
 		ev := list[i]
