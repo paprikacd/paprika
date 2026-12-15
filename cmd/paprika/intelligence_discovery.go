@@ -58,8 +58,8 @@ func newIntelMissionsCmd(
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "commerce", "Project name")
-	cmd.Flags().StringVar(&objective, "objective", "Explain why checkout slowed after the release", "Investigation objective")
+	cmd.Flags().StringVar(&project, "project", "", "Project name (defaults to all authorized projects)")
+	cmd.Flags().StringVar(&objective, "objective", "Investigate service latency and release health", "Investigation objective")
 	return cmd
 }
 
@@ -102,7 +102,7 @@ func newIntelResilienceCmd(
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "commerce", "Project name")
+	cmd.Flags().StringVar(&project, "project", "", "Project name (defaults to all authorized projects)")
 	return cmd
 }
 
@@ -138,6 +138,6 @@ func newIntelAITracesCmd(
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "ai-apps", "Project name")
+	cmd.Flags().StringVar(&project, "project", "", "Project name (defaults to all authorized projects)")
 	return cmd
 }

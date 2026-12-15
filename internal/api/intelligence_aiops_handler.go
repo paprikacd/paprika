@@ -28,7 +28,7 @@ const (
 	memoryTmplPayloadKey = "template-draft.json"
 )
 
-// GetTemporalSystemAtlas returns the union-locked #270 Living System Atlas in Observed, Historical, or Scenario mode.
+// GetTemporalSystemAtlas returns the live #270 Living System Atlas in Observed, Historical, or Scenario mode.
 func (s *IntelligenceServer) GetTemporalSystemAtlas(
 	ctx context.Context,
 	req *connect.Request[intelligencev1.GetTemporalSystemAtlasRequest],
@@ -36,12 +36,15 @@ func (s *IntelligenceServer) GetTemporalSystemAtlas(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionRead, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeIntelligenceRead(ctx, ns, proj); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	atlas, err := intelligence.BuildINC284TemporalAtlas(
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	atlas, err := buildLiveTemporalAtlas(
+		&snap,
+		strings.TrimSpace(req.Msg.GetIncidentCaseId()),
 		intelligence.AtlasMode(strings.TrimSpace(req.Msg.GetMode())),
 		strings.TrimSpace(req.Msg.GetSelectedTimeLabel()),
 		strings.TrimSpace(req.Msg.GetSelectedIdentityId()),
@@ -55,7 +58,7 @@ func (s *IntelligenceServer) GetTemporalSystemAtlas(
 	}), nil
 }
 
-// GetRecoveryRehearsal returns the read-only #271 Recovery Rehearsal workspace without dispatching live effects.
+// GetRecoveryRehearsal returns the read-only #271 Recovery Rehearsal workspace derived from live cluster resources.
 func (s *IntelligenceServer) GetRecoveryRehearsal(
 	ctx context.Context,
 	req *connect.Request[intelligencev1.GetRecoveryRehearsalRequest],
@@ -63,12 +66,13 @@ func (s *IntelligenceServer) GetRecoveryRehearsal(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionRead, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeIntelligenceRead(ctx, ns, proj); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	ws := intelligence.BuildINC284RecoveryRehearsal(strings.TrimSpace(req.Msg.GetSelectedPlanId()), s.now().UTC())
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	ws := buildLiveRecoveryRehearsal(&snap, req.Msg.GetIncidentCaseId(), req.Msg.GetSelectedPlanId(), s.now().UTC())
 	return connect.NewResponse(&intelligencev1.GetRecoveryRehearsalResponse{
 		Workspace: toProtoRecoveryRehearsal(&ws),
 	}), nil
@@ -82,12 +86,13 @@ func (s *IntelligenceServer) PrepareRecoveryHandoff(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeNamespaceProject(ctx, defaultActionNamespace(ns), defaultActionProject(proj), auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	ws := intelligence.BuildINC284RecoveryRehearsal(strings.TrimSpace(req.Msg.GetPlanId()), s.now().UTC())
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	ws := buildLiveRecoveryRehearsal(&snap, req.Msg.GetIncidentCaseId(), req.Msg.GetPlanId(), s.now().UTC())
 	handoff, err := intelligence.PrepareRecoveryHandoff(&ws, strings.TrimSpace(req.Msg.GetPlanId()), s.now().UTC())
 	if err != nil {
 		if errors.Is(err, intelligence.ErrRecoveryPlanNotFound) {
@@ -110,7 +115,7 @@ func (s *IntelligenceServer) PrepareRecoveryHandoff(
 	}), nil
 }
 
-// GetAgentOpsBoard loads the persisted #272 Agent Operations supervision board (or builds the INC-284 view).
+// GetAgentOpsBoard loads the persisted #272 Agent Operations supervision board or projects live tasks and runs.
 func (s *IntelligenceServer) GetAgentOpsBoard(
 	ctx context.Context,
 	req *connect.Request[intelligencev1.GetAgentOpsBoardRequest],
@@ -118,12 +123,12 @@ func (s *IntelligenceServer) GetAgentOpsBoard(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionRead, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeIntelligenceRead(ctx, ns, proj); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	board := s.loadOrInitAgentOpsBoard(ctx, ns, req.Msg.GetIncidentCaseId())
+	board := s.loadOrInitAgentOpsBoard(ctx, ns, proj, req.Msg.GetIncidentCaseId())
 	return connect.NewResponse(&intelligencev1.GetAgentOpsBoardResponse{
 		Board: toProtoAgentOpsBoard(&board),
 	}), nil
@@ -142,7 +147,7 @@ func (s *IntelligenceServer) CreateSamplingWindowComparison(
 	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	board := s.loadOrInitAgentOpsBoard(ctx, ns, req.Msg.GetIncidentCaseId())
+	board := s.loadOrInitAgentOpsBoard(ctx, ns, proj, req.Msg.GetIncidentCaseId())
 	stream, err := intelligence.CreateSamplingWindowComparisonTask(&board, strings.TrimSpace(req.Msg.GetConflictId()), s.now().UTC())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeNotFound, err)
@@ -169,7 +174,7 @@ func (s *IntelligenceServer) SteerAgentOps(
 	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	board := s.loadOrInitAgentOpsBoard(ctx, ns, req.Msg.GetIncidentCaseId())
+	board := s.loadOrInitAgentOpsBoard(ctx, ns, proj, req.Msg.GetIncidentCaseId())
 	if err := intelligence.SteerAgentSupervision(
 		&board,
 		req.Msg.GetAction(),
@@ -188,7 +193,7 @@ func (s *IntelligenceServer) SteerAgentOps(
 	}), nil
 }
 
-// GetIncidentMemory returns authorized precedent comparison (#273) contrasting INC-219 vs INC-187.
+// GetIncidentMemory returns authorized precedent comparison (#273) across retained persisted incident cases.
 func (s *IntelligenceServer) GetIncidentMemory(
 	ctx context.Context,
 	req *connect.Request[intelligencev1.GetIncidentMemoryRequest],
@@ -196,12 +201,13 @@ func (s *IntelligenceServer) GetIncidentMemory(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionRead, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeIntelligenceRead(ctx, ns, proj); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	ws := intelligence.BuildINC284IncidentMemory(strings.TrimSpace(req.Msg.GetSelectedPrecedentId()))
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	ws := buildLiveIncidentMemory(&snap, req.Msg.GetIncidentCaseId(), req.Msg.GetSelectedPrecedentId())
 	return connect.NewResponse(&intelligencev1.GetIncidentMemoryResponse{
 		Workspace: toProtoIncidentMemoryWorkspace(&ws),
 	}), nil
@@ -220,7 +226,8 @@ func (s *IntelligenceServer) PromotePrecedentTemplateDraft(
 	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	ws := intelligence.BuildINC284IncidentMemory(strings.TrimSpace(req.Msg.GetPrecedentId()))
+	snap := s.loadIntelligenceFleetSnapshot(ctx, strings.TrimSpace(req.Msg.GetNamespace()), strings.TrimSpace(req.Msg.GetProject()))
+	ws := buildLiveIncidentMemory(&snap, req.Msg.GetIncidentCaseId(), req.Msg.GetPrecedentId())
 	draft, err := intelligence.PromotePrecedentToTemplateDraft(&ws, strings.TrimSpace(req.Msg.GetPrecedentId()), strings.TrimSpace(req.Msg.GetDraftId()), s.now().UTC())
 	if err != nil {
 		return nil, connect.NewError(connect.CodeNotFound, err)
@@ -244,15 +251,16 @@ func (s *IntelligenceServer) PromotePrecedentTemplateDraft(
 	}), nil
 }
 
-func (s *IntelligenceServer) loadOrInitAgentOpsBoard(ctx context.Context, ns, caseID string) intelligence.AgentOpsSupervisionBoard {
+func (s *IntelligenceServer) loadOrInitAgentOpsBoard(ctx context.Context, ns, proj, caseID string) intelligence.AgentOpsSupervisionBoard {
 	id := strings.TrimSpace(caseID)
-	if id == "" {
-		id = "INC-284"
+	lookupNS := defaultActionNamespace(ns)
+	if id != "" {
+		if persisted, ok := s.loadPersistedAgentOpsBoard(ctx, lookupNS, id); ok {
+			return persisted
+		}
 	}
-	if persisted, ok := s.loadPersistedAgentOpsBoard(ctx, ns, id); ok {
-		return persisted
-	}
-	return intelligence.BuildINC284AgentOpsBoard(s.now().UTC())
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	return buildLiveAgentOpsBoard(&snap, id, s.now().UTC())
 }
 
 func (s *IntelligenceServer) loadPersistedAgentOpsBoard(ctx context.Context, ns, caseID string) (intelligence.AgentOpsSupervisionBoard, bool) {

@@ -17,8 +17,8 @@ export default function IntelligenceResiliencePage() {
 
 function IntelligenceResilienceContent() {
   const query = parseFleetQuery(useSearchParams().toString()).state
-  const namespace = query.namespaces.length === 1 ? query.namespaces[0] : "production"
-  const project = query.projects.length === 1 ? query.projects[0].name : "commerce"
+  const namespace = query.namespaces.length === 1 ? query.namespaces[0] : ""
+  const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
       <IntelligenceWorkspaceHeader title="Emerging resilience risks" activeTab="resilience" />

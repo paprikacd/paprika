@@ -37,7 +37,7 @@ function assumptionTone(state: string): StatusTone {
 export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehearsalWorkbenchProps) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
   const [workspace, setWorkspace] = useState<RecoveryRehearsalWorkspace | null>(null)
-  const [selectedPlanId, setSelectedPlanId] = useState<string>("plan-a-restore-pool")
+  const [selectedPlanId, setSelectedPlanId] = useState<string>("")
   const [handoff, setHandoff] = useState<RecoveryHandoffContract | null>(null)
   const [busy, setBusy] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
@@ -49,8 +49,8 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
         const res = await client.getRecoveryRehearsal({
           namespace,
           project,
-          incidentCaseId: "INC-284",
-          selectedPlanId: "plan-a-restore-pool",
+          incidentCaseId: "",
+          selectedPlanId: "",
         })
         if (!cancelled && res.workspace) {
           setWorkspace(res.workspace)
@@ -78,7 +78,7 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
       const res = await client.prepareRecoveryHandoff({
         namespace,
         project,
-        incidentCaseId: "INC-284",
+        incidentCaseId: workspace?.incidentCaseId ?? "",
         planId: selectedPlan.planId,
       })
       if (res.handoff) setHandoff(res.handoff)
@@ -88,7 +88,7 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
     } finally {
       setBusy(false)
     }
-  }, [client, namespace, project, selectedPlan])
+  }, [client, namespace, project, selectedPlan, workspace])
 
   if (!workspace) {
     return <div className="h-48 animate-pulse border border-rule bg-inset" />
@@ -100,7 +100,7 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
         <BoardHeader
           index="STUDY 11 · RECOVERY REHEARSAL"
           title="Compare recovery plans with explicit assumptions"
-          meta={`${workspace.incidentCaseId} · Rehearsal · no changes applied`}
+          meta={`${workspace.incidentCaseId || "Live fleet"} · Rehearsal · no changes applied`}
         />
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -148,9 +148,9 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
       </Blueprint>
 
       <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        {/* Observed 10:30 baseline column */}
+        {/* Observed live baseline column */}
         <Blueprint>
-          <BoardHeader index="OBSERVED" title="Snapshot 10:30 UTC" meta="INC-284" />
+          <BoardHeader index="OBSERVED" title="Live fleet snapshot" meta={workspace.incidentCaseId || namespace || "fleet"} />
           <dl className="divide-y divide-rule p-3 text-xs">
             {Object.entries(workspace.observedSummary).map(([k, v]) => (
               <div key={k} className="flex flex-wrap justify-between gap-1 py-1.5">
@@ -166,6 +166,11 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
           <Blueprint>
             <BoardHeader index="MODELLED SCENARIOS" title="Candidate recovery branches" meta="Select branch to inspect diff" />
             <div className="space-y-2.5 p-3">
+              {workspace.candidates.length === 0 ? (
+                <p className="border border-rule bg-inset/40 p-4 text-xs text-neutral-600">
+                  No degraded applications, active canary rollouts, or rollback candidates observed in this scope.
+                </p>
+              ) : null}
               {workspace.candidates.map((cand) => {
                 const isSelected = selectedPlan?.planId === cand.planId
                 return (
@@ -274,7 +279,7 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
           ) : null}
 
           <Blueprint>
-            <BoardHeader index="FIXTURE SAFETY CHECKS" title="Retained rehearsal scenario verification" meta="4/4 invariants" />
+            <BoardHeader index="REHEARSAL SAFETY CHECKS" title="Rehearsal invariant verification" meta={`${workspace.fixtureScenarioChecks.length} checks`} />
             <div className="grid gap-2 p-3 sm:grid-cols-2">
               {workspace.fixtureScenarioChecks.map((sc) => (
                 <div key={sc.scenarioId} className="border border-rule bg-card p-2.5 text-xs">

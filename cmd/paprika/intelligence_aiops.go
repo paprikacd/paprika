@@ -53,10 +53,10 @@ func newIntelAtlasCmd(
 			return writeAtlasOutput(cmd.OutOrStdout(), *outputFmt, res.Msg)
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "commerce", "Project name")
+	cmd.Flags().StringVar(&project, "project", "", "Project name (defaults to all authorized projects)")
 	cmd.Flags().StringVar(&mode, "mode", "observed", "Atlas mode (observed|historical|scenario)")
-	cmd.Flags().StringVar(&timeLabel, "at", "10:30", "Historical time-lens label (10:08|10:12|10:15|10:30)")
-	cmd.Flags().StringVar(&selectedID, "service", "svc-checkout-api", "Selected service identity")
+	cmd.Flags().StringVar(&timeLabel, "at", "", "Historical time-lens label (HH:MM UTC)")
+	cmd.Flags().StringVar(&selectedID, "service", "", "Selected service identity")
 	return cmd
 }
 
@@ -114,7 +114,7 @@ func newIntelDualActionCmd(
 			return spec.runDefault(ctx, client, cmd.OutOrStdout(), *outputFmt, nsFn(), project)
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "commerce", "Project name")
+	cmd.Flags().StringVar(&project, "project", "", "Project name (defaults to all authorized projects)")
 	cmd.Flags().StringVar(&actionArg, spec.flagName, "", spec.flagUsage)
 	return cmd
 }
@@ -142,7 +142,7 @@ func runIntelRecoveryHandoff(
 	format, ns, project, planID string,
 ) error {
 	res, err := client.PrepareRecoveryHandoff(ctx, connect.NewRequest(&intelligencev1.PrepareRecoveryHandoffRequest{
-		Namespace: ns, Project: project, IncidentCaseId: "INC-284", PlanId: planID,
+		Namespace: ns, Project: project, PlanId: planID,
 	}))
 	if err != nil {
 		return fmt.Errorf("prepare recovery handoff: %w", friendlyError(err))
@@ -165,7 +165,7 @@ func runIntelRecoveryList(
 	format, ns, project string,
 ) error {
 	res, err := client.GetRecoveryRehearsal(ctx, connect.NewRequest(&intelligencev1.GetRecoveryRehearsalRequest{
-		Namespace: ns, Project: project, IncidentCaseId: "INC-284",
+		Namespace: ns, Project: project,
 	}))
 	if err != nil {
 		return fmt.Errorf("get recovery rehearsal: %w", friendlyError(err))
@@ -194,7 +194,7 @@ func newIntelAgentOpsCmd(
 	nsFn func() string,
 	outputFmt *string,
 ) *cobra.Command {
-	var project, steerAction, streamID string
+	var project, caseID, steerAction, streamID string
 	var extraBudget int32
 	cmd := &cobra.Command{
 		Use:   "agent-ops",
@@ -204,7 +204,7 @@ func newIntelAgentOpsCmd(
 			if err != nil {
 				return err
 			}
-			board, err := fetchOrSteerAgentOpsBoard(ctx, client, nsFn(), project, steerAction, streamID, extraBudget)
+			board, err := fetchOrSteerAgentOpsBoard(ctx, client, nsFn(), project, caseID, steerAction, streamID, extraBudget)
 			if err != nil {
 				return err
 			}
@@ -218,7 +218,8 @@ func newIntelAgentOpsCmd(
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&project, "project", "commerce", "Project name")
+	cmd.Flags().StringVar(&project, "project", "", "Project name (defaults to all authorized projects)")
+	cmd.Flags().StringVar(&caseID, "case", "", "Optional incident case ID")
 	cmd.Flags().StringVar(&steerAction, "steer", "", "Steering action (pause_run|redirect_scope|cancel_branch)")
 	cmd.Flags().StringVar(&streamID, "stream", "", "Target stream ID for cancel_branch")
 	cmd.Flags().Int32Var(&extraBudget, "extra-budget", 0, "Cumulative additional budget for redirect_scope")
@@ -228,12 +229,12 @@ func newIntelAgentOpsCmd(
 func fetchOrSteerAgentOpsBoard(
 	ctx context.Context,
 	client intelligencev1connect.IntelligenceServiceClient,
-	ns, project, steerAction, streamID string,
+	ns, project, caseID, steerAction, streamID string,
 	extraBudget int32,
 ) (*intelligencev1.AgentOpsSupervisionBoard, error) {
 	if strings.TrimSpace(steerAction) != "" {
 		res, err := client.SteerAgentOps(ctx, connect.NewRequest(&intelligencev1.SteerAgentOpsRequest{
-			Namespace: ns, Project: project, IncidentCaseId: "INC-284", Action: steerAction, StreamId: streamID, ExtraBudget: extraBudget,
+			Namespace: ns, Project: project, IncidentCaseId: caseID, Action: steerAction, StreamId: streamID, ExtraBudget: extraBudget,
 		}))
 		if err != nil {
 			return nil, fmt.Errorf("steer agent ops: %w", friendlyError(err))
@@ -241,7 +242,7 @@ func fetchOrSteerAgentOpsBoard(
 		return res.Msg.GetBoard(), nil
 	}
 	res, err := client.GetAgentOpsBoard(ctx, connect.NewRequest(&intelligencev1.GetAgentOpsBoardRequest{
-		Namespace: ns, Project: project, IncidentCaseId: "INC-284",
+		Namespace: ns, Project: project, IncidentCaseId: caseID,
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("get agent ops board: %w", friendlyError(err))
@@ -272,7 +273,7 @@ func runIntelMemoryPromote(
 	format, ns, project, precedentID string,
 ) error {
 	res, err := client.PromotePrecedentTemplateDraft(ctx, connect.NewRequest(&intelligencev1.PromotePrecedentTemplateDraftRequest{
-		Namespace: ns, Project: project, IncidentCaseId: "INC-284", PrecedentId: precedentID,
+		Namespace: ns, Project: project, PrecedentId: precedentID,
 	}))
 	if err != nil {
 		return fmt.Errorf("promote precedent template draft: %w", friendlyError(err))
@@ -295,7 +296,7 @@ func runIntelMemoryList(
 	format, ns, project string,
 ) error {
 	res, err := client.GetIncidentMemory(ctx, connect.NewRequest(&intelligencev1.GetIncidentMemoryRequest{
-		Namespace: ns, Project: project, IncidentCaseId: "INC-284",
+		Namespace: ns, Project: project,
 	}))
 	if err != nil {
 		return fmt.Errorf("get incident memory: %w", friendlyError(err))

@@ -39,7 +39,7 @@ function riskTone(kind: string): StatusTone {
 
 export function MissionDashboardWorkbench({ namespace, project }: ScopedProps) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
-  const [objective, setObjective] = useState("Explain why checkout slowed after the release")
+  const [objective, setObjective] = useState("Investigate service latency and release health")
   const [plan, setPlan] = useState<MissionDashboardPlan | null>(null)
   const [busy, setBusy] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
@@ -72,7 +72,7 @@ export function MissionDashboardWorkbench({ namespace, project }: ScopedProps) {
         const res = await client.compileMissionDashboard({
           namespace,
           project,
-          objective: "Explain why checkout slowed after the release",
+          objective: "Investigate service latency and release health",
           requestedCapabilities: ["timeseries", "trace_waterfall", "diff_ledger"],
         })
         if (!cancelled && res.plan) setPlan(res.plan)
@@ -249,6 +249,11 @@ export function ResilienceRiskWorkbench({ namespace, project }: ScopedProps) {
       <Blueprint>
         <BoardHeader index="RANKED CONCERNS" title="Reused #233 capacity, #236 drift & #242 preflight evidence" meta={`${ws.concerns.length} concerns`} />
         <div className="space-y-3 p-4 text-xs">
+          {ws.concerns.length === 0 ? (
+            <p className="border border-rule bg-inset/40 p-4 text-neutral-600">
+              No active resilience concerns observed in this scope across {ws.evaluation?.evaluatedScenarios ?? 0} evaluated resource(s).
+            </p>
+          ) : null}
           {ws.concerns.map((c) => (
             <article key={c.concernId} className="space-y-2 border border-rule bg-card p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -313,7 +318,7 @@ export function AIWorkloadTraceWorkbench({ namespace, project }: ScopedProps) {
   return (
     <div className="space-y-4">
       <Blueprint>
-        <BoardHeader index="DISCOVERY · #276" title="AI workload tracing — retrieval, models, tools, cost & outcomes" meta={`${ws.traceId} · ${ws.application}`} />
+        <BoardHeader index="DISCOVERY · #276" title="AI workload tracing — retrieval, models, tools, cost & outcomes" meta={ws.traceId ? `${ws.traceId} · ${ws.application}` : "Uninstrumented"} />
         <div className="space-y-3 p-4 text-xs">
           {errorBanner ? <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-red-900">{errorBanner}</div> : null}
           <div className="grid gap-2 border border-rule bg-inset/50 p-3 md:grid-cols-2">
@@ -323,7 +328,7 @@ export function AIWorkloadTraceWorkbench({ namespace, project }: ScopedProps) {
           <div className="grid grid-cols-1 gap-2 font-mono sm:grid-cols-3">
             <div className="border border-rule bg-card p-2.5">
               <span className="block text-[10px] text-neutral-600 uppercase">Measured latency</span>
-              <span className="text-sm font-semibold text-foreground">{ws.totalLatencyMs} ms</span>
+              <span className="text-sm font-semibold text-foreground">{ws.spans.length > 0 ? `${ws.totalLatencyMs} ms` : "Unavailable"}</span>
             </div>
             <div className="border border-rule bg-card p-2.5">
               <span className="block text-[10px] text-neutral-600 uppercase">Billed cost</span>
@@ -351,6 +356,13 @@ export function AIWorkloadTraceWorkbench({ namespace, project }: ScopedProps) {
               </tr>
             </thead>
             <tbody>
+              {ws.spans.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-4 text-center text-neutral-600">
+                    No GenAI trace spans captured in this scope yet. Connect an OTel GenAI trace source to inspect live model, retrieval, and tool spans.
+                  </td>
+                </tr>
+              ) : null}
               {ws.spans.map((sp) => (
                 <tr key={sp.spanId} className="border-b border-rule/50">
                   <td className="py-1.5 pr-3">
@@ -375,7 +387,7 @@ export function AIWorkloadTraceWorkbench({ namespace, project }: ScopedProps) {
       </Blueprint>
 
       <Blueprint>
-        <BoardHeader index="COHORT COMPARISON & ADAPTER GAPS" title="Compatible revision cohorts (prompt-v15 vs prompt-v14)" meta={`${ws.privacyPolicy?.retentionDays ?? 14}d retention`} />
+        <BoardHeader index="COHORT COMPARISON & ADAPTER GAPS" title="Compatible revision cohorts" meta={`${ws.privacyPolicy?.retentionDays ?? 14}d retention`} />
         <div className="space-y-3 p-4 text-xs">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left font-mono text-xs">

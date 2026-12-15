@@ -2,15 +2,15 @@ package apiserver
 
 import (
 	"context"
+	"strings"
 
 	"connectrpc.com/connect"
 
-	"github.com/benebsworth/paprika/internal/api/auth"
 	intelligencev1 "github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1"
 	"github.com/benebsworth/paprika/internal/intelligence"
 )
 
-// CompileMissionDashboard discovers available fields and capabilities for an investigation objective
+// CompileMissionDashboard discovers live ObservabilityProvider CRs and capabilities for an investigation objective
 // and compiles a canonical editable dashboard draft without auto-saving (#274).
 func (s *IntelligenceServer) CompileMissionDashboard(
 	ctx context.Context,
@@ -19,12 +19,14 @@ func (s *IntelligenceServer) CompileMissionDashboard(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionRead, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeIntelligenceRead(ctx, ns, proj); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	plan := intelligence.CompileMissionDashboard(
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	plan := buildLiveMissionDashboard(
+		&snap,
 		req.Msg.GetObjective(),
 		req.Msg.GetRequestedCapabilities(),
 		req.Msg.GetAvailableProviders(),
@@ -35,7 +37,7 @@ func (s *IntelligenceServer) CompileMissionDashboard(
 	}), nil
 }
 
-// GetResilienceRiskWorkspace ranks emerging resilience concerns reusing #233/#236/#242 evidence (#275).
+// GetResilienceRiskWorkspace ranks emerging resilience concerns from live cluster, rollout, and application state (#275).
 func (s *IntelligenceServer) GetResilienceRiskWorkspace(
 	ctx context.Context,
 	req *connect.Request[intelligencev1.GetResilienceRiskWorkspaceRequest],
@@ -43,18 +45,19 @@ func (s *IntelligenceServer) GetResilienceRiskWorkspace(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionRead, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeIntelligenceRead(ctx, ns, proj); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	ws := intelligence.BuildResilienceRiskWorkspace(s.now().UTC())
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	ws := buildLiveResilienceWorkspace(&snap, s.now().UTC())
 	return connect.NewResponse(&intelligencev1.GetResilienceRiskWorkspaceResponse{
 		Workspace: toProtoResilienceRiskWorkspace(&ws),
 	}), nil
 }
 
-// GetAIWorkloadTraceFixture returns the #276 synthetic end-to-end AI workload trace fixture & contract.
+// GetAIWorkloadTraceFixture returns persisted live AI workload traces or an explicit uninstrumented state (#276).
 func (s *IntelligenceServer) GetAIWorkloadTraceFixture(
 	ctx context.Context,
 	req *connect.Request[intelligencev1.GetAIWorkloadTraceFixtureRequest],
@@ -62,12 +65,14 @@ func (s *IntelligenceServer) GetAIWorkloadTraceFixture(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionRead, auth.ResourcePipelines); authErr != nil {
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	if authErr := s.authorizeIntelligenceRead(ctx, ns, proj); authErr != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
 	}
-	ws := intelligence.BuildAIWorkloadTraceFixture(s.now().UTC())
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	persisted, _ := s.loadPersistedAIWorkloadTrace(ctx, ns, proj)
+	ws := buildLiveAIWorkloadTrace(&snap, persisted, s.now().UTC())
 	return connect.NewResponse(&intelligencev1.GetAIWorkloadTraceFixtureResponse{
 		Workspace: toProtoAIWorkloadTraceWorkspace(&ws),
 	}), nil
