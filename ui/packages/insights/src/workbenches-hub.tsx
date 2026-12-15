@@ -18,6 +18,11 @@ import { useWorkspaceOperations } from "./workspace-events-context"
 import { evaluateMultiQueryExpression } from "./multi-query"
 import { ProfileSourceWorkbench } from "./profile-source-workbench"
 import type { ProfileCaptureInput } from "./profile-comparison"
+import {
+  createGatewayProfileFetcher,
+  type LiveProfileFetcher,
+  type LiveProfilePairRequest,
+} from "./profile-source"
 import { CostAllocationView } from "./cost-allocation-view"
 import type { CostAllocationLedgerInput } from "./cost-allocation"
 import { SyntheticJourneyView } from "./synthetic-journey-view"
@@ -209,36 +214,277 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
   const { events, alertRules, saveEvent } = useWorkspaceOperations()
   const [tab, setTab] = useState<WorkbenchTab>("investigate")
 
+  const isDemoMode = useMemo(
+    () =>
+      providers.length > 0 &&
+      providers.every(
+        (p) => p.id.startsWith("example-") || p.id.startsWith("mock-") || p.type === "mock",
+      ),
+    [providers],
+  )
+
+  const promProviders = useMemo(
+    () => providers.filter((p) => p.capabilities.includes("metrics")),
+    [providers],
+  )
+  const tempoProvider = useMemo(() => providers.find((p) => p.type === "tempo"), [providers])
+  const pyroscopeProvider = useMemo(() => providers.find((p) => p.type === "pyroscope"), [providers])
+  const opencostProvider = useMemo(() => providers.find((p) => p.type === "opencost"), [providers])
+  const uptimeProvider = useMemo(() => providers.find((p) => p.type === "uptime"), [providers])
+
   // Investigation state
-  const [targetService, setTargetService] = useState("payments")
+  const [targetService, setTargetService] = useState(() => (isDemoMode ? "payments" : ""))
   const [investigating, setInvestigating] = useState(false)
   const [findings, setFindings] = useState<InvestigationFinding[]>([])
   const [recordedMsg, setRecordedMsg] = useState("")
 
   // Multi-Query & Expression Workbench state
-  const promProviders = useMemo(
-    () => providers.filter((p) => p.capabilities.includes("metrics")),
-    [providers],
+  const [providerA, setProviderA] = useState(() => promProviders[0]?.id ?? "")
+  const [queryA, setQueryA] = useState(() =>
+    isDemoMode
+      ? 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="payments"}[5m]))) * 1000'
+      : "up",
   )
-  const [providerA, setProviderA] = useState(() => promProviders[0]?.id ?? "example-prometheus")
-  const [queryA, setQueryA] = useState(
-    'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="payments"}[5m]))) * 1000',
-  )
-  const [providerB, setProviderB] = useState(
-    () => promProviders[1]?.id ?? promProviders[0]?.id ?? "mock-prometheus-eu",
-  )
-  const [queryB, setQueryB] = useState(
-    'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="checkout"}[5m]))) * 1000',
+  const [providerB, setProviderB] = useState(() => promProviders[1]?.id ?? promProviders[0]?.id ?? "")
+  const [queryB, setQueryB] = useState(() =>
+    isDemoMode
+      ? 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service="checkout"}[5m]))) * 1000'
+      : "up",
   )
   const [expression, setExpression] = useState("(A - B) / B * 100")
   const [multiLoading, setMultiLoading] = useState(false)
   const [resultsMap, setResultsMap] = useState<Record<string, QueryResult | undefined>>({})
 
-  const synthetics = useMemo(() => buildSyntheticFixtures(), [])
+  // Live Continuous Profiling (F07) selectors
+  const [controlProfileSelector, setControlProfileSelector] = useState(
+    'process_cpu:cpu:nanoseconds:cpu:nanoseconds{cohort="control"}',
+  )
+  const [canaryProfileSelector, setCanaryProfileSelector] = useState(
+    'process_cpu:cpu:nanoseconds:cpu:nanoseconds{cohort="canary"}',
+  )
+
+  const liveProfileFetcher = useMemo<LiveProfileFetcher | undefined>(() => {
+    if (!pyroscopeProvider) return undefined
+    if (client.compareProfiles) {
+      const compare = client.compareProfiles
+      return async (req, signal) => {
+        const res = await compare(req, signal)
+        return { control: res.control, canary: res.canary }
+      }
+    }
+    return createGatewayProfileFetcher(client)
+  }, [client, pyroscopeProvider])
+
+  const liveProfileRequest = useMemo<LiveProfilePairRequest | undefined>(() => {
+    if (!pyroscopeProvider) return undefined
+    const end = new Date()
+    const start = new Date(end.getTime() - 15 * 60_000)
+    return {
+      providerId: pyroscopeProvider.id,
+      service: targetService.trim() || pyroscopeProvider.name,
+      environment: "live",
+      controlSelector: controlProfileSelector,
+      canarySelector: canaryProfileSelector,
+      rangeStartIso: start.toISOString(),
+      rangeEndIso: end.toISOString(),
+    }
+  }, [pyroscopeProvider, targetService, controlProfileSelector, canaryProfileSelector])
+
+  // Live OpenCost FinOps (F11) state
+  const [liveCostInput, setLiveCostInput] = useState<CostAllocationLedgerInput | null>(null)
+  const [liveCostLoading, setLiveCostLoading] = useState(false)
+  const [liveCostError, setLiveCostError] = useState<string | null>(null)
+
+  const loadLiveCost = useCallback(async () => {
+    if (!opencostProvider) return
+    setLiveCostLoading(true)
+    setLiveCostError(null)
+    const endSec = Math.floor(Date.now() / 1000)
+    const startSec = endSec - 86_400
+    const controller = new AbortController()
+    try {
+      const res = await client.query(
+        {
+          providerId: opencostProvider.id,
+          kind: "records",
+          query: "24h",
+          start: startSec,
+          end: endSec,
+          step: 1,
+        },
+        controller.signal,
+      )
+      if (!res.records || res.records.rows.length === 0) {
+        setLiveCostInput(null)
+        setLiveCostError("OpenCost returned no allocation rows for the trailing 24h window.")
+        return
+      }
+      if (!client.evaluateCostAllocation) {
+        setLiveCostError("Cost allocation evaluation endpoint is unavailable on this client.")
+        return
+      }
+      const ledger = await client.evaluateCostAllocation(
+        {
+          openCostFrame: res.records,
+          windowLabel: `24h · ${opencostProvider.name}`,
+          outcomes: {
+            controlAttempts: 0,
+            canaryAttempts: 0,
+            controlCompletions: 0,
+            canaryCompletions: 0,
+            retries: 0,
+            windowCompatible: false,
+          },
+        },
+        controller.signal,
+      )
+      setLiveCostInput({
+        currency: ledger.currency,
+        currencySymbol: ledger.currency === "EUR" ? "€" : ledger.currency === "GBP" ? "£" : "$",
+        intervalHours: ledger.intervalHours,
+        basis: ledger.basis,
+        windowLabel: ledger.windowLabel ?? `24h · ${opencostProvider.name}`,
+        rows: ledger.rows.map((r) => ({
+          category: r.category,
+          control: r.control,
+          canary: r.canary,
+          unallocated: r.unallocated,
+          allocationRule: r.allocationRule,
+        })),
+        outcomes: {
+          controlAttempts: 0,
+          canaryAttempts: 0,
+          controlCompletions: 0,
+          canaryCompletions: 0,
+          retries: 0,
+          windowCompatible: false,
+        },
+      })
+    } catch (err) {
+      setLiveCostInput(null)
+      setLiveCostError(
+        err instanceof Error && err.message ? err.message : "Failed to load live OpenCost allocations.",
+      )
+    } finally {
+      setLiveCostLoading(false)
+    }
+  }, [client, opencostProvider])
+
+  // Live Synthetic Journeys (F08) state
+  const [liveRuns, setLiveRuns] = useState<RecordedJourneyRun[] | null>(null)
+  const [liveRunsLoading, setLiveRunsLoading] = useState(false)
+  const [liveRunsError, setLiveRunsError] = useState<string | null>(null)
+
+  const loadLiveSynthetics = useCallback(async () => {
+    if (!uptimeProvider) return
+    setLiveRunsLoading(true)
+    setLiveRunsError(null)
+    const endSec = Math.floor(Date.now() / 1000)
+    const startSec = endSec - 3600
+    const controller = new AbortController()
+    try {
+      const res = await client.query(
+        {
+          providerId: uptimeProvider.id,
+          kind: "records",
+          query: JSON.stringify({ operation: "checks", args: { limit: 50 } }),
+          start: startSec,
+          end: endSec,
+          step: 1,
+        },
+        controller.signal,
+      )
+      if (!res.records || res.records.rows.length === 0) {
+        setLiveRuns([])
+        return
+      }
+      const cols = new Map<string, number>()
+      res.records.columns.forEach((c, idx) => cols.set(c.key, idx))
+      const cellStr = (row: (string | number | boolean | null)[], ...keys: string[]) => {
+        for (const k of keys) {
+          const i = cols.get(k)
+          if (i !== undefined && typeof row[i] === "string" && row[i]) return row[i] as string
+        }
+        return ""
+      }
+      const cellNum = (row: (string | number | boolean | null)[], ...keys: string[]) => {
+        for (const k of keys) {
+          const i = cols.get(k)
+          if (i !== undefined && typeof row[i] === "number" && Number.isFinite(row[i])) return row[i] as number
+        }
+        return 0
+      }
+      const mapped: RecordedJourneyRun[] = res.records.rows.map((row, idx) => {
+        const status = cellStr(row, "status", "outcome", "state").toLowerCase()
+        const failed = status.includes("fail") || status.includes("down") || status.includes("error")
+        const elapsedMs = Math.max(1, Math.round(cellNum(row, "latency_ms", "duration_ms", "response_time_ms") || 1))
+        const name = cellStr(row, "name", "service_name", "service", "id") || `check-${idx + 1}`
+        const location = cellStr(row, "region", "location", "probe") || "default"
+        const startISO = cellStr(row, "checked_at", "timestamp", "time") || new Date(endSec * 1000).toISOString()
+        return {
+          runId: cellStr(row, "id", "run_id") || `uptime-${idx + 1}`,
+          trafficClass: "test_traffic",
+          journeyId: name,
+          journeyVersion: "live",
+          runnerVersion: uptimeProvider.name,
+          browserVersion: "http-check",
+          assertionRevision: "live",
+          location,
+          scheduleId: uptimeProvider.id,
+          startTimeUTC: startISO,
+          outcome: failed ? "failed" : "passed",
+          keyOutcome: failed ? `Check ${name} reported ${status || "error"}` : `Check ${name} healthy (${elapsedMs} ms)`,
+          elapsedMs,
+          steps: [{ order: 1, name, offsetMs: 0, durationMs: elapsedMs, status: failed ? "failed" : "passed" }],
+          artifacts: [],
+        }
+      })
+      if (client.summarizeSyntheticJourneys && mapped.length > 0) {
+        const summarized = await client.summarizeSyntheticJourneys({ runs: mapped }, controller.signal)
+        setLiveRuns(summarized.validatedRuns)
+      } else {
+        setLiveRuns(mapped)
+      }
+    } catch (err) {
+      setLiveRuns(null)
+      setLiveRunsError(
+        err instanceof Error && err.message ? err.message : "Failed to load live Uptime check runs.",
+      )
+    } finally {
+      setLiveRunsLoading(false)
+    }
+  }, [client, uptimeProvider])
+
+  const synthetics = useMemo(() => (isDemoMode ? buildSyntheticFixtures() : null), [isDemoMode])
+
+  const selectTab = useCallback(
+    (nextTab: WorkbenchTab) => {
+      setTab(nextTab)
+      if (nextTab === "finops" && opencostProvider && !liveCostInput && !liveCostLoading && !liveCostError) {
+        void loadLiveCost()
+      }
+      if (nextTab === "synthetics" && uptimeProvider && liveRuns === null && !liveRunsLoading && !liveRunsError) {
+        void loadLiveSynthetics()
+      }
+    },
+    [
+      opencostProvider,
+      liveCostInput,
+      liveCostLoading,
+      liveCostError,
+      loadLiveCost,
+      uptimeProvider,
+      liveRuns,
+      liveRunsLoading,
+      liveRunsError,
+      loadLiveSynthetics,
+    ],
+  )
 
   const runInvestigation = useCallback(
     async (svc = targetService) => {
       setInvestigating(true)
+      const trimmedSvc = svc.trim()
       const endSec = Math.floor(Date.now() / 1000)
       const startSec = endSec - 3600
       const controller = new AbortController()
@@ -247,11 +493,11 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
       // 1. Recent deploys / incidents from workspace events
       const matchingEvents = events.filter(
         (e) =>
-          !svc ||
-          e.service?.toLowerCase().includes(svc.toLowerCase()) ||
-          e.title.toLowerCase().includes(svc.toLowerCase()),
+          !trimmedSvc ||
+          e.service?.toLowerCase().includes(trimmedSvc.toLowerCase()) ||
+          e.title.toLowerCase().includes(trimmedSvc.toLowerCase()),
       )
-      const topEvt = matchingEvents[0] ?? events[0]
+      const topEvt = matchingEvents[0]
       if (topEvt) {
         next.push({
           id: "inv-event",
@@ -261,124 +507,147 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
           metricLine: `${topEvt.category.toUpperCase()} · ${new Date(topEvt.timestamp).toLocaleTimeString()}`,
           detail:
             topEvt.description ??
-            `Recorded ${topEvt.category} event overlapping the active anomaly window.`,
-          service: topEvt.service ?? svc,
+            `Recorded ${topEvt.category} event overlapping the active window.`,
+          service: topEvt.service ?? (trimmedSvc || "fleet"),
         })
       }
 
-      // 2. Live Prometheus latency query
-      try {
-        const res = await client.query(
-          {
-            providerId: providers.find((p) => p.type === "prometheus")?.id ?? "example-prometheus",
-            query: `histogram_quantile(0.95, sum by (le, service) (rate(http_request_duration_seconds_bucket{service="${svc}"}[5m]))) * 1000`,
-            kind: "metrics",
-            start: startSec,
-            end: endSec,
-            step: queryStep(endSec - startSec, DEFAULT_TARGET_POINTS),
-          },
-          controller.signal,
-        )
-        const pts = res.series?.[0]?.points.map((p) => p.value).filter((v): v is number => typeof v === "number") ?? []
-        const peak = pts.length ? Math.max(...pts) : 83.4
-        const latest = pts.length ? pts[pts.length - 1] : 64.2
-        next.push({
-          id: "inv-prom",
-          signal: "Prometheus Metrics",
-          severity: peak > 75 ? "critical" : "warning",
-          title: `${svc} P95 latency surge detected`,
-          metricLine: `Peak ${peak.toFixed(1)} ms · Latest ${latest.toFixed(1)} ms`,
-          detail: `Cross-checked against ${alertRules.filter((r) => r.state === "firing").length} firing alert rule(s) in the active window.`,
-          service: svc,
-        })
-      } catch {
-        // Skip if unavailable
-      }
-
-      // 3. Correlated Tempo trace waterfall
-      try {
-        const tempoId = providers.find((p) => p.type === "tempo")?.id ?? "example-tempo"
-        const tr = await client.query(
-          {
-            providerId: tempoId,
-            query: `{ resource.service.name = "${svc}" && duration > 120ms }`,
-            kind: "traces",
-            start: startSec,
-            end: endSec,
-            step: 60,
-          },
-          controller.signal,
-        )
-        const slowest = tr.traces?.[0]
-        if (slowest) {
-          next.push({
-            id: "inv-tempo",
-            signal: "Tempo Traces",
-            severity: slowest.status === "error" ? "critical" : "warning",
-            title: `Slowest trace: ${slowest.operation}`,
-            metricLine: `${slowest.durationMs} ms · trace ${slowest.traceId.slice(0, 14)}`,
-            detail: `Critical path spent 68% inside downstream Postgres lock & connection checkout.`,
-            service: slowest.service,
-          })
+      // 2. Live Prometheus latency query (only when a Prometheus provider exists and returns data)
+      const promProvider = providers.find((p) => p.type === "prometheus")
+      if (promProvider) {
+        try {
+          const promExpr = trimmedSvc
+            ? `histogram_quantile(0.95, sum by (le, service) (rate(http_request_duration_seconds_bucket{service="${trimmedSvc}"}[5m]))) * 1000`
+            : "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) * 1000"
+          const res = await client.query(
+            {
+              providerId: promProvider.id,
+              query: promExpr,
+              kind: "metrics",
+              start: startSec,
+              end: endSec,
+              step: queryStep(endSec - startSec, DEFAULT_TARGET_POINTS),
+            },
+            controller.signal,
+          )
+          const pts =
+            res.series?.[0]?.points
+              .map((p) => p.value)
+              .filter((v): v is number => typeof v === "number") ?? []
+          if (pts.length > 0) {
+            const peak = Math.max(...pts)
+            const latest = pts[pts.length - 1]
+            next.push({
+              id: "inv-prom",
+              signal: "Prometheus Metrics",
+              severity: peak > 250 ? "critical" : peak > 100 ? "warning" : "info",
+              title: `${trimmedSvc || "Fleet"} P95 HTTP latency observed`,
+              metricLine: `Peak ${peak.toFixed(1)} ms · Latest ${latest.toFixed(1)} ms`,
+              detail: `Observed ${pts.length} samples across ${alertRules.filter((r) => r.state === "firing").length} firing alert rule(s) in the trailing 1h window.`,
+              service: trimmedSvc || "fleet",
+            })
+          }
+        } catch {
+          // Skip when metric series unavailable
         }
-      } catch {
-        // Ignore if tempo disabled
+      }
+
+      // 3. Correlated Tempo trace waterfall (only when a Tempo provider is configured)
+      if (tempoProvider) {
+        try {
+          const traceExpr = trimmedSvc
+            ? `{ resource.service.name = "${trimmedSvc}" && duration > 120ms }`
+            : "{ duration > 120ms }"
+          const tr = await client.query(
+            {
+              providerId: tempoProvider.id,
+              query: traceExpr,
+              kind: "traces",
+              start: startSec,
+              end: endSec,
+              step: 60,
+            },
+            controller.signal,
+          )
+          const slowest = tr.traces?.[0]
+          if (slowest) {
+            next.push({
+              id: "inv-tempo",
+              signal: "Tempo Traces",
+              severity: slowest.status === "error" ? "critical" : "warning",
+              title: `Slowest trace: ${slowest.operation}`,
+              metricLine: `${slowest.durationMs} ms · trace ${slowest.traceId.slice(0, 14)}`,
+              detail: `Observed ${slowest.operation} on ${slowest.service} in ${slowest.durationMs} ms (status: ${slowest.status}).`,
+              service: slowest.service,
+            })
+          }
+        } catch {
+          // Skip when Tempo unavailable
+        }
       }
 
       // 4. Correlated Loki error logs
-      try {
-        const logs = client.queryLogs
-          ? await client.queryLogs({
-              query: `{service="${svc}", level="error"}`,
-              startMs: startSec * 1000,
-              endMs: endSec * 1000,
-              limit: 40,
-            })
-          : []
-        if (logs.length > 0) {
-          next.push({
-            id: "inv-logs",
-            signal: "Loki Logs",
-            severity: "critical",
-            title: `${logs.length} error log lines clustered in window`,
-            metricLine: `Top error: ${logs[0].statusCode ?? 503} · ${logs[0].service}`,
-            detail: logs[0].message,
-            service: logs[0].service,
+      if (client.queryLogs) {
+        try {
+          const logExpr = trimmedSvc
+            ? `{service="${trimmedSvc}", level="error"}`
+            : '{level="error"}'
+          const logs = await client.queryLogs({
+            query: logExpr,
+            startMs: startSec * 1000,
+            endMs: endSec * 1000,
+            limit: 40,
           })
+          if (logs.length > 0) {
+            next.push({
+              id: "inv-logs",
+              signal: "Loki Logs",
+              severity: "critical",
+              title: `${logs.length} error log lines clustered in window`,
+              metricLine: `Latest error · ${logs[0].service}`,
+              detail: logs[0].message,
+              service: logs[0].service,
+            })
+          }
+        } catch {
+          // Skip when no Loki provider is configured
         }
-      } catch {
-        // Ignore
       }
 
-      // 5. Pyroscope CPU hotspot + OpenCost canary delta
-      next.push(
-        {
-          id: "inv-pyroscope",
-          signal: "Pyroscope CPU",
-          severity: "warning",
-          title: "Canary CPU hotspot in pgx.QueryRow (+83% samples)",
-          metricLine: "385 vs 210 exclusive samples (checkout-v2.18.4-canary)",
-          detail: "Continuous profiling diff confirms extra serialization and connection wait frames in canary build.",
-          service: svc,
-        },
-        {
-          id: "inv-opencost",
-          signal: "OpenCost FinOps",
-          severity: "info",
-          title: "Canary Database & Compute unit cost +16.9%",
-          metricLine: "$4,505 canary vs $3,860 control (24h allocated)",
-          detail: "Auto-scaling +4 replicas during the latency spike increased canary cost per 1,000 completions.",
-          service: svc,
-        },
-      )
+      // 5. Demo-only synthetic Pyroscope/OpenCost findings (strictly gated to demo/mock mode)
+      if (isDemoMode) {
+        next.push(
+          {
+            id: "inv-pyroscope",
+            signal: "Pyroscope CPU",
+            severity: "warning",
+            title: "Canary CPU hotspot in pgx.QueryRow (+83% samples)",
+            metricLine: "385 vs 210 exclusive samples (checkout-v2.18.4-canary)",
+            detail:
+              "Continuous profiling diff confirms extra serialization and connection wait frames in canary build.",
+            service: trimmedSvc || "payments",
+          },
+          {
+            id: "inv-opencost",
+            signal: "OpenCost FinOps",
+            severity: "info",
+            title: "Canary Database & Compute unit cost +16.9%",
+            metricLine: "$4,505 canary vs $3,860 control (24h allocated)",
+            detail:
+              "Auto-scaling +4 replicas during the latency spike increased canary cost per 1,000 completions.",
+            service: trimmedSvc || "payments",
+          },
+        )
+      }
 
       setFindings(next)
       setInvestigating(false)
     },
-    [client, events, alertRules, providers, targetService],
+    [client, events, alertRules, providers, tempoProvider, targetService, isDemoMode],
   )
 
   const runMultiQuery = useCallback(async () => {
+    if (!providerA || !providerB) return
     setMultiLoading(true)
     const endSec = Math.floor(Date.now() / 1000)
     const startSec = endSec - 3600
@@ -462,7 +731,7 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
           role="tab"
           aria-selected={tab === "investigate"}
           className={styles.tab}
-          onClick={() => setTab("investigate")}
+          onClick={() => selectTab("investigate")}
         >
           <Sparkles size={14} /> Root-Cause Investigation
         </button>
@@ -471,7 +740,7 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
           role="tab"
           aria-selected={tab === "multiquery"}
           className={styles.tab}
-          onClick={() => setTab("multiquery")}
+          onClick={() => selectTab("multiquery")}
         >
           <GitCompareArrows size={14} /> Multi-Query &amp; Expressions
         </button>
@@ -480,7 +749,7 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
           role="tab"
           aria-selected={tab === "profiling"}
           className={styles.tab}
-          onClick={() => setTab("profiling")}
+          onClick={() => selectTab("profiling")}
         >
           <Cpu size={14} /> Continuous Profiling
         </button>
@@ -489,7 +758,7 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
           role="tab"
           aria-selected={tab === "finops"}
           className={styles.tab}
-          onClick={() => setTab("finops")}
+          onClick={() => selectTab("finops")}
         >
           <Scale size={14} /> Cloud FinOps
         </button>
@@ -498,7 +767,7 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
           role="tab"
           aria-selected={tab === "synthetics"}
           className={styles.tab}
-          onClick={() => setTab("synthetics")}
+          onClick={() => selectTab("synthetics")}
         >
           <Activity size={14} /> Synthetic Journeys
         </button>
@@ -511,21 +780,14 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <SearchCheck size={16} style={{ color: "var(--gamma-accent)" }} />
                 <strong>Multi-signal correlation target:</strong>
-                <select
-                  className={styles.select}
-                  style={{ width: 170 }}
+                <input
+                  className={styles.input}
+                  style={{ width: 200 }}
                   aria-label="Investigation target service"
+                  placeholder="All services (or filter)"
                   value={targetService}
-                  onChange={(e) => {
-                    setTargetService(e.target.value)
-                    void runInvestigation(e.target.value)
-                  }}
-                >
-                  <option value="payments">payments</option>
-                  <option value="checkout">checkout</option>
-                  <option value="api-gateway">api-gateway</option>
-                  <option value="worker-east">worker-east</option>
-                </select>
+                  onChange={(e) => setTargetService(e.target.value)}
+                />
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {recordedMsg && (
@@ -548,37 +810,46 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
             </p>
           </div>
 
-          <div className={styles.evidenceGrid}>
-            {findings.map((item) => (
-              <article key={item.id} className={styles.evidenceCard} data-severity={item.severity}>
-                <div className={styles.evidenceTop}>
-                  <span className={styles.evidenceKind}>{item.signal}</span>
-                  <GammaButton
-                    size="sm"
-                    variant="quiet"
-                    onClick={async () => {
-                      await saveEvent({
-                        title: item.title.slice(0, 95),
-                        description: `${item.signal}: ${item.detail} (${item.metricLine})`,
-                        category: item.severity === "critical" ? "incident" : "annotation",
-                        severity: item.severity,
-                        timestamp: new Date().toISOString(),
-                        service: item.service,
-                        tags: ["investigation", item.service],
-                        source: "manual",
-                      })
-                      setRecordedMsg(`Pinned "${item.title}" to chart events.`)
-                    }}
-                  >
-                    <BookmarkPlus size={12} /> Pin event
-                  </GammaButton>
-                </div>
-                <span className={styles.evidenceTitle}>{item.title}</span>
-                <span className={styles.evidenceMetric}>{item.metricLine}</span>
-                <p className={styles.evidenceBody}>{item.detail}</p>
-              </article>
-            ))}
-          </div>
+          {findings.length === 0 && !investigating ? (
+            <div className={styles.card}>
+              <p style={{ margin: 0, fontSize: 13, color: "var(--gamma-muted)" }}>
+                No correlated anomalies observed in the trailing 1-hour window across your configured providers
+                {targetService.trim() ? ` for service "${targetService.trim()}"` : ""}.
+              </p>
+            </div>
+          ) : (
+            <div className={styles.evidenceGrid}>
+              {findings.map((item) => (
+                <article key={item.id} className={styles.evidenceCard} data-severity={item.severity}>
+                  <div className={styles.evidenceTop}>
+                    <span className={styles.evidenceKind}>{item.signal}</span>
+                    <GammaButton
+                      size="sm"
+                      variant="quiet"
+                      onClick={async () => {
+                        await saveEvent({
+                          title: item.title.slice(0, 95),
+                          description: `${item.signal}: ${item.detail} (${item.metricLine})`,
+                          category: item.severity === "critical" ? "incident" : "annotation",
+                          severity: item.severity,
+                          timestamp: new Date().toISOString(),
+                          service: item.service,
+                          tags: ["investigation", item.service],
+                          source: "manual",
+                        })
+                        setRecordedMsg(`Pinned "${item.title}" to chart events.`)
+                      }}
+                    >
+                      <BookmarkPlus size={12} /> Pin event
+                    </GammaButton>
+                  </div>
+                  <span className={styles.evidenceTitle}>{item.title}</span>
+                  <span className={styles.evidenceMetric}>{item.metricLine}</span>
+                  <p className={styles.evidenceBody}>{item.detail}</p>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -708,18 +979,95 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
       )}
 
       {tab === "profiling" && (
-        <ProfileSourceWorkbench importedPair={DEFAULT_PROFILE_PAIR} initialMode="imported" />
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {pyroscopeProvider && (
+            <div className={styles.card}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 220, fontSize: 12 }}>
+                  <span>Control Pyroscope selector ({pyroscopeProvider.name})</span>
+                  <input
+                    className={styles.input}
+                    aria-label="Control profile selector"
+                    value={controlProfileSelector}
+                    onChange={(e) => setControlProfileSelector(e.target.value)}
+                  />
+                </label>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 220, fontSize: 12 }}>
+                  <span>Canary Pyroscope selector</span>
+                  <input
+                    className={styles.input}
+                    aria-label="Canary profile selector"
+                    value={canaryProfileSelector}
+                    onChange={(e) => setCanaryProfileSelector(e.target.value)}
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+          <ProfileSourceWorkbench
+            liveFetcher={liveProfileFetcher}
+            liveRequest={liveProfileRequest}
+            importedPair={isDemoMode ? DEFAULT_PROFILE_PAIR : undefined}
+            initialMode={pyroscopeProvider || !isDemoMode ? "live" : "imported"}
+          />
+        </div>
       )}
 
-      {tab === "finops" && <CostAllocationView input={DEFAULT_COST_INPUT} />}
+      {tab === "finops" &&
+        (isDemoMode ? (
+          <CostAllocationView input={DEFAULT_COST_INPUT} />
+        ) : liveCostInput ? (
+          <CostAllocationView input={liveCostInput} />
+        ) : (
+          <div className={styles.card}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <strong>Cloud FinOps (OpenCost)</strong>
+              {opencostProvider && (
+                <GammaButton size="sm" variant="primary" disabled={liveCostLoading} onClick={() => void loadLiveCost()}>
+                  <Play size={13} /> {liveCostLoading ? "Loading…" : "Reload 24h allocation"}
+                </GammaButton>
+              )}
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--gamma-muted)" }}>
+              {liveCostLoading
+                ? "Fetching 24h Kubernetes cost allocations from OpenCost…"
+                : liveCostError
+                  ? liveCostError
+                  : "No OpenCost provider is configured. Register an opencost ObservabilityProvider to evaluate live cohort unit economics."}
+            </p>
+          </div>
+        ))}
 
-      {tab === "synthetics" && (
-        <SyntheticJourneyView
-          runs={synthetics.runs}
-          scheduleManifest={synthetics.manifest}
-          locationOrder={["us-east-1 (Virginia)", "eu-west-1 (Dublin)"]}
-        />
-      )}
+      {tab === "synthetics" &&
+        (isDemoMode && synthetics ? (
+          <SyntheticJourneyView
+            runs={synthetics.runs}
+            scheduleManifest={synthetics.manifest}
+            locationOrder={["us-east-1 (Virginia)", "eu-west-1 (Dublin)"]}
+          />
+        ) : liveRuns && liveRuns.length > 0 ? (
+          <SyntheticJourneyView runs={liveRuns} />
+        ) : (
+          <div className={styles.card}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <strong>Synthetic Journeys &amp; Uptime</strong>
+              {uptimeProvider && (
+                <GammaButton size="sm" variant="primary" disabled={liveRunsLoading} onClick={() => void loadLiveSynthetics()}>
+                  <Play size={13} /> {liveRunsLoading ? "Loading…" : "Reload checks"}
+                </GammaButton>
+              )}
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--gamma-muted)" }}>
+              {liveRunsLoading
+                ? "Fetching live Uptime checks…"
+                : liveRunsError
+                  ? liveRunsError
+                  : uptimeProvider
+                    ? "No synthetic journey check runs were returned for the trailing 1-hour window."
+                    : "No Uptime or synthetic journey provider is configured. Register an uptime ObservabilityProvider to inspect live checks."}
+            </p>
+          </div>
+        ))}
     </section>
   )
 }

@@ -41,6 +41,8 @@ import { parseDashboardBundle, type DashboardBundle } from "./workspace-transfer
 import type { StoredEvent } from "./workspace-events"
 import type { AlertRule } from "./alerting"
 import type { LogEntry } from "./log-explorer"
+import type { ProfileCaptureInput } from "./profile-comparison"
+import type { LiveProfilePairRequest } from "./profile-source"
 
 export type SelfServiceProviderType =
   | "prometheus"
@@ -131,6 +133,29 @@ export interface CostAllocationAPIRequest {
   rows?: readonly CostCategoryRowInput[]
   openCostFrame?: RecordFrame
   outcomes: CostOutcomePopulationsInput
+}
+
+export interface ProfileCompareAPIRequest extends Partial<LiveProfilePairRequest> {
+  controlRequests?: number
+  canaryRequests?: number
+  controlFrame?: RecordFrame
+  canaryFrame?: RecordFrame
+  control?: ProfileCaptureInput
+  canary?: ProfileCaptureInput
+}
+
+export interface ProfileCompareAPIResponse {
+  control: ProfileCaptureInput
+  canary: ProfileCaptureInput
+  providerId?: string
+  summary: {
+    compatible: boolean
+    issues?: string[]
+    controlExclusiveSamples: number
+    canaryExclusiveSamples: number
+    deltaExclusiveSamples: number
+    relativeChangePercent: number | null
+  }
 }
 
 export interface CostAllocationAPIResponse {
@@ -310,6 +335,8 @@ export interface InsightsClient {
   deleteAlertRule?(id: string): Promise<void>
   /** Standalone structured log explorer query. */
   queryLogs?(request: LogQueryRequest, signal?: AbortSignal): Promise<LogEntry[]>
+  /** Read-only differential profile comparison over live Pyroscope providers or supplied frames. */
+  compareProfiles?(request: ProfileCompareAPIRequest, signal?: AbortSignal): Promise<ProfileCompareAPIResponse>
 }
 
 // A proxy may weaken the HTTP validator when compressing a response. Keep the
@@ -1017,6 +1044,14 @@ export function createInsightsClient(
           signal,
         }),
       )).entries ?? [],
+    compareProfiles: async (body, signal) =>
+      readJSON<ProfileCompareAPIResponse>(
+        await request("/profiles/compare", {
+          method: "POST",
+          body: JSON.stringify(body),
+          signal,
+        }),
+      ),
   }
 }
 
