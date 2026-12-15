@@ -20,7 +20,7 @@ export interface SourceCoverage {
 export interface RepositoryExample {
   id: string
   title: string
-  project: "shorted" | "uptime" | "paprika"
+  project: "uptime" | "paprika"
   description: string
   source: { revision: string; paths: string[] }
   sample: DashboardLibraryBundle
@@ -36,7 +36,7 @@ export interface RepositoryExample {
 export const repositoryExampleProviders: Provider[] = [
   { id: "example-prometheus", name: "Sample metrics", type: "prometheus", capabilities: ["metrics"] },
   { id: "example-tempo", name: "Sample traces", type: "tempo", capabilities: ["traces"] },
-  { id: "example-records", name: "Sample application records", type: "shorted", capabilities: ["records"] },
+  { id: "example-records", name: "Sample application records", type: "postgresql", capabilities: ["records"] },
 ]
 export const repositoryExamples: RepositoryExample[] = catalog as unknown as RepositoryExample[]
 export const repositoryExampleFixtures: FixtureDefinition[] = fixtures as unknown as FixtureDefinition[]

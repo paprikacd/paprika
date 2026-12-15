@@ -1,6 +1,6 @@
 import { SlidersHorizontal } from "lucide-react"
 
-export type HostViewId = "workspace" | "charts" | "embed" | "integration"
+export type HostViewId = "applications" | "workspace" | "charts" | "embed" | "integration"
 
 interface HostTopBarProps {
   activeView: HostViewId
@@ -10,6 +10,7 @@ interface HostTopBarProps {
 }
 
 const NAV_ITEMS: readonly { id: HostViewId; label: string }[] = [
+  { id: "applications", label: "Applications" },
   { id: "workspace", label: "Workspace" },
   { id: "charts", label: "Chart Browser" },
   { id: "embed", label: "Embed Widget" },
@@ -27,10 +28,10 @@ export function HostTopBar({
       {/* Zone 1: Single-line Brand wordmark */}
       <button
         type="button"
-        onClick={() => onSelectView("workspace")}
+        onClick={() => onSelectView("applications")}
         className="shrink-0 whitespace-nowrap font-[var(--font-cond)] text-[17px] font-semibold tracking-tight text-[#f2f2f3] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#94bce3]"
       >
-        Paprika Insights
+        Paprika
       </button>
 
       {/* Zone 2: Clean single-line navigation links */}

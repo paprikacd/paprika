@@ -2,9 +2,65 @@ import { hierarchy, tree } from "d3-hierarchy"
 import { area, curveCatmullRom, linkHorizontal, stack, stackOffsetExpand, stackOffsetSilhouette, stackOffsetWiggle, stackOrderInsideOut } from "d3-shape"
 import { z } from "zod"
 import type { QueryResult, RecordFrame } from "../schema"
-import { niceDomain } from "../units"
 
 const colKey = z.string().min(1).max(128)
+
+/**
+ * Computes human-friendly axis bounds and evenly spaced tick marks using
+ * standard 1 / 2 / 2.5 / 5 × 10^n intervals (e.g. 0, 100, 200, 300, 400
+ * rather than 0, 87.5, 175, 262.5, 350).
+ */
+export function computeNiceTicks(
+  rawMin: number,
+  rawMax: number,
+  targetCount = 4,
+): { domain: [number, number]; ticks: number[] } {
+  const safeMin = Number.isFinite(rawMin) ? rawMin : 0
+  const safeMax = Number.isFinite(rawMax) ? rawMax : 1
+  const loRaw = Math.min(safeMin, safeMax)
+  const hiRaw = Math.max(safeMin, safeMax)
+  const span = hiRaw - loRaw
+  const effectiveHi = span > 1e-12 ? hiRaw : loRaw + (Math.abs(loRaw) > 0 ? Math.abs(loRaw) * 0.2 : 10)
+  const effectiveSpan = effectiveHi - loRaw
+
+  const count = Math.max(2, Math.round(targetCount))
+  const roughStep = effectiveSpan / count
+  const mag = Math.pow(10, Math.floor(Math.log10(roughStep)))
+  const multipliers = [0.5, 1, 2, 2.5, 5, 10]
+
+  let best: { lo: number; hi: number; step: number; score: number } | null = null
+  for (const mult of multipliers) {
+    const step = mult * mag
+    if (step <= 0 || !Number.isFinite(step)) continue
+    const lo = loRaw === 0 ? 0 : Math.floor(loRaw / step) * step
+    const hi = Math.ceil(effectiveHi / step) * step
+    const intervals = Math.round((hi - lo) / step)
+    if (intervals < 2) continue
+    const inPreferredBand = intervals >= 3 && intervals <= 6
+    const headroomRatio = (hi - effectiveHi) / Math.max(1e-9, effectiveSpan)
+    const underflowRatio = (loRaw - lo) / Math.max(1e-9, effectiveSpan)
+    const score =
+      (inPreferredBand ? 0 : 100) +
+      Math.abs(intervals - count) * 2 +
+      headroomRatio * 1.2 +
+      underflowRatio * 0.8
+    if (!best || score < best.score) {
+      best = { lo, hi, step, score }
+    }
+  }
+
+  const chosen = best ?? { lo: loRaw, hi: effectiveHi, step: effectiveSpan / count }
+  const intervals = Math.max(1, Math.round((chosen.hi - chosen.lo) / chosen.step))
+  const clean = (v: number) => {
+    const rounded = Number(v.toPrecision(12))
+    return Object.is(rounded, -0) ? 0 : rounded
+  }
+  const ticks = Array.from({ length: intervals + 1 }, (_, i) => clean(chosen.lo + chosen.step * i))
+  return {
+    domain: [ticks[0], ticks[ticks.length - 1]],
+    ticks,
+  }
+}
 
 // ---------------------------------------------------------------------------
 // 1. Distribution Histogram (with p50/p95/p99 markers, SLA cutoff & baseline)
@@ -51,6 +107,8 @@ export interface HistogramData {
   bins: HistogramBin[]
   totalCount: number
   maxCount: number
+  yDomain: [number, number]
+  yTicks: number[]
   aboveSlaPct: number | null
   slaBinIndex: number | null
   quantiles: HistogramQuantile[]
@@ -174,10 +232,14 @@ export function extractHistogramData(frame: RecordFrame, rawConfig: unknown): Hi
     })
   }
 
+  const yNice = computeNiceTicks(0, maxCount, 4)
+
   return {
     bins,
     totalCount,
     maxCount,
+    yDomain: yNice.domain,
+    yTicks: yNice.ticks,
     aboveSlaPct: config.slaThreshold !== undefined && totalCount > 0 ? (aboveSlaCount / totalCount) * 100 : null,
     slaBinIndex,
     quantiles,
@@ -301,13 +363,11 @@ export function extractBoxPlotData(frame: RecordFrame, rawConfig: unknown): BoxP
 
   const lo = allValues.length ? Math.min(0, ...allValues) : 0
   const hi = allValues.length ? Math.max(...allValues) : 100
-  const [domLo, domHi] = niceDomain([lo, hi === lo ? lo + 10 : hi])
-  const step = (domHi - domLo) / 4
-  const ticks = [0, 1, 2, 3, 4].map((i) => domLo + step * i)
+  const { domain, ticks } = computeNiceTicks(lo, hi === lo ? lo + 10 : hi, 4)
 
   return {
     items,
-    domain: [domLo, domHi],
+    domain,
     ticks,
     unit: frame.columns[medIdx]?.unit ?? "",
     slaThreshold: config.slaThreshold,
@@ -355,6 +415,7 @@ export interface ScatterQuadrantData {
   points: ScatterPoint[]
   xDomain: [number, number]
   yDomain: [number, number]
+  sizeDomain: [number, number] | null
   xTicks: { value: number; pos: number }[]
   yTicks: { value: number; pos: number }[]
   xSplit: number
@@ -370,6 +431,163 @@ export interface ScatterQuadrantData {
   yLabel: string
   sizeLabel: string
   quadrantLabels: readonly [string, string, string, string]
+}
+
+export interface ScatterLabelInput {
+  id: string
+  cx: number
+  cy: number
+  radius: number
+  text: string
+  priority: number
+  forceShow?: boolean
+}
+
+export interface ScatterLabelBounds {
+  left: number
+  top: number
+  right: number
+  bottom: number
+  splitX?: number
+  splitY?: number
+}
+
+export interface ScatterLabelBox {
+  x1: number
+  y1: number
+  x2: number
+  y2: number
+}
+
+export interface ScatterLabelPlacement {
+  id: string
+  x: number
+  y: number
+  textAnchor: "start" | "middle" | "end"
+  text: string
+  hidden: boolean
+  box: ScatterLabelBox
+}
+
+function boxesOverlap(a: ScatterLabelBox, b: ScatterLabelBox, pad = 2): boolean {
+  return !(a.x2 + pad <= b.x1 || b.x2 + pad <= a.x1 || a.y2 + pad <= b.y1 || b.y2 + pad <= a.y1)
+}
+
+function boxCircleOverlap(box: ScatterLabelBox, cx: number, cy: number, r: number): boolean {
+  const nearestX = Math.max(box.x1, Math.min(cx, box.x2))
+  const nearestY = Math.max(box.y1, Math.min(cy, box.y2))
+  const dx = cx - nearestX
+  const dy = cy - nearestY
+  return dx * dx + dy * dy < r * r
+}
+
+/**
+ * Pure greedy collision-avoiding label placer for scatter & bubble plots.
+ * Tests 8 radial candidate slots around each bubble, penalizing collisions with
+ * other bubbles, already-placed labels, quadrant dividers, and plot edges.
+ */
+export function placeScatterLabels(
+  inputs: readonly ScatterLabelInput[],
+  bounds: ScatterLabelBounds,
+): Map<string, ScatterLabelPlacement> {
+  const ordered = [...inputs].sort((a, b) => b.priority - a.priority)
+  const placedBoxes: ScatterLabelBox[] = []
+  const result = new Map<string, ScatterLabelPlacement>()
+
+  const safeTop = bounds.top + 16
+  const safeBottom = bounds.bottom - 14
+  const safeLeft = bounds.left + 3
+  const safeRight = bounds.right - 3
+
+  for (const item of ordered) {
+    const estW = Math.max(24, item.text.length * 6.1 + 4)
+    const estH = 13
+    const r = item.radius
+    const gap = 5
+    const diag = r * 0.72 + 4
+
+    const candidates: { x: number; y: number; textAnchor: "start" | "middle" | "end" }[] = [
+      { x: item.cx + r + gap, y: item.cy + 3.5, textAnchor: "start" },
+      { x: item.cx - r - gap, y: item.cy + 3.5, textAnchor: "end" },
+      { x: item.cx, y: item.cy - r - 6, textAnchor: "middle" },
+      { x: item.cx, y: item.cy + r + 13, textAnchor: "middle" },
+      { x: item.cx + diag, y: item.cy - diag - 2, textAnchor: "start" },
+      { x: item.cx - diag, y: item.cy - diag - 2, textAnchor: "end" },
+      { x: item.cx + diag, y: item.cy + diag + 10, textAnchor: "start" },
+      { x: item.cx - diag, y: item.cy + diag + 10, textAnchor: "end" },
+    ]
+
+    let best: {
+      x: number
+      y: number
+      textAnchor: "start" | "middle" | "end"
+      box: ScatterLabelBox
+      score: number
+      labelCollisions: number
+    } | null = null
+
+    candidates.forEach((cand, idx) => {
+      const x1 =
+        cand.textAnchor === "start"
+          ? cand.x
+          : cand.textAnchor === "end"
+            ? cand.x - estW
+            : cand.x - estW / 2
+      const x2 = x1 + estW
+      const y1 = cand.y - estH + 2
+      const y2 = cand.y + 2
+      const box: ScatterLabelBox = { x1, y1, x2, y2 }
+
+      let score = idx * 2
+      let labelCollisions = 0
+
+      if (x1 < safeLeft || x2 > safeRight || y1 < safeTop || y2 > safeBottom) {
+        score += 10000
+      }
+
+      for (const existing of placedBoxes) {
+        if (boxesOverlap(box, existing, 3)) {
+          labelCollisions += 1
+          score += 5000
+        }
+      }
+
+      for (const other of inputs) {
+        if (other.id === item.id) continue
+        if (boxCircleOverlap(box, other.cx, other.cy, other.radius + 2)) {
+          score += 450
+        }
+      }
+
+      if (bounds.splitX !== undefined && x1 < bounds.splitX && x2 > bounds.splitX) {
+        score += 45
+      }
+      if (bounds.splitY !== undefined && y1 < bounds.splitY && y2 > bounds.splitY) {
+        score += 45
+      }
+
+      if (!best || score < best.score) {
+        best = { ...cand, box, score, labelCollisions }
+      }
+    })
+
+    const chosen = best!
+    const hidden = !item.forceShow && chosen.labelCollisions > 0
+    if (!hidden) {
+      placedBoxes.push(chosen.box)
+    }
+    result.set(item.id, {
+      id: item.id,
+      x: chosen.x,
+      y: chosen.y,
+      textAnchor: chosen.textAnchor,
+      text: item.text,
+      hidden,
+      box: chosen.box,
+    })
+  }
+
+  return result
 }
 
 function medianOf(nums: number[]): number {
@@ -403,13 +621,11 @@ function buildAxisScale(values: number[], mode: "linear" | "log", split?: number
   const rawLo = all.length ? Math.min(0, ...all) : 0
   const rawHi = all.length ? Math.max(...all) : 100
   const pad = (rawHi - rawLo) * 0.08 || 1
-  const [domLo, domHi] = niceDomain([rawLo === 0 ? 0 : rawLo - pad, rawHi + pad])
+  const nice = computeNiceTicks(rawLo === 0 ? 0 : rawLo - pad, rawHi + pad, 4)
+  const [domLo, domHi] = nice.domain
   const span = Math.max(1e-9, domHi - domLo)
   const norm = (v: number) => Math.max(0, Math.min(1, (v - domLo) / span))
-  const ticks = [0, 1, 2, 3, 4].map((i) => {
-    const val = domLo + (span / 4) * i
-    return { value: val, pos: i / 4 }
-  })
+  const ticks = nice.ticks.map((val) => ({ value: val, pos: norm(val) }))
   return { domain: [domLo, domHi] as [number, number], norm, ticks }
 }
 
@@ -481,6 +697,7 @@ export function extractScatterQuadrantData(frame: RecordFrame, rawConfig: unknow
     points,
     xDomain: xAxis.domain,
     yDomain: yAxis.domain,
+    sizeDomain: sizes.length > 0 ? [minS, maxS] : null,
     xTicks: xAxis.ticks,
     yTicks: yAxis.ticks,
     xSplit,
@@ -550,6 +767,7 @@ export interface LockTreeData {
   nodes: LockTreeNode[]
   links: LockTreeLink[]
   maxDepth: number
+  maxValue: number
   rootCount: number
   totalBlocked: number
   valueUnit: string
@@ -632,6 +850,7 @@ export function extractLockTreeData(frame: RecordFrame, rawConfig: unknown): Loc
       nodes: [],
       links: [],
       maxDepth: 0,
+      maxValue: 0,
       rootCount: 0,
       totalBlocked: 0,
       valueUnit: valIdx >= 0 ? (frame.columns[valIdx]?.unit ?? "") : "",
@@ -654,7 +873,9 @@ export function extractLockTreeData(frame: RecordFrame, rawConfig: unknown): Loc
   }
 
   const rootH = hierarchy(virtualRoot, (d) => d.children)
-  const layout = tree<RawTreeItem>().size([1, 1])
+  const layout = tree<RawTreeItem>()
+    .size([1, 1])
+    .separation((a, b) => (a.parent === b.parent ? 1 : 1.35))
   const laid = layout(rootH)
 
   const realNodes = laid.descendants().filter((d) => d.data.id !== "__virtual_root__")
@@ -713,10 +934,13 @@ export function extractLockTreeData(frame: RecordFrame, rawConfig: unknown): Loc
     })
   }
 
+  const maxValue = nodes.reduce((m, n) => (n.value !== null && n.value > m ? n.value : m), 0)
+
   return {
     nodes,
     links,
     maxDepth,
+    maxValue,
     rootCount: roots.length,
     totalBlocked: Math.max(0, nodes.length - roots.length),
     valueUnit: valIdx >= 0 ? (frame.columns[valIdx]?.unit ?? "") : "",
@@ -759,6 +983,8 @@ export interface StreamgraphData {
   yMin: number
   yMax: number
   totals: number[]
+  peakTotal: number
+  avgTotal: number
   offset: "silhouette" | "wiggle" | "expand"
 }
 
@@ -768,7 +994,7 @@ export function extractStreamgraphData(result: QueryResult, rawConfig: unknown):
   const offsetMode = config.offset ?? "silhouette"
   const rawSeries = (result.series ?? []).slice(0, maxSeries)
   if (!rawSeries.length) {
-    return { timestamps: [], layers: [], yMin: 0, yMax: 1, totals: [], offset: offsetMode }
+    return { timestamps: [], layers: [], yMin: 0, yMax: 1, totals: [], peakTotal: 0, avgTotal: 0, offset: offsetMode }
   }
 
   const tsSet = new Set<number>()
@@ -779,7 +1005,7 @@ export function extractStreamgraphData(result: QueryResult, rawConfig: unknown):
   }
   const timestamps = [...tsSet].sort((a, b) => a - b)
   if (timestamps.length < 2) {
-    return { timestamps, layers: [], yMin: 0, yMax: 1, totals: [], offset: offsetMode }
+    return { timestamps, layers: [], yMin: 0, yMax: 1, totals: [], peakTotal: 0, avgTotal: 0, offset: offsetMode }
   }
 
   const keys = rawSeries.map((s, idx) => {
@@ -853,7 +1079,10 @@ export function extractStreamgraphData(result: QueryResult, rawConfig: unknown):
     yMax = 1
   }
 
-  return { timestamps, layers, yMin, yMax, totals, offset: offsetMode }
+  const peakTotal = totals.length ? Math.max(...totals) : 0
+  const avgTotal = totals.length ? totals.reduce((sum, v) => sum + v, 0) / totals.length : 0
+
+  return { timestamps, layers, yMin, yMax, totals, peakTotal, avgTotal, offset: offsetMode }
 }
 
 export function buildStreamPath(

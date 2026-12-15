@@ -41,6 +41,9 @@ type Config struct {
 	// to browsers. InsecureDev is exclusively for a loopback development server.
 	Token       string `json:"-"`
 	InsecureDev bool   `json:"-"`
+	// EventsWebhookSecret authenticates external HMAC-SHA256 signed event pushes
+	// to POST /api/events/ingest (loaded from PAPRIKA_EVENTS_WEBHOOK_SECRET).
+	EventsWebhookSecret string `json:"-"`
 	// ResultCacheMiB is the byte budget of the shared result cache. Zero disables it;
 	// the largest accepted budget is MaxResultCacheMiB. It is int32 so Config stays under
 	// the size gocritic reports, and it sits after the bool to share its word.
@@ -52,14 +55,16 @@ type Server struct {
 	store        *Store
 	providers    *providerRegistry
 	savedQueries *savedQueryStore
+	events       *eventStore
 	// ownership holds the record of each dashboard and saved query applied from code. It is written under mutations.
 	ownership *ownershipStore
 	observe   *observeGateway
 	// Serialize persistent mutations across stores so reference checks and the
 	// corresponding deletion/type change observe a consistent snapshot.
-	mutations        sync.Mutex
-	tokenHash        [32]byte
-	insecureDev      bool
+	mutations           sync.Mutex
+	tokenHash           [32]byte
+	eventsWebhookSecret string
+	insecureDev         bool
 	queries          chan struct{}
 	queryWaiting     chan struct{}
 	queryWaitTimeout time.Duration
@@ -163,7 +168,11 @@ func NewServer(config Config, store *Store) (*Server, error) {
 		return nil, err
 	}
 	ownership.mirror = store.mirror
-	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, ownership: ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
+	events, err := openEventStore(store.dir)
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, events: events, ownership: ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), eventsWebhookSecret: strings.TrimSpace(config.EventsWebhookSecret), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
 	s.bootTag = rand.Text()
 	if err := s.createInstruments(); err != nil {
 		return nil, err
@@ -265,9 +274,14 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("DELETE /api/dashboards/{id}", s.deleteDashboard)
 	api.HandleFunc("DELETE /api/dashboards/{id}/ownership", s.releaseDashboardOwnership)
 	api.HandleFunc("POST /api/dashboards/{id}/variable-options", s.dashboardVariableOptions)
+	api.HandleFunc("GET /api/events", s.listEvents)
+	api.HandleFunc("PUT /api/events/{id}", s.putEvent)
+	api.HandleFunc("DELETE /api/events/{id}", s.deleteEvent)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions", s.listDashboardRevisions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions/{revision}", s.getDashboardRevision)
 	api.HandleFunc("POST /api/dashboards/{id}/revisions/{revision}/restore", s.restoreDashboardRevision)
+	// External webhook ingestion verifies its own HMAC-SHA256 shared secret instead of the internal proxy bearer token.
+	mux.HandleFunc("POST /api/events/ingest", s.ingestEventsWebhook)
 	mux.Handle("/api/", s.authenticate(s.scopeObserveCatalog(api)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")

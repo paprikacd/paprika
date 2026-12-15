@@ -96,7 +96,7 @@ export function usePanels(
   // while Explore or a focused widget hides it.
   useLayoutEffect(() => {
     // The plan is a function of the DOM as it is laid out, so it is written here, before paint, rather than during render.
-    if (!panel || panel === "widget") { setPanelHidesSidebar(false); return }
+    if (!panel || panel === "widget" || panel === "alerts" || panel === "events" || panel === "logs" || panel === "workbenches") { setPanelHidesSidebar(false); return }
     const wide = panel === "source" || panel === "examples"
     if (isMobile) { setPanelHidesSidebar(false); setWidePanel(wide); return }
     const root = layoutRoot.current

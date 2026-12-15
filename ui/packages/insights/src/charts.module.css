@@ -34,7 +34,25 @@
   /* Own stacking context: no-sample bands sit at z-index -1, beneath the TanStack SVG. */
   isolation: isolate;
 }
-.eventLine { position: absolute; width: 0; border-left: 1.5px dashed var(--gamma-muted, #52636f); opacity: .8; pointer-events: none; }
+.eventLine {
+  position: absolute;
+  width: 0;
+  border-left: 1.5px dashed var(--gamma-muted, #52636f);
+  opacity: 0.78;
+  pointer-events: none;
+  z-index: 2;
+  transition: opacity 120ms ease, border-color 120ms ease;
+}
+.eventLine[data-nearby="true"] {
+  opacity: 0.95;
+  border-left-style: solid;
+}
+.eventLine[data-active="true"] {
+  opacity: 1;
+  border-left-style: solid;
+  border-left-width: 2px;
+  z-index: 5;
+}
 .thresholdGuide { position: absolute; border-top: 1.25px dashed; pointer-events: none; z-index: 1; color: var(--widget-text, var(--gamma-ink, #223139)); --threshold-halo: var(--widget-background, var(--gamma-bg, #ffffff)); }
 /* The label sits at the left end of its line. A 1px halo in the widget background keeps it legible over data, with no box. */
 .thresholdGuide > span { position: absolute; left: 4px; bottom: 3px; font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; text-shadow: 1px 0 0 var(--threshold-halo), -1px 0 0 var(--threshold-halo), 0 1px 0 var(--threshold-halo), 0 -1px 0 var(--threshold-halo); }
@@ -44,17 +62,341 @@
 /* Only the family is inherited: the label is measured in 400 12px of the plot's family (chart-renderers.tsx), so its weight,
    style and letter spacing are pinned here to the same values. */
 .noSampleLabel { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: 2px; background: var(--widget-background, var(--gamma-bg, #ffffff)); color: var(--widget-text, var(--gamma-muted, #52636f)); font-size: 12px; font-style: normal; font-weight: 400; letter-spacing: 0; line-height: 1.3; white-space: nowrap; }
-.eventRange { position: absolute; background: var(--gamma-muted, #52636f); opacity: .16; pointer-events: none; }
-.eventRange[data-severity="info"] { background: var(--gamma-status-info, #3f72b4); }
-.eventRange[data-severity="warning"] { background: var(--gamma-status-warning, #986111); }
-.eventRange[data-severity="critical"] { background: var(--gamma-status-critical, #7f0a12); }
-.eventLine::before { content: ""; position: absolute; left: -3px; top: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--gamma-muted, #52636f); }
+.eventRange {
+  position: absolute;
+  background: color-mix(in srgb, var(--gamma-muted, #52636f) 14%, transparent);
+  border-inline: 1px dashed color-mix(in srgb, var(--gamma-muted, #52636f) 55%, transparent);
+  border-top: 3px solid var(--gamma-muted, #52636f);
+  box-sizing: border-box;
+  pointer-events: none;
+  z-index: 2;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.eventRange[data-active="true"] {
+  z-index: 4;
+  border-inline-style: solid;
+}
+.eventRange[data-severity="info"] {
+  background: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 14%, transparent);
+  border-inline-color: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 55%, transparent);
+  border-top-color: var(--gamma-status-info, #3f72b4);
+}
+.eventRange[data-severity="info"][data-active="true"] {
+  background: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 22%, transparent);
+}
+.eventRange[data-severity="warning"] {
+  background: color-mix(in srgb, var(--gamma-status-warning, #986111) 16%, transparent);
+  border-inline-color: color-mix(in srgb, var(--gamma-status-warning, #986111) 58%, transparent);
+  border-top-color: var(--gamma-status-warning, #986111);
+}
+.eventRange[data-severity="warning"][data-active="true"] {
+  background: color-mix(in srgb, var(--gamma-status-warning, #986111) 24%, transparent);
+}
+.eventRange[data-severity="critical"] {
+  background: color-mix(in srgb, var(--gamma-status-critical, #7f0a12) 15%, transparent);
+  border-inline-color: color-mix(in srgb, var(--gamma-status-critical, #7f0a12) 60%, transparent);
+  border-top-color: var(--gamma-status-critical, #7f0a12);
+}
+.eventRange[data-severity="critical"][data-active="true"] {
+  background: color-mix(in srgb, var(--gamma-status-critical, #7f0a12) 23%, transparent);
+}
 .eventLine[data-severity="info"] { border-color: var(--gamma-status-info, #3f72b4); }
-.eventLine[data-severity="info"]::before { background: var(--gamma-status-info, #3f72b4); }
 .eventLine[data-severity="warning"] { border-color: var(--gamma-status-warning, #986111); }
-.eventLine[data-severity="warning"]::before { background: var(--gamma-status-warning, #986111); }
 .eventLine[data-severity="critical"] { border-color: var(--gamma-status-critical, #7f0a12); }
-.eventLine[data-severity="critical"]::before { background: var(--gamma-status-critical, #7f0a12); }
+
+/* Dedicated interactive top handle on every event marker — generous hit target, staggered when close,
+   so users can hover or click any specific event pin or range bar without pixel-hunting. */
+.eventHandle {
+  position: absolute;
+  top: -8px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 6;
+  outline: none;
+}
+.eventHandle[data-rail-row="1"] {
+  top: 6px;
+}
+.eventHandleGem {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+  background: var(--gamma-muted, #52636f);
+  box-shadow: 0 0 0 1.5px var(--widget-background, var(--gamma-bg, #ffffff));
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.eventHandle:hover .eventHandleGem,
+.eventHandle:focus-visible .eventHandleGem,
+.eventHandle[data-nearby="true"] .eventHandleGem,
+.eventHandle[data-active="true"] .eventHandleGem {
+  transform: rotate(45deg) scale(1.38);
+  box-shadow: 0 0 0 2px var(--widget-background, var(--gamma-bg, #ffffff)), 0 0 0 4px color-mix(in srgb, currentColor 38%, transparent);
+}
+.eventHandle[data-severity="info"] { color: var(--gamma-status-info, #3f72b4); }
+.eventHandle[data-severity="info"] .eventHandleGem { background: var(--gamma-status-info, #3f72b4); }
+.eventHandle[data-severity="warning"] { color: var(--gamma-status-warning, #986111); }
+.eventHandle[data-severity="warning"] .eventHandleGem { background: var(--gamma-status-warning, #986111); }
+.eventHandle[data-severity="critical"] { color: var(--gamma-status-critical, #7f0a12); }
+.eventHandle[data-severity="critical"] .eventHandleGem { background: var(--gamma-status-critical, #7f0a12); }
+
+.eventRangeHandle {
+  position: absolute;
+  top: -7px;
+  left: -2px;
+  right: -2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 6;
+  outline: none;
+}
+.eventRangeHandle:focus-visible {
+  outline: 2px solid var(--gamma-focus, #3f72b4);
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+.eventFlag {
+  position: absolute;
+  top: 2px;
+  left: 9px;
+  max-width: 164px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--gamma-ink, #223139);
+  background: color-mix(in srgb, var(--widget-background, var(--gamma-bg, #ffffff)) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gamma-muted, #52636f) 42%, transparent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: transform 110ms ease, box-shadow 110ms ease;
+}
+.eventFlag:hover,
+.eventFlag[data-active="true"] {
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+  transform: translateY(-0.5px);
+}
+.eventFlag[data-severity="info"] {
+  border-color: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 55%, transparent);
+  color: var(--gamma-status-info, #3f72b4);
+}
+.eventFlag[data-severity="warning"] {
+  border-color: color-mix(in srgb, var(--gamma-status-warning, #986111) 55%, transparent);
+  color: var(--gamma-status-warning, #986111);
+}
+.eventFlag[data-severity="critical"] {
+  border-color: color-mix(in srgb, var(--gamma-status-critical, #7f0a12) 60%, transparent);
+  color: var(--gamma-status-critical, #7f0a12);
+}
+
+/* Rich floating event popover rendered via portal above the plot when hovering or pinning a specific event handle. */
+.eventTooltip {
+  position: relative;
+  width: 276px;
+  max-width: calc(100vw - 24px);
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: var(--gamma-surface, #ffffff);
+  color: var(--gamma-ink, #17232c);
+  border: 1px solid var(--gamma-border, #d6dfe4);
+  border-left: 3px solid var(--gamma-muted, #52636f);
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
+  pointer-events: auto;
+  font-size: 12px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+.eventTooltip[data-severity="info"] { border-left-color: var(--gamma-status-info, #3f72b4); }
+.eventTooltip[data-severity="warning"] { border-left-color: var(--gamma-status-warning, #986111); }
+.eventTooltip[data-severity="critical"] { border-left-color: var(--gamma-status-critical, #7f0a12); }
+
+.eventTooltipHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.eventTooltipBadges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.eventTooltipBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: color-mix(in srgb, var(--gamma-muted, #52636f) 14%, transparent);
+  color: var(--gamma-muted, #52636f);
+}
+.eventTooltipBadge[data-severity="info"] {
+  background: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 15%, transparent);
+  color: var(--gamma-status-info, #3f72b4);
+}
+.eventTooltipBadge[data-severity="warning"] {
+  background: color-mix(in srgb, var(--gamma-status-warning, #986111) 16%, transparent);
+  color: var(--gamma-status-warning, #986111);
+}
+.eventTooltipBadge[data-severity="critical"] {
+  background: color-mix(in srgb, var(--gamma-status-critical, #7f0a12) 16%, transparent);
+  color: var(--gamma-status-critical, #7f0a12);
+}
+.eventTooltipPin {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gamma-muted, #52636f);
+}
+.eventTooltipClose {
+  border: 0;
+  background: transparent;
+  color: var(--gamma-muted, #52636f);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.eventTooltipClose:hover {
+  background: color-mix(in srgb, var(--gamma-ink, #17232c) 8%, transparent);
+  color: var(--gamma-ink, #17232c);
+}
+.eventTooltipTitle {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--gamma-ink, #17232c);
+  line-height: 1.3;
+  word-break: break-word;
+}
+.eventTooltipMeta {
+  margin-top: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--gamma-muted, #52636f);
+}
+.eventTooltipDesc {
+  margin: 6px 0 0;
+  font-size: 11.5px;
+  color: var(--gamma-ink, #223139);
+  opacity: 0.88;
+  line-height: 1.4;
+}
+.eventTooltipTags {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.eventTooltipTag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--gamma-border, #d6dfe4);
+  color: var(--gamma-muted, #52636f);
+}
+.eventTooltipNearby {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--gamma-border, #d6dfe4);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.eventTooltipNearbyLabel {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--gamma-muted, #52636f);
+}
+.eventTooltipNearbyList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.eventTooltipNearbyBtn {
+  border: 1px solid var(--gamma-border, #d6dfe4);
+  background: var(--gamma-bg, #f7f9fa);
+  color: var(--gamma-ink, #17232c);
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eventTooltipNearbyBtn:hover {
+  border-color: var(--gamma-accent, #c75b39);
+}
+
+:global([data-insights-theme="dark"]) .eventRange[data-severity="critical"] {
+  background: rgba(239, 68, 68, 0.16);
+  border-inline-color: rgba(248, 113, 113, 0.62);
+  border-top-color: #ef4444;
+}
+:global([data-insights-theme="dark"]) .eventRange[data-severity="critical"][data-active="true"] {
+  background: rgba(239, 68, 68, 0.25);
+}
+:global([data-insights-theme="dark"]) .eventLine[data-severity="critical"] {
+  border-color: #f87171;
+}
+:global([data-insights-theme="dark"]) .eventHandle[data-severity="critical"] {
+  color: #f87171;
+}
+:global([data-insights-theme="dark"]) .eventHandle[data-severity="critical"] .eventHandleGem {
+  background: #ef4444;
+}
+:global([data-insights-theme="dark"]) .eventFlag[data-severity="critical"] {
+  background: rgba(42, 21, 24, 0.94);
+  border-color: rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+}
+:global([data-insights-theme="dark"]) .eventTooltip {
+  background: #141c24;
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+:global([data-insights-theme="dark"]) .eventTooltip[data-severity="critical"] {
+  border-left-color: #ef4444;
+}
+:global([data-insights-theme="dark"]) .eventTooltipBadge[data-severity="critical"] {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fecaca;
+}
 .sharedCursor {
   position: absolute;
   width: 0;

@@ -1004,7 +1004,7 @@ export interface Provider {
   id: string
   name: string
   managed?: boolean
-  type: "prometheus" | "tempo" | "postgresql" | "shorted" | "uptime" | "pyroscope" | "opencost" | "mock"
+  type: "prometheus" | "tempo" | "postgresql" | "mysql" | "uptime" | "pyroscope" | "opencost" | "loki" | "clickhouse" | "bigquery" | "snowflake" | "elasticsearch" | "mongodb" | "cloudwatch" | "redis" | "kafka" | "datadog" | "influxdb" | "jaeger" | "mock"
   capabilities: DataKind[]
   /** Shared providers only: the last probe's state. Informational; a query is never refused on it. */
   state?: ProviderState

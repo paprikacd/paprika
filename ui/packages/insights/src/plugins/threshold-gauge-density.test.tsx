@@ -18,7 +18,7 @@ const widget: Widget = {
     { value: 60, color: "#e95352", label: "Critical" },
   ] },
 };
-const names = ["brandbrain", "market-sync", "prometheus", "shorted-api", "tempo"];
+const names = ["postgres-wh", "market-sync", "prometheus", "billing-api", "tempo"];
 const resultFor = (values: (number | null)[]): QueryResult => ({
   series: values.map((value, index) => ({
     name: names[index], labels: { source: names[index] }, points: [{ timestamp: 1000, value }],

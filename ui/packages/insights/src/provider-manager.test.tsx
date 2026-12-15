@@ -65,9 +65,9 @@ describe("provider management", () => {
     fireEvent.change(screen.getByLabelText("Endpoint URL"), { target: { value: "http://tempo:3200" } })
     const type = screen.getByRole("combobox", { name: "Provider type" })
     fireEvent.keyDown(type, { key: "Enter" })
-    expect(screen.getByRole("listbox", { name: "Provider type options" })).toBeVisible()
-    fireEvent.keyDown(type, { key: "End" })
-    fireEvent.keyDown(type, { key: "Enter" })
+    const listbox = screen.getByRole("listbox", { name: "Provider type options" })
+    expect(listbox).toBeVisible()
+    fireEvent.click(within(listbox).getByRole("option", { name: /^Tempo/ }))
     expect(type).toHaveTextContent("Tempo")
     expect(type).toHaveFocus()
     expect(type).toHaveAttribute("aria-expanded", "false")
@@ -272,13 +272,13 @@ describe("provider configuration validation", () => {
 describe("provider management states and support", () => {
   it("describes each provider type by its label and capabilities", () => {
     const providers: Provider[] = [
-      { id: "shorted-a", name: "Shorted A", type: "shorted", capabilities: ["metrics", "records"], source: "observability" },
+      { id: "mysql-a", name: "MySQL A", type: "mysql", capabilities: ["metrics", "records"], source: "observability" },
       { id: "pg-a", name: "Postgres A", type: "postgresql", capabilities: ["metrics", "records"], source: "observability" },
       { id: "mock-a", name: "Mock A", type: "mock", capabilities: ["metrics", "traces"], source: "observability" },
     ]
     render(<ProviderManager client={makeClient([])} providers={providers} onChange={vi.fn()} />)
     const cards = screen.getAllByRole("article")
-    expect(within(cards[0]).getByText(/^Shorted · metrics, records ·/)).toBeInTheDocument()
+    expect(within(cards[0]).getByText(/^MySQL · metrics, records ·/)).toBeInTheDocument()
     expect(within(cards[1]).getByText(/^PostgreSQL · metrics, records ·/)).toBeInTheDocument()
     expect(within(cards[2]).getByText(/^Synthetic · metrics, traces ·/)).toBeInTheDocument()
   })

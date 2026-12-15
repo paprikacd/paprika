@@ -356,6 +356,79 @@
   white-space: nowrap;
   min-width: 0;
 }
+.appContextStrip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--gamma-muted);
+}
+.appContextLabel {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--gamma-muted);
+}
+.appContextSep {
+  color: var(--gamma-border-strong, var(--gamma-border));
+  user-select: none;
+}
+.appContextLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--gamma-accent-text, var(--gamma-accent));
+  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.appContextLink:hover {
+  text-decoration: underline;
+}
+.appContextAlertLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--gamma-danger, #b53d3d);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.appContextAlertLink:hover {
+  text-decoration: underline;
+}
+.appContextEventLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: var(--gamma-ink);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.appContextEventLink:hover {
+  color: var(--gamma-accent-text, var(--gamma-accent));
+  text-decoration: underline;
+}
 .heading p {
   color: var(--gamma-muted);
   font-size: 11.5px;
@@ -1593,7 +1666,7 @@
 }
 .tile[data-stat-label-position="top-right"] .tileHeader {
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .tile[data-stat-label-position="top-right"] .tileHeader > .dragHandle {
   order: -2;
@@ -1606,15 +1679,30 @@
   padding-inline: 5px;
   font-size: 10.5px;
   gap: 3px;
+  flex-shrink: 0;
+  transition: opacity 140ms ease, background-color 140ms ease;
 }
 .tile[data-stat-label-position="top-right"] .tileTitle {
   order: 1;
   text-align: right;
+  margin-left: auto;
+  min-width: 0;
 }
 .tile[data-stat-label-position="top-right"] .statIcon {
   order: 2;
   width: 20px;
   height: 20px;
+}
+@media (hover: hover) {
+  @container insight-tile (max-width: 260px) {
+    .tile[data-stat-label-position="top-right"] .tileHeader > button:not(.editChip):not(.actionsChip) {
+      opacity: 0;
+    }
+    .tile[data-stat-label-position="top-right"]:hover .tileHeader > button:not(.editChip):not(.actionsChip),
+    .tile[data-stat-label-position="top-right"]:focus-within .tileHeader > button:not(.editChip):not(.actionsChip) {
+      opacity: 1;
+    }
+  }
 }
 .tile[data-widget-type="stat"][data-widget-sparkline="true"] .visualization {
   padding-left: 0;

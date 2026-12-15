@@ -22,9 +22,9 @@ export function useWidgetLoadingPresentation(): WidgetLoadingPresentation | null
 // The first matching pattern wins. Shapes only hint at what the widget will draw.
 const familyPatterns: readonly (readonly [RegExp, WidgetLoadingFamily])[] = [
   [/heatmap|matrix|placement|wafer|history|grid|calendar/, "matrix"],
-  [/topology|network|connection|sankey|movement/, "topology"],
+  [/topology|network|connection|sankey|movement|lock-tree|tree/, "topology"],
   [/table|traces|waterfall|trace|profile|flame/, "table"],
-  [/bar|histogram|contribution|evidence|gauge/, "bar"],
+  [/bar|histogram|box-plot|contribution|evidence|gauge/, "bar"],
 ];
 
 /** The placeholder shape for a widget. Plugins and built-ins are matched by their identifiers; everything else is a line. */

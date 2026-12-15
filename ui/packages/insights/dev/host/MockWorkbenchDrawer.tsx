@@ -17,14 +17,17 @@ import {
   type MockScenarioId,
   type MockTraceEntry,
 } from "../../src/mock"
+import type { Provider } from "../../src/schema"
 
-type DrawerTab = "scenario" | "overrides" | "traces"
+type DrawerTab = "scenario" | "providers" | "overrides" | "traces"
 
 interface MockWorkbenchDrawerProps {
   open: boolean
   onClose: () => void
   config: MockEngineConfig
   traces: readonly MockTraceEntry[]
+  providers: readonly { provider: Provider; enabled: boolean }[]
+  onTestProvider: (id: string) => Promise<{ ok: boolean; durationMs: number; message: string }>
   onUpdateConfig: (patch: Partial<MockEngineConfig>, triggerRequery?: boolean) => void
   onTriggerRequery: () => void
   onResetWorkspace: () => void
@@ -36,6 +39,8 @@ export function MockWorkbenchDrawer({
   onClose,
   config,
   traces,
+  providers,
+  onTestProvider,
   onUpdateConfig,
   onTriggerRequery,
   onResetWorkspace,
@@ -44,6 +49,8 @@ export function MockWorkbenchDrawer({
   const [tab, setTab] = useState<DrawerTab>("scenario")
   const [expandedTraceId, setExpandedTraceId] = useState<string | null>(null)
   const [copiedConfig, setCopiedConfig] = useState(false)
+  const [testResults, setTestResults] = useState<Record<string, { ok: boolean; durationMs: number; message: string }>>({})
+  const [testingId, setTestingId] = useState<string | null>(null)
 
   // Override creation form state
   const [newMatch, setNewMatch] = useState("")
@@ -139,12 +146,13 @@ export function MockWorkbenchDrawer({
       </div>
 
       {/* Segmented Tabs */}
-      <div role="tablist" aria-label="Mock workbench sections" className="grid grid-cols-3 border-b border-[#e7e7ea] bg-[#f5f7f7] px-3 pt-2">
+      <div role="tablist" aria-label="Mock workbench sections" className="grid grid-cols-4 border-b border-[#e7e7ea] bg-[#f5f7f7] px-2 pt-2">
         {(
           [
-            { id: "scenario", label: "Scenarios & Faults" },
-            { id: "overrides", label: `Overrides (${config.overrides.length})` },
-            { id: "traces", label: `Interceptor (${traces.length})` },
+            { id: "scenario", label: "Scenarios" },
+            { id: "providers", label: `Providers (${providers.filter((p) => p.enabled).length})` },
+            { id: "overrides", label: `Rules (${config.overrides.length})` },
+            { id: "traces", label: `Log (${traces.length})` },
           ] as const
         ).map((item) => {
           const active = tab === item.id
@@ -155,7 +163,7 @@ export function MockWorkbenchDrawer({
               type="button"
               aria-selected={active}
               onClick={() => setTab(item.id)}
-              className={`whitespace-nowrap border-b-2 px-2 py-2 text-xs font-medium transition-colors ${
+              className={`whitespace-nowrap border-b-2 px-1.5 py-2 text-xs font-medium transition-colors ${
                 active
                   ? "border-[#2c455d] text-[#1d2d3d]"
                   : "border-transparent text-[#5d5d60] hover:text-[#1d2d3d]"
@@ -344,6 +352,18 @@ export function MockWorkbenchDrawer({
               <label className="flex cursor-pointer items-center gap-2 pt-1 text-xs text-[#424244]">
                 <input
                   type="checkbox"
+                  checked={config.includeDegradedProvider}
+                  onChange={(e) =>
+                    onUpdateConfig({ includeDegradedProvider: e.target.checked }, true)
+                  }
+                  className="rounded border-[#d4d4d7] accent-[#2c455d]"
+                />
+                Include degraded DR provider (returns HTTP 503)
+              </label>
+
+              <label className="flex cursor-pointer items-center gap-2 pt-1 text-xs text-[#424244]">
+                <input
+                  type="checkbox"
                   checked={config.includeUnsupportedProvider}
                   onChange={(e) =>
                     onUpdateConfig({ includeUnsupportedProvider: e.target.checked }, true)
@@ -353,6 +373,91 @@ export function MockWorkbenchDrawer({
                 Include unsupported shared provider notice
               </label>
             </section>
+          </div>
+        )}
+
+        {tab === "providers" && (
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-xs font-semibold text-[#1d2d3d]">
+                Mock Data Source Catalog ({providers.length})
+              </h3>
+              <p className="mt-0.5 text-xs text-[#5d5d60]">
+                Toggle providers to test missing-source repair, Explore queries, and degraded connectors across all 8 Insights provider types.
+              </p>
+            </div>
+
+            <ul className="divide-y divide-[#e7e7ea] border border-[#d4d4d7]">
+              {providers.map(({ provider, enabled }) => {
+                const ping = testResults[provider.id]
+                const isDegraded = provider.state && provider.state !== "OK"
+                const toggleProvider = () => {
+                  const disabled = new Set(config.disabledProviderIds)
+                  if (enabled) disabled.add(provider.id)
+                  else disabled.delete(provider.id)
+                  onUpdateConfig({ disabledProviderIds: [...disabled] }, true)
+                }
+                const runPing = async () => {
+                  setTestingId(provider.id)
+                  try {
+                    const res = await onTestProvider(provider.id)
+                    setTestResults((prev) => ({ ...prev, [provider.id]: res }))
+                  } finally {
+                    setTestingId(null)
+                  }
+                }
+                return (
+                  <li key={provider.id} className="bg-white px-3 py-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2">
+                        <input
+                          type="checkbox"
+                          checked={enabled}
+                          onChange={toggleProvider}
+                          aria-label={`Enable ${provider.name}`}
+                          className="mt-0.5 accent-[#2c455d]"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-xs font-semibold text-[#1d2d3d]">
+                              {provider.name}
+                            </span>
+                            {isDegraded && (
+                              <span className="shrink-0 font-mono text-[10px] font-semibold text-[#9c3f39]">
+                                {provider.state}
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 font-mono text-[11px] text-[#5d5d60]">
+                            {provider.type} · {provider.capabilities.join(", ")}
+                          </div>
+                          <div className="mt-0.5 truncate font-mono text-[10px] text-[#7a7a7d]">
+                            {provider.id}
+                          </div>
+                        </div>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={!enabled || testingId === provider.id}
+                        onClick={() => void runPing()}
+                        className="shrink-0 rounded border border-[#d4d4d7] bg-[#f5f5f8] px-2 py-1 text-[11px] font-medium text-[#2c455d] hover:bg-[#e7e7ea] disabled:opacity-45"
+                      >
+                        {testingId === provider.id ? "Testing…" : "Test"}
+                      </button>
+                    </div>
+                    {ping && (
+                      <p
+                        className={`mt-1.5 pl-5 font-mono text-[11px] ${
+                          ping.ok ? "text-[#3f6b48]" : "text-[#9c3f39]"
+                        }`}
+                      >
+                        {ping.ok ? "OK" : "FAIL"} ({ping.durationMs}ms) · {ping.message}
+                      </p>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
           </div>
         )}
 

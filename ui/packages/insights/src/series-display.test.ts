@@ -9,8 +9,8 @@ function prometheus(labels: Record<string, string>): Series {
 
 describe("compact visual series labels", () => {
   it("exposes the differentiating namespace instead of the repeated label-set prefix", () => {
-    const series = ["paprika", "telesis", "shorted"].map(namespace => prometheus({ cluster: "omega", namespace }));
-    expect(compactSeriesLabels(series)).toEqual(["paprika", "telesis", "shorted"]);
+    const series = ["paprika", "telesis", "billing"].map(namespace => prometheus({ cluster: "omega", namespace }));
+    expect(compactSeriesLabels(series)).toEqual(["paprika", "telesis", "billing"]);
     expect(series[0].name).toBe('{cluster="omega", namespace="paprika"}');
   });
   it("adds a second label when pod alone cannot distinguish containers", () => {

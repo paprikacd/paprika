@@ -1,7 +1,8 @@
-import { Activity, BookMarked, ChartNoAxesCombined, CodeXml, Cpu, Crosshair, Database, FlaskConical, Flame, Layers, Route, Scale } from "lucide-react";
+import { BookMarked, CodeXml, Crosshair, Layers } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Provider, ProviderState } from "./schema";
 import type { GammaSelectOption } from "./gamma/select";
+import { ProviderBrandLogo } from "./provider-logos";
 import "./lazy-style-boundary.css?source-identity";
 import styles from "./source-identity.module.css";
 
@@ -9,10 +10,22 @@ const providerTypeLabels: Record<string, string> = {
   prometheus: "Prometheus",
   tempo: "Tempo",
   postgresql: "PostgreSQL",
-  shorted: "Shorted",
+  mysql: "MySQL",
+  loki: "Loki",
   uptime: "Uptime",
   pyroscope: "Pyroscope",
   opencost: "OpenCost",
+  clickhouse: "ClickHouse",
+  bigquery: "BigQuery",
+  snowflake: "Snowflake",
+  elasticsearch: "Elasticsearch",
+  mongodb: "MongoDB",
+  cloudwatch: "CloudWatch",
+  redis: "Redis",
+  kafka: "Kafka",
+  datadog: "Datadog",
+  influxdb: "InfluxDB",
+  jaeger: "Jaeger",
   mock: "Synthetic",
 };
 /** A type without a label shows its raw type string, never "undefined". */
@@ -30,8 +43,11 @@ export const providerStatePhrases: Record<ProviderState, string> = {
 };
 
 export function ProviderIcon({ type }: { type?: string }) {
-  const Icon = type === "prometheus" ? Flame : type === "tempo" ? Route : type === "shorted" ? ChartNoAxesCombined : type === "uptime" ? Activity : type === "pyroscope" ? Cpu : type === "opencost" ? Scale : type === "mock" ? FlaskConical : Database;
-  return <span className={styles.providerIcon} data-provider-type={type ?? "unknown"} aria-hidden="true"><Icon size={15} strokeWidth={1.8} /></span>;
+  return (
+    <span className={styles.providerIcon} data-provider-type={type ?? "unknown"} aria-hidden="true">
+      <ProviderBrandLogo type={type} size={17} />
+    </span>
+  );
 }
 
 export function ProviderStateMarker({ state }: { state: ProviderState }) {
@@ -59,6 +75,6 @@ export function providerOption(provider: Provider): GammaSelectOption {
     // accessible description reads "... · Last check: failed".
     ...(attention ? { details: <span><span style={visuallyHidden}>{" · "}</span><ProviderStateMarker state={attention} /></span> } : {}),
     icon: <ProviderIcon type={provider.type} />,
-    keywords: [provider.id, provider.type, ...(provider.transport === "mcp" ? ["Observe", "MCP"] : [])],
+    keywords: [provider.id, provider.type, providerTypeLabel(provider.type), ...(provider.transport === "mcp" ? ["Observe", "MCP"] : [])],
   };
 }

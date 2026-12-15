@@ -5,7 +5,8 @@ import { customTimeRangeSchema, newWidget, MAX_WIDGETS, type Dashboard, type Wid
 import { documentFingerprint } from "../fingerprint"
 import type { WidgetDefinition } from "../widget-registry"
 import { checksFromError, InsightsManagedError } from "../client"
-import { describeIgnoredLink, resolveDashboardVariables, resolveApplicationLink, resolveDrilldown, resolveLinkView, resolveSelectionBindings, type DashboardNavigation, type DrilldownContext } from "../drilldown"
+import { describeIgnoredLink, resolveDashboardVariables, resolveApplicationLink, resolveLinkView, resolveSelectionBindings, type DashboardNavigation, type DrilldownContext } from "../drilldown"
+import { resolveContextualDrilldown } from "../embed-drilldown"
 import { readDashboardLink, serialiseDashboardView } from "../dashboard-view"
 import { useHostBridge } from "../platform/host-bridge"
 import { UNAPPLIED_CHART_NOTICE } from "./constants"
@@ -313,7 +314,7 @@ export function useDocumentActions(
     }
     try {
       const previous = { state: currentRoute ?? { dashboardId: dashboard.id }, title: dashboard.title }
-      if (await openDashboard(target, loaded => resolveDrilldown(link, context, loaded, range))) setReturnTo(previous)
+      if (await openDashboard(target, loaded => resolveContextualDrilldown(link, context, loaded, variableValues, range))) setReturnTo(previous)
     } catch (error) {
       setError(error instanceof Error ? error.message : "Could not open drilldown")
     }

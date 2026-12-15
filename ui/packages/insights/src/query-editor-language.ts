@@ -18,10 +18,25 @@ export interface QueryEditorParameter { name: string; type?: string; label?: str
 export const queryLanguageNames = { promql: "PromQL", traceql: "TraceQL", sql: "SQL", json: "JSON" } as const
 
 export function providerQueryLanguage(provider?: Provider, kind: DataKind = "metrics"): QueryLanguage {
-  if (provider?.type === "postgresql") return "sql"
-  if (provider?.type === "shorted" || provider?.type === "uptime" || provider?.type === "opencost") return "json"
+  if (
+    provider?.type === "postgresql" ||
+    provider?.type === "mysql" ||
+    provider?.type === "clickhouse" ||
+    provider?.type === "bigquery" ||
+    provider?.type === "snowflake"
+  ) {
+    return "sql"
+  }
+  if (
+    provider?.type === "elasticsearch" ||
+    provider?.type === "mongodb" ||
+    provider?.type === "uptime" ||
+    provider?.type === "opencost"
+  ) {
+    return "json"
+  }
   if (!provider && kind === "records") return "json"
-  return provider?.type === "tempo" || kind === "traces" ? "traceql" : "promql"
+  return provider?.type === "tempo" || provider?.type === "jaeger" || kind === "traces" ? "traceql" : "promql"
 }
 
 const jsonLanguage = StreamLanguage.define({
@@ -38,28 +53,38 @@ const jsonLanguage = StreamLanguage.define({
 })
 
 const applicationOperations = {
-  shorted: ["top_shorts", "industry_treemap", "stock_history", "stock_prices", "stock_details", "market_quotes", "market_history", "market_correlations", "market_news", "industry_records", "industry_time_buckets", "industry_entity_totals", "industry_sources"],
   uptime: ["overview", "services", "check_summaries", "security_summaries", "alert_events", "service_signals", "slo", "slo_summary", "reliability_insights", "reliability_summary"],
+  elasticsearch: ["search", "aggs", "index_stats", "slow_queries", "error_logs"],
+  mongodb: ["aggregate", "find", "collection_stats", "slow_ops", "index_usage"],
 } as const
 
 export function operationCompletion(context: CompletionContext, providerType?: Provider["type"]): CompletionResult | null {
-  if (providerType !== "shorted" && providerType !== "uptime" && providerType !== "opencost") return null
+  if (providerType !== "uptime" && providerType !== "opencost" && providerType !== "elasticsearch" && providerType !== "mongodb") {
+    return null
+  }
   const before = context.state.sliceDoc(0, context.pos)
   if (providerType !== "opencost") {
     const operation = before.match(/"operation"\s*:\s*"([a-z_]*)$/)
     if (operation) return {
       from: context.pos - operation[1].length,
-      options: applicationOperations[providerType].map(label => ({ label, type: "function", detail: `${providerType === "shorted" ? "Shorted" : "Uptime"} read operation` })),
+      options: applicationOperations[providerType].map(label => ({
+        label,
+        type: "function",
+        detail: `${providerType === "elasticsearch" ? "Elasticsearch" : providerType === "mongodb" ? "MongoDB" : "Uptime"} read operation`,
+      })),
       validFor: /^[a-z_]*$/,
     }
   }
   const property = before.match(/(?:\{|,)\s*"([a-zA-Z_]*)$/)
   if (!property) return null
-  const keys = providerType === "shorted"
-    ? ["operation", "args", "projection", "value", "time", "labels", "product_code", "product_codes", "stock_code", "stock_codes", "period", "limit", "offset", "from", "to", "max_points", "industry", "record_limit", "summary_only"]
-    : providerType === "opencost"
-    ? ["window", "aggregate", "currency", "controlKey", "canaryKey"]
-    : ["operation", "args", "projection", "value", "time", "labels", "serviceId", "limit", "windowDays"]
+  const keys =
+    providerType === "elasticsearch"
+      ? ["index", "query", "aggs", "size", "sort", "from", "operation"]
+      : providerType === "mongodb"
+        ? ["collection", "pipeline", "filter", "sort", "limit", "operation"]
+        : providerType === "opencost"
+          ? ["window", "aggregate", "currency", "controlKey", "canaryKey"]
+          : ["operation", "args", "projection", "value", "time", "labels", "serviceId", "limit", "windowDays"]
   return { from: context.pos - property[1].length, options: keys.map(label => ({ label, type: "property" })), validFor: /^[a-zA-Z_]*$/ }
 }
 

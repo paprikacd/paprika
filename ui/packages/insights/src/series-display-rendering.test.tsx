@@ -43,7 +43,7 @@ describe("compact series names in chart components", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent(first);
   });
   it("lists every plotted bar category with its latest value and full accessible identity", () => {
-    const names = ["prometheus", "tempo", "shorted-api", "brandbrain", "market-sync"];
+    const names = ["prometheus", "tempo", "billing-api", "postgres-wh", "market-sync"];
     const multi: QueryResult = { series: names.map((name, index) => ({ name: `{cluster="omega", source="${name}"}`, labels: { cluster: "omega", source: name }, points: [{ timestamp: 1000, value: index - 1 }, { timestamp: 2000, value: index - 1 }] })) };
     render(<WidgetVisualization widget={{ ...widget, type: "bar", options: { showLegend: true }, config: undefined }} result={multi} />);
     const legend = screen.getByRole("list", { name: "Latest values by category" });

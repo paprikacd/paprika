@@ -5,11 +5,23 @@ import { z } from "zod"
 import type { QueryResult, Widget } from "./schema"
 import { queryIdentity, type QueryFetcher } from "./query"
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step"
-import type { RecordedEvent } from "./chart-kit/events"
-
-export { eventsAt, eventsInRange, type RecordedEvent } from "./chart-kit/events"
 
 type AnnotationSource = NonNullable<Widget["annotationSource"]>
+export type RecordedEvent = {
+  id?: string
+  timestamp: string
+  endTimestamp?: string
+  label: string
+  severity?: "info" | "warning" | "critical"
+  category?: "deployment" | "incident" | "alert" | "release" | "maintenance" | "annotation"
+  description?: string
+  service?: string
+  dashboardId?: string
+  application?: { namespace: string; name: string }
+  alertRuleId?: string
+  tags?: string[]
+  source?: "manual" | "alert" | "deploy" | "system" | "webhook"
+}
 type AnnotationState = { events: RecordedEvent[]; error?: string; omitted?: number; truncated?: boolean; loading?: boolean }
 export interface RetainedAnnotationEvents { key: string; revision: QueryFetcher; value: AnnotationState }
 export interface AnnotationEventsRetention {
@@ -97,3 +109,26 @@ export function useRecordedEvents(source: AnnotationSource | undefined, fetcher:
 
 const NO_EVENTS: AnnotationState = { events: [] }
 const LOADING_EVENTS: AnnotationState = { events: [], loading: true }
+const SEVERITY_ORDER: Record<string, number> = { critical: 0, warning: 1, info: 2 }
+const eventStart = (event: RecordedEvent) => Date.parse(event.timestamp)
+const eventFinish = (event: RecordedEvent) => event.endTimestamp ? Date.parse(event.endTimestamp) : eventStart(event)
+
+/**
+ * The events a sample falls on: an interval that contains it, or a point event within `toleranceMs` of it. Critical events
+ * come first, and at most three are returned, so a hover names what happened without listing the whole window.
+ */
+export function eventsAt(events: readonly RecordedEvent[], timestamp: number, toleranceMs: number): RecordedEvent[] {
+  return events
+    .filter(event => {
+      const start = eventStart(event), finish = eventFinish(event)
+      if (!Number.isFinite(start)) return false
+      return finish > start ? timestamp >= start && timestamp <= finish : Math.abs(timestamp - start) <= toleranceMs
+    })
+    .sort((a, b) => (SEVERITY_ORDER[a.severity ?? ""] ?? 3) - (SEVERITY_ORDER[b.severity ?? ""] ?? 3))
+    .slice(0, 3)
+}
+
+/** The events that overlap a range, in the order they were recorded. */
+export function eventsInRange(events: readonly RecordedEvent[], start: number, end: number): RecordedEvent[] {
+  return events.filter(event => Number.isFinite(eventStart(event)) && eventStart(event) <= end && eventFinish(event) >= start)
+}

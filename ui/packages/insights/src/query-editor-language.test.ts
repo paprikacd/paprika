@@ -15,14 +15,23 @@ async function suggestions(language: ReturnType<typeof createQueryLanguage>, doc
 describe("provider query languages", () => {
   it("selects the native language and completes only the chosen application operations", async () => {
     const metadata = vi.fn()
-    for (const type of ["shorted", "uptime", "postgresql"] as const) {
+    for (const type of ["elasticsearch", "mongodb", "uptime", "postgresql", "mysql"] as const) {
       const provider = { id: type, name: type, type, capabilities: ["records" as const, "metrics" as const] }
-      expect(providerQueryLanguage(provider, "records")).toBe(type === "postgresql" ? "sql" : "json")
-      const language = createQueryLanguage({ language: type === "postgresql" ? "sql" : "json", providerId: type, providerType: type, client: { metadata } as unknown as InsightsClient })
-      if (type !== "postgresql") {
+      const isSql = type === "postgresql" || type === "mysql"
+      expect(providerQueryLanguage(provider, "records")).toBe(isSql ? "sql" : "json")
+      const language = createQueryLanguage({ language: isSql ? "sql" : "json", providerId: type, providerType: type, client: { metadata } as unknown as InsightsClient })
+      if (!isSql) {
         const labels = (await suggestions(language, '{"operation":"')).flatMap(result => result.options.map(option => option.label))
-        expect(labels).toContain(type === "shorted" ? "stock_history" : "overview")
-        expect(labels).not.toContain(type === "shorted" ? "overview" : "stock_history")
+        if (type === "elasticsearch") {
+          expect(labels).toContain("index_stats")
+          expect(labels).not.toContain("overview")
+        } else if (type === "mongodb") {
+          expect(labels).toContain("collection_stats")
+          expect(labels).not.toContain("overview")
+        } else {
+          expect(labels).toContain("overview")
+          expect(labels).not.toContain("index_stats")
+        }
       }
       language.destroy()
     }

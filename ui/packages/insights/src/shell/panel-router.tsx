@@ -3,10 +3,11 @@ import { MAX_WIDGETS } from "../schema"
 import { LazyFailure, LazyPanelBoundary, MountSignal } from "../lazy-panel"
 import { WidgetLibrary } from "../widget-library"
 import styles from "../insights.module.css"
-import { DashboardHistory, DocumentEditor, ProviderManager, DashboardManager, AIBuilder, RepositoryGallery, StarterPicker } from "./lazy-panels"
+import { DashboardHistory, DocumentEditor, ProviderManager, DashboardManager, AIBuilder, RepositoryGallery, StarterPicker, EventsManagerPanel } from "./lazy-panels"
 import type { Shell } from "./types"
 import type { ManagedRecord } from "../client"
 import type { PreflightSampleFetcher } from "../target-preflight"
+import type { ApplicationRef } from "../application-unification"
 
 export function renderPanelRouter(
   acceptCatalog: Shell["acceptCatalog"],
@@ -41,6 +42,7 @@ export function renderPanelRouter(
   reviewBundle: Shell["reviewBundle"],
   saved: Shell["saved"],
   savedQueries: Shell["savedQueries"],
+  selectDashboardTime: Shell["selectDashboardTime"],
   selectWidget: Shell["selectWidget"],
   setLibraryRevision: Shell["setLibraryRevision"],
   setQueryRevision: Shell["setQueryRevision"],
@@ -53,6 +55,9 @@ export function renderPanelRouter(
   widgetDraftDirty: Shell["widgetDraftDirty"],
   workspace: Shell["workspace"],
   workspaceFailed: Shell["workspaceFailed"],
+  applications: readonly ApplicationRef[] = [],
+  coveredApplications: readonly ApplicationRef[] = [],
+  onOpenApplication?: (ref: ApplicationRef) => void,
 ) {
   const preflightFetcher: PreflightSampleFetcher = (request, signal) => {
     const { maxSeries, ...queryRequest } = request
@@ -142,6 +147,21 @@ export function renderPanelRouter(
           onAI={() => openBuilderPanel("ai")}
           disabled={dashboard.widgets.length >= MAX_WIDGETS}
         />
+      )}
+      {panel === "events-drawer" && (
+        <LazyPanelBoundary label="Chart events" unsaved={dirty || widgetDraftDirty} onClose={close}>
+          <Suspense fallback={<p className={styles.loading} role="status">Loading events…</p>}>
+            <EventsManagerPanel
+              dashboardId={dashboard.id}
+              dashboardTitle={dashboard.title}
+              applications={applications}
+              coveredApplications={coveredApplications}
+              onOpenApplication={onOpenApplication}
+              onFocusTimeWindow={selectDashboardTime}
+              onClose={close}
+            />
+          </Suspense>
+        </LazyPanelBoundary>
       )}
       {panel === "providers" && (
         <LazyPanelBoundary label="Data sources" unsaved={dirty || widgetDraftDirty} onClose={close}>

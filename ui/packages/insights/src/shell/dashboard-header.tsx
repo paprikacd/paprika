@@ -1,4 +1,4 @@
-import { Loader2, Pencil, Save, Settings, Unlock } from "lucide-react"
+import { AlertTriangle, AppWindow, CalendarClock, Loader2, Pencil, Save, Settings, Unlock } from "lucide-react"
 import { GammaActionMenu } from "../gamma/action-menu"
 import { dashboardActionItems } from "../dashboard-actions"
 import { ariaKeyshortcutsFor, hintFor } from "../shortcuts"
@@ -9,7 +9,96 @@ import { ClampedDescription } from "../dashboard-description"
 import { serialiseDashboardView } from "../dashboard-view"
 import type { InsightsHostBridge } from "../platform/host-bridge"
 import { managerName, type ManagedRecord } from "../client"
+import {
+  alertRuleMatchesApplication,
+  formatApplicationRef,
+  type ApplicationRef,
+} from "../application-unification"
+import { useWorkspaceOperations } from "../workspace-events-context"
 import type { Shell } from "./types"
+
+function DashboardAppContextStrip({
+  coveredApplications,
+  onOpenApplication,
+  onOpenAlertsForApp,
+  onOpenEvents,
+}: {
+  coveredApplications: readonly ApplicationRef[]
+  onOpenApplication?: (ref: ApplicationRef) => void
+  onOpenAlertsForApp?: (ref: ApplicationRef) => void
+  onOpenEvents?: () => void
+}) {
+  const { alertRules, activeChartEvents } = useWorkspaceOperations()
+
+  if (coveredApplications.length === 0) return null
+
+  const firingRules = alertRules.filter(
+    (rule) =>
+      rule.state === "firing" &&
+      coveredApplications.some((app) => alertRuleMatchesApplication(rule, app)),
+  )
+  const firstFiringApp =
+    firingRules.find((rule) => rule.application)?.application ?? coveredApplications[0]
+  const visibleApps = coveredApplications.slice(0, 3)
+  const extraCount = coveredApplications.length - visibleApps.length
+
+  return (
+    <div className={styles.appContextStrip} data-dashboard-app-context="true">
+      <span className={styles.appContextLabel}>Covers</span>
+      {visibleApps.map((app, index) => {
+        const key = formatApplicationRef(app)
+        return (
+          <span key={key} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            {index > 0 && <span className={styles.appContextSep} aria-hidden="true">·</span>}
+            {onOpenApplication ? (
+              <button
+                type="button"
+                className={styles.appContextLink}
+                onClick={() => onOpenApplication(app)}
+                title={`Open ${key} in Paprika Applications`}
+              >
+                <AppWindow size={11} aria-hidden="true" />
+                {key}
+              </button>
+            ) : (
+              <span className={styles.appContextLink} style={{ cursor: "default" }}>
+                <AppWindow size={11} aria-hidden="true" />
+                {key}
+              </span>
+            )}
+          </span>
+        )
+      })}
+      {extraCount > 0 && <span>{`+${extraCount} more`}</span>}
+      {firingRules.length > 0 && onOpenAlertsForApp && (
+        <>
+          <span className={styles.appContextSep} aria-hidden="true">·</span>
+          <button
+            type="button"
+            className={styles.appContextAlertLink}
+            onClick={() => onOpenAlertsForApp(firstFiringApp)}
+          >
+            <AlertTriangle size={11} aria-hidden="true" />
+            {`${firingRules.length} firing ${firingRules.length === 1 ? "alert" : "alerts"}`}
+          </button>
+        </>
+      )}
+      {activeChartEvents.length > 0 && onOpenEvents && (
+        <>
+          <span className={styles.appContextSep} aria-hidden="true">·</span>
+          <button
+            type="button"
+            className={styles.appContextEventLink}
+            onClick={onOpenEvents}
+          >
+            <CalendarClock size={11} aria-hidden="true" />
+            {`${activeChartEvents.length} timeline ${activeChartEvents.length === 1 ? "event" : "events"}`}
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
 
 export function renderDashboardHeader(
   actionsRegion: Shell["actionsRegion"],
@@ -52,6 +141,9 @@ export function renderDashboardHeader(
   editManagedCopy: () => void,
   releaseDashboard: () => void,
   hostBridge: InsightsHostBridge,
+  coveredApplications: readonly ApplicationRef[] = [],
+  onOpenApplication?: (ref: ApplicationRef) => void,
+  onOpenAlertsForApp?: (ref: ApplicationRef) => void,
 ) {
   const copyLink = async () => {
     try {
@@ -88,6 +180,14 @@ export function renderDashboardHeader(
             <p className={styles.inlineDescription}>{dashboard.description}</p>
           )}
         </div>
+        {!editing && coveredApplications.length > 0 && (
+          <DashboardAppContextStrip
+            coveredApplications={coveredApplications}
+            onOpenApplication={onOpenApplication}
+            onOpenAlertsForApp={onOpenAlertsForApp}
+            onOpenEvents={() => openBuilderPanel("events")}
+          />
+        )}
         {managedRecord && !editing && (
           <p className={styles.managedNotice}>{`Managed by ${managerName(managedRecord.manager)} from ${managedRecord.source}`}</p>
         )}

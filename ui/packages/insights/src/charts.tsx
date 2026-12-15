@@ -28,7 +28,7 @@ import { useEmbeddedWidget } from "./widget-presentation";
 import { TooltipWidgetDataProvider } from "./tooltip-widget-data";
 import { limitFact, sourceNotice, truncationOf } from "./truncation";
 import { GammaButton } from "./gamma/button";
-import { WidgetInitialLoading, useWidgetLoadingPresentation } from "./widget-loading";
+import { WidgetInitialLoading, WidgetLoadingPlaceholder, useWidgetLoadingPresentation } from "./widget-loading";
 export {
   downsamplePoints,
   formatMetric,
@@ -114,9 +114,9 @@ function RegisteredRenderer({
     [definition, widget.config],
   );
   const Renderer = definition.render;
-  // Plugin renderers may load on first use; the tile's busy frame holds the same size while they load.
+  // Plugin renderers may load on first use; show a calm family-matched skeleton inside the busy frame while their chunk loads.
   return (
-    <Suspense fallback={<WidgetStateFrame busy>{null}</WidgetStateFrame>}>
+    <Suspense fallback={<WidgetStateFrame busy><WidgetLoadingPlaceholder widget={widget} /></WidgetStateFrame>}>
       <Renderer
         widget={config === widget.config ? widget : { ...widget, config }}
         result={result}
@@ -130,8 +130,8 @@ function RegisteredRenderer({
 
 // State renderers need the same measured container as populated charts.
 /** `natural`: the tile's height follows its content (a phone-stacked stat), so the state sizes itself rather than the tile. */
-function WidgetStateFrame({ children, busy = false, natural = false }: { children: ReactNode; busy?: boolean; natural?: boolean }) {
-  return <div className={`${styles.visualization}${natural ? ` ${styles.intrinsicStat}` : ""}${busy ? ` ${styles.loadingFrame}` : ""}`} data-widget-state-frame="" aria-busy={busy || undefined}>{children}</div>;
+function WidgetStateFrame({ children, busy = false, framed = false, natural = false }: { children: ReactNode; busy?: boolean; framed?: boolean; natural?: boolean }) {
+  return <div className={`${styles.visualization}${natural ? ` ${styles.intrinsicStat}` : ""}${busy || framed ? ` ${styles.loadingFrame}` : ""}`} data-widget-state-frame="" aria-busy={busy || undefined}>{children}</div>;
 }
 
 export const WidgetVisualization = memo(function WidgetVisualization({
@@ -189,9 +189,12 @@ export const WidgetVisualization = memo(function WidgetVisualization({
   }
   if (deferred && !result)
     return (
-      <WidgetStateFrame natural={naturalHeight}><div className={styles.state} role="status" aria-label="Widget waiting to load">
-        <span>Waiting to load…</span>
-      </div></WidgetStateFrame>
+      <WidgetStateFrame natural={naturalHeight} framed>
+        <WidgetLoadingPlaceholder widget={widget} />
+        <div className={`${styles.state} ${styles.loadingStatus}`} role="status" aria-label="Widget waiting to load">
+          <span>Waiting to load…</span>
+        </div>
+      </WidgetStateFrame>
     );
   // The initial load alone shows placeholders. A refresh keeps the last result visible and never announces itself.
   if (loading && !result)

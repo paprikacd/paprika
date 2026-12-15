@@ -622,3 +622,191 @@
 @media (max-width: 520px) {
   .applySaveAction { display: none; }
 }
+
+.providerToolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-panel);
+  background: var(--gamma-bg);
+}
+
+.providerSearchRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.providerSearchWrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.providerSearchIcon {
+  position: absolute;
+  left: 9px;
+  color: var(--gamma-muted);
+  pointer-events: none;
+}
+
+.providerSearchInput {
+  width: 100%;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control);
+  background: var(--gamma-surface);
+  color: var(--gamma-ink);
+  font-size: 12px;
+  padding: 6px 10px 6px 28px;
+  outline: none;
+}
+
+.providerSearchInput:focus {
+  border-color: var(--gamma-accent);
+  box-shadow: var(--gamma-focus-ring);
+}
+
+.providerFilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.providerFilterTab {
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--gamma-border);
+  background: transparent;
+  color: var(--gamma-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.providerFilterTab:hover {
+  color: var(--gamma-ink);
+}
+
+.providerFilterTab[data-active="true"] {
+  background: var(--gamma-surface);
+  border-color: var(--gamma-accent);
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+
+.providerHealthLedger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--gamma-border);
+  font-size: 11px;
+  color: var(--gamma-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ledgerHealthy {
+  color: var(--gamma-status-ok, #1b7f5a);
+  font-weight: 600;
+}
+
+.ledgerFailed {
+  color: var(--gamma-status-critical, var(--gamma-danger));
+  font-weight: 600;
+}
+
+.providerDiagnostic {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--gamma-border);
+  background: var(--gamma-surface);
+  font-size: 11px;
+}
+
+.providerDiagnostic[data-status="ok"] {
+  border-color: color-mix(in srgb, var(--gamma-status-ok, #1b7f5a) 35%, var(--gamma-border));
+}
+
+.providerDiagnostic[data-status="error"] {
+  border-color: color-mix(in srgb, var(--gamma-status-critical, var(--gamma-danger)) 42%, var(--gamma-border));
+}
+
+.providerDiagHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.providerDiagStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  color: var(--gamma-ink);
+}
+
+.providerDiagnostic[data-status="ok"] .providerDiagStatus {
+  color: var(--gamma-status-ok, #1b7f5a);
+}
+
+.providerDiagnostic[data-status="error"] .providerDiagStatus {
+  color: var(--gamma-status-critical, var(--gamma-danger));
+}
+
+.providerDiagMeta {
+  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  color: var(--gamma-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.providerDiagMsg {
+  margin: 0;
+  color: var(--gamma-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.providerProbeQuery {
+  display: block;
+  padding: 5px 7px;
+  border-radius: 4px;
+  background: var(--gamma-bg);
+  border: 1px solid var(--gamma-border);
+  font-size: 10.5px;
+  color: var(--gamma-ink);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.providerProbePreview {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  color: var(--gamma-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.providerProbePreview li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

@@ -21,6 +21,14 @@ export const exampleDashboard: Dashboard = {
   title: "Service overview",
   description: "Live throughput, latency, availability, and traces across core services.",
   folder: "Examples/Services",
+  covers: {
+    applications: [
+      { namespace: "paprika-prod" },
+      { namespace: "security-core", name: "auth-service" },
+    ],
+    variables: { service: "name" },
+    summaryWidget: "traffic",
+  },
   timeRange: "1h",
   refreshInterval: 0,
   variables: [
@@ -28,7 +36,14 @@ export const exampleDashboard: Dashboard = {
       name: "service",
       label: "Service",
       defaultValue: "checkout",
-      options: ["api-gateway", "checkout", "payments", "worker-east", "worker-west", "auth-service"],
+      options: [
+        "api-gateway",
+        "checkout",
+        "payments",
+        "orders-worker",
+        "inventory-sync",
+        "auth-service",
+      ],
     },
     {
       name: "region",
@@ -59,7 +74,7 @@ export const exampleDashboard: Dashboard = {
           id: "to-storefront-service",
           title: "Storefront service",
           dashboardId: "example-paprika-storefront-service",
-          bindings: [{ variable: "service", source: "constant", value: "checkout" }],
+          bindings: [{ variable: "service", source: "label", value: "service" }],
         },
         {
           id: "to-platform-command",
@@ -184,6 +199,14 @@ export const exampleDashboard: Dashboard = {
       },
       selectionBindings: [{ variable: "service", source: "label", value: "service" }],
       drilldowns: [
+        {
+          id: "traffic-to-app",
+          title: "Open Paprika application",
+          application: {
+            namespace: { source: "constant", value: "paprika-prod" },
+            name: { source: "label", value: "service" },
+          },
+        },
         {
           id: "traffic-to-service",
           title: "Inspect service",

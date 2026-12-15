@@ -19,7 +19,7 @@
   "scripts": {
     "test:plugin-installer": "node --test test/paprika-plugin-installer.test.mjs",
     "postinstall": "node ui/packages/insights/scripts/apply-patch.mjs && node -e \"const fs=require('node:fs'),path=require('node:path');fs.mkdirSync('node_modules/@paprika',{recursive:true});const link='node_modules/@paprika/insights-ui';if(!fs.existsSync(link))fs.symlinkSync(path.resolve('ui/packages/insights'),link,'dir')\"",
-    "dev": "npm run dev:hosted -w @paprika/insights-ui",
+    "dev": "node ui/packages/insights/scripts/dev-hosted.mjs",
     "dev:local": "npm run dev -w @paprika/insights-ui",
     "dev:check": "npm run dev:check -w @paprika/insights-ui",
     "build": "npm run build -w @paprika/insights-ui",

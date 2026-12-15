@@ -23,7 +23,8 @@
 .events li { display: grid; grid-template-columns: 7px minmax(0, 1fr) auto; align-items: baseline; gap: 3px 7px; padding: 7px 0; }
 .events li + li { border-top: 1px solid var(--gamma-border); }
 .events strong { color: var(--widget-text, var(--gamma-ink)); font-weight: 500; overflow-wrap: anywhere; }
-.severity { font-size: 10px; }
+.severity { font-size: 10px; text-transform: capitalize; }
+.description { grid-column: 2 / -1; margin: 0; font-size: 11px; color: var(--widget-text, var(--gamma-muted)); line-height: 1.35; }
 .time { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 10px; font-variant-numeric: tabular-nums; }
 .bullet { width: 7px; height: 7px; border-radius: 50%; background: var(--gamma-muted); }
 .bullet[data-severity="info"] { background: var(--gamma-status-info); }

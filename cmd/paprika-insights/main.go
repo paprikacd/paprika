@@ -56,7 +56,7 @@ func run() error {
 		return err
 	}
 	admission := capacity.capacity()
-	cfg := insights.Config{Token: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), InsecureDev: *dev, ObservabilityURL: os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR"), Capacity: &admission, ResultCacheMiB: resultCacheBudget(*resultCacheMiB)}
+	cfg := insights.Config{Token: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), EventsWebhookSecret: os.Getenv("PAPRIKA_EVENTS_WEBHOOK_SECRET"), InsecureDev: *dev, ObservabilityURL: os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR"), Capacity: &admission, ResultCacheMiB: resultCacheBudget(*resultCacheMiB)}
 	if *providersFile != "" {
 		if configErr := loadProvidersConfig(*providersFile, &cfg); configErr != nil {
 			return configErr

@@ -16,6 +16,7 @@ import {
   type RejectedLinkPart,
   type VariableValues,
 } from "../drilldown";
+import { resolveContextualDrilldown } from "../embed-drilldown";
 import { EmbedView } from "../embed-view";
 import { InsightsThemeLock, useInsightsTheme } from "../insights-theme";
 import { HostBridgeProvider, bridgeBasePath, useHostBridge, type InsightsHostBridge } from "../platform/host-bridge";
@@ -28,6 +29,8 @@ import { renderDashboardToolbar } from "../shell/dashboard-toolbar";
 import { alignedDashboardEnd, dashboardRange, type TimeRangeChoice } from "../time-range";
 import { usePhoneShell } from "../use-mobile-navigation";
 import { clientVariableValueScope, sourceQueryStep, type VariableValueLoaders } from "../variable-options";
+import { WorkspaceOperationsProvider } from "../workspace-events-context";
+import { createSeededPaprikaApplications, resolveApplicationsForDashboard } from "../application-unification";
 import gammaTheme from "../gamma/gamma-theme.module.css";
 import styles from "../insights.module.css";
 
@@ -47,7 +50,7 @@ export type InsightsEmbedProps = {
   theme?: "light" | "dark";
 } & (
   | { view: "dashboard"; dashboardId: string; initialView?: string }
-  | { view: "widget"; dashboardId: string; widgetId: string; initialView?: string }
+  | { view: "widget"; dashboardId: string; widgetId: string; initialView?: string; enableDrilldowns?: boolean }
   | { view: "charts" }
 );
 
@@ -82,7 +85,8 @@ export function InsightsViewer(props: InsightsEmbedProps) {
       </Suspense>
     );
   } else if (view === "widget" && widgetId !== undefined) {
-    content = <EmbedView key={`${dashboardId}:${widgetId}:${initialView ?? ""}`} client={client} embed={{ widgetId, theme }} />;
+    const enableDrilldowns = props.view === "widget" ? props.enableDrilldowns : false;
+    content = <EmbedView key={`${dashboardId}:${widgetId}:${initialView ?? ""}`} client={client} embed={{ widgetId, theme }} enableDrilldowns={enableDrilldowns} />;
   } else {
     content = <DashboardViewer key={`${dashboardId}:${initialView ?? ""}`} client={client} />;
   }
@@ -268,7 +272,7 @@ function DashboardViewer({ client }: { client: InsightsClient }) {
     }
     try {
       const target = dashboard && link.dashboardId === dashboard.id ? dashboard : (await client.get(link.dashboardId)).dashboard;
-      const next = resolveDrilldown(link, context, target, range);
+      const next = resolveContextualDrilldown(link, context, target, shown?.values, range);
       const href = serialiseDashboardView(next, { bridge });
       if (bridge.onNavigate) {
         // The host decides where a drilldown goes. The embed never writes the host's address.
@@ -279,6 +283,11 @@ function DashboardViewer({ client }: { client: InsightsClient }) {
       setError(cause instanceof Error ? cause.message : "Could not open drilldown");
     }
   };
+
+  const coveredApplications = useMemo(() => {
+    if (!shown) return undefined;
+    return resolveApplicationsForDashboard(shown.dashboard, createSeededPaprikaApplications(), shown.values);
+  }, [shown]);
 
   const failure = result?.id === view.dashboardId ? result.error : undefined;
   return (
@@ -294,37 +303,39 @@ function DashboardViewer({ client }: { client: InsightsClient }) {
       ) : !dashboard || !shown || !fetcher || !range || !variableLoaders ? (
         <p role="status" className="m-auto text-note" style={{ color: "var(--gamma-muted)" }}>Loading dashboard…</p>
       ) : (
-        <div className={styles.workspace} data-density="standard">
-          <header className={styles.pageHeader}>
-            <div className={styles.heading}>
-              <div className={styles.headingRow}><h1>{dashboard.title}</h1></div>
-            </div>
-          </header>
-          {renderDashboardToolbar(
-            advanceEnd, false, applyDashboardVariables, false, false, changeViewRange, changeViewRefresh, dashboard, NO_OP, false,
-            false, false, "", NO_OP, null, phoneShell, range, NO_OP, resetViewRange, NO_OP, setLibraryRevision, setQueryRevision,
-            setRefreshedAt, NO_OP, NO_OP, variableLoaders, shown.values, shown.dashboard, false, true,
-          )}
-          {error ? <p role="alert" className="mx-4 mt-2 text-note" style={{ color: "var(--gamma-danger)" }}>{error}</p> : null}
-          <main className={styles.canvasArea}>
-            <SavedQueryLibraryProvider queries={loaded.queries} variables={shown.dashboard.variables ?? []} values={shown.values}>
-              <DashboardCanvas
-                dashboard={shown.dashboard}
-                providers={loaded.providers}
-                fetcher={fetcher}
-                tooltipFetcher={scheduler}
-                end={alignedDashboardEnd(shown.dashboard, end)}
-                editing={false}
-                onSelect={NO_OP}
-                onLayout={NO_OP}
-                onDrilldown={onDrilldown}
-                onSelection={onSelection}
-                onTimeRange={onTimeRange}
-                variables={shown.values}
-              />
-            </SavedQueryLibraryProvider>
-          </main>
-        </div>
+        <WorkspaceOperationsProvider client={client} dashboardId={dashboard.id} coveredApplications={coveredApplications}>
+          <div className={styles.workspace} data-density="standard">
+            <header className={styles.pageHeader}>
+              <div className={styles.heading}>
+                <div className={styles.headingRow}><h1>{dashboard.title}</h1></div>
+              </div>
+            </header>
+            {renderDashboardToolbar(
+              advanceEnd, false, applyDashboardVariables, false, false, changeViewRange, changeViewRefresh, dashboard, NO_OP, false,
+              false, false, "", NO_OP, null, phoneShell, range, NO_OP, resetViewRange, NO_OP, setLibraryRevision, setQueryRevision,
+              setRefreshedAt, NO_OP, NO_OP, variableLoaders, shown.values, shown.dashboard, false, true,
+            )}
+            {error ? <p role="alert" className="mx-4 mt-2 text-note" style={{ color: "var(--gamma-danger)" }}>{error}</p> : null}
+            <main className={styles.canvasArea}>
+              <SavedQueryLibraryProvider queries={loaded.queries} variables={shown.dashboard.variables ?? []} values={shown.values}>
+                <DashboardCanvas
+                  dashboard={shown.dashboard}
+                  providers={loaded.providers}
+                  fetcher={fetcher}
+                  tooltipFetcher={scheduler}
+                  end={alignedDashboardEnd(shown.dashboard, end)}
+                  editing={false}
+                  onSelect={NO_OP}
+                  onLayout={NO_OP}
+                  onDrilldown={onDrilldown}
+                  onSelection={onSelection}
+                  onTimeRange={onTimeRange}
+                  variables={shown.values}
+                />
+              </SavedQueryLibraryProvider>
+            </main>
+          </div>
+        </WorkspaceOperationsProvider>
       )}
     </div>
   );

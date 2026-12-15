@@ -310,7 +310,7 @@ export function buildInsightsDataset(
     { id: 'hc-8', name: 'insights-gw', namespace: 'paprika-e2e', p95Ms: 64, errorPct: 0.01, status: 'ok' },
     { id: 'hc-9', name: 'repo-server', namespace: 'paprika-e2e', p95Ms: 142, errorPct: 0.05, status: 'ok' },
     { id: 'hc-10', name: 'webhook-rx', namespace: 'paprika-e2e', p95Ms: 37, errorPct: 0.0, status: 'ok' },
-    { id: 'hc-11', name: 'shorted-obs', namespace: 'staging', p95Ms: 118, errorPct: 0.11, status: 'ok' },
+    { id: 'hc-11', name: 'billing-obs', namespace: 'staging', p95Ms: 118, errorPct: 0.11, status: 'ok' },
     { id: 'hc-12', name: 'search-idx', namespace: 'commerce', p95Ms: 244, errorPct: 0.31, status: 'warning' },
   ];
 

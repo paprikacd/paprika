@@ -122,16 +122,16 @@ describe("portable dashboard import review", () => {
           providers={providers}
           sourceProviders={[{
             id: "source",
-            name: "Shorted production metrics · Grafana Cloud",
-            description: "Requires Shorted application telemetry from skunkworq.grafana.net. A cluster Prometheus is not a substitute.",
+            name: "Billing production metrics · Grafana Cloud",
+            description: "Requires Billing application telemetry from metrics.example.net. A cluster Prometheus is not a substitute.",
           }]}
           initialDocument={{ source: serializeDashboardBundle(bundle, "json"), format: "json" }}
         />
       </SavedQueryLibraryProvider>,
     );
-    const mapping = screen.getByRole("combobox", { name: "Connect Shorted production metrics · Grafana Cloud" });
+    const mapping = screen.getByRole("combobox", { name: "Connect Billing production metrics · Grafana Cloud" });
     expect(mapping).toHaveTextContent("Choose a data source");
-    expect(mapping).toHaveAccessibleDescription(/Requires Shorted application telemetry from skunkworq.grafana.net/);
+    expect(mapping).toHaveAccessibleDescription(/Requires Billing application telemetry from metrics.example.net/);
     expect(screen.getByRole("button", { name: "Import 1 as new" })).toBeDisabled();
   });
 

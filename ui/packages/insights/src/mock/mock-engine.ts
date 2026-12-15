@@ -14,6 +14,8 @@ import {
   InsightsHTTPError,
   InsightsManagedError,
   InsightsQueryError,
+  type CostAllocationAPIRequest,
+  type CostAllocationAPIResponse,
   type InsightsClient,
   type ManagedRecord,
   type ObserveConnection,
@@ -21,8 +23,14 @@ import {
   type ProviderConfig,
   type ProviderMetadata,
   type QueryCallOptions,
+  type RelatedLogQueryRequest,
+  type RuleDryRunAPIRequest,
+  type RuleDryRunAPIResponse,
   type StarterSummary,
+  type SyntheticJourneyAPIRequest,
+  type SyntheticJourneyAPIResponse,
 } from "../client"
+import { decodeOpenCostRecordFrame, evaluateCostAllocationLedger } from "../cost-allocation"
 import { exampleDashboard, exampleMetadata, exampleQuery } from "../example"
 import {
   repositoryExamples,
@@ -31,6 +39,7 @@ import {
   repositoryWorkspaceQueries,
   repositoryWorkspaceQuery,
 } from "../repository-workspace"
+import { compareRuleDryRunRevisions, evaluateHistoricalRuleDryRun } from "../rule-dryrun"
 import type {
   Dashboard,
   Provider,
@@ -39,7 +48,20 @@ import type {
   SavedQuery,
   SavedQueryEntry,
 } from "../schema"
+import { summarizeSyntheticJourneys } from "../synthetic-journey"
 import type { DashboardBundle } from "../workspace-transfer"
+import { createDefaultWorkspaceEvents, sortStoredEvents, type StoredEvent } from "../workspace-events"
+import { createDefaultAlertRules, type AlertRule } from "../alerting"
+import { filterLogEntries, synthesizeLogStream, type LogEntry } from "../log-explorer"
+import type { LogQueryRequest } from "../client"
+import {
+  adaptResultForService,
+  ALL_PAPRIKA_NAMESPACES,
+  ALL_PAPRIKA_SERVICE_NAMES,
+  extractScopedService,
+  rewriteQueryServiceFilter,
+  synthesizeServiceQueryFallback,
+} from "./app-telemetry"
 import {
   applyScenarioAndOverrides,
   createRng,
@@ -47,6 +69,16 @@ import {
   hashString,
   synthesizeCustomQueryResult,
 } from "./prng"
+import {
+  MOCK_DEGRADED_PROVIDER,
+  MOCK_PROVIDER_SAVED_QUERIES,
+  MOCK_SHARED_PROVIDERS,
+  metadataForExtendedMockProvider,
+  queryExtendedMockProvider,
+  resolveMetricInfo,
+  synthesizeRelatedLogs,
+  synthesizeTraceSpans,
+} from "./providers"
 import {
   DEFAULT_MOCK_CONFIG,
   type MockEngineConfig,
@@ -69,10 +101,18 @@ interface PersistedMockWorkspace {
   savedQueries: SavedQuery[]
   providers: ProviderConfig[]
   managed: Record<string, ManagedRecord>
+  events?: StoredEvent[]
+  alertRules?: AlertRule[]
 }
 
-const STORAGE_KEY = "paprika-insights-mfe-mock-workspace-v12"
+const STORAGE_KEY = "paprika-insights-mfe-mock-workspace-v15"
 const MAX_TRACE_ENTRIES = 120
+
+function capabilitiesForConfigType(type: ProviderConfig["type"]): Provider["capabilities"] {
+  if (type === "tempo") return ["traces"]
+  if (type === "prometheus" || type === "cloudwatch") return ["metrics"]
+  return ["records"]
+}
 
 function deepClone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
@@ -107,12 +147,134 @@ function delayWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
   })
 }
 
+const SEEDED_DASHBOARD_COVERS: Record<string, Dashboard["covers"]> = {
+  "service-overview": {
+    applications: [
+      { namespace: "paprika-prod" },
+      { namespace: "security-core", name: "auth-service" },
+    ],
+    variables: { service: "name" },
+    summaryWidget: "traffic",
+  },
+  "example-paprika-storefront-service": {
+    applications: [
+      { namespace: "paprika-prod", name: "checkout" },
+      { namespace: "paprika-prod", name: "payments" },
+      { namespace: "paprika-prod", name: "orders-worker" },
+      { namespace: "paprika-prod", name: "inventory-sync" },
+    ],
+    variables: { service: "name" },
+  },
+  "example-paprika-storefront-reliability": {
+    applications: [
+      { namespace: "paprika-prod", name: "payments" },
+      { namespace: "paprika-prod", name: "checkout" },
+      { namespace: "paprika-prod", name: "orders-worker" },
+      { namespace: "security-core", name: "auth-service" },
+    ],
+  },
+  "example-paprika-storefront-edge": {
+    applications: [
+      { namespace: "paprika-prod", name: "api-gateway" },
+      { namespace: "edge-routing", name: "cdn-origin-shield" },
+    ],
+  },
+  "example-paprika-platform-command": {
+    applications: [
+      { namespace: "paprika-prod" },
+      { namespace: "security-core" },
+      { namespace: "data-infra", name: "kafka-ingest" },
+      { namespace: "edge-routing" },
+    ],
+  },
+  "example-paprika-control-plane": {
+    applications: [
+      { namespace: "security-core", name: "auth-service" },
+      { namespace: "paprika-prod", name: "api-gateway" },
+      { namespace: "edge-routing", name: "cdn-origin-shield" },
+    ],
+  },
+  "example-paprika-studies-inference": {
+    applications: [
+      { namespace: "ml-platform", name: "vllm-inference" },
+      { namespace: "ml-platform", name: "embedding-router" },
+    ],
+  },
+  "example-paprika-studies-grid": {
+    applications: [
+      { namespace: "ml-platform", name: "vllm-inference" },
+      { namespace: "ml-platform", name: "feature-store" },
+      { namespace: "ml-platform", name: "embedding-router" },
+    ],
+  },
+  "example-paprika-postgres-analytics": {
+    applications: [
+      { namespace: "data-infra", name: "postgres-primary" },
+      { namespace: "data-infra", name: "clickhouse-analytics" },
+    ],
+  },
+  "example-paprika-postgres-sessions": {
+    applications: [
+      { namespace: "data-infra", name: "postgres-primary" },
+      { namespace: "paprika-prod", name: "payments" },
+    ],
+  },
+  "example-paprika-postgres-queries": {
+    applications: [
+      { namespace: "data-infra", name: "postgres-primary" },
+      { namespace: "data-infra", name: "clickhouse-analytics" },
+    ],
+  },
+  "example-paprika-postgres-disk": {
+    applications: [
+      { namespace: "data-infra", name: "postgres-primary" },
+      { namespace: "data-infra", name: "clickhouse-analytics" },
+      { namespace: "data-infra", name: "kafka-ingest" },
+    ],
+  },
+  "example-paprika-kubernetes-workload": {
+    applications: [{}],
+  },
+  "example-paprika-product-delivery": {
+    applications: [
+      { namespace: "paprika-prod", name: "checkout" },
+      { namespace: "paprika-prod", name: "orders-worker" },
+      { namespace: "paprika-prod", name: "inventory-sync" },
+    ],
+  },
+}
+
 function seedDashboards(): Dashboard[] {
   const all = [
     exampleDashboard,
     ...repositoryExamples.flatMap((entry) => entry.sample.dashboards),
   ]
-  return [...new Map(all.map((d) => [d.id, deepClone(d)])).values()]
+  return [...new Map(all.map((d) => [d.id, deepClone(d)])).values()].map((dash) => {
+    const covers = dash.covers ?? SEEDED_DASHBOARD_COVERS[dash.id]
+    if (!covers) return dash
+    const summaryWidget =
+      covers.summaryWidget ??
+      dash.widgets.find((w) => w.type === "timeseries")?.id ??
+      dash.widgets[0]?.id
+    const coveredNames = (covers.applications ?? [])
+      .map((entry) => entry.name)
+      .filter((name): name is string => Boolean(name))
+    const nextVariables = dash.variables?.map((variable) => {
+      if (variable.name !== "service" || !variable.options || coveredNames.length === 0) {
+        return variable
+      }
+      const merged = [...new Set([...variable.options, ...coveredNames])]
+      return { ...variable, options: merged }
+    })
+    return {
+      ...dash,
+      ...(nextVariables ? { variables: nextVariables } : {}),
+      covers: {
+        ...covers,
+        ...(summaryWidget ? { summaryWidget } : {}),
+      },
+    }
+  })
 }
 
 function seedProviderConfigs(): ProviderConfig[] {
@@ -239,6 +401,8 @@ export class MockInsightsEngine {
   private savedQueries = new Map<string, { query: SavedQuery; etag: string }>()
   private providerConfigs = new Map<string, ProviderConfig>()
   private managedRecords = new Map<string, ManagedRecord>()
+  private events = new Map<string, StoredEvent>()
+  private alertRules = new Map<string, AlertRule>()
   private traceLog: MockTraceEntry[] = []
   private traceCounter = 0
   private listeners = new Set<() => void>()
@@ -314,6 +478,34 @@ export class MockInsightsEngine {
     }))
   }
 
+  /** Returns every provider known to the mock engine alongside whether it is currently enabled. */
+  getProviderRoster(): { provider: Provider; enabled: boolean }[] {
+    const disabled = new Set(this.config.disabledProviderIds)
+    const roster = new Map<string, Provider>()
+    for (const p of repositoryWorkspaceProviders) {
+      roster.set(p.id, p.type === "prometheus" ? { minStepSeconds: 15, ...p } : { ...p })
+    }
+    for (const p of MOCK_SHARED_PROVIDERS) {
+      roster.set(p.id, { ...p })
+    }
+    if (this.config.includeDegradedProvider) {
+      roster.set(MOCK_DEGRADED_PROVIDER.id, { ...MOCK_DEGRADED_PROVIDER })
+    }
+    for (const cfg of this.providerConfigs.values()) {
+      roster.set(cfg.id, {
+        id: cfg.id,
+        name: cfg.name,
+        type: cfg.type,
+        capabilities: capabilitiesForConfigType(cfg.type),
+        ...(cfg.type === "prometheus" ? { minStepSeconds: 15 } : {}),
+      })
+    }
+    return [...roster.values()].map((provider) => ({
+      provider,
+      enabled: !disabled.has(provider.id),
+    }))
+  }
+
   private hydrateWorkspace(): void {
     if (this.storage) {
       try {
@@ -338,6 +530,8 @@ export class MockInsightsEngine {
     this.savedQueries.clear()
     this.providerConfigs.clear()
     this.managedRecords.clear()
+    this.events.clear()
+    this.alertRules.clear()
 
     const baselineTime = Date.now() - 3600_000
     for (const dashboard of snapshot.dashboards) {
@@ -366,19 +560,34 @@ export class MockInsightsEngine {
     for (const [id, rec] of Object.entries(snapshot.managed ?? {})) {
       this.managedRecords.set(id, deepClone(rec))
     }
+    const seededEvents = Array.isArray(snapshot.events) ? snapshot.events : createDefaultWorkspaceEvents()
+    for (const evt of seededEvents) {
+      this.events.set(evt.id, deepClone(evt))
+    }
+    const seededRules = Array.isArray(snapshot.alertRules) ? snapshot.alertRules : createDefaultAlertRules()
+    for (const rule of seededRules) {
+      this.alertRules.set(rule.id, deepClone(rule))
+    }
   }
 
   private seedFreshWorkspace(): void {
     const dashboards = seedDashboards()
-    const savedQueries = repositoryWorkspaceQueries.map((q) => deepClone(q))
+    const savedQueries = [
+      ...repositoryWorkspaceQueries.map((q) => deepClone(q)),
+      ...MOCK_PROVIDER_SAVED_QUERIES.map((q) => deepClone(q)),
+    ]
     const providers = seedProviderConfigs()
     const managed = seedManagedRecords(dashboards)
+    const events = createDefaultWorkspaceEvents()
+    const alertRules = createDefaultAlertRules()
     this.loadFromSnapshot({
       version: 1,
       dashboards,
       savedQueries,
       providers,
       managed,
+      events,
+      alertRules,
     })
   }
 
@@ -391,6 +600,8 @@ export class MockInsightsEngine {
         savedQueries: [...this.savedQueries.values()].map((q) => q.query),
         providers: [...this.providerConfigs.values()],
         managed: Object.fromEntries(this.managedRecords.entries()),
+        events: [...this.events.values()],
+        alertRules: [...this.alertRules.values()],
       }
       this.storage.setItem(STORAGE_KEY, JSON.stringify(snapshot))
     } catch {
@@ -418,19 +629,30 @@ export class MockInsightsEngine {
   }
 
   private allProviders(): Provider[] {
+    const disabled = new Set(this.config.disabledProviderIds)
+    const includeShared = this.config.catalogMode === "healthy" || this.config.catalogMode === "busy"
     const merged = new Map<string, Provider>()
     for (const p of repositoryWorkspaceProviders) {
-      merged.set(p.id, { ...p })
+      merged.set(p.id, p.type === "prometheus" ? { minStepSeconds: 15, ...p } : { ...p })
+    }
+    if (includeShared) {
+      for (const p of MOCK_SHARED_PROVIDERS) {
+        merged.set(p.id, { ...p })
+      }
+      if (this.config.includeDegradedProvider) {
+        merged.set(MOCK_DEGRADED_PROVIDER.id, { ...MOCK_DEGRADED_PROVIDER })
+      }
     }
     for (const cfg of this.providerConfigs.values()) {
       merged.set(cfg.id, {
         id: cfg.id,
         name: cfg.name,
         type: cfg.type,
-        capabilities: cfg.type === "tempo" ? ["traces"] : ["metrics"],
+        capabilities: capabilitiesForConfigType(cfg.type),
+        ...(cfg.type === "prometheus" ? { minStepSeconds: 15 } : {}),
       })
     }
-    return [...merged.values()]
+    return [...merged.values()].filter((p) => !disabled.has(p.id))
   }
 
   private maybeInjectQueryFault(request: QueryRequest): void {
@@ -910,6 +1132,13 @@ export class MockInsightsEngine {
         if (this.config.faultMode === "timeout") {
           return { ok: false, durationMs: delay, message: "Connection timed out (mock fault active)." }
         }
+        if (id === MOCK_DEGRADED_PROVIDER.id) {
+          return {
+            ok: false,
+            durationMs: delay,
+            message: "Upstream DR scrape gateway returned 503 Service Unavailable (simulated degraded provider).",
+          }
+        }
         return {
           ok: true,
           durationMs: delay,
@@ -920,8 +1149,48 @@ export class MockInsightsEngine {
       metadata: async (id, options, signal): Promise<ProviderMetadata> => {
         const started = performance.now()
         await delayWithAbort(this.computeDelay(`meta:${id}:${options.kind}`), signal)
+        if (options.kind === "metric_metadata" && options.metric) {
+          const metricInfo = resolveMetricInfo(options.metric)
+          this.recordTrace({
+            operation: "metadata",
+            providerId: id,
+            kind: options.kind,
+            durationMs: Math.round(performance.now() - started),
+            status: "ok",
+            summary: `metric_metadata · ${metricInfo.metric} (${metricInfo.type})`,
+          })
+          return { values: [], metricInfo }
+        }
+        const extended = metadataForExtendedMockProvider(id, options)
+        if (extended) {
+          this.recordTrace({
+            operation: "metadata",
+            providerId: id,
+            kind: options.kind,
+            durationMs: Math.round(performance.now() - started),
+            status: "ok",
+            summary: `${options.kind} · ${extended.values.length} values`,
+          })
+          return extended
+        }
+        const enrichMetadata = (meta: ProviderMetadata): ProviderMetadata => {
+          if (options.kind !== "values") return meta
+          if (options.label === "service") {
+            return {
+              ...meta,
+              values: [...new Set([...meta.values, ...ALL_PAPRIKA_SERVICE_NAMES])].sort(),
+            }
+          }
+          if (options.label === "namespace") {
+            return {
+              ...meta,
+              values: [...new Set([...meta.values, ...ALL_PAPRIKA_NAMESPACES])].sort(),
+            }
+          }
+          return meta
+        }
         try {
-          const base = await repositoryWorkspaceMetadata(id, options, signal)
+          const base = enrichMetadata(await repositoryWorkspaceMetadata(id, options, signal))
           this.recordTrace({
             operation: "metadata",
             providerId: id,
@@ -933,7 +1202,7 @@ export class MockInsightsEngine {
           return base
         } catch {
           // Fallback metadata for newly added custom mock providers
-          const fallback = await exampleMetadata("example-prometheus", options, signal)
+          const fallback = enrichMetadata(await exampleMetadata("example-prometheus", options, signal))
           this.recordTrace({
             operation: "metadata",
             providerId: id,
@@ -956,6 +1225,15 @@ export class MockInsightsEngine {
           await delayWithAbort(this.computeDelay(`query:${request.query}`), signal)
           this.maybeInjectQueryFault(request)
 
+          if (request.providerId === MOCK_DEGRADED_PROVIDER.id) {
+            throw new InsightsQueryError(
+              "DR Failover Prometheus is currently degraded (HTTP 503 upstream).",
+              503,
+              null,
+              "provider_error",
+            )
+          }
+
           const override = findMatchingOverride(request.query, this.config.overrides)
           if (override?.mode === "error") {
             throw new InsightsQueryError(
@@ -967,20 +1245,74 @@ export class MockInsightsEngine {
           }
 
           let base: QueryResult
-          const useRepoCatalog =
-            request.kind === "records" || request.query.includes("paprika_example_")
-          const useExampleAdapter =
-            request.kind === "traces" ||
-            request.query.includes("http_requests_total") ||
-            request.query.includes("http_request_duration_seconds") ||
-            /^\s*up\s*(?:\{[\s\S]*\})?\s*$/.test(request.query)
-
-          if (useRepoCatalog) {
-            base = await repositoryWorkspaceQuery(request, signal)
-          } else if (useExampleAdapter) {
-            base = await exampleQuery(request, signal)
+          if (request.kind === "traces" && request.traceId) {
+            base = synthesizeTraceSpans(request, this.config.seed, this.config.scenario)
           } else {
-            base = synthesizeCustomQueryResult(request, this.config.seed)
+            const extendedResult = queryExtendedMockProvider(
+              request,
+              this.config.seed,
+              this.config.scenario,
+            )
+            if (extendedResult) {
+              base = extendedResult
+            } else {
+              const useRepoCatalog =
+                request.kind === "records" || request.query.includes("paprika_example_")
+              const useExampleAdapter =
+                request.kind === "traces" ||
+                request.query.includes("http_requests_total") ||
+                request.query.includes("http_request_duration_seconds") ||
+                /^\s*up\s*(?:\{[\s\S]*\})?\s*$/.test(request.query)
+
+              if (useRepoCatalog) {
+                base = await repositoryWorkspaceQuery(request, signal)
+              } else if (useExampleAdapter) {
+                base = await exampleQuery(request, signal)
+              } else {
+                base = synthesizeCustomQueryResult(request, this.config.seed)
+              }
+
+              const isEmptyBase =
+                (base.series !== undefined && base.series.length === 0) ||
+                (base.traces !== undefined && base.traces.length === 0) ||
+                (base.records !== undefined && base.records.rows.length === 0)
+
+              if (isEmptyBase && this.config.scenario !== "empty") {
+                const scopedService = extractScopedService(request)
+                if (scopedService) {
+                  let adapted: QueryResult | null = null
+                  if (useRepoCatalog) {
+                    const rewritten = rewriteQueryServiceFilter(request, scopedService, "checkout")
+                    if (rewritten) {
+                      try {
+                        const templateResult = await repositoryWorkspaceQuery(
+                          { ...request, query: rewritten },
+                          signal,
+                        )
+                        const hasData =
+                          (templateResult.series?.length ?? 0) > 0 ||
+                          (templateResult.traces?.length ?? 0) > 0 ||
+                          (templateResult.records?.rows.length ?? 0) > 0
+                        if (hasData) {
+                          adapted = adaptResultForService(
+                            templateResult,
+                            scopedService,
+                            request,
+                            this.config.seed,
+                            "checkout",
+                          )
+                        }
+                      } catch {
+                        // Fall through to deterministic synthesis below
+                      }
+                    }
+                  }
+                  base =
+                    adapted ??
+                    synthesizeServiceQueryFallback(request, scopedService, this.config.seed)
+                }
+              }
+            }
           }
 
           const finalResult = applyScenarioAndOverrides(
@@ -993,11 +1325,13 @@ export class MockInsightsEngine {
 
           const summary = finalResult.series
             ? `${finalResult.series.length} series · ${finalResult.series[0]?.points.length ?? 0} pts`
-            : finalResult.traces
-              ? `${finalResult.traces.length} traces`
-              : finalResult.records
-                ? `${finalResult.records.rows.length} rows`
-                : "empty result"
+            : finalResult.spans
+              ? `${finalResult.spans.length} spans`
+              : finalResult.traces
+                ? `${finalResult.traces.length} traces`
+                : finalResult.records
+                  ? `${finalResult.records.rows.length} rows`
+                  : "empty result"
 
           this.recordTrace({
             operation: "query",
@@ -1015,11 +1349,13 @@ export class MockInsightsEngine {
                     latest: s.points[s.points.length - 1]?.value,
                   })),
                 }
-              : finalResult.traces
-                ? { traceCount: finalResult.traces.length, traces: finalResult.traces.slice(0, 3) }
-                : finalResult.records
-                  ? { rowCount: finalResult.records.rows.length, columns: finalResult.records.columns.map((c) => c.label ?? c.key) }
-                  : {},
+              : finalResult.spans
+                ? { spanCount: finalResult.spans.length, traceId: request.traceId }
+                : finalResult.traces
+                  ? { traceCount: finalResult.traces.length, traces: finalResult.traces.slice(0, 3) }
+                  : finalResult.records
+                    ? { rowCount: finalResult.records.rows.length, columns: finalResult.records.columns.map((c) => c.label ?? c.key) }
+                    : {},
           })
 
           return finalResult
@@ -1037,6 +1373,198 @@ export class MockInsightsEngine {
           })
           throw err
         }
+      },
+
+      relatedLogs: async (
+        request: RelatedLogQueryRequest,
+        signal?: AbortSignal,
+      ): Promise<QueryResult> => {
+        const started = performance.now()
+        await delayWithAbort(this.computeDelay(`relatedLogs:${request.traceId ?? request.service ?? ""}`), signal)
+        const result = synthesizeRelatedLogs(request, this.config.seed, this.config.scenario)
+        this.recordTrace({
+          operation: "relatedLogs",
+          providerId: request.providerId,
+          kind: "records",
+          durationMs: Math.round(performance.now() - started),
+          status: "ok",
+          summary: `${result.records?.rows.length ?? 0} log rows (${request.mode})`,
+        })
+        return result
+      },
+
+      evaluateRuleDryRun: async (
+        request: RuleDryRunAPIRequest,
+        signal?: AbortSignal,
+      ): Promise<RuleDryRunAPIResponse> => {
+        const started = performance.now()
+        await delayWithAbort(this.computeDelay("rule-dryrun"), signal)
+        const receipt = evaluateHistoricalRuleDryRun(request.spec, request.observations)
+        let candidateReceipt: RuleDryRunAPIResponse["candidateReceipt"]
+        let diff: RuleDryRunAPIResponse["diff"]
+        if (request.candidateSpec) {
+          candidateReceipt = evaluateHistoricalRuleDryRun(request.candidateSpec, request.observations)
+          diff = compareRuleDryRunRevisions(receipt, candidateReceipt)
+        }
+        this.recordTrace({
+          operation: "workbench",
+          durationMs: Math.round(performance.now() - started),
+          status: "ok",
+          summary: `rule-dryrun · ${receipt.totalFiringEpisodes} firing episodes`,
+        })
+        return { receipt, candidateReceipt, diff }
+      },
+
+      summarizeSyntheticJourneys: async (
+        request: SyntheticJourneyAPIRequest,
+        signal?: AbortSignal,
+      ): Promise<SyntheticJourneyAPIResponse> => {
+        const started = performance.now()
+        await delayWithAbort(this.computeDelay("synthetic-journeys"), signal)
+        const summary = summarizeSyntheticJourneys(
+          request.runs,
+          request.scheduleManifest,
+          request.locationOrder,
+        )
+        this.recordTrace({
+          operation: "workbench",
+          durationMs: Math.round(performance.now() - started),
+          status: "ok",
+          summary: `synthetic-journeys · ${summary.executedRuns} runs`,
+        })
+        return { summary, validatedRuns: [...request.runs] }
+      },
+
+      evaluateCostAllocation: async (
+        request: CostAllocationAPIRequest,
+        signal?: AbortSignal,
+      ): Promise<CostAllocationAPIResponse> => {
+        const started = performance.now()
+        await delayWithAbort(this.computeDelay("cost-allocation"), signal)
+        const decoded = request.openCostFrame ? decodeOpenCostRecordFrame(request.openCostFrame) : undefined
+        const currency = request.currency ?? decoded?.currency ?? "USD"
+        const intervalHours = request.intervalHours ?? decoded?.intervalHours ?? 24
+        const basis = request.basis ?? decoded?.basis ?? "list_price_allocation"
+        const rows = request.rows ?? decoded?.rows ?? []
+        const evaluated = evaluateCostAllocationLedger({
+          currency,
+          currencySymbol: decoded?.currencySymbol ?? (currency === "AUD" ? "A$" : "$"),
+          intervalHours,
+          basis,
+          windowLabel: request.windowLabel ?? `${intervalHours}h · ${currency}`,
+          rows,
+          outcomes: request.outcomes,
+        })
+        this.recordTrace({
+          operation: "workbench",
+          durationMs: Math.round(performance.now() - started),
+          status: "ok",
+          summary: `cost-allocation · ${evaluated.rows.length} categories`,
+        })
+        return {
+          currency: evaluated.currency,
+          intervalHours: evaluated.intervalHours,
+          basis: evaluated.basis,
+          windowLabel: evaluated.windowLabel,
+          rows: evaluated.rows,
+          controlTotal: evaluated.totals.control,
+          canaryTotal: evaluated.totals.canary,
+          unallocatedTotal: evaluated.totals.unallocated,
+          grandTotal: evaluated.totals.total,
+          reconciles: evaluated.reconciles,
+          unallocatedIncludedInCohortRatios: evaluated.unallocatedIncludedInCohortRatios,
+          per1000Attempts: {
+            available: evaluated.per1000Attempts.available,
+            controlPer1000: evaluated.per1000Attempts.controlPer1000 ?? undefined,
+            canaryPer1000: evaluated.per1000Attempts.canaryPer1000 ?? undefined,
+            increasePercent: evaluated.per1000Attempts.increasePercent ?? undefined,
+            unavailableNote: evaluated.per1000Attempts.unavailableReason,
+          },
+          per1000Completions: {
+            available: evaluated.per1000Completions.available,
+            controlPer1000: evaluated.per1000Completions.controlPer1000 ?? undefined,
+            canaryPer1000: evaluated.per1000Completions.canaryPer1000 ?? undefined,
+            increasePercent: evaluated.per1000Completions.increasePercent ?? undefined,
+            unavailableNote: evaluated.per1000Completions.unavailableReason,
+          },
+        }
+      },
+
+      listEvents: async (signal?: AbortSignal): Promise<StoredEvent[]> => {
+        await delayWithAbort(Math.min(20, this.computeDelay("events-list")), signal)
+        return sortStoredEvents([...this.events.values()].map((e) => deepClone(e)))
+      },
+
+      saveEvent: async (event: StoredEvent): Promise<StoredEvent> => {
+        const saved = deepClone(event)
+        this.events.set(saved.id, saved)
+        this.persistWorkspace()
+        this.recordTrace({
+          operation: "workbench",
+          durationMs: 4,
+          status: "ok",
+          summary: `saveEvent · ${saved.title}`,
+        })
+        return deepClone(saved)
+      },
+
+      deleteEvent: async (id: string): Promise<void> => {
+        this.events.delete(id)
+        this.persistWorkspace()
+        this.recordTrace({
+          operation: "workbench",
+          durationMs: 3,
+          status: "ok",
+          summary: `deleteEvent · ${id}`,
+        })
+      },
+
+      listAlertRules: async (signal?: AbortSignal): Promise<AlertRule[]> => {
+        await delayWithAbort(Math.min(20, this.computeDelay("alerts-list")), signal)
+        return [...this.alertRules.values()].map((r) => deepClone(r))
+      },
+
+      saveAlertRule: async (rule: AlertRule): Promise<AlertRule> => {
+        const saved = deepClone(rule)
+        this.alertRules.set(saved.id, saved)
+        this.persistWorkspace()
+        this.recordTrace({
+          operation: "workbench",
+          durationMs: 5,
+          status: "ok",
+          summary: `saveAlertRule · ${saved.name}`,
+        })
+        return deepClone(saved)
+      },
+
+      deleteAlertRule: async (id: string): Promise<void> => {
+        this.alertRules.delete(id)
+        this.persistWorkspace()
+        this.recordTrace({
+          operation: "workbench",
+          durationMs: 3,
+          status: "ok",
+          summary: `deleteAlertRule · ${id}`,
+        })
+      },
+
+      queryLogs: async (request: LogQueryRequest, signal?: AbortSignal): Promise<LogEntry[]> => {
+        const started = performance.now()
+        await delayWithAbort(this.computeDelay("logs-query"), signal)
+        const base = synthesizeLogStream(
+          request.startMs,
+          request.endMs,
+          Math.min(200, Math.max(60, request.limit ?? 110)),
+          this.config.seed,
+        )
+        const filtered = filterLogEntries(base, request.query)
+        this.recordTrace({
+          operation: "relatedLogs",
+          durationMs: Math.round(performance.now() - started),
+          status: "ok",
+          summary: `logs · ${filtered.length} rows`,
+        })
+        return filtered
       },
     }
   }

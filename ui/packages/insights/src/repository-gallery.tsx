@@ -149,7 +149,7 @@ export function RepositoryGallery({
       ) : (
         <>
           <p className={styles.intro}>
-            Dashboards from Shorted and Uptime, with reusable queries, filters
+            Dashboards from Paprika and Uptime, with reusable queries, filters
             and source provenance.{" "}
             {mode === "example"
               ? "Samples stay in this browser."

@@ -62,6 +62,7 @@ export function renderDashboardTopbar(
   mobileSidebar: Shell["mobileSidebar"],
   navigationToggle: Shell["navigationToggle"],
   openDashboard: Shell["openDashboard"],
+  panel: Shell["panel"],
   panelHidden: Shell["panelHidden"],
   providers: Shell["providers"],
   queriesError: Shell["queriesError"],
@@ -82,7 +83,17 @@ export function renderDashboardTopbar(
   linkSavedQuery: Shell["linkSavedQuery"],
   variableValues: Shell["variableValues"],
 ) {
-  const related = exploring ? [] : resolveRelatedDashboards(dashboard, dashboards)
+  const fullViewTitle =
+    panel === "alerts"
+      ? "Alerts & SLO Rules"
+      : panel === "events"
+        ? "Events & Correlation"
+        : panel === "logs"
+          ? "Log Explorer"
+          : panel === "workbenches"
+            ? "Deep Workbenches"
+            : null
+  const related = exploring || fullViewTitle ? [] : resolveRelatedDashboards(dashboard, dashboards)
   const folderParts = dashboard.folder ? dashboard.folder.split("/").filter(Boolean) : []
 
   return (
@@ -114,6 +125,11 @@ export function renderDashboardTopbar(
             <>
               <ChevronRight size={12} />
               <strong>Explore</strong>
+            </>
+          ) : fullViewTitle ? (
+            <>
+              <ChevronRight size={12} />
+              <strong>{fullViewTitle}</strong>
             </>
           ) : (
             <>
