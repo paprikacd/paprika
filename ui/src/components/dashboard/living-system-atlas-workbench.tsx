@@ -36,9 +36,9 @@ function telemetryTone(state: string): StatusTone {
 export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemAtlasWorkbenchProps) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
   const [mode, setMode] = useState<"observed" | "historical" | "scenario">("observed")
-  const [timeLabel, setTimeLabel] = useState<string>("10:30")
-  const [selectedServiceId, setSelectedServiceId] = useState<string>("svc-checkout-api")
-  const [selectedEdgeId, setSelectedEdgeId] = useState<string>("edge-checkout-pg")
+  const [timeLabel, setTimeLabel] = useState<string>("")
+  const [selectedServiceId, setSelectedServiceId] = useState<string>("")
+  const [selectedEdgeId, setSelectedEdgeId] = useState<string>("")
   const [viewMode, setViewMode] = useState<"map" | "table">(() =>
     typeof window !== "undefined" && window.innerWidth < 768 ? "table" : "map"
   )
@@ -53,13 +53,16 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
         const res = await client.getTemporalSystemAtlas({
           namespace,
           project,
-          incidentCaseId: "INC-284",
+          incidentCaseId: "",
           mode,
           selectedTimeLabel: timeLabel,
           selectedIdentityId: selectedServiceId,
         })
         if (!cancelled && res.atlas) {
           setAtlas(res.atlas)
+          if (!selectedServiceId && res.atlas.selectedIdentityId) {
+            setSelectedServiceId(res.atlas.selectedIdentityId)
+          }
         }
         if (!cancelled) setErrorBanner(null)
       } catch (err) {
@@ -92,7 +95,11 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
         <BoardHeader
           index="STUDY 10 · TEMPORAL ATLAS"
           title="Living system atlas"
-          meta={atlas ? `${atlas.incidentCaseId} · ${atlas.scope?.environment ?? "production"} / ${atlas.scope?.cluster ?? "omega"}` : `${namespace} / ${project}`}
+          meta={
+            atlas
+              ? `${atlas.incidentCaseId || "Live fleet"} · ${atlas.scope?.environment || namespace || "fleet"} / ${atlas.scope?.cluster || "in-cluster"}`
+              : `${namespace || "fleet"} / ${project || "all projects"}`
+          }
         />
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -203,16 +210,22 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="min-w-0 space-y-3">
                   {viewMode === "map" ? (
-                    <div className="overflow-x-auto border border-rule bg-card p-2">
-                      <AtlasTopologySVG
-                        nodes={atlas.nodes}
-                        edges={atlas.edges}
-                        selectedServiceId={selectedServiceId}
-                        selectedEdgeId={selectedEdgeId}
-                        onSelectService={setSelectedServiceId}
-                        onSelectEdge={setSelectedEdgeId}
-                      />
-                    </div>
+                    atlas.nodes.length > 0 ? (
+                      <div className="overflow-x-auto border border-rule bg-card p-2">
+                        <AtlasTopologySVG
+                          nodes={atlas.nodes}
+                          edges={atlas.edges}
+                          selectedServiceId={selectedNode?.serviceId ?? ""}
+                          selectedEdgeId={selectedEdge?.edgeId ?? ""}
+                          onSelectService={setSelectedServiceId}
+                          onSelectEdge={setSelectedEdgeId}
+                        />
+                      </div>
+                    ) : (
+                      <div className="border border-rule bg-card p-6 text-center text-xs text-neutral-600">
+                        No live applications or clusters observed in this scope yet.
+                      </div>
+                    )
                   ) : null}
 
                   {/* Equivalent accessible ordered relationship table */}
@@ -330,7 +343,7 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                           href="/dashboard/pipelines/intelligence/"
                           className="border border-rule bg-inset px-2.5 py-1 font-mono text-[11px] text-foreground hover:bg-card"
                         >
-                          Open INC-284 case →
+                          Open incident cases →
                         </Link>
                         <Link
                           href="/dashboard/pipelines/intelligence/recovery/"

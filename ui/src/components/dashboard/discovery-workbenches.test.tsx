@@ -91,4 +91,39 @@ describe("Discovery prototypes (#274-#276)", () => {
     expect(await screen.findByText(/Unavailable \(not 0\)/i)).toBeInTheDocument()
     expect(screen.getByText(/Raw prompts: false/i)).toBeInTheDocument()
   })
+
+  it("renders honest empty states when resilience has zero concerns and AI tracing is uninstrumented", async () => {
+    mockClient.getResilienceRiskWorkspace.mockResolvedValue({
+      workspace: {
+        workspaceId: "resilience-live-fleet",
+        concerns: [],
+        evaluation: { evaluatedScenarios: 0, falseAlarmRate: 0, usefulLeadTimeMinutes: 0, operatorBurdenScore: 0, verifiedExperimentsCount: 0 },
+        noAutoRemediationNotice: "No autonomous remediation.",
+        autonomousDispatchBlocked: true,
+      },
+    })
+    mockClient.getAIWorkloadTraceFixture.mockResolvedValue({
+      workspace: {
+        traceId: "",
+        application: "",
+        totalLatencyMs: 0,
+        billedCostUsd: 0,
+        costAvailable: false,
+        evalScore: 0,
+        evalAvailable: false,
+        spans: [],
+        cohortComparisons: [],
+        privacyPolicy: { rawPromptsCaptured: false, metadataOnlySufficient: true, retentionDays: 14, piiRedactionPolicy: "Edge PII strip", maxSpansPerTrace: 64 },
+        adapterGaps: ["No persisted OpenTelemetry GenAI workload trace captures were found in this scope."],
+        privacyNotice: "Raw prompts omitted.",
+        missingMetricNote: "Missing eval stays unavailable.",
+      },
+    })
+
+    render(<ResilienceRiskWorkbench namespace="" project="" />)
+    expect(await screen.findByText(/No active resilience concerns observed/i)).toBeInTheDocument()
+
+    render(<AIWorkloadTraceWorkbench namespace="" project="" />)
+    expect(await screen.findByText(/No GenAI trace spans captured in this scope yet/i)).toBeInTheDocument()
+  })
 })

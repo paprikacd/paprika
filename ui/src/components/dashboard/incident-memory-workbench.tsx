@@ -36,7 +36,7 @@ function analogyTone(strength: string): StatusTone {
 export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWorkbenchProps) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
   const [workspace, setWorkspace] = useState<IncidentMemoryWorkspace | null>(null)
-  const [selectedId, setSelectedId] = useState<string>("INC-219")
+  const [selectedId, setSelectedId] = useState<string>("")
   const [draft, setDraft] = useState<InvestigationTemplateDraft | null>(null)
   const [busy, setBusy] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
@@ -48,8 +48,8 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
         const res = await client.getIncidentMemory({
           namespace,
           project,
-          incidentCaseId: "INC-284",
-          selectedPrecedentId: "INC-219",
+          incidentCaseId: "",
+          selectedPrecedentId: "",
         })
         if (!cancelled && res.workspace) {
           setWorkspace(res.workspace)
@@ -77,7 +77,7 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
       const res = await client.promotePrecedentTemplateDraft({
         namespace,
         project,
-        incidentCaseId: "INC-284",
+        incidentCaseId: workspace?.currentCaseId ?? "",
         precedentId: selectedPrecedent.caseId,
       })
       if (res.draft) setDraft(res.draft)
@@ -87,7 +87,7 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
     } finally {
       setBusy(false)
     }
-  }, [client, namespace, project, selectedPrecedent])
+  }, [client, namespace, project, selectedPrecedent, workspace])
 
   if (!workspace) {
     return <div className="h-48 animate-pulse border border-rule bg-inset" />
@@ -99,7 +99,7 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
         <BoardHeader
           index="STUDY 13 · INCIDENT MEMORY"
           title={workspace.headline}
-          meta={`${workspace.currentCaseId} · ${workspace.excludedCount} excluded`}
+          meta={`${workspace.currentCaseId || "Live fleet"} · ${workspace.excludedCount} excluded`}
         />
         <div className="space-y-3 p-4">
           <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-xs text-neutral-700 md:grid-cols-2">
@@ -151,7 +151,7 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
               </tr>
             </thead>
             <tbody>
-              {workspace.currentFingerprint ? (
+              {workspace.currentFingerprint && workspace.currentFingerprint.caseId ? (
                 <tr className="border-b border-rule bg-inset/50 font-medium">
                   <td className="py-2 pr-3 font-mono font-semibold text-foreground">
                     {workspace.currentFingerprint.caseId} (CURRENT)
@@ -164,6 +164,13 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
                   <td className="py-2 pr-3 font-mono">{workspace.currentFingerprint.databaseSummary}</td>
                   <td className="py-2 pr-3">{workspace.currentFingerprint.affectedCohort}</td>
                   <td className="py-2 font-mono">{workspace.currentFingerprint.recordedOutcome}</td>
+                </tr>
+              ) : null}
+              {workspace.retrievedPrecedents.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="py-4 text-center text-neutral-600">
+                    No retained historical incident cases available for comparison in this scope yet.
+                  </td>
                 </tr>
               ) : null}
               {workspace.retrievedPrecedents.map((p) => {
