@@ -4058,13 +4058,9 @@ func (r *ReleaseReconciler) handleCanaryPromotion(ctx context.Context, release *
 func (r *ReleaseReconciler) applyCanaryWeight(ctx context.Context, release *paprikav1.Release, stage *paprikav1.Stage, weight int) error {
 	log := logf.FromContext(ctx)
 
-	var templates []paprikav1.Template
-	for _, tmplName := range stage.Spec.Templates {
-		var tmpl paprikav1.Template
-		if err := r.client.Get(ctx, types.NamespacedName{Name: tmplName, Namespace: release.Namespace}, &tmpl); err != nil {
-			return fmt.Errorf("failed to fetch template %q: %w", tmplName, err)
-		}
-		templates = append(templates, tmpl)
+	templates, err := r.fetchStageTemplates(ctx, release, stage)
+	if err != nil {
+		return err
 	}
 
 	params := map[string]string{
