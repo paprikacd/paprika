@@ -85,6 +85,78 @@ jobs:
           path: dist/sdk-typescript/
           retention-days: 30
 
+  chart-kit:
+    name: Package & Publish @paprika/chart-kit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install UI workspace dependencies
+        working-directory: ui
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+
+      - name: Verify chart-kit export and build contracts
+        working-directory: ui/packages/insights
+        run: |
+          set -euo pipefail
+          node --test scripts/export-charts.test.mjs scripts/build-charts.test.mjs
+
+      - name: Build and pack @paprika/chart-kit tarball
+        id: pack
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${REF_NAME#v}"
+          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! "${VERSION}" =~ ${version_pattern} ]]; then
+            printf 'invalid semantic version: %q\n' "${VERSION}" >&2
+            exit 1
+          fi
+          STAGE_DIR="$(mktemp -d)"
+          (cd ui/packages/insights && npm run build:charts -- "${STAGE_DIR}" --version "${VERSION}" --public)
+          mkdir -p dist/chart-kit
+          TARBALL="$(cd "${STAGE_DIR}" && npm pack --pack-destination "${GITHUB_WORKSPACE}/dist/chart-kit")"
+          (cd dist/chart-kit && sha256sum "${TARBALL}" > SHA256SUMS)
+          printf 'version=%s\n' "${VERSION}" >>"${GITHUB_OUTPUT}"
+          printf 'tarball=dist/chart-kit/%s\n' "${TARBALL}" >>"${GITHUB_OUTPUT}"
+          printf 'stage_dir=%s\n' "${STAGE_DIR}" >>"${GITHUB_OUTPUT}"
+
+      - name: Publish @paprika/chart-kit to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          STAGE_DIR: ${{ steps.pack.outputs.stage_dir }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
+            echo "NPM_TOKEN secret is not configured; skipping npm registry publish (tarball artifact uploaded)."
+            exit 0
+          fi
+          cd "${STAGE_DIR}"
+          npm publish --provenance --access public
+
+      - name: Upload chart-kit artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paprika-chart-kit-${{ steps.pack.outputs.version }}
+          path: dist/chart-kit/
+          retention-days: 30
+
   terraform-provider:
     name: Build & Package terraform-provider-paprika
     runs-on: ubuntu-24.04
