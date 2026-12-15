@@ -52,9 +52,11 @@ Portable chart primitives, studio style controls, sparklines, pie arcs, and stat
 
 - \`${name}\` — sampling, series palettes, density ramps, event lookup, time windows, contrast, and plot geometry (zero runtime deps)
 - \`${name}/math\` — SMA, EMA, Bollinger bands, z-score, rate of change, drawdown, rolling correlation, percentile rank, rebased index, spread, ratio, and declarative \`applyOverlayTransform\` / \`transformPoints\` (zero runtime deps)
+- \`${name}/metrics\` — truthful \`summarizeSeries\`, asynchronous as-of \`alignSeries\`, \`niceDomain\` ticks, and unit-aware \`formatMetricValue\` (zero runtime deps)
+- \`${name}/cache\` — bounded LRU + TTL + stale-while-revalidate + in-flight request deduplication \`createSeriesCache\` with hit-rate stats (zero runtime deps)
 - \`${name}/react\` — \`ChartCursorProvider\`, \`EventTicks\`, \`useChartTimeWindow\` (React 18/19)
 - \`${name}/studio\` — \`STYLE_LOOKS\`, \`StylePresets\`, \`StyleActions\`, \`StyleSegment\`, seeded random styles (React 18/19)
-- \`${name}/series\` — D3 curve factories and observed-run path helper (\`d3-shape\`)
+- \`${name}/series\` — D3 curve factories, \`seriesPath\`, and \`areaPath\` for gap-safe observed runs (\`d3-shape\`)
 - \`${name}/sparkline\` — \`sparklineLayout\` and \`SparklineMarks\` (React 18/19 + \`d3-shape\`)
 - \`${name}/pie\` — \`pieLayout\`, \`PieSlice\`, and \`PieShadow\` (React 18/19 + \`d3-shape\`)
 `

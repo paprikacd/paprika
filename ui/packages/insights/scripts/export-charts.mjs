@@ -9,6 +9,8 @@ const root = fileURLToPath(new URL("../src/", import.meta.url))
 export const CHART_ENTRIES = {
   ".": "./chart-kit/public.ts",
   "./math": "./chart-kit/math.ts",
+  "./metrics": "./chart-kit/metrics.ts",
+  "./cache": "./chart-kit/cache.ts",
   "./react": "./chart-kit/react.ts",
   "./studio": "./chart-kit/studio.tsx",
   "./pie": "./chart-kit/pie.tsx",
@@ -35,7 +37,7 @@ export function chartFiles() {
   }
   for (const [name, path] of Object.entries(entries)) {
     visit(path.slice(2), {
-      react: name !== "." && name !== "./math" && name !== "./series",
+      react: !new Set([".", "./math", "./metrics", "./cache", "./series"]).has(name),
       shape: ["./pie", "./series", "./sparkline"].includes(name),
     })
   }

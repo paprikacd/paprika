@@ -51,9 +51,11 @@ go to `dist/dev-check/`.
 | `@paprika/insights-ui/trace` | `TraceWaterfall` and `TraceFetcherProvider` alone, for console pages outside the workspace (the Compute pod detail). |
 | `@paprika/insights-ui/charts` | Sampling, gradients, series colours, density ramps, event lookup, time windows and plot coordinates. No React or runtime dependencies. |
 | `@paprika/insights-ui/charts/math` | Pure statistical & financial overlay transforms (SMA, EMA, Bollinger bands, z-score, rate of change, drawdown, rolling correlation, percentile rank, rebased index, spread, ratio, `applyOverlayTransform`, `transformPoints`). No React or runtime dependencies. |
+| `@paprika/insights-ui/charts/metrics` | Truthful series summaries (`summarizeSeries`), asynchronous as-of `alignSeries`, `niceDomain` ticks, and unit-aware `formatMetricValue`. No React or runtime dependencies. |
+| `@paprika/insights-ui/charts/cache` | Bounded LRU + TTL + stale-while-revalidate + in-flight coalescing `createSeriesCache` with hit-rate telemetry. No React or runtime dependencies. |
 | `@paprika/insights-ui/charts/react` | SVG event ticks, linked cursors and local chart zoom. |
 | `@paprika/insights-ui/charts/studio` | Chart Browser controls, authored looks and seeded random styles. |
-| `@paprika/insights-ui/charts/series` | D3 curve factories and a path for one observed run. |
+| `@paprika/insights-ui/charts/series` | D3 curve factories, `seriesPath`, and `areaPath` for gap-safe observed runs. |
 | `@paprika/insights-ui/charts/pie` | Ordered slices, donut geometry, stationary hit targets and optional lift. |
 | `@paprika/insights-ui/charts/sparkline` | Stat trend geometry, missing observations, area fill and points. |
 
