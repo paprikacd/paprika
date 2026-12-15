@@ -213,10 +213,12 @@ verified across N-1 → N upgrades on Kind.</li>
 both monolith and <code>deploymentMode: split</code> via authenticated cluster-internal
 ingest (<code>POST /internal/journal/events</code>), atomic server-side run numbering,
 single-writer Helm validation, and crash-recovery quarantine tests.</li>
-<li><strong>Zero-downtime upgrade &amp; rollback soak</strong>: Automated Kind upgrade test from
-prior minor release (<code>N-1</code> → <code>N</code> → <code>helm rollback</code>) verifying zero dropped
-<code>/healthz</code>/<code>/readyz</code> probes, zero unexpected resource prunes, and preserved
-Insights data.</li>
+<li><strong>Zero-downtime upgrade &amp; rollback soak</strong> <em>(enforced in <code>cluster-integration</code> via <code>hack/test-helm-upgrade-rollback.sh</code>)</em>:
+Automated Kind split-plane <code>helm install</code> → <code>helm upgrade</code> → <code>helm rollback</code>
+→ <code>helm uninstall</code> soak verifying HTTP <code>200</code> on <code>/healthz</code> and <code>/readyz</code>,
+zero pod restarts, zero unexpected resource/CR prunes, preserved signing-key
+and Helm <code>lookup</code> journal Secrets, preserved <code>ReadWriteOnce</code> PVC (<code>helm.sh/resource-policy: keep</code>),
+and durable execution journal survival across pod replacement.</li>
 <li><strong>Full CI &amp; browser matrix green</strong>: Go race (core, envtest, Insights &amp;
 gateway), Kind &amp; Helm integration, Insights UI package &amp; budget gates,
 Fleet console &amp; Insights Playwright smoke suites, and release/distribution
