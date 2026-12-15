@@ -850,16 +850,16 @@ func writeSavedDocument(w http.ResponseWriter, status int, document Dashboard, f
 		return
 	}
 	body := compact.Bytes()
-	out := make([]byte, 0, len(body)+len(report)+len(`,"checks":`)+2)
+	out := make([]byte, 0, len(body)+len(report)+len(`,"checks":`)+1)
 	out = append(out, body[:len(body)-1]...)
 	out = append(out, `,"checks":`...)
 	out = append(out, report...)
-	out = append(out, '}', '\n')
+	out = append(out, '}')
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	// The bytes are a compacted, schema-checked document plus the checks report,
-	// and the handler sends nosniff, so this is not an HTML or script response.
-	if _, err := w.Write(out); err != nil { //nolint:gosec // G705: schema-checked JSON document served as application/json with nosniff.
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(json.RawMessage(out)); err != nil {
 		slog.Debug("could not write insights document")
 	}
 }
