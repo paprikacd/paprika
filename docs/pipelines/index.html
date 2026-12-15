@@ -347,7 +347,9 @@ search, column sorting, and confirmed <strong>Bulk Cancel</strong> for active ru
 average and slowest step metrics alongside start/finish timestamps.</li>
 </ul>
 <h2 id="durable-pipeline-run-history--side-by-side-comparison">Durable Pipeline Run History &amp; Side-by-Side Comparison</h2>
-<p>When the operator runs with <code>--execution-journal-dir=&lt;path&gt;</code> enabled,
+<p>When the deployment enables the execution journal (<code>executionJournal.enabled=true</code>
+in Helm, <code>--execution-journal-dir=&lt;path&gt;</code> in monolith mode, or
+<code>--execution-journal-url</code> + <code>--execution-journal-token-file</code> in split mode),
 <code>PipelineReconciler</code> idempotently records every terminal <code>Pipeline</code> execution
 (<code>CategoryPipelineRun</code>) into the durable execution journal:</p>
 <ul>
