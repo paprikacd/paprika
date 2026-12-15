@@ -773,6 +773,31 @@
       }
     },
     {
+      "slug": "paprika-v090-v1beta1-crds-configmap-journal",
+      "title": "Paprika v0.9.0: 16 core CRDs graduate to v1beta1, ConfigMap execution journal store, and v1.0.0 GA readiness",
+      "description": "Inside Paprika v0.9.0: graduating 16 core CRDs across 5 API groups to v1beta1 with lossless dual-version serving, adding the PVC-free ConfigMap execution journal store, and publishing the CRD migration runbook.",
+      "category": "Delivery",
+      "date": "2026-12-15T06:00:00Z",
+      "source": "landing/content/blog/paprika-v090-v1beta1-crds-configmap-journal.md",
+      "image": {
+        "src": "article-images/promotion.png",
+        "width": 1200,
+        "height": 720,
+        "mobile": {
+          "src": "article-images/promotion-mobile.png",
+          "width": 600,
+          "height": 1090
+        },
+        "alt": "Paprika v0.9.0 graduates 16 core CRDs to v1beta1 with lossless dual-version conversion and adds PVC-free ConfigMap journal storage.",
+        "caption": "All 16 core CRDs now serve v1alpha1 and v1beta1 simultaneously alongside PVC-free ConfigMap journal persistence."
+      },
+      "cover": {
+        "src": "editorial/paprika-v090-release.svg",
+        "alt": "Architecture overview of Paprika v0.9.0: 16 core CRDs graduated to v1beta1 with dual-version v1alpha1 serving, admission webhook matchPolicy Equivalent, PVC-free KubeConfigMapMirror journal store, and GA gates 1 through 6.",
+        "caption": "Paprika v0.9.0 completes all six pre-v1.0.0 GA gates with 16 graduated v1beta1 CRDs, ConfigMap journal persistence, and live Kind dual-version soak tests."
+      }
+    },
+    {
       "slug": "paprika-v080-split-plane-journal-upgrade-soak-cli",
       "title": "Paprika v0.8.0: Split-plane durable execution journal, Kind upgrade & rollback soak gate, and CLI parity",
       "description": "Inside Paprika v0.8.0: split-plane execution journal ingest over :8082, automated Kind Helm upgrade & rollback soak CI gate, Pipelines and Blue-Green CLI parity, and Insights F14/F17 runtime panels.",
