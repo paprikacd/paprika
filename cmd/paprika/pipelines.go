@@ -37,6 +37,10 @@ func newPipelinesCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServ
 
 	cmd.AddCommand(
 		listPipelinesCmd(ctx, clientFn, nsFn, output),
+		getPipelineCmd(ctx, clientFn, nsFn, output),
+		logsPipelineCmd(ctx, clientFn, nsFn, output),
+		cancelPipelineCmd(ctx, clientFn, nsFn, output),
+		skipPipelineStepCmd(ctx, clientFn, nsFn, output),
 		validatePipelineCmd(ctx, clientFn, nsFn, output),
 		applyPipelineCmd(ctx, clientFn, nsFn, output),
 		watchPipelineCmd(ctx, clientFn, nsFn, output),
