@@ -45,6 +45,17 @@ test("buildChartKit emits runnable ESM JS, TypeScript declarations and publishab
     const dd = math.applyOverlayTransform([100, 120, 90], { fn: "drawdown" })
     assert.equal(dd.unitSuffix, "%")
     assert.equal(Math.round(dd.line[2]), -25)
+
+    const metrics = await import(pathToFileURL(join(out, manifest.exports["./metrics"].import)).href)
+    const summary = metrics.summarizeSeries([10, null, 20])
+    assert.equal(summary.observedCount, 2)
+    assert.equal(summary.missingCount, 1)
+    assert.equal(metrics.formatMetricValue(16.84, "percent"), "16.8%")
+
+    const cacheMod = await import(pathToFileURL(join(out, manifest.exports["./cache"].import)).href)
+    const cache = cacheMod.createSeriesCache({ ttlMs: 1000 })
+    assert.equal(await cache.getOrFetch("k", async () => 42), 42)
+    assert.equal(cache.peek("k"), 42)
   } finally {
     rmSync(out, { recursive: true, force: true })
   }

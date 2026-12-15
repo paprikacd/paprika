@@ -43,6 +43,8 @@
     "./trace": "./src/trace.ts",
     "./charts": "./src/chart-kit/public.ts",
     "./charts/math": "./src/chart-kit/math.ts",
+    "./charts/metrics": "./src/chart-kit/metrics.ts",
+    "./charts/cache": "./src/chart-kit/cache.ts",
     "./charts/react": "./src/chart-kit/react.ts",
     "./charts/studio": "./src/chart-kit/studio.tsx",
     "./charts/series": "./src/chart-kit/series.ts",
