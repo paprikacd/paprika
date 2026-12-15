@@ -27,33 +27,17 @@ spec:
     name: v1alpha1
     schema:
       openAPIV3Schema:
-        description: AnalysisTemplate represents a reusable set of analysis checks.
         properties:
           apiVersion:
-            description: |-
-              APIVersion defines the versioned schema of this representation of an object.
-              Servers should convert recognized schemas to the latest internal value, and
-              may reject unrecognized values.
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
             type: string
           kind:
-            description: |-
-              Kind is a string value representing the REST resource this object represents.
-              Servers may infer this from the endpoint the client submits requests to.
-              Cannot be updated.
-              In CamelCase.
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
             type: string
           metadata:
             type: object
           spec:
-            description: AnalysisTemplateSpec defines a reusable set of analysis checks.
             properties:
               args:
-                description: Args are the named parameters accepted by this template.
                 items:
-                  description: AnalysisTemplateArg declares a parameter that can be
-                    supplied by referencing resources.
                   properties:
                     default:
                       type: string
@@ -64,98 +48,52 @@ spec:
                   type: object
                 type: array
               checks:
-                description: Checks are the analysis checks to run.
                 items:
-                  description: |-
-                    AnalysisCheck defines a check for canary analysis.
-                    AnalysisCheck defines a check for canary analysis.
                   properties:
                     address:
-                      description: |-
-                        Address is the Prometheus server base URL (for type=prometheus), e.g.
-                        "http://prometheus-operated.monitoring:9090". Required for
-                        type=prometheus.
                       type: string
                     dryRun:
-                      description: |-
-                        DryRun marks an optional advisory check whose outcome is recorded under
-                        dry_run authority without blocking authoritative progression.
                       type: boolean
                     failureCondition:
-                      description: |-
-                        FailureCondition is a CEL expression evaluated over `result` that fails
-                        the check when true, e.g. `result[0].value > 0.05`. Evaluated before
-                        SuccessCondition.
                       type: string
                     httpHeaders:
                       additionalProperties:
                         type: string
-                      description: HTTP headers to send with the request
                       type: object
                     maxStalenessSeconds:
-                      description: |-
-                        MaxStalenessSeconds caps the allowed age of the latest observation. Older
-                        evidence records Stale and never silently becomes Pass.
                       format: int32
                       minimum: 1
                       type: integer
                     metric:
-                      description: 'Pod metric to check (for type=podMetrics): errorRate,
-                        latencyP99, restartRate'
                       enum:
                       - errorRate
                       - latencyP99
                       - restartRate
                       type: string
                     minCoveragePercent:
-                      description: |-
-                        MinCoveragePercent requires at least this sample coverage percentage
-                        (0-100) before the check is eligible to pass.
                       format: int32
                       maximum: 100
                       minimum: 0
                       type: integer
                     minSamples:
-                      description: |-
-                        MinSamples requires at least this many observations before the check is
-                        eligible to pass. Below this bound the check records Partial.
                       format: int32
                       minimum: 1
                       type: integer
                     name:
-                      description: Name of the check.
                       type: string
                     podSelector:
-                      description: |-
-                        Label selector for pods evaluated by podMetrics checks (e.g.
-                        "app.kubernetes.io/name=my-api"). Pods are listed in the namespace of
-                        the resource under analysis. Required for type=podMetrics.
                       type: string
                     query:
-                      description: |-
-                        Query is the PromQL instant query evaluated each analysis cycle (for
-                        type=prometheus).
                       type: string
                     requestCount:
-                      description: Number of requests to make per analysis cycle
                       type: integer
                     successCondition:
-                      description: |-
-                        SuccessCondition is a CEL expression evaluated over the query result —
-                        `result` is a list of {metric: map[string]string, value: float}. The
-                        check passes when the expression is true, e.g.
-                        `result[0].value < 0.01`. When empty, a non-empty result passes.
                       type: string
                     successThreshold:
-                      description: Fraction of requests that must succeed as a percentage
-                        string (e.g. "99" = 99%)
                       type: string
                     threshold:
-                      description: 'Threshold as a string (errorRate: "0.01" = 1%,
-                        latencyP99: "500" = 500ms, restartRate: "3" = count)'
                       type: string
                     timeoutSeconds:
-                      description: Timeout per request in seconds
                       type: integer
                     type:
                       enum:
@@ -164,15 +102,10 @@ spec:
                       - prometheus
                       type: string
                     unit:
-                      description: |-
-                        Unit overrides the display and contract unit for observed/threshold
-                        values (for example "%", "ms", "replicas", "restarts/pod").
                       type: string
                     url:
-                      description: URL to probe (for type=http)
                       type: string
                     windowSeconds:
-                      description: Time window in seconds to evaluate the metric
                       type: integer
                   required:
                   - type
@@ -180,53 +113,174 @@ spec:
                 type: array
             type: object
           status:
-            description: AnalysisTemplateStatus defines the observed state of an AnalysisTemplate.
             properties:
               conditions:
                 items:
-                  description: Condition contains details for one aspect of the current
-                    state of this API Resource.
                   properties:
                     lastTransitionTime:
-                      description: |-
-                        lastTransitionTime is the last time the condition transitioned from one status to another.
-                        This should be when the underlying condition changed.  If that is not known, then using the time when the API field changed is acceptable.
                       format: date-time
                       type: string
                     message:
-                      description: |-
-                        message is a human readable message indicating details about the transition.
-                        This may be an empty string.
                       maxLength: 32768
                       type: string
                     observedGeneration:
-                      description: |-
-                        observedGeneration represents the .metadata.generation that the condition was set based upon.
-                        For instance, if .metadata.generation is currently 12, but the .status.conditions[x].observedGeneration is 9, the condition is out of date
-                        with respect to the current state of the instance.
                       format: int64
                       minimum: 0
                       type: integer
                     reason:
-                      description: |-
-                        reason contains a programmatic identifier indicating the reason for the condition's last transition.
-                        Producers of specific condition types may define expected values and meanings for this field,
-                        and whether the values are considered a guaranteed API.
-                        The value should be a CamelCase string.
-                        This field may not be empty.
                       maxLength: 1024
                       minLength: 1
                       pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
                       type: string
                     status:
-                      description: status of the condition, one of True, False, Unknown.
                       enum:
                       - "True"
                       - "False"
                       - Unknown
                       type: string
                     type:
-                      description: type of condition in CamelCase or in foo.example.com/CamelCase.
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+  - additionalPrinterColumns:
+    - jsonPath: .spec.checks
+      name: Checks
+      type: integer
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
+    name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              args:
+                items:
+                  properties:
+                    default:
+                      type: string
+                    name:
+                      type: string
+                  required:
+                  - name
+                  type: object
+                type: array
+              checks:
+                items:
+                  properties:
+                    address:
+                      type: string
+                    dryRun:
+                      type: boolean
+                    failureCondition:
+                      type: string
+                    httpHeaders:
+                      additionalProperties:
+                        type: string
+                      type: object
+                    maxStalenessSeconds:
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    metric:
+                      enum:
+                      - errorRate
+                      - latencyP99
+                      - restartRate
+                      type: string
+                    minCoveragePercent:
+                      format: int32
+                      maximum: 100
+                      minimum: 0
+                      type: integer
+                    minSamples:
+                      format: int32
+                      minimum: 1
+                      type: integer
+                    name:
+                      type: string
+                    podSelector:
+                      type: string
+                    query:
+                      type: string
+                    requestCount:
+                      type: integer
+                    successCondition:
+                      type: string
+                    successThreshold:
+                      type: string
+                    threshold:
+                      type: string
+                    timeoutSeconds:
+                      type: integer
+                    type:
+                      enum:
+                      - http
+                      - podMetrics
+                      - prometheus
+                      type: string
+                    unit:
+                      type: string
+                    url:
+                      type: string
+                    windowSeconds:
+                      type: integer
+                  required:
+                  - type
+                  type: object
+                type: array
+            type: object
+          status:
+            properties:
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
                       maxLength: 316
                       pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
                       type: string

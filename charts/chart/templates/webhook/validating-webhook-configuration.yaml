@@ -18,6 +18,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-pipelines-paprika-io-v1alpha1-application
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vapplication-v1alpha1.kb.io
   rules:
@@ -39,6 +40,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-core-paprika-io-v1alpha1-appproject
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vappproject-v1alpha1.kb.io
   rules:
@@ -60,6 +62,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-providers-paprika-io-v1alpha1-capacityprovider
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vcapacityprovider-v1alpha1.kb.io
   rules:
@@ -81,6 +84,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-providers-paprika-io-v1alpha1-dataproviderbinding
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vdataproviderbinding-v1alpha1.kb.io
   rules:
@@ -102,6 +106,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-observability-paprika-io-v1alpha1-observabilityprovider
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vobservabilityprovider-v1alpha1.kb.io
   rules:
@@ -123,6 +128,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-pipelines-paprika-io-v1alpha1-pipeline
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vpipeline-v1alpha1.kb.io
   rules:
@@ -144,6 +150,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-policy-paprika-io-v1alpha1-policy
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vpolicy-v1alpha1.kb.io
   rules:
@@ -165,6 +172,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-pipelines-paprika-io-v1alpha1-release
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vrelease-v1alpha1.kb.io
   rules:
@@ -186,6 +194,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-core-paprika-io-v1alpha1-repository
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vrepository-v1alpha1.kb.io
   rules:
@@ -207,6 +216,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-pipelines-paprika-io-v1alpha1-stage
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vstage-v1alpha1.kb.io
   rules:
@@ -228,6 +238,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /validate-pipelines-paprika-io-v1alpha1-template
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: vtemplate-v1alpha1.kb.io
   rules:
