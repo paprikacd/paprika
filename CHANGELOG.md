@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-15
+
+### ✨ Features
+
+- 📒 **Split-Plane Durable Execution Journal** (`#495`):
+  - Added atomic `Store.RecordPipelineRun` and `PipelineRunRecorder` with caller-safe cloning and monotonic per-pipeline run numbering surviving retention compaction and disk restart.
+  - Added authenticated cluster-internal journal ingest (`POST /internal/journal/events` on `:8082`) and bounded, idempotent `RemoteRecorder` with least-privilege token isolation separate from satellite task dispatch.
+  - Added `--execution-journal-url` / `--execution-journal-token-file` flags, opt-in Helm `executionJournal` persistence (`helm.sh/resource-policy: keep`, `lookup`-preserved Secret, `strategy: Recreate`, `fsGroup: 65532`, NetworkPolicy rules), and single-writer chart validation guards.
+- ⌨️ **Pipelines & Blue-Green Rollout CLI Parity** (`#492`):
+  - Added `paprika pipelines list --project`, `validate`, `apply`, `watch` (`StreamPipelineEvents`), and `runs` (`ListPipelineRuns`).
+  - Added `paprika rollouts list`, `promote`, `switchback` (fail-closed Blue-Green + warm `PreviousActiveRS` guard), and `abort`.
+- 📊 **Insights `F14`/`F17` Runtime Wiring & `v1.0.0` GA Readiness** (`#494`):
+  - Wired lazy-loaded `CardinalityComparisonView` into `MetricInspector` and live `preflightFetcher` into `TargetPreflightPanel` across repository gallery, starter picker, editor, and dashboard manager within first-view CSS budgets.
+  - Normalized `charts/chart/Chart.yaml` dev version to `0.0.0-dev` (with `helm-publish.yml` skipping OCI pushes for `*-dev*`) and published `docs/guides/v1-ga-readiness.md`.
+
+### 🛡️ Reliability & CI
+
+- Added automated Kind split-plane `helm install` → `helm upgrade` → `helm rollback` → `helm uninstall` soak test (`hack/test-helm-upgrade-rollback.sh`) verifying PVC/Secret/CR preservation, HTTP 200 probes, fail-closed internal journal auth, and durable journal survival (`#496`).
+
+### 📚 Documentation
+
+- Documented `v0.7.0`/`v0.8.0` features, CLI parity, and split-plane execution journal operations, and published the `v0.7.0` Argo parity release blog post (`#493`, `#495`, `#496`).
+
+### 📦 Other Changes
+
+- Streamlined `AGENTS.md` and adjusted Observe plugin metadata to fit listing limits (`#491`).
+- Updated landing page CLI download links to `v0.7.0` (`#484`).
+
 ## [0.7.0] - 2026-12-14
 
 ### ✨ Features
@@ -173,7 +201,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Prevented cluster status writers from overwriting each other (`c37a10ac`).
 
-[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/paprikacd/paprika/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/paprikacd/paprika/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/paprikacd/paprika/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/paprikacd/paprika/compare/v0.4.8...v0.5.0
