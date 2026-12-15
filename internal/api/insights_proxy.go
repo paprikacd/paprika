@@ -103,6 +103,7 @@ func insightsReadPost(path string) bool {
 	case InsightsPrefix + "/query", InsightsPrefix + "/query-dashboard", InsightsPrefix + "/related-logs",
 		InsightsPrefix + "/logs/query", InsightsPrefix + "/profiles/compare",
 		InsightsPrefix + "/rule-dryrun", InsightsPrefix + "/synthetic-journeys/summarize", InsightsPrefix + "/cost-allocation/evaluate",
+		InsightsPrefix + "/alert-rules/test",
 		InsightsPrefix + "/dashboards/validate", InsightsPrefix + "/dashboards/convert":
 		return true
 	}

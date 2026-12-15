@@ -150,6 +150,13 @@ func (s *alertRuleStore) list() []AlertRule {
 	return out
 }
 
+func (s *alertRuleStore) get(id string) (AlertRule, bool) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	r, ok := s.rules[id]
+	return r, ok
+}
+
 func (s *alertRuleStore) upsert(rule *AlertRule) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

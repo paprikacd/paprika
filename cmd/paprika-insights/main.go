@@ -56,7 +56,7 @@ func run() error {
 		return err
 	}
 	admission := capacity.capacity()
-	cfg := insights.Config{Token: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), EventsWebhookSecret: os.Getenv("PAPRIKA_EVENTS_WEBHOOK_SECRET"), InsecureDev: *dev, ObservabilityURL: os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR"), Capacity: &admission, ResultCacheMiB: resultCacheBudget(*resultCacheMiB)}
+	cfg := insights.Config{Token: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), EventsWebhookSecret: os.Getenv("PAPRIKA_EVENTS_WEBHOOK_SECRET"), InsecureDev: *dev, ObservabilityURL: os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR"), Capacity: &admission, ResultCacheMiB: resultCacheBudget(*resultCacheMiB), Alerting: insights.AlertingConfigFromEnv()}
 	if *providersFile != "" {
 		if configErr := loadProvidersConfig(*providersFile, &cfg); configErr != nil {
 			return configErr
@@ -88,6 +88,7 @@ func run() error {
 		"dashboardQueryParallelism", effective.DashboardQueryParallelism)
 	slog.Info("Paprika Insights listening", "address", listener.Addr().String(), "providers", len(cfg.Providers), "development", *dev)
 	startMetrics(ctx, stop, service, metricsListener)
+	service.StartAlertEvaluator(ctx)
 	return serve(ctx, server, listener)
 }
 

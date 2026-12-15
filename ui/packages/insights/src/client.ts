@@ -39,7 +39,8 @@ import { parseTruncation } from "./truncation"
 import { parseDashboardBundle, type DashboardBundle } from "./workspace-transfer"
 
 import type { StoredEvent } from "./workspace-events"
-import type { AlertRule } from "./alerting"
+import type { AlertRule, AlertRuleDraft } from "./alerting"
+import type { AlertRuleTestReport } from "./alert-testing"
 import type { LogEntry } from "./log-explorer"
 import type { ProfileCaptureInput } from "./profile-comparison"
 import type { LiveProfilePairRequest } from "./profile-source"
@@ -329,10 +330,13 @@ export interface InsightsClient {
   listEvents?(signal?: AbortSignal): Promise<StoredEvent[]>
   saveEvent?(event: StoredEvent): Promise<StoredEvent>
   deleteEvent?(id: string): Promise<void>
-  /** Alerting rules lifecycle (CRUD + silence/state persistence). */
+  /** Alerting rules lifecycle (CRUD + server-side live evaluate, silence, dry-run test). */
   listAlertRules?(signal?: AbortSignal): Promise<AlertRule[]>
   saveAlertRule?(rule: AlertRule): Promise<AlertRule>
   deleteAlertRule?(id: string): Promise<void>
+  evaluateAlertRule?(id: string, signal?: AbortSignal): Promise<AlertRule>
+  silenceAlertRule?(id: string, minutes: number | null, signal?: AbortSignal): Promise<AlertRule>
+  testAlertRule?(rule: AlertRule | AlertRuleDraft, signal?: AbortSignal): Promise<AlertRuleTestReport>
   /** Standalone structured log explorer query. */
   queryLogs?(request: LogQueryRequest, signal?: AbortSignal): Promise<LogEntry[]>
   /** Read-only differential profile comparison over live Pyroscope providers or supplied frames. */
@@ -1036,6 +1040,29 @@ export function createInsightsClient(
     deleteAlertRule: async (id) => {
       await request(`/alert-rules/${encodeURIComponent(id)}`, { method: "DELETE" })
     },
+    evaluateAlertRule: async (id, signal) =>
+      readJSON<AlertRule>(
+        await request(`/alert-rules/${encodeURIComponent(id)}/evaluate`, {
+          method: "POST",
+          signal,
+        }),
+      ),
+    silenceAlertRule: async (id, minutes, signal) =>
+      readJSON<AlertRule>(
+        await request(`/alert-rules/${encodeURIComponent(id)}/silence`, {
+          method: "POST",
+          body: JSON.stringify({ minutes }),
+          signal,
+        }),
+      ),
+    testAlertRule: async (rule, signal) =>
+      readJSON<AlertRuleTestReport>(
+        await request("/alert-rules/test", {
+          method: "POST",
+          body: JSON.stringify(rule),
+          signal,
+        }),
+      ),
     queryLogs: async (body, signal) =>
       (await readJSON<{ entries: LogEntry[] }>(
         await request("/logs/query", {
