@@ -101,7 +101,19 @@ func providerStoreError(w http.ResponseWriter, err error) {
 }
 
 func (s *Server) providerOperation(w http.ResponseWriter, r *http.Request) (provider *providerClient, release func()) {
-	p, err := s.resolveProvider(r, r.PathValue("id"))
+	return s.acquireProviderSlot(w, r, s.resolveProvider)
+}
+
+func (s *Server) providerMetadataOperation(w http.ResponseWriter, r *http.Request) (provider *providerClient, release func()) {
+	return s.acquireProviderSlot(w, r, s.resolveMetadataProvider)
+}
+
+func (s *Server) acquireProviderSlot(
+	w http.ResponseWriter,
+	r *http.Request,
+	resolve func(*http.Request, string) (*providerClient, error),
+) (provider *providerClient, release func()) {
+	p, err := resolve(r, r.PathValue("id"))
 	if err != nil {
 		writeProviderError(w, err)
 		return nil, nil
@@ -135,7 +147,7 @@ func (s *Server) testProvider(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) providerMetadata(w http.ResponseWriter, r *http.Request) {
-	p, done := s.providerOperation(w, r)
+	p, done := s.providerMetadataOperation(w, r)
 	if p == nil {
 		return
 	}

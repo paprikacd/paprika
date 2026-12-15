@@ -101,6 +101,7 @@ func insightsRequestPermission(r *http.Request) (auth.Action, auth.Resource) {
 func insightsReadPost(path string) bool {
 	switch path {
 	case InsightsPrefix + "/query", InsightsPrefix + "/query-dashboard", InsightsPrefix + "/related-logs",
+		InsightsPrefix + "/logs/query", InsightsPrefix + "/profiles/compare",
 		InsightsPrefix + "/rule-dryrun", InsightsPrefix + "/synthetic-journeys/summarize", InsightsPrefix + "/cost-allocation/evaluate",
 		InsightsPrefix + "/dashboards/validate", InsightsPrefix + "/dashboards/convert":
 		return true

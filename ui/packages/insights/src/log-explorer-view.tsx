@@ -42,20 +42,30 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
     return { startMs: end - 60 * 60_000, endMs: end }
   })
   const [recordedNotice, setRecordedNotice] = useState("")
+  const [queryError, setQueryError] = useState<string | null>(null)
 
   const runQuery = useCallback(
     async (nextQuery = queryText, minutes = windowMinutes) => {
       setLoading(true)
+      setQueryError(null)
       const endMs = Date.now()
       const startMs = endMs - minutes * 60_000
       setRangeBounds({ startMs, endMs })
       try {
-        const fetched = client.queryLogs
-          ? await client.queryLogs({ query: nextQuery, startMs, endMs, limit: 120 })
-          : filterLogEntries(synthesizeLogStream(startMs, endMs, 110, 42), nextQuery)
-        setEntries(fetched)
-      } catch {
-        setEntries(filterLogEntries(synthesizeLogStream(startMs, endMs, 110, 42), nextQuery))
+        if (client.queryLogs) {
+          const effectiveQuery = nextQuery.trim() || '{job=~".+"}'
+          const fetched = await client.queryLogs({ query: effectiveQuery, startMs, endMs, limit: 120 })
+          setEntries(fetched)
+        } else {
+          setEntries(filterLogEntries(synthesizeLogStream(startMs, endMs, 110, 42), nextQuery))
+        }
+      } catch (err) {
+        setEntries([])
+        setQueryError(
+          err instanceof Error && err.message
+            ? err.message
+            : "Log query failed or no authorized log provider is configured.",
+        )
       } finally {
         setLoading(false)
       }
@@ -79,6 +89,25 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
     if (!liveTail) return
     const timer = setInterval(() => {
       const now = Date.now()
+      if (client.queryLogs) {
+        const effectiveQuery = queryText.trim() || '{job=~".+"}'
+        void client
+          .queryLogs({ query: effectiveQuery, startMs: now - 30_000, endMs: now, limit: 40 })
+          .then((fresh) => {
+            if (fresh.length > 0) {
+              setEntries((prev) => {
+                const seen = new Set(prev.map((item) => item.id))
+                const added = fresh.filter((item) => !seen.has(item.id))
+                return [...added, ...prev].slice(0, 180)
+              })
+              setRangeBounds((prev) => ({ startMs: prev.startMs, endMs: now }))
+            }
+          })
+          .catch(() => {
+            // Keep existing entries while live tail retries on next tick.
+          })
+        return
+      }
       const sample = synthesizeLogStream(now - 5_000, now, 2, Math.floor(now / 1000))
       const matched = filterLogEntries(sample, queryText)
       if (matched.length > 0) {
@@ -87,7 +116,7 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
       }
     }, 3000)
     return () => clearInterval(timer)
-  }, [liveTail, queryText])
+  }, [client, liveTail, queryText])
 
   const visibleEntries = useMemo(
     () => (levelFilter === "all" ? entries : entries.filter((entry) => entry.level === levelFilter)),
@@ -208,6 +237,12 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
           </span>
         )}
       </div>
+
+      {queryError && (
+        <p role="alert" style={{ margin: 0, fontSize: 12, color: "var(--gamma-status-critical)" }}>
+          {queryError}
+        </p>
+      )}
 
       <div className={styles.histogramCard}>
         <div className={styles.histogramTop}>

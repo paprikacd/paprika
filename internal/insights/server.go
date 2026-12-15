@@ -280,6 +280,8 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/query", s.query)
 	api.HandleFunc("POST /api/query-dashboard", s.queryDashboard)
 	api.HandleFunc("POST /api/related-logs", s.relatedLogs)
+	api.HandleFunc("POST /api/logs/query", s.queryLogs)
+	api.HandleFunc("POST /api/profiles/compare", s.compareProfiles)
 	api.HandleFunc("POST /api/rule-dryrun", s.evaluateRuleDryRun)
 	api.HandleFunc("POST /api/synthetic-journeys/summarize", s.summarizeSyntheticJourneys)
 	api.HandleFunc("POST /api/cost-allocation/evaluate", s.evaluateCostAllocation)
