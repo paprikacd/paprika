@@ -859,7 +859,7 @@ func writeSavedDocument(w http.ResponseWriter, status int, document Dashboard, f
 	w.WriteHeader(status)
 	// The bytes are a compacted, schema-checked document plus the checks report,
 	// and the handler sends nosniff, so this is not an HTML or script response.
-	if _, err := w.Write(out); err != nil {
+	if _, err := w.Write(out); err != nil { //nolint:gosec // G705: schema-checked JSON document served as application/json with nosniff.
 		slog.Debug("could not write insights document")
 	}
 }

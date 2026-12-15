@@ -251,7 +251,7 @@ export function DashboardTree({
               borderRadius: 6,
               border: "1px solid var(--gamma-border)",
               background: "var(--gamma-surface)",
-              color: "var(--gamma-text)",
+              color: "var(--gamma-ink)",
             }}
           >
             <option value="">All projects ({projects.length})</option>

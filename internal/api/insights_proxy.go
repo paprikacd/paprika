@@ -89,9 +89,27 @@ func insightsGlobalAuthConfig(cfg auth.Config) auth.Config {
 
 func insightsRequestPermissionScoped(r *http.Request) (action auth.Action, resource auth.Resource, allowProjectScope bool) {
 	action, resource = insightsRequestPermission(r)
-	path := r.URL.Path
-	allowProjectScope = path == InsightsPrefix+"/dashboards" || strings.HasPrefix(path, InsightsPrefix+"/dashboards/")
+	allowProjectScope = insightsProjectScopedDashboardRoute(r.URL.Path)
 	return action, resource, allowProjectScope
+}
+
+// insightsProjectScopedDashboardRoute reports whether a request targets
+// dashboard document or revision CRUD routes that honor project-scoped RBAC.
+// Live query / probe endpoints like /variable-options execute against
+// instance-wide datasources and keep global Insights authorization.
+func insightsProjectScopedDashboardRoute(path string) bool {
+	if path == InsightsPrefix+"/dashboards" {
+		return true
+	}
+	if !strings.HasPrefix(path, InsightsPrefix+"/dashboards/") {
+		return false
+	}
+	if path == InsightsPrefix+"/dashboards/validate" ||
+		path == InsightsPrefix+"/dashboards/convert" ||
+		strings.HasSuffix(path, "/variable-options") {
+		return false
+	}
+	return true
 }
 
 func insightsRequestPermission(r *http.Request) (auth.Action, auth.Resource) {
