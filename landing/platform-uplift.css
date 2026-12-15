@@ -1,0 +1,193 @@
+/* Paprika landing uplift: Orchestration atlas, interactive Rollouts & Healthcheck workbench,
+   Multi-runtime Pod Compute & Sandboxes explorer, and Live Telemetry Playground.
+   Strictly adheres to Paprika's documented tokens in site.css (paper, white, navy, steel). */
+
+/* Interactive 4-pillar jump bar extending .trace-band */
+.hero-grid{padding-top:68px;padding-bottom:54px;min-height:610px}
+.hero h1{max-width:11.5ch}
+.trace-cell-link{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:4px;padding:15px 20px;border-left:1px solid var(--line);transition:background .18s ease,color .18s ease}
+.trace-cell-link:hover,.trace-cell-link:focus-visible{background:var(--steel-pale)}
+.trace-cell-link b{font:600 11px/1.2 var(--mono);color:var(--steel-dark);letter-spacing:.06em}
+.trace-cell-link strong{font:600 20px/1.1 var(--display);color:var(--ink)}
+.trace-cell-link small{font:400 13px/1.35 var(--sans);color:var(--muted)}
+.trace-cell-link:hover strong{color:var(--navy)}
+
+/* Shared interactive instrument chrome */
+.uplift-section{padding:clamp(88px,9vw,132px) 0;border-top:1px solid var(--line-soft)}
+.uplift-section.on-dark{border-top-color:var(--line-on-dark)}
+.uplift-paper{background:var(--paper)}
+.uplift-white{background:var(--white)}
+.uplift-pale{background:var(--steel-pale)}
+.uplift-board{border:1px solid var(--line);background:var(--white);box-shadow:12px 12px 0 var(--steel-pale);min-width:0}
+.on-dark .uplift-board{border-color:#56738a;background:#13202d;box-shadow:14px 14px 0 rgba(11,20,29,.52)}
+.uplift-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;padding:11px 20px;background:var(--navy);color:var(--paper);border-bottom:1px solid var(--line);font:500 12px/1.4 var(--mono)}
+.on-dark .uplift-bar{background:#101a25;border-bottom-color:#46617a}
+.uplift-bar-meta{color:#b5d9fd}
+.uplift-badge{display:inline-flex;align-items:center;gap:7px;padding:3px 9px;border:1px solid currentColor;font:600 11px/1.2 var(--mono);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.uplift-badge[data-tone="ok"]{color:#2e6b3f;background:#e6f2e8;border-color:#8cb898}
+.uplift-badge[data-tone="warn"]{color:#8a5508;background:#fdf3e1;border-color:#d8a956}
+.uplift-badge[data-tone="fail"]{color:#922b2b;background:#fceaea;border-color:#cf8383}
+.uplift-badge[data-tone="info"]{color:var(--steel-dark);background:var(--steel-pale);border-color:#93b2cd}
+.on-dark .uplift-badge[data-tone="ok"]{color:#8be2a6;background:rgba(63,107,72,.28);border-color:#539165}
+.on-dark .uplift-badge[data-tone="warn"]{color:#f6c873;background:rgba(185,119,14,.22);border-color:#c68f32}
+.on-dark .uplift-badge[data-tone="fail"]{color:#f39a9a;background:rgba(163,61,61,.26);border-color:#be6161}
+.on-dark .uplift-badge[data-tone="info"]{color:#b5d9fd;background:rgba(89,128,166,.24);border-color:#6d94b7}
+
+/* Interactive pill button groups (accessible, high-contrast, square instrument corners) */
+.uplift-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.uplift-pill{appearance:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:7px 14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:600 13px/1.25 var(--sans);transition:background .15s,border-color .15s,color .15s}
+.uplift-pill:hover{border-color:var(--steel-dark);background:var(--steel-pale);color:var(--navy)}
+.uplift-pill[aria-pressed="true"],.uplift-pill[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:var(--white)}
+.uplift-pill code{font:500 11px/1 var(--mono);opacity:.85}
+.on-dark .uplift-pill{border-color:#4b6882;background:#1a2c3d;color:#d6e3ee}
+.on-dark .uplift-pill:hover{border-color:#94bce3;background:#253d53;color:var(--white)}
+.on-dark .uplift-pill[aria-pressed="true"],.on-dark .uplift-pill[aria-selected="true"]{background:#385e7c;border-color:#94bce3;color:var(--white)}
+
+/* ── 1. Orchestration Capability Atlas ──────────────────────────────────── */
+.orchestration-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:36px}
+.orch-card{display:flex;flex-direction:column;gap:12px;padding:24px 22px 22px;background:var(--white);border:1px solid var(--line);transition:border-color .16s,transform .16s}
+.orch-card:hover{border-color:var(--steel-dark);transform:translateY(-2px)}
+.orch-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.orch-index{font:600 11px/1.2 var(--mono);color:var(--steel-dark);letter-spacing:.06em;text-transform:uppercase}
+.orch-card h3{font:600 28px/1.05 var(--display);margin:0;color:var(--navy)}
+.orch-card p{margin:0;font-size:15px;line-height:1.5;color:var(--muted)}
+.orch-card ul{list-style:none;margin:4px 0 auto;padding:12px 0 0;border-top:1px solid var(--line-soft);display:grid;gap:7px;font-size:14px;color:var(--ink)}
+.orch-card li{display:flex;gap:8px;align-items:baseline}
+.orch-card li::before{content:'▸';color:var(--steel-dark);font-family:var(--mono);font-size:12px;flex:none}
+.orch-card code{font:500 12px/1.3 var(--mono);color:var(--steel-dark)}
+.orch-card .link-arrow{margin-top:8px;font-size:14px;align-self:flex-start}
+
+.orch-cli-strip{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:24px;padding:26px 28px;background:var(--navy);color:var(--paper);border:1px solid #46617a;box-shadow:12px 12px 0 rgba(89,128,166,.16)}
+.orch-cli-copy{display:flex;flex-direction:column;gap:14px}
+.orch-cli-copy h3{margin:0;font:600 clamp(28px,3vw,38px)/1.05 var(--display);color:var(--white)}
+.orch-cli-copy p{margin:0;font-size:15px;line-height:1.55;color:#d2dce5}
+.orch-cli-screen{min-width:0;background:#0e1720;border:1px solid #46617a;display:flex;flex-direction:column}
+.orch-cli-screen-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #2e455a;background:#152331;font:500 11px/1.3 var(--mono);color:#b5d9fd}
+.orch-cli-screen pre{margin:0;padding:16px;font:400 12.5px/1.65 var(--mono);color:#e4edf5;overflow-x:auto;min-height:192px;white-space:pre}
+
+/* ── 2. Healthchecking & Progressive Rollouts Workbench ─────────────────── */
+.rollouts-stage-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 20px;padding:16px 22px;background:var(--paper);border-bottom:1px solid var(--line)}
+.rollouts-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:0;min-width:0}
+.rollouts-main{padding:26px 28px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.rollouts-side{padding:26px 24px;border-left:1px solid var(--line);background:#f7f8fa;display:flex;flex-direction:column;gap:18px;min-width:0}
+.rollout-control-group{display:flex;flex-direction:column;gap:8px}
+.rollout-control-label{font:600 11px/1.3 var(--mono);color:var(--steel-dark);text-transform:uppercase;letter-spacing:.06em}
+.traffic-meter{border:1px solid var(--line);background:var(--paper);padding:16px 18px}
+.traffic-meter-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;margin-bottom:10px;font:600 13px/1.35 var(--mono)}
+.traffic-bar-track{display:flex;height:26px;width:100%;border:1px solid var(--navy);background:var(--white);overflow:hidden}
+.traffic-bar-stable{background:var(--navy);color:var(--white);display:flex;align-items:center;justify-content:center;font:600 11px/1 var(--mono);transition:width .25s ease;overflow:hidden;white-space:nowrap}
+.traffic-bar-canary{background:var(--steel);color:var(--white);display:flex;align-items:center;justify-content:center;font:600 11px/1 var(--mono);transition:width .25s ease,background .25s ease;overflow:hidden;white-space:nowrap}
+.traffic-bar-canary[data-tone="fail"]{background:#a33d3d}
+.traffic-bar-canary[data-tone="warn"]{background:#b9770e}
+.traffic-bar-canary[data-tone="ok"]{background:#3f6b48}
+.traffic-legend{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:10px;font:500 12px/1.4 var(--mono);color:var(--muted)}
+.probe-ledger{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.probe-ledger li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.probe-ledger strong{display:block;font:600 14px/1.3 var(--sans);color:var(--ink)}
+.probe-ledger small{display:block;font:400 12.5px/1.4 var(--sans);color:var(--muted)}
+.rollout-verdict{padding:16px 18px;border:1px solid var(--line);border-left:4px solid var(--steel-dark);background:var(--white)}
+.rollout-verdict[data-tone="ok"]{border-left-color:#3f6b48;background:#f4faf5}
+.rollout-verdict[data-tone="warn"]{border-left-color:#b9770e;background:#fefaf0}
+.rollout-verdict[data-tone="fail"]{border-left-color:#a33d3d;background:#fdf4f4}
+.rollout-verdict-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.rollout-verdict-title strong{font:600 22px/1.1 var(--display);color:var(--navy)}
+.rollout-verdict p{margin:0;font-size:14.5px;line-height:1.48;color:var(--ink)}
+.rollout-code{margin:0;padding:14px 16px;background:var(--navy);color:#e4edf5;font:400 12px/1.6 var(--mono);overflow-x:auto;border:1px solid #3c546b;white-space:pre;min-height:178px}
+.bg-services-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bg-slot{padding:16px;border:1px solid var(--line);background:var(--white);display:flex;flex-direction:column;gap:6px}
+.bg-slot[data-role="active"]{border-top:3px solid #3f6b48}
+.bg-slot[data-role="preview"]{border-top:3px solid var(--steel)}
+.bg-slot-kicker{font:600 11px/1.2 var(--mono);color:var(--steel-dark);text-transform:uppercase;letter-spacing:.05em}
+.bg-slot strong{font:600 23px/1.05 var(--display);color:var(--navy)}
+.bg-slot code{font:500 12px/1.4 var(--mono);color:var(--ink)}
+.bg-slot p{margin:2px 0 0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.rollouts-evidence{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:clamp(24px,4vw,64px);align-items:center;margin-top:48px}
+.rollouts-evidence h3{font:600 clamp(30px,3.2vw,44px)/1.05 var(--display);margin:0 0 12px}
+.rollouts-evidence p{font-size:16px;line-height:1.55;color:var(--muted);margin:0 0 16px}
+.rollouts-evidence .rollouts-links{display:flex;flex-wrap:wrap;gap:14px 24px}
+
+/* ── 3. Multi-Runtime Pod Compute & Sandboxes Showcase ──────────────────── */
+.runtimes-tabs-row{display:flex;flex-wrap:wrap;gap:8px;padding:16px 20px;border-bottom:1px solid #46617a;background:#192a3b}
+.runtime-detail-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:0;min-width:0}
+.runtime-info{padding:28px;display:flex;flex-direction:column;gap:18px;min-width:0}
+.runtime-info-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.runtime-info h3{margin:0;font:600 clamp(30px,3.2vw,44px)/1.05 var(--display);color:var(--white)}
+.runtime-info > p{margin:0;font-size:16px;line-height:1.55;color:#d6e3ee}
+.runtime-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.runtime-fact{padding:13px 15px;border:1px solid #38526a;background:#192939}
+.runtime-fact dt{font:600 10.5px/1.3 var(--mono);color:#9cc3e4;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.runtime-fact dd{margin:0;font:500 14px/1.4 var(--sans);color:var(--white)}
+.runtime-providers{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.runtime-chip{display:inline-flex;align-items:center;padding:4px 10px;border:1px solid #4e6c87;background:#1d3144;color:#d9e8f5;font:500 12px/1.2 var(--mono)}
+.runtime-spec-pane{padding:26px 24px;border-left:1px solid #46617a;background:#0e1720;display:flex;flex-direction:column;gap:14px;min-width:0}
+.runtime-spec-pane pre{margin:0;padding:14px;background:#0a1118;border:1px solid #2e455a;color:#dfeaf4;font:400 12px/1.62 var(--mono);overflow-x:auto;white-space:pre;min-height:220px}
+.runtime-spec-note{margin:0;font-size:13.5px;line-height:1.5;color:#b8ccdd}
+.runtime-matrix-wrap{margin-top:30px;border:1px solid #46617a;background:#13202d;overflow-x:auto}
+.runtime-matrix-cue{display:none;color:#9cc3e4;font:600 11px/1.2 var(--mono)}
+.runtime-matrix-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 20px;border-bottom:1px solid #46617a;background:#192a3b}
+.runtime-matrix-head strong{font:600 22px/1.1 var(--display);color:var(--white)}
+.runtime-matrix{width:100%;border-collapse:collapse;font-size:14px;min-width:640px}
+.runtime-matrix th,.runtime-matrix td{text-align:left;padding:13px 16px;border-bottom:1px solid rgba(242,242,243,.14);vertical-align:top}
+.runtime-matrix th{font:600 11px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.05em;color:#b5d9fd;background:#101a25}
+.runtime-matrix td{color:#dde7f0}
+.runtime-matrix tbody tr{cursor:pointer;transition:background .14s ease}
+.runtime-matrix tbody tr:hover{background:rgba(148,188,227,.11)}
+.runtime-matrix tbody tr[data-active="true"]{background:rgba(89,128,166,.24)}
+html:not([data-uplift-ready]) [data-rollout-pane="bluegreen"]{border-top:2px solid var(--navy)}
+.runtime-matrix td:first-child{font-weight:600;color:var(--white);white-space:nowrap}
+
+/* ── 4. Instant Interactive Telemetry Playground inside #dashboards ──────── */
+.dash-playground{margin-bottom:36px;border:1px solid #577087;background:#101a25;box-shadow:12px 12px 0 rgba(13,23,33,.46)}
+.dash-playground-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;padding:12px 18px;border-bottom:1px solid #46617a;background:#1b2e41}
+.dash-playground-title{display:flex;align-items:center;gap:10px;font:600 12px/1.3 var(--mono);color:#e4eef6;text-transform:uppercase;letter-spacing:.04em}
+.dash-playground-body{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.55fr);gap:0;min-width:0}
+.dash-chart-pane{padding:18px 20px 16px;min-width:0}
+.dash-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.dash-kpi{padding:10px 12px;border:1px solid #344d64;background:#152331}
+.dash-kpi span{display:block;font:600 10px/1.2 var(--mono);color:#9bbbd6;text-transform:uppercase;letter-spacing:.05em}
+.dash-kpi strong{display:block;margin-top:4px;font:600 clamp(22px,2.2vw,28px)/1.05 var(--display);color:var(--white);font-variant-numeric:tabular-nums}
+.dash-svg-wrap{position:relative;border:1px solid #344d64;background:#0c141d;padding:10px 10px 6px}
+.dash-svg-wrap svg{width:100%;height:auto;display:block;cursor:crosshair}
+.dash-scrub-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font:500 12px/1.4 var(--mono);color:#bfd3e4}
+.dash-missions{padding:18px 18px 16px;border-left:1px solid #46617a;background:#152331;display:flex;flex-direction:column;gap:10px;min-width:0}
+.dash-missions-label{font:600 11px/1.3 var(--mono);color:#b5d9fd;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.dash-mission-btn{appearance:none;cursor:pointer;text-align:left;padding:12px 13px;border:1px solid #415c75;background:#1a2d3f;color:#e5eef6;display:flex;flex-direction:column;gap:4px;transition:background .15s,border-color .15s}
+.dash-mission-btn:hover,.dash-mission-btn:focus-visible{background:#244059;border-color:#94bce3}
+.dash-mission-btn strong{font:600 18px/1.1 var(--display);color:var(--white)}
+.dash-mission-btn span{font:400 12.5px/1.4 var(--sans);color:#c7d9e8}
+
+@media(max-width:1120px){
+  .orchestration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .orch-cli-strip{grid-template-columns:1fr}
+  .rollouts-grid{grid-template-columns:1fr}
+  .rollouts-side{border-left:0;border-top:1px solid var(--line)}
+  .runtime-detail-grid{grid-template-columns:1fr}
+  .runtime-spec-pane{border-left:0;border-top:1px solid #46617a}
+  .dash-playground-body{grid-template-columns:1fr}
+  .dash-missions{border-left:0;border-top:1px solid #46617a;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dash-missions-label{grid-column:1/-1}
+}
+@media(max-width:850px){
+  .trace-cell-link:first-of-type{border-left:0}
+  .rollouts-evidence{grid-template-columns:1fr}
+  .bg-services-grid{grid-template-columns:1fr}
+  .runtime-facts{grid-template-columns:1fr}
+  .dash-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .hero-grid{padding-top:46px;padding-bottom:44px;min-height:0}
+  .runtime-matrix-cue{display:inline}
+  .trace-cell-link{padding:12px;border-bottom:1px solid var(--line)}
+  .trace-cell-link:nth-child(even){border-left:0}
+  .trace-cell-link strong{font-size:18px}
+  .orchestration-grid{grid-template-columns:1fr}
+  .orch-cli-strip{padding:20px 16px;box-shadow:none}
+  .uplift-board{box-shadow:6px 6px 0 var(--steel-pale)}
+  .on-dark .uplift-board{box-shadow:none}
+  .rollouts-main,.rollouts-side,.runtime-info,.runtime-spec-pane,.dash-chart-pane,.dash-missions{padding:18px 15px}
+  .dash-missions{grid-template-columns:1fr}
+  .dash-playground{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .orch-card,.traffic-bar-stable,.traffic-bar-canary,.uplift-pill,.dash-mission-btn{transition:none;transform:none}
+}

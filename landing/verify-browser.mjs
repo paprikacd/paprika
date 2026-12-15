@@ -329,6 +329,69 @@ async function run() {
   assert.equal(traversalStatus, 403, 'Preview must reject path traversal');
   browser = await chromium.launch({ headless: true, timeout: 20000 });
   const routes = ['', 'docs/', 'blog/', 'docs/getting-started/', 'blog/kubernetes-health-vs-drift/'];
+  async function platformUplift(page, device) {
+    // 1. Orchestration CLI workflow preview
+    const orch = page.locator('[data-orch-explorer]');
+    await orch.scrollIntoViewIfNeeded();
+    await orch.locator('[data-orch-flow="apply"]').click();
+    assert.match(await orch.locator('[data-orch-output]').innerText(), /ValidatePipelineYAML|DRY-RUN/i);
+    if (device === 'desktop') {
+      await page.locator('[data-orch-explorer]').screenshot({ path: resolve(artifacts, 'desktop-orchestration.png'), animations: 'disabled' });
+    }
+
+    // 2. Rollouts & Healthchecking workbench (Canary rollback, fail-closed hold, Blue-Green switchback)
+    const rollouts = page.locator('[data-rollouts-workbench]');
+    await rollouts.scrollIntoViewIfNeeded();
+    await rollouts.locator('[data-canary-step="3"]').click();
+    assert.match(await rollouts.locator('[data-canary-split]').innerText(), /Canary 50%/);
+    await rollouts.locator('[data-canary-probe="error-spike"]').click();
+    assert.match(await rollouts.locator('[data-canary-split]').innerText(), /Canary 0%/);
+    assert.match(await rollouts.locator('[data-canary-badge]').innerText(), /Auto Rollback/i);
+    await rollouts.locator('[data-canary-router="istio"]').click();
+    assert.match(await rollouts.locator('[data-canary-yaml]').innerText(), /provider: istio/);
+    await rollouts.locator('[data-canary-probe="zero-traffic"]').click();
+    assert.match(await rollouts.locator('[data-canary-badge]').innerText(), /Fail-Closed Hold/i);
+    await rollouts.locator('[data-canary-probe="healthy"]').click();
+    await rollouts.locator('[data-canary-step="2"]').click();
+    await rollouts.locator('[data-canary-router="gateway-api"]').click();
+    await rollouts.screenshot({ path: resolve(artifacts, `${device}-rollouts.png`), animations: 'disabled' });
+
+    await rollouts.locator('[data-rollout-mode="bluegreen"]').click();
+    assert(await rollouts.locator('#rollout-panel-bluegreen').isVisible(), `${device}: Blue-Green panel visible`);
+    await rollouts.locator('[data-bg-state="switchback"]').click();
+    assert.match(await rollouts.locator('[data-bg-verdict-title]').innerText(), /Switchback/i);
+    await rollouts.locator('[data-rollout-mode="canary"]').click();
+
+    // 3. Multi-Runtime Pod Compute & Sandboxes explorer
+    const runtimes = page.locator('[data-runtimes-explorer]');
+    await runtimes.scrollIntoViewIfNeeded();
+    await runtimes.locator('.uplift-board').screenshot({ path: resolve(artifacts, `${device}-runtimes.png`), animations: 'disabled' });
+    await runtimes.locator('[data-runtime-key="knative"]').click();
+    assert.match(await runtimes.locator('[data-rt-manifest]').innerText(), /serving\.knative\.dev\/v1/);
+    await runtimes.locator('[data-runtime-row="instance"]').click();
+    assert.match(await runtimes.locator('[data-rt-name]').innerText(), /Dedicated Instances/);
+    await runtimes.locator('[data-runtime-key="sandbox"]').click();
+
+    // 4. Instant Interactive Telemetry Playground inside #dashboards
+    const pg = page.locator('[data-telemetry-playground]');
+    await pg.scrollIntoViewIfNeeded();
+    await pg.locator('[data-pg-service="payments"]').click();
+    await pg.locator('[data-pg-range="6h"]').click();
+    assert.match(await pg.locator('[data-pg-scrub]').innerText(), /payments-ledger \(6h\)/);
+    await pg.locator('[data-pg-markers]').click();
+    assert.equal(await pg.locator('[data-pg-markers]').getAttribute('aria-pressed'), 'false');
+    await pg.locator('[data-pg-markers]').click();
+    await pg.locator('[data-pg-service="checkout"]').click();
+    await pg.locator('[data-pg-range="1h"]').click();
+    if (device === 'desktop') {
+      await pg.screenshot({ path: resolve(artifacts, 'desktop-dashboards-playground.png'), animations: 'disabled' });
+    }
+    const mission = pg.locator('[data-demo-jump="example-paprika-kubernetes-cluster"]');
+    await mission.click();
+    await page.waitForFunction(() => new URL(document.querySelector('#dashboard-demo-frame').src).searchParams.get('dashboard') === 'example-paprika-kubernetes-cluster');
+    assertions += 4;
+  }
+
   for (const [device, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
     const { page, context } = await newPage({ viewport });
     try {
@@ -340,7 +403,10 @@ async function run() {
           : device === 'mobile' && path === 'docs/' ? 'mobile-docs-index.png'
           : device === 'mobile' && path.startsWith('blog/kubernetes-') ? 'mobile-article.png' : null;
         if (screenshot) await page.screenshot({ path: resolve(artifacts, screenshot), fullPage: false, animations: 'disabled' });
-        if (path === '') await deploymentTabs(page, device);
+        if (path === '') {
+          await deploymentTabs(page, device);
+          await platformUplift(page, device);
+        }
       }
       if (device === 'mobile') {
         await visit(page, 'docs/');
