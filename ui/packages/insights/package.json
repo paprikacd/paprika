@@ -42,7 +42,11 @@
     "./testing": "./src/testing.ts",
     "./trace": "./src/trace.ts",
     "./charts": "./src/chart-kit/public.ts",
-    "./charts/react": "./src/chart-kit/react.ts"
+    "./charts/react": "./src/chart-kit/react.ts",
+    "./charts/studio": "./src/chart-kit/studio.tsx",
+    "./charts/series": "./src/chart-kit/series.ts",
+    "./charts/sparkline": "./src/chart-kit/sparkline.tsx",
+    "./charts/pie": "./src/chart-kit/pie.tsx"
   },
   "scripts": {
     "test": "vitest run",

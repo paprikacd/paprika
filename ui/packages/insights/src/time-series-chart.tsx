@@ -17,7 +17,7 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { defineChart } from "@tanstack/charts/scene";
 import { tooltip } from "@tanstack/charts/tooltip";
 import type { ChartLinearGradient } from "@tanstack/charts";
-import { curveMonotoneX, curveStepAfter } from "d3-shape";
+import { seriesCurves } from "./chart-kit/series";
 import { eventsAt, useAnnotationEvents } from "./annotation-events";
 import { findNearestEventHandle, formatEventDuration, layoutEventHandles } from "./chart-event-handles";
 import { inheritGammaTheme } from "./gamma/inherit-theme";
@@ -95,8 +95,8 @@ import { useWidgetPresentation } from "./widget-presentation";
 
 const CURVES = {
   linear: undefined,
-  step: d3Curve(curveStepAfter),
-  monotone: d3Curve(curveMonotoneX),
+  step: d3Curve(seriesCurves.step),
+  monotone: d3Curve(seriesCurves.monotone),
 };
 
 /**

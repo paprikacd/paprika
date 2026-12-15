@@ -1,3 +1,8 @@
+import { STYLE_LOOKS as chartLooks } from "../chart-kit/style-looks"
+import {
+  BAR_RADII, CELL_SIZES, CURVES, DISPLAYS, FILL_OPACITIES, GRID_STYLES, LINE_WIDTHS, createSeededRng, pick, pickDifferent,
+  randomBarStyle, randomPieStyle, randomSeriesStyle, randomStatStyle,
+} from "../chart-kit/random-style"
 import { supportsTooltipView, type Threshold, type TooltipView, type Widget, type WidgetOptions } from "../schema"
 import { COLOR_RAMP_NAMES, type ColorRampName } from "../density-palette"
 import { MAP_REGION_OPTIONS, type MapRegionId } from "../map-regions"
@@ -217,337 +222,8 @@ export const PALETTE_OPTIONS: readonly { readonly value: SeriesPaletteName; read
   { value: "mono", label: "Mono" },
 ]
 
-export const STYLE_LOOKS: readonly StyleLook[] = [
-  {
-    id: "editorial",
-    label: "Editorial",
-    summary: "Smooth gradient area, dashed grid, inline legend stats",
-    patch: {
-      palette: "paprika",
-      display: "area",
-      curve: "monotone",
-      lineWidth: 2,
-      fillOpacity: 0.22,
-      showPoints: false,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "dashed",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 4,
-      barGap: 0.22,
-      statTone: "subtle-fill",
-      showSparkline: true,
-      sparklinePlacement: "background",
-      mapStyle: "editorial",
-      pipelineStyle: "editorial",
-      colorRamp: "paprika",
-    },
-  },
-  {
-    id: "telemetry-ops",
-    label: "Telemetry Ops",
-    summary: "Crisp stepped lines, vivid palette, radar maps & flow pipes",
-    patch: {
-      palette: "vivid",
-      display: "line",
-      curve: "step",
-      lineWidth: 2,
-      fillOpacity: 0.14,
-      showPoints: false,
-      showGrid: true,
-      gridX: true,
-      gridStyle: "dotted",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 2,
-      barGap: 0.12,
-      statTone: "accent",
-      showSparkline: true,
-      sparklinePlacement: "background",
-      mapStyle: "radar",
-      pipelineStyle: "flow",
-      colorRamp: "plasma",
-    },
-  },
-  {
-    id: "ocean-glow",
-    label: "Ocean Area",
-    summary: "Cool marine ramp, soft curve, rounded bars, topo atlas",
-    patch: {
-      palette: "ocean",
-      display: "area",
-      curve: "monotone",
-      lineWidth: 2.5,
-      fillOpacity: 0.28,
-      showPoints: false,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "solid",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 6,
-      barGap: 0.28,
-      statTone: "subtle-fill",
-      showSparkline: true,
-      sparklinePlacement: "background",
-      mapStyle: "topo",
-      pipelineStyle: "flow",
-      colorRamp: "ocean",
-    },
-  },
-  {
-    id: "ember-points",
-    label: "Ember Points",
-    summary: "Warm terracotta & amber, thermal ramp, explicit markers",
-    patch: {
-      palette: "ember",
-      display: "line",
-      curve: "linear",
-      lineWidth: 2,
-      fillOpacity: 0.18,
-      showPoints: true,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "dashed",
-      showLegend: true,
-      legendStats: false,
-      barRadius: 8,
-      barGap: 0.34,
-      statTone: "accent",
-      showSparkline: true,
-      sparklinePlacement: "side",
-      mapStyle: "editorial",
-      pipelineStyle: "editorial",
-      colorRamp: "thermal",
-    },
-  },
-  {
-    id: "forest-clean",
-    label: "Forest Clean",
-    summary: "Calm emerald ramp, minimal grid, quiet KPI surface",
-    patch: {
-      palette: "forest",
-      display: "area",
-      curve: "monotone",
-      lineWidth: 1.75,
-      fillOpacity: 0.16,
-      showPoints: false,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "dotted",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 3,
-      barGap: 0.18,
-      statTone: "surface",
-      showSparkline: true,
-      sparklinePlacement: "side",
-      mapStyle: "topo",
-      pipelineStyle: "compact",
-      colorRamp: "emerald",
-    },
-  },
-  {
-    id: "mono-print",
-    label: "Mono Print",
-    summary: "Ink-on-paper grayscale hierarchy, blueprint maps & crisp bars",
-    patch: {
-      palette: "mono",
-      display: "line",
-      curve: "linear",
-      lineWidth: 1.75,
-      fillOpacity: 0.12,
-      showPoints: false,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "solid",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 0,
-      barGap: 0.1,
-      statTone: "surface",
-      showSparkline: true,
-      sparklinePlacement: "side",
-      mapStyle: "minimal",
-      pipelineStyle: "compact",
-      colorRamp: "viridis",
-    },
-  },
-  {
-    id: "postgres-dba",
-    label: "Postgres DBA",
-    summary: "Deep ocean lines, Viridis latency heatmaps, LCD pool gauges & duration traces",
-    patch: {
-      palette: "ocean",
-      display: "line",
-      curve: "step",
-      lineWidth: 2,
-      fillOpacity: 0.16,
-      showPoints: false,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "dashed",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 3,
-      barGap: 0.18,
-      statTone: "subtle-fill",
-      showSparkline: true,
-      sparklinePlacement: "background",
-      mapStyle: "topo",
-      pipelineStyle: "flow",
-      colorRamp: "viridis",
-      tableDisplay: "lcd-gauge",
-      recordGaugeMode: "lcd",
-      recordSparklineStyle: "smooth-area",
-      recordStatusStyle: "pill",
-      traceView: "waterfall",
-      traceColorMode: "duration",
-      traceIconMode: "auto",
-    },
-  },
-  {
-    id: "frontend-rum",
-    label: "Frontend RUM",
-    summary: "Vivid CWV curves, Plasma LCP heatmaps, gradient gauges & editorial geo",
-    patch: {
-      palette: "vivid",
-      display: "area",
-      curve: "monotone",
-      lineWidth: 2.25,
-      fillOpacity: 0.2,
-      showPoints: false,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "dotted",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 5,
-      barGap: 0.24,
-      statTone: "subtle-fill",
-      showSparkline: true,
-      sparklinePlacement: "background",
-      mapStyle: "editorial",
-      pipelineStyle: "editorial",
-      colorRamp: "plasma",
-      tableDisplay: "gradient-gauge",
-      recordGaugeMode: "gradient",
-      recordSparklineStyle: "smooth-area",
-      recordStatusStyle: "pill",
-      traceView: "waterfall",
-      traceColorMode: "service",
-      traceIconMode: "auto",
-    },
-  },
-  {
-    id: "k8s-ops",
-    label: "K8s Ops",
-    summary: "Forest telemetry, terminal resource labels, segmented gauges & radar maps",
-    patch: {
-      palette: "forest",
-      display: "line",
-      curve: "linear",
-      lineWidth: 2,
-      fillOpacity: 0.14,
-      showPoints: false,
-      showGrid: true,
-      gridX: true,
-      gridStyle: "dashed",
-      showLegend: true,
-      legendStats: true,
-      barRadius: 2,
-      barGap: 0.14,
-      statTone: "surface",
-      showSparkline: true,
-      sparklinePlacement: "side",
-      mapStyle: "radar",
-      pipelineStyle: "flow",
-      colorRamp: "emerald",
-      resourceLabelTheme: "mono-terminal",
-      recordGaugeMode: "segments",
-      recordStatusStyle: "dot",
-      recordCardStyle: "compact",
-      traceView: "waterfall",
-      traceColorMode: "status",
-      traceIconMode: "auto",
-    },
-  },
-  {
-    id: "analytical-vivid",
-    label: "Analytical Vivid",
-    summary: "Plasma gradients, bold scatter bubbles, value callouts & live trend tooltips",
-    tooltipPreset: "mini-trend",
-    patch: {
-      palette: "vivid",
-      display: "area",
-      curve: "monotone",
-      lineWidth: 2.25,
-      fillOpacity: 0.72,
-      showPoints: true,
-      showGrid: true,
-      gridX: false,
-      gridStyle: "dashed",
-      showLegend: true,
-      legendStats: true,
-      showLabels: true,
-      showValues: true,
-      barRadius: 6,
-      barGap: 0.2,
-      statTone: "accent",
-      showSparkline: true,
-      sparklinePlacement: "background",
-      mapStyle: "editorial",
-      pipelineStyle: "flow",
-      colorRamp: "plasma",
-      tooltipPlacement: "right",
-      tooltipMaxWidth: 340,
-    },
-  },
-  {
-    id: "blueprint-flow",
-    label: "Blueprint Flow",
-    summary: "Ocean & emerald scheme, elbow connectors, dotted grid & KPI sparkline tooltips",
-    tooltipPreset: "kpi-sparkline",
-    patch: {
-      palette: "ocean",
-      display: "line",
-      curve: "step",
-      lineWidth: 2,
-      fillOpacity: 0.42,
-      showPoints: false,
-      showGrid: true,
-      gridX: true,
-      gridStyle: "dotted",
-      showLegend: true,
-      legendStats: true,
-      showLabels: true,
-      showValues: false,
-      barRadius: 2,
-      barGap: 0.14,
-      statTone: "subtle-fill",
-      showSparkline: true,
-      sparklinePlacement: "side",
-      mapStyle: "topo",
-      pipelineStyle: "compact",
-      colorRamp: "emerald",
-      tooltipPlacement: "auto",
-      tooltipMaxWidth: 320,
-    },
-  },
-]
+export const STYLE_LOOKS: readonly StyleLook[] = chartLooks
 
-const CURVES: readonly CurveOption[] = ["linear", "monotone", "step"]
-const DISPLAYS: readonly ("line" | "area")[] = ["line", "area"]
-const GRID_STYLES: readonly GridStyleOption[] = ["solid", "dashed", "dotted"]
-const STAT_TONES: readonly StatToneOption[] = ["surface", "subtle-fill", "accent"]
-const STAT_LABEL_POSITIONS: readonly ("top-left" | "top-right")[] = ["top-left", "top-right"]
-const SPARKLINE_PLACEMENTS: readonly ("background" | "side")[] = ["background", "side"]
-const BAR_RADII: readonly number[] = [0, 3, 6, 9]
-const BAR_GAPS: readonly number[] = [0.06, 0.16, 0.28, 0.44]
-const LINE_WIDTHS: readonly number[] = [1.5, 2, 2.5, 3]
-const FILL_OPACITIES: readonly number[] = [0.14, 0.2, 0.26, 0.34]
-const CELL_SIZES: readonly CellSizeOption[] = ["compact", "comfortable", "spacious"]
 const TABLE_DISPLAYS: readonly TableDisplayOption[] = ["gauge", "gradient-gauge", "lcd-gauge", "color-bg", "plain"]
 const MAP_STYLES: readonly MapStyleOption[] = ["editorial", "radar", "topo", "minimal"]
 const MAP_REGIONS_RANDOM: readonly MapRegionOption[] = ["global", "north-america", "europe", "asia-pacific", "us", "au"]
@@ -904,27 +580,6 @@ function buildRandomTooltipPatch(
   }
 }
 
-function createSeededRng(seed: number): () => number {
-  let state = (Math.floor(seed) ^ 0x9e3779b9) >>> 0
-  if (state === 0) state = 0x6d2b79f5
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0
-    let t = Math.imul(state ^ (state >>> 15), 1 | state)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-function pick<T>(rng: () => number, items: readonly T[]): T {
-  return items[Math.floor(rng() * items.length) % items.length]
-}
-
-function pickDifferent<T>(rng: () => number, items: readonly T[], current: T | undefined): T {
-  const candidates = items.filter((item) => item !== current)
-  if (!candidates.length) return items[0]
-  return pick(rng, candidates)
-}
-
 /** Recolors existing thresholds (or synthesizes scenario-appropriate thresholds) using a curated hex scheme. */
 export function buildThresholdsForScheme(widget: Widget, scheme: ThresholdColorScheme): Threshold[] {
   const existing = widget.options?.thresholds
@@ -1266,43 +921,20 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
   const thresholdScheme = pick(rng, THRESHOLD_COLOR_SCHEMES)
 
   if (kind === "timeseries" || kind === "stacked-timeseries" || kind === "directional-traffic" || kind === "records-line") {
-    const display = pick(rng, DISPLAYS)
-    const curve = pick(rng, CURVES)
-    const gridStyle = pick(rng, GRID_STYLES)
-    const showPoints = kind === "timeseries" || kind === "records-line" ? rng() > 0.58 : false
-    const legendStats = rng() > 0.28
-    const gridX = rng() > 0.55
-    const lineWidth = pick(rng, LINE_WIDTHS)
-    const fillOpacity = pick(rng, FILL_OPACITIES)
+    const lines = randomSeriesStyle(rng, kind === "timeseries" || kind === "records-line")
     const includeRefLines = rng() > 0.25
     return applyWidgetStylePatch(widget, {
       palette,
-      display,
-      curve,
-      lineWidth,
-      fillOpacity,
-      showPoints,
-      showGrid: true,
-      gridX,
-      gridStyle,
-      showLegend: true,
-      legendStats,
+      ...lines,
       referenceLines: includeRefLines ? buildStaticReferenceLines(widget, thresholdScheme) : null,
       ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
 
   if (kind === "bar" || kind === "records-bar") {
-    const stacked = rng() > 0.5
     return applyWidgetStylePatch(widget, {
       palette,
-      stacked,
-      barGap: pickDifferent(rng, BAR_GAPS, currentOptions.barGap),
-      barRadius: pickDifferent(rng, BAR_RADII, currentOptions.barRadius),
-      gridStyle: pick(rng, GRID_STYLES),
-      showGrid: rng() > 0.15,
-      showLegend: rng() > 0.2,
-      showValues: rng() > 0.35,
+      ...randomBarStyle(rng, currentOptions),
       ...(kind === "records-bar" ? { referenceLines: rng() > 0.55 ? buildStaticReferenceLines(widget, thresholdScheme) : null } : {}),
       ...buildRandomTooltipPatch(widget, rng, palette),
     })
@@ -1312,10 +944,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
     const existingCfg = (widget.config && typeof widget.config === "object" ? widget.config : {}) as Record<string, unknown>
     return applyWidgetStylePatch(widget, {
       palette,
-      pieHoverRaise: rng() > 0.2,
-      pieCallout: rng() > 0.25,
-      showTooltip: rng() > 0.15,
-      configPatch: { donut: existingCfg.donut === undefined ? rng() > 0.45 : !existingCfg.donut },
+      ...randomPieStyle(rng, existingCfg.donut),
       ...buildRandomTooltipPatch(widget, rng, palette),
     })
   }
@@ -1324,10 +953,7 @@ export function randomizeWidgetStyle(widget: Widget, seed: number): Widget {
     const slotIndex = Math.floor(rng() * 6)
     return applyWidgetStylePatch(widget, {
       palette,
-      statTone: pickDifferent(rng, STAT_TONES, currentOptions.statTone),
-      statLabelPosition: pickDifferent(rng, STAT_LABEL_POSITIONS, currentOptions.statLabelPosition),
-      showSparkline: true,
-      sparklinePlacement: pickDifferent(rng, SPARKLINE_PLACEMENTS, currentOptions.sparklinePlacement),
+      ...randomStatStyle(rng, currentOptions),
       color: seriesHex(slotIndex, "light", palette),
       ...(currentOptions.thresholds?.length ? { thresholds: buildThresholdsForScheme(widget, thresholdScheme) } : {}),
     })

@@ -1,4 +1,4 @@
-// Export the TypeScript sources the two public chart entries actually import.
+// Export the TypeScript sources the public chart entries actually import.
 // A host can compile them with its own JSX runtime, without installing Insights.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join, relative, resolve } from "node:path"
@@ -6,30 +6,42 @@ import { fileURLToPath, pathToFileURL } from "node:url"
 import ts from "typescript"
 
 const root = fileURLToPath(new URL("../src/", import.meta.url))
-const entries = { ".": "./chart-kit/public.ts", "./react": "./chart-kit/react.ts" }
+const entries = {
+  ".": "./chart-kit/public.ts",
+  "./react": "./chart-kit/react.ts",
+  "./studio": "./chart-kit/studio.tsx",
+  "./pie": "./chart-kit/pie.tsx",
+  "./series": "./chart-kit/series.ts",
+  "./sparkline": "./chart-kit/sparkline.tsx",
+}
 
 export function chartFiles() {
   const files = new Map()
-  function visit(file, react) {
+  function visit(file, { react, shape }) {
     if (files.has(file)) return
     const source = readFileSync(join(root, file), "utf8")
     files.set(file, source)
     for (const { fileName } of ts.preProcessFile(source, true, true).importedFiles) {
       if (fileName === "react" && react) continue
+      if (fileName === "d3-shape" && shape) continue
       const base = relative(root, resolve(root, dirname(file), fileName))
       if (!fileName.startsWith(".") || base.startsWith("..")) throw Error(`Unexpected dependency in ${file}: ${fileName}`)
       const target = [`${base}.ts`, `${base}.tsx`].find(path => existsSync(join(root, path)))
       if (!target) throw Error(`Cannot export ${fileName} from ${file}`)
-      visit(target, react)
+      visit(target, { react, shape })
     }
   }
-  visit(entries["."].slice(2), false)
-  visit(entries["./react"].slice(2), true)
+  for (const [name, path] of Object.entries(entries)) {
+    visit(path.slice(2), {
+      react: name !== "." && name !== "./series",
+      shape: ["./pie", "./series", "./sparkline"].includes(name),
+    })
+  }
   files.set("package.json", JSON.stringify({
     name: "@paprika/chart-kit", version: "0.1.0", private: true, type: "module", license: "Apache-2.0",
     sideEffects: false, exports: entries,
-    peerDependencies: { react: "^18.0.0 || ^19.0.0" },
-    peerDependenciesMeta: { react: { optional: true } },
+    peerDependencies: { react: "^18.0.0 || ^19.0.0", "d3-shape": "^3.2.0" },
+    peerDependenciesMeta: { react: { optional: true }, "d3-shape": { optional: true } },
   }, null, 2) + "\n")
   return files
 }

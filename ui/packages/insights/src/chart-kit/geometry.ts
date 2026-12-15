@@ -61,3 +61,9 @@ export function horizontalPlotBounds(width: number, requestedLeft: number, reque
   const right = Math.min(inset(requestedRight), insetBudget - left);
   return { left, right, plotWidth: available - left - right };
 }
+
+export function gridDashArray(gridStyle?: "solid" | "dashed" | "dotted"): string | undefined {
+  if (gridStyle === "dashed") return "4 4";
+  if (gridStyle === "dotted") return "1.5 3";
+  return undefined;
+}
