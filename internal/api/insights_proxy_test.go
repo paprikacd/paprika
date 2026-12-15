@@ -23,7 +23,7 @@ func TestInsightsProxyAuthenticationAuthorizationAndHeaders(t *testing.T) {
 	calls := 0
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		allowedPath := r.URL.Path == "/api/query" || r.URL.Path == "/api/logs/query" || r.URL.Path == "/api/profiles/compare"
+		allowedPath := r.URL.Path == "/api/query" || r.URL.Path == "/api/logs/query" || r.URL.Path == "/api/profiles/compare" || r.URL.Path == "/api/alert-rules/test"
 		if !allowedPath || r.Header.Get("Authorization") != "Bearer "+serviceToken || r.Header.Get("Cookie") != "" || r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("X-Injected") != "" {
 			t.Errorf("unexpected proxied request: %s headers=%v", r.URL.Path, r.Header)
 		}
@@ -45,9 +45,12 @@ func TestInsightsProxyAuthenticationAuthorizationAndHeaders(t *testing.T) {
 	}{
 		{"POST", "/api/insights/query", "", 401},
 		{"PUT", "/api/insights/dashboards/demo", token, 403},
+		{"POST", "/api/insights/alert-rules/rule-1/evaluate", token, 403},
+		{"POST", "/api/insights/alert-rules/rule-1/silence", token, 403},
 		{"POST", "/api/insights/query", token, 200},
 		{"POST", "/api/insights/logs/query", token, 200},
 		{"POST", "/api/insights/profiles/compare", token, 200},
+		{"POST", "/api/insights/alert-rules/test", token, 200},
 	} {
 		r := httptest.NewRequestWithContext(context.Background(), tc.method, tc.path, strings.NewReader(`{}`))
 		r.Header.Set("Authorization", "Bearer "+tc.token)
@@ -60,7 +63,7 @@ func TestInsightsProxyAuthenticationAuthorizationAndHeaders(t *testing.T) {
 			t.Errorf("%s %s returned %d: %s", tc.method, tc.path, w.Code, w.Body)
 		}
 	}
-	if calls != 3 {
+	if calls != 4 {
 		t.Fatalf("unexpected number of proxied requests: %d", calls)
 	}
 }

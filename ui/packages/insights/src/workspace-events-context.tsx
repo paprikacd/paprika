@@ -231,11 +231,13 @@ function RootWorkspaceOperationsProvider({
     const controller = new AbortController()
     const loadDefaultEvents = () => import("./workspace-events").then((m) => m.createDefaultWorkspaceEvents())
     const loadDefaultAlerts = () => import("./alerting").then((m) => m.createDefaultAlertRules())
+    // Live backend clients (providing listEvents / listAlertRules) never fall back to
+    // synthetic demo rules or events when the server returns an empty list or errors.
     const loadEvents = client.listEvents
-      ? client.listEvents(controller.signal).catch(() => readLocalFallbackAsync(LOCAL_EVENTS_FALLBACK_KEY, loadDefaultEvents))
+      ? client.listEvents(controller.signal).catch(() => [])
       : readLocalFallbackAsync(LOCAL_EVENTS_FALLBACK_KEY, loadDefaultEvents)
     const loadAlerts = client.listAlertRules
-      ? client.listAlertRules(controller.signal).catch(() => readLocalFallbackAsync(LOCAL_ALERTS_FALLBACK_KEY, loadDefaultAlerts))
+      ? client.listAlertRules(controller.signal).catch(() => [])
       : readLocalFallbackAsync(LOCAL_ALERTS_FALLBACK_KEY, loadDefaultAlerts)
 
     void Promise.all([loadEvents, loadAlerts]).then(([loadedEvents, loadedRules]) => {
@@ -330,6 +332,13 @@ function RootWorkspaceOperationsProvider({
 
   const silenceAlertRule = useCallback(
     async (id: string, minutes: number | null): Promise<void> => {
+      if (client.silenceAlertRule) {
+        const persisted = await client.silenceAlertRule(id, minutes)
+        setAlertRules((current) =>
+          current.map((item) => (item.id === persisted.id ? persisted : item)),
+        )
+        return
+      }
       const target = alertRules.find((rule) => rule.id === id)
       if (!target) return
       const nowIso = new Date().toISOString()
@@ -354,11 +363,24 @@ function RootWorkspaceOperationsProvider({
       }
       await saveAlertRule(updated)
     },
-    [alertRules, saveAlertRule],
+    [client, alertRules, saveAlertRule],
   )
 
   const evaluateAlertRule = useCallback(
     async (rule: AlertRule): Promise<AlertRule> => {
+      if (client.evaluateAlertRule) {
+        const persisted = await client.evaluateAlertRule(rule.id)
+        setAlertRules((current) => {
+          const exists = current.some((item) => item.id === persisted.id)
+          return exists
+            ? current.map((item) => (item.id === persisted.id ? persisted : item))
+            : [persisted, ...current]
+        })
+        if (persisted.emitChartEvents && client.listEvents) {
+          void client.listEvents().then((refreshed) => setEvents(sortStoredEvents(refreshed))).catch(() => {})
+        }
+        return persisted
+      }
       const endSec = Math.floor(Date.now() / 1000)
       const startSec = endSec - 3600
       const controller = new AbortController()
@@ -410,6 +432,9 @@ function RootWorkspaceOperationsProvider({
 
   const testAlertRule = useCallback(
     async (ruleOrDraft: AlertRule | AlertRuleDraft): Promise<AlertRuleTestReport> => {
+      if (client.testAlertRule) {
+        return await client.testAlertRule(ruleOrDraft)
+      }
       const endSec = Math.floor(Date.now() / 1000)
       const startSec = endSec - 3600
       const controller = new AbortController()

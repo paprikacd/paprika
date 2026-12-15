@@ -48,6 +48,8 @@ type Config struct {
 	// the largest accepted budget is MaxResultCacheMiB. It is int32 so Config stays under
 	// the size gocritic reports, and it sits after the bool to share its word.
 	ResultCacheMiB int32 `json:"resultCacheMiB,omitempty"`
+	// Alerting configures live alert rule evaluation and webhook delivery.
+	Alerting *AlertingConfig `json:"alerting,omitempty"`
 }
 
 type Server struct {
@@ -57,6 +59,7 @@ type Server struct {
 	savedQueries *savedQueryStore
 	events       *eventStore
 	alertRules   *alertRuleStore
+	alertEval    *alertEvaluator
 	// ownership holds the record of each dashboard and saved query applied from code. It is written under mutations.
 	ownership *ownershipStore
 	observe   *observeGateway
@@ -163,7 +166,7 @@ func NewServer(config Config, store *Store) (*Server, error) { //nolint:gocritic
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: aux.savedQueries, events: aux.events, alertRules: aux.alertRules, ownership: aux.ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), eventsWebhookSecret: strings.TrimSpace(config.EventsWebhookSecret), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
+	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: aux.savedQueries, events: aux.events, alertRules: aux.alertRules, alertEval: newAlertEvaluator(config.Alerting), ownership: aux.ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), eventsWebhookSecret: strings.TrimSpace(config.EventsWebhookSecret), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
 	s.bootTag = rand.Text()
 	if err := s.createInstruments(); err != nil {
 		return nil, err
@@ -305,8 +308,12 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("PUT /api/events/{id}", s.putEvent)
 	api.HandleFunc("DELETE /api/events/{id}", s.deleteEvent)
 	api.HandleFunc("GET /api/alert-rules", s.listAlertRules)
+	api.HandleFunc("GET /api/alert-rules/instances", s.listAlertInstances)
+	api.HandleFunc("POST /api/alert-rules/test", s.testAlertRule)
 	api.HandleFunc("PUT /api/alert-rules/{id}", s.putAlertRule)
 	api.HandleFunc("DELETE /api/alert-rules/{id}", s.deleteAlertRule)
+	api.HandleFunc("POST /api/alert-rules/{id}/evaluate", s.evaluateAlertRule)
+	api.HandleFunc("POST /api/alert-rules/{id}/silence", s.silenceAlertRule)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions", s.listDashboardRevisions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions/{revision}", s.getDashboardRevision)
 	api.HandleFunc("POST /api/dashboards/{id}/revisions/{revision}/restore", s.restoreDashboardRevision)
