@@ -166,8 +166,11 @@ via Helm chart validation (<code>paprika.validateExecutionJournal</code>):</p>
 (<code>executionJournal.enabled=true</code>, <code>--execution-journal-dir</code>). Terminal <code>Pipeline</code>
 runs (<code>CategoryPipelineRun</code>) persist immediately across restarts and appear in
 both <code>PipelineRunHistoryBoard</code> and <code>paprika pipelines runs</code>.</p>
-</div><div class="mdx-column"><p class="mdx-column-title">Split deployment mode (deploymentMode: split)</p><p>The single-replica <code>api-server</code> owns the <code>ReadWriteOnce</code> PVC (<code>--execution-journal-dir</code>,
-<code>strategy: Recreate</code>, <code>helm.sh/resource-policy: keep</code>) and exposes an
+</div><div class="mdx-column"><p class="mdx-column-title">Split deployment mode (deploymentMode: split)</p><p>The single-replica <code>api-server</code> owns the journal store—backed either by a
+<code>ReadWriteOnce</code> PVC (<code>--execution-journal-dir</code>, <code>strategy: Recreate</code>,
+<code>helm.sh/resource-policy: keep</code>) or by a gzip-compressed Kubernetes ConfigMap
+mirror (<code>executionJournal.kubernetesStore.enabled=true</code>,
+<code>--execution-journal-k8s-configmap</code>, capped at <code>768 KiB</code>)—and exposes an
 authenticated cluster-internal ingest route (<code>POST /internal/journal/events</code> on
 <code>:8082</code>, isolated from public <code>Ingress</code>/<code>HTTPRoute</code> traffic and separate from
 satellite task dispatch credentials). <code>controller-manager</code> pods (including
