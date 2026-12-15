@@ -43,8 +43,8 @@ function SidebarOpsLinks({
           style={
             firingCount > 0
               ? {
-                  background: "var(--gamma-status-danger-bg, rgba(220, 38, 38, 0.14))",
-                  color: "var(--gamma-status-danger-text, #dc2626)",
+                  background: "var(--gamma-status-critical-soft, rgba(220, 38, 38, 0.14))",
+                  color: "var(--gamma-status-critical-text, #dc2626)",
                   fontWeight: 700,
                 }
               : undefined

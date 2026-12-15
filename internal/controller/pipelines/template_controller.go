@@ -142,7 +142,7 @@ func (r *TemplateReconciler) propagateSyncTrigger(ctx context.Context, tmpl *pip
 func ownerApplicationNames(tmpl *pipelinesv1alpha1.Template) []string {
 	var names []string
 	for _, ref := range tmpl.OwnerReferences {
-		if ref.Kind == "Application" && ref.APIVersion == pipelinesv1alpha1.GroupVersion.Identifier() {
+		if ref.Kind == "Application" && isPipelinesAPIVersion(ref.APIVersion) {
 			names = append(names, ref.Name)
 		}
 	}

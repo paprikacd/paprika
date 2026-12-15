@@ -7,6 +7,7 @@ import type {
   BindingRoleDiagnosis,
   SaveConflictReconciliation,
 } from "./binding-repair";
+import "./lazy-style-boundary.css?binding-repair-panel";
 import styles from "./binding-repair-panel.module.css";
 
 export interface BindingRepairRailProps {

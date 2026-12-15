@@ -4,7 +4,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { InsightsClient } from "./client"
 import type { RecordedEvent } from "./annotation-events"
 import {
-  createDefaultWorkspaceEvents,
   filterStoredEvents,
   normalizeStoredEvent,
   sortStoredEvents,
@@ -12,19 +11,14 @@ import {
   type StoredEvent,
   type StoredEventDraft,
   type WorkspaceEventCategory,
-} from "./workspace-events"
-import {
-  alertRulesToChartEvents,
-  createDefaultAlertRules,
-  evaluateAlertRuleAgainstResult,
-  type AlertRule,
-  type AlertRuleDraft,
-} from "./alerting"
-import { evaluateAlertRuleDetailed, type AlertRuleTestReport } from "./alert-testing"
+} from "./workspace-events-core"
+import { alertRulesToChartEvents } from "./alert-events-bridge"
+import type { AlertRule, AlertRuleDraft } from "./alerting"
+import type { AlertRuleTestReport } from "./alert-testing"
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step"
 import type { Dashboard } from "./schema"
 import type { ObservationWindow } from "./time-window"
-import type { ApplicationRef } from "./application-unification"
+import type { ApplicationRef } from "./application-matching"
 
 const LOCAL_EVENTS_FALLBACK_KEY = "paprika-insights-events-fallback-v1"
 const LOCAL_ALERTS_FALLBACK_KEY = "paprika-insights-alerts-fallback-v1"
@@ -71,7 +65,10 @@ const NOOP_CONTEXT: WorkspaceOperationsContextValue = {
   deleteAlertRule: async () => {},
   silenceAlertRule: async () => {},
   evaluateAlertRule: async (rule) => rule,
-  testAlertRule: async (ruleOrDraft) => evaluateAlertRuleDetailed(ruleOrDraft, {}, 1),
+  testAlertRule: async (ruleOrDraft) => {
+    const { evaluateAlertRuleDetailed } = await import("./alert-testing")
+    return evaluateAlertRuleDetailed(ruleOrDraft, {}, 1)
+  },
   evaluateAllAlertRules: async () => {},
   dashboards: [],
   applications: [],
@@ -83,18 +80,19 @@ export function useWorkspaceOperations(): WorkspaceOperationsContextValue {
   return useContext(WorkspaceOperationsContext) ?? NOOP_CONTEXT
 }
 
-function readLocalFallback<T>(key: string, seed: () => T[]): T[] {
-  if (typeof window === "undefined") return seed()
-  try {
-    const raw = window.localStorage.getItem(key)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) return parsed as T[]
+async function readLocalFallbackAsync<T>(key: string, loadSeed: () => Promise<T[]>): Promise<T[]> {
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(key)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) return parsed as T[]
+      }
+    } catch {
+      // Ignore restricted storage
     }
-  } catch {
-    // Ignore restricted storage
   }
-  return seed()
+  return loadSeed()
 }
 
 function writeLocalFallback<T>(key: string, items: T[]): void {
@@ -231,12 +229,14 @@ function RootWorkspaceOperationsProvider({
 
   useEffect(() => {
     const controller = new AbortController()
+    const loadDefaultEvents = () => import("./workspace-events").then((m) => m.createDefaultWorkspaceEvents())
+    const loadDefaultAlerts = () => import("./alerting").then((m) => m.createDefaultAlertRules())
     const loadEvents = client.listEvents
-      ? client.listEvents(controller.signal).catch(() => readLocalFallback(LOCAL_EVENTS_FALLBACK_KEY, createDefaultWorkspaceEvents))
-      : Promise.resolve(readLocalFallback(LOCAL_EVENTS_FALLBACK_KEY, createDefaultWorkspaceEvents))
+      ? client.listEvents(controller.signal).catch(() => readLocalFallbackAsync(LOCAL_EVENTS_FALLBACK_KEY, loadDefaultEvents))
+      : readLocalFallbackAsync(LOCAL_EVENTS_FALLBACK_KEY, loadDefaultEvents)
     const loadAlerts = client.listAlertRules
-      ? client.listAlertRules(controller.signal).catch(() => readLocalFallback(LOCAL_ALERTS_FALLBACK_KEY, createDefaultAlertRules))
-      : Promise.resolve(readLocalFallback(LOCAL_ALERTS_FALLBACK_KEY, createDefaultAlertRules))
+      ? client.listAlertRules(controller.signal).catch(() => readLocalFallbackAsync(LOCAL_ALERTS_FALLBACK_KEY, loadDefaultAlerts))
+      : readLocalFallbackAsync(LOCAL_ALERTS_FALLBACK_KEY, loadDefaultAlerts)
 
     void Promise.all([loadEvents, loadAlerts]).then(([loadedEvents, loadedRules]) => {
       if (controller.signal.aborted) return
@@ -374,6 +374,7 @@ function RootWorkspaceOperationsProvider({
           },
           controller.signal,
         )
+        const { evaluateAlertRuleAgainstResult } = await import("./alerting")
         const outcome = evaluateAlertRuleAgainstResult(rule, result, Date.now())
         const historyEntry = {
           id: `hist-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -425,9 +426,11 @@ function RootWorkspaceOperationsProvider({
           },
           controller.signal,
         )
+        const { evaluateAlertRuleDetailed } = await import("./alert-testing")
         const durationMs = typeof performance !== "undefined" ? performance.now() - started : 12
         return evaluateAlertRuleDetailed(ruleOrDraft, result, durationMs, Date.now())
       } catch (err) {
+        const { evaluateAlertRuleDetailed } = await import("./alert-testing")
         const durationMs = typeof performance !== "undefined" ? performance.now() - started : 12
         const fallback = evaluateAlertRuleDetailed(ruleOrDraft, {}, durationMs, Date.now())
         return {

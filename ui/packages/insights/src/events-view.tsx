@@ -61,6 +61,7 @@ import {
 } from "./webhook-simulator"
 import type { Dashboard } from "./schema"
 import type { ObservationWindow } from "./time-window"
+import "./lazy-style-boundary.css?events-view"
 import styles from "./events-view.module.css"
 
 const CATEGORIES: WorkspaceEventCategory[] = [

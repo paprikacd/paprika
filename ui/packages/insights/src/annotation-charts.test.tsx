@@ -22,7 +22,9 @@ describe("recorded events on time-based charts", () => {
     const { container, rerender } = render(<AnnotationEventsProvider state={{ events }}><WidgetVisualization widget={widget} result={result} /></AnnotationEventsProvider>);
     const marker = container.querySelector('[data-annotation-timestamp="1970-01-01T00:00:01.500Z"]');
     expect(marker).toBeInTheDocument();
-    expect(marker).toHaveAttribute("aria-hidden", "true");
+    const handle = marker?.querySelector('button[data-event-handle="true"]');
+    expect(handle).toBeInTheDocument();
+    expect(handle).toHaveAttribute("aria-label", expect.stringContaining("Deployment"));
     expect(container.querySelectorAll("[data-annotation-timestamp]")).toHaveLength(1);
     const group = screen.getByRole("group", { name: "Chart events" });
     expect(within(group).getByText("Deployment")).toBeInTheDocument();
@@ -48,7 +50,7 @@ describe("recorded events on time-based charts", () => {
     const {container, unmount}=render(<AnnotationEventsProvider state={{events:[incident]}}><WidgetVisualization widget={annotated} result={result} /></AnnotationEventsProvider>);
     const band=container.querySelector('[data-annotation-interval="true"]');
     expect(band).toBeInTheDocument();
-    expect(band).toHaveAttribute("aria-hidden","true");
+    expect(band?.querySelector('button[data-event-handle="true"]')).toHaveAttribute("aria-label", expect.stringContaining("Incident"));
     expect(screen.getByRole("group",{name:"Chart events"}).querySelectorAll("time")[1]).toHaveAttribute("datetime",incident.endTimestamp);
     unmount();
     const directional={...annotated,type:"plugin" as const,pluginId:"directional-traffic",dataKind:"metrics" as const};

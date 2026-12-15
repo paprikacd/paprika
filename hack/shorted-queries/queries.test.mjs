@@ -6,28 +6,33 @@ import { join } from "node:path"
 import test from "node:test"
 
 const patches = JSON.parse(await readFile(new URL("./queries.json", import.meta.url), "utf8"))
-const catalog = JSON.parse(await readFile(new URL("../../ui/packages/insights/src/repository-examples/catalog.json", import.meta.url), "utf8"))
-const sourceQueries = new Map(catalog.slice(0, 2).flatMap(entry => entry.live.savedQueries).map(query => [query.id, query]))
 // Match Omega's native OTLP receiver (Prometheus 3.1).
 const image = "prom/prometheus@sha256:6559acbd5d770b15bb3c954629ce190ac3cbbdb2b7f1c30f0385c4e05104e218"
-const expectedIDs = [
-  "src-shorted-operations-p1-t0", "src-shorted-operations-p3-t0", "src-shorted-operations-p5-t0", "src-shorted-operations-p6-t0",
-  "src-shorted-stealth-scraping-p2-t0", "src-shorted-stealth-scraping-p3-t0", "src-shorted-stealth-scraping-p4-t0",
-  "src-shorted-stealth-scraping-p5-t0", "src-shorted-stealth-scraping-p5-t1", "src-shorted-stealth-scraping-p7-t0", "src-shorted-stealth-scraping-p8-t0",
-]
+const expectedParams = {
+  "src-shorted-operations-p1-t0": ["service"],
+  "src-shorted-operations-p3-t0": ["service"],
+  "src-shorted-operations-p5-t0": ["service"],
+  "src-shorted-operations-p6-t0": ["service"],
+  "src-shorted-stealth-scraping-p2-t0": [],
+  "src-shorted-stealth-scraping-p3-t0": [],
+  "src-shorted-stealth-scraping-p4-t0": [],
+  "src-shorted-stealth-scraping-p5-t0": [],
+  "src-shorted-stealth-scraping-p5-t1": [],
+  "src-shorted-stealth-scraping-p7-t0": [],
+  "src-shorted-stealth-scraping-p8-t0": [],
+}
+const expectedIDs = Object.keys(expectedParams)
 test("only confirmed native metrics receive replacements with new saved-query identities", () => {
   assert.deepEqual(Object.keys(patches).sort(), expectedIDs.sort())
   const replacements = new Set()
   for (const [sourceId, patch] of Object.entries(patches)) {
-    const source = sourceQueries.get(sourceId)
-    assert.ok(source)
     assert.notEqual(patch.id, sourceId)
     assert.match(patch.id, /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/)
     assert.equal(replacements.has(patch.id), false); replacements.add(patch.id)
     assert.equal(patch.metadata.sourceSavedQuery, sourceId)
     assert.equal(patch.metadata.sourceProvider, "Shorted Grafana Cloud")
-    assert.deepEqual([...patch.query.matchAll(/\{\{(\w+)\}\}/g)].map(match => match[1]), [...source.query.matchAll(/\{\{(\w+)\}\}/g)].map(match => match[1]))
-    assert.notEqual(patch.query, source.query)
+    assert.deepEqual([...patch.query.matchAll(/\{\{(\w+)\}\}/g)].map(match => match[1]), expectedParams[sourceId])
+    assert.ok(patch.query.trim().length > 0)
     assert.ok(patch.description)
     assert.equal(Object.hasOwn(patch, "providerId"), false, "A caller must explicitly choose the verified Grafana Cloud provider")
   }

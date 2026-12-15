@@ -52,6 +52,7 @@ import { useWorkspaceOperations } from "./workspace-events-context"
 import { computeIncidentFocusWindow, formatFocusWindowShort } from "./incident-focus"
 import { TagBadge } from "./tag-badge"
 import type { ObservationWindow } from "./time-window"
+import "./lazy-style-boundary.css?alert-detail-view"
 import styles from "./alert-detail-view.module.css"
 
 const ALL_CHANNELS: AlertChannel[] = ["slack", "pagerduty", "webhook", "email"]
@@ -225,14 +226,19 @@ export function AlertDetailView({
   const [activeChannel, setActiveChannel] = useState<AlertChannel>(rule.channels[0] ?? "slack")
   const [notifyPreview, setNotifyPreview] = useState<AlertNotificationPreview | null>(null)
   const [emittedMarker, setEmittedMarker] = useState(false)
+  const [prevRuleSync, setPrevRuleSync] = useState<{ id: string; initialReport?: AlertRuleTestReport | null }>({
+    id: rule.id,
+    initialReport,
+  })
 
-  useEffect(() => {
+  if (prevRuleSync.id !== rule.id || prevRuleSync.initialReport !== initialReport) {
+    setPrevRuleSync({ id: rule.id, initialReport })
     setReport(initialReport ?? null)
     setCheckedSteps({})
     setNotifyPreview(null)
     setEmittedMarker(false)
     setActiveChannel(rule.channels[0] ?? "slack")
-  }, [rule.id, initialReport])
+  }
 
   useEffect(() => {
     if (report) return

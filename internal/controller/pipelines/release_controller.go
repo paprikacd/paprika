@@ -1200,9 +1200,18 @@ func normalizeManifestNamespaces(objects []*unstructured.Unstructured, ns string
 // failing the release.
 var errNoApplicationOwner = errors.New("no Application owner reference")
 
+func isPipelinesAPIVersion(v string) bool {
+	switch v {
+	case "pipelines.paprika.io/v1alpha1", "pipelines.paprika.io/v1beta1", "pipelines.paprika.io/v1":
+		return true
+	default:
+		return false
+	}
+}
+
 func (r *ReleaseReconciler) resolveOwningApplication(ctx context.Context, release *paprikav1.Release) (*paprikav1.Application, error) {
 	for _, ref := range release.OwnerReferences {
-		if ref.APIVersion == paprikav1.GroupVersion.String() && ref.Kind == "Application" {
+		if isPipelinesAPIVersion(ref.APIVersion) && ref.Kind == "Application" {
 			var app paprikav1.Application
 			if err := r.client.Get(ctx, types.NamespacedName{Namespace: release.Namespace, Name: ref.Name}, &app); err != nil {
 				return nil, fmt.Errorf("get application %s/%s: %w", release.Namespace, ref.Name, err)

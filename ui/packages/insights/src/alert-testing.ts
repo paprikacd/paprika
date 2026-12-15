@@ -71,8 +71,8 @@ export function evaluateAlertRuleDetailed(
   const outcome = evaluateAlertRuleAgainstResult(rule, result, nowMs)
   const maximize = rule.operator === ">" || rule.operator === ">="
   const breakdown: EvaluatedSeriesEntry[] = []
-  let primarySparkline: number[] = []
-  let primaryTimestamps: number[] = []
+  const primarySparkline: number[] = []
+  const primaryTimestamps: number[] = []
 
   if (result.series && result.series.length > 0) {
     let bestIdx = 0
@@ -125,9 +125,10 @@ export function evaluateAlertRuleDetailed(
       for (const row of result.records.rows) {
         const rawVal = row[numIdx]
         if (typeof rawVal !== "number" || !Number.isFinite(rawVal)) continue
+        const labelCell = labelIdx >= 0 ? row[labelIdx] : undefined
         const name =
-          labelIdx >= 0 && typeof row[labelIdx] === "string"
-            ? String(row[labelIdx])
+          typeof labelCell === "string"
+            ? labelCell
             : result.records.columns[numIdx].label ?? result.records.columns[numIdx].key
         const rounded = Number(rawVal.toFixed(2))
         const breached = compareAlertThreshold(rawVal, rule.operator, rule.threshold)

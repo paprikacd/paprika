@@ -12,9 +12,10 @@ assert.ok(process.argv[2] && existsSync(built), 'Usage: node hack/verify-landing
 const base = (process.env.PAPRIKA_PAGES_BASE ?? '/paprika').replace(/\/+$/, '');
 const demoBase = `${base}/demo`;
 
-// Demo size budget, measured on the console export on 2026-12-01: 149 files, 6,559,109 B. The limit is the measurement
+// Demo size budget, measured on the console export on 2026-12-15: 7,670,409 B (after portable chart kit
+// and lazy Alerting, Events, Log Explorer, and Workbenches Hub chunks). The limit is the measurement
 // plus 15%, so real growth in the console shows up here and not as a slower landing page.
-const BUDGET = { directoryTotal: 7542975 };
+const BUDGET = { directoryTotal: 8821000 };
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {

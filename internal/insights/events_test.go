@@ -16,8 +16,8 @@ func TestEventsWebhookIngestAndAuth(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
-	const serviceToken = "test-service-token"
-	const webhookSecret = "whsec_test_shared_secret_9a8b7c6d"
+	const serviceToken = "test-service-token-0123456789abcdef01"
+	const webhookSecret = "whsec_test_shared_secret_9a8b7c6d" //nolint:gosec // test fixture HMAC secret
 	srv, err := NewServer(Config{
 		Token:               serviceToken,
 		EventsWebhookSecret: webhookSecret,
@@ -39,7 +39,7 @@ func TestEventsWebhookIngestAndAuth(t *testing.T) {
 	nowSec := time.Now().UTC().Unix()
 	sig := SignEventsWebhookPayload(webhookSecret, nowSec, payload)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/events/ingest", bytes.NewReader(payload))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/events/ingest", bytes.NewReader(payload))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(eventTimestampHeader, strconv.FormatInt(nowSec, 10))
 	req.Header.Set(eventSignatureHeader, sig)
@@ -54,15 +54,15 @@ func TestEventsWebhookIngestAndAuth(t *testing.T) {
 		Ingested int           `json:"ingested"`
 		Events   []StoredEvent `json:"events"`
 	}
-	if err := json.Unmarshal(rec.Body.Bytes(), &resp); err != nil {
-		t.Fatalf("decode response: %v", err)
+	if decodeErr := json.Unmarshal(rec.Body.Bytes(), &resp); decodeErr != nil {
+		t.Fatalf("decode response: %v", decodeErr)
 	}
 	if resp.Ingested != 1 || len(resp.Events) != 1 || resp.Events[0].ID != "gha-run-98124" || resp.Events[0].Source != "webhook" {
 		t.Fatalf("unexpected ingest response: %+v", resp)
 	}
 
 	// 2. Invalid signature is rejected with 401
-	badSigReq := httptest.NewRequest(http.MethodPost, "/api/events/ingest", bytes.NewReader(payload))
+	badSigReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/events/ingest", bytes.NewReader(payload))
 	badSigReq.Header.Set(eventTimestampHeader, strconv.FormatInt(nowSec, 10))
 	badSigReq.Header.Set(eventSignatureHeader, SignEventsWebhookPayload("wrong-secret", nowSec, payload))
 	badSigRec := httptest.NewRecorder()
@@ -73,7 +73,7 @@ func TestEventsWebhookIngestAndAuth(t *testing.T) {
 
 	// 3. Stale timestamp outside replay window is rejected with 401
 	oldSec := time.Now().UTC().Add(-10 * time.Minute).Unix()
-	staleReq := httptest.NewRequest(http.MethodPost, "/api/events/ingest", bytes.NewReader(payload))
+	staleReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/events/ingest", bytes.NewReader(payload))
 	staleReq.Header.Set(eventTimestampHeader, strconv.FormatInt(oldSec, 10))
 	staleReq.Header.Set(eventSignatureHeader, SignEventsWebhookPayload(webhookSecret, oldSec, payload))
 	staleRec := httptest.NewRecorder()
@@ -87,7 +87,7 @@ func TestEventsWebhookIngestAndAuth(t *testing.T) {
 		{"id":"inc-1","title":"Payments pool saturation","category":"incident","severity":"critical","timestamp":"2026-12-14T05:00:00Z","endTimestamp":"2026-12-14T05:08:00Z","service":"payments"},
 		{"id":"rel-1","title":"Pool max_conns increased","category":"release","severity":"info","timestamp":"2026-12-14T05:09:00Z","service":"payments"}
 	]}`)
-	batchReq := httptest.NewRequest(http.MethodPost, "/api/events/ingest", bytes.NewReader(batchPayload))
+	batchReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/events/ingest", bytes.NewReader(batchPayload))
 	batchReq.Header.Set(eventTimestampHeader, strconv.FormatInt(nowSec, 10))
 	batchReq.Header.Set(eventSignatureHeader, SignEventsWebhookPayload(webhookSecret, nowSec, batchPayload))
 	batchRec := httptest.NewRecorder()
@@ -105,7 +105,7 @@ func TestEventsWebhookIngestAndAuth(t *testing.T) {
 		t.Fatalf("expected 3 persisted events after reopen, got %d", got)
 	}
 
-	listReq := httptest.NewRequest(http.MethodGet, "/api/events?category=incident", nil)
+	listReq := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/events?category=incident", nil)
 	listReq.Header.Set("Authorization", "Bearer "+serviceToken)
 	listRec := httptest.NewRecorder()
 	handler.ServeHTTP(listRec, listReq)
@@ -115,15 +115,15 @@ func TestEventsWebhookIngestAndAuth(t *testing.T) {
 	var listResp struct {
 		Events []StoredEvent `json:"events"`
 	}
-	if err := json.Unmarshal(listRec.Body.Bytes(), &listResp); err != nil {
-		t.Fatalf("decode list response: %v", err)
+	if decodeErr := json.Unmarshal(listRec.Body.Bytes(), &listResp); decodeErr != nil {
+		t.Fatalf("decode list response: %v", decodeErr)
 	}
 	if len(listResp.Events) != 1 || listResp.Events[0].ID != "inc-1" {
 		t.Fatalf("expected filtered incident event, got %+v", listResp.Events)
 	}
 
 	// 6. Delete works via authenticated endpoint
-	delReq := httptest.NewRequest(http.MethodDelete, "/api/events/inc-1", nil)
+	delReq := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/api/events/inc-1", nil)
 	delReq.Header.Set("Authorization", "Bearer "+serviceToken)
 	delRec := httptest.NewRecorder()
 	handler.ServeHTTP(delRec, delReq)
@@ -138,11 +138,11 @@ func TestEventsWebhookFailsClosedWithoutSecret(t *testing.T) {
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
-	srv, err := NewServer(Config{Token: "service-token"}, store)
+	srv, err := NewServer(Config{Token: "service-token-0123456789abcdef0123456"}, store)
 	if err != nil {
 		t.Fatalf("new server: %v", err)
 	}
-	req := httptest.NewRequest(http.MethodPost, "/api/events/ingest", bytes.NewReader([]byte(`{"title":"Unsigned"}`)))
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/api/events/ingest", bytes.NewReader([]byte(`{"title":"Unsigned"}`)))
 	rec := httptest.NewRecorder()
 	srv.Handler().ServeHTTP(rec, req)
 	if rec.Code != http.StatusServiceUnavailable {

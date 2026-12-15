@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import {
   Activity,
   Bell,
@@ -92,11 +92,8 @@ export function AlertVisualBadge({
   size = "md",
   className,
 }: AlertVisualBadgeProps) {
-  const [imageError, setImageError] = useState(false)
-
-  useEffect(() => {
-    setImageError(false)
-  }, [visual?.imageUrl])
+  const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null)
+  const imageError = Boolean(visual?.imageUrl && failedImageUrl === visual.imageUrl)
 
   const dims = size === "lg" ? 38 : size === "sm" ? 22 : 30
   const iconPx = size === "lg" ? 18 : size === "sm" ? 12 : 15
@@ -147,7 +144,7 @@ export function AlertVisualBadge({
           src={visual!.imageUrl}
           alt=""
           referrerPolicy="no-referrer"
-          onError={() => setImageError(true)}
+          onError={() => setFailedImageUrl(visual?.imageUrl ?? null)}
           style={{
             width: "100%",
             height: "100%",

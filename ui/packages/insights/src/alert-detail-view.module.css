@@ -31,7 +31,7 @@
 }
 
 .ruleIdCode {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-muted);
 }
@@ -119,7 +119,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-muted);
 }
@@ -176,7 +176,7 @@
 .summarySub {
   font-size: 11px;
   color: var(--gamma-muted);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-variant-numeric: tabular-nums;
 }
 
@@ -233,7 +233,7 @@
 }
 
 .panelMeta {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
@@ -281,7 +281,7 @@
   font-size: 12px;
   font-weight: 500;
   color: var(--gamma-ink);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -293,7 +293,7 @@
   border-radius: 6px;
   border: 1px solid var(--gamma-border);
   background: var(--gamma-bg);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11.5px;
   color: var(--gamma-ink);
   overflow-x: auto;
@@ -345,7 +345,7 @@
 .sparklineLegend {
   display: flex;
   justify-content: space-between;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
@@ -387,12 +387,12 @@
 
 .numCol {
   text-align: right;
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   white-space: nowrap;
 }
 
 .monoCell {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11.5px;
 }
 
@@ -460,7 +460,7 @@
 }
 
 .historyTime {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-muted);
   white-space: nowrap;
@@ -479,7 +479,7 @@
 }
 
 .runbookUrl {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   color: var(--gamma-accent);
   overflow: hidden;
@@ -564,7 +564,7 @@
 }
 
 .dashboardRowSub {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-muted);
   margin-top: 2px;
@@ -603,7 +603,7 @@
 }
 
 .lifecycleState {
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   color: var(--gamma-muted);
 }
@@ -662,7 +662,7 @@
   border-radius: 5px;
   border: 1px solid var(--gamma-border);
   background: var(--gamma-bg);
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 10.5px;
   line-height: 1.45;
   max-height: 180px;

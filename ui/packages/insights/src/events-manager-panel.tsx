@@ -50,6 +50,7 @@ import {
 } from "./incident-focus"
 import { TagBadge } from "./tag-badge"
 import type { ObservationWindow } from "./time-window"
+import "./lazy-style-boundary.css?events-manager-panel"
 import styles from "./events-manager-panel.module.css"
 
 function toLocalDatetimeInput(ms: number): string {

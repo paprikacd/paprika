@@ -5,7 +5,7 @@ import {
   ChevronRight,
   Plus,
 } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import type { InsightsClient, InsightsHostBridge } from "../../src/core"
 import type { Dashboard } from "../../src/schema"
 import { InsightsViewer } from "../../src/embed/viewer"
@@ -97,9 +97,11 @@ export function PaprikaAppDetailView({
   } = useWorkspaceOperations()
 
   const [tab, setTab] = useState<AppDetailTab>(initialTab)
-  useEffect(() => {
+  const [prevInitialTab, setPrevInitialTab] = useState<AppDetailTab>(initialTab)
+  if (initialTab !== prevInitialTab) {
+    setPrevInitialTab(initialTab)
     setTab(initialTab)
-  }, [initialTab])
+  }
 
   const selectTab = (next: AppDetailTab) => {
     setTab(next)

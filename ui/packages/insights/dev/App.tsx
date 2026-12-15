@@ -139,8 +139,19 @@ function PaprikaHostShell({ engine }: { engine: MockInsightsEngine }) {
   }, [engine])
 
   useEffect(() => {
-    void refreshDashboards()
-  }, [refreshDashboards, remountEpoch, activeView])
+    let cancelled = false
+    void engine.client
+      .list()
+      .then((list) => {
+        if (!cancelled) setDashboards(list)
+      })
+      .catch(() => {
+        // Keep previous list if mock client is simulating an outage.
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [engine, remountEpoch, activeView])
 
   const handleUpdateConfig = useCallback(
     (patch: Partial<MockEngineConfig>, triggerRequery = false) => {
@@ -201,7 +212,7 @@ function PaprikaHostShell({ engine }: { engine: MockInsightsEngine }) {
 
   const workspaceInitialView = useMemo(
     () => routeToInsightsInitialView(route),
-    [route.dashboardId, route.dashboardVars, route.range, route.refresh, route.from, route.to],
+    [route],
   )
 
   const workspaceHostBridge = useMemo<InsightsHostBridge>(

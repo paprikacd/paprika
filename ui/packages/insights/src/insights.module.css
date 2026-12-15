@@ -374,7 +374,7 @@
   color: var(--gamma-muted);
 }
 .appContextSep {
-  color: var(--gamma-border-strong, var(--gamma-border));
+  color: var(--gamma-border);
   user-select: none;
 }
 .appContextLink {
@@ -385,7 +385,7 @@
   background: transparent;
   padding: 0;
   color: var(--gamma-accent-text, var(--gamma-accent));
-  font-family: var(--gamma-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;

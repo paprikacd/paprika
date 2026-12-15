@@ -362,16 +362,27 @@ func (s *PaprikaServer) GetArtifact(
 	return connect.NewResponse(resp), nil
 }
 
-// hasPipelineOwnerRef reports whether refs contains a controlling owner
-// reference to a Pipeline with the given name in the pipelines.paprika.io/v1alpha1 group.
+// hasPipelineOwnerRef reports whether refs contains an owner reference to a
+// Pipeline with the given name in any served pipelines.paprika.io version.
 func hasPipelineOwnerRef(refs []metav1.OwnerReference, name string) bool {
 	for i := range refs {
 		ref := &refs[i]
-		if ref.APIVersion == pipelineAPIVersion && ref.Kind == pipelineKind && ref.Name == name {
+		if isPipelinesAPIVersion(ref.APIVersion) && ref.Kind == pipelineKind && ref.Name == name {
 			return true
 		}
 	}
 	return false
+}
+
+// isPipelinesAPIVersion reports whether v is one of the served
+// pipelines.paprika.io API versions (v1alpha1, v1beta1, or v1).
+func isPipelinesAPIVersion(v string) bool {
+	switch v {
+	case "pipelines.paprika.io/v1alpha1", "pipelines.paprika.io/v1beta1", "pipelines.paprika.io/v1":
+		return true
+	default:
+		return false
+	}
 }
 
 // Broker returns the event broker used by the API server.

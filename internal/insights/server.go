@@ -65,9 +65,9 @@ type Server struct {
 	tokenHash           [32]byte
 	eventsWebhookSecret string
 	insecureDev         bool
-	queries          chan struct{}
-	queryWaiting     chan struct{}
-	queryWaitTimeout time.Duration
+	queries             chan struct{}
+	queryWaiting        chan struct{}
+	queryWaitTimeout    time.Duration
 	// dashboardParallelism is how many queries one dashboard read runs at once. A read runs its first query on
 	// its own slot and takes the others from dashboardExtra, a pool all reads share and only ever try without waiting.
 	dashboardParallelism int
@@ -137,7 +137,7 @@ const maxActiveDashboardChecks = 4
 // maxActiveDryRunQueries is the number of dry runs with execute that may run their queries at once.
 const maxActiveDryRunQueries = 4
 
-func NewServer(config Config, store *Store) (*Server, error) {
+func NewServer(config Config, store *Store) (*Server, error) { //nolint:gocritic // hugeParam: value-type Config is the exported constructor API.
 	if err := validateServerConfig(&config, store); err != nil {
 		return nil, err
 	}
@@ -158,17 +158,7 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if validateErr := validateProviderIDs(registry, observe); validateErr != nil {
 		return nil, validateErr
 	}
-	savedQueries, err := openSavedQueryStore(store.dir)
-	if err != nil {
-		return nil, err
-	}
-	savedQueries.mirror = store.mirror
-	ownership, err := newOwnershipStore(store.dir)
-	if err != nil {
-		return nil, err
-	}
-	ownership.mirror = store.mirror
-	events, err := openEventStore(store.dir)
+	savedQueries, ownership, events, err := openAuxiliaryStores(store)
 	if err != nil {
 		return nil, err
 	}
@@ -185,6 +175,24 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	// Baselines are seeded before the saved-query store opens, so their pins are recorded here.
 	store.backfillBaselinePins(s.savedQueryPins)
 	return s, nil
+}
+
+func openAuxiliaryStores(store *Store) (*savedQueryStore, *ownershipStore, *eventStore, error) {
+	savedQueries, err := openSavedQueryStore(store.dir)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	savedQueries.mirror = store.mirror
+	ownership, err := newOwnershipStore(store.dir)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	ownership.mirror = store.mirror
+	events, err := openEventStore(store.dir)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return savedQueries, ownership, events, nil
 }
 
 // createInstruments creates the Insights metrics instruments.

@@ -129,7 +129,7 @@ func (r *ApplicationReconciler) drainApplicationReleases(ctx context.Context, ap
 func applicationOwnsRelease(app *api.Application, release *api.Release) bool {
 	owner := metav1.GetControllerOf(release)
 	return owner != nil && owner.UID == app.UID && owner.Name == app.Name &&
-		owner.Kind == "Application" && owner.APIVersion == api.GroupVersion.String()
+		owner.Kind == "Application" && isPipelinesAPIVersion(owner.APIVersion)
 }
 
 func (r *ApplicationReconciler) removeApplicationFinalizer(ctx context.Context, app *api.Application) error {
