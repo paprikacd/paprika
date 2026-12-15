@@ -27,7 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Bug Fixes
 
-- Hardened `paprika.validateExecutionJournal` and Deployment `spec.strategy` rendering so values overlays switching `strategy.type: Recreate` with `rollingUpdate: null` (including `deploy/omega-values.yaml` enabling split-plane `executionJournal`) validate and render cleanly across Helm 3 and 4.
+- Hardened `paprika.validateExecutionJournal` and Deployment `spec.strategy` rendering so values overlays switching `strategy.type: Recreate` with `rollingUpdate: null` validate and render cleanly across Helm 3 and 4 (`#499`).
 
 ### 🛡️ Reliability & CI
 
