@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-15
+## [1.0.0] - 2026-12-16
 
 ### ✨ Features
 
@@ -16,11 +16,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Promoted all 16 `v1` root structs to `conversion.Hub`, updated `v1alpha1` and `v1beta1` root structs to `conversion.Convertible` spokes targeting `v1`, registered all `v1` schemes in `cmd/main.go` and `cmd/cloud-run/main.go`, and verified full tri-version round-trips (`v1alpha1 → v1 → v1beta1 → v1 → v1alpha1`) for all 16 CRDs.
   - Extended `TestMultiVersionCRDContract` to enforce identical OpenAPI v3 structural schemas across `v1alpha1`, `v1beta1`, and `v1`, `< 750 KiB` CRD size bounds, and 1:1 Helm chart template parity (`task chart:crds`).
   - Extended `hack/test-helm-upgrade-rollback.sh` to verify all 16 CRDs serve `v1alpha1`, `v1beta1`, and `v1` (`storage=v1`) and validate lossless cross-version API server readback across all 5 core groups through `helm install` → `helm upgrade` → `helm rollback`.
+- 🚨 **Live Insights Alert Evaluator, Persistent Alert Rules, Chart Events & Signed Notifications** (`709046bb`, `#510`, `#516`):
+  - Added Chart Events, Alert Rules, Alert History, and Notification Channels UI (`709046bb`) backed by a persistent `/api/alert-rules` CRUD store (`#510`).
+  - Added a live scheduled and on-demand alert rule evaluator (`internal/insights/alert_evaluator.go`, wired into `cmd/paprika-insights/main.go`) tracking `normal → pending (forMinutes) → firing → normal` transitions, emitting chart events automatically, dispatching deduplicated HMAC-SHA256 signed webhooks and Slack alerts, exposing `GET /api/alert-rules/instances` and `POST /api/alert-rules/{test,{id}/evaluate,{id}/silence}`, and removing demo alerting fallbacks (`#516`).
+- 🔐 **Insights Multi-Tenant Project RBAC & Dashboard Library Filtering** (`#517`):
+  - Added an optional `project` field across dashboard Zod, Go validator, JSON Schema, generated TypeScript SDK types, and Terraform provider model/printer.
+  - Propagated verified `X-Paprika-Insights-Projects` scopes through the API proxy for dashboard CRUD and revision routes while keeping instance-wide datasource and query endpoints globally guarded, and added project filtering and badges in `DashboardTree`.
+- 🔭 **Universal Gateway Telemetry Bridge & Live Workbenches** (`#515`):
+  - Added a universal gateway metadata bridge across all gateway connectors (`/observe/api/explore`), exposed `POST /api/logs/query` and `POST /api/profiles/compare` (with read-only API proxy allowlisting), and wired `WorkbenchesHub` (Logs, Profiles, FinOps, Synthetics) and `LogExplorerView` to live backend endpoints with demo fixtures gated strictly out of production.
+- 📊 **Portable Insights Chart Kit & Shared Chart Browser Primitives** (`#509`, `#513`):
+  - Exposed a portable Insights chart kit for dashboard hosts (`#509`) and shared Chart Browser controls, presets, and plot primitives (`#513`).
+- 🧠 **Live Kubernetes, Casebook & Provider Wiring Across All 7 Intelligence Workbenches** (`#512`):
+  - Connected Overview, Investigations, Incident Memory, Fleet Atlas, Recovery Rehearsal, Agent Operations, and Discovery tabs to live Kubernetes fleet, casebook, and `ObservabilityProvider` sources with honest empty and uninstrumented states and zero demo leakage in production.
+- ⌨️ **Full Paprika CLI Operator Parity** (`#514`):
+  - Added operator parity commands and tests across `clusters`, `apps`, `pipelines`, `rollouts`, `releases`, `appsets`, `observability`, `insights`, and `workloads` in `cmd/paprika/`.
+- ⚙️ **Bounded `WorkflowPlatform` Execution Worker & Tag-Driven SDK Publishing** (`#518`):
+  - Added `internal/workflows/worker.go` wired into both standalone API server (`cmd/main.go`) and operator mode (`cmd/main_operator.go`) with monotonic fenced worker leases, timer expiration, mandatory durable human-review gating for approval/side-effect steps, read-only `Application` diagnostics, and journal projection reconciliation.
+  - Added strictly tag-driven `.github/workflows/publish-sdks.yml` for `@paprika/insights` (`sdk/typescript`) npm provenance publishing and cross-platform `terraform-provider-paprika` release archives.
+
+### 🐛 Bug Fixes
+
+- Resolved multi-version `v1`/`v1beta1`/`v1alpha1` controller/webhook regressions and stabilized CI/Pages builds (`#510`).
+- Pinned canary renders to the release revision (`#511`).
 
 ### 📚 Documentation
 
 - Updated `docs/guides/crd-migration.md`, `docs/guides/v1-ga-readiness.md`, and `landing/content/site.json` for `v1` GA graduation (`#507`).
 - Published the `v0.9.0` engineering release blog post and updated landing page CLI download links (`#506`).
+- Prepared and refreshed `docs/releases/v1.0.0.md` and `CHANGELOG.md` covering all GA features (`#508`).
 
 ## [0.9.0] - 2026-12-15
 
