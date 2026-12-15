@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-15
+
+### ✨ Features
+
+- 🏛️ **Core CRD `v1beta1` Graduation & Dual-Version Soak** (`#504`):
+  - Graduated all 16 core CRDs across `pipelines.paprika.io`, `rollouts.paprika.io`, `core.paprika.io`, `clusters.paprika.io`, and `observability.paprika.io` to serve both `v1alpha1` (`served: true, storage: false`) and `v1beta1` (`served: true, storage: true`), keeping experimental/opt-in groups on `v1alpha1`.
+  - Added typed Go `conversion.Hub`/`conversion.Convertible` implementations and round-trip tests for all 16 CRDs, registered `v1beta1` schemes in `cmd/main.go` and `cmd/cloud-run/main.go`, and added `TestMultiVersionCRDContract` enforcing `v1alpha1`/`v1beta1` OpenAPI schema equality, `< 600 KiB` manifest bounds, and Helm chart template parity.
+  - Switched `make manifests` to `crd:allowDangerousTypes=true,maxDescLen=0` for compact multi-version CRDs, added explicit `matchPolicy: Equivalent` on all 19 admission webhook rules, and extended `hack/test-helm-upgrade-rollback.sh` to verify live Kind `v1alpha1` ↔ `v1beta1` conversion across upgrade and rollback.
+- 🗂️ **PVC-Free Kubernetes ConfigMap Execution Journal Store** (`#502`):
+  - Added `journal.Mirror` and `KubeConfigMapMirror` (`768 KiB` gzipped cap, `16 MiB` gunzip bound, conflict-safe writes, fail-closed startup hydration), wired `--execution-journal-k8s-configmap`, exposed `executionJournal.kubernetesStore.{enabled,configMapName}` in the Helm chart, and enabled it in `deploy/omega-values.yaml`.
+
+### 🐛 Bug Fixes
+
+- Hardened `TestGetRetryBudgetAndCancellation` timeout headroom in `internal/observabilitygateway/connector/httphelp/httphelp_test.go` to eliminate `-race` CI flakiness (`#502`).
+
+### 📚 Documentation
+
+- Published the CRD Upgrade & Migration Runbook (`docs/guides/crd-migration.md`), registered it in `landing/content/site.json`, and updated `docs/guides/v1-ga-readiness.md` for Gate 1 and Gate 6 completion (`#504`).
+- Published the `v0.8.0` engineering release blog post (`landing/content/blog/paprika-v080-split-plane-journal-upgrade-soak-cli.md`) and documented `executionJournal.kubernetesStore` in `docs/guides/operations.md` and `docs/guides/v1-ga-readiness.md` (`#503`).
+
+### 📦 Other Changes
+
+- Updated landing page CLI download links to `v0.8.0` (`#501`).
+
 ## [0.8.0] - 2026-12-15
 
 ### ✨ Features
@@ -208,7 +232,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Prevented cluster status writers from overwriting each other (`c37a10ac`).
 
-[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/paprikacd/paprika/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/paprikacd/paprika/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/paprikacd/paprika/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/paprikacd/paprika/compare/v0.5.0...v0.6.0
