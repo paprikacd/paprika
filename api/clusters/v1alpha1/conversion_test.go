@@ -24,6 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/conversion"
 
+	v1 "github.com/benebsworth/paprika/api/clusters/v1"
 	"github.com/benebsworth/paprika/api/clusters/v1beta1"
 )
 
@@ -71,22 +72,34 @@ func TestClusterConversionRoundTrip(t *testing.T) {
 		},
 	}
 
-	hub := &v1beta1.Cluster{Spec: v1beta1.ClusterSpec{DisplayName: "stale"}}
+	hub := &v1.Cluster{Spec: v1.ClusterSpec{DisplayName: "stale"}}
 	require.NoError(t, orig.ConvertTo(hub))
-	require.Equal(t, v1beta1.SchemeGroupVersion.String(), hub.APIVersion)
+	require.Equal(t, v1.SchemeGroupVersion.String(), hub.APIVersion)
 	require.Equal(t, "Omega Production", hub.Spec.DisplayName)
-	require.Equal(t, v1beta1.ClusterPhaseHealthy, hub.Status.Phase)
+	require.Equal(t, v1.ClusterPhaseHealthy, hub.Status.Phase)
 	require.Equal(t, "v1.32.2", hub.Status.Version)
 
+	beta := &v1beta1.Cluster{Spec: v1beta1.ClusterSpec{DisplayName: "stale-beta"}}
+	require.NoError(t, beta.ConvertFrom(hub))
+	require.Equal(t, v1beta1.SchemeGroupVersion.String(), beta.APIVersion)
+
+	hubFromBeta := &v1.Cluster{}
+	require.NoError(t, beta.ConvertTo(hubFromBeta))
+	require.Equal(t, hub, hubFromBeta)
+
 	back := &Cluster{Spec: ClusterSpec{DisplayName: "stale"}}
-	require.NoError(t, back.ConvertFrom(hub))
+	require.NoError(t, back.ConvertFrom(hubFromBeta))
 	require.Equal(t, orig, back)
 
 	require.Error(t, orig.ConvertTo(&bogusHub{}))
 	require.Error(t, back.ConvertFrom(&bogusHub{}))
+	require.Error(t, beta.ConvertTo(&bogusHub{}))
+	require.Error(t, beta.ConvertFrom(&bogusHub{}))
 
 	scheme := runtime.NewScheme()
 	require.NoError(t, AddToScheme(scheme))
 	require.NoError(t, v1beta1.AddToScheme(scheme))
+	require.NoError(t, v1.AddToScheme(scheme))
 	require.True(t, scheme.Recognizes(v1beta1.SchemeGroupVersion.WithKind("Cluster")))
+	require.True(t, scheme.Recognizes(v1.SchemeGroupVersion.WithKind("Cluster")))
 }

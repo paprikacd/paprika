@@ -28,7 +28,6 @@ type AnalysisTemplateStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 // +kubebuilder:resource:scope=Namespaced
 // +kubebuilder:printcolumn:name="Checks",type=integer,JSONPath=".spec.checks"

@@ -14,6 +14,103 @@ spec:
     singular: notificationconfig
   scope: Namespaced
   versions:
+  - name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              destinations:
+                items:
+                  properties:
+                    email:
+                      type: string
+                    headers:
+                      additionalProperties:
+                        type: string
+                      type: object
+                    name:
+                      type: string
+                    secretRef:
+                      type: string
+                    slackWebhookUrl:
+                      type: string
+                    webhookUrl:
+                      type: string
+                  type: object
+                type: array
+              rateLimit:
+                properties:
+                  minInterval:
+                    default: 5m
+                    type: string
+                type: object
+              smtp:
+                properties:
+                  authSecretRef:
+                    type: string
+                  from:
+                    type: string
+                  host:
+                    type: string
+                  port:
+                    default: 587
+                    type: integer
+                  tlsEnabled:
+                    type: boolean
+                required:
+                - from
+                - host
+                type: object
+              template:
+                type: string
+              triggers:
+                items:
+                  properties:
+                    phase:
+                      type: string
+                    reason:
+                      type: string
+                    resourceType:
+                      type: string
+                  type: object
+                type: array
+            type: object
+          status:
+            properties:
+              deliveries:
+                items:
+                  properties:
+                    destinationName:
+                      type: string
+                    error:
+                      type: string
+                    phase:
+                      type: string
+                    sentAt:
+                      format: date-time
+                      type: string
+                    success:
+                      type: boolean
+                  required:
+                  - destinationName
+                  - success
+                  type: object
+                type: array
+            type: object
+        required:
+        - metadata
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
   - name: v1alpha1
     schema:
       openAPIV3Schema:
@@ -205,6 +302,6 @@ spec:
         - metadata
         type: object
     served: true
-    storage: true
+    storage: false
     subresources:
       status: {}

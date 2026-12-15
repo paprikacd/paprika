@@ -27,6 +27,474 @@ spec:
     - jsonPath: .metadata.creationTimestamp
       name: Age
       type: date
+    name: v1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              connectionTimeout:
+                default: 30s
+                type: string
+              disabled:
+                type: boolean
+              displayName:
+                type: string
+              healthCheck:
+                properties:
+                  interval:
+                    default: 30s
+                    type: string
+                  timeout:
+                    default: 10s
+                    type: string
+                type: object
+              kubeconfigSecretRef:
+                properties:
+                  key:
+                    type: string
+                  name:
+                    type: string
+                  namespace:
+                    type: string
+                required:
+                - name
+                type: object
+              labels:
+                additionalProperties:
+                  type: string
+                type: object
+              managementPolicies:
+                items:
+                  enum:
+                  - Observe
+                  - Apply
+                  - Prune
+                  - Delete
+                  - SelfHeal
+                  - Rollout
+                  - '*'
+                  type: string
+                maxItems: 8
+                type: array
+              mode:
+                default: in-cluster
+                enum:
+                - direct
+                - agent
+                - in-cluster
+                type: string
+              provider:
+                properties:
+                  clusterId:
+                    type: string
+                  credentialsSecretRef:
+                    properties:
+                      key:
+                        type: string
+                      name:
+                        type: string
+                      namespace:
+                        type: string
+                    required:
+                    - name
+                    type: object
+                  project:
+                    type: string
+                  region:
+                    type: string
+                  subscriptionId:
+                    type: string
+                  type:
+                    default: auto
+                    enum:
+                    - auto
+                    - vultr
+                    - gke
+                    - eks
+                    - aks
+                    type: string
+                type: object
+              satellite:
+                properties:
+                  autonomy:
+                    default: Failover
+                    enum:
+                    - ObserveOnly
+                    - Failover
+                    - Delegated
+                    type: string
+                  failoverTimeout:
+                    default: 2m
+                    pattern: ^([0-9]+(\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$
+                    type: string
+                  tokenSecretRef:
+                    properties:
+                      key:
+                        type: string
+                      name:
+                        type: string
+                      namespace:
+                        type: string
+                    required:
+                    - name
+                    type: object
+                required:
+                - tokenSecretRef
+                type: object
+              server:
+                type: string
+              serviceAccount:
+                type: string
+            required:
+            - mode
+            type: object
+          status:
+            properties:
+              agentInfo:
+                properties:
+                  address:
+                    type: string
+                  connected:
+                    format: date-time
+                    type: string
+                  version:
+                    type: string
+                type: object
+              conditions:
+                items:
+                  properties:
+                    lastTransitionTime:
+                      format: date-time
+                      type: string
+                    message:
+                      maxLength: 32768
+                      type: string
+                    observedGeneration:
+                      format: int64
+                      minimum: 0
+                      type: integer
+                    reason:
+                      maxLength: 1024
+                      minLength: 1
+                      pattern: ^[A-Za-z]([A-Za-z0-9_,:]*[A-Za-z0-9_])?$
+                      type: string
+                    status:
+                      enum:
+                      - "True"
+                      - "False"
+                      - Unknown
+                      type: string
+                    type:
+                      maxLength: 316
+                      pattern: ^([a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*/)?(([A-Za-z0-9][-A-Za-z0-9_.]*)?[A-Za-z0-9])$
+                      type: string
+                  required:
+                  - lastTransitionTime
+                  - message
+                  - reason
+                  - status
+                  - type
+                  type: object
+                type: array
+                x-kubernetes-list-map-keys:
+                - type
+                x-kubernetes-list-type: map
+              inventory:
+                properties:
+                  kubeletVersions:
+                    items:
+                      type: string
+                    type: array
+                  namespaceCount:
+                    format: int32
+                    type: integer
+                  nodeCount:
+                    format: int32
+                    type: integer
+                  podCount:
+                    format: int32
+                    type: integer
+                  readyNodeCount:
+                    format: int32
+                    type: integer
+                  regions:
+                    items:
+                      type: string
+                    type: array
+                  runningPodCount:
+                    format: int32
+                    type: integer
+                  zones:
+                    items:
+                      type: string
+                    type: array
+                type: object
+              lastHealthCheckTime:
+                format: date-time
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Pending
+                - Healthy
+                - Unhealthy
+                - Disabled
+                type: string
+              provider:
+                properties:
+                  clusterId:
+                    type: string
+                  nodePools:
+                    items:
+                      properties:
+                        allocatableCpuMillis:
+                          format: int64
+                          type: integer
+                        allocatableMemoryBytes:
+                          format: int64
+                          type: integer
+                        autoScaled:
+                          type: boolean
+                        machineType:
+                          type: string
+                        maxNodes:
+                          format: int32
+                          type: integer
+                        minNodes:
+                          format: int32
+                          type: integer
+                        name:
+                          type: string
+                        nodeCount:
+                          format: int32
+                          type: integer
+                      required:
+                      - name
+                      - nodeCount
+                      type: object
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                  observedAt:
+                    format: date-time
+                    type: string
+                  reason:
+                    type: string
+                  region:
+                    type: string
+                  state:
+                    enum:
+                    - OK
+                    - NotConfigured
+                    - NotAvailable
+                    - Error
+                    - Forbidden
+                    type: string
+                  type:
+                    type: string
+                type: object
+              satellite:
+                properties:
+                  activeOverrides:
+                    format: int32
+                    type: integer
+                  applications:
+                    items:
+                      properties:
+                        health:
+                          type: string
+                        identity:
+                          type: string
+                        name:
+                          type: string
+                        namespace:
+                          type: string
+                        outOfSync:
+                          format: int32
+                          type: integer
+                        phase:
+                          type: string
+                        project:
+                          type: string
+                        resourceCount:
+                          format: int32
+                          type: integer
+                        sourceRevision:
+                          type: string
+                        syncKnown:
+                          type: boolean
+                      required:
+                      - name
+                      - namespace
+                      type: object
+                    maxItems: 2000
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - namespace
+                    - name
+                    x-kubernetes-list-type: map
+                  autonomousSince:
+                    format: date-time
+                    type: string
+                  capacity:
+                    properties:
+                      cpuMillicores:
+                        properties:
+                          allocatable:
+                            format: int64
+                            type: integer
+                          requested:
+                            format: int64
+                            type: integer
+                          used:
+                            format: int64
+                            type: integer
+                          usedKnown:
+                            type: boolean
+                        type: object
+                      memoryBytes:
+                        properties:
+                          allocatable:
+                            format: int64
+                            type: integer
+                          requested:
+                            format: int64
+                            type: integer
+                          used:
+                            format: int64
+                            type: integer
+                          usedKnown:
+                            type: boolean
+                        type: object
+                      observedAt:
+                        format: date-time
+                        type: string
+                    type: object
+                  clusterUid:
+                    type: string
+                  effectivePolicies:
+                    items:
+                      enum:
+                      - Observe
+                      - Apply
+                      - Prune
+                      - Delete
+                      - SelfHeal
+                      - Rollout
+                      - '*'
+                      type: string
+                    maxItems: 8
+                    type: array
+                  lastSeen:
+                    format: date-time
+                    type: string
+                  nodePools:
+                    items:
+                      properties:
+                        allocatableCpuMillis:
+                          format: int64
+                          type: integer
+                        allocatableMemoryBytes:
+                          format: int64
+                          type: integer
+                        autoScaled:
+                          type: boolean
+                        machineType:
+                          type: string
+                        maxNodes:
+                          format: int32
+                          type: integer
+                        minNodes:
+                          format: int32
+                          type: integer
+                        name:
+                          type: string
+                        nodeCount:
+                          format: int32
+                          type: integer
+                      required:
+                      - name
+                      - nodeCount
+                      type: object
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                  operatingState:
+                    enum:
+                    - Connecting
+                    - Connected
+                    - Autonomous
+                    - OverrideHeld
+                    - Disabled
+                    type: string
+                  providerType:
+                    type: string
+                  reportDigest:
+                    type: string
+                  reportedPolicies:
+                    items:
+                      enum:
+                      - Observe
+                      - Apply
+                      - Prune
+                      - Delete
+                      - SelfHeal
+                      - Rollout
+                      - '*'
+                      type: string
+                    maxItems: 8
+                    type: array
+                  retiredSessions:
+                    items:
+                      type: string
+                    maxItems: 16
+                    type: array
+                  sequence:
+                    format: int64
+                    minimum: 1
+                    type: integer
+                  sessionId:
+                    type: string
+                required:
+                - clusterUid
+                - sequence
+                - sessionId
+                type: object
+              version:
+                type: string
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: true
+    subresources:
+      status: {}
+  - additionalPrinterColumns:
+    - jsonPath: .spec.mode
+      name: Mode
+      type: string
+    - jsonPath: .status.phase
+      name: Phase
+      type: string
+    - jsonPath: .spec.server
+      name: Server
+      type: string
+    - jsonPath: .metadata.creationTimestamp
+      name: Age
+      type: date
     name: v1alpha1
     schema:
       openAPIV3Schema:
@@ -947,6 +1415,6 @@ spec:
         - spec
         type: object
     served: true
-    storage: true
+    storage: false
     subresources:
       status: {}

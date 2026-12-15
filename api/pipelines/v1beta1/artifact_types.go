@@ -49,7 +49,6 @@ type ArtifactStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 
 // Artifact represents a build artifact.

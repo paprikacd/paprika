@@ -24,6 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/conversion"
 
+	v1 "github.com/benebsworth/paprika/api/pipelines/v1"
 	"github.com/benebsworth/paprika/api/pipelines/v1beta1"
 	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
 )
@@ -41,24 +42,34 @@ func (in *bogusHub) DeepCopyObject() runtime.Object {
 
 var _ conversion.Hub = (*bogusHub)(nil)
 
-func assertRoundTrip[S conversion.Convertible, H conversion.Hub](
+func assertTriVersionRoundTrip[A conversion.Convertible, B conversion.Convertible, H conversion.Hub](
 	t *testing.T,
 	kind string,
-	orig S,
+	orig A,
 	newHub func() H,
-	newSpoke func() S,
+	newBeta func() B,
+	newAlpha func() A,
 ) {
 	t.Helper()
 
 	hub := newHub()
-	require.NoError(t, orig.ConvertTo(hub), "ConvertTo failed for %s", kind)
+	require.NoError(t, orig.ConvertTo(hub), "v1alpha1->v1 ConvertTo failed for %s", kind)
 
-	back := newSpoke()
-	require.NoError(t, back.ConvertFrom(hub), "ConvertFrom failed for %s", kind)
-	require.Equal(t, orig, back, "round-trip mismatch for %s", kind)
+	beta := newBeta()
+	require.NoError(t, beta.ConvertFrom(hub), "v1->v1beta1 ConvertFrom failed for %s", kind)
 
-	require.Error(t, orig.ConvertTo(&bogusHub{}), "ConvertTo must reject bogus hub for %s", kind)
-	require.Error(t, back.ConvertFrom(&bogusHub{}), "ConvertFrom must reject bogus hub for %s", kind)
+	hubFromBeta := newHub()
+	require.NoError(t, beta.ConvertTo(hubFromBeta), "v1beta1->v1 ConvertTo failed for %s", kind)
+	require.Equal(t, hub, hubFromBeta, "v1 hub mismatch after v1beta1 hop for %s", kind)
+
+	back := newAlpha()
+	require.NoError(t, back.ConvertFrom(hubFromBeta), "v1->v1alpha1 ConvertFrom failed for %s", kind)
+	require.Equal(t, orig, back, "tri-version round-trip mismatch for %s", kind)
+
+	require.Error(t, orig.ConvertTo(&bogusHub{}), "v1alpha1 ConvertTo must reject bogus hub for %s", kind)
+	require.Error(t, back.ConvertFrom(&bogusHub{}), "v1alpha1 ConvertFrom must reject bogus hub for %s", kind)
+	require.Error(t, beta.ConvertTo(&bogusHub{}), "v1beta1 ConvertTo must reject bogus hub for %s", kind)
+	require.Error(t, beta.ConvertFrom(&bogusHub{}), "v1beta1 ConvertFrom must reject bogus hub for %s", kind)
 }
 
 func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
@@ -67,12 +78,12 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 			Name:        name,
 			Namespace:   "paprika-system",
 			Labels:      map[string]string{"app.kubernetes.io/part-of": "paprika"},
-			Annotations: map[string]string{"paprika.io/test": "v1beta1"},
+			Annotations: map[string]string{"paprika.io/test": "v1"},
 			Generation:  3,
 		}
 	}
 
-	assertRoundTrip(t, "Application",
+	assertTriVersionRoundTrip(t, "Application",
 		&Application{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "Application"},
 			ObjectMeta: meta("web-app"),
@@ -99,13 +110,14 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 				Phase:              "Healthy",
 			},
 		},
+		func() *v1.Application { return &v1.Application{Spec: v1.ApplicationSpec{Project: "stale"}} },
 		func() *v1beta1.Application {
 			return &v1beta1.Application{Spec: v1beta1.ApplicationSpec{Project: "stale"}}
 		},
 		func() *Application { return &Application{Spec: ApplicationSpec{Project: "stale"}} },
 	)
 
-	assertRoundTrip(t, "ApplicationSet",
+	assertTriVersionRoundTrip(t, "ApplicationSet",
 		&ApplicationSet{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "ApplicationSet"},
 			ObjectMeta: meta("fleet-appset"),
@@ -117,29 +129,31 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 			},
 			Status: ApplicationSetStatus{ObservedGeneration: 3},
 		},
+		func() *v1.ApplicationSet { return &v1.ApplicationSet{} },
 		func() *v1beta1.ApplicationSet { return &v1beta1.ApplicationSet{} },
 		func() *ApplicationSet { return &ApplicationSet{} },
 	)
 
-	assertRoundTrip(t, "Release",
+	assertTriVersionRoundTrip(t, "Release",
 		&Release{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "Release"},
 			ObjectMeta: meta("web-release-1"),
 			Spec: ReleaseSpec{
 				Pipeline:   "build-and-test",
 				Target:     "prod",
-				Parameters: map[string]string{"image.tag": "v0.8.0"},
+				Parameters: map[string]string{"image.tag": "v1.0.0"},
 				SyncOptions: &SyncOptions{
 					Prune: true,
 				},
 			},
 			Status: ReleaseStatus{ObservedGeneration: 3},
 		},
+		func() *v1.Release { return &v1.Release{} },
 		func() *v1beta1.Release { return &v1beta1.Release{} },
 		func() *Release { return &Release{} },
 	)
 
-	assertRoundTrip(t, "Stage",
+	assertTriVersionRoundTrip(t, "Stage",
 		&Stage{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "Stage"},
 			ObjectMeta: meta("prod-stage"),
@@ -152,11 +166,12 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 				},
 			},
 		},
+		func() *v1.Stage { return &v1.Stage{} },
 		func() *v1beta1.Stage { return &v1beta1.Stage{} },
 		func() *Stage { return &Stage{} },
 	)
 
-	assertRoundTrip(t, "Template",
+	assertTriVersionRoundTrip(t, "Template",
 		&Template{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "Template"},
 			ObjectMeta: meta("web-chart"),
@@ -166,11 +181,12 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 				Namespace: "web",
 			},
 		},
+		func() *v1.Template { return &v1.Template{} },
 		func() *v1beta1.Template { return &v1beta1.Template{} },
 		func() *Template { return &Template{} },
 	)
 
-	assertRoundTrip(t, "Pipeline",
+	assertTriVersionRoundTrip(t, "Pipeline",
 		&Pipeline{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "Pipeline"},
 			ObjectMeta: meta("build-and-test"),
@@ -182,17 +198,18 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 			},
 			Status: PipelineStatus{ObservedGeneration: 3},
 		},
+		func() *v1.Pipeline { return &v1.Pipeline{} },
 		func() *v1beta1.Pipeline { return &v1beta1.Pipeline{} },
 		func() *Pipeline { return &Pipeline{} },
 	)
 
-	assertRoundTrip(t, "Artifact",
+	assertTriVersionRoundTrip(t, "Artifact",
 		&Artifact{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "Artifact"},
 			ObjectMeta: meta("web-image"),
 			Spec: ArtifactSpec{
 				Type:          "oci",
-				Reference:     "ghcr.io/paprikacd/demo:v0.8.0",
+				Reference:     "ghcr.io/paprikacd/demo:v1.0.0",
 				RepositoryRef: "charts-oci",
 			},
 			Status: ArtifactStatus{
@@ -201,11 +218,12 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 				ResolvedDigest:     "sha256:abcdef",
 			},
 		},
+		func() *v1.Artifact { return &v1.Artifact{} },
 		func() *v1beta1.Artifact { return &v1beta1.Artifact{} },
 		func() *Artifact { return &Artifact{} },
 	)
 
-	assertRoundTrip(t, "AnalysisTemplate",
+	assertTriVersionRoundTrip(t, "AnalysisTemplate",
 		&AnalysisTemplate{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "AnalysisTemplate"},
 			ObjectMeta: meta("error-rate-gate"),
@@ -213,11 +231,12 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 				Args: []AnalysisTemplateArg{{Name: "service"}},
 			},
 		},
+		func() *v1.AnalysisTemplate { return &v1.AnalysisTemplate{} },
 		func() *v1beta1.AnalysisTemplate { return &v1beta1.AnalysisTemplate{} },
 		func() *AnalysisTemplate { return &AnalysisTemplate{} },
 	)
 
-	assertRoundTrip(t, "AnalysisRun",
+	assertTriVersionRoundTrip(t, "AnalysisRun",
 		&AnalysisRun{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "AnalysisRun"},
 			ObjectMeta: meta("error-rate-run-1"),
@@ -232,11 +251,12 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 				CyclesExecuted:     2,
 			},
 		},
+		func() *v1.AnalysisRun { return &v1.AnalysisRun{} },
 		func() *v1beta1.AnalysisRun { return &v1beta1.AnalysisRun{} },
 		func() *AnalysisRun { return &AnalysisRun{} },
 	)
 
-	assertRoundTrip(t, "ConftestPolicy",
+	assertTriVersionRoundTrip(t, "ConftestPolicy",
 		&ConftestPolicy{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "ConftestPolicy"},
 			ObjectMeta: meta("no-privileged"),
@@ -245,11 +265,12 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 			},
 			Status: ConftestPolicyStatus{ObservedGeneration: 3},
 		},
+		func() *v1.ConftestPolicy { return &v1.ConftestPolicy{} },
 		func() *v1beta1.ConftestPolicy { return &v1beta1.ConftestPolicy{} },
 		func() *ConftestPolicy { return &ConftestPolicy{} },
 	)
 
-	assertRoundTrip(t, "NotificationConfig",
+	assertTriVersionRoundTrip(t, "NotificationConfig",
 		&NotificationConfig{
 			TypeMeta:   metav1.TypeMeta{APIVersion: SchemeGroupVersion.String(), Kind: "NotificationConfig"},
 			ObjectMeta: meta("ops-alerts"),
@@ -257,19 +278,22 @@ func TestPipelinesGroupConversionRoundTrip(t *testing.T) {
 				Template: "{{ .name }} is {{ .phase }}",
 			},
 		},
+		func() *v1.NotificationConfig { return &v1.NotificationConfig{} },
 		func() *v1beta1.NotificationConfig { return &v1beta1.NotificationConfig{} },
 		func() *NotificationConfig { return &NotificationConfig{} },
 	)
 
-	// Verify scheme registration for all 11 pipelines.paprika.io v1beta1 kinds.
+	// Verify scheme registration for all 11 pipelines.paprika.io kinds across v1alpha1, v1beta1, and v1.
 	scheme := runtime.NewScheme()
 	require.NoError(t, AddToScheme(scheme))
 	require.NoError(t, v1beta1.AddToScheme(scheme))
+	require.NoError(t, v1.AddToScheme(scheme))
 	for _, kind := range []string{
 		"Application", "ApplicationSet", "Release", "Stage", "Template",
 		"Pipeline", "Artifact", "AnalysisTemplate", "AnalysisRun",
 		"ConftestPolicy", "NotificationConfig",
 	} {
 		require.True(t, scheme.Recognizes(v1beta1.SchemeGroupVersion.WithKind(kind)), "missing v1beta1 kind %s", kind)
+		require.True(t, scheme.Recognizes(v1.SchemeGroupVersion.WithKind(kind)), "missing v1 kind %s", kind)
 	}
 }

@@ -5,7 +5,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-	http://www.apache.org/licenses/LICENSE-2.0
+    http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,13 +13,64 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
+
 package v1beta1
 
-import "sigs.k8s.io/controller-runtime/pkg/conversion"
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
 
-var (
-	_ conversion.Hub = (*Rollout)(nil)
+	"sigs.k8s.io/controller-runtime/pkg/conversion"
+
+	v1 "github.com/benebsworth/paprika/api/rollouts/v1"
 )
 
-// Hub marks Rollout as the conversion hub (storage version) for this resource.
-func (*Rollout) Hub() {}
+var (
+	_ conversion.Convertible = (*Rollout)(nil)
+)
+
+func convertViaJSON[S any, D any](src *S, dst *D, setTypeMeta func(*D)) error {
+	if src == nil || dst == nil {
+		return errors.New("conversion source and destination must be non-nil")
+	}
+	raw, err := json.Marshal(src)
+	if err != nil {
+		return fmt.Errorf("marshal %T for conversion: %w", src, err)
+	}
+	var out D
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return fmt.Errorf("unmarshal %T for conversion: %w", dst, err)
+	}
+	if setTypeMeta != nil {
+		setTypeMeta(&out)
+	}
+	*dst = out
+	return nil
+}
+
+// ConvertTo converts this v1beta1 Rollout to the hub v1 Rollout.
+func (in *Rollout) ConvertTo(dstRaw conversion.Hub) error {
+	dst, ok := dstRaw.(*v1.Rollout)
+	if !ok {
+		return fmt.Errorf("expected *v1.Rollout hub, got %T", dstRaw)
+	}
+	return convertViaJSON(in, dst, func(out *v1.Rollout) {
+		if out.APIVersion != "" {
+			out.APIVersion = v1.SchemeGroupVersion.String()
+		}
+	})
+}
+
+// ConvertFrom converts from the hub v1 Rollout into this v1beta1 Rollout.
+func (in *Rollout) ConvertFrom(srcRaw conversion.Hub) error {
+	src, ok := srcRaw.(*v1.Rollout)
+	if !ok {
+		return fmt.Errorf("expected *v1.Rollout hub, got %T", srcRaw)
+	}
+	return convertViaJSON(src, in, func(out *Rollout) {
+		if out.APIVersion != "" {
+			out.APIVersion = SchemeGroupVersion.String()
+		}
+	})
+}

@@ -24,6 +24,7 @@ import (
 	"k8s.io/apimachinery/pkg/runtime"
 	"sigs.k8s.io/controller-runtime/pkg/conversion"
 
+	v1 "github.com/benebsworth/paprika/api/core/v1"
 	"github.com/benebsworth/paprika/api/core/v1beta1"
 )
 
@@ -60,18 +61,28 @@ func TestAppProjectConversionRoundTrip(t *testing.T) {
 		},
 	}
 
-	hub := &v1beta1.AppProject{ObjectMeta: metav1.ObjectMeta{Name: "stale"}}
+	hub := &v1.AppProject{ObjectMeta: metav1.ObjectMeta{Name: "stale"}}
 	require.NoError(t, orig.ConvertTo(hub))
-	require.Equal(t, v1beta1.SchemeGroupVersion.String(), hub.APIVersion)
+	require.Equal(t, v1.SchemeGroupVersion.String(), hub.APIVersion)
 	require.Equal(t, "Core platform services", hub.Spec.Description)
 	require.Equal(t, []string{"charts-oci"}, hub.Spec.Repositories)
 
+	beta := &v1beta1.AppProject{ObjectMeta: metav1.ObjectMeta{Name: "stale-beta"}}
+	require.NoError(t, beta.ConvertFrom(hub))
+	require.Equal(t, v1beta1.SchemeGroupVersion.String(), beta.APIVersion)
+
+	hubFromBeta := &v1.AppProject{}
+	require.NoError(t, beta.ConvertTo(hubFromBeta))
+	require.Equal(t, hub, hubFromBeta)
+
 	back := &AppProject{ObjectMeta: metav1.ObjectMeta{Name: "stale"}}
-	require.NoError(t, back.ConvertFrom(hub))
+	require.NoError(t, back.ConvertFrom(hubFromBeta))
 	require.Equal(t, orig, back)
 
 	require.Error(t, orig.ConvertTo(&bogusHub{}))
 	require.Error(t, back.ConvertFrom(&bogusHub{}))
+	require.Error(t, beta.ConvertTo(&bogusHub{}))
+	require.Error(t, beta.ConvertFrom(&bogusHub{}))
 }
 
 func TestRepositoryConversionRoundTrip(t *testing.T) {
@@ -100,22 +111,35 @@ func TestRepositoryConversionRoundTrip(t *testing.T) {
 		},
 	}
 
-	hub := &v1beta1.Repository{Spec: v1beta1.RepositorySpec{Insecure: true}}
+	hub := &v1.Repository{Spec: v1.RepositorySpec{Insecure: true}}
 	require.NoError(t, orig.ConvertTo(hub))
-	require.Equal(t, v1beta1.SchemeGroupVersion.String(), hub.APIVersion)
+	require.Equal(t, v1.SchemeGroupVersion.String(), hub.APIVersion)
 	require.False(t, hub.Spec.Insecure)
 	require.Equal(t, "oci://ghcr.io/paprikacd/charts", hub.Spec.URL)
 
+	beta := &v1beta1.Repository{Spec: v1beta1.RepositorySpec{Insecure: true}}
+	require.NoError(t, beta.ConvertFrom(hub))
+	require.Equal(t, v1beta1.SchemeGroupVersion.String(), beta.APIVersion)
+
+	hubFromBeta := &v1.Repository{}
+	require.NoError(t, beta.ConvertTo(hubFromBeta))
+	require.Equal(t, hub, hubFromBeta)
+
 	back := &Repository{Spec: RepositorySpec{URL: "stale", Insecure: true}}
-	require.NoError(t, back.ConvertFrom(hub))
+	require.NoError(t, back.ConvertFrom(hubFromBeta))
 	require.Equal(t, orig, back)
 
 	require.Error(t, orig.ConvertTo(&bogusHub{}))
 	require.Error(t, back.ConvertFrom(&bogusHub{}))
+	require.Error(t, beta.ConvertTo(&bogusHub{}))
+	require.Error(t, beta.ConvertFrom(&bogusHub{}))
 
 	scheme := runtime.NewScheme()
 	require.NoError(t, AddToScheme(scheme))
 	require.NoError(t, v1beta1.AddToScheme(scheme))
+	require.NoError(t, v1.AddToScheme(scheme))
 	require.True(t, scheme.Recognizes(v1beta1.SchemeGroupVersion.WithKind("AppProject")))
 	require.True(t, scheme.Recognizes(v1beta1.SchemeGroupVersion.WithKind("Repository")))
+	require.True(t, scheme.Recognizes(v1.SchemeGroupVersion.WithKind("AppProject")))
+	require.True(t, scheme.Recognizes(v1.SchemeGroupVersion.WithKind("Repository")))
 }

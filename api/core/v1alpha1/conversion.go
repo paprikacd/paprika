@@ -5,7 +5,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-	http://www.apache.org/licenses/LICENSE-2.0
+    http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -13,6 +13,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 */
+
 package v1alpha1
 
 import (
@@ -22,7 +23,7 @@ import (
 
 	"sigs.k8s.io/controller-runtime/pkg/conversion"
 
-	"github.com/benebsworth/paprika/api/core/v1beta1"
+	v1 "github.com/benebsworth/paprika/api/core/v1"
 )
 
 var (
@@ -49,24 +50,24 @@ func convertViaJSON[S any, D any](src *S, dst *D, setTypeMeta func(*D)) error {
 	return nil
 }
 
-// ConvertTo converts this v1alpha1 AppProject to the hub v1beta1 AppProject.
+// ConvertTo converts this v1alpha1 AppProject to the hub v1 AppProject.
 func (in *AppProject) ConvertTo(dstRaw conversion.Hub) error {
-	dst, ok := dstRaw.(*v1beta1.AppProject)
+	dst, ok := dstRaw.(*v1.AppProject)
 	if !ok {
-		return fmt.Errorf("expected *v1beta1.AppProject hub, got %T", dstRaw)
+		return fmt.Errorf("expected *v1.AppProject hub, got %T", dstRaw)
 	}
-	return convertViaJSON(in, dst, func(out *v1beta1.AppProject) {
+	return convertViaJSON(in, dst, func(out *v1.AppProject) {
 		if out.APIVersion != "" {
-			out.APIVersion = v1beta1.SchemeGroupVersion.String()
+			out.APIVersion = v1.SchemeGroupVersion.String()
 		}
 	})
 }
 
-// ConvertFrom converts from the hub v1beta1 AppProject into this v1alpha1 AppProject.
+// ConvertFrom converts from the hub v1 AppProject into this v1alpha1 AppProject.
 func (in *AppProject) ConvertFrom(srcRaw conversion.Hub) error {
-	src, ok := srcRaw.(*v1beta1.AppProject)
+	src, ok := srcRaw.(*v1.AppProject)
 	if !ok {
-		return fmt.Errorf("expected *v1beta1.AppProject hub, got %T", srcRaw)
+		return fmt.Errorf("expected *v1.AppProject hub, got %T", srcRaw)
 	}
 	return convertViaJSON(src, in, func(out *AppProject) {
 		if out.APIVersion != "" {
@@ -75,24 +76,24 @@ func (in *AppProject) ConvertFrom(srcRaw conversion.Hub) error {
 	})
 }
 
-// ConvertTo converts this v1alpha1 Repository to the hub v1beta1 Repository.
+// ConvertTo converts this v1alpha1 Repository to the hub v1 Repository.
 func (in *Repository) ConvertTo(dstRaw conversion.Hub) error {
-	dst, ok := dstRaw.(*v1beta1.Repository)
+	dst, ok := dstRaw.(*v1.Repository)
 	if !ok {
-		return fmt.Errorf("expected *v1beta1.Repository hub, got %T", dstRaw)
+		return fmt.Errorf("expected *v1.Repository hub, got %T", dstRaw)
 	}
-	return convertViaJSON(in, dst, func(out *v1beta1.Repository) {
+	return convertViaJSON(in, dst, func(out *v1.Repository) {
 		if out.APIVersion != "" {
-			out.APIVersion = v1beta1.SchemeGroupVersion.String()
+			out.APIVersion = v1.SchemeGroupVersion.String()
 		}
 	})
 }
 
-// ConvertFrom converts from the hub v1beta1 Repository into this v1alpha1 Repository.
+// ConvertFrom converts from the hub v1 Repository into this v1alpha1 Repository.
 func (in *Repository) ConvertFrom(srcRaw conversion.Hub) error {
-	src, ok := srcRaw.(*v1beta1.Repository)
+	src, ok := srcRaw.(*v1.Repository)
 	if !ok {
-		return fmt.Errorf("expected *v1beta1.Repository hub, got %T", srcRaw)
+		return fmt.Errorf("expected *v1.Repository hub, got %T", srcRaw)
 	}
 	return convertViaJSON(src, in, func(out *Repository) {
 		if out.APIVersion != "" {

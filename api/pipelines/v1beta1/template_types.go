@@ -125,7 +125,6 @@ type TemplateStatus struct {
 }
 
 // +kubebuilder:object:root=true
-// +kubebuilder:storageversion
 // +kubebuilder:subresource:status
 
 // Template represents a renderable template.
