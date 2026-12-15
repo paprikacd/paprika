@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CRD upgrade and migration runbook (v1alpha1 to v1beta1) · Paprika docs</title>
+<meta name="description" content="Upgrade live clusters across Paprika&#39;s 16-CRD v1beta1 graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/crd-migration/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="CRD upgrade and migration runbook (v1alpha1 to v1beta1) · Paprika docs"/>
+<meta property="og:description" content="Upgrade live clusters across Paprika&#39;s 16-CRD v1beta1 graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/crd-migration/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/promotion.png"/>
+<meta property="og:image:alt" content="Dual-version v1alpha1 and v1beta1 CRDs preserve lossless conversion across Helm upgrades, etcd storage migration, and rollbacks."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="720"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="CRD upgrade and migration runbook (v1alpha1 to v1beta1) · Paprika docs"/>
+<meta name="twitter:description" content="Upgrade live clusters across Paprika&#39;s 16-CRD v1beta1 graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/promotion.png"/>
+<meta name="twitter:image:alt" content="Dual-version v1alpha1 and v1beta1 CRDs preserve lossless conversion across Helm upgrades, etcd storage migration, and rollbacks."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#webpage","url":"https://paprikacd.github.io/paprika/docs/crd-migration/","name":"CRD upgrade and migration runbook (v1alpha1 to v1beta1) · Paprika docs","description":"Upgrade live clusters across Paprika's 16-CRD v1beta1 graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"CRD upgrade and migration runbook (v1alpha1 to v1beta1)","item":"https://paprikacd.github.io/paprika/docs/crd-migration/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#article","headline":"CRD upgrade and migration runbook (v1alpha1 to v1beta1)","description":"Upgrade live clusters across Paprika's 16-CRD v1beta1 graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0.","url":"https://paprikacd.github.io/paprika/docs/crd-migration/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Operate","image":{"@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/crd-migration/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/promotion.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/promotion.png","width":1200,"height":720,"encodingFormat":"image/png","description":"Dual-version v1alpha1 and v1beta1 CRDs preserve lossless conversion across Helm upgrades, etcd storage migration, and rollbacks.","caption":"All 16 graduated core CRDs serve both v1alpha1 and v1beta1 simultaneously with structurally verified lossless conversion.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">CRD upgrade and migration runbook (v1alpha1 to v1beta1)</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/" aria-current="page">CRD upgrade and migration runbook (v1alpha1 to v1beta1)</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#1-graduated-api-groups-vs-experimental-track">1. Graduated API Groups vs Experimental Track</a></li><li class="toc-level-2"><a href="#2-how-lossless-conversion-works">2. How Lossless Conversion Works</a></li><li class="toc-level-2"><a href="#3-upgrading-an-existing-cluster">3. Upgrading an Existing Cluster</a></li><li class="toc-level-2"><a href="#4-migrating-persisted-etcd-objects-to-v1beta1">4. Migrating Persisted etcd Objects to v1beta1</a></li><li class="toc-level-2"><a href="#5-rollback-procedure">5. Rollback Procedure</a></li><li class="toc-level-2"><a href="#6-operator-facing-changes-since-v070">6. Operator-Facing Changes Since v0.7.0</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="crd-upgrade--migration-runbook-v1alpha1--v1beta1">CRD upgrade and migration runbook (v1alpha1 to v1beta1)</h1><p class="article-description">Upgrade live clusters across Paprika&#39;s 16-CRD v1beta1 graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operate</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/crd-migration.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>This runbook covers upgrading live Paprika clusters across the <code>v1alpha1</code> →
+<code>v1beta1</code> CustomResourceDefinition (CRD) graduation, migrating persisted
+objects in etcd to the <code>v1beta1</code> storage version, updating GitOps manifests,
+rolling back safely, and reviewing every operator-facing change since <code>v0.7.0</code>.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/promotion-mobile.png" width="600" height="1090"/><img src="../../article-images/promotion.png" alt="Dual-version v1alpha1 and v1beta1 CRDs preserve lossless conversion across Helm upgrades, etcd storage migration, and rollbacks." width="1200" height="720" decoding="async"/></picture><figcaption><span>All 16 graduated core CRDs serve both v1alpha1 and v1beta1 simultaneously with structurally verified lossless conversion.</span> <a href="../../article-images/promotion.png">Open full-size diagram</a></figcaption></figure>
+<aside class="mdx-callout mdx-callout--important" aria-label="Backward-compatible dual-version serving"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Backward-compatible dual-version serving</strong></div><div class="mdx-callout-body"><p>All 16 graduated core CRDs serve <strong>both</strong> <code>v1alpha1</code> and <code>v1beta1</code>
+simultaneously (<code>v1beta1</code> is the storage version; <code>v1alpha1</code> remains served).
+Existing <code>v1alpha1</code> manifests, controllers, CLI clients, and Terraform configs
+continue working without modification during and after the upgrade.</p>
+</div></aside>
+<h2 id="1-graduated-api-groups-vs-experimental-track">1. Graduated API Groups vs Experimental Track</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>API Group</th>
+<th>Served Versions</th>
+<th>Storage Version</th>
+<th>CRDs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pipelines.paprika.io</code></td>
+<td><code>v1alpha1</code>, <code>v1beta1</code></td>
+<td><code>v1beta1</code></td>
+<td><code>Application</code>, <code>ApplicationSet</code>, <code>Release</code>, <code>Stage</code>, <code>Template</code>, <code>Pipeline</code>, <code>Artifact</code>, <code>AnalysisTemplate</code>, <code>AnalysisRun</code>, <code>ConftestPolicy</code>, <code>NotificationConfig</code></td>
+</tr>
+<tr>
+<td><code>rollouts.paprika.io</code></td>
+<td><code>v1alpha1</code>, <code>v1beta1</code></td>
+<td><code>v1beta1</code></td>
+<td><code>Rollout</code></td>
+</tr>
+<tr>
+<td><code>core.paprika.io</code></td>
+<td><code>v1alpha1</code>, <code>v1beta1</code></td>
+<td><code>v1beta1</code></td>
+<td><code>AppProject</code>, <code>Repository</code></td>
+</tr>
+<tr>
+<td><code>clusters.paprika.io</code></td>
+<td><code>v1alpha1</code>, <code>v1beta1</code></td>
+<td><code>v1beta1</code></td>
+<td><code>Cluster</code></td>
+</tr>
+<tr>
+<td><code>observability.paprika.io</code></td>
+<td><code>v1alpha1</code>, <code>v1beta1</code></td>
+<td><code>v1beta1</code></td>
+<td><code>ObservabilityProvider</code></td>
+</tr>
+<tr>
+<td><code>policy.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>Policy</code> <em>(pre-GA track)</em></td>
+</tr>
+<tr>
+<td><code>featureflags.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>FeatureFlag</code>, <code>FeatureFlagBinding</code> <em>(experimental)</em></td>
+</tr>
+<tr>
+<td><code>providers.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>CapacityProvider</code>, <code>DataProviderBinding</code> <em>(experimental)</em></td>
+</tr>
+<tr>
+<td><code>sandboxes.paprika.io</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>v1alpha1</code></td>
+<td><code>Sandbox</code>, <code>SandboxRun</code> <em>(opt-in)</em></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-how-lossless-conversion-works">2. How Lossless Conversion Works</h2>
+<ul>
+<li><strong>Structurally identical OpenAPI v3 schemas</strong>: Every graduated CRD maintains
+identical <code>v1alpha1</code> and <code>v1beta1</code> structural schemas (enforced on every PR
+by <code>TestMultiVersionCRDContract</code> in <code>api/pipelines/v1alpha1/crd_multiversion_test.go</code>).
+Kubernetes performs lossless in-apiserver conversion via
+<code>conversion.strategy: None</code>, eliminating conversion-webhook TLS failure modes
+during cluster upgrades.</li>
+<li><strong>Typed Go Hub/Spoke conversion</strong>: Every <code>v1beta1</code> root type implements
+<code>conversion.Hub</code> and every <code>v1alpha1</code> root type implements
+<code>conversion.Convertible</code>, verified by round-trip unit tests across all 16
+CRDs and live Kind dual-version soak tests (<code>hack/test-helm-upgrade-rollback.sh</code>).</li>
+<li><strong>Admission webhook equivalence</strong>: Every entry in
+<code>ValidatingWebhookConfiguration</code> and <code>MutatingWebhookConfiguration</code> declares
+<code>matchPolicy: Equivalent</code>, ensuring objects written via <code>v1beta1</code> pass
+through every Paprika admission rule identically to <code>v1alpha1</code>.</li>
+<li><strong>Compact CRD footprints</strong>: <code>make manifests</code> generates CRDs with
+<code>crd:allowDangerousTypes=true,maxDescLen=0</code> so every multi-version CRD stays
+well under etcd's <code>1.5 MiB</code> object ceiling (<code>rollouts.rollouts.paprika.io</code>
+stays under <code>450 KiB</code>, and the full Helm release compresses under <code>80 KiB</code>)
+without removing any OpenAPI validation rule, enum, default, or printer column.</li>
+</ul>
+<h2 id="3-upgrading-an-existing-cluster">3. Upgrading an Existing Cluster</h2>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Confirm cluster context and current Helm release</p><p>Verify you are targeting the intended cluster and capture the current release
+revision so rollback remains immediate:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh">kubectl config current-context
+helm history paprika -n paprika-system --max 5
+</code></pre></div>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Apply CRDs before upgrading workloads (when crd.enable=false)</p><p>If your cluster manages CRDs outside Helm (<code>--set crd.enable=false</code>), apply
+the updated multi-version CRDs using <strong>Server-Side Apply</strong> so large schemas
+never hit client-side <code>last-applied-configuration</code> annotation limits:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">kubectl apply --server-side --force-conflicts -f config/crd/bases/
+</code></pre></div>
+<p>When <code>crd.enable=true</code> (the chart default), Helm updates the chart-managed CRD
+templates automatically and retains <code>helm.sh/resource-policy: keep</code> so
+uninstalls never delete cluster CRDs.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Upgrade Paprika via Helm and verify health</p><p>Upgrade the release preserving existing Secrets, signing keys, and Insights
+volumes:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 3"><code class="language-sh">helm upgrade paprika oci://ghcr.io/paprikacd/charts/paprika \
+--version &lt;TARGET_VERSION&gt; \
+-n paprika-system \
+-f your-values.yaml \
+--wait
+</code></pre></div>
+<p>Verify that all workloads report <code>0</code> restarts and HTTP <code>200</code> on <code>/healthz</code> and
+<code>/readyz</code>, and confirm all 16 core CRDs serve <code>v1beta1</code> as the storage version:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">kubectl get crd \
+applications.pipelines.paprika.io \
+releases.pipelines.paprika.io \
+stages.pipelines.paprika.io \
+templates.pipelines.paprika.io \
+pipelines.pipelines.paprika.io \
+rollouts.rollouts.paprika.io \
+appprojects.core.paprika.io \
+repositories.core.paprika.io \
+clusters.clusters.paprika.io \
+observabilityproviders.observability.paprika.io \
+-o custom-columns=&#39;NAME:.metadata.name,STORED:.status.storedVersions,VERSIONS:.spec.versions[*].name&#39;
+</code></pre></div>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">04</span><div class="mdx-step-body"><p class="mdx-step-title">Verify cross-version readback</p><p>Pick any existing <code>v1alpha1</code> resource and read it through <code>v1beta1</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 5"><code class="language-sh">kubectl get applications.v1beta1.pipelines.paprika.io -A
+kubectl get appprojects.v1beta1.core.paprika.io -A
+</code></pre></div>
+<p>Both commands should return your existing objects with identical UIDs, specs,
+and statuses.</p>
+</div></li></ol>
+<h2 id="4-migrating-persisted-etcd-objects-to-v1beta1">4. Migrating Persisted etcd Objects to <code>v1beta1</code></h2>
+<p>Upgrading the CRD switches the <strong>storage version</strong> for all new writes to
+<code>v1beta1</code>, while objects that have not been written since the upgrade remain
+encoded in etcd at <code>v1alpha1</code> (visible in <code>.status.storedVersions</code>, which will
+read <code>[&quot;v1alpha1&quot;, &quot;v1beta1&quot;]</code>).</p>
+<p>To rewrite existing objects in etcd to <code>v1beta1</code> before any future removal of
+<code>v1alpha1</code> (planned no earlier than <code>v1.x</code> after a documented deprecation
+window), run a safe no-op patch loop per graduated CRD or use Kubernetes
+<code>StorageVersionMigration</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 6"><code class="language-sh">for resource in \
+  applications.v1beta1.pipelines.paprika.io \
+  applicationsets.v1beta1.pipelines.paprika.io \
+  releases.v1beta1.pipelines.paprika.io \
+  stages.v1beta1.pipelines.paprika.io \
+  templates.v1beta1.pipelines.paprika.io \
+  pipelines.v1beta1.pipelines.paprika.io \
+  artifacts.v1beta1.pipelines.paprika.io \
+  analysistemplates.v1beta1.pipelines.paprika.io \
+  analysisruns.v1beta1.pipelines.paprika.io \
+  conftestpolicies.v1beta1.pipelines.paprika.io \
+  notificationconfigs.v1beta1.pipelines.paprika.io \
+  rollouts.v1beta1.rollouts.paprika.io \
+  appprojects.v1beta1.core.paprika.io \
+  repositories.v1beta1.core.paprika.io \
+  clusters.v1beta1.clusters.paprika.io \
+  observabilityproviders.v1beta1.observability.paprika.io; do
+  kubectl get &quot;$resource&quot; -A -o jsonpath=&#39;{range .items[*]}{.metadata.namespace} {.metadata.name}{&quot;\n&quot;}{end}&#39; \
+    | while read -r ns name; do
+        [ -n &quot;$name&quot; ] || continue
+        kubectl patch &quot;$resource&quot; &quot;$name&quot; -n &quot;$ns&quot; --type=merge \
+          -p &#39;{&quot;metadata&quot;:{&quot;annotations&quot;:{&quot;paprika.io/storage-migrated-to&quot;:&quot;v1beta1&quot;}}}&#39;
+      done
+done
+</code></pre></div>
+<aside class="mdx-callout mdx-callout--note" aria-label="Updating GitOps manifests cleanly"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 9v5"/><path d="M10 6.2h.01"/></svg></span><span class="mdx-callout-kind">Note</span><strong class="mdx-callout-title">Updating GitOps manifests cleanly</strong></div><div class="mdx-callout-body"><p>Because <code>v1alpha1</code> and <code>v1beta1</code> map to the exact same Kubernetes resource
+identity (<code>Group</code> + <code>Kind</code> + <code>Namespace</code> + <code>Name</code>), changing
+<code>apiVersion: pipelines.paprika.io/v1alpha1</code> to <code>apiVersion: pipelines.paprika.io/v1beta1</code>
+in Git updates objects in place without recreating pods, Releases, or PVCs.</p>
+</div></aside>
+<h2 id="5-rollback-procedure">5. Rollback Procedure</h2>
+<p>If an upgrade must be reversed:</p>
+<ol>
+<li>Run <code>helm rollback paprika &lt;PREVIOUS_REVISION&gt; -n paprika-system --wait</code>.</li>
+<li>Leave the upgraded multi-version CRDs installed—<strong>never</strong> delete Paprika
+CRDs during rollback, as deleting a CRD cascades deletion to all custom
+resources of that kind.</li>
+<li>Previous Paprika controller binaries using <code>v1alpha1</code> clients continue
+reading and writing every object seamlessly through the Kubernetes API
+server because <code>v1alpha1</code> remains <code>served: true</code> with lossless conversion.</li>
+</ol>
+<h2 id="6-operator-facing-changes-since-v070">6. Operator-Facing Changes Since <code>v0.7.0</code></h2>
+<ul>
+<li><strong>Split-plane durable execution journal (<code>v0.8.0</code>+)</strong>: Enabling
+<code>executionJournal.enabled=true</code> enforces a single-writer guard at Helm render
+time (<code>apiServer.replicas == 1</code>, HPA disabled, and <code>strategy.type: Recreate</code>
+when <code>executionJournal.persistence.enabled=true</code>). Clusters where CSI cannot
+provision new <code>ReadWriteOnce</code> volumes can set
+<code>executionJournal.persistence.enabled=false</code> and
+<code>executionJournal.kubernetesStore.enabled=true</code> to persist journal history in
+a gzip-compressed namespace ConfigMap (<code>768 KiB</code> cap).</li>
+<li><strong>Helm <code>strategy.rollingUpdate: null</code> overlays</strong>: Setting
+<code>strategy.type: Recreate</code> with <code>strategy.rollingUpdate: null</code> now renders
+cleanly under both Helm 3 (<code>v3.21.2</code>) and Helm 4 without <code>dig</code> nil-map
+template errors.</li>
+<li><strong>Compact multi-version CRDs (<code>v1beta1</code> graduation)</strong>: Core CRDs now serve
+both <code>v1alpha1</code> and <code>v1beta1</code> (<code>storage: true</code> on <code>v1beta1</code>) using
+<code>maxDescLen=0</code> schema compaction and explicit <code>matchPolicy: Equivalent</code> on
+validating and mutating admission webhooks.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/"><span>Browse</span><strong>All documentation</strong></a><a data-analytics-event="blog_open" href="../../blog/"><span>Keep exploring</span><strong>Read the engineering blog</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>
