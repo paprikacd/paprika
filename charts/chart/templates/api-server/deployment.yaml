@@ -134,6 +134,9 @@ spec:
         {{- end }}
         {{- if include "paprika.executionJournalEnabled" . }}
         - --execution-journal-dir={{ .Values.executionJournal.dir }}
+        {{- if include "paprika.executionJournalKubernetesStore" . }}
+        - --execution-journal-k8s-configmap={{ include "paprika.executionJournalConfigMapName" . }}
+        {{- end }}
         - --execution-journal-token-file={{ .Values.executionJournal.tokenFile }}
         {{- end }}
         {{- if .Values.mcp.enabled }}

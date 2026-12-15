@@ -152,34 +152,28 @@ func buildOperatorDependencies(ctx context.Context, cfg *cliConfig, setupLog log
 		return nil, fmt.Errorf("create event broker: %w", err)
 	}
 
-	executionJournal, pipelineRunRecorder, err := buildOperatorExecutionJournal(cfg)
-	if err != nil {
-		return nil, err
-	}
-
 	return &operatorDependencies{
-		cache:               c,
-		telemetry:           telemetry,
-		shardFilter:         shardFilter,
-		broker:              broker,
-		repoServerAddr:      cfg.RepoServerAddr,
-		executionJournal:    executionJournal,
-		pipelineRunRecorder: pipelineRunRecorder,
+		cache:          c,
+		telemetry:      telemetry,
+		shardFilter:    shardFilter,
+		broker:         broker,
+		repoServerAddr: cfg.RepoServerAddr,
 	}, nil
 }
 
 // buildOperatorExecutionJournal selects either the local single-writer journal
-// store (monolith mode via --execution-journal-dir) or the authenticated remote
-// journal recorder pointed at the API server's internal listener (split mode
-// via --execution-journal-url + --execution-journal-token-file).
-func buildOperatorExecutionJournal(cfg *cliConfig) (*journal.Store, journal.PipelineRunRecorder, error) {
+// store (monolith mode via --execution-journal-dir, optionally mirrored to a
+// Kubernetes ConfigMap via --execution-journal-k8s-configmap) or the
+// authenticated remote journal recorder pointed at the API server's internal
+// listener (split mode via --execution-journal-url + --execution-journal-token-file).
+func buildOperatorExecutionJournal(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface) (*journal.Store, journal.PipelineRunRecorder, error) {
 	if err := validateExecutionJournalConfig(cfg); err != nil {
 		return nil, nil, err
 	}
-	if dir := strings.TrimSpace(cfg.ExecutionJournalDir); dir != "" {
-		store, err := journal.Open(journal.StoreOptions{Dir: dir})
+	if strings.TrimSpace(cfg.ExecutionJournalDir) != "" {
+		store, err := openLocalExecutionJournal(ctx, cfg, k8sClient)
 		if err != nil {
-			return nil, nil, fmt.Errorf("open execution journal store: %w", err)
+			return nil, nil, err
 		}
 		return store, store, nil
 	}
@@ -292,6 +286,13 @@ func runOperatorMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 	if err != nil {
 		return fmt.Errorf("build operator governance: %w", err)
 	}
+
+	executionJournal, pipelineRunRecorder, err := buildOperatorExecutionJournal(opCtx, cfg, gov.k8sClient)
+	if err != nil {
+		return err
+	}
+	deps.executionJournal = executionJournal
+	deps.pipelineRunRecorder = pipelineRunRecorder
 
 	deps.satelliteHub = newInstrumentedHub()
 	satelliteTasks, err := newSatelliteTaskDispatcher(cfg, deps.satelliteHub)

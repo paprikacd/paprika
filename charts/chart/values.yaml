@@ -1719,6 +1719,12 @@ executionJournal:
     storageClassName: ""
     accessMode: ReadWriteOnce
     size: 2Gi
+  # -- Optional Kubernetes ConfigMap mirror retaining compressed journal
+  # snapshots in the release namespace across pod restarts without requiring a
+  # PersistentVolumeClaim (mirrors Insights' kubernetesStore pattern).
+  kubernetesStore:
+    enabled: false
+    configMapName: ""
 
 ## Mutual TLS for inter-service communication (split-plane mode).
 ## When enabled, renders cert-manager Certificates for each component's

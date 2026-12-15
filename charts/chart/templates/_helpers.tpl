@@ -613,6 +613,20 @@ rejected on purpose: the edge bounds are whole seconds.
 {{- end -}}
 
 {{/*
+"true" when the durable execution journal mirrors snapshots into a Kubernetes ConfigMap.
+*/}}
+{{- define "paprika.executionJournalKubernetesStore" -}}
+{{- if and (include "paprika.executionJournalEnabled" .) (dig "kubernetesStore" "enabled" false (.Values.executionJournal | default dict)) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+ConfigMap name backing the Kubernetes-mirrored execution journal.
+*/}}
+{{- define "paprika.executionJournalConfigMapName" -}}
+{{- dig "kubernetesStore" "configMapName" "" (.Values.executionJournal | default dict) | default (include "paprika.resourceName" (dict "suffix" "execution-journal" "context" .)) -}}
+{{- end -}}
+
+{{/*
 PVC claim name for the single-writer durable execution journal.
 */}}
 {{- define "paprika.executionJournalClaimName" -}}

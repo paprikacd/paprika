@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes/fake"
 
 	"github.com/benebsworth/paprika/internal/journal"
 	"github.com/benebsworth/paprika/internal/satellitecontrol"
@@ -76,10 +78,47 @@ func TestExecutionJournalConfigValidationAndWiring(t *testing.T) {
 			Mode:                "operator",
 			ExecutionJournalDir: t.TempDir(),
 		}
-		store, rec, err := buildOperatorExecutionJournal(cfg)
+		store, rec, err := buildOperatorExecutionJournal(t.Context(), cfg, nil)
 		require.NoError(t, err)
 		require.NotNil(t, store)
 		require.Same(t, store, rec)
+	})
+
+	t.Run("builds ConfigMap-mirrored local store", func(t *testing.T) {
+		client := fake.NewSimpleClientset()
+		cfg := &cliConfig{
+			Mode:                         "api",
+			OperatorNamespace:            "paprika-e2e",
+			ExecutionJournalDir:          t.TempDir(),
+			ExecutionJournalK8sConfigMap: "paprika-e2e-execution-journal",
+		}
+		require.NoError(t, validateExecutionJournalConfig(cfg))
+		store, err := openLocalExecutionJournal(t.Context(), cfg, client)
+		require.NoError(t, err)
+		require.NotNil(t, store)
+
+		_, err = store.RecordPipelineRun(t.Context(), &journal.EventRecord{
+			EventID:     "evt-cm-1",
+			Namespace:   "prod",
+			Application: "web",
+			Category:    journal.CategoryPipelineRun,
+			Operation:   "pipeline.run",
+			Title:       "ConfigMap mirrored run",
+			Status:      journal.StatusPassed,
+			PipelineRun: &journal.PipelineRunFacts{PipelineNamespace: "prod", PipelineName: "ci", RunName: "r1", Outcome: "succeeded"},
+		})
+		require.NoError(t, err)
+		cm, err := client.CoreV1().ConfigMaps("paprika-e2e").Get(t.Context(), "paprika-e2e-execution-journal", metav1.GetOptions{})
+		require.NoError(t, err)
+		require.NotEmpty(t, cm.BinaryData["events.jsonl.gz"])
+	})
+
+	t.Run("rejects k8s configmap without dir", func(t *testing.T) {
+		err := validateExecutionJournalConfig(&cliConfig{
+			Mode:                         "api",
+			ExecutionJournalK8sConfigMap: "paprika-e2e-execution-journal",
+		})
+		require.ErrorContains(t, err, "--execution-journal-dir")
 	})
 
 	t.Run("builds remote recorder in split mode", func(t *testing.T) {
@@ -89,7 +128,7 @@ func TestExecutionJournalConfigValidationAndWiring(t *testing.T) {
 			ExecutionJournalURL:       "http://paprika-api-server.paprika-system.svc.cluster.local:8082",
 			ExecutionJournalTokenFile: tokenFile,
 		}
-		store, rec, err := buildOperatorExecutionJournal(cfg)
+		store, rec, err := buildOperatorExecutionJournal(t.Context(), cfg, nil)
 		require.NoError(t, err)
 		require.Nil(t, store)
 		require.NotNil(t, rec)
@@ -102,7 +141,7 @@ func TestExecutionJournalConfigValidationAndWiring(t *testing.T) {
 			ExecutionJournalURL:       "http://paprika-api-server.paprika-system.svc.cluster.local:8082",
 			ExecutionJournalTokenFile: tokenFile,
 		}
-		_, _, err := buildOperatorExecutionJournal(cfg)
+		_, _, err := buildOperatorExecutionJournal(t.Context(), cfg, nil)
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "non-empty")
 	})

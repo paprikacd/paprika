@@ -30,6 +30,14 @@ type PipelineRunRecorder interface {
 	RecordPipelineRun(ctx context.Context, in *EventRecord) (EventRecord, error)
 }
 
+// Mirror persists execution journal snapshots to external durable storage
+// (such as a Kubernetes ConfigMap) and hydrates a local working directory on
+// startup so single-writer durability survives pod restarts without a PVC.
+type Mirror interface {
+	Bootstrap(ctx context.Context, dir string) error
+	Sync(dir string) error
+}
+
 const (
 	eventsFileName      = "events.jsonl"
 	gapsFileName        = "gaps.jsonl"
@@ -40,10 +48,12 @@ const (
 
 // StoreOptions configures durable storage bounds and clock injection.
 type StoreOptions struct {
-	Dir            string
-	RetentionLimit int
-	RetentionAge   time.Duration
-	Now            func() time.Time
+	Dir              string
+	Mirror           Mirror
+	BootstrapContext context.Context
+	RetentionLimit   int
+	RetentionAge     time.Duration
+	Now              func() time.Time
 }
 
 type storeMetadata struct {
@@ -58,6 +68,7 @@ type storeMetadata struct {
 type Store struct {
 	mu               sync.RWMutex
 	dir              string
+	mirror           Mirror
 	retentionLimit   int
 	retentionAge     time.Duration
 	nowFn            func() time.Time
@@ -88,6 +99,7 @@ func Open(opts StoreOptions) (*Store, error) {
 
 	s := &Store{
 		dir:              strings.TrimSpace(opts.Dir),
+		mirror:           opts.Mirror,
 		retentionLimit:   limit,
 		retentionAge:     age,
 		nowFn:            nowFn,
@@ -95,12 +107,25 @@ func Open(opts StoreOptions) (*Store, error) {
 		latestOccurredBy: make(map[string]time.Time),
 		maxRunByPipeline: make(map[string]uint64),
 	}
-	if s.dir != "" {
-		if err := s.loadFromDisk(); err != nil {
-			return nil, err
-		}
+	if err := s.initDir(opts.BootstrapContext); err != nil {
+		return nil, err
 	}
 	return s, nil
+}
+
+func (s *Store) initDir(bootCtx context.Context) error {
+	if s.dir == "" {
+		return nil
+	}
+	if err := os.MkdirAll(s.dir, 0o750); err != nil {
+		return fmt.Errorf("create journal directory %s: %w", s.dir, err)
+	}
+	if s.mirror != nil {
+		if err := s.mirror.Bootstrap(bootCtx, s.dir); err != nil {
+			return fmt.Errorf("bootstrap execution journal mirror: %w", err)
+		}
+	}
+	return s.loadFromDisk()
 }
 
 // Record appends an execution event idempotently, assigning server-monotonic
@@ -294,7 +319,14 @@ func (s *Store) RecordGap(in *RecorderGap) error {
 	gap.Detail = SanitizeText(gap.Detail)
 	s.recordGapLocked(&gap)
 	if s.dir != "" {
-		return appendJSONLine(filepath.Join(s.dir, gapsFileName), gap)
+		if err := appendJSONLine(filepath.Join(s.dir, gapsFileName), gap); err != nil {
+			return err
+		}
+		if s.mirror != nil {
+			if err := s.mirror.Sync(s.dir); err != nil {
+				return fmt.Errorf("sync execution journal mirror after gap: %w", err)
+			}
+		}
 	}
 	return nil
 }
@@ -632,12 +664,23 @@ func (s *Store) quarantineCorruptLines(lines []string) error {
 
 func (s *Store) persistAfterRecordLocked(rec *EventRecord, compacted bool) error {
 	if compacted {
-		return s.rewriteEventsAndMetaLocked()
+		if err := s.rewriteEventsAndMetaLocked(); err != nil {
+			return err
+		}
+	} else {
+		if err := appendJSONLine(filepath.Join(s.dir, eventsFileName), rec); err != nil {
+			return err
+		}
+		if err := s.writeMetaLocked(); err != nil {
+			return err
+		}
 	}
-	if err := appendJSONLine(filepath.Join(s.dir, eventsFileName), rec); err != nil {
-		return err
+	if s.mirror != nil {
+		if err := s.mirror.Sync(s.dir); err != nil {
+			return fmt.Errorf("sync execution journal mirror: %w", err)
+		}
 	}
-	return s.writeMetaLocked()
+	return nil
 }
 
 func (s *Store) rewriteEventsAndMetaLocked() error {

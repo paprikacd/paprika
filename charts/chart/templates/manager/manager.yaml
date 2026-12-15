@@ -153,6 +153,9 @@ spec:
         - --execution-journal-token-file={{ .Values.executionJournal.tokenFile }}
         {{- else }}
         - --execution-journal-dir={{ .Values.executionJournal.dir }}
+        {{- if include "paprika.executionJournalKubernetesStore" . }}
+        - --execution-journal-k8s-configmap={{ include "paprika.executionJournalConfigMapName" . }}
+        {{- end }}
         {{- end }}
         {{- end }}
         {{- /* In split mode, manager.args cannot re-enable the console or the inline webhook. */}}
