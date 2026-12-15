@@ -754,6 +754,31 @@
       }
     },
     {
+      "slug": "paprika-v080-split-plane-journal-upgrade-soak-cli",
+      "title": "Paprika v0.8.0: Split-plane durable execution journal, Kind upgrade & rollback soak gate, and CLI parity",
+      "description": "Inside Paprika v0.8.0: split-plane execution journal ingest over :8082, automated Kind Helm upgrade & rollback soak CI gate, Pipelines and Blue-Green CLI parity, and Insights F14/F17 runtime panels.",
+      "category": "Delivery",
+      "date": "2026-12-15T04:00:00Z",
+      "source": "landing/content/blog/paprika-v080-split-plane-journal-upgrade-soak-cli.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "Paprika v0.8.0 pairs split-plane durable execution journal recording with automated Kind Helm upgrade and rollback verification and CLI parity.",
+        "caption": "Durable split-plane execution journals, Kind upgrade/rollback soak gates, and CLI parity close two key v1.0.0 GA gates in v0.8.0."
+      },
+      "cover": {
+        "src": "editorial/paprika-v080-release.svg",
+        "alt": "Four pillars of Paprika v0.8.0: Split-Plane Execution Journal over port 8082, Kind Helm Upgrade & Rollback Soak Gate, Pipelines & Rollouts CLI Parity, and Insights F14/F17 with GA Readiness.",
+        "caption": "Paprika v0.8.0 ships split-plane journal durability, automated Kind upgrade/rollback soaks, full CLI parity, and Insights F14/F17 wiring."
+      }
+    },
+    {
       "slug": "ai-first-dashboarding-and-infrastructure-orchestration",
       "title": "Why we are building an AI-first dashboarding and Kubernetes orchestration platform",
       "description": "How Paprika unifies GitOps delivery and verified observability behind split-audience MCP surfaces, canonical schemas, exact ETags, and caller-delegated RBAC.",
