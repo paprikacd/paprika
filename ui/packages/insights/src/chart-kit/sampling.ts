@@ -115,3 +115,26 @@ export function observedRuns(points: readonly Point[]): Observation[][] {
   if (run.length) runs.push(run);
   return runs;
 }
+
+/** Bound history while retaining the latest-valid value and a missing tail. */
+export function boundHistoryPoints(
+  input: readonly Point[],
+  maximum = 240,
+): Point[] {
+  const normalized = downsamplePoints(input, Number.MAX_SAFE_INTEGER);
+  let latestValid = normalized.length - 1;
+  while (latestValid >= 0 && normalized[latestValid].value === null)
+    latestValid--;
+  const points =
+    latestValid >= 0 && latestValid < normalized.length - 1
+      ? [
+          ...downsamplePoints(
+            normalized.slice(0, latestValid + 1),
+            maximum - 1,
+          ),
+          normalized[normalized.length - 1],
+        ]
+      : downsamplePoints(normalized, maximum);
+  // Callers may freeze bounded results; never freeze shared provider objects.
+  return points.map((point) => ({ ...point }));
+}

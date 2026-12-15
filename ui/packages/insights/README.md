@@ -51,22 +51,50 @@ go to `dist/dev-check/`.
 | `@paprika/insights-ui/trace` | `TraceWaterfall` and `TraceFetcherProvider` alone, for console pages outside the workspace (the Compute pod detail). |
 | `@paprika/insights-ui/charts` | Sampling, gradients, series colours, density ramps, event lookup, time windows and plot coordinates. No React or runtime dependencies. |
 | `@paprika/insights-ui/charts/react` | SVG event ticks, linked cursors and local chart zoom. |
+| `@paprika/insights-ui/charts/studio` | Chart Browser controls, authored looks and seeded random styles. |
+| `@paprika/insights-ui/charts/series` | D3 curve factories and a path for one observed run. |
+| `@paprika/insights-ui/charts/pie` | Ordered slices, donut geometry, stationary hit targets and optional lift. |
+| `@paprika/insights-ui/charts/sparkline` | Stat trend geometry, missing observations, area fill and points. |
 
 Repository folders outside `ui/` reach `./testing` through `hack/insights-ui-testing.mjs`, because only `ui/` has the
 workspace symlink in its `node_modules`.
 
 ### Charts in another app
 
-Use the two chart imports directly in the workspace. For a TypeScript app that only needs charts, run
+Use the entries above directly in the workspace. For a TypeScript app that only needs charts, run
 `npm run export:charts -- /tmp/kit` here with a new directory. The result is a private source package.
-Copy the Apache 2.0 licence from Paprika with it. Install the directory locally or map both entries in your bundler.
-The host must transpile TypeScript and JSX in this package. The React entry uses the automatic JSX runtime in React 18 and 19. The core has no React requirement.
+Copy the Apache 2.0 licence from Paprika with it. Install the directory locally or map the entries you need in your bundler.
+Use a bundler that transpiles TypeScript and JSX in this package. The standalone entries support ES2022 with DOM types. The core needs no runtime dependencies. Use React 18 or 19 for `/react`, `/studio`, `/sparkline` and `/pie`.
+For `/series`, `/sparkline` and `/pie`, install `d3-shape@^3.2.0` and the matching `@types/d3-shape` for TypeScript.
+You can import the core and style controls without installing D3.
 `npm run export:charts -- /tmp/kit --check` verifies the sources against this checkout without changing files.
 
 ```tsx
 import { assignSeriesColors, downsamplePoints } from "@paprika/chart-kit"
 import { ChartCursorProvider, EventTicks } from "@paprika/chart-kit/react"
 ```
+
+A small host can share the Chart Browser controls and supply its own preview, buttons and state. Give the controls CSS classes from the host theme. Pass `preview` to `StylePresets` to replace its palette chips with thumbnails.
+
+```tsx
+import { STYLE_LOOKS, StyleActions, StylePresets, createSeededRng, randomSeriesStyle, type ChartLook } from "@paprika/chart-kit/studio"
+
+type Appearance = ChartLook["patch"] | ReturnType<typeof randomSeriesStyle>
+
+export function Looks({ apply, reset }: { apply: (look: Appearance) => void; reset: () => void }) {
+  return (
+    <>
+      <StylePresets looks={STYLE_LOOKS} onSelect={look => apply(look.patch)} />
+      <StyleActions
+        onRandomise={() => apply(randomSeriesStyle(createSeededRng(Math.floor(Math.random() * 2 ** 32))))}
+        onReset={reset}
+      />
+    </>
+  )
+}
+```
+
+Keep the metric and query outside appearance state. Copy only the patch fields your chart supports when saving. A patch can include settings for several widget types. Use `seriesPath` once per observed run so a line never bridges missing measurements. For a stat trend, pass millisecond timestamps and numeric or null values to `sparklineLayout`. Render `SparklineMarks` inside an SVG with `viewBox="0 0 240 64"`, a unique gradient ID and an accessible title. For a pie, call `pieLayout` with finite nonnegative values, then render a `PieSlice` in a translated group for each arc. Keep selection and accessible legend buttons in the host.
 
 Assign colours before hiding any series. Sample only the path and inspect the original points at the cursor.
 Wrap related panels in the same provider, using milliseconds since epoch for cursor timestamps and

@@ -62,11 +62,7 @@ export function resolveChartDomain(
   return [min, max];
 }
 
-export function gridDashArray(gridStyle?: WidgetOptions["gridStyle"]): string | undefined {
-  if (gridStyle === "dashed") return "4 4";
-  if (gridStyle === "dotted") return "1.5 3";
-  return undefined;
-}
+export { gridDashArray } from "./chart-kit/geometry";
 
 export function configuredTheme(options: WidgetOptions) {
   const textColor = widgetTextColor(options);

@@ -1,8 +1,8 @@
 import type { QueryResult } from "./schema";
-import { downsamplePoints, observed, validTimestamp } from "./chart-kit/sampling";
+import { observed, validTimestamp } from "./chart-kit/sampling";
 import { formatMetric } from "./units";
 
-export { downsamplePoints, observedRuns } from "./chart-kit/sampling";
+export { boundHistoryPoints, downsamplePoints, observedRuns } from "./chart-kit/sampling";
 export { formatMetric };
 
 export type Series = NonNullable<QueryResult["series"]>[number];
@@ -70,29 +70,6 @@ export function latestPoint(
       latest = { ...point, value: point.value };
   }
   return latest;
-}
-
-/** Bound history while retaining the latest-valid value and a missing tail. */
-export function boundHistoryPoints(
-  input: readonly Point[],
-  maximum = 240,
-): Point[] {
-  const normalized = downsamplePoints(input, Number.MAX_SAFE_INTEGER);
-  let latestValid = normalized.length - 1;
-  while (latestValid >= 0 && normalized[latestValid].value === null)
-    latestValid--;
-  const points =
-    latestValid >= 0 && latestValid < normalized.length - 1
-      ? [
-          ...downsamplePoints(
-            normalized.slice(0, latestValid + 1),
-            maximum - 1,
-          ),
-          normalized[normalized.length - 1],
-        ]
-      : downsamplePoints(normalized, maximum);
-  // Callers may freeze bounded results; never freeze shared provider objects.
-  return points.map((point) => ({ ...point }));
 }
 
 export function seriesName(series: Series, index: number) {
