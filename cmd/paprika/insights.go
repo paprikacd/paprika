@@ -45,10 +45,20 @@ var originURL = func(ctx context.Context) (string, error) {
 }
 
 func newInsightsCmd(ctx context.Context, restFn func() (*insightsREST, error)) *cobra.Command {
+	return newInsightsCmdWithOutput(ctx, restFn, &globalOutput)
+}
+
+func newInsightsCmdWithOutput(ctx context.Context, restFn func() (*insightsREST, error), output *string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "insights",
-		Short: "Export, plan, apply and release dashboards kept as code",
+		Short: "Query, inspect, validate, export, plan, apply and release Insights dashboards",
 	}
+	cmd.AddCommand(listInsightsDashboardsCmd(ctx, restFn, output))
+	cmd.AddCommand(insightsProvidersCmd(ctx, restFn, output))
+	cmd.AddCommand(insightsQueryCmd(ctx, restFn))
+	cmd.AddCommand(insightsRevisionsCmd(ctx, restFn, output))
+	cmd.AddCommand(insightsRestoreCmd(ctx, restFn, output))
+	cmd.AddCommand(insightsValidateCmd(ctx, restFn))
 	cmd.AddCommand(exportInsightsCmd(ctx, restFn))
 	cmd.AddCommand(planInsightsCmd(ctx, restFn))
 	cmd.AddCommand(applyInsightsCmd(ctx, restFn))
