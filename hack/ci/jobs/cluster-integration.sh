@@ -67,3 +67,6 @@ make helm-status
 
 # ci.yml: Wait for controller-manager
 kubectl wait --for=condition=available deployment/paprika-controller-manager -n paprika-system --timeout=120s
+
+# ci.yml: Verify split-plane Helm install, upgrade, and rollback soak
+bash hack/test-helm-upgrade-rollback.sh
