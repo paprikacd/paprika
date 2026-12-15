@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
+### ✨ Features
+
+- 🏆 **Core CRD `v1` GA Graduation & Tri-Version Kind Soak** (`#507`):
+  - Graduated all 16 core CRDs across `pipelines.paprika.io`, `rollouts.paprika.io`, `core.paprika.io`, `clusters.paprika.io`, and `observability.paprika.io` to `v1` storage while continuing to serve both `v1alpha1` and `v1beta1` (`storage: false`); kept experimental/opt-in groups (`policy`, `featureflags`, `providers`, `sandboxes`) on `v1alpha1`.
+  - Promoted all 16 `v1` root structs to `conversion.Hub`, updated `v1alpha1` and `v1beta1` root structs to `conversion.Convertible` spokes targeting `v1`, registered all `v1` schemes in `cmd/main.go` and `cmd/cloud-run/main.go`, and verified full tri-version round-trips (`v1alpha1 → v1 → v1beta1 → v1 → v1alpha1`) for all 16 CRDs.
+  - Extended `TestMultiVersionCRDContract` to enforce identical OpenAPI v3 structural schemas across `v1alpha1`, `v1beta1`, and `v1`, `< 750 KiB` CRD size bounds, and 1:1 Helm chart template parity (`task chart:crds`).
+  - Extended `hack/test-helm-upgrade-rollback.sh` to verify all 16 CRDs serve `v1alpha1`, `v1beta1`, and `v1` (`storage=v1`) and validate lossless cross-version API server readback across all 5 core groups through `helm install` → `helm upgrade` → `helm rollback`.
+
+### 📚 Documentation
+
+- Updated `docs/guides/crd-migration.md`, `docs/guides/v1-ga-readiness.md`, and `landing/content/site.json` for `v1` GA graduation (`#507`).
+- Published the `v0.9.0` engineering release blog post and updated landing page CLI download links (`#506`).
+
 ## [0.9.0] - 2026-12-15
 
 ### ✨ Features
@@ -232,7 +247,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Prevented cluster status writers from overwriting each other (`c37a10ac`).
 
-[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/paprikacd/paprika/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/paprikacd/paprika/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/paprikacd/paprika/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/paprikacd/paprika/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/paprikacd/paprika/compare/v0.6.0...v0.7.0
