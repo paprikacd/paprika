@@ -65,8 +65,11 @@ runs (`CategoryPipelineRun`) persist immediately across restarts and appear in
 both `PipelineRunHistoryBoard` and `paprika pipelines runs`.
 </Column>
 <Column title="Split deployment mode (deploymentMode: split)">
-The single-replica `api-server` owns the `ReadWriteOnce` PVC (`--execution-journal-dir`,
-`strategy: Recreate`, `helm.sh/resource-policy: keep`) and exposes an
+The single-replica `api-server` owns the journal store—backed either by a
+`ReadWriteOnce` PVC (`--execution-journal-dir`, `strategy: Recreate`,
+`helm.sh/resource-policy: keep`) or by a gzip-compressed Kubernetes ConfigMap
+mirror (`executionJournal.kubernetesStore.enabled=true`,
+`--execution-journal-k8s-configmap`, capped at `768 KiB`)—and exposes an
 authenticated cluster-internal ingest route (`POST /internal/journal/events` on
 `:8082`, isolated from public `Ingress`/`HTTPRoute` traffic and separate from
 satellite task dispatch credentials). `controller-manager` pods (including
