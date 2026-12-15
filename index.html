@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Paprika — Open source Kubernetes application delivery</title>
-  <meta name="description" content="Open source Kubernetes delivery with traceable releases, pipelines, staged promotion and observability dashboards. Explore Paprika, read the docs and self-host." />
+  <title>Paprika — Open source Kubernetes delivery, rollouts, sandboxes &amp; dashboards</title>
+  <meta name="description" content="Open source Kubernetes orchestration for Applications, DAG pipelines, health-gated Canary &amp; Blue-Green rollouts, isolated Sandbox compute runtimes, and interactive 36-chart observability dashboards." />
   <link rel="canonical" href="https://paprikacd.github.io/paprika/" />
   <link rel="icon" type="image/png" href="./paprika-mark.png" />
   <meta name="theme-color" content="#1d2d3d" />
@@ -22,7 +22,7 @@
   <link rel="alternate" type="application/rss+xml" title="Paprika engineering notes" href="./feed.xml" />
   <link rel="sitemap" type="application/xml" href="./sitemap.xml" />
   <!-- structured-data:start -->
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/#webpage","url":"https://paprikacd.github.io/paprika/","name":"Paprika — Open source Kubernetes application delivery","description":"Open source Kubernetes delivery with traceable releases, pipelines, staged promotion and observability dashboards. Explore Paprika, read the docs and self-host.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/#software"}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/#webpage","url":"https://paprikacd.github.io/paprika/","name":"Paprika — Open source Kubernetes delivery, rollouts, sandboxes & dashboards","description":"Open source Kubernetes orchestration for Applications, DAG pipelines, health-gated Canary & Blue-Green rollouts, isolated Sandbox compute runtimes, and interactive 36-chart observability dashboards.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/#software"}}]}</script>
 <!-- structured-data:end -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -36,10 +36,12 @@
   <link rel="stylesheet" href="./chart-showcase.css?v=dashboard-notes-1" />
   <link rel="stylesheet" href="./content.css?v=dashboard-notes-1" />
   <link rel="stylesheet" href="./dashboard-demo.css?v=live-demo-3" />
+  <link rel="stylesheet" href="./platform-uplift.css?v=platform-uplift-1" />
   <script src="./gamma-ui.js?v=gamma-story-1" defer></script>
   <script src="./story.js?v=diagram-loading-2" defer></script>
   <script src="./chart-showcase.js?v=public-charts-1" defer></script>
   <script src="./dashboard-demo.js?v=live-demo-2" defer></script>
+  <script type="module" src="./platform-uplift.js?v=platform-uplift-1"></script>
   <style>a:focus-visible,button:focus-visible,.skip-link:focus-visible{outline:3px solid #94bce3;outline-offset:4px}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}</style>
 <!-- paprika-analytics:start -->
 <link rel="stylesheet" href="./cookie-banner.css?v=consent-1"/>
@@ -54,19 +56,22 @@
     <div class="masthead-inner shell">
       <a href="./" class="wordmark" aria-label="Paprika home"><img src="./paprika-mark.png" width="35" height="35" alt="" /><span>Paprika</span></a>
       <nav class="nav-links" aria-label="Main navigation">
-        <a href="#deployment">Product</a>
-        <a data-analytics-event="docs_open" href="./docs/">Docs</a>
+        <a href="#orchestration">Orchestration</a>
+        <a href="#rollouts">Rollouts</a>
+        <a href="#runtimes">Runtimes</a>
         <a href="#dashboards">Dashboards</a>
-        <a href="#charts">Charts</a>
+        <a data-analytics-event="docs_open" href="./docs/">Docs</a>
         <a data-analytics-event="blog_open" href="./blog/">Blog</a>
-        <a data-analytics-event="get_started" href="#get-started">Get started</a>
         <details class="mobile-menu">
           <summary>Menu</summary>
           <div class="mobile-menu-links">
-            <a href="#deployment">Product</a>
-            <a data-analytics-event="docs_open" href="./docs/">Documentation</a>
-            <a href="#dashboards">Dashboards</a>
+            <a href="#orchestration">Orchestration</a>
+            <a href="#deployment">Delivery lifecycle</a>
+            <a href="#rollouts">Rollouts &amp; health</a>
+            <a href="#runtimes">Compute runtimes</a>
+            <a href="#dashboards">Live dashboards</a>
             <a href="#charts">Charts</a>
+            <a data-analytics-event="docs_open" href="./docs/">Documentation</a>
             <a data-analytics-event="blog_open" href="./blog/">Engineering blog</a>
             <a href="./kubernetes/">Kubernetes hub</a>
             <a data-analytics-event="compare_open" href="./compare/">Compare CD tools</a>
@@ -86,15 +91,15 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-grid shell">
         <div class="hero-copy">
-          <p class="eyeline">Open source Kubernetes delivery</p>
-          <h1 id="hero-title">Trace every <span>release.</span></h1>
-          <p>Paprika is an open source Kubernetes operator for application delivery. Define sources, run optional pipelines, promote pinned revisions, and inspect health and drift from one console.</p>
+          <p class="eyeline">Kubernetes delivery · rollouts · compute · observability</p>
+          <h1 id="hero-title">Orchestrate every <span>release.</span></h1>
+          <p>Paprika is an open source Kubernetes platform for application delivery and observability. Run DAG pipelines, gate Canary and Blue-Green rollouts with live healthchecks, schedule isolated sandbox and pod runtimes, and explore 36-chart Insights dashboards from one control plane.</p>
           <div class="hero-actions">
             <a data-analytics-event="get_started" href="#get-started" class="btn">Start self-hosting</a>
-            <a data-analytics-event="demo_open" href="./tour.html" class="btn btn-tour">Explore the demo <span aria-hidden="true">↗</span></a>
-            <a data-analytics-event="docs_open" href="./docs/" class="link-arrow">Read the documentation</a>
+            <a href="#dashboards" class="btn btn-tour">Try live dashboards <span aria-hidden="true">↓</span></a>
+            <a data-analytics-event="demo_open" href="./tour.html" class="link-arrow">Guided console tour</a>
           </div>
-          <p class="hero-note">Apache 2.0 · early stage · evaluate on a non-production cluster.</p>
+          <p class="hero-note">Apache 2.0 · built in the open · zero vendor lock-in.</p>
         </div>
         <div class="hero-media">
           <figure class="hero-product scroll-frame" tabindex="0" aria-label="Application console capture; scroll horizontally to inspect on narrow screens" data-ui data-enter>
@@ -104,10 +109,13 @@
           </figure>
         </div>
       </div>
-      <div class="trace-band" aria-label="Paprika resource path">
+      <div class="trace-band" aria-label="Paprika platform pillars">
         <div class="trace-inner shell">
-          <div class="trace-intro">An Application connects the records</div>
-          <div class="trace-cell">Resolve source</div><div class="trace-cell">Render</div><div class="trace-cell">Apply</div><div class="trace-cell">Observe</div>
+          <div class="trace-intro">Four pillars · one control plane</div>
+          <a class="trace-cell-link" href="#orchestration"><b>01 · ORCHESTRATION</b><strong>Apps &amp; Pipelines</strong><small>GitOps waves, DAGs &amp; promotion</small></a>
+          <a class="trace-cell-link" href="#rollouts"><b>02 · ROLLOUTS</b><strong>Health &amp; Canary</strong><small>Traffic splits, Blue-Green &amp; rollback</small></a>
+          <a class="trace-cell-link" href="#runtimes"><b>03 · COMPUTE</b><strong>Pod Runtimes</strong><small>Sandboxes, K8s pods, instances &amp; Knative</small></a>
+          <a class="trace-cell-link" href="#dashboards"><b>04 · INSIGHTS</b><strong>Live Dashboards</strong><small>39 demo boards · 36 chart types</small></a>
         </div>
       </div>
     </section>
@@ -116,14 +124,97 @@
       <div class="shell learn-layout">
         <div class="learn-intro">
           <h2 id="learn-title">What do you want<br />to build?</h2>
-          <p>Start with a working setup, follow a release, or connect the data behind your dashboards.</p>
+          <p>Start with an Application, gate progressive traffic shifts, isolate agent sandboxes, or explore live dashboards.</p>
           <a data-analytics-event="docs_open" class="link-arrow" href="./docs/">Browse all guides</a>
         </div>
         <nav class="learn-paths" aria-label="Choose a Paprika guide">
-          <a data-analytics-event="get_started" href="./docs/getting-started/"><span><strong>Deploy your first Application</strong><span>Install the operator and follow a source revision into Kubernetes.</span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
-          <a data-analytics-event="docs_open" href="./docs/environment-promotion/"><span><strong>Promote a tested revision</strong><span>Connect environments with verification and explicit approval.</span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
-          <a data-analytics-event="docs_open" href="./docs/dashboards/"><span><strong>Build a dashboard from real data</strong><span>Start with the examples, then map queries to your own providers.</span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
+          <a data-analytics-event="get_started" href="./docs/getting-started/"><span><strong>Orchestrate Applications &amp; Pipelines</strong><span>Deploy from Git, Helm, or OCI with sync waves, DAG steps, and pinned SHA promotion.</span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
+          <a data-analytics-event="docs_open" href="./docs/canary/"><span><strong>Gate Canary &amp; Blue-Green Rollouts</strong><span>Shift traffic with Gateway API or Istio, enforce fail-closed health checks, and switch back fast.</span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
+          <a data-analytics-event="docs_open" href="./docs/sandboxes/"><span><strong>Run Isolated Sandboxes &amp; Pod Runtimes</strong><span>Schedule microVM sandboxes, Kubernetes workloads, dedicated instances, and Knative services under one quota model.</span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
+          <a data-analytics-event="docs_open" href="./docs/dashboards/"><span><strong>Build Dashboards from Real Telemetry</strong><span>Play with 39 interactive examples, then connect Prometheus, Tempo, PostgreSQL, or cloud providers.</span></span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" /></svg></a>
         </nav>
+      </div>
+    </section>
+
+    <section id="orchestration" class="uplift-section uplift-paper" aria-labelledby="orchestration-title">
+      <div class="shell">
+        <div class="story-heading">
+          <div data-enter><p class="eyeline">Orchestration capabilities</p><h2 id="orchestration-title">Applications, DAGs<br />&amp; multi-cluster fleets.</h2></div>
+          <p class="section-lede" data-enter>Every deployable unit, build graph, environment promotion, and target cluster shares one declarative CRD model, a durable execution journal, and real-time Connect-RPC streaming.</p>
+        </div>
+        <div class="orchestration-grid" data-enter>
+          <article class="orch-card" data-spotlight>
+            <div class="orch-card-head"><span class="orch-index">01 / Applications</span><span class="uplift-badge" data-tone="info">GitOps</span></div>
+            <h3>Multi-source delivery</h3>
+            <p>Compose Applications from Git, Helm, OCI, or S3 templates with deterministic sync waves and safe diff-ignore rules.</p>
+            <ul>
+              <li><span><code>paprika.io/sync-wave</code> ordering &amp; PreSync/PostSync hooks</span></li>
+              <li><span>Dry-run Prune Preview before deleting cluster-scoped RBAC</span></li>
+              <li><span>API-group-qualified drift detection across live objects</span></li>
+            </ul>
+            <a data-analytics-event="docs_open" class="link-arrow" href="./docs/drift-and-prune/">Drift &amp; prune guide</a>
+          </article>
+          <article class="orch-card" data-spotlight>
+            <div class="orch-card-head"><span class="orch-index">02 / Pipelines</span><span class="uplift-badge" data-tone="ok">Live DAG</span></div>
+            <h3>Container pipelines</h3>
+            <p>Run build, test, and policy DAGs natively on Kubernetes Jobs with bounded concurrency and persistent run history.</p>
+            <ul>
+              <li><span>Topological wave preview &amp; <code>ValidatePipelineYAML</code></span></li>
+              <li><span>Live <code>StreamPipelineEvents</code> watch &amp; log tailing</span></li>
+              <li><span>Split-plane durable execution journal across restarts</span></li>
+            </ul>
+            <a data-analytics-event="docs_open" class="link-arrow" href="./docs/pipelines/">Pipelines guide</a>
+          </article>
+          <article class="orch-card" data-spotlight>
+            <div class="orch-card-head"><span class="orch-index">03 / Promotion</span><span class="uplift-badge" data-tone="info">Pinned SHA</span></div>
+            <h3>Staged fleets &amp; sets</h3>
+            <p>Expand fleet matrices with ApplicationSets, batch upgrades with RollingSync, and promote verified commits across rings.</p>
+            <ul>
+              <li><span>Cluster, Git, and List generators with progressive batches</span></li>
+              <li><span>Upstream-pinned commit SHAs with verification Jobs</span></li>
+              <li><span>Manual approval gates bound to exact Release snapshots</span></li>
+            </ul>
+            <a data-analytics-event="docs_open" class="link-arrow" href="./docs/environment-promotion/">Promotion guide</a>
+          </article>
+          <article class="orch-card" data-spotlight>
+            <div class="orch-card-head"><span class="orch-index">04 / Multi-Cluster</span><span class="uplift-badge" data-tone="ok">Zero Inbound</span></div>
+            <h3>Satellites &amp; MCP</h3>
+            <p>Connect remote clusters behind NAT via outbound HTTP/2 Satellites and expose scoped fleet operations to coding agents.</p>
+            <ul>
+              <li><span>Cloud provider enrichment for EKS, GKE, AKS, and VKE</span></li>
+              <li><span>Outbound Satellite agents require zero exposed API ports</span></li>
+              <li><span>Dual OAuth MCP endpoints: <code>/mcp</code> &amp; <code>/observe/mcp</code></span></li>
+            </ul>
+            <a data-analytics-event="docs_open" class="link-arrow" href="./docs/multi-cluster/">Multi-cluster guide</a>
+          </article>
+        </div>
+        <div class="orch-cli-strip on-dark" data-orch-explorer>
+          <div class="orch-cli-copy">
+            <p class="eyeline">Interactive workflow preview</p>
+            <h3>Inspect every step from CLI, console, or MCP.</h3>
+            <p>Switch between live DAG streaming, YAML dry-run wave planning, durable journal history, and atomic Blue-Green switchback.</p>
+            <div class="uplift-controls" role="group" aria-label="Choose an orchestration workflow output">
+              <button type="button" class="uplift-pill" data-orch-flow="watch" aria-pressed="true">Live DAG stream</button>
+              <button type="button" class="uplift-pill" data-orch-flow="apply" aria-pressed="false">YAML wave dry-run</button>
+              <button type="button" class="uplift-pill" data-orch-flow="runs" aria-pressed="false">Journal history</button>
+              <button type="button" class="uplift-pill" data-orch-flow="promote" aria-pressed="false">Blue-Green switchback</button>
+            </div>
+          </div>
+          <div class="orch-cli-screen">
+            <div class="orch-cli-screen-head">
+              <span data-orch-title>Connect-RPC StreamPipelineEvents</span>
+              <span>Illustrative CLI output</span>
+            </div>
+            <pre><code data-orch-output>$ paprika pipelines watch release-checkout -n prod --fail-on-error
+STREAM  prod/release-checkout  phase=Running  exec=run-428  maxParallel=2
+  ✓ build-image        Succeeded   18.4s   image=golang:1.26
+  ✓ policy-conftest    Succeeded    3.1s   0 violations
+  ● integration-tests  Running     11.2s   job=paprika-step-int-428
+  ○ publish-oci        Pending             waiting: integration-tests
+  ✓ integration-tests  Succeeded   19.6s   artifact=oci://ghcr.io/acme/checkout@sha256:9f2a…
+DONE    prod/release-checkout  phase=Succeeded  recorded=journal#run-19</code></pre>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -229,6 +320,288 @@
       </div>
     </section>
 
+    <section id="rollouts" class="uplift-section uplift-white" aria-labelledby="rollouts-title">
+      <div class="shell">
+        <div class="story-heading">
+          <div data-enter><p class="eyeline">Healthchecking &amp; progressive rollouts</p><h2 id="rollouts-title">Shift traffic on proof.<br />Roll back on breach.</h2></div>
+          <p class="section-lede" data-enter>Running pods are not proof of a healthy release. Combine CEL resource healthchecks, HTTP and Prometheus analysis gates, Gateway API or Istio traffic splitting, and Blue-Green warm switchbacks with fail-closed rollback protection.</p>
+        </div>
+        <div class="uplift-board" data-rollouts-workbench>
+          <div class="uplift-bar">
+            <span>Rollout / checkout-api · health &amp; traffic controller</span>
+            <span class="uplift-bar-meta">Interactive simulator · synthetic telemetry</span>
+          </div>
+          <div class="rollouts-stage-head">
+            <div class="uplift-controls" role="tablist" aria-label="Choose rollout strategy">
+              <button type="button" role="tab" id="rollout-tab-canary" class="uplift-pill" data-rollout-mode="canary" aria-controls="rollout-panel-canary" aria-selected="true">Canary + Health Gates</button>
+              <button type="button" role="tab" id="rollout-tab-bluegreen" class="uplift-pill" data-rollout-mode="bluegreen" aria-controls="rollout-panel-bluegreen" aria-selected="false">Blue-Green Preview &amp; Switchback</button>
+            </div>
+            <span class="uplift-badge" data-tone="info">Fail-closed analysis · Zero silent passes</span>
+          </div>
+
+          <div id="rollout-panel-canary" class="rollouts-grid" role="tabpanel" aria-labelledby="rollout-tab-canary" data-rollout-pane="canary">
+            <div class="rollouts-main">
+              <div class="rollout-control-group">
+                <span class="rollout-control-label">1. Canary weight step</span>
+                <div class="uplift-controls" role="group" aria-label="Select canary traffic step">
+                  <button type="button" class="uplift-pill" data-canary-step="0" aria-pressed="false">0% Soak</button>
+                  <button type="button" class="uplift-pill" data-canary-step="1" aria-pressed="false">10%</button>
+                  <button type="button" class="uplift-pill" data-canary-step="2" aria-pressed="true">25%</button>
+                  <button type="button" class="uplift-pill" data-canary-step="3" aria-pressed="false">50%</button>
+                  <button type="button" class="uplift-pill" data-canary-step="4" aria-pressed="false">100%</button>
+                </div>
+              </div>
+              <div class="rollout-control-group">
+                <span class="rollout-control-label">2. Live healthcheck &amp; analysis signal</span>
+                <div class="uplift-controls" role="group" aria-label="Simulate health probe outcome">
+                  <button type="button" class="uplift-pill" data-canary-probe="healthy" aria-pressed="true">Healthy probes</button>
+                  <button type="button" class="uplift-pill" data-canary-probe="error-spike" aria-pressed="false">5xx spike → Auto-rollback</button>
+                  <button type="button" class="uplift-pill" data-canary-probe="zero-traffic" aria-pressed="false">Zero traffic → Fail-closed hold</button>
+                </div>
+              </div>
+              <div class="rollout-control-group">
+                <span class="rollout-control-label">3. Traffic router</span>
+                <div class="uplift-controls" role="group" aria-label="Select traffic router provider">
+                  <button type="button" class="uplift-pill" data-canary-router="gateway-api" aria-pressed="true">Gateway API HTTPRoute</button>
+                  <button type="button" class="uplift-pill" data-canary-router="istio" aria-pressed="false">Istio VirtualService</button>
+                  <button type="button" class="uplift-pill" data-canary-router="chart-weight" aria-pressed="false">Chart Weight</button>
+                </div>
+              </div>
+              <div class="traffic-meter">
+                <div class="traffic-meter-head">
+                  <span data-canary-split>Stable 75% · Canary 25%</span>
+                  <span data-canary-metrics>5xx: 0.18% · Traffic: 105 req/s · Soak: 180s</span>
+                </div>
+                <div class="traffic-bar-track" aria-label="Effective traffic split between stable and canary">
+                  <div class="traffic-bar-stable" data-bar-stable style="width:75%">Stable 75%</div>
+                  <div class="traffic-bar-canary" data-bar-canary data-tone="ok" style="width:25%">Canary 25%</div>
+                </div>
+                <div class="traffic-legend">
+                  <span>Progressive soak = N × intervalSeconds</span>
+                  <span>Automatic rollback restores prior Release snapshot</span>
+                </div>
+              </div>
+              <ul class="probe-ledger" data-canary-probes aria-label="Canary healthcheck evaluations">
+                <li><div><strong>Workload Convergence</strong><small>ReplicaSet readyReplicas == desired within progressDeadlineSeconds</small></div><span class="uplift-badge" data-tone="ok">Healthy</span></li>
+                <li><div><strong>HTTP Probe (/readyz)</strong><small>10/10 probes returned 200 OK (threshold &gt;= 99%)</small></div><span class="uplift-badge" data-tone="ok">Passed</span></li>
+                <li><div><strong>Prometheus Error Budget</strong><small>Observed 5xx rate 0.18% &lt;= 1.00% over 5m window</small></div><span class="uplift-badge" data-tone="ok">Passed</span></li>
+                <li><div><strong>CEL Resource Health</strong><small>status.availableReplicas == spec.replicas &amp;&amp; !hasDegradedCondition</small></div><span class="uplift-badge" data-tone="ok">Healthy</span></li>
+              </ul>
+            </div>
+            <div class="rollouts-side">
+              <div class="rollout-verdict" data-canary-verdict data-tone="ok">
+                <div class="rollout-verdict-title">
+                  <strong data-canary-verdict-title>Step 3 Healthy (25% Canary)</strong>
+                  <span class="uplift-badge" data-canary-badge data-tone="ok">Gate Passing</span>
+                </div>
+                <p data-canary-verdict-detail>All healthchecks pass within threshold. Next step unlocks after 180s soak (N × intervalSeconds).</p>
+              </div>
+              <div class="rollout-control-group">
+                <span class="rollout-control-label">Effective Rollout Spec</span>
+                <pre class="rollout-code"><code data-canary-yaml>trafficRouter:
+  provider: gateway-api
+  gatewayApi:
+    httpRoute: checkout-route
+    stableService: checkout-stable   # weight: 75
+    canaryService: checkout-canary   # weight: 25
+canary:
+  steps: [0, 10, 25, 50, 100]
+  intervalSeconds: 60
+  analysis: { rollbackOnFail: true }</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div id="rollout-panel-bluegreen" class="rollouts-grid" role="tabpanel" aria-labelledby="rollout-tab-bluegreen" data-rollout-pane="bluegreen">
+            <div class="rollouts-main">
+              <div class="rollout-control-group">
+                <span class="rollout-control-label">Blue-Green lifecycle state</span>
+                <div class="uplift-controls" role="group" aria-label="Select Blue-Green rollout state">
+                  <button type="button" class="uplift-pill" data-bg-state="preview" aria-pressed="true">01 Preview Ready</button>
+                  <button type="button" class="uplift-pill" data-bg-state="blocked" aria-pressed="false">02 Gate Blocked</button>
+                  <button type="button" class="uplift-pill" data-bg-state="promoted" aria-pressed="false">03 Promoted</button>
+                  <button type="button" class="uplift-pill" data-bg-state="switchback" aria-pressed="false">04 Fast Switchback</button>
+                </div>
+              </div>
+              <div class="bg-services-grid">
+                <div class="bg-slot" data-role="active">
+                  <span class="bg-slot-kicker">Active Service · checkout-active</span>
+                  <strong data-bg-active-rev>revision: "41"</strong>
+                  <code data-bg-active-rs>checkout-api-6f9c8 (4/4 Ready)</code>
+                  <p data-bg-active-traffic>100% Production Traffic</p>
+                </div>
+                <div class="bg-slot" data-role="preview">
+                  <span class="bg-slot-kicker">Preview Service · checkout-preview</span>
+                  <strong data-bg-preview-rev>revision: "42"</strong>
+                  <code data-bg-preview-rs>checkout-api-9d4e2 (4/4 Ready)</code>
+                  <p data-bg-preview-traffic>Internal Preview URL Only</p>
+                </div>
+              </div>
+              <ul class="probe-ledger" data-bg-probes aria-label="Blue-Green rollout checks">
+                <li><div><strong>Pre-Promotion Analysis</strong><small>Smoke + contract suite running against checkout-preview:8080</small></div><span class="uplift-badge" data-tone="info">Running</span></li>
+                <li><div><strong>Active Service Selector</strong><small>Pinned to rollouts.paprika.io/revision: "41" (untouched)</small></div><span class="uplift-badge" data-tone="ok">Protected</span></li>
+                <li><div><strong>autoPromotionSeconds</strong><small>Blocked until every pre-promotion analysis check succeeds</small></div><span class="uplift-badge" data-tone="info">Gated</span></li>
+              </ul>
+            </div>
+            <div class="rollouts-side">
+              <div class="rollout-verdict" data-bg-verdict data-tone="info">
+                <div class="rollout-verdict-title">
+                  <strong data-bg-verdict-title>Preview Serving Test Traffic · Analysis Running</strong>
+                  <span class="uplift-badge" data-bg-badge data-tone="info">01 Preview Ready</span>
+                </div>
+                <p data-bg-verdict-detail>Preview Service pins rollouts.paprika.io/revision: "42" while Active Service continues serving 100% production traffic from revision 41.</p>
+              </div>
+              <div class="rollout-control-group">
+                <span class="rollout-control-label">Blue-Green Spec &amp; CLI</span>
+                <pre class="rollout-code"><code data-bg-yaml>strategy:
+  blueGreen:
+    activeService: checkout-active     # revision: "41"
+    previewService: checkout-preview   # revision: "42"
+    autoPromotionSeconds: 300
+    scaleDownDelaySeconds: 600
+    analysis:
+      checks: [{ type: http, url: http://checkout-preview/smoke }]</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rollouts-evidence" data-enter>
+          <figure class="product-frame" data-ui>
+            <div class="frame-head"><span>Paprika console / progressive rollouts</span><span class="demo-tag">Synthetic demo</span></div>
+            <img src="./demo-rollouts.webp" width="1440" height="900" alt="Actual Paprika console showing progressive rollout stages, health analysis status and traffic weights on synthetic data" loading="lazy" />
+            <figcaption>Actual console · progressive rollout view connected to local synthetic fleet data.</figcaption>
+          </figure>
+          <div>
+            <h3>Healthchecks with receipts, not guesswork.</h3>
+            <p>Paprika evaluates workload convergence, custom CEL health rules for third-party CRDs, HTTP probes, Prometheus PromQL thresholds, and Webhook gates. When telemetry is missing or traffic is zero, gates hold fail-closed instead of silently promoting.</p>
+            <div class="rollouts-links">
+              <a data-analytics-event="docs_open" class="link-arrow" href="./docs/canary/">Read the Rollouts guide</a>
+              <a data-analytics-event="tool_open" class="link-arrow" href="./tools/">Open Canary calculator</a>
+              <a data-analytics-event="blog_open" class="link-arrow" href="./blog/kubernetes-health-vs-drift/">Health vs. drift note</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="runtimes" class="uplift-section on-dark" aria-labelledby="runtimes-title">
+      <div class="shell">
+        <div class="story-heading">
+          <div data-enter><p class="eyeline">Pod compute &amp; sandbox runtimes</p><h2 id="runtimes-title">Every workload gets<br />its right boundary.</h2></div>
+          <p class="section-lede" data-enter>Run isolated VM sandboxes for AI agents and untrusted builds right beside Kubernetes pods, dedicated bare-metal instances, and Knative scale-to-zero services—with unified quotas, live heartbeats, and provider-neutral telemetry in Fleet → Compute.</p>
+        </div>
+
+        <div data-runtimes-explorer>
+          <div class="uplift-board">
+            <div class="uplift-bar">
+              <span>Fleet → Compute / multi-runtime scheduler</span>
+              <span class="uplift-bar-meta">Sandbox CRDs · Kubernetes · Dedicated Instances · Knative</span>
+            </div>
+            <div class="runtimes-tabs-row" role="group" aria-label="Choose a pod compute runtime">
+              <button type="button" class="uplift-pill" data-runtime-key="sandbox" aria-pressed="true">Isolated Sandboxes <code>MicroVM</code></button>
+              <button type="button" class="uplift-pill" data-runtime-key="kubernetes" aria-pressed="false">Kubernetes Pods <code>CRI</code></button>
+              <button type="button" class="uplift-pill" data-runtime-key="instance" aria-pressed="false">Dedicated Instances <code>VM / Metal</code></button>
+              <button type="button" class="uplift-pill" data-runtime-key="knative" aria-pressed="false">Knative Serverless <code>Scale-to-0</code></button>
+            </div>
+            <div class="runtime-detail-grid">
+              <div class="runtime-info">
+                <div class="runtime-info-head">
+                  <div>
+                    <p class="eyeline" data-rt-eyeline>sandboxes.paprika.io/v1alpha1 · Sandbox &amp; SandboxRun</p>
+                    <h3 data-rt-name>Isolated Sandboxes</h3>
+                  </div>
+                  <span class="uplift-badge" data-rt-badge data-tone="info">VM / MicroVM Isolated</span>
+                </div>
+                <p data-rt-summary>Schedule untrusted agent code, ephemeral CI builds, and tenant workloads onto provider-backed isolated VMs managed through Kubernetes CRDs, AppProject resource &amp; egress-deny quotas, warm pools, and replay-safe execution fencing.</p>
+                <dl class="runtime-facts">
+                  <div class="runtime-fact"><dt>Isolation boundary</dt><dd data-rt-isolation>Guest VM / microVM boundary (Micropod, Agent37, Sail, Boat)</dd></div>
+                  <div class="runtime-fact"><dt>Placement &amp; binding</dt><dd data-rt-placement>Immutable status.providerRef binding per Sandbox UID + warm pools</dd></div>
+                  <div class="runtime-fact"><dt>Live telemetry</dt><dd data-rt-telemetry>OTLP provisioning waterfall, guest CPU/RAM/disk, 15s heartbeat, accruedCharge</dd></div>
+                  <div class="runtime-fact"><dt>Quotas &amp; governance</dt><dd data-rt-governance>AppProject CPU/RAM/egress-deny quotas, TTL reaping, HTTP 409 run fencing</dd></div>
+                </dl>
+                <div>
+                  <span class="rollout-control-label" style="display:block;margin-bottom:8px;color:#9cc3e4">Supported adapters &amp; targets</span>
+                  <div class="runtime-providers" data-rt-providers>
+                    <span class="runtime-chip">Agent37</span>
+                    <span class="runtime-chip">Sail</span>
+                    <span class="runtime-chip">Boat</span>
+                    <span class="runtime-chip">Micropod (Local)</span>
+                  </div>
+                </div>
+              </div>
+              <div class="runtime-spec-pane">
+                <span class="rollout-control-label" style="color:#b5d9fd">Declarative CRD / Target Specification</span>
+                <pre><code data-rt-manifest>apiVersion: sandboxes.paprika.io/v1alpha1
+kind: Sandbox
+metadata:
+  name: agent-build-01
+  namespace: research-team
+spec:
+  image: ghcr.io/acme/runner:1.26
+  resources: { cpu: "2", memory: "2Gi" }
+  network: { egress: Deny }
+  ttlSecondsAfterFinished: 600
+  providerSelector: { provider: boat, runtime: micropod }</code></pre>
+                <p class="runtime-spec-note" data-rt-note>Fleet → Compute discovers adapter names and capabilities dynamically from Sandbox.status observations and pairs guest VM health with worker heartbeats.</p>
+                <div>
+                  <a data-analytics-event="docs_open" class="link-arrow" href="./docs/sandboxes/">Sandboxes architecture guide</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="runtime-matrix-wrap">
+            <div class="runtime-matrix-head">
+              <strong>Compare pod compute runtimes</strong>
+              <span class="uplift-bar-meta"><span class="runtime-matrix-cue">Swipe ↔ · </span>Select any row to inspect its manifest above</span>
+            </div>
+            <table class="runtime-matrix">
+              <thead>
+                <tr>
+                  <th scope="col">Runtime</th>
+                  <th scope="col">Isolation</th>
+                  <th scope="col">Scheduling &amp; Quotas</th>
+                  <th scope="col">Health &amp; Telemetry</th>
+                  <th scope="col">Best for</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr data-runtime-row="sandbox" data-active="true">
+                  <td>Isolated Sandboxes</td>
+                  <td>Dedicated guest VM / microVM</td>
+                  <td><code>Sandbox</code> CRD, warm pools, AppProject egress-deny &amp; TTL</td>
+                  <td>15s heartbeat, provisioning waterfall, guest CPU/RAM/charge</td>
+                  <td>AI coding agents, untrusted builds, ephemeral test runners</td>
+                </tr>
+                <tr data-runtime-row="kubernetes" data-active="false">
+                  <td>Kubernetes Pods</td>
+                  <td>Linux namespaces, cgroups &amp; seccomp</td>
+                  <td>Stage targets, Satellites, Sync Waves, Prune Preview</td>
+                  <td>Pod startup p50/p95, Metrics Server, CEL &amp; HTTP probes</td>
+                  <td>Microservices, APIs, stateful workloads &amp; Pipeline Jobs</td>
+                </tr>
+                <tr data-runtime-row="instance" data-active="false">
+                  <td>Dedicated Instances</td>
+                  <td>Single-tenant host kernel &amp; local disk</td>
+                  <td>Node label <code>compute.paprika.io/runtime=instance</code></td>
+                  <td>Whole-worker CPU/RSS, explicit hourly rate, node health</td>
+                  <td>GPU inference, high-IOPS databases, build farms</td>
+                </tr>
+                <tr data-runtime-row="knative" data-active="false">
+                  <td>Knative Serverless</td>
+                  <td>Immutable request-driven revisions</td>
+                  <td>API-group-aware diff engine &amp; zero-scale routing</td>
+                  <td>Revision readiness, cold-start latency &amp; concurrency</td>
+                  <td>Bursty webhooks, media processors &amp; preview apps</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="observability" class="evidence on-dark story-evidence" aria-labelledby="evidence-title">
       <div class="shell">
         <div class="story-heading"><div data-enter><p class="eyeline">Resource evidence</p><h2 id="evidence-title">Compare the desired.<br />Inspect the live.</h2></div><p class="section-lede" data-enter>Sync compares rendered manifests with live Kubernetes resources. Health assesses the workload’s observed state. Read both signals when deciding what needs attention.</p></div>
@@ -247,6 +620,70 @@
           <span><strong data-demo-count>39</strong> example dashboards</span>
           <span><strong data-demo-charts>36</strong> chart types</span>
           <span><strong>0</strong> live provider connections</span>
+        </div>
+        <div class="dash-playground" data-telemetry-playground>
+          <div class="dash-playground-head">
+            <div class="dash-playground-title">
+              <span>Instant telemetry playground</span>
+              <span class="uplift-badge" data-tone="info">Zero-wait SVG · Scrub to inspect</span>
+            </div>
+            <div class="uplift-controls" role="group" aria-label="Choose playground service">
+              <button type="button" class="uplift-pill" data-pg-service="checkout" aria-pressed="true">checkout-api</button>
+              <button type="button" class="uplift-pill" data-pg-service="payments" aria-pressed="false">payments-ledger</button>
+              <button type="button" class="uplift-pill" data-pg-service="edge" aria-pressed="false">edge-gateway</button>
+            </div>
+            <div class="uplift-controls" role="group" aria-label="Choose playground time window">
+              <button type="button" class="uplift-pill" data-pg-range="15m" aria-pressed="false">15m</button>
+              <button type="button" class="uplift-pill" data-pg-range="1h" aria-pressed="true">1h</button>
+              <button type="button" class="uplift-pill" data-pg-range="6h" aria-pressed="false">6h</button>
+              <button type="button" class="uplift-pill" data-pg-range="24h" aria-pressed="false">24h</button>
+              <button type="button" class="uplift-pill" data-pg-markers aria-pressed="true">Release markers</button>
+            </div>
+          </div>
+          <div class="dash-playground-body">
+            <div class="dash-chart-pane">
+              <div class="dash-kpis">
+                <div class="dash-kpi"><span>Request rate</span><strong data-pg-kpi-rps>545 req/s</strong></div>
+                <div class="dash-kpi"><span>p99 latency</span><strong data-pg-kpi-p99>84 ms</strong></div>
+                <div class="dash-kpi"><span>5xx error rate</span><strong data-pg-kpi-err>0.71%</strong></div>
+                <div class="dash-kpi"><span>30d SLO</span><strong data-pg-kpi-slo>99.92%</strong></div>
+              </div>
+              <div class="dash-svg-wrap">
+                <svg data-pg-svg viewBox="0 0 640 176" role="img" aria-label="Interactive synthetic request rate and p99 latency chart with release annotation">
+                  <defs><linearGradient id="pg-area-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#5980a6" stop-opacity="0.42"/><stop offset="100%" stop-color="#5980a6" stop-opacity="0.02"/></linearGradient></defs>
+                  <line x1="28" y1="150" x2="612" y2="150" stroke="rgba(181,217,253,0.28)"/>
+                  <path d="M28,62 L81,58 L134,54 L187,50 L240,48 L293,44 L346,37 L400,18 L453,26 L506,30 L559,33 L612,35 L612,150 L28,150 Z" fill="url(#pg-area-fill)"/>
+                  <path d="M28,62 L81,58 L134,54 L187,50 L240,48 L293,44 L346,37 L400,18 L453,26 L506,30 L559,33 L612,35" fill="none" stroke="#94bce3" stroke-width="2.2"/>
+                  <path d="M28,97 L81,95 L134,93 L187,89 L240,87 L293,85 L346,79 L400,18 L453,68 L506,81 L559,85 L612,89" fill="none" stroke="#8be2a6" stroke-width="1.7" stroke-dasharray="5 3"/>
+                  <line x1="400" y1="18" x2="400" y2="150" stroke="#f0b44c" stroke-width="1.5" stroke-dasharray="4 3"/>
+                  <circle cx="400" cy="18" r="4.5" fill="#94bce3" stroke="#0c141d" stroke-width="2"/>
+                </svg>
+              </div>
+              <div class="dash-scrub-bar">
+                <span data-pg-scrub>Sample rel-284 · checkout-api (1h) · Release: rel-284 · Canary 25% → 100%</span>
+                <span>Solid: RPS · Dashed: p99 · Hover or tap chart to scrub</span>
+              </div>
+            </div>
+            <div class="dash-missions">
+              <span class="dash-missions-label">Launch in the live Insights console below</span>
+              <button type="button" class="dash-mission-btn" data-demo-jump="example-paprika-storefront-service">
+                <strong>Service Health &amp; Releases</strong>
+                <span>17 widgets · correlate rushes, canary releases &amp; latency histograms</span>
+              </button>
+              <button type="button" class="dash-mission-btn" data-demo-jump="example-paprika-kubernetes-cluster">
+                <strong>Kubernetes Cluster Explorer</strong>
+                <span>12 widgets · drill from nodes into namespaces &amp; pod throttling</span>
+              </button>
+              <button type="button" class="dash-mission-btn" data-demo-jump="example-paprika-control-plane">
+                <strong>Paprika Control Plane</strong>
+                <span>13 widgets · reconcile rates, drift tables &amp; trace waterfalls</span>
+              </button>
+              <button type="button" class="dash-mission-btn" data-demo-jump="charts">
+                <strong>All 36 Chart Types</strong>
+                <span>Inspect every renderer with JSON, YAML, TypeScript &amp; Terraform code</span>
+              </button>
+            </div>
+          </div>
         </div>
         <div class="chart-showcase-stage" data-enter>
           <div class="chart-showcase-controls">
