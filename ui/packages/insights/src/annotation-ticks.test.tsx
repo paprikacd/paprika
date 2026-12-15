@@ -1,3 +1,4 @@
+import { bucketEventStarts } from "./chart-kit/public";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AnnotationEventsProvider, eventsAt, eventsInRange, type RecordedEvent } from "./annotation-events";
@@ -106,4 +107,12 @@ describe("event ticks on the other time-based widgets", () => {
     expect(Number(bar.getAttribute("x"))).toBe(Number(points[0].getAttribute("x1")));
     for (const tick of container.querySelectorAll("[data-event-tick]")) expect(tick.closest("g")?.getAttribute("pointer-events")).toBe("none");
   });
+});
+
+it("keeps event identities in partial, offset buckets and never snaps gaps or the exclusive end", () => {
+  const events = [504, 505, 508, 515, 536, 537].map(id => ({
+    timestamp: new Date(id).toISOString(), label: "Build", id,
+  }));
+  const groups = bucketEventStarts(events, [503, 523, 533], { from: 505, to: 537, step: 10 });
+  expect([...groups].map(([index, entries]) => [index, entries.map(entry => entry.id)])).toEqual([[0, [505, 508]], [2, [536]]]);
 });

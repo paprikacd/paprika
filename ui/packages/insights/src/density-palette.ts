@@ -69,4 +69,3 @@ export function densityRampGradient(ramp?: ColorRampName, theme: "light" | "dark
   const picks = [0, 6, 12, 18, palette.length - 1].map((i) => palette[i]);
   return `linear-gradient(90deg, ${picks.join(", ")})`;
 }
-
