@@ -40,7 +40,7 @@ const (
 )
 
 var dashboardRequiredFields = []string{"schemaVersion", "id", "title", "timeRange", "refreshInterval", "widgets"}
-var dashboardOptionalFields = []string{"description", "folder", "customTimeRange", "timeZone", "variables", "covers", "annotationSource", "traceCapture"}
+var dashboardOptionalFields = []string{"description", "folder", "project", "customTimeRange", "timeZone", "variables", "covers", "annotationSource", "traceCapture"}
 
 // checkFixes gives agents the allowed values for the most common rule
 // violations. Rules without an entry have a message that already says enough.
@@ -426,7 +426,7 @@ func ruleFor(pointer string) string {
 		return ruleDocumentTimeRange
 	case "refreshInterval":
 		return ruleDocumentRefresh
-	case "variables", "folder", "customTimeRange", "timeZone", "covers", "annotationSource":
+	case "variables", "folder", "project", "customTimeRange", "timeZone", "covers", "annotationSource":
 		return "schema.document." + segments[0]
 	case "widgets":
 		if len(segments) == 1 {

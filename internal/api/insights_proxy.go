@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/benebsworth/paprika/internal/api/auth"
+	"github.com/benebsworth/paprika/internal/insights"
 	"github.com/benebsworth/paprika/internal/insights/revisionsource"
 )
 
@@ -46,7 +47,7 @@ func NewInsightsProxy(ctx context.Context, cfg auth.Config, endpoint, token stri
 	if err != nil {
 		return nil, err
 	}
-	middleware, err := auth.HTTPMiddleware(ctx, insightsGlobalAuthConfig(cfg), nil, insightsRequestPermission)
+	middleware, err := auth.HTTPMiddlewareWithProjectScope(ctx, cfg, insightsGlobalAuthConfig(cfg), insightsRequestPermissionScoped)
 	if err != nil {
 		return nil, fmt.Errorf("configure insights authentication: %w", err)
 	}
@@ -84,6 +85,31 @@ func insightsGlobalAuthConfig(cfg auth.Config) auth.Config {
 		}
 	}
 	return globalConfig
+}
+
+func insightsRequestPermissionScoped(r *http.Request) (action auth.Action, resource auth.Resource, allowProjectScope bool) {
+	action, resource = insightsRequestPermission(r)
+	allowProjectScope = insightsProjectScopedDashboardRoute(r.URL.Path)
+	return action, resource, allowProjectScope
+}
+
+// insightsProjectScopedDashboardRoute reports whether a request targets
+// dashboard document or revision CRUD routes that honor project-scoped RBAC.
+// Live query / probe endpoints like /variable-options execute against
+// instance-wide datasources and keep global Insights authorization.
+func insightsProjectScopedDashboardRoute(path string) bool {
+	if path == InsightsPrefix+"/dashboards" {
+		return true
+	}
+	if !strings.HasPrefix(path, InsightsPrefix+"/dashboards/") {
+		return false
+	}
+	if path == InsightsPrefix+"/dashboards/validate" ||
+		path == InsightsPrefix+"/dashboards/convert" ||
+		strings.HasSuffix(path, "/variable-options") {
+		return false
+	}
+	return true
 }
 
 func insightsRequestPermission(r *http.Request) (auth.Action, auth.Resource) {
@@ -168,21 +194,25 @@ func insightsReverseProxy(u *url.URL, token string) (*httputil.ReverseProxy, err
 // name another author. Only the subject and display name are kept; the email address is never forwarded. The name is
 // percent-encoded so the header stays ASCII.
 type insightsRevisionStamp struct {
-	subject string
-	name    string
-	source  string
+	subject  string
+	name     string
+	source   string
+	projects string
 }
 
 type insightsRevisionStampKey struct{}
 
 func revisionStampFor(ctx context.Context) insightsRevisionStamp {
-	stamp := insightsRevisionStamp{source: "ui"}
+	stamp := insightsRevisionStamp{source: "ui", projects: "*"}
 	if principal := auth.PrincipalFromContext(ctx); principal != nil && principal.Subject != "" {
 		stamp.subject = principal.Subject
 		stamp.name = url.PathEscape(principal.Name)
 	}
 	if revisionsource.From(ctx) == revisionsource.MCP {
 		stamp.source = "mcp"
+	}
+	if projects := auth.AllowedProjectsFromContext(ctx); len(projects) > 0 {
+		stamp.projects = strings.Join(projects, ",")
 	}
 	return stamp
 }
@@ -195,6 +225,9 @@ func setInsightsRevisionHeaders(header http.Header, stamp insightsRevisionStamp)
 		}
 	}
 	header.Set("X-Paprika-Revision-Source", stamp.source)
+	if stamp.projects != "" {
+		header.Set(insights.InsightsProjectsHeader, stamp.projects)
+	}
 }
 
 func insightsProxyRequestHandler(proxy http.Handler, cfg auth.Config, issuer string) http.Handler {

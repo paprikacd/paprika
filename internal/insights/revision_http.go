@@ -108,9 +108,13 @@ func revisionAuthor(h http.Header) *insightsv1.RevisionAuthor {
 // document.
 func (s *Server) listDashboardRevisions(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	_, current, err := s.store.Get(id)
+	doc, current, err := s.store.Get(id)
 	if err != nil {
 		storeError(w, err)
+		return
+	}
+	if !parseInsightsProjectScope(r).allowsDocument(doc) {
+		writeError(w, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
 		return
 	}
 	revisions, err := s.store.Revisions(id)
@@ -132,9 +136,18 @@ func (s *Server) getDashboardRevision(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	document, tag, err := s.store.RevisionDocument(r.PathValue("id"), number)
+	id := r.PathValue("id")
+	if current, _, err := s.store.Get(id); err == nil && !parseInsightsProjectScope(r).allowsDocument(current) {
+		writeError(w, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
+		return
+	}
+	document, tag, err := s.store.RevisionDocument(id, number)
 	if err != nil {
 		revisionStoreError(w, err)
+		return
+	}
+	if !parseInsightsProjectScope(r).allowsDocument(document) {
+		writeError(w, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
 		return
 	}
 	setDocumentETag(w, tag)

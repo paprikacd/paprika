@@ -11,6 +11,7 @@ export interface Dashboard {
   title: string
   description?: string
   folder?: string
+  project?: string
   customTimeRange?: {
     from: string
     to: string

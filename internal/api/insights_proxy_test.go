@@ -525,3 +525,77 @@ func TestInsightsConvertTakesReadPermissionOnly(t *testing.T) {
 		t.Fatalf("upstream saw %v, want only the convert call", upstreamPaths)
 	}
 }
+
+func TestInsightsProxyProjectScopedDashboards(t *testing.T) {
+	const serviceToken = "service-token-with-at-least-32-characters"
+	store, err := insights.OpenStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := insights.NewServer(insights.Config{Token: serviceToken}, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upstream := httptest.NewServer(service.Handler())
+	defer upstream.Close()
+
+	cfg := auth.Config{
+		Enabled:     true,
+		TokenSecret: []byte("browser-token-signing-secret"),
+		RBACRules: []auth.RBACRule{
+			{Subjects: []string{"admin"}, Actions: []string{"read", "write"}, Resources: []string{"insights"}, Namespaces: []string{"*"}},
+			{Subjects: []string{"payments-dev"}, Actions: []string{"read", "write"}, Resources: []string{"insights"}, Namespaces: []string{"*"}, Projects: []string{"payments"}},
+		},
+	}
+	h, err := NewInsightsProxy(context.Background(), cfg, upstream.URL, serviceToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminTok, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: "admin", Secret: cfg.TokenSecret, Audience: auth.ConsoleAPIAudience})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payTok, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: "payments-dev", Secret: cfg.TokenSecret, Audience: auth.ConsoleAPIAudience})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	call := func(method, path, tok, body string, spoofHeader bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequestWithContext(context.Background(), method, path, strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer "+tok)
+		r.Header.Set("Content-Type", "application/json")
+		if spoofHeader {
+			r.Header.Set(insights.InsightsProjectsHeader, "*")
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+
+	payDoc := `{"schemaVersion":1,"id":"pay-1","title":"Payments","project":"payments","timeRange":"1h","refreshInterval":0,"widgets":[]}`
+	billDoc := `{"schemaVersion":1,"id":"bill-1","title":"Billing","project":"billing","timeRange":"1h","refreshInterval":0,"widgets":[]}`
+	if w := call("PUT", "/api/insights/dashboards/pay-1", adminTok, payDoc, false); w.Code != 200 {
+		t.Fatalf("admin seed pay-1: %d %s", w.Code, w.Body)
+	}
+	if w := call("PUT", "/api/insights/dashboards/bill-1", adminTok, billDoc, false); w.Code != 200 {
+		t.Fatalf("admin seed bill-1: %d %s", w.Code, w.Body)
+	}
+
+	// Project-scoped caller cannot spoof X-Paprika-Insights-Projects: * to access billing or instance-wide providers.
+	if w := call("GET", "/api/insights/providers", payTok, "", true); w.Code != 403 {
+		t.Fatalf("expected 403 on global /providers, got %d %s", w.Code, w.Body)
+	}
+	if w := call("GET", "/api/insights/dashboards/bill-1", payTok, "", true); w.Code != 403 {
+		t.Fatalf("expected 403 on billing dashboard even with spoofed header, got %d %s", w.Code, w.Body)
+	}
+	if w := call("GET", "/api/insights/dashboards/pay-1", payTok, "", true); w.Code != 200 {
+		t.Fatalf("expected 200 on payments dashboard, got %d %s", w.Code, w.Body)
+	}
+	w := call("GET", "/api/insights/dashboards", payTok, "", true)
+	if w.Code != 200 {
+		t.Fatalf("expected 200 on payments list, got %d %s", w.Code, w.Body)
+	}
+	if strings.Contains(w.Body.String(), "bill-1") || !strings.Contains(w.Body.String(), "pay-1") {
+		t.Fatalf("scoped list leaked wrong dashboards: %s", w.Body.String())
+	}
+}

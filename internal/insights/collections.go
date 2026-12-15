@@ -4,13 +4,22 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 )
 
 func (s *Server) listDashboards(w http.ResponseWriter, r *http.Request) {
 	summary := r.URL.Query().Get("summary") == "true"
+	scope := parseInsightsProjectScope(r)
+	projectFilter := strings.TrimSpace(r.URL.Query().Get("project"))
 	variant := "dashboards:full"
 	if summary {
 		variant = "dashboards:summary"
+	}
+	if !scope.all {
+		variant += ":scope=" + scope.key
+	}
+	if projectFilter != "" {
+		variant += ":project=" + projectFilter
 	}
 	// A conditional read asks the store's generation first, so an unchanged list is not listed or encoded again. The
 	// ownership generation is added, so a record that is set or released moves the tag too.
@@ -22,8 +31,9 @@ func (s *Server) listDashboards(w http.ResponseWriter, r *http.Request) {
 	// the one this response carries and the next read sends the whole list again.
 	ownershipGeneration := s.ownership.generation()
 	documents, generation := s.store.ListVersioned()
+	documents = filterDashboardsByProject(documents, scope, projectFilter)
 	if summary {
-		documents = summarizeDocuments(documents, []string{"id", "title", "description", "folder"}, true)
+		documents = summarizeDocuments(documents, []string{"id", "title", "description", "folder", "project"}, true)
 	}
 	body := collectionBody("dashboards", documents, s.ownership.all(ownershipDashboards))
 	writeTaggedCollection(w, collectionTag(s.bootTag, generation+ownershipGeneration, variant), body)

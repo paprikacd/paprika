@@ -63,6 +63,7 @@ var tfTopFields = []tfField{
 	{key: "title", attr: "title", kind: tfString},
 	{key: "description", attr: "description", kind: tfString},
 	{key: "folder", attr: "folder", kind: tfString},
+	{key: "project", attr: "project", kind: tfString},
 	{key: "timeRange", attr: "time_range", kind: tfString},
 	{key: "refreshInterval", attr: "refresh_interval", kind: tfInt},
 	{key: "timeZone", attr: "time_zone", kind: tfString},
