@@ -1,3 +1,4 @@
+/** @jsxRuntime automatic */
 "use client";
 
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";

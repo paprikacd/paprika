@@ -40,7 +40,9 @@
     "./mock": "./src/mock/index.ts",
     "./embed": "./src/embed/index.ts",
     "./testing": "./src/testing.ts",
-    "./trace": "./src/trace.ts"
+    "./trace": "./src/trace.ts",
+    "./charts": "./src/chart-kit/public.ts",
+    "./charts/react": "./src/chart-kit/react.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -48,6 +50,7 @@
     "test:watch": "vitest --project unit",
     "test:contract": "vitest run --project contract",
     "schema:generate": "UPDATE_INSIGHTS_CONTRACT=1 vitest run --project contract src/schema-artifacts.contract.test.ts src/widget-plugin-configs.contract.test.ts src/contract-differential.contract.test.ts",
+    "export:charts": "node scripts/export-charts.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
     "boundary": "node scripts/check-boundary.mjs",

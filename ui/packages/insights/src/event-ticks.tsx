@@ -1,6 +1,7 @@
+/** @jsxRuntime automatic */
 "use client";
 
-import { eventsInRange, type RecordedEvent } from "./annotation-events";
+import { eventsInRange, type RecordedEvent } from "./chart-kit/events";
 
 /** The colour of an event's severity: its status token, or the muted ink when the event is unclassified. */
 export function eventTone(severity: RecordedEvent["severity"]): string {
@@ -13,8 +14,10 @@ export function eventTone(severity: RecordedEvent["severity"]): string {
  * never lands outside the plot. Ticks are decorative and pointer-transparent, so hit testing and density stay the host's:
  * the host's inspector lists the events at the inspected time.
  */
-export function EventTicks({ events, x, top, bottom, range }: {
-  events: readonly RecordedEvent[];
+export function EventTicks<T extends RecordedEvent>({ events, x, top, bottom, range, color }: {
+  events: readonly T[];
+  /** Hosts with typed event categories may supply their own colour tokens. */
+  color?: (event: T) => string;
   x: (timestamp: number) => number;
   top: number;
   bottom: number;
@@ -29,7 +32,7 @@ export function EventTicks({ events, x, top, bottom, range }: {
       {shown.map((event, index) => {
         const start = Date.parse(event.timestamp);
         const finish = event.endTimestamp ? Date.parse(event.endTimestamp) : start;
-        const tone = eventTone(event.severity);
+        const tone = color?.(event) ?? eventTone(event.severity);
         if (Number.isFinite(finish) && finish > start) {
           const left = x(clamp(start));
           return <rect key={`${event.timestamp}-${index}`} data-event-tick="interval" x={left} y={top} width={Math.max(1, x(clamp(finish)) - left)} height={3} fill={tone} fillOpacity={0.6} />;
