@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -175,6 +176,46 @@ func (r *RBACAuthorizer) Authorize(_ context.Context, p *Principal, action Actio
 		return nil
 	}
 	return fmt.Errorf("%s cannot %s %s/%s (project=%s): %w", p.Subject, action, resource, namespace, project, ErrUnauthorized)
+}
+
+// AllowedProjectsFor returns the explicit projects a principal is allowed to
+// access for (action, resource) under this RBAC policy. When global is true,
+// at least one matching rule grants access across all projects (empty or "*").
+func (r *RBACAuthorizer) AllowedProjectsFor(p *Principal, action Action, resource Resource) (projects []string, global bool) {
+	seen := make(map[string]struct{})
+	for i := range r.rules {
+		rule := &r.rules[i]
+		if !r.matchesSubjects(rule, p) || !r.matchesActions(rule, action) || !r.matchesResources(rule, resource) {
+			continue
+		}
+		if collectRuleProjects(rule.Projects, seen) {
+			return nil, true
+		}
+	}
+	if len(seen) == 0 {
+		return nil, false
+	}
+	out := make([]string, 0, len(seen))
+	for proj := range seen {
+		out = append(out, proj)
+	}
+	slices.Sort(out)
+	return out, false
+}
+
+func collectRuleProjects(ruleProjects []string, seen map[string]struct{}) (isGlobal bool) {
+	if len(ruleProjects) == 0 {
+		return true
+	}
+	for _, proj := range ruleProjects {
+		if proj == "*" {
+			return true
+		}
+		if trimmed := strings.TrimSpace(proj); trimmed != "" {
+			seen[trimmed] = struct{}{}
+		}
+	}
+	return false
 }
 
 // AuthorizedProjects filters only the supplied candidates through the same

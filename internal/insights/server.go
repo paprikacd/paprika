@@ -676,6 +676,10 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		storeError(w, err)
 		return
 	}
+	if !parseInsightsProjectScope(r).allowsDocument(doc) {
+		writeError(w, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
+		return
+	}
 	setDocumentETag(w, tag)
 	s.setManagedHeadersFor(w, ownershipDashboards, id)
 	if matchesReadETag(r.Header.Get("If-None-Match"), tag) {
@@ -752,9 +756,8 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 	// and info are returned in the checks field of a successful save. An overlap
 	// the stored version already has is a warning, so it does not reject the save.
 	current := s.storedDashboard(id)
-	findings := saveReport(id, doc, current, checkwire.MaxIssues, func() map[string]string { return providerTypes })
-	if findings.hasErrors() {
-		writeSchemaFindings(out, findings)
+	findings, ok := checkSaveScopeAndSchema(out, parseInsightsProjectScope(r), id, doc, current, providerTypes)
+	if !ok {
 		return out
 	}
 	record, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, current != nil, req.managed)
@@ -1077,17 +1080,22 @@ func (s *Server) deleteDashboard(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match"), managed).replay(w)
+	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match"), managed, parseInsightsProjectScope(r)).replay(w)
 }
 
 // deleteDashboardLocked deletes under the mutation lock and returns the response
 // unwritten, so the write happens after the lock is released. The ownership guard
 // runs first, and a delete that succeeds clears the record.
-func (s *Server) deleteDashboardLocked(id, ifMatch string, managed managedRequest) *bufferedResponse {
+func (s *Server) deleteDashboardLocked(id, ifMatch string, managed managedRequest, scope insightsProjectScope) *bufferedResponse {
 	out := &bufferedResponse{}
 	s.mutations.Lock()
 	defer s.mutations.Unlock()
-	if _, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, s.storedDashboard(id) != nil, managed); !ok {
+	existing := s.storedDashboard(id)
+	if existing != nil && !scope.allowsDocument(existing) {
+		writeError(out, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
+		return out
+	}
+	if _, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, existing != nil, managed); !ok {
 		return out
 	}
 	if err := s.store.Delete(id, ifMatch); err != nil {

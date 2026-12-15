@@ -61,6 +61,7 @@ type coverageStored struct {
 	ID        string             `json:"id"`
 	Title     string             `json:"title"`
 	Folder    string             `json:"folder"`
+	Project   string             `json:"project"`
 	Variables []coverageVariable `json:"variables"`
 	Widgets   []coverageWidget   `json:"widgets"`
 	Covers    *coverageCovers    `json:"covers"`

@@ -901,6 +901,16 @@ export const dashboardSchema = z
         "Use a folder path without empty, dot, or parent segments",
       )
       .optional(),
+    project: z
+      .string()
+      .trim()
+      .min(1)
+      .max(63)
+      .regex(
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/,
+        "Use a lowercase project name of 1-63 letters, digits, or hyphens",
+      )
+      .optional(),
     customTimeRange: customTimeRangeSchema.optional(),
     /** The zone of the calendar axis, observation inspector and window labels. Omitted, they use the viewer's zone. */
     timeZone: timeZoneSchema.optional(),

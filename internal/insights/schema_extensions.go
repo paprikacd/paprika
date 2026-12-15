@@ -19,6 +19,7 @@ import (
 )
 
 var folderUnsafe = regexp.MustCompile(`[\x00-\x1f\x7f\\]`)
+var projectNamePattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 var timezoneDateTime = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$`)
 
 func validateDashboardExtensions(root map[string]json.RawMessage) error {
@@ -26,7 +27,7 @@ func validateDashboardExtensions(root map[string]json.RawMessage) error {
 		field    string
 		validate func(json.RawMessage) error
 	}{
-		{"traceCapture", validateTraceCapture}, {"variables", validateDashboardVariables}, {"folder", validateDashboardFolder}, {"customTimeRange", validateDashboardTimeRange}, {"timeZone", validateDashboardTimeZone}, {"annotationSource", validateDashboardAnnotationSource},
+		{"traceCapture", validateTraceCapture}, {"variables", validateDashboardVariables}, {"folder", validateDashboardFolder}, {"project", validateDashboardProject}, {"customTimeRange", validateDashboardTimeRange}, {"timeZone", validateDashboardTimeZone}, {"annotationSource", validateDashboardAnnotationSource},
 	} {
 		if raw, ok := root[check.field]; ok {
 			if err := check.validate(raw); err != nil {
@@ -56,6 +57,18 @@ func validateDashboardFolder(raw json.RawMessage) error {
 		if segment == "" || trimJS(segment) != segment || segment == "." || segment == ".." {
 			return errors.New("folder must not contain empty, dot, or parent segments")
 		}
+	}
+	return nil
+}
+
+func validateDashboardProject(raw json.RawMessage) error {
+	var project string
+	if json.Unmarshal(raw, &project) != nil {
+		return errors.New("project must be a string")
+	}
+	project = trimJS(project)
+	if !projectNamePattern.MatchString(project) {
+		return errors.New("project must be a lowercase name of 1-63 letters, digits, or hyphens")
 	}
 	return nil
 }
