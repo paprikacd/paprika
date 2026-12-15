@@ -51,7 +51,7 @@ type PipelineReconciler struct {
 	ShardFilter      *sharding.Filter
 	Clock            clock.Clock
 	EventBroker      *events.Broker
-	ExecutionJournal *journal.Store
+	ExecutionJournal journal.PipelineRunRecorder
 	// MaxConcurrentWorkers bounds parallel reconciles; <=0 uses the default.
 	MaxConcurrentWorkers int
 }

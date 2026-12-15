@@ -58,6 +58,16 @@ spec:
         - protocol: TCP
           port: 8090
     {{- end }}
+    {{- if include "paprika.apiServerInternalListenerEnabled" . }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ include "paprika.name" . }}
+              app.kubernetes.io/component: api-server
+      ports:
+        - protocol: TCP
+          port: {{ .Values.satellite.internalDispatch.port }}
+    {{- end }}
     - to: []
       ports:
         - protocol: TCP

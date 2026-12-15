@@ -597,3 +597,94 @@ rejected on purpose: the edge bounds are whole seconds.
 {{- fail (printf "duration %q must be a single-unit Go duration such as 50s or 1m" $v) -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+"true" when the durable execution journal is enabled.
+*/}}
+{{- define "paprika.executionJournalEnabled" -}}
+{{- if dig "enabled" false (.Values.executionJournal | default dict) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+"true" when the durable execution journal uses a PersistentVolumeClaim.
+*/}}
+{{- define "paprika.executionJournalPersistent" -}}
+{{- if and (include "paprika.executionJournalEnabled" .) (dig "persistence" "enabled" true (.Values.executionJournal | default dict)) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+PVC claim name for the single-writer durable execution journal.
+*/}}
+{{- define "paprika.executionJournalClaimName" -}}
+{{- dig "persistence" "existingClaim" "" (.Values.executionJournal | default dict) | default (include "paprika.resourceName" (dict "suffix" "execution-journal" "context" .)) -}}
+{{- end -}}
+
+{{/*
+Secret name holding the shared split-mode execution journal ingest bearer token.
+*/}}
+{{- define "paprika.executionJournalSecretName" -}}
+{{- dig "existingSecret" "" (.Values.executionJournal | default dict) | default (include "paprika.resourceName" (dict "suffix" "execution-journal" "context" .)) -}}
+{{- end -}}
+
+{{/*
+"true" when the split-mode API server opens its cluster-internal listener
+(:8082) for satellite task dispatch and/or execution journal ingest.
+*/}}
+{{- define "paprika.apiServerInternalListenerEnabled" -}}
+{{- if and (eq .Values.deploymentMode "split") (or .Values.satellite.internalDispatch.enabled (include "paprika.executionJournalEnabled" .)) -}}true{{- end -}}
+{{- end -}}
+
+{{/*
+Validate single-writer execution journal topology invariants.
+The append-oriented POSIX execution journal store requires exactly one writer
+pod (api-server in split mode; controller-manager in monolith mode) and a
+non-overlapping rollout strategy when backed by a non-RWX PVC.
+*/}}
+{{- define "paprika.validateExecutionJournal" -}}
+{{- if include "paprika.executionJournalEnabled" . -}}
+{{- $ej := .Values.executionJournal | default dict -}}
+{{- $persistent := dig "persistence" "enabled" true $ej -}}
+{{- $accessMode := dig "persistence" "accessMode" "ReadWriteOnce" $ej -}}
+{{- if eq .Values.deploymentMode "split" -}}
+{{- $api := .Values.apiServer | default dict -}}
+{{- if not (dig "enabled" true $api) -}}
+{{- fail "executionJournal.enabled in deploymentMode: split requires apiServer.enabled: true" -}}
+{{- end -}}
+{{- if ne (int (dig "replicas" 2 $api)) 1 -}}
+{{- fail "executionJournal.enabled in deploymentMode: split requires apiServer.replicas: 1 (the durable execution journal is a single-writer store)" -}}
+{{- end -}}
+{{- if dig "hpa" "enabled" false $api -}}
+{{- fail "executionJournal.enabled in deploymentMode: split cannot be combined with apiServer.hpa.enabled: true" -}}
+{{- end -}}
+{{- if and $persistent (ne $accessMode "ReadWriteMany") -}}
+{{- with $api.strategy -}}
+{{- $type := toString (.type | default "RollingUpdate") -}}
+{{- $surge := toString (dig "rollingUpdate" "maxSurge" "25%" .) -}}
+{{- if not (or (eq $type "Recreate") (and (eq $type "RollingUpdate") (has $surge (list "0" "0%")))) -}}
+{{- fail "executionJournal.persistence: a ReadWriteOnce volume needs apiServer.strategy Recreate or RollingUpdate with maxSurge 0" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- else -}}
+{{- $mgr := .Values.manager | default dict -}}
+{{- if dig "sharding" "enabled" false $mgr -}}
+{{- fail "executionJournal.enabled in deploymentMode: monolith cannot be combined with manager.sharding.enabled: true (use deploymentMode: split for sharded controllers)" -}}
+{{- end -}}
+{{- if ne (int (dig "replicas" 1 $mgr)) 1 -}}
+{{- fail "executionJournal.enabled in deploymentMode: monolith requires manager.replicas: 1 (the durable execution journal is a single-writer store)" -}}
+{{- end -}}
+{{- if dig "hpa" "enabled" false $mgr -}}
+{{- fail "executionJournal.enabled in deploymentMode: monolith cannot be combined with manager.hpa.enabled: true" -}}
+{{- end -}}
+{{- if and $persistent (ne $accessMode "ReadWriteMany") -}}
+{{- with $mgr.strategy -}}
+{{- $type := toString (.type | default "RollingUpdate") -}}
+{{- $surge := toString (dig "rollingUpdate" "maxSurge" "25%" .) -}}
+{{- if not (or (eq $type "Recreate") (and (eq $type "RollingUpdate") (has $surge (list "0" "0%")))) -}}
+{{- fail "executionJournal.persistence: a ReadWriteOnce volume needs manager.strategy Recreate or RollingUpdate with maxSurge 0" -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}

@@ -22,6 +22,9 @@ const (
 // the configured execution journal when a Pipeline reaches a terminal phase.
 // EventID includes execution identity and phase so repeated reconciles remain
 // strictly idempotent while step retries record distinct historical runs.
+// RunNumber assignment and deduplication happen atomically on the single-writer
+// journal store (either in-process in monolith mode or behind the API server's
+// internal ingest endpoint in split mode).
 func (r *PipelineReconciler) recordPipelineRunHistory(ctx context.Context, pipeline *pipelinesv1alpha1.Pipeline) {
 	if r.ExecutionJournal == nil || pipeline == nil || !isTerminalPipelinePhase(pipeline.Status.Phase) {
 		return
@@ -31,14 +34,9 @@ func (r *PipelineReconciler) recordPipelineRunHistory(ctx context.Context, pipel
 	outcome := strings.ToLower(string(pipeline.Status.Phase))
 	eventID := fmt.Sprintf("pipeline-run/%s/%s/%s/%s", pipeline.Namespace, pipeline.Name, execID, outcome)
 
-	runNumber, alreadyRecorded := r.nextPipelineRunNumber(pipeline.Namespace, pipeline.Name, eventID)
-	if alreadyRecorded {
-		return
-	}
-
 	now := r.nowUTC()
-	rec := buildPipelineRunJournalRecord(pipeline, execID, outcome, eventID, runNumber, now)
-	if _, err := r.ExecutionJournal.Record(&rec); err != nil {
+	rec := buildPipelineRunJournalRecord(pipeline, execID, outcome, eventID, now)
+	if _, err := r.ExecutionJournal.RecordPipelineRun(ctx, &rec); err != nil {
 		logf.FromContext(ctx).Error(err, "Failed to record pipeline run history",
 			"pipeline", pipeline.Name,
 			"namespace", pipeline.Namespace,
@@ -54,28 +52,6 @@ func (r *PipelineReconciler) nowUTC() time.Time {
 	return time.Now().UTC()
 }
 
-func (r *PipelineReconciler) nextPipelineRunNumber(namespace, pipelineName, eventID string) (runNumber uint64, exists bool) {
-	qr := r.ExecutionJournal.Query(&journal.QueryOptions{
-		Namespace:  namespace,
-		Categories: []journal.EventCategory{journal.CategoryPipelineRun},
-		PageSize:   journal.DefaultRetentionLimit,
-		Allow: func(ev *journal.EventRecord) bool {
-			return ev.PipelineRun != nil && ev.PipelineRun.PipelineName == pipelineName
-		},
-	})
-	var maxRun uint64
-	for i := range qr.Events {
-		ev := &qr.Events[i]
-		if ev.EventID == eventID {
-			return ev.PipelineRun.RunNumber, true
-		}
-		if ev.PipelineRun.RunNumber > maxRun {
-			maxRun = ev.PipelineRun.RunNumber
-		}
-	}
-	return maxRun + 1, false
-}
-
 func resolvePipelineExecutionID(pipeline *pipelinesv1alpha1.Pipeline) string {
 	if id := strings.TrimSpace(pipeline.Status.LastExecutionID); id != "" {
 		return id
@@ -89,7 +65,6 @@ func resolvePipelineExecutionID(pipeline *pipelinesv1alpha1.Pipeline) string {
 func buildPipelineRunJournalRecord(
 	pipeline *pipelinesv1alpha1.Pipeline,
 	execID, outcome, eventID string,
-	runNumber uint64,
 	now time.Time,
 ) journal.EventRecord {
 	stepFacts, stepsSucceeded, startedMs, finishedMs := buildPipelineRunStepFacts(pipeline, now)
@@ -128,7 +103,6 @@ func buildPipelineRunJournalRecord(
 			PipelineNamespace: pipeline.Namespace,
 			PipelineName:      pipeline.Name,
 			RunName:           execID,
-			RunNumber:         runNumber,
 			Outcome:           outcome,
 			StartedAtUnixMs:   startedMs,
 			FinishedAtUnixMs:  finishedMs,
