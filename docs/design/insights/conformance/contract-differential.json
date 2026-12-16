@@ -1266,6 +1266,386 @@
    }
   },
   {
+   "name": "starter/tracing-alert-correlation",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "latency-distribution",
+     "pluginId": "distribution-heatmap",
+     "valid": true
+    },
+    {
+     "widget": "service-health-history",
+     "pluginId": "status-history",
+     "valid": true
+    },
+    {
+     "widget": "traffic-by-status",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "tracing-alert-correlation",
+    "title": "Tracing, alerts & SLO correlation",
+    "description": "Incident triage correlating RED metrics, latency heatmaps with Tempo trace brush, inline trace waterfalls, SLO burn, and health lanes. Assumes http_requests_total (service, namespace, code), http_request_duration_seconds_bucket (service, namespace, le), traces_spanmetrics_calls_total (service, namespace, status_code), and up (service, namespace), plus a Tempo provider.",
+    "timeRange": "1h",
+    "refreshInterval": 30,
+    "variables": [
+     {
+      "name": "service",
+      "label": "Service",
+      "defaultValue": "checkout"
+     },
+     {
+      "name": "namespace",
+      "label": "Namespace",
+      "defaultValue": "default"
+     }
+    ],
+    "widgets": [
+     {
+      "id": "span-error-rate",
+      "title": "Span error rate",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "100 * sum(rate(traces_spanmetrics_calls_total{service=~{{service}},namespace={{namespace}},status_code=\"STATUS_CODE_ERROR\"}[5m])) / sum(rate(traces_spanmetrics_calls_total{service=~{{service}},namespace={{namespace}}}[5m]))",
+      "unit": "%",
+      "options": {
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "statTone": "subtle-fill",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       },
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 1,
+         "status": "warning"
+        },
+        {
+         "value": 5,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 4,
+       "h": 2
+      }
+     },
+     {
+      "id": "latency-p99",
+      "title": "Request latency p99",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "1000 * histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=~{{service}},namespace={{namespace}}}[5m])))",
+      "unit": "ms",
+      "options": {
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "statTone": "subtle-fill",
+       "compare": {
+        "window": "previous",
+        "good": "down"
+       },
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 250,
+         "status": "warning"
+        },
+        {
+         "value": 500,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 4,
+       "y": 0,
+       "w": 4,
+       "h": 2
+      }
+     },
+     {
+      "id": "request-rate",
+      "title": "Request throughput",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "sum(rate(http_requests_total{service=~{{service}},namespace={{namespace}}}[5m]))",
+      "unit": "req/s",
+      "options": {
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "compare": {
+        "window": "previous"
+       }
+      },
+      "layout": {
+       "x": 8,
+       "y": 0,
+       "w": 4,
+       "h": 2
+      }
+     },
+     {
+      "id": "latency-distribution",
+      "title": "Latency distribution",
+      "description": "Drag across slow upper buckets to inspect matching distributed traces in Tempo.",
+      "type": "plugin",
+      "pluginId": "distribution-heatmap",
+      "dataKind": "metrics",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (le) (rate(http_request_duration_seconds_bucket{service=~{{service}},namespace={{namespace}}}[5m]))",
+      "unit": "s",
+      "config": {
+       "bucketLabel": "le",
+       "bucketUnit": "s",
+       "densityUnit": "observations/s",
+       "colorScale": "logarithmic",
+       "maxBuckets": 24,
+       "maxColumns": 60,
+       "traces": {
+        "providerId": "traces-provider-id"
+       }
+      },
+      "options": {
+       "decimals": 2,
+       "showLegend": true,
+       "showTooltip": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 8,
+       "h": 4
+      }
+     },
+     {
+      "id": "availability-slo",
+      "title": "Availability objective",
+      "type": "plugin",
+      "pluginId": "slo-summary",
+      "dataKind": "metrics",
+      "providerId": "metrics-provider-id",
+      "query": "label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[5m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[5m])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[5m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"5m\", \"\", \"\") or label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[30m])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[30m])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[30m])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30m\", \"\", \"\") or label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[1h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[1h])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[1h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"1h\", \"\", \"\") or label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[2h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"2h\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[2h])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[2h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"2h\", \"\", \"\") or label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[6h])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[6h])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[6h])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"6h\", \"\", \"\") or label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[1d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"1d\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[1d])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[1d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"1d\", \"\", \"\") or label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[3d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"3d\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[3d])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[3d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"3d\", \"\", \"\") or label_replace(label_replace(sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[30d])), \"slo_part\", \"total\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\") or label_replace(label_replace((sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}[30d])) or (0 * sum(increase(http_requests_total{service=~{{service}},namespace={{namespace}}}[30d])))), \"slo_part\", \"bad\", \"\", \"\"), \"slo_window\", \"30d\", \"\", \"\")",
+      "unit": "%",
+      "config": {
+       "objective": 99.9,
+       "period": "30d",
+       "total": "http_requests_total{service=~{{service}},namespace={{namespace}}}",
+       "bad": "http_requests_total{service=~{{service}},namespace={{namespace}},code=~\"5..\"}",
+       "burnAlerts": "multiwindow"
+      },
+      "layout": {
+       "x": 8,
+       "y": 2,
+       "w": 4,
+       "h": 4
+      }
+     },
+     {
+      "id": "trace-waterfall",
+      "title": "Distributed trace waterfall",
+      "type": "traces",
+      "providerId": "traces-provider-id",
+      "query": "{ resource.service.name = {{service}} }",
+      "unit": "ms",
+      "options": {
+       "traceView": "waterfall",
+       "traceColorMode": "service",
+       "traceIconMode": "icons",
+       "traceIcons": [
+        {
+         "match": "postgres*",
+         "kind": "icon",
+         "value": "database",
+         "label": "PostgreSQL"
+        },
+        {
+         "match": "redis*",
+         "kind": "icon",
+         "value": "cache",
+         "label": "Redis"
+        },
+        {
+         "match": "edge-gateway",
+         "kind": "icon",
+         "value": "globe",
+         "label": "Edge"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "w": 6,
+       "h": 5
+      }
+     },
+     {
+      "id": "latency-quantiles",
+      "title": "Latency quantiles",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "label_replace(histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{service=~{{service}},namespace={{namespace}}}[5m]))), \"quantile\", \"p50\", \"\", \"\") or label_replace(histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{service=~{{service}},namespace={{namespace}}}[5m]))), \"quantile\", \"p95\", \"\", \"\") or label_replace(histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service=~{{service}},namespace={{namespace}}}[5m]))), \"quantile\", \"p99\", \"\", \"\")",
+      "unit": "s",
+      "options": {
+       "min": 0,
+       "decimals": 3,
+       "curve": "monotone",
+       "legendStats": true,
+       "referenceLines": [
+        {
+         "value": 0.25,
+         "label": "p99 target"
+        },
+        {
+         "value": 0.5,
+         "label": "Breach"
+        }
+       ],
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 0.25,
+         "status": "warning",
+         "label": "Slow"
+        },
+        {
+         "value": 0.5,
+         "status": "critical",
+         "label": "Breach"
+        }
+       ],
+       "seriesColors": [
+        {
+         "label": "quantile",
+         "value": "p50",
+         "role": "p50"
+        },
+        {
+         "label": "quantile",
+         "value": "p95",
+         "role": "p95"
+        },
+        {
+         "label": "quantile",
+         "value": "p99",
+         "role": "p99"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 6,
+       "w": 6,
+       "h": 5
+      }
+     },
+     {
+      "id": "service-health-history",
+      "title": "Service health history",
+      "type": "plugin",
+      "pluginId": "status-history",
+      "dataKind": "metrics",
+      "providerId": "metrics-provider-id",
+      "query": "up{namespace={{namespace}}}",
+      "unit": "",
+      "config": {
+       "labelField": "service",
+       "maxSeries": 12,
+       "maxPoints": 48,
+       "segmented": true,
+       "showTimeAxis": true
+      },
+      "options": {
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical",
+         "label": "Down"
+        },
+        {
+         "value": 1,
+         "status": "ok",
+         "label": "Healthy"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 11,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "traffic-by-status",
+      "title": "Traffic by status class",
+      "type": "plugin",
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (status) (label_replace(rate(http_requests_total{service=~{{service}},namespace={{namespace}}}[5m]), \"status\", \"${1}xx\", \"code\", \"([0-9])..\"))",
+      "unit": "req/s",
+      "config": {
+       "display": "area",
+       "maxSeries": 6,
+       "maxPoints": 120,
+       "legendDisplay": "table",
+       "legendPosition": "bottom"
+      },
+      "options": {
+       "min": 0,
+       "decimals": 1,
+       "seriesColors": [
+        {
+         "label": "status",
+         "value": "2xx",
+         "role": "success"
+        },
+        {
+         "label": "status",
+         "value": "4xx",
+         "role": "client-error"
+        },
+        {
+         "label": "status",
+         "value": "5xx",
+         "role": "server-error"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 11,
+       "w": 6,
+       "h": 4
+      }
+     }
+    ]
+   }
+  },
+  {
    "name": "catalog/example-uptime-overview",
    "valid": true,
    "plugins": [

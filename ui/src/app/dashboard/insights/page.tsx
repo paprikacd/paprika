@@ -156,6 +156,7 @@ export default function InsightsPage() {
     alertId: string | null
   } | null>(null)
   const [fleetApps, setFleetApps] = useState<{ refs: AppRef[]; summaries: AppSummary[] }>({ refs: [], summaries: [] })
+  const [fleetPanelActive, setFleetPanelActive] = useState(false)
   // A public demo build (the landing site's copy of the console) names the page a visitor goes back to. That site is
   // static files with no API, so the sample workspace is the only one there is: the demo always opens in example mode.
   const demoHome = process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME ?? ""
@@ -188,8 +189,9 @@ export default function InsightsPage() {
       })
     })
   }, [demoHome])
+  const fleetPanelNeeded = Boolean(start && (start.panel !== null || fleetPanelActive))
   useEffect(() => {
-    if (!start || start.example || start.embed || start.view === "charts") return
+    if (!start || start.example || start.embed || start.view === "charts" || !fleetPanelNeeded) return
     const controller = new AbortController()
     void sessionFetch(
       "/paprika.v1.PaprikaService/QueryApplications",
@@ -212,8 +214,9 @@ export default function InsightsPage() {
       })
       .catch(() => {})
     return () => controller.abort()
-  }, [start, session.identityKey, session.identityEpoch])
+  }, [start, fleetPanelNeeded, session.identityKey, session.identityEpoch])
   const handleRouteSync = useCallback<NonNullable<InsightsAppProps["onRouteSync"]>>((route) => {
+    if (route.panel) setFleetPanelActive(true)
     if (typeof window === "undefined") return
     const params = new URLSearchParams(window.location.search)
     if (route.panel) {
