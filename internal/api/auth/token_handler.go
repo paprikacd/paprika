@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ type TokenRequest struct {
 	Code         string `json:"code"`
 	CodeVerifier string `json:"codeVerifier"`
 	RedirectURI  string `json:"redirectUri"`
+	State        string `json:"state,omitempty"`
 }
 
 type TokenResponse struct {
@@ -23,6 +25,8 @@ type TokenResponse struct {
 	ExpiresIn               int    `json:"expiresIn"`
 	TokenType               string `json:"tokenType,omitempty"`
 	SessionRefreshAvailable bool   `json:"sessionRefreshAvailable"`
+	ReturnTo                string `json:"returnTo,omitempty"`
+	Provider                string `json:"provider,omitempty"`
 }
 
 //nolint:tagliatelle // standard OAuth2 snake_case fields per RFC 6749
@@ -57,6 +61,11 @@ func (o *OIDCAuthenticator) TokenHandler() http.HandlerFunc {
 			http.Error(w, err.Error(), http.StatusForbidden)
 			return
 		}
+		flow, status, err := o.resolveBrowserOIDCFlow(w, r, req, redirectURI, browser)
+		if err != nil {
+			http.Error(w, err.Error(), status)
+			return
+		}
 
 		rawIDToken, tokenResp, err := o.exchangeAndValidate(r.Context(), req)
 		if err != nil {
@@ -72,6 +81,10 @@ func (o *OIDCAuthenticator) TokenHandler() http.HandlerFunc {
 		}
 		if browser {
 			resp.SessionRefreshAvailable = o.saveLoginSession(w, r, tokenResp)
+			if flow != nil {
+				resp.ReturnTo = flow.ReturnTo
+				resp.Provider = flow.Provider
+			}
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -92,10 +105,40 @@ func decodeTokenRequest(w http.ResponseWriter, r *http.Request) (*TokenRequest, 
 	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		return nil, errors.New("invalid request body")
 	}
-	if req.Code == "" || req.CodeVerifier == "" {
+	if req.Code == "" || (req.CodeVerifier == "" && req.State == "") {
 		return nil, errors.New("code and codeVerifier are required")
 	}
 	return &req, nil
+}
+
+func (o *OIDCAuthenticator) resolveBrowserOIDCFlow(
+	w http.ResponseWriter,
+	r *http.Request,
+	req *TokenRequest,
+	redirectURI string,
+	browser bool,
+) (*oidcFlowEntry, int, error) {
+	if !browser {
+		if req.CodeVerifier == "" {
+			return nil, http.StatusBadRequest, errors.New("code and codeVerifier are required")
+		}
+		return nil, http.StatusOK, nil
+	}
+	var flow *oidcFlowEntry
+	if req.State != "" {
+		flow, _ = o.consumeOIDCFlow(w, r, req.State, redirectURI)
+	}
+	if req.CodeVerifier == "" {
+		if flow == nil {
+			return nil, http.StatusUnauthorized, errInvalidLoginFlow
+		}
+		req.CodeVerifier = flow.CodeVerifier
+		return flow, http.StatusOK, nil
+	}
+	if flow != nil && subtle.ConstantTimeCompare([]byte(req.CodeVerifier), []byte(flow.CodeVerifier)) != 1 {
+		return nil, http.StatusUnauthorized, errInvalidLoginFlow
+	}
+	return flow, http.StatusOK, nil
 }
 
 func (o *OIDCAuthenticator) browserTokenExchange(r *http.Request, redirectURI string) (bool, error) {

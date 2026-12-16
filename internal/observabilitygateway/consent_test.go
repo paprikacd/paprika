@@ -72,6 +72,10 @@ func TestConsentHandlerServesPage(t *testing.T) {
 	// session, under the console session manager's lock and storage keys,
 	// before the page falls back to a login round trip.
 	require.Contains(t, page, `fetch("/auth/refresh"`)
+	require.Contains(t, page, `fetch("/auth/config"`)
+	require.Contains(t, page, `fetch("/auth/login?"`)
+	require.Contains(t, page, `return_to: returnTo`)
+	require.Contains(t, page, `BroadcastChannel("paprika-browser-session")`)
 	require.Contains(t, page, `"X-Paprika-Session": "1"`)
 	require.Contains(t, page, `navigator.locks.request("paprika-browser-session"`)
 	require.Contains(t, page, `localStorage.setItem("paprika_session_state"`)

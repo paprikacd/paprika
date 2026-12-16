@@ -11,13 +11,13 @@ beforeEach(() => {
   navigation.search = "code=auth-code&state=expected-state"; navigation.router.replace.mockReset()
   sessionStorage.setItem("paprika_expected_state", "expected-state"); sessionStorage.setItem("paprika_code_verifier", "verifier"); sessionStorage.setItem("paprika_redirect_uri", "https://console.example/auth/callback"); sessionStorage.setItem("paprika_login_provider", "google")
   auth.consumeReturnTo.mockReset().mockReturnValue(null); auth.exchange.mockReset().mockResolvedValue(undefined)
-  Object.defineProperty(window, "location", { value: { href: "" }, configurable: true, writable: true })
+  Object.defineProperty(window, "location", { value: { href: "", origin: "https://console.example" }, configurable: true, writable: true })
 })
 afterEach(() => { vi.restoreAllMocks(); sessionStorage.clear(); Object.defineProperty(window, "location", { value: originalLocation, configurable: true, writable: true }) })
 describe("callback", () => {
   it("hands PKCE to the serialized browser session exchange and replaces the route", async () => {
     render(<CallbackPage />)
-    await waitFor(() => expect(auth.exchange).toHaveBeenCalledWith({ code: "auth-code", codeVerifier: "verifier", redirectUri: "https://console.example/auth/callback" }, "google"))
+    await waitFor(() => expect(auth.exchange).toHaveBeenCalledWith({ code: "auth-code", codeVerifier: "verifier", redirectUri: "https://console.example/auth/callback", state: "expected-state" }, "google"))
     await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/dashboard/"))
     expect(sessionStorage.getItem("paprika_code_verifier")).toBeNull()
   })
@@ -54,10 +54,20 @@ describe("callback", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/state mismatch/i)
     expect(auth.exchange).not.toHaveBeenCalled()
   })
-  it("rejects a callback without its browser PKCE session", async () => {
-    sessionStorage.clear(); render(<CallbackPage />)
+  it("recovers PKCE and MCP consent destination from the server flow cookie when sessionStorage is empty", async () => {
+    sessionStorage.clear()
+    auth.exchange.mockResolvedValue({ returnTo: "/mcp/consent/?rid=recovered", provider: "google" })
+    render(<CallbackPage />)
+    await waitFor(() => expect(auth.exchange).toHaveBeenCalledWith({ code: "auth-code", redirectUri: "https://console.example/auth/callback", state: "expected-state" }, "oidc"))
+    await waitFor(() => expect(window.location.href).toBe("/mcp/consent/?rid=recovered"))
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+  })
+  it("rejects a callback when both browser PKCE session and server flow cookie are absent", async () => {
+    sessionStorage.clear()
+    auth.exchange.mockRejectedValue(new Error("Token exchange failed. Please sign in again."))
+    render(<CallbackPage />)
     expect(await screen.findByRole("alert")).toHaveTextContent(/login session not found/i)
-    expect(auth.exchange).not.toHaveBeenCalled()
+    expect(navigation.router.replace).not.toHaveBeenCalled()
   })
   it("keeps the return destination and provides recovery on exchange failure", async () => {
     auth.exchange.mockRejectedValue(new Error("Token exchange failed. Please sign in again.")); render(<CallbackPage />)

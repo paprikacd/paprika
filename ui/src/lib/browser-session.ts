@@ -384,17 +384,36 @@ export async function logoutSession(options: { keepPending?: boolean } = {}) {
   } finally { if (!options.keepPending) publish({ logoutPending: false }) }
 }
 
-export async function exchangeAuthorizationCode(body: { code: string; codeVerifier: string; redirectUri: string }, provider: "google" | "oidc") {
+export interface AuthorizationExchangeResult {
+  returnTo?: string
+  provider?: "google" | "oidc"
+}
+
+export async function exchangeAuthorizationCode(
+  body: { code: string; codeVerifier?: string; redirectUri: string; state?: string },
+  provider: "google" | "oidc",
+): Promise<AuthorizationExchangeResult> {
   listenForStorage()
   const epoch = snapshot.identityEpoch
   const fence = readState().revision
-  await withSessionLock(async () => {
+  return withSessionLock(async () => {
     if (snapshot.identityEpoch !== epoch || readState().revision !== fence) throw new Error("Sign-in was cancelled because the session changed. Please sign in again.")
-    const response = await fetch("/auth/token", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Paprika-Session": "1" }, body: JSON.stringify(body), signal: AbortSignal.timeout(12_000) })
+    const payload = {
+      code: body.code,
+      codeVerifier: body.codeVerifier ?? "",
+      redirectUri: body.redirectUri,
+      ...(body.state ? { state: body.state } : {}),
+    }
+    const response = await fetch("/auth/token", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Paprika-Session": "1" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(12_000) })
     if (!response.ok) throw new Error("Token exchange failed. Please sign in again.")
-    const data = await response.json() as { idToken: string; sessionRefreshAvailable?: boolean }
+    const data = await response.json() as { idToken: string; sessionRefreshAvailable?: boolean; returnTo?: string; provider?: string }
     if (snapshot.identityEpoch !== epoch || readState().revision !== fence) throw new Error("Sign-in was cancelled because the session changed. Please sign in again.")
-    if (!completeSession(data.idToken, { method: "oidc", provider, sessionRefreshAvailable: data.sessionRefreshAvailable, interactive: true })) throw new Error("Invalid session response. Please sign in again.")
+    const resolvedProvider: "google" | "oidc" = data.provider === "google" ? "google" : provider
+    if (!completeSession(data.idToken, { method: "oidc", provider: resolvedProvider, sessionRefreshAvailable: data.sessionRefreshAvailable, interactive: true })) throw new Error("Invalid session response. Please sign in again.")
+    return {
+      ...(typeof data.returnTo === "string" && data.returnTo ? { returnTo: data.returnTo } : {}),
+      provider: resolvedProvider,
+    }
   })
 }
 

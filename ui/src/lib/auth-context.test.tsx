@@ -65,13 +65,14 @@ describe("authentication context", () => {
     expect(sessionStorage.getItem("paprika_expected_state")).toBe("state123")
     expect(sessionStorage.getItem("paprika_login_provider")).toBe("google")
     expect(sessionStorage.getItem("paprika_return_to")).toBe("/mcp/consent/?rid=opaque#grant")
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("return_to=%2Fmcp%2Fconsent%2F%3Frid%3Dopaque%23grant"))).toBe(true)
   })
   it("preserves a pending Observe request through account switching", async () => {
     sessionStorage.setItem("paprika_return_to", "/observe/consent?rid=opaque")
     render(<AuthProvider><Probe /></AuthProvider>); fireEvent.click(screen.getByText("switch"))
     await waitFor(() => expect(window.location.href).toBe("https://accounts.example/authorize"))
     expect(sessionStorage.getItem("paprika_return_to")).toBe("/observe/consent?rid=opaque")
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("switchAccount=true"))).toBe(true)
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("switchAccount=true") && String(url).includes("return_to=%2Fobserve%2Fconsent%3Frid%3Dopaque"))).toBe(true)
   })
   it("uses the last successful account as a login hint", async () => {
     persistAuth(token(), { method: "oidc", provider: "google" })

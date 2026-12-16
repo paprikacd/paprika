@@ -61,6 +61,13 @@ func (o *OIDCAuthenticator) LoginHandler() http.HandlerFunc {
 				return
 			}
 			options = append(options, browserOptions...)
+			o.saveOIDCFlow(w, r, &oidcFlowEntry{
+				State:        state,
+				CodeVerifier: codeVerifier,
+				RedirectURI:  redirectURI,
+				ReturnTo:     sanitizeAuthReturnTo(r.URL.Query().Get("return_to")),
+				Provider:     o.providerLabel(),
+			})
 		}
 		authURL := o.oauth2Config.AuthCodeURL(state, options...)
 
@@ -94,14 +101,24 @@ func (o *OIDCAuthenticator) browserLoginOptions(r *http.Request) ([]oauth2.AuthC
 	}
 	offlineOptions, offline := o.offlineLoginOptions()
 	options = append(options, offlineOptions...)
-	_, sessionErr := o.readBrowserSession(r)
-	if offline && (sessionErr != nil || switchAccount) {
+	if offline && o.needsRefreshConsent(r, switchAccount) {
 		prompts = append(prompts, "consent")
 	}
 	if len(prompts) > 0 {
 		options = append(options, oauth2.SetAuthURLParam("prompt", strings.Join(prompts, " ")))
 	}
 	return options, nil
+}
+
+func (o *OIDCAuthenticator) needsRefreshConsent(r *http.Request, switchAccount bool) bool {
+	if switchAccount {
+		return true
+	}
+	session, err := o.readBrowserSession(r)
+	if err != nil {
+		return true
+	}
+	return o.sessions != nil && session.ExpiresAt <= o.sessions.now().Add(refreshRenewLeadTTL).Unix()
 }
 
 func (o *OIDCAuthenticator) offlineLoginOptions() ([]oauth2.AuthCodeOption, bool) {

@@ -30,10 +30,10 @@ export function safeAuthReturnTo(target: string | null): string | null {
     const url = new URL(target, "https://return.invalid")
     if (url.origin !== "https://return.invalid" || url.pathname.startsWith("//")) return null
     const pathname = decodeURIComponent(url.pathname).replace(/\/+$/, "")
-    if (pathname === "/login" || pathname.startsWith("/login/") ||
+    if (pathname === "" || pathname === "/login" || pathname.startsWith("/login/") ||
         pathname === "/auth" || pathname.startsWith("/auth/")) return null
-    const normalized = url.pathname === "/observe/consent"
-      ? url.pathname
+    const normalized = pathname === "/observe/consent"
+      ? "/observe/consent"
       : url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`
     return normalized + url.search + url.hash
   } catch {

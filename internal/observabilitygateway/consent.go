@@ -148,6 +148,7 @@ fieldset label { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 fieldset span { word-break: break-all; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
 p.info { color: #5b5852; font-size: 13px; margin: 0 0 16px; }
 .actions { display: flex; gap: 10px; }
+.actions[hidden] { display: none; }
 button {
   flex: 1;
   border: 0;
@@ -223,6 +224,9 @@ a.docs:hover { text-decoration: underline; }
   </header>
   <div id="rail" class="rail" aria-hidden="true"><span></span></div>
   <div id="status" role="status" aria-live="polite">Checking your session…</div>
+  <div id="retry-wrap" class="actions" hidden style="margin-top: 12px;">
+    <button id="retry" type="button">Retry</button>
+  </div>
   <section id="consent" hidden>
     <p id="client-line"></p>
     <fieldset id="scopes"><legend>Requested access</legend></fieldset>
@@ -268,6 +272,8 @@ if (copyBtn) {
 var statusEl = document.getElementById("status");
 var railEl = document.getElementById("rail");
 var consentEl = document.getElementById("consent");
+var retryWrapEl = document.getElementById("retry-wrap");
+var retryBtn = document.getElementById("retry");
 var busy = false;
 
 // renderWaiting says what the page is waiting on while the rail moves.
@@ -275,14 +281,22 @@ function renderWaiting(text) {
   statusEl.textContent = text;
   railEl.hidden = false;
   consentEl.hidden = true;
+  if (retryWrapEl) { retryWrapEl.hidden = true; }
 }
 
 // renderMessage shows a plain, non-technical outcome line — every failure
 // path funnels here, so a user never sees a stack trace or a status code.
-function renderMessage(text) {
+function renderMessage(text, canRetry) {
   statusEl.textContent = text;
   railEl.hidden = true;
   consentEl.hidden = true;
+  if (retryWrapEl) { retryWrapEl.hidden = !canRetry; }
+}
+
+if (retryBtn) {
+  retryBtn.addEventListener("click", function () {
+    start();
+  });
 }
 
 function renderInvalid() {
@@ -357,6 +371,27 @@ function withSessionLock(work) {
   return Promise.resolve().then(work);
 }
 
+function broadcastSessionSync() {
+  if (typeof BroadcastChannel === "undefined") { return; }
+  try {
+    var ch = new BroadcastChannel("paprika-browser-session");
+    ch.postMessage({ kind: "session-sync" });
+    ch.close();
+  } catch (err) { /* ignore blocked broadcast channels */ }
+}
+
+function readLoginPreference() {
+  try {
+    var value = JSON.parse(localStorage.getItem("paprika_login_preference") || "null");
+    if (!value || typeof value !== "object" || (value.method !== "oidc" && value.method !== "basic")) {
+      return null;
+    }
+    return value;
+  } catch (err) {
+    return null;
+  }
+}
+
 function adoptRenewedToken(data) {
   sessionToken = data.idToken;
   try {
@@ -371,15 +406,31 @@ function adoptRenewedToken(data) {
       refreshAvailable: typeof data.sessionRefreshAvailable === "boolean" ? data.sessionRefreshAvailable : state.refreshAvailable,
       revision: window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + String(Math.random())
     }));
+    broadcastSessionSync();
   } catch (err) { /* storage unavailable: this page keeps the renewed token in memory */ }
 }
 
-// renewSession resolves to a fresh token, or null when there is no session
-// to renew (signed out, never signed in, or the grant was revoked).
+function markSessionSignedOut() {
+  sessionToken = null;
+  try {
+    localStorage.removeItem("paprika_id_token");
+    localStorage.removeItem("paprika_auth_user");
+    localStorage.setItem("paprika_session_state", JSON.stringify({
+      loggedOut: true,
+      refreshAvailable: false,
+      revision: window.crypto && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + String(Math.random())
+    }));
+    broadcastSessionSync();
+  } catch (err) { /* ignore storage errors */ }
+}
+
+// renewSession resolves to { ok: true, token }, { ok: false, reason: "signin" }
+// when there is no session to renew, or { ok: false, reason: "unavailable" }
+// on transient 5xx/network failures so the user can retry without losing flow.
 function renewSession(rejected) {
   var state = sessionState();
   if (state.loggedOut || state.refreshAvailable === false) {
-    return Promise.resolve(null);
+    return Promise.resolve({ ok: false, reason: "signin" });
   }
   return withSessionLock(function () {
     // Another tab may have renewed while this one waited for the lock.
@@ -387,32 +438,93 @@ function renewSession(rejected) {
     try { shared = localStorage.getItem("paprika_id_token"); } catch (err) { shared = null; }
     if (shared && shared !== rejected && tokenFresh(shared)) {
       sessionToken = shared;
-      return shared;
+      return { ok: true, token: shared };
     }
     return fetch("/auth/refresh", {
       method: "POST",
       credentials: "same-origin",
       headers: { "X-Paprika-Session": "1" }
     }).then(function (resp) {
-      return resp.ok ? resp.json() : null;
-    }).then(function (data) {
-      if (!data || typeof data.idToken !== "string" || !tokenFresh(data.idToken)) {
-        return null;
+      if (resp.status === 401) {
+        markSessionSignedOut();
+        return { ok: false, reason: "signin" };
       }
-      adoptRenewedToken(data);
-      return data.idToken;
+      if (!resp.ok) {
+        return { ok: false, reason: "unavailable" };
+      }
+      return resp.json().then(function (data) {
+        if (!data || typeof data.idToken !== "string" || !tokenFresh(data.idToken)) {
+          return { ok: false, reason: "unavailable" };
+        }
+        adoptRenewedToken(data);
+        return { ok: true, token: data.idToken };
+      });
     });
   }).catch(function () {
-    return null;
+    return { ok: false, reason: "unavailable" };
   });
 }
 
-function goLogin() {
+function goLogin(returnTo) {
   renderWaiting("Taking you to sign in\u2026");
+  var target = returnTo || (window.location.pathname + window.location.search);
   try {
-    sessionStorage.setItem("paprika_return_to", window.location.pathname + window.location.search);
-  } catch (err) { /* storage unavailable: the login round trip still works, it just won't return here */ }
-  window.location.assign("/login/");
+    sessionStorage.setItem("paprika_return_to", target);
+  } catch (err) { /* storage unavailable: query fallback still carries return_to */ }
+  window.location.assign("/login/?return_to=" + encodeURIComponent(target));
+}
+
+// startSignIn mirrors the fleet consent screen (ui/src/app/mcp/consent): when
+// OIDC is the active sign-in method, go directly to the identity provider with
+// return_to bound to both tab sessionStorage and the server's HttpOnly flow
+// cookie so the user completes MCP consent in one trip instead of landing on
+// the console's app-login screen.
+function startSignIn() {
+  var returnTo = window.location.pathname + window.location.search;
+  var pref = readLoginPreference();
+  var name = pref && pref.user ? (pref.user.name || pref.user.email || "") : "";
+  renderWaiting(name ? "Signing in as " + name + "\u2026" : "Taking you to sign in\u2026");
+  try {
+    sessionStorage.setItem("paprika_return_to", returnTo);
+  } catch (err) { /* server-sealed HttpOnly flow cookie still preserves returnTo */ }
+
+  fetch("/auth/config", { credentials: "same-origin", cache: "no-store" })
+    .then(function (resp) { return resp.ok ? resp.json() : null; })
+    .then(function (config) {
+      var oidcEnabled = !!(config && config.oidc && config.oidc.enabled);
+      var basicEnabled = !!(config && config.basic && config.basic.enabled);
+      if (!oidcEnabled || (basicEnabled && pref && pref.method === "basic")) {
+        goLogin(returnTo);
+        return;
+      }
+      var redirectUri = window.location.origin + "/auth/callback";
+      var params = new URLSearchParams({
+        redirect_uri: redirectUri,
+        return_to: returnTo
+      });
+      if (pref && pref.user && pref.user.email) {
+        params.set("login_hint", pref.user.email);
+      }
+      return fetch("/auth/login?" + params.toString(), { credentials: "same-origin", cache: "no-store" })
+        .then(function (loginResp) { return loginResp.ok ? loginResp.json() : null; })
+        .then(function (body) {
+          if (!body || typeof body.url !== "string" || !body.url || !body.codeVerifier || !body.state) {
+            goLogin(returnTo);
+            return;
+          }
+          try {
+            sessionStorage.setItem("paprika_code_verifier", body.codeVerifier);
+            sessionStorage.setItem("paprika_expected_state", body.state);
+            sessionStorage.setItem("paprika_redirect_uri", redirectUri);
+            sessionStorage.setItem("paprika_login_provider", config.oidc.provider === "google" ? "google" : "oidc");
+            sessionStorage.setItem("paprika_return_to", returnTo);
+          } catch (err) { /* HttpOnly paprika_oidc_flow cookie carries PKCE and returnTo */ }
+          window.location.assign(body.url);
+        });
+    })
+    .catch(function () {
+      goLogin(returnTo);
+    });
 }
 
 function authHeaders(extra) {
@@ -427,16 +539,19 @@ function authHeaders(extra) {
 function start() {
   renderWaiting("Checking your session\u2026");
   var token = consoleToken();
-  var ready = tokenFresh(token) ? Promise.resolve(token) : renewSession(token);
-  ready.then(function (fresh) {
-    // No session at all: log in first, come back here afterwards. Without
-    // this the pending fetch below would 401 and this page would render
-    // "invalid or expired" for every logged-out visitor.
-    if (!fresh) {
-      goLogin();
+  var ready = tokenFresh(token)
+    ? Promise.resolve({ ok: true, token: token })
+    : renewSession(token);
+  ready.then(function (outcome) {
+    if (!outcome.ok) {
+      if (outcome.reason === "unavailable") {
+        renderMessage("We could not reach Paprika to confirm your session. Your application is still waiting, so you can retry now.", true);
+        return;
+      }
+      startSignIn();
       return;
     }
-    sessionToken = fresh;
+    sessionToken = outcome.token;
     loadPending(true);
   });
 }
@@ -449,17 +564,23 @@ function loadPending(mayRenew) {
   }).then(function (resp) {
     if (resp.status === 401) {
       // A token the console authenticator rejects (revoked, or expired in
-      // flight): renew once, then fall back to a login round trip. A
-      // genuinely bad or expired rid is a 400 and renders invalid.
+      // flight): renew once, then start sign-in directly. A genuinely bad or
+      // expired rid is a 400 and renders invalid.
       var rejected = consoleToken();
       sessionToken = null;
       if (mayRenew) {
-        renewSession(rejected).then(function (fresh) {
-          if (fresh) { loadPending(false); } else { goLogin(); }
+        renewSession(rejected).then(function (outcome) {
+          if (outcome.ok) { loadPending(false); }
+          else if (outcome.reason === "unavailable") { renderMessage("We could not reach Paprika to confirm your session. Please retry.", true); }
+          else { startSignIn(); }
         });
       } else {
-        goLogin();
+        startSignIn();
       }
+      return null;
+    }
+    if (resp.status >= 500) {
+      renderMessage("The gateway could not be reached. Please try again.", true);
       return null;
     }
     if (!resp.ok) {
@@ -480,7 +601,7 @@ function loadPending(mayRenew) {
     }
     render(rec);
   }).catch(function () {
-    renderMessage("The gateway could not be reached. Please try again.");
+    renderMessage("The gateway could not be reached. Please try again.", true);
   });
 }
 
@@ -502,6 +623,12 @@ function render(rec) {
     scopes = ["paprika:observe"];
   }
   var box = document.getElementById("scopes");
+  if (box.querySelectorAll) {
+    var existingLabels = box.querySelectorAll("label");
+    for (var j = 0; j < existingLabels.length; j++) {
+      if (existingLabels[j].parentNode) { existingLabels[j].parentNode.removeChild(existingLabels[j]); }
+    }
+  }
   scopes.forEach(function (scope) {
     var label = document.createElement("label");
     var cb = document.createElement("input");
@@ -524,10 +651,12 @@ function render(rec) {
     ? "Authoring access lets this application create and update saved queries and dashboards within your Insights permissions. It cannot configure providers or change fleet applications. Existing read-only tokens keep their original access."
     : "This application can read observability data and saved Insights documents within your permissions. This access cannot create or update them.";
 
-  document.getElementById("approve").addEventListener("click", function () { decide(rec, "approve", true); });
-  document.getElementById("deny").addEventListener("click", function () { decide(rec, "deny", true); });
+  document.getElementById("approve").onclick = function () { decide(rec, "approve", true); };
+  document.getElementById("deny").onclick = function () { decide(rec, "deny", true); };
   statusEl.textContent = "";
   railEl.hidden = true;
+  var retryWrap = document.getElementById("retry-wrap");
+  if (retryWrap) { retryWrap.hidden = true; }
   consentEl.hidden = false;
 }
 
@@ -573,11 +702,13 @@ function decide(rec, decision, mayRenew) {
       var rejected = consoleToken();
       sessionToken = null;
       if (mayRenew) {
-        renewSession(rejected).then(function (fresh) {
-          if (fresh) { decide(rec, decision, false); } else { goLogin(); }
+        renewSession(rejected).then(function (outcome) {
+          if (outcome.ok) { decide(rec, decision, false); }
+          else if (outcome.reason === "unavailable") { setBusy(false); renderMessage("We could not reach Paprika to confirm your session. Please retry.", true); }
+          else { startSignIn(); }
         });
       } else {
-        goLogin();
+        startSignIn();
       }
       return null;
     }

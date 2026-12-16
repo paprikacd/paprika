@@ -8,6 +8,7 @@ import { EntryFrame, EntryIdentity, EntryProgress } from "@/components/auth/entr
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { safeAuthReturnTo, writeAuthReturnTo } from "@/lib/auth-return-to"
 import { useAuth } from "@/lib/auth-context"
 import { getAuthConfiguration, readLoginPreference } from "@/lib/browser-session"
 import { redirectToLogin, sessionFetch } from "@/lib/session-request"
@@ -55,16 +56,24 @@ function CantShowRequest({ detail }: { detail: string }) {
  * failure to start) hands over to the login page, which explains and retries
  * and then returns here through the same return-to mechanism.
  */
-async function startSignIn(login: () => Promise<void>) {
+async function startSignIn(login: (options?: { returnTo?: string }) => Promise<void>) {
+  const returnTo = typeof window !== "undefined"
+    ? safeAuthReturnTo(window.location.pathname + window.location.search + (window.location.hash ?? ""))
+    : null
+  if (returnTo) writeAuthReturnTo(returnTo)
   try {
     const preference = readLoginPreference()
     const config = await getAuthConfiguration()
-    if (config.oidc.enabled && (!preference || preference.method === "oidc")) {
-      await login()
+    if (config.oidc.enabled && (!config.basic.enabled || !preference || preference.method === "oidc")) {
+      await login(returnTo ? { returnTo } : undefined)
       return
     }
   } catch { /* The login page owns explaining and retrying a failed start. */ }
   redirectToLogin()
+}
+
+function consentSessionFetch(input: string, init: RequestInit, replaySafe: boolean): Promise<Response> {
+  return sessionFetch(input, init, { replaySafe, redirectOnUnauthorized: false })
 }
 
 function ConsentHandler() {
@@ -93,14 +102,17 @@ function ConsentHandler() {
   const rid = searchParams.get("rid") ?? ""
   const ridMissing = rid === ""
 
-  // Not signed in: sign in and come straight back. The query string (just
-  // `?rid=...`) rides along via the normal return-to mechanism. A request
-  // with no rid can never succeed, so nobody is bounced through login for it.
+  // Not signed in (or a pending fetch returned 401 after renewal failed):
+  // sign in directly via OIDC and come straight back. The query string (just
+  // `?rid=...`) rides along via both tab sessionStorage and the HttpOnly flow
+  // cookie. A request with no rid can never succeed, so nobody is bounced
+  // through login for it.
+  const needsSignIn = status === "anonymous" || (pending !== null && !pending.ok && pending.reason === "signin")
   useEffect(() => {
-    if (ridMissing || status !== "anonymous" || loginTriggered.current) return
+    if (ridMissing || !needsSignIn || loginTriggered.current) return
     loginTriggered.current = true
     void startSignIn(login)
-  }, [status, ridMissing, login])
+  }, [needsSignIn, ridMissing, login])
 
   // Resolve the rid only once the session is confirmed. A cached profile can
   // be on screen before its ID token is renewed; asking with that stale token
@@ -108,7 +120,7 @@ function ConsentHandler() {
   useEffect(() => {
     if (ridMissing || status !== "authenticated" || fetchedAttempt.current === attempt) return
     fetchedAttempt.current = attempt
-    void fetchPendingAuthz(rid, sessionFetch).then(setPending)
+    void fetchPendingAuthz(rid, consentSessionFetch).then(setPending)
   }, [ridMissing, status, rid, attempt])
 
   async function retryRequest() {
@@ -224,7 +236,15 @@ function ConsentHandler() {
           scopes,
           decision,
         }),
-      })
+      }, { replaySafe: false, redirectOnUnauthorized: false })
+
+      if (res.status === 401) {
+        if (!loginTriggered.current) {
+          loginTriggered.current = true
+          void startSignIn(login)
+        }
+        return
+      }
 
       const data = await res.json().catch(() => ({}) as Record<string, unknown>)
 
