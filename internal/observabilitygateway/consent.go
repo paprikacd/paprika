@@ -623,10 +623,12 @@ function render(rec) {
     scopes = ["paprika:observe"];
   }
   var box = document.getElementById("scopes");
-  box.textContent = "";
-  var legend = document.createElement("legend");
-  legend.textContent = "Requested access";
-  box.appendChild(legend);
+  if (box.querySelectorAll) {
+    var existingLabels = box.querySelectorAll("label");
+    for (var j = 0; j < existingLabels.length; j++) {
+      if (existingLabels[j].parentNode) { existingLabels[j].parentNode.removeChild(existingLabels[j]); }
+    }
+  }
   scopes.forEach(function (scope) {
     var label = document.createElement("label");
     var cb = document.createElement("input");
@@ -653,7 +655,8 @@ function render(rec) {
   document.getElementById("deny").onclick = function () { decide(rec, "deny", true); };
   statusEl.textContent = "";
   railEl.hidden = true;
-  if (retryWrapEl) { retryWrapEl.hidden = true; }
+  var retryWrap = document.getElementById("retry-wrap");
+  if (retryWrap) { retryWrap.hidden = true; }
   consentEl.hidden = false;
 }
 
