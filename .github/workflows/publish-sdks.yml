@@ -17,6 +17,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +79,31 @@ jobs:
           cd "${STAGE_DIR}"
           npm publish --provenance --access public
 
+      - name: Publish @paprikacd/insights to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_DIR: ${{ steps.pack.outputs.stage_dir }}
+        run: |
+          set -euo pipefail
+          GHP_STAGE_DIR="$(mktemp -d)"
+          GHP_NPMRC="$(mktemp)"
+          trap 'rm -rf "${GHP_STAGE_DIR}" "${GHP_NPMRC}"' EXIT
+          cp -R "${STAGE_DIR}/." "${GHP_STAGE_DIR}/"
+          node -e '
+            const fs = require("node:fs");
+            const p = process.argv[1];
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.name = "@paprikacd/insights";
+            pkg.publishConfig = { registry: "https://npm.pkg.github.com" };
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          ' "${GHP_STAGE_DIR}/package.json"
+          chmod 600 "${GHP_NPMRC}"
+          printf '%s\n%s\n' \
+            '@paprikacd:registry=https://npm.pkg.github.com' \
+            '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "${GHP_NPMRC}"
+          cd "${GHP_STAGE_DIR}"
+          NPM_CONFIG_USERCONFIG="${GHP_NPMRC}" npm publish --registry https://npm.pkg.github.com
+
       - name: Upload TypeScript SDK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -92,6 +118,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -149,6 +176,30 @@ jobs:
           fi
           cd "${STAGE_DIR}"
           npm publish --provenance --access public
+
+      - name: Publish @paprikacd/chart-kit to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.pack.outputs.version }}
+        run: |
+          set -euo pipefail
+          GHP_STAGE_DIR="$(mktemp -d)"
+          GHP_NPMRC="$(mktemp)"
+          trap 'rm -rf "${GHP_STAGE_DIR}" "${GHP_NPMRC}"' EXIT
+          (cd ui/packages/insights && npm run build:charts -- "${GHP_STAGE_DIR}" --name "@paprikacd/chart-kit" --version "${VERSION}" --public)
+          node -e '
+            const fs = require("node:fs");
+            const p = process.argv[1];
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.publishConfig = { registry: "https://npm.pkg.github.com" };
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          ' "${GHP_STAGE_DIR}/package.json"
+          chmod 600 "${GHP_NPMRC}"
+          printf '%s\n%s\n' \
+            '@paprikacd:registry=https://npm.pkg.github.com' \
+            '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "${GHP_NPMRC}"
+          cd "${GHP_STAGE_DIR}"
+          NPM_CONFIG_USERCONFIG="${GHP_NPMRC}" npm publish --registry https://npm.pkg.github.com
 
       - name: Upload chart-kit artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
