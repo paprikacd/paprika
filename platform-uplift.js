@@ -508,6 +508,539 @@ export function buildTelemetrySVGGeometry(values, { width = 640, height = 176, p
   return { points, linePath, areaPath, baseLineY, padX, padTop, width, height };
 }
 
+export const CORRELATION_STEPS = [
+  { key: 'alert', num: '01 · Alert', title: 'Alert Firing', sub: 'Span & SLO rule breach' },
+  { key: 'trace', num: '02 · Trace', title: 'Trace Waterfall', sub: 'Multi-service OTel spans' },
+  { key: 'events', num: '03 · Events', title: 'Event Correlation', sub: 'Deploy → incident arc' },
+  { key: 'health', num: '04 · App', title: 'App Health & Logs', sub: 'SLO, probes & pod logs' },
+  { key: 'dashboard', num: '05 · Board', title: 'Rich Dashboard', sub: 'Topology, heatmap & MCP' },
+];
+
+export const MCP_AUTHORING_PIPELINE = {
+  endpoint: 'POST /observe/mcp',
+  scope: 'paprika:observe + paprika:insights:write',
+  note: 'The Observe MCP schema exposes 12 lint-verified rich widget templates (topology, span-waterfall, heatmap, slo-summary, flamegraph, stacked bars) so agents author demoset-grade boards and visually verify them via render_dashboard.',
+  code: `// 1. Inspect available providers & rich plugin schemas
+tools/call list_insights_providers {}
+tools/call get_insights_schema { "kind": "plugin" }
+
+// 2. Validate & live-execute all queries before saving
+tools/call validate_dashboard {
+  "execute": true,
+  "dashboard": {
+    "id": "tracing-alert-correlation",
+    "title": "Tracing Alerts & Incident Correlation",
+    "widgets": [
+      { "type": "slo-summary",   "id": "checkout-slo" },
+      { "type": "topology",      "id": "service-map" },
+      { "type": "span-waterfall","id": "trace-waterfall" },
+      { "type": "heatmap",       "id": "latency-heatmap" },
+      { "type": "bar",           "id": "alert-severity-mix" },
+      { "type": "table",         "id": "firing-alerts-table" }
+    ]
+  }
+}
+
+// 3. Persist dashboard & render native PNG proof
+tools/call create_dashboard { "dashboard": { ... } }
+tools/call render_dashboard {
+  "id": "tracing-alert-correlation",
+  "theme": "dark",
+  "width": 1440
+}`,
+};
+
+export const CORRELATION_SCENARIOS = {
+  'checkout-db-pool': {
+    appMeta: 'commerce/checkout-api · v2.15.0-rc2 (canary 25%)',
+    statusBadge: 'Critical · 5 alerts firing',
+    statusTone: 'fail',
+    demoDashboard: 'example-paprika-storefront-service',
+    alert: {
+      title: 'Checkout Trace Waterfall: pgxpool.Acquire Span Error Burst',
+      subtitle: 'Rule checkout-trace-db-span-errors targeting commerce/checkout-api · HMAC-SHA256 verified · Slack + PagerDuty',
+      badge: 'critical · firing 36m',
+      tone: 'fail',
+      metrics: [
+        { label: 'Observed value', value: '12.4%', note: 'Evaluated live every 5s' },
+        { label: 'Alert threshold', value: '> 2.0%', note: 'OTel spanmetrics rule' },
+        { label: 'Linked target', value: 'checkout-api', note: 'Deep-linked to trace & board' },
+      ],
+      runbook: [
+        { step: 'step 1', title: 'Inspect correlated OTel trace', detail: 'Open trace 4bf92f3577b34da6a3ce929d0e0e4736 to isolate downstream pgxpool.Acquire wait.' },
+        { step: 'step 2', title: 'Compare canary vs stable revision', detail: 'Verify checkout-api-canary-6d9a2e1f8-z8q1 (v2.15.0-rc2) against stable v2.14.3 baseline (64ms).' },
+        { step: 'step 3', title: 'Hold or abort progressive rollout', detail: 'Freeze commerce/checkout-api-rollout at step 1 (25% weight) until pool cap is restored.' },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe',
+      mcpNote: 'Observe MCP exposes every firing rule, live metric evaluation, target application, and linked Insights dashboard.',
+      mcpCode: `// Request
+tools/call list_alert_rules {
+  "application": "commerce/checkout-api",
+  "state": "firing"
+}
+
+// Response (structuredContent)
+{
+  "total": 5, "firingCount": 5,
+  "rules": [{
+    "id": "checkout-trace-db-span-errors",
+    "severity": "critical", "state": "firing",
+    "lastValue": 12.4, "threshold": 2.0, "unit": "%",
+    "application": "commerce/checkout-api",
+    "dashboardId": "tracing-alert-correlation"
+  }]
+}`,
+    },
+    trace: {
+      title: 'Multi-service OTel Trace · 4bf92f35…4736',
+      subtitle: 'Trace 4bf92f3577b34da6a3ce929d0e0e4736 · POST /api/v2/checkout · 1,182ms · 5 services · 2 error spans on canary',
+      badge: '1,182ms · HTTP 503',
+      tone: 'fail',
+      traceId: '4bf92f3577b34da6a3ce929d0e0e4736',
+      totalMs: 1182,
+      defaultSpanIdx: 3,
+      spans: [
+        {
+          id: 'sp-edge',
+          service: 'edge-gateway',
+          op: 'POST /api/v2/checkout',
+          depth: 0,
+          startMs: 0,
+          durMs: 1182,
+          tone: 'fail',
+          attrs: ['http.status_code=503', 'net.host.name=checkout.prod', 'paprika.release=rel-284'],
+          event: 'Upstream returned 503 Service Unavailable after 1,170ms (canary route weight 25%)',
+        },
+        {
+          id: 'sp-auth',
+          service: 'auth-session',
+          op: 'grpc.VerifyToken',
+          depth: 1,
+          startMs: 14,
+          durMs: 28,
+          tone: 'ok',
+          attrs: ['rpc.system=grpc', 'rpc.grpc.status_code=OK', 'k8s.pod.name=auth-session-7b4d-q9x2'],
+          event: '',
+        },
+        {
+          id: 'sp-chk',
+          service: 'checkout-api',
+          op: 'CheckoutHandler.SubmitOrder',
+          depth: 1,
+          startMs: 46,
+          durMs: 1118,
+          tone: 'fail',
+          attrs: ['service.version=v2.15.0-rc2', 'k8s.pod.name=checkout-api-canary-6d9a2e1f8-z8q1', 'canary.track=true'],
+          event: 'Order submit aborted: downstream pgxpool.Acquire deadline exceeded',
+        },
+        {
+          id: 'sp-pgx',
+          service: 'checkout-api',
+          op: 'pgxpool.Acquire (orders-db)',
+          depth: 2,
+          startMs: 74,
+          durMs: 964,
+          tone: 'fail',
+          attrs: ['db.system=postgresql', 'db.pool.max_conns=8', 'db.pool.waiting=41', 'error.type=context.DeadlineExceeded'],
+          event: 'EXCEPTION: context deadline exceeded waiting for idle conn (max_conns=8 lowered from 32 in v2.15.0-rc2)',
+        },
+        {
+          id: 'sp-pay',
+          service: 'payments-ledger',
+          op: 'grpc.ReserveAuthHold',
+          depth: 2,
+          startMs: 1044,
+          durMs: 108,
+          tone: 'warn',
+          attrs: ['rpc.system=grpc', 'retry.attempt=1', 'ledger.action=compensate_void'],
+          event: 'Compensating void issued because order reservation failed',
+        },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe',
+      mcpNote: 'Click any span row to inspect its OpenTelemetry attributes and recorded exception event.',
+      mcpCode: `// Request
+tools/call query_traces {
+  "service": "checkout-api",
+  "status": "error",
+  "minDurationMs": 500,
+  "limit": 5
+}
+
+// Response (trace detail)
+{
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "durationMs": 1182,
+  "rootSpan": "edge-gateway POST /api/v2/checkout",
+  "errorSpans": [
+    "checkout-api pgxpool.Acquire (964ms, max_conns=8)"
+  ]
+}`,
+    },
+    events: {
+      title: 'Correlated Timeline · Rollout → Pool Exhaustion → Alert → Hold',
+      subtitle: 'Kubernetes Events, Paprika Release transitions, and Alert transitions stitched onto one chronological rail',
+      badge: '4 correlated events',
+      tone: 'warn',
+      items: [
+        {
+          time: '12:04:12',
+          kind: 'ReleaseStarted',
+          tone: 'info',
+          title: 'Canary rollout commerce/checkout-api-rollout advanced to step 1 (25% weight)',
+          detail: 'Revision v2.15.0-rc2 applied ConfigMap diff PG_POOL_MAX=8 (previously 32).',
+        },
+        {
+          time: '12:06:04',
+          kind: 'SpanErrorBurst',
+          tone: 'fail',
+          title: 'OpenTelemetry error spans surged 0.14% → 12.4% on checkout-api-canary',
+          detail: 'pgxpool.Acquire queue depth crossed 40 waiting goroutines; p99 jumped from 64ms to 1,182ms.',
+        },
+        {
+          time: '12:06:20',
+          kind: 'AlertFiring',
+          tone: 'fail',
+          title: 'Alert checkout-trace-db-span-errors transitioned pending → firing (critical)',
+          detail: 'Correlated with 124× 1h/5m SLO burn alert and linked to dashboard tracing-alert-correlation.',
+        },
+        {
+          time: '12:06:45',
+          kind: 'CanaryHeld',
+          tone: 'warn',
+          title: 'Paprika rollout controller held promotion at 25% (fail-closed gate)',
+          detail: 'AnalysisRun checkout-canary-gate failed 5xx & p99 probes; automatic abort queued after soak window.',
+        },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe',
+      mcpNote: 'list_events fuses Kubernetes events, alert state transitions, and rollout milestones into one filtered feed.',
+      mcpCode: `// Request
+tools/call list_events {
+  "application": "commerce/checkout-api",
+  "window": "1h",
+  "includeAlertTransitions": true
+}
+
+// Response (structuredContent)
+{
+  "total": 4,
+  "events": [
+    { "type": "ReleaseStarted", "rev": "v2.15.0-rc2", "weight": 25 },
+    { "type": "SpanErrorBurst", "span": "pgxpool.Acquire", "rate": 12.4 },
+    { "type": "AlertFiring",    "rule": "checkout-trace-db-span-errors" },
+    { "type": "CanaryHeld",     "reason": "analysis-gate-failed" }
+  ]
+}`,
+    },
+    health: {
+      title: 'Application Health, SLO Burn & Live Canary Pod Logs',
+      subtitle: 'Readiness, sync state, active alert rollups, and structured pod logs scoped to commerce/checkout-api',
+      badge: 'Degraded · SLO Breaching',
+      tone: 'fail',
+      checks: [
+        { label: 'App Health & Sync', value: 'Degraded / Synced', note: '3/4 pods Ready · canary pod CrashLoop/503' },
+        { label: '30d Error Budget', value: '48.56% left', note: '124× burn rate (1h/5m fast window)' },
+        { label: 'Active Alerts', value: '5 firing', note: '2 critical · 2 warning · 1 SLO burn' },
+      ],
+      logs: `2026-12-16T12:06:11.402Z WARN  pod=checkout-api-canary-6d9a2e1f8-z8q1 rev=v2.15.0-rc2 trace_id=4bf92f3577b34da6a3ce929d0e0e4736 msg="pgxpool acquire slow" wait_ms=812 pool_max=8 waiting=37
+2026-12-16T12:06:11.554Z ERROR pod=checkout-api-canary-6d9a2e1f8-z8q1 rev=v2.15.0-rc2 trace_id=4bf92f3577b34da6a3ce929d0e0e4736 msg="submit order failed" err="context deadline exceeded" http_status=503
+2026-12-16T12:06:12.019Z INFO  pod=checkout-api-stable-5c8b4f9d2-k2m9 rev=v2.14.3     trace_id=91c8a0e12d4b77f809ac13f26a82d104 msg="submit order ok" dur_ms=61 pool_max=32 http_status=200`,
+      mcpEndpoint: 'POST /mcp',
+      mcpScope: 'paprika:fleet:read',
+      mcpNote: 'Fleet MCP (/mcp) inspects live Application health, resource diffs, and pod logs with zero kubeconfig sprawl.',
+      mcpCode: `// Request (Fleet MCP)
+tools/call get_application {
+  "namespace": "commerce",
+  "name": "checkout-api"
+}
+tools/call get_logs {
+  "namespace": "commerce",
+  "pod": "checkout-api-canary-6d9a2e1f8-z8q1",
+  "tailLines": 50
+}
+
+// Response
+{
+  "phase": "Degraded", "sync": "Synced",
+  "alertsFiring": 5, "canaryWeight": 25,
+  "sloState": "breaching", "burnRate1h": 124.2
+}`,
+    },
+    dashboard: {
+      title: 'Correlated Rich Dashboard · tracing-alert-correlation',
+      subtitle: '14 widgets across 5 analytical rows: SLO burn, service topology, span waterfall, latency heatmap & alert triage',
+      badge: '14/14 widgets live',
+      tone: 'ok',
+      nodes: [
+        { name: 'edge-gateway', metric: '545 rps', tone: 'warn', x: 18, y: 52 },
+        { name: 'checkout-api', metric: '12.4% err', tone: 'fail', x: 146, y: 52 },
+        { name: 'orders-db', metric: '8/8 conns', tone: 'fail', x: 274, y: 18 },
+        { name: 'payments-ledger', metric: '108ms p99', tone: 'ok', x: 274, y: 86 },
+      ],
+      ops: [
+        { name: 'pgxpool.Acquire (orders-db)', p99: '964ms', pct: 92, tone: 'fail' },
+        { name: 'CheckoutHandler.SubmitOrder', p99: '1,118ms', pct: 100, tone: 'fail' },
+        { name: 'grpc.ReserveAuthHold', p99: '108ms', pct: 26, tone: 'warn' },
+        { name: 'grpc.VerifyToken', p99: '28ms', pct: 10, tone: 'ok' },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe + paprika:insights:write',
+      mcpNote: 'Click "Author rich board" above to see the exact MCP sequence that validates, creates, and renders this board.',
+      mcpCode: `// Request (Verify saved dashboard live)
+tools/call query_dashboard {
+  "id": "tracing-alert-correlation",
+  "timeRange": "6h"
+}
+
+// Response
+{
+  "dashboardId": "tracing-alert-correlation",
+  "widgetsTotal": 14, "widgetsOk": 14,
+  "slo": { "state": "breaching", "budgetRemainingPct": 48.56 },
+  "renderCheck": "native-go-svg-png: PASS (1440x960)"
+}`,
+    },
+  },
+  'search-shard-fanout': {
+    appMeta: 'search/search-indexer · v4.9.1 (shard-3 rebalance)',
+    statusBadge: 'Warning · 2 alerts firing',
+    statusTone: 'warn',
+    demoDashboard: 'example-paprika-platform-command',
+    alert: {
+      title: 'Search Fan-out Tail Latency: Shard-3 Segment Merge Contention',
+      subtitle: 'Rule search-shard-p99-regression targeting search/search-indexer · OTel histogram p99 · Ops channel',
+      badge: 'warning · firing 18m',
+      tone: 'warn',
+      metrics: [
+        { label: 'Observed p99', value: '642 ms', note: 'Shard-3 hot partition' },
+        { label: 'Alert threshold', value: '> 350 ms', note: '5m rolling p99 budget' },
+        { label: 'Linked target', value: 'search-indexer', note: 'Deep-linked to trace & board' },
+      ],
+      runbook: [
+        { step: 'step 1', title: 'Inspect scatter-gather trace', detail: 'Compare shard-0/1/2 (~42ms) against shard-3 (588ms) inside trace 7a11e90c3f8412b09e2d84a1cc3098b2.' },
+        { step: 'step 2', title: 'Confirm background compaction event', detail: 'Check K8s event stream for index-compactor CronJob throttling IO on node-pool-search-2.' },
+        { step: 'step 3', title: 'Pause compaction or shift read replica', detail: 'Route read queries to shard-3-replica while Lucene segment merge completes.' },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe',
+      mcpNote: 'Alert instances carry target application, firing duration, threshold metadata, and exact dashboard links.',
+      mcpCode: `// Request
+tools/call list_alert_instances {
+  "application": "search/search-indexer",
+  "state": "firing"
+}
+
+// Response (structuredContent)
+{
+  "total": 2, "firingCount": 2,
+  "instances": [{
+    "ruleId": "search-shard-p99-regression",
+    "severity": "warning", "state": "firing",
+    "value": 642, "threshold": 350, "unit": "ms",
+    "labels": { "shard": "shard-3" }
+  }]
+}`,
+    },
+    trace: {
+      title: 'Multi-service OTel Trace · 7a11e90c…98b2',
+      subtitle: 'Trace 7a11e90c3f8412b09e2d84a1cc3098b2 · GET /api/v1/search?q=espresso · 642ms · shard-3 merge lock',
+      badge: '642ms · Tail Skew',
+      tone: 'warn',
+      traceId: '7a11e90c3f8412b09e2d84a1cc3098b2',
+      totalMs: 642,
+      defaultSpanIdx: 3,
+      spans: [
+        {
+          id: 'sp-s-root',
+          service: 'search-gateway',
+          op: 'GET /api/v1/search',
+          depth: 0,
+          startMs: 0,
+          durMs: 642,
+          tone: 'warn',
+          attrs: ['http.status_code=200', 'search.fanout.shards=4', 'search.slowest_shard=shard-3'],
+          event: 'Scatter-gather waited 546ms for shard-3 after shards 0–2 returned',
+        },
+        {
+          id: 'sp-s-0',
+          service: 'search-indexer',
+          op: 'QueryShard(shard-0)',
+          depth: 1,
+          startMs: 18,
+          durMs: 41,
+          tone: 'ok',
+          attrs: ['search.shard=0', 'index.cache_hit=true', 'k8s.node=vke-search-01'],
+          event: '',
+        },
+        {
+          id: 'sp-s-1',
+          service: 'search-indexer',
+          op: 'QueryShard(shard-1)',
+          depth: 1,
+          startMs: 18,
+          durMs: 46,
+          tone: 'ok',
+          attrs: ['search.shard=1', 'index.cache_hit=true', 'k8s.node=vke-search-01'],
+          event: '',
+        },
+        {
+          id: 'sp-s-3',
+          service: 'search-indexer',
+          op: 'QueryShard(shard-3) · MergeWait',
+          depth: 1,
+          startMs: 20,
+          durMs: 588,
+          tone: 'warn',
+          attrs: ['search.shard=3', 'io.iops_throttled=true', 'merge.segments=19', 'k8s.node=vke-search-02'],
+          event: 'CONTENTION: Lucene tier-3 segment merge holding NVMe IO queue (512ms wait)',
+        },
+        {
+          id: 'sp-s-rank',
+          service: 'ranking-scorer',
+          op: 'MergeAndRerankTop50',
+          depth: 1,
+          startMs: 610,
+          durMs: 26,
+          tone: 'ok',
+          attrs: ['ml.model=bm25-v3', 'docs.scored=200'],
+          event: '',
+        },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe',
+      mcpNote: 'Span waterfalls immediately separate normal shards (41ms) from the single straggler shard (588ms).',
+      mcpCode: `// Request
+tools/call query_traces {
+  "service": "search-indexer",
+  "minDurationMs": 350,
+  "limit": 5
+}
+
+// Response
+{
+  "traceId": "7a11e90c3f8412b09e2d84a1cc3098b2",
+  "durationMs": 642,
+  "stragglerSpan": "QueryShard(shard-3) 588ms (io.iops_throttled=true)"
+}`,
+    },
+    events: {
+      title: 'Correlated Timeline · Bulk Ingest → Compaction → Shard Skew',
+      subtitle: 'CronJob schedule, node IO pressure, and latency alert correlated automatically by namespace & workload',
+      badge: '3 correlated events',
+      tone: 'warn',
+      items: [
+        {
+          time: '11:48:00',
+          kind: 'CronJobStarted',
+          tone: 'info',
+          title: 'search/catalog-compactor-294128 scheduled full tier-3 merge on vke-search-02',
+          detail: 'Compacted 19 segments (14.2 GiB) concurrently with peak midday catalog traffic.',
+        },
+        {
+          time: '11:51:18',
+          kind: 'NodeIOPressure',
+          tone: 'warn',
+          title: 'NVMe write queue depth spiked on node vke-search-02 hosting shard-3',
+          detail: 'Read latency on shard-3 rose 12× while shard-0/1/2 on vke-search-01 stayed flat.',
+        },
+        {
+          time: '11:52:05',
+          kind: 'AlertFiring',
+          tone: 'warn',
+          title: 'Alert search-shard-p99-regression firing (642ms > 350ms)',
+          detail: 'Attached trace exemplar 7a11e90c3f8412b09e2d84a1cc3098b2 and linked platform-command board.',
+        },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe',
+      mcpNote: 'Cross-referencing CronJob events against shard span skew explains tail latency in seconds.',
+      mcpCode: `// Request
+tools/call list_events {
+  "application": "search/search-indexer",
+  "window": "1h"
+}
+
+// Response
+{
+  "total": 3,
+  "events": [
+    { "type": "CronJobStarted", "job": "catalog-compactor-294128" },
+    { "type": "NodeIOPressure", "node": "vke-search-02", "shard": "shard-3" },
+    { "type": "AlertFiring",    "rule": "search-shard-p99-regression" }
+  ]
+}`,
+    },
+    health: {
+      title: 'Application Health, Shard Readiness & Compaction Logs',
+      subtitle: 'All pods remain Ready with 0% 5xx, while p99 budget warns on shard-3 IO contention',
+      badge: 'Healthy (Latency Warn)',
+      tone: 'warn',
+      checks: [
+        { label: 'App Health & Sync', value: 'Healthy / Synced', note: '4/4 StatefulSet shards Ready · 0 restarts' },
+        { label: '30d Latency SLO', value: '91.40% left', note: '6.8× burn on p99 < 350ms target' },
+        { label: 'Active Alerts', value: '2 firing', note: '0 critical · 2 warning (shard-3)' },
+      ],
+      logs: `2026-12-16T11:51:42.104Z WARN  pod=search-indexer-3 node=vke-search-02 trace_id=7a11e90c3f8412b09e2d84a1cc3098b2 msg="segment merge throttling readers" merge_segments=19 io_wait_ms=512
+2026-12-16T11:51:42.681Z INFO  pod=search-indexer-3 node=vke-search-02 trace_id=7a11e90c3f8412b09e2d84a1cc3098b2 msg="query completed slow" shard=3 dur_ms=588 docs=50
+2026-12-16T11:51:42.710Z INFO  pod=search-indexer-0 node=vke-search-01 trace_id=7a11e90c3f8412b09e2d84a1cc3098b2 msg="query completed" shard=0 dur_ms=41 docs=50`,
+      mcpEndpoint: 'POST /mcp',
+      mcpScope: 'paprika:fleet:read',
+      mcpNote: 'Agents can pull StatefulSet pod logs per shard and compare them with node inventory over Fleet MCP.',
+      mcpCode: `// Request (Fleet MCP)
+tools/call get_application {
+  "namespace": "search",
+  "name": "search-indexer"
+}
+tools/call get_logs {
+  "namespace": "search",
+  "pod": "search-indexer-3",
+  "tailLines": 50
+}
+
+// Response
+{
+  "phase": "Healthy", "sync": "Synced",
+  "alertsFiring": 2, "readyReplicas": "4/4"
+}`,
+    },
+    dashboard: {
+      title: 'Correlated Rich Dashboard · Platform Command & Shard Heatmap',
+      subtitle: 'Pinpoints shard-level skew with service flow topology, latency heatmaps, and trace exemplars on one board',
+      badge: '12/12 widgets live',
+      tone: 'ok',
+      nodes: [
+        { name: 'search-gateway', metric: '890 rps', tone: 'ok', x: 18, y: 52 },
+        { name: 'shard-0..2', metric: '42ms p99', tone: 'ok', x: 146, y: 18 },
+        { name: 'shard-3', metric: '588ms p99', tone: 'warn', x: 146, y: 86 },
+        { name: 'ranking-scorer', metric: '26ms p99', tone: 'ok', x: 274, y: 52 },
+      ],
+      ops: [
+        { name: 'QueryShard(shard-3) · MergeWait', p99: '588ms', pct: 95, tone: 'warn' },
+        { name: 'GET /api/v1/search (root)', p99: '642ms', pct: 100, tone: 'warn' },
+        { name: 'QueryShard(shard-1)', p99: '46ms', pct: 12, tone: 'ok' },
+        { name: 'MergeAndRerankTop50', p99: '26ms', pct: 8, tone: 'ok' },
+      ],
+      mcpEndpoint: 'POST /observe/mcp',
+      mcpScope: 'paprika:observe + paprika:insights:write',
+      mcpNote: 'Click "Author rich board" above to see how MCP builds and visually verifies dashboards across 36 chart types.',
+      mcpCode: `// Request
+tools/call query_dashboard {
+  "id": "example-paprika-platform-command",
+  "timeRange": "6h"
+}
+
+// Response
+{
+  "dashboardId": "example-paprika-platform-command",
+  "widgetsTotal": 12, "widgetsOk": 12,
+  "renderCheck": "native-go-svg-png: PASS (1440x960)"
+}`,
+    },
+  },
+};
+
 function escapeHTML(raw) {
   return String(raw)
     .replaceAll('&', '&amp;')
@@ -810,11 +1343,271 @@ function initTelemetryPlayground() {
   render();
 }
 
+function initCorrelationWorkbench() {
+  const root = document.querySelector('[data-correlation-workbench]');
+  if (!root) return;
+
+  const scenarioBtns = [...root.querySelectorAll('[data-corr-scenario]')];
+  const stepTabs = [...root.querySelectorAll('[data-corr-step]')];
+  const mcpModeBtns = [...root.querySelectorAll('[data-corr-mcp-mode]')];
+  const stageEl = root.querySelector('[data-corr-stage]');
+  const prevBtn = root.querySelector('[data-corr-prev]');
+  const nextBtn = root.querySelector('[data-corr-next]');
+
+  let scenarioKey = 'checkout-db-pool';
+  let stepKey = 'alert';
+  let mcpMode = 'step';
+  let selectedSpanIdx = CORRELATION_SCENARIOS[scenarioKey].trace.defaultSpanIdx;
+
+  const toneColors = {
+    fail: { fill: '#fdf4f4', stroke: '#a33d3d', text: '#7b2222' },
+    warn: { fill: '#fef9ef', stroke: '#b9770e', text: '#7a4b00' },
+    ok: { fill: '#f2f8f3', stroke: '#3f6b48', text: '#244a2c' },
+  };
+
+  function jumpToLiveDemo(dashboardId) {
+    const link = document.querySelector(`#dashboards a[data-demo-dashboard="${CSS.escape(dashboardId)}"]`);
+    if (link) {
+      link.click();
+      const stage = document.querySelector('#dashboards .chart-showcase-stage');
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (stage) stage.scrollIntoView({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
+    }
+  }
+
+  function renderTopologySVG(nodes) {
+    const [n0, n1, n2, n3] = nodes;
+    const isFanout = n1.y < 40 && n2.y > 60;
+    const edges = isFanout
+      ? [
+          [n0.x + 104, n0.y + 20, n1.x, n1.y + 20, '#5980a6'],
+          [n0.x + 104, n0.y + 20, n2.x, n2.y + 20, '#b9770e'],
+          [n1.x + 104, n1.y + 20, n3.x, n3.y + 20, '#5980a6'],
+          [n2.x + 104, n2.y + 20, n3.x, n3.y + 20, '#b9770e'],
+        ]
+      : [
+          [n0.x + 104, n0.y + 20, n1.x, n1.y + 20, '#5980a6'],
+          [n1.x + 104, n1.y + 20, n2.x, n2.y + 20, '#a33d3d'],
+          [n1.x + 104, n1.y + 20, n3.x, n3.y + 20, '#3f6b48'],
+        ];
+
+    const edgeMarkup = edges.map(([x1, y1, x2, y2, color]) => (
+      `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="2" stroke-dasharray="${color === '#a33d3d' ? '4 3' : ''}"/>`
+    )).join('');
+
+    const nodeMarkup = nodes.map((nd) => {
+      const c = toneColors[nd.tone] || toneColors.ok;
+      return `<g>`
+        + `<rect x="${nd.x}" y="${nd.y}" width="104" height="40" fill="${c.fill}" stroke="${c.stroke}" stroke-width="1.5"/>`
+        + `<text x="${nd.x + 52}" y="${nd.y + 16}" text-anchor="middle" fill="#0d1b2a" font-size="10.5" font-weight="600" font-family="ui-monospace,monospace">${escapeHTML(nd.name)}</text>`
+        + `<text x="${nd.x + 52}" y="${nd.y + 31}" text-anchor="middle" fill="${c.text}" font-size="10" font-family="ui-monospace,monospace">${escapeHTML(nd.metric)}</text>`
+        + `</g>`;
+    }).join('');
+
+    return `<svg class="corr-topo-svg" viewBox="0 0 396 142" role="img" aria-label="Synthetic service dependency topology">${edgeMarkup}${nodeMarkup}</svg>`;
+  }
+
+  function renderStage(sc) {
+    if (!stageEl) return;
+    if (stepKey === 'alert') {
+      const a = sc.alert;
+      stageEl.innerHTML = [
+        `<div class="corr-stage-head"><div><h3>${escapeHTML(a.title)}</h3><p>${escapeHTML(a.subtitle)}</p></div><span class="uplift-badge" data-tone="${escapeHTML(a.tone)}">${escapeHTML(a.badge)}</span></div>`,
+        `<div class="corr-metrics-strip">${a.metrics.map((m) => (
+          `<div class="corr-metric-box"><span>${escapeHTML(m.label)}</span><strong>${escapeHTML(m.value)}</strong><small>${escapeHTML(m.note)}</small></div>`
+        )).join('')}</div>`,
+        `<ul class="corr-list">${a.runbook.map((r) => (
+          `<li><div><strong>${escapeHTML(r.title)}</strong><small>${escapeHTML(r.detail)}</small></div><code>${escapeHTML(r.step)}</code></li>`
+        )).join('')}</ul>`,
+      ].join('');
+      return;
+    }
+
+    if (stepKey === 'trace') {
+      const t = sc.trace;
+      const idx = Math.max(0, Math.min(t.spans.length - 1, selectedSpanIdx));
+      const active = t.spans[idx];
+      const rows = t.spans.map((sp, i) => {
+        const leftPct = ((sp.startMs / t.totalMs) * 100).toFixed(2);
+        const widthPct = Math.max(2, (sp.durMs / t.totalMs) * 100).toFixed(2);
+        const indent = sp.depth * 10;
+        return `<button type="button" class="corr-wf-row" data-corr-span="${i}" aria-pressed="${i === idx}">`
+          + `<span class="corr-wf-svc" style="padding-left:${indent}px"><b>${escapeHTML(sp.service)}</b><span>${escapeHTML(sp.op)}</span></span>`
+          + `<span class="corr-wf-track"><span class="corr-wf-bar" data-tone="${escapeHTML(sp.tone)}" style="left:${leftPct}%;width:${widthPct}%"></span></span>`
+          + `<span class="corr-wf-dur">${sp.durMs}ms</span>`
+          + `</button>`;
+      }).join('');
+
+      const attrs = active.attrs.map((kv) => `<span class="corr-attr-chip">${escapeHTML(kv)}</span>`).join('');
+      const ev = active.event
+        ? `<div class="corr-span-event">${escapeHTML(active.event)}</div>`
+        : '';
+
+      stageEl.innerHTML = [
+        `<div class="corr-stage-head"><div><h3>${escapeHTML(t.title)}</h3><p>${escapeHTML(t.subtitle)}</p></div><span class="uplift-badge" data-tone="${escapeHTML(t.tone)}">${escapeHTML(t.badge)}</span></div>`,
+        `<div class="corr-waterfall"><div class="corr-wf-head"><span>Trace ${escapeHTML(t.traceId.slice(0, 16))}… · ${t.spans.length} spans</span><span>0ms → ${t.totalMs}ms</span></div><div class="corr-wf-rows">${rows}</div></div>`,
+        `<div class="corr-span-detail" data-corr-span-detail><div class="corr-span-detail-head"><span>Selected span · ${escapeHTML(active.service)} · ${escapeHTML(active.op)}</span><span>+${active.startMs}ms · ${active.durMs}ms</span></div><div class="corr-attr-grid">${attrs}</div>${ev}</div>`,
+      ].join('');
+      return;
+    }
+
+    if (stepKey === 'events') {
+      const e = sc.events;
+      stageEl.innerHTML = [
+        `<div class="corr-stage-head"><div><h3>${escapeHTML(e.title)}</h3><p>${escapeHTML(e.subtitle)}</p></div><span class="uplift-badge" data-tone="${escapeHTML(e.tone)}">${escapeHTML(e.badge)}</span></div>`,
+        `<ul class="corr-timeline">${e.items.map((it) => (
+          `<li data-tone="${escapeHTML(it.tone)}"><span class="corr-tl-time">${escapeHTML(it.time)}</span><div class="corr-tl-body"><strong>${escapeHTML(it.title)}</strong><p>${escapeHTML(it.detail)}</p></div><span class="uplift-badge" data-tone="${escapeHTML(it.tone)}">${escapeHTML(it.kind)}</span></li>`
+        )).join('')}</ul>`,
+      ].join('');
+      return;
+    }
+
+    if (stepKey === 'health') {
+      const h = sc.health;
+      stageEl.innerHTML = [
+        `<div class="corr-stage-head"><div><h3>${escapeHTML(h.title)}</h3><p>${escapeHTML(h.subtitle)}</p></div><span class="uplift-badge" data-tone="${escapeHTML(h.tone)}">${escapeHTML(h.badge)}</span></div>`,
+        `<div class="corr-metrics-strip">${h.checks.map((c) => (
+          `<div class="corr-metric-box"><span>${escapeHTML(c.label)}</span><strong>${escapeHTML(c.value)}</strong><small>${escapeHTML(c.note)}</small></div>`
+        )).join('')}</div>`,
+        `<pre class="corr-log-box">${escapeHTML(h.logs)}</pre>`,
+      ].join('');
+      return;
+    }
+
+    const d = sc.dashboard;
+    stageEl.innerHTML = [
+      `<div class="corr-stage-head"><div><h3>${escapeHTML(d.title)}</h3><p>${escapeHTML(d.subtitle)}</p></div><span class="uplift-badge" data-tone="${escapeHTML(d.tone)}">${escapeHTML(d.badge)}</span></div>`,
+      `<div class="corr-mini-board">`
+        + `<div class="corr-mini-panel"><div class="corr-mini-panel-head"><span>Service topology</span><span>OTel edges</span></div>${renderTopologySVG(d.nodes)}</div>`
+        + `<div class="corr-mini-panel"><div class="corr-mini-panel-head"><span>Span latency breakdown</span><span>p99 ms</span></div><div class="corr-op-bars">${d.ops.map((op) => (
+          `<div class="corr-op-row"><div class="corr-op-row-top"><span>${escapeHTML(op.name)}</span><span>${escapeHTML(op.p99)}</span></div><div class="corr-op-track"><div class="corr-op-fill" data-tone="${escapeHTML(op.tone)}" style="width:${op.pct}%"></div></div></div>`
+        )).join('')}</div></div>`
+      + `</div>`,
+      `<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">`
+        + `<span class="corr-foot-note">Includes SLO burn, service topology, span waterfall, heatmap &amp; alert tables.</span>`
+        + `<button type="button" class="uplift-pill" data-corr-open-demo="${escapeHTML(sc.demoDashboard)}">Explore live console below ↓</button>`
+      + `</div>`,
+    ].join('');
+  }
+
+  function render() {
+    const sc = CORRELATION_SCENARIOS[scenarioKey] || CORRELATION_SCENARIOS['checkout-db-pool'];
+    const stepIdx = CORRELATION_STEPS.findIndex((s) => s.key === stepKey);
+    const activeStep = sc[stepKey] || sc.alert;
+
+    scenarioBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.corrScenario === scenarioKey)));
+    stepTabs.forEach((tab) => {
+      const selected = tab.dataset.corrStep === stepKey;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+    });
+    mcpModeBtns.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.corrMcpMode === mcpMode)));
+
+    const metaEl = root.querySelector('[data-corr-app-meta]');
+    if (metaEl) metaEl.textContent = sc.appMeta;
+    const badgeEl = root.querySelector('[data-corr-status-badge]');
+    if (badgeEl) {
+      badgeEl.dataset.tone = sc.statusTone;
+      badgeEl.textContent = sc.statusBadge;
+    }
+
+    renderStage(sc);
+
+    const mcpEndpointEl = root.querySelector('[data-corr-mcp-endpoint]');
+    const mcpScopeEl = root.querySelector('[data-corr-mcp-scope]');
+    const mcpCodeEl = root.querySelector('[data-corr-mcp-code]');
+    const mcpNoteEl = root.querySelector('[data-corr-mcp-note]');
+
+    if (mcpMode === 'author') {
+      if (mcpEndpointEl) mcpEndpointEl.textContent = MCP_AUTHORING_PIPELINE.endpoint;
+      if (mcpScopeEl) mcpScopeEl.textContent = MCP_AUTHORING_PIPELINE.scope;
+      if (mcpCodeEl) mcpCodeEl.textContent = MCP_AUTHORING_PIPELINE.code;
+      if (mcpNoteEl) mcpNoteEl.textContent = MCP_AUTHORING_PIPELINE.note;
+    } else {
+      if (mcpEndpointEl) mcpEndpointEl.textContent = activeStep.mcpEndpoint;
+      if (mcpScopeEl) mcpScopeEl.textContent = activeStep.mcpScope;
+      if (mcpCodeEl) mcpCodeEl.textContent = activeStep.mcpCode;
+      if (mcpNoteEl) mcpNoteEl.textContent = activeStep.mcpNote;
+    }
+
+    if (prevBtn) prevBtn.disabled = stepIdx <= 0;
+    if (nextBtn) nextBtn.disabled = stepIdx >= CORRELATION_STEPS.length - 1;
+  }
+
+  scenarioBtns.forEach((btn) => btn.addEventListener('click', () => {
+    scenarioKey = btn.dataset.corrScenario;
+    selectedSpanIdx = CORRELATION_SCENARIOS[scenarioKey]?.trace.defaultSpanIdx ?? 0;
+    render();
+  }));
+
+  stepTabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => {
+      stepKey = tab.dataset.corrStep;
+      render();
+    });
+    tab.addEventListener('keydown', (event) => {
+      let nextIdx = -1;
+      if (event.key === 'ArrowRight') nextIdx = (idx + 1) % stepTabs.length;
+      else if (event.key === 'ArrowLeft') nextIdx = (idx - 1 + stepTabs.length) % stepTabs.length;
+      else if (event.key === 'Home') nextIdx = 0;
+      else if (event.key === 'End') nextIdx = stepTabs.length - 1;
+      if (nextIdx >= 0) {
+        event.preventDefault();
+        stepKey = stepTabs[nextIdx].dataset.corrStep;
+        render();
+        stepTabs[nextIdx].focus();
+      }
+    });
+  });
+
+  mcpModeBtns.forEach((btn) => btn.addEventListener('click', () => {
+    mcpMode = btn.dataset.corrMcpMode === 'author' ? 'author' : 'step';
+    render();
+  }));
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      const idx = CORRELATION_STEPS.findIndex((s) => s.key === stepKey);
+      if (idx > 0) {
+        stepKey = CORRELATION_STEPS[idx - 1].key;
+        render();
+      }
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      const idx = CORRELATION_STEPS.findIndex((s) => s.key === stepKey);
+      if (idx < CORRELATION_STEPS.length - 1) {
+        stepKey = CORRELATION_STEPS[idx + 1].key;
+        render();
+      }
+    });
+  }
+
+  if (stageEl) {
+    stageEl.addEventListener('click', (event) => {
+      const spanBtn = event.target.closest('[data-corr-span]');
+      if (spanBtn) {
+        selectedSpanIdx = Number(spanBtn.dataset.corrSpan);
+        render();
+        return;
+      }
+      const demoBtn = event.target.closest('[data-corr-open-demo]');
+      if (demoBtn) {
+        jumpToLiveDemo(demoBtn.dataset.corrOpenDemo);
+      }
+    });
+  }
+
+  render();
+}
+
 export function initPlatformUplift() {
   if (typeof document !== 'undefined') document.documentElement.dataset.upliftReady = 'true';
   initOrchestrationExplorer();
   initRolloutsWorkbench();
   initRuntimesExplorer();
+  initCorrelationWorkbench();
   initTelemetryPlayground();
 }
 

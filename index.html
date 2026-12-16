@@ -36,12 +36,12 @@
   <link rel="stylesheet" href="./chart-showcase.css?v=dashboard-notes-1" />
   <link rel="stylesheet" href="./content.css?v=dashboard-notes-1" />
   <link rel="stylesheet" href="./dashboard-demo.css?v=live-demo-3" />
-  <link rel="stylesheet" href="./platform-uplift.css?v=platform-uplift-1" />
+  <link rel="stylesheet" href="./platform-uplift.css?v=platform-uplift-2" />
   <script src="./gamma-ui.js?v=gamma-story-1" defer></script>
   <script src="./story.js?v=diagram-loading-2" defer></script>
   <script src="./chart-showcase.js?v=public-charts-1" defer></script>
   <script src="./dashboard-demo.js?v=live-demo-2" defer></script>
-  <script type="module" src="./platform-uplift.js?v=platform-uplift-1"></script>
+  <script type="module" src="./platform-uplift.js?v=platform-uplift-2"></script>
   <style>a:focus-visible,button:focus-visible,.skip-link:focus-visible{outline:3px solid #94bce3;outline-offset:4px}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}</style>
 <!-- paprika-analytics:start -->
 <link rel="stylesheet" href="./cookie-banner.css?v=consent-1"/>
@@ -610,6 +610,90 @@ spec:
       </div>
     </section>
 
+    <section id="correlation" class="uplift-section uplift-paper" aria-labelledby="correlation-title">
+      <div class="shell">
+        <div class="story-heading">
+          <div data-enter>
+            <p class="eyeline">Tracing alerts · event correlation · MCP</p>
+            <h2 id="correlation-title">Trace the alert.<br />Correlate the event.<br />Open the board.</h2>
+          </div>
+          <p class="section-lede" data-enter>Follow one connected investigation path from a firing OpenTelemetry span alert through multi-service trace waterfalls, deployment event timelines, Kubernetes health checks and pod logs, straight into a correlated Insights dashboard — in the console or over Fleet &amp; Observe MCP.</p>
+        </div>
+        <div class="uplift-board" data-correlation-workbench data-enter>
+          <div class="uplift-bar">
+            <span>Incident correlation walkthrough · <span class="uplift-bar-meta" data-corr-app-meta>commerce/checkout-api · v2.15.0-rc2 (canary 25%)</span></span>
+            <span class="uplift-badge" data-corr-status-badge data-tone="fail">Critical · 5 alerts firing</span>
+          </div>
+          <div class="corr-head">
+            <div class="uplift-controls" role="group" aria-label="Choose illustrative incident scenario">
+              <button type="button" class="uplift-pill" data-corr-scenario="checkout-db-pool" aria-pressed="true">commerce/checkout-api · DB Pool</button>
+              <button type="button" class="uplift-pill" data-corr-scenario="search-shard-fanout" aria-pressed="false">search/search-indexer · Shard-3 Fan-out</button>
+            </div>
+            <span class="corr-foot-note">Synthetic walkthrough · click steps &amp; trace spans</span>
+          </div>
+          <div class="corr-steps" role="tablist" aria-label="Incident investigation stages">
+            <button type="button" role="tab" class="corr-step" data-corr-step="alert" aria-selected="true"><span class="corr-step-num">01 · Alert</span><strong>Alert Firing</strong><small>Span &amp; SLO rule breach</small></button>
+            <button type="button" role="tab" class="corr-step" data-corr-step="trace" aria-selected="false" tabindex="-1"><span class="corr-step-num">02 · Trace</span><strong>Trace Waterfall</strong><small>Multi-service OTel spans</small></button>
+            <button type="button" role="tab" class="corr-step" data-corr-step="events" aria-selected="false" tabindex="-1"><span class="corr-step-num">03 · Events</span><strong>Event Correlation</strong><small>Deploy → incident arc</small></button>
+            <button type="button" role="tab" class="corr-step" data-corr-step="health" aria-selected="false" tabindex="-1"><span class="corr-step-num">04 · App</span><strong>App Health &amp; Logs</strong><small>SLO, probes &amp; pod logs</small></button>
+            <button type="button" role="tab" class="corr-step" data-corr-step="dashboard" aria-selected="false" tabindex="-1"><span class="corr-step-num">05 · Board</span><strong>Rich Dashboard</strong><small>Topology, heatmap &amp; MCP</small></button>
+          </div>
+          <div class="corr-body">
+            <div class="corr-main" data-corr-stage role="tabpanel" aria-live="polite">
+              <div class="corr-stage-head">
+                <div><h3>Checkout Trace Waterfall: pgxpool.Acquire Span Error Burst</h3><p>Rule <code>checkout-trace-db-span-errors</code> targeting <code>commerce/checkout-api</code> · HMAC-SHA256 verified · Slack + PagerDuty</p></div>
+                <span class="uplift-badge" data-tone="fail">critical · firing 36m</span>
+              </div>
+              <div class="corr-metrics-strip">
+                <div class="corr-metric-box"><span>Observed value</span><strong>12.4%</strong><small>Evaluated live every 5s</small></div>
+                <div class="corr-metric-box"><span>Alert threshold</span><strong>&gt; 2.0%</strong><small>OTel spanmetrics rule</small></div>
+                <div class="corr-metric-box"><span>Linked target</span><strong>checkout-api</strong><small>Deep-linked to trace &amp; board</small></div>
+              </div>
+              <ul class="corr-list">
+                <li><div><strong>Runbook step 1</strong><small>Inspect trace 4bf92f3577b34da6a3ce929d0e0e4736 to isolate downstream pgxpool.Acquire wait</small></div><code>step 1</code></li>
+                <li><div><strong>Runbook step 2</strong><small>Verify canary pod checkout-api-canary-6d9a2e1f8-z8q1 vs stable v2.14.3 baseline (64ms)</small></div><code>step 2</code></li>
+                <li><div><strong>Runbook step 3</strong><small>Hold or abort commerce/checkout-api-rollout at step 1 (25% weight)</small></div><code>step 3</code></li>
+              </ul>
+            </div>
+            <aside class="corr-mcp" aria-label="Synchronized MCP tool call inspector">
+              <div class="corr-mcp-head">
+                <span class="corr-mcp-label">Live MCP &amp; API parity</span>
+                <div class="corr-mcp-mode" role="group" aria-label="Choose MCP view">
+                  <button type="button" class="corr-mcp-btn" data-corr-mcp-mode="step" aria-pressed="true">Step MCP call</button>
+                  <button type="button" class="corr-mcp-btn" data-corr-mcp-mode="author" aria-pressed="false">Author rich board</button>
+                </div>
+              </div>
+              <div class="corr-mcp-endpoint"><span data-corr-mcp-endpoint>POST /observe/mcp</span><span data-corr-mcp-scope>paprika:observe</span></div>
+              <pre class="corr-mcp-pre" data-corr-mcp-code>// Request
+tools/call list_alert_rules {
+  "application": "commerce/checkout-api",
+  "state": "firing"
+}
+
+// Response (structuredContent)
+{
+  "total": 5, "firingCount": 5,
+  "rules": [{
+    "id": "checkout-trace-db-span-errors",
+    "severity": "critical", "state": "firing",
+    "lastValue": 12.4, "threshold": 2.0, "unit": "%",
+    "dashboardId": "tracing-alert-correlation"
+  }]
+}</pre>
+              <p class="corr-mcp-note" data-corr-mcp-note>Every panel on the left maps 1:1 to read-only Fleet (/mcp) and Observe (/observe/mcp) tool calls.</p>
+            </aside>
+          </div>
+          <div class="corr-foot">
+            <span class="corr-foot-note">All signals above are fetchable via Fleet <code>/mcp</code>, Observe <code>/observe/mcp</code>, and Insights REST APIs.</span>
+            <div class="corr-nav">
+              <button type="button" class="uplift-pill" data-corr-prev disabled>← Previous step</button>
+              <button type="button" class="uplift-pill" data-corr-next>Next step →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="dashboards" class="chart-showcase dashboard-demo on-dark" aria-labelledby="dashboards-title">
       <div class="shell">
         <div class="story-heading chart-showcase-heading">
@@ -950,7 +1034,7 @@ claude mcp login paprika</code></pre></div><p class="mcp-host-note">Replace the 
         </section>
         <div class="mcp-capability-grid" data-enter>
           <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">◎</span><span><strong>Inspect the fleet.</strong><small>Health, resources, logs and delivery records</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>Read Application and cluster state, resource trees, releases, rollouts and Pipeline runs with the tools allowed by your read scope.</p><code>fleet_status · get_resource_tree · get_pipeline_run</code></div></details>
-          <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">⌕</span><span><strong>Follow the evidence.</strong><small>A guided investigation, one resource at a time</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>The skill starts with fleet context, investigates the affected Application, then follows logs and resource evidence.</p><code>fleet_status → investigate → get_logs</code></div></details>
+          <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">⌕</span><span><strong>Follow alerts, traces &amp; events.</strong><small>Correlated investigation across Fleet and Observe MCP</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>Inspect firing alert rules and instances, correlate deployment and incident timeline events, pull full Tempo span waterfalls, and pivot directly to pod logs and covered dashboards.</p><code>list_alert_rules · list_events · query_traces · get_logs</code></div></details>
           <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">↗</span><span><strong>Act with permission.</strong><small>Sync, gates, rollout and Pipeline controls</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>Read and write scopes are separate. Actions need <code>paprika:write</code>; destructive actions require confirmation bound to the exact arguments.</p><code>sync_application · hold_rollout · retry_step</code></div></details>
           <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">⊞</span><span><strong>Build &amp; patch dashboards.</strong><small>Starters, 36 chart schemas and exact-ETag edits</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p>Inspect live plugin schemas and first-party starters, dry-run queries with <code>validate_dashboard</code>, and apply atomic <code>widget_edits</code> or YAML-as-code plans with <code>paprika-dashboards</code>.</p><code>get_insights_schema · validate_dashboard · patch_dashboard</code></div></details>
           <details class="mcp-capability"><summary><span class="capability-mark" aria-hidden="true">▤</span><span><strong>See all signals at once.</strong><small>Attention-first board, sparklines and MCP App</small></span><span class="capability-expand" aria-hidden="true">+</span></summary><div><p><code>query_dashboard</code> runs each distinct query once over a shared range and variables, returning structured signals, a Markdown board, deep links, and the interactive <code>ui://paprika/dashboard</code> view.</p><code>query_dashboard · list_application_dashboards · ui://paprika/dashboard</code></div></details>
