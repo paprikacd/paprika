@@ -17,6 +17,9 @@ vi.mock("@/lib/browser-session", () => ({
   subscribeSession: (listener: () => void) => { state.listeners.add(listener); return () => state.listeners.delete(listener) },
   ensureValidSession: vi.fn(), recoverUnauthorized: vi.fn(), clearRejectedSession: vi.fn(),
 }))
+vi.mock("@/lib/session-request", () => ({
+  sessionFetch: vi.fn().mockResolvedValue(new Response(JSON.stringify({ applications: [] }), { status: 200 })),
+}))
 vi.mock("next/dynamic", async () => {
   const React = await import("react")
   const { HostLink, useHostBridge } = await import("@paprika/insights-ui/core")

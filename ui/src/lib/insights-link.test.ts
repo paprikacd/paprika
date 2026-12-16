@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { dashboardSchema, parseDashboardLink, readEmbedRequest, variableNameSchema } from "@paprika/insights-ui"
-import { insightsDashboardHref, insightsEmbedHref } from "./insights-link"
+import { insightsAlertsHref, insightsDashboardHref, insightsEmbedHref, insightsEventsHref } from "./insights-link"
 
 describe("insightsDashboardHref", () => {
   it("links to the dashboard with no variables when none are given", () => {
@@ -44,5 +44,22 @@ describe("insightsEmbedHref", () => {
     expect(insightsEmbedHref("d", "w", Object.fromEntries(Array.from({ length: 21 }, (_, i) => [`v${i}`, "x"])), "light")).toBeUndefined()
     // The longest valid parts still pass.
     expect(insightsEmbedHref("d".repeat(80), "w".repeat(80), { [`v${"x".repeat(63)}`]: "y".repeat(1024) }, "dark")).toMatch(/^\/dashboard\/insights\/\?/)
+  })
+})
+
+describe("insightsAlertsHref and insightsEventsHref", () => {
+  it("builds deep links to Insights Alerts and Events with optional app and alertId", () => {
+    expect(insightsAlertsHref({ namespace: "commerce", name: "checkout-api" })).toBe(
+      "/dashboard/insights/?panel=alerts&app=commerce%2Fcheckout-api",
+    )
+    expect(insightsAlertsHref({ namespace: "commerce", name: "checkout-api" }, "checkout-high-5xx")).toBe(
+      "/dashboard/insights/?panel=alerts&app=commerce%2Fcheckout-api&alert=checkout-high-5xx",
+    )
+    expect(insightsAlertsHref({ namespace: "commerce", name: "checkout-api" }, "//evil.example")).toBe(
+      "/dashboard/insights/?panel=alerts&app=commerce%2Fcheckout-api",
+    )
+    expect(insightsEventsHref({ namespace: "commerce", name: "checkout-api" })).toBe(
+      "/dashboard/insights/?panel=events&app=commerce%2Fcheckout-api",
+    )
   })
 })

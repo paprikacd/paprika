@@ -308,7 +308,7 @@ export async function ensureValidSession(options: { forceRefresh?: boolean } = {
     const config = await getAuthConfiguration()
     if (!config.session.refreshEnabled || state.refreshAvailable === false) {
       if (remaining > 0) return snapshot.idToken
-      anonymous()
+      if (snapshot.status !== "anonymous" || snapshot.idToken !== null || snapshot.error !== null) anonymous()
       return null
     }
     return await refreshSession()

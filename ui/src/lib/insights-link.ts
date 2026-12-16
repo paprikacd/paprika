@@ -10,6 +10,33 @@ export function insightsDashboardHref(id: string, variables: Record<string, stri
   return `/dashboard/insights/?${search}`
 }
 
+/**
+ * A link into the Insights Alerts workspace, optionally pre-filtered to an
+ * application and/or focused on a specific alert rule detail view.
+ */
+export function insightsAlertsHref(
+  app?: { namespace: string; name: string },
+  alertId?: string,
+): string {
+  const search = new URLSearchParams({ panel: "alerts" })
+  if (app?.namespace && app?.name) {
+    search.set("app", `${app.namespace}/${app.name}`)
+  }
+  if (alertId && IDENTIFIER.test(alertId)) {
+    search.set("alert", alertId)
+  }
+  return `/dashboard/insights/?${search}`
+}
+
+/** A link into the Insights Events & Correlation workspace. */
+export function insightsEventsHref(app?: { namespace: string; name: string }): string {
+  const search = new URLSearchParams({ panel: "events" })
+  if (app?.namespace && app?.name) {
+    search.set("app", `${app.namespace}/${app.name}`)
+  }
+  return `/dashboard/insights/?${search}`
+}
+
 // The Insights schema's rules (@paprika/insights-ui schema.ts), repeated so this module stays import-free.
 const IDENTIFIER = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/
 const VARIABLE_NAME = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/

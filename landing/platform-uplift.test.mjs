@@ -10,6 +10,9 @@ import {
   COMPUTE_RUNTIMES,
   TELEMETRY_SERIES,
   buildTelemetrySVGGeometry,
+  CORRELATION_STEPS,
+  CORRELATION_SCENARIOS,
+  MCP_AUTHORING_PIPELINE,
 } from './platform-uplift.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -91,12 +94,38 @@ test('TELEMETRY_SERIES and buildTelemetrySVGGeometry emit finite SVG coordinates
   }
 });
 
+test('CORRELATION_SCENARIOS and MCP_AUTHORING_PIPELINE model full alert-to-dashboard flows', () => {
+  assert.equal(CORRELATION_STEPS.length, 5);
+  for (const key of ['checkout-db-pool', 'search-shard-fanout']) {
+    const sc = CORRELATION_SCENARIOS[key];
+    assert.ok(sc, `missing scenario ${key}`);
+    assert.ok(sc.alert.runbook.length >= 3);
+    assert.ok(sc.trace.spans.length >= 5);
+    assert.ok(sc.trace.defaultSpanIdx < sc.trace.spans.length);
+    for (const sp of sc.trace.spans) {
+      assert.ok(sp.startMs >= 0 && sp.durMs > 0 && sp.startMs + sp.durMs <= sc.trace.totalMs);
+    }
+    assert.ok(sc.events.items.length >= 3);
+    assert.ok(sc.health.checks.length >= 3);
+    assert.equal(sc.dashboard.nodes.length, 4);
+    for (const step of CORRELATION_STEPS) {
+      assert.ok(sc[step.key].mcpEndpoint.startsWith('POST /'), `${key}.${step.key} mcpEndpoint`);
+      assert.ok(sc[step.key].mcpCode.includes('tools/call'), `${key}.${step.key} mcpCode`);
+    }
+  }
+  assert.match(MCP_AUTHORING_PIPELINE.code, /validate_dashboard/);
+  assert.match(MCP_AUTHORING_PIPELINE.code, /create_dashboard/);
+  assert.match(MCP_AUTHORING_PIPELINE.code, /render_dashboard/);
+});
+
 test('landing/index.html wires all four platform pillars while preserving install & demo contracts', () => {
   const html = readFileSync(resolve(here, 'index.html'), 'utf8');
   for (const marker of [
     'id="orchestration"',
     'id="rollouts"',
     'id="runtimes"',
+    'id="correlation"',
+    'data-correlation-workbench',
     'data-telemetry-playground',
     'platform-uplift.css',
     'platform-uplift.js',
