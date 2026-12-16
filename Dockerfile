@@ -60,15 +60,29 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} go build -trimpath -ldflags="-s -w" -o insights ./cmd/paprika-insights
 
-# Alpine: runtime needs ca-certificates for outbound TLS and tar (busybox) for
-# S3 archives. Helm rendering is in-process (Helm SDK).
-# git (the 2.54 series; the CLI backend needs >= 2.44): the cluster image's repo
-# server and manager fetch git sources with the git CLI as a blobless partial
-# clone, so only the files under a source's path are downloaded
-# (internal/source/gitcli.go). Without it they fall back to go-git, which
-# downloads every blob of the tip tree. The release image (Dockerfile.goreleaser)
-# deliberately ships no git and uses go-git.
-FROM alpine:3.24
+# Distroless static target (`docker build --target distroless`):
+# Zero shell, zero apk, zero busybox — runs the fully static CGO_ENABLED=0
+# /manager (with embedded Next.js static UI and MCP console) and /insights
+# binaries as nonroot (65532:65532) with built-in ca-certificates and tzdata.
+# Git (go-git), Helm (SDK), S3 tar.gz (archive/tar+gzip), and native chart
+# rendering are all in-process. Mount an emptyDir at /tmp when running with
+# readOnlyRootFilesystem: true.
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab AS distroless
+WORKDIR /
+COPY --from=builder /workspace/manager /manager
+COPY --from=builder /workspace/insights /insights
+COPY --from=builder /workspace/charts /charts
+ENV HELM_CACHE_HOME=/tmp/helm/cache \
+    HELM_CONFIG_HOME=/tmp/helm/config \
+    HELM_DATA_HOME=/tmp/helm/data
+USER 65532:65532
+ENTRYPOINT ["/manager"]
+
+# Default cluster image (Alpine + git~2.54): keeps git CLI available so
+# repo-server and manager can perform blobless partial clones
+# (internal/source/gitcli.go). Without git (as in the distroless target and
+# Dockerfile.goreleaser), Paprika falls back cleanly to in-process go-git.
+FROM alpine:3.24 AS runtime
 WORKDIR /
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates "git~2.54" && \
     addgroup -S -g 65532 nonroot && \

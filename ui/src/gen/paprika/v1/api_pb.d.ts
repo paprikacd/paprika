@@ -7446,6 +7446,41 @@ export declare class StreamResourceLogsRequest extends Message<StreamResourceLog
    */
   follow: boolean;
 
+  /**
+   * Optional initial tail line limit (0 = server default, capped at 10000).
+   *
+   * @generated from field: int64 tail_lines = 8;
+   */
+  tailLines: bigint;
+
+  /**
+   * Optional RFC3339Nano resume cursor from the last received LogChunk.timestamp_rfc3339.
+   *
+   * @generated from field: string since_time_rfc3339 = 9;
+   */
+  sinceTimeRfc3339: string;
+
+  /**
+   * When true, streams logs from the previous terminated container instance.
+   *
+   * @generated from field: bool previous = 10;
+   */
+  previous: boolean;
+
+  /**
+   * When true, requests RFC3339Nano timestamps from kubelet and populates timestamp_rfc3339.
+   *
+   * @generated from field: bool timestamps = 11;
+   */
+  timestamps: boolean;
+
+  /**
+   * Optional keepalive heartbeat cadence in seconds (clamped to [5, 60], default 20).
+   *
+   * @generated from field: int32 heartbeat_interval_seconds = 12;
+   */
+  heartbeatIntervalSeconds: number;
+
   constructor(data?: PartialMessage<StreamResourceLogsRequest>);
 
   static readonly runtime: typeof proto3;
@@ -7484,6 +7519,27 @@ export declare class LogChunk extends Message<LogChunk> {
    * @generated from field: int64 timestamp_ms = 4;
    */
   timestampMs: bigint;
+
+  /**
+   * Exact RFC3339Nano timestamp emitted by kubelet when timestamps=true.
+   *
+   * @generated from field: string timestamp_rfc3339 = 5;
+   */
+  timestampRfc3339: string;
+
+  /**
+   * True for periodic keepalive frames sent during quiet periods.
+   *
+   * @generated from field: bool heartbeat = 6;
+   */
+  heartbeat: boolean;
+
+  /**
+   * Monotonic per-stream chunk sequence (1-based for log lines).
+   *
+   * @generated from field: uint64 sequence = 7;
+   */
+  sequence: bigint;
 
   constructor(data?: PartialMessage<LogChunk>);
 
@@ -25723,6 +25779,13 @@ export declare class PipelineEvent extends Message<PipelineEvent> {
    */
   timestampUnixMs: bigint;
 
+  /**
+   * True for periodic keepalive frames sent during quiet pipeline steps.
+   *
+   * @generated from field: bool heartbeat = 9;
+   */
+  heartbeat: boolean;
+
   constructor(data?: PartialMessage<PipelineEvent>);
 
   static readonly runtime: typeof proto3;
@@ -25736,6 +25799,149 @@ export declare class PipelineEvent extends Message<PipelineEvent> {
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): PipelineEvent;
 
   static equals(a: PipelineEvent | PlainMessage<PipelineEvent> | undefined, b: PipelineEvent | PlainMessage<PipelineEvent> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.StreamFleetEventsRequest
+ */
+export declare class StreamFleetEventsRequest extends Message<StreamFleetEventsRequest> {
+  /**
+   * Optional event type filter ("application", "release", "rollout", "pipeline", "gate", "audit").
+   * Empty subscribes to all authorized fleet event types.
+   *
+   * @generated from field: repeated string event_types = 1;
+   */
+  eventTypes: string[];
+
+  /**
+   * Optional namespace filter. Empty streams across all authorized namespaces.
+   *
+   * @generated from field: string namespace = 2;
+   */
+  namespace: string;
+
+  /**
+   * Resume cursor from the last received FleetEvent.sequence (0 starts live).
+   *
+   * @generated from field: uint64 after_sequence = 3;
+   */
+  afterSequence: bigint;
+
+  /**
+   * Optional keepalive heartbeat cadence in seconds (clamped to [5, 60], default 20).
+   *
+   * @generated from field: int32 heartbeat_interval_seconds = 4;
+   */
+  heartbeatIntervalSeconds: number;
+
+  constructor(data?: PartialMessage<StreamFleetEventsRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.StreamFleetEventsRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): StreamFleetEventsRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): StreamFleetEventsRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): StreamFleetEventsRequest;
+
+  static equals(a: StreamFleetEventsRequest | PlainMessage<StreamFleetEventsRequest> | undefined, b: StreamFleetEventsRequest | PlainMessage<StreamFleetEventsRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.FleetEvent
+ */
+export declare class FleetEvent extends Message<FleetEvent> {
+  /**
+   * Monotonic broker sequence number for resumable reconnects.
+   *
+   * @generated from field: uint64 sequence = 1;
+   */
+  sequence: bigint;
+
+  /**
+   * Event category ("application", "release", "rollout", "pipeline", "gate", "audit").
+   *
+   * @generated from field: string event_type = 2;
+   */
+  eventType: string;
+
+  /**
+   * @generated from field: string resource_type = 3;
+   */
+  resourceType: string;
+
+  /**
+   * @generated from field: string namespace = 4;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string name = 5;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string phase = 6;
+   */
+  phase: string;
+
+  /**
+   * @generated from field: string previous_phase = 7;
+   */
+  previousPhase: string;
+
+  /**
+   * @generated from field: string reason = 8;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: string message = 9;
+   */
+  message: string;
+
+  /**
+   * @generated from field: int64 timestamp_ms = 10;
+   */
+  timestampMs: bigint;
+
+  /**
+   * True on initial handshake and periodic keepalive frames.
+   *
+   * @generated from field: bool heartbeat = 11;
+   */
+  heartbeat: boolean;
+
+  /**
+   * True when the caller fell behind the replay ring buffer, the broker
+   * restarted, or a slow consumer dropped events — signals a clean query resync.
+   *
+   * @generated from field: bool resync_required = 12;
+   */
+  resyncRequired: boolean;
+
+  /**
+   * Raw JSON payload for downstream notification/audit consumers.
+   *
+   * @generated from field: string payload_json = 13;
+   */
+  payloadJson: string;
+
+  constructor(data?: PartialMessage<FleetEvent>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.FleetEvent";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): FleetEvent;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): FleetEvent;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): FleetEvent;
+
+  static equals(a: FleetEvent | PlainMessage<FleetEvent> | undefined, b: FleetEvent | PlainMessage<FleetEvent> | undefined): boolean;
 }
 
 /**

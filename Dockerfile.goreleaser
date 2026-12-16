@@ -1,13 +1,10 @@
-# Digests: https://hub.docker.com/_/alpine/tags and
-# https://github.com/GoogleContainerTools/distroless#what-images-are-available
-# Alpine: runtime needs ca-certificates for outbound TLS and tar (busybox)
-# for S3 archives. Git resolve and Helm rendering are fully in-process
-# (go-git object reads, Helm SDK) — no binaries are exec'd at runtime.
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+# Digests: https://github.com/GoogleContainerTools/distroless#what-images-are-available
+# Distroless static nonroot: includes ca-certificates, tzdata, and UID/GID 65532
+# with zero shell, package manager, or external utilities. Git (go-git), Helm
+# (SDK), S3 tar.gz (archive/tar+gzip), embedded static UI, and native chart
+# rendering are all 100% in-process in the static CGO_ENABLED=0 binary.
+FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 WORKDIR /
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates && \
-    addgroup -S -g 65532 nonroot && \
-    adduser -S -D -H -u 65532 -G nonroot nonroot
 # /manager matches the full Dockerfile's entrypoint — the Helm chart's
 # deployments hardcode that path for every component mode.
 COPY paprika-server /manager

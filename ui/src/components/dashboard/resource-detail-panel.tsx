@@ -25,7 +25,7 @@ import type {
   LogChunk,
   ResourceDriftDetail,
 } from "@/gen/paprika/v1/api_pb"
-import { getSessionSnapshot, recoverUnauthorized } from "@/lib/browser-session"
+import * as browserSession from "@/lib/browser-session"
 import { STATUS_TONES } from "@/lib/status-tone"
 import { createTransport } from "@/lib/transport"
 import { cn } from "@/lib/utils"
@@ -667,6 +667,7 @@ function LogsTab({
   // are not counted.
   const [unseenCount, setUnseenCount] = useState(0)
   const [filter, setFilter] = useState("")
+  const [previous, setPrevious] = useState(false)
   const [lineCount, setLineCount] = useState(0)
   const [firstChunkAt, setFirstChunkAt] = useState<number | null>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -713,38 +714,57 @@ function LogsTab({
     resource.kind,
     resource.name,
     resource.namespace,
+    previous,
   ])
 
   // Open the streaming RPC and pump chunks into the line buffer with
-  // exponential reconnect on transient errors.
+  // cursor-resumable reconnects (sinceTimeRfc3339), heartbeat watchdogs,
+  // proactive token-rotation rollover, and full-jitter exponential backoff.
   useEffect(() => {
     if (!isActive) return
     let cancelled = false
     let attempt = 0
     // True after one immediate retry of an Unauthenticated stream, until a chunk arrives.
     let authRetried = false
-    // True once any stream of this follow has sent a chunk. A reconnect replays the
-    // pod log from the start (no TailLines or SinceSeconds), so its first chunk must
-    // replace the buffer. Until then, InvalidArgument (3) is final.
+    // True once any stream of this follow has sent a chunk. When chunks lack
+    // timestampRfc3339 (legacy server), a reconnect replays from the start and
+    // replaces the buffer; when timestampRfc3339 is present, reconnect resumes via
+    // sinceTimeRfc3339 and appends seamlessly without wiping the buffer.
     let sawChunk = false
+    let lastTimestampRfc3339 = ""
+    let lastTimestampLine = ""
     // Lines in the buffer since its last replacement, and how many lines the last
     // replacement replays. A line that a replay sends again is not new, so it does not
     // count toward the Jump to latest count.
     let shownTotal = 0
     let replayBaseline = 0
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null
+    let openToken: string | null = null
+    let openIdentityKey: string | null = null
+    let openIdentityEpoch = 0
 
-    const open = async () => {
+    const open = async (options: { silent?: boolean } = {}) => {
       if (cancelled) return
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer)
+        reconnectTimer = null
+      }
       const controller = new AbortController()
       abortRef.current = controller
-      setReconnecting(true)
+      if (!options.silent) setReconnecting(true)
       // The session token this stream opens with. An Unauthenticated answer is
       // recovered against it, so a token the app has already replaced is not refreshed.
-      const tokenAtOpen = getSessionSnapshot().idToken
+      const snap = browserSession.getSessionSnapshot()
+      const tokenAtOpen = snap.idToken
+      openToken = snap.idToken
+      openIdentityKey = snap.identityKey
+      openIdentityEpoch = snap.identityEpoch
       const openedAt = Date.now()
-      // Whether this stream has sent a chunk yet. It is set on the first chunk of
-      // this stream, which may be a replay of the buffered log.
+      const resumingWithCursor = lastTimestampRfc3339 !== ""
+      const resumeCursor = lastTimestampRfc3339
+      const resumeLastLine = lastTimestampLine
+      let skippedBoundary = false
+      // Whether this stream has sent a non-heartbeat chunk yet.
       let streamHasChunk = false
       // Position of this stream's next chunk, counted from the stream's first chunk.
       let streamIndex = 0
@@ -756,6 +776,12 @@ function LogsTab({
           resourceName: resource.name,
           resourceNamespace: resource.namespace,
           follow: true,
+          timestamps: true,
+          previous,
+          heartbeatIntervalSeconds: 20,
+          ...(resumingWithCursor
+            ? { sinceTimeRfc3339: resumeCursor }
+            : { tailLines: BigInt(500) }),
         }, { signal: controller.signal })
         const reader = iter[Symbol.asyncIterator]()
         while (!cancelled) {
@@ -766,13 +792,34 @@ function LogsTab({
           // aborted the stream while we were waiting.
           if (controller.signal.aborted) break
           authRetried = false
+          if (chunk.heartbeat) {
+            setError(null)
+            setConnected(true)
+            setReconnecting(false)
+            attempt = 0
+            continue
+          }
+          // Deduplicate the exact inclusive boundary line returned by kubelet SinceTime.
+          if (
+            resumingWithCursor &&
+            !skippedBoundary &&
+            chunk.timestampRfc3339 &&
+            chunk.timestampRfc3339 === resumeCursor &&
+            chunk.line === resumeLastLine
+          ) {
+            skippedBoundary = true
+            setError(null)
+            setConnected(true)
+            setReconnecting(false)
+            attempt = 0
+            continue
+          }
+          skippedBoundary = true
           if (!streamHasChunk) {
             streamHasChunk = true
             setError(null)
-            if (sawChunk) {
-              // A reconnect replays the whole log, so drop the lines already shown.
-              // The replay re-sends the lines shown so far before any new ones. A
-              // reconnect during a replay keeps the higher count.
+            if (sawChunk && !resumingWithCursor) {
+              // Legacy server without RFC3339 cursor replays the whole log, so drop lines already shown.
               replayBaseline = Math.max(replayBaseline, shownTotal)
               shownTotal = 0
               setLines([])
@@ -780,7 +827,11 @@ function LogsTab({
               setFirstChunkAt(Date.now())
             }
           }
-          const replayed = streamIndex < replayBaseline
+          if (chunk.timestampRfc3339) {
+            lastTimestampRfc3339 = chunk.timestampRfc3339
+            lastTimestampLine = chunk.line
+          }
+          const replayed = !resumingWithCursor && streamIndex < replayBaseline
           streamIndex++
           shownTotal++
           sawChunk = true
@@ -794,7 +845,7 @@ function LogsTab({
             const next =
               prev.length >= LOG_BUFFER_LIMIT
                 ? prev.slice(prev.length - LOG_BUFFER_LIMIT + 1)
-                : prev
+                : [...prev]
             next.push(chunk)
             return next
           })
@@ -803,9 +854,9 @@ function LogsTab({
           if (firstChunkAt == null) setFirstChunkAt(Date.now())
         }
         // Normal completion (EOF or end of follow=false): close cleanly.
-        if (!cancelled) setConnected(false)
+        if (!cancelled && !controller.signal.aborted) setConnected(false)
       } catch (err) {
-        if (cancelled) return
+        if (cancelled || controller.signal.aborted) return
         const msg = err instanceof Error ? err.message : String(err)
         console.warn("StreamResourceLogs error:", msg)
         const code = err && typeof err === "object" && "code" in err ? (err as { code: unknown }).code : undefined
@@ -824,12 +875,6 @@ function LogsTab({
         }
         const failedNearOpen = Date.now() - openedAt < OPEN_FAILURE_WINDOW_MS
         if (code === NOT_FOUND_LOG_CODE) {
-          // Near the open, the resource or its application is missing now, so the follow
-          // ends. Later, the server's re-check found it gone. A reconnect then opens again:
-          // the open resolves the pod through the application's tree, so a NotFound there
-          // covers a deleted application and a resource outside its tree alike. A recreated
-          // application streams again only if its tree lists the resource by that reopen;
-          // otherwise that NotFound is final.
           if (failedNearOpen) {
             setError("This resource or its application no longer exists.")
             setConnected(false)
@@ -847,9 +892,6 @@ function LogsTab({
           }, 0)
           return
         }
-        // InvalidArgument before this follow's first chunk is final: the kind has no
-        // logs, or the name or namespace is invalid. After a chunk, the stream
-        // reconnects below.
         if (code === INVALID_ARGUMENT_LOG_CODE && !sawChunk) {
           setError(msg)
           setConnected(false)
@@ -879,17 +921,10 @@ function LogsTab({
       }, delay)
     }
 
-    // Recovers the session before the Unauthenticated retry. The transport refreshes
-    // only when the token is near expiry, so a token the server rejected would otherwise
-    // be sent again. recoverUnauthorized returns the token the app already holds when
-    // it has replaced the rejected one, and refreshes only when the rejected token is
-    // still current. A refresh that fails may be temporary and leaves the token valid,
-    // so the follow reconnects with backoff, and the transport then uses that token. A
-    // session with no token ends the follow, because the retry would carry no bearer.
     const refreshThenOpen = async (msg: string, rejectedToken: string | null) => {
       let token: string | null
       try {
-        token = await recoverUnauthorized(rejectedToken)
+        token = await browserSession.recoverUnauthorized(rejectedToken)
       } catch {
         if (cancelled) return
         setError(msg)
@@ -907,9 +942,34 @@ function LogsTab({
       void open()
     }
 
+    // Seamlessly roll over on proactive token rotation; immediately clear & abort on logout/account switch.
+    const unsubSession = typeof browserSession.subscribeSession === "function"
+      ? browserSession.subscribeSession(() => {
+          if (cancelled) return
+          const next = browserSession.getSessionSnapshot()
+          if (
+            next.logoutPending ||
+            next.identityKey !== openIdentityKey ||
+            next.identityEpoch !== openIdentityEpoch
+          ) {
+            abortRef.current?.abort()
+            setLines([])
+            setLineCount(0)
+            setConnected(false)
+            setReconnecting(false)
+            return
+          }
+          if (next.idToken && next.idToken !== openToken && lastTimestampRfc3339 !== "") {
+            abortRef.current?.abort()
+            void open({ silent: true })
+          }
+        })
+      : undefined
+
     void open()
     return () => {
       cancelled = true
+      unsubSession?.()
       abortRef.current?.abort()
       if (reconnectTimer) clearTimeout(reconnectTimer)
     }
@@ -921,6 +981,7 @@ function LogsTab({
     resource.kind,
     resource.name,
     resource.namespace,
+    previous,
   ])
 
   // Filter is deferred so the input stays responsive on a large buffer.
@@ -991,12 +1052,25 @@ function LogsTab({
             {podName ? ` · pod/${podName}` : ""} · {lineCount} lines
           </span>
           <button
+            type="button"
+            aria-pressed={previous}
+            onClick={() => setPrevious((p) => !p)}
+            data-testid="previous-logs-toggle"
+            className={`ml-auto border px-1.5 py-0.5 font-mono text-meta hover:text-ink-on focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-accent ${
+              previous
+                ? "border-ink-accent bg-ink-accent/10 text-ink-accent"
+                : "border-ink-rule text-ink-muted"
+            }`}
+          >
+            Previous
+          </button>
+          <button
             ref={followToggleRef}
             type="button"
             aria-pressed={following}
             onClick={() => applyFollowing(!following)}
             data-testid="follow-toggle"
-            className={`ml-auto border px-1.5 py-0.5 font-mono text-meta hover:text-ink-on focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-accent ${
+            className={`border px-1.5 py-0.5 font-mono text-meta hover:text-ink-on focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-accent ${
               following
                 ? "border-ink-accent bg-ink-accent/10 text-ink-accent"
                 : "border-ink-rule text-ink-muted"

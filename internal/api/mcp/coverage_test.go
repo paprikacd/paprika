@@ -39,6 +39,7 @@ var optedOutRPCs = map[string]string{
 	// --- server-streaming: incompatible with request/response tool calls ---
 	"StreamResourceLogs":   "server-streaming RPC; MCP tool calls are request/response. get_logs wraps GetResourceLogs/GetStepLogs with a required tail limit instead.",
 	"StreamPipelineEvents": "server-streaming RPC; MCP tool calls are request/response. get_pipeline_run covers pipeline execution inspection.",
+	"StreamFleetEvents":    "server-streaming RPC; MCP tool calls are request/response. list_applications, get_application, list_releases, and get_system_status cover fleet state inspection.",
 	"ValidatePipelineYAML": "read-only Pipeline-as-Code YAML validation and DAG wave preview for the console YAML editor; not an investigative fleet MCP tool.",
 	"ApplyPipelineYAML":    "mutating Pipeline-as-Code YAML create/update with explicit dry-run diff preview; deliberately owned by console and CLI human authoring flows.",
 

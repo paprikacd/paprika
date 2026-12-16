@@ -28,7 +28,7 @@ var knownReadOnlyRPCs = map[string]bool{
 	"ListRollouts": true, "ListRolloutHistory": true, "ListSourceEvents": true,
 	"ListStages": true, "QueryApplications": true, "QueryApplicationSignals": true,
 	"QueryCost": true, "QueryFleetMap": true, "QueryFleetMatrix": true,
-	"Render": true, "ResolveSource": true, "StreamPipelineEvents": true, "StreamResourceLogs": true,
+	"Render": true, "ResolveSource": true, "StreamFleetEvents": true, "StreamPipelineEvents": true, "StreamResourceLogs": true,
 	"ValidateObservabilityProvider": true, "ValidatePipelineYAML": true, "GetWorkload": true, "ListWorkloads": true,
 	"ListCompute": true, "GetComputePod": true, "GetApplicationSyncWindows": true, "GetPipelineRetryPreview": true, "GetReleaseRollbackPlan": true, "GetApplicationPromotion": true, "GetFleetDriftReview": true, "GetRolloutDecisionEvidence": true, "GetDeploymentPreflight": true, "GetArtifactComposer": true, "ReviewArtifactPublication": true, "GetDeploymentExecutionJournal": true, "ListReleaseTrainPlans": true, "GetReleaseTrainPlan": true, "ReviewReleaseTrainPlan": true, "ListRunbookChecklists": true, "GetRunbookChecklist": true, "RunChecklistDiagnosticRead": true, "GetClusterCapacityScenarios": true, "ListInvestigationCasebooks": true, "GetInvestigationCasebook": true, "CompareCasebookWithCurrent": true, "GetIncidentReplay": true, "ListWorkflowActions": true, "GetWorkflowAction": true, "TestWorkflowActionFixture": true, "ListWorkflowRuns": true, "GetWorkflowRun": true,
 }

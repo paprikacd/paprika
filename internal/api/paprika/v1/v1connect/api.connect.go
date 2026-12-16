@@ -384,6 +384,9 @@ const (
 	// PaprikaServiceApplyPipelineYAMLProcedure is the fully-qualified name of the PaprikaService's
 	// ApplyPipelineYAML RPC.
 	PaprikaServiceApplyPipelineYAMLProcedure = "/paprika.v1.PaprikaService/ApplyPipelineYAML"
+	// PaprikaServiceStreamFleetEventsProcedure is the fully-qualified name of the PaprikaService's
+	// StreamFleetEvents RPC.
+	PaprikaServiceStreamFleetEventsProcedure = "/paprika.v1.PaprikaService/StreamFleetEvents"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -533,6 +536,8 @@ type PaprikaServiceClient interface {
 	// Validates and previews (confirm=false) or applies (confirm=true) a Pipeline
 	// CR from YAML with a unified diff against any existing Pipeline.
 	ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error)
+	// Authorized, resumable, heartbeated live fleet update stream filtered per event by caller RBAC.
+	StreamFleetEvents(context.Context, *connect.Request[v1.StreamFleetEventsRequest]) (*connect.ServerStreamForClient[v1.FleetEvent], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1248,6 +1253,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("ApplyPipelineYAML")),
 			connect.WithClientOptions(opts...),
 		),
+		streamFleetEvents: connect.NewClient[v1.StreamFleetEventsRequest, v1.FleetEvent](
+			httpClient,
+			baseURL+PaprikaServiceStreamFleetEventsProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("StreamFleetEvents")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1370,6 +1381,7 @@ type paprikaServiceClient struct {
 	streamPipelineEvents                  *connect.Client[v1.StreamPipelineEventsRequest, v1.PipelineEvent]
 	validatePipelineYAML                  *connect.Client[v1.ValidatePipelineYAMLRequest, v1.ValidatePipelineYAMLResponse]
 	applyPipelineYAML                     *connect.Client[v1.ApplyPipelineYAMLRequest, v1.ApplyPipelineYAMLResponse]
+	streamFleetEvents                     *connect.Client[v1.StreamFleetEventsRequest, v1.FleetEvent]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1958,6 +1970,11 @@ func (c *paprikaServiceClient) ApplyPipelineYAML(ctx context.Context, req *conne
 	return c.applyPipelineYAML.CallUnary(ctx, req)
 }
 
+// StreamFleetEvents calls paprika.v1.PaprikaService.StreamFleetEvents.
+func (c *paprikaServiceClient) StreamFleetEvents(ctx context.Context, req *connect.Request[v1.StreamFleetEventsRequest]) (*connect.ServerStreamForClient[v1.FleetEvent], error) {
+	return c.streamFleetEvents.CallServerStream(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -2103,6 +2120,8 @@ type PaprikaServiceHandler interface {
 	// Validates and previews (confirm=false) or applies (confirm=true) a Pipeline
 	// CR from YAML with a unified diff against any existing Pipeline.
 	ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error)
+	// Authorized, resumable, heartbeated live fleet update stream filtered per event by caller RBAC.
+	StreamFleetEvents(context.Context, *connect.Request[v1.StreamFleetEventsRequest], *connect.ServerStream[v1.FleetEvent]) error
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2814,6 +2833,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("ApplyPipelineYAML")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceStreamFleetEventsHandler := connect.NewServerStreamHandler(
+		PaprikaServiceStreamFleetEventsProcedure,
+		svc.StreamFleetEvents,
+		connect.WithSchema(paprikaServiceMethods.ByName("StreamFleetEvents")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -3050,6 +3075,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceValidatePipelineYAMLHandler.ServeHTTP(w, r)
 		case PaprikaServiceApplyPipelineYAMLProcedure:
 			paprikaServiceApplyPipelineYAMLHandler.ServeHTTP(w, r)
+		case PaprikaServiceStreamFleetEventsProcedure:
+			paprikaServiceStreamFleetEventsHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3525,6 +3552,10 @@ func (UnimplementedPaprikaServiceHandler) ValidatePipelineYAML(context.Context, 
 
 func (UnimplementedPaprikaServiceHandler) ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.ApplyPipelineYAML is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) StreamFleetEvents(context.Context, *connect.Request[v1.StreamFleetEventsRequest], *connect.ServerStream[v1.FleetEvent]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.StreamFleetEvents is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

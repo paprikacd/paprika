@@ -13,6 +13,7 @@ import (
 	"connectrpc.com/connect"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -32,6 +33,33 @@ var streamLogsPassThrough = map[connect.Code]bool{
 	connect.CodeDeadlineExceeded: true,
 }
 
+const maxLogTailLines int64 = 10_000
+
+func buildPodLogOptions(msg *paprikav1.StreamResourceLogsRequest) (*corev1.PodLogOptions, error) {
+	if msg.TailLines < 0 {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("tail_lines must be non-negative"))
+	}
+	opts := &corev1.PodLogOptions{
+		Follow:     msg.Follow,
+		Container:  msg.ContainerName,
+		Previous:   msg.Previous,
+		Timestamps: msg.Timestamps,
+	}
+	if msg.TailLines > 0 {
+		tail := min(msg.TailLines, maxLogTailLines)
+		opts.TailLines = &tail
+	}
+	if sinceRaw := strings.TrimSpace(msg.SinceTimeRfc3339); sinceRaw != "" {
+		parsed, err := time.Parse(time.RFC3339Nano, sinceRaw)
+		if err != nil {
+			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid since_time_rfc3339: %w", err))
+		}
+		since := metav1.NewTime(parsed)
+		opts.SinceTime = &since
+	}
+	return opts, nil
+}
+
 // openLogStream resolves the pod for the request through the application's
 // resource tree, then opens its kube log stream. A resource the tree does not
 // show, whether or not it exists, is NotFound and opens no stream. A managed
@@ -41,6 +69,10 @@ func (s *PaprikaServer) openLogStream(
 	req *connect.Request[paprikav1.StreamResourceLogsRequest],
 	app *pipelinesv1alpha1.Application,
 ) (*corev1.Pod, io.ReadCloser, error) {
+	opts, err := buildPodLogOptions(req.Msg)
+	if err != nil {
+		return nil, nil, err
+	}
 	// The stream reads the cluster the application deploys to. A target the
 	// control plane cannot reach is a failed precondition, not an empty stream.
 	target, err := s.applicationTargetCluster(ctx, app)
@@ -65,11 +97,6 @@ func (s *PaprikaServer) openLogStream(
 		return nil, nil, connect.NewError(connect.CodeFailedPrecondition, err)
 	}
 
-	opts := &corev1.PodLogOptions{
-		Follow:     req.Msg.Follow,
-		Container:  req.Msg.ContainerName,
-		Timestamps: false,
-	}
 	kubeStream, err := typed.CoreV1().Pods(ns).GetLogs(pod.Name, opts).Stream(ctx)
 	if err != nil {
 		return nil, nil, fmt.Errorf("opening log stream: %w", err)
@@ -215,9 +242,16 @@ func (s *PaprikaServer) StreamResourceLogs(
 	}
 
 	container := pickContainer(req.Msg.ContainerName, pod)
+	fwdOpts := logForwardOptions{
+		timestamps: req.Msg.Timestamps,
+		now:        s.now,
+	}
+	if req.Msg.Follow {
+		fwdOpts.heartbeat = s.resolveHeartbeatInterval(req.Msg.HeartbeatIntervalSeconds)
+	}
 	// ServerStream satisfies logChunkSink (Send only); this is what makes the
 	// line-forwarder unit-testable with a tiny in-memory fake.
-	forwardErr := forwardLogLines(logCtx, streamAdapter{stream}, kubeStream, pod.Name, container)
+	forwardErr := forwardLogLinesWithOptions(logCtx, streamAdapter{stream}, kubeStream, pod.Name, container, fwdOpts)
 	// A failed re-check cancels logCtx, so forwardLogLines ends with a read
 	// error. Report the re-check's code instead of that read error.
 	if checkErr := stopRecheck(); checkErr != nil {
@@ -375,6 +409,88 @@ func pickContainer(reqName string, pod *corev1.Pod) string {
 	return ""
 }
 
+type logForwardOptions struct {
+	timestamps bool
+	heartbeat  time.Duration
+	now        func() time.Time
+}
+
+type lockedLogSink struct {
+	mu   sync.Mutex
+	sink logChunkSink
+}
+
+func (l *lockedLogSink) Send(c *paprikav1.LogChunk) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if err := l.sink.Send(c); err != nil {
+		return fmt.Errorf("send log chunk: %w", err)
+	}
+	return nil
+}
+
+// splitKubeTimestamp extracts a leading RFC3339Nano timestamp emitted by
+// kubelet when PodLogOptions.Timestamps is true.
+func splitKubeTimestamp(line string) (tsRFC3339 string, tsMs int64, body string, ok bool) {
+	spaceIdx := strings.IndexByte(line, ' ')
+	if spaceIdx <= 0 {
+		return "", 0, line, false
+	}
+	candidate := line[:spaceIdx]
+	parsed, err := time.Parse(time.RFC3339Nano, candidate)
+	if err != nil {
+		return "", 0, line, false
+	}
+	return candidate, parsed.UnixMilli(), line[spaceIdx+1:], true
+}
+
+func startLogHeartbeat(
+	ctx context.Context,
+	sink *lockedLogSink,
+	podName, container string,
+	interval time.Duration,
+	now func() time.Time,
+	cancelLogs context.CancelFunc,
+) func() error {
+	if interval <= 0 {
+		return func() error { return nil }
+	}
+	stopped := make(chan struct{})
+	done := make(chan struct{})
+	var hbErr error
+	go func() {
+		defer close(done)
+		ticker := time.NewTicker(interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stopped:
+				return
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+			}
+			if err := sink.Send(&paprikav1.LogChunk{
+				PodName:       podName,
+				ContainerName: container,
+				TimestampMs:   now().UnixMilli(),
+				Heartbeat:     true,
+			}); err != nil {
+				hbErr = err
+				if cancelLogs != nil {
+					cancelLogs()
+				}
+				return
+			}
+		}
+	}()
+	return func() error {
+		close(stopped)
+		<-done
+		return hbErr
+	}
+}
+
 // forwardLogLines reads newline-delimited lines from src and sends each as a
 // LogChunk. Stops when the source returns EOF or the caller's context is
 // cancelled.
@@ -384,29 +500,69 @@ func forwardLogLines(
 	src io.Reader,
 	podName, container string,
 ) error {
+	return forwardLogLinesWithOptions(ctx, sink, src, podName, container, logForwardOptions{})
+}
+
+func buildLogChunk(rawLine, podName, container string, seq uint64, timestamps bool, nowFn func() time.Time) *paprikav1.LogChunk {
+	line := strings.TrimSuffix(rawLine, "\r")
+	tsMs := nowFn().UnixMilli()
+	tsRFC := ""
+	if timestamps {
+		if parsedRFC, parsedMs, body, ok := splitKubeTimestamp(line); ok {
+			tsRFC = parsedRFC
+			tsMs = parsedMs
+			line = body
+		}
+	}
+	return &paprikav1.LogChunk{
+		PodName:          podName,
+		ContainerName:    container,
+		Line:             line,
+		TimestampMs:      tsMs,
+		TimestampRfc3339: tsRFC,
+		Sequence:         seq,
+	}
+}
+
+func forwardLogLinesWithOptions(
+	ctx context.Context,
+	sink logChunkSink,
+	src io.Reader,
+	podName, container string,
+	opts logForwardOptions,
+) error {
+	nowFn := opts.now
+	if nowFn == nil {
+		nowFn = time.Now
+	}
+	locked := &lockedLogSink{sink: sink}
+	hbCtx, cancelHB := context.WithCancel(ctx)
+	defer cancelHB()
+	stopHB := startLogHeartbeat(hbCtx, locked, podName, container, opts.heartbeat, nowFn, cancelHB)
+
 	scanner := bufio.NewScanner(src)
 	// Allow long log lines (default bufio.Scanner buffer is 64KB which is too
 	// small for stack traces / request bodies).
 	scanner.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	var seq uint64
+	var readErr error
 	for scanner.Scan() {
-		if err := ctx.Err(); err != nil {
-			return fmt.Errorf("stream context done: %w", err)
+		if err := hbCtx.Err(); err != nil {
+			readErr = fmt.Errorf("stream context done: %w", err)
+			break
 		}
-		line := scanner.Text()
-		// Trim trailing CR to keep client-side formatting clean.
-		line = strings.TrimSuffix(line, "\r")
-		chunk := &paprikav1.LogChunk{
-			PodName:       podName,
-			ContainerName: container,
-			Line:          line,
-			TimestampMs:   time.Now().UnixMilli(),
-		}
-		if err := sink.Send(chunk); err != nil {
-			return fmt.Errorf("send log chunk: %w", err)
+		seq++
+		chunk := buildLogChunk(scanner.Text(), podName, container, seq, opts.timestamps, nowFn)
+		if err := locked.Send(chunk); err != nil {
+			readErr = err
+			break
 		}
 	}
-	if err := scanner.Err(); err != nil && !errors.Is(err, io.EOF) {
-		return fmt.Errorf("reading log stream: %w", err)
+	if readErr == nil && scanner.Err() != nil && !errors.Is(scanner.Err(), io.EOF) {
+		readErr = fmt.Errorf("reading log stream: %w", scanner.Err())
 	}
-	return nil
+	if hbErr := stopHB(); hbErr != nil && readErr == nil {
+		return hbErr
+	}
+	return readErr
 }
