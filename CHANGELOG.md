@@ -24,15 +24,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Propagated verified `X-Paprika-Insights-Projects` scopes through the API proxy for dashboard CRUD and revision routes while keeping instance-wide datasource and query endpoints globally guarded, and added project filtering and badges in `DashboardTree`.
 - 🔭 **Universal Gateway Telemetry Bridge & Live Workbenches** (`#515`):
   - Added a universal gateway metadata bridge across all gateway connectors (`/observe/api/explore`), exposed `POST /api/logs/query` and `POST /api/profiles/compare` (with read-only API proxy allowlisting), and wired `WorkbenchesHub` (Logs, Profiles, FinOps, Synthetics) and `LogExplorerView` to live backend endpoints with demo fixtures gated strictly out of production.
-- 📊 **Portable Insights Chart Kit & Shared Chart Browser Primitives** (`#509`, `#513`):
+- 📊 **Portable `@paprika/chart-kit` Library & Shared Chart Browser Primitives** (`#509`, `#513`, `#520`, `#521`):
   - Exposed a portable Insights chart kit for dashboard hosts (`#509`) and shared Chart Browser controls, presets, and plot primitives (`#513`).
+  - Added `@paprika/chart-kit/math` (SMA, EMA, Bollinger bands, Z-score, ROC, drawdown, rolling correlation, percentile rank, rebased index, spread/ratio, and declarative `applyOverlayTransform` / `transformPoints`), `npm run build:charts` compiled ESM + `.d.ts` packaging, and tag-driven `publish-sdks.yml` chart-kit publishing (`#520`).
+  - Added `@paprika/chart-kit/metrics` (`summarizeSeries`, `alignSeries`, `niceDomain`, `formatMetricValue`), `@paprika/chart-kit/cache` (bounded LRU + TTL + SWR + in-flight coalescing `createSeriesCache`), and gap-safe `areaPath` (`#521`).
+- 🧪 **Local Dev Lab, Tracing Correlation MCP Tools & Rich Chart Recipes** (`#522`):
+  - Added `task dev:local` (`hack/local-dev`) with mock Kubernetes, rollout simulator, telemetry, alerts, traces, and real Fleet/Observe MCP servers.
+  - Added read-only Observe MCP tools (`list_alert_rules`, `list_alert_instances`, `list_events`), the `tracing-alert-correlation` starter, 12 lint-verified rich plugin templates in `get_insights_schema(kind=plugin)`, console application alert/event deep links, and an interactive Tracing & Event Correlation workbench on the landing page.
+- 🛡️ **Distroless Static Release Image & Resumable Fleet/Log Streaming** (`#523`):
+  - Replaced external `tar` shell-out in `internal/source/s3.go` with a hardened pure-Go `compress/gzip` + `archive/tar` extractor and pinned release images to the verified multi-arch `gcr.io/distroless/static-debian12:nonroot` digest.
+  - Upgraded `internal/api/events.Broker` with monotonic sequence numbers, a 256-entry per-topic replay ring buffer, `SubscribeSince` overflow/resync signaling, and Redis self-echo deduplication; added RBAC-filtered, heartbeated `StreamFleetEvents`, cursor-resumable `StreamResourceLogs`, cross-tab `BroadcastChannel` auth sync, and `createResilientStream` client recovery.
 - 🧠 **Live Kubernetes, Casebook & Provider Wiring Across All 7 Intelligence Workbenches** (`#512`):
   - Connected Overview, Investigations, Incident Memory, Fleet Atlas, Recovery Rehearsal, Agent Operations, and Discovery tabs to live Kubernetes fleet, casebook, and `ObservabilityProvider` sources with honest empty and uninstrumented states and zero demo leakage in production.
 - ⌨️ **Full Paprika CLI Operator Parity** (`#514`):
   - Added operator parity commands and tests across `clusters`, `apps`, `pipelines`, `rollouts`, `releases`, `appsets`, `observability`, `insights`, and `workloads` in `cmd/paprika/`.
 - ⚙️ **Bounded `WorkflowPlatform` Execution Worker & Tag-Driven SDK Publishing** (`#518`):
   - Added `internal/workflows/worker.go` wired into both standalone API server (`cmd/main.go`) and operator mode (`cmd/main_operator.go`) with monotonic fenced worker leases, timer expiration, mandatory durable human-review gating for approval/side-effect steps, read-only `Application` diagnostics, and journal projection reconciliation.
-  - Added strictly tag-driven `.github/workflows/publish-sdks.yml` for `@paprika/insights` (`sdk/typescript`) npm provenance publishing and cross-platform `terraform-provider-paprika` release archives.
+  - Added strictly tag-driven `.github/workflows/publish-sdks.yml` for `@paprika/insights` (`sdk/typescript`) and `@paprika/chart-kit` (`ui/packages/insights`) publishing to GitHub Packages (`@paprikacd/*`) and npm (with provenance when `NPM_TOKEN` is configured), plus cross-platform `terraform-provider-paprika` release archives.
 
 ### 🐛 Bug Fixes
 
