@@ -442,7 +442,7 @@ try {
       await ctx.close()
     })
 
-    await check(`${surface} MCP consent survives sign-in in another tab`, async () => {
+    await check(`${surface} MCP consent survives sign-in in another tab without hitting /login/`, async () => {
       const ctx = await context()
       let authorizationURL = ""
       await ctx.route((url) => url.origin === ready.issuerURL && url.pathname === "/authorize", async (route) => {
@@ -450,14 +450,13 @@ try {
         await route.fulfill({ contentType: "text/html", body: "<h1>Identity provider paused</h1>" })
       }, { times: 1 })
       const page = await newPage(ctx)
+      const visited = []
+      page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname) })
       const destination = surface === "Observe" ? "/observe/consent?rid=observe-fixture" : "/mcp/consent/?rid=fleet-fixture"
       await page.goto(`${ready.baseURL}${destination}`, { waitUntil: "commit" })
-      if (surface === "Observe") {
-        await expect(page.getByRole("button", { name: /google|single sign-on/i }).first()).toBeVisible()
-        await page.getByRole("button", { name: /google|single sign-on/i }).first().click()
-      }
       await expect(page.getByRole("heading", { name: "Identity provider paused" })).toBeVisible()
       assert.ok(authorizationURL)
+      assert.deepEqual(visited.filter((pathname) => pathname.startsWith("/login")), [], `${surface} consent must go straight to OIDC without showing the app login page`)
 
       // A second anonymous dashboard tab starts its own sign-in while the
       // first tab is at the identity provider.
@@ -473,7 +472,46 @@ try {
       } else {
         await expect(page.getByRole("button", { name: "Allow access", exact: true })).toBeVisible()
       }
+      assert.deepEqual(visited.filter((pathname) => pathname.startsWith("/dashboard")), [], `${surface} MCP auth must never divert into the console dashboard`)
       await proveAuthenticated(page)
+      await ctx.close()
+    })
+
+    await check(`${surface} MCP consent recovers across lost sessionStorage via HttpOnly flow cookie`, async () => {
+      const ctx = await context()
+      let authorizationURL = ""
+      await ctx.route((url) => url.origin === ready.issuerURL && url.pathname === "/authorize", async (route) => {
+        authorizationURL = route.request().url()
+        await route.fulfill({ contentType: "text/html", body: "<h1>Identity provider paused</h1>" })
+      }, { times: 1 })
+      const page = await newPage(ctx)
+      const visited = []
+      page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname) })
+      const destination = surface === "Observe" ? "/observe/consent?rid=observe-cookie-recovery" : "/mcp/consent/?rid=fleet-cookie-recovery"
+      await page.goto(`${ready.baseURL}${destination}`, { waitUntil: "commit" })
+      await expect(page.getByRole("heading", { name: "Identity provider paused" })).toBeVisible()
+      assert.ok(authorizationURL)
+
+      // Complete the provider redirect server-side to get the callback URL,
+      // then open it in a brand-new tab with empty sessionStorage (simulating
+      // COOP / external-app browser handoff wiping tab storage).
+      const idpReply = await fetch(authorizationURL, { redirect: "manual" })
+      const callbackURL = idpReply.headers.get("location")
+      assert.ok(callbackURL && callbackURL.startsWith(`${ready.baseURL}/auth/callback`), `expected callback URL, got ${callbackURL}`)
+
+      const freshTab = await newPage(ctx)
+      const freshVisited = []
+      freshTab.on("framenavigated", (frame) => { if (frame === freshTab.mainFrame()) freshVisited.push(new URL(frame.url()).pathname) })
+      await freshTab.goto(callbackURL, { waitUntil: "commit" })
+      await freshTab.waitForURL(`${ready.baseURL}${destination}`)
+      if (surface === "Observe") {
+        await expect(freshTab.getByRole("button", { name: "Approve", exact: true })).toBeVisible()
+        await expect(freshTab.getByRole("button", { name: "Retry", exact: true })).toBeHidden()
+      } else {
+        await expect(freshTab.getByRole("button", { name: "Allow access", exact: true })).toBeVisible()
+      }
+      assert.deepEqual([...visited, ...freshVisited].filter((pathname) => pathname.startsWith("/login") || pathname.startsWith("/dashboard")), [], `${surface} MCP auth must recover straight to consent without app login or dashboard`)
+      await proveAuthenticated(freshTab)
       await ctx.close()
     })
   }

@@ -83,22 +83,25 @@ function deferred<T>() {
  */
 function installFetch({
   pendingOk = true,
+  pendingStatus,
   pendingBody = DEFAULT_PENDING,
   consent,
 }: {
   pendingOk?: boolean
+  pendingStatus?: number
   pendingBody?: unknown
-  consent?: () => { ok: boolean; json: () => Promise<unknown> }
+  consent?: () => { ok: boolean; status?: number; json: () => Promise<unknown> }
 } = {}) {
   const fetchMock = vi.fn((url: string) => {
     if (url.startsWith("/mcp/authorize/pending")) {
-      return Promise.resolve({ ok: pendingOk, json: async () => pendingBody })
+      const status = pendingStatus ?? (pendingOk ? 200 : 400)
+      return Promise.resolve({ ok: pendingStatus ? pendingStatus >= 200 && pendingStatus < 300 : pendingOk, status, json: async () => pendingBody })
     }
     if (url === "/mcp/authorize/consent") {
       return Promise.resolve(
         consent
           ? consent()
-          : { ok: true, json: async () => ({ redirectTo: "https://server.example/done" }) }
+          : { ok: true, status: 200, json: async () => ({ redirectTo: "https://server.example/done" }) }
       )
     }
     throw new Error(`unexpected fetch to ${url}`)
@@ -427,7 +430,7 @@ describe("MCP consent page", () => {
 
   it.each([
     ["password-only consoles", () => { session.config = { ...session.config, oidc: { ...session.config.oidc, enabled: false }, basic: { enabled: true } } }],
-    ["a remembered password account", () => { session.preference = { method: "basic", user: { sub: "admin", email: "", name: "" } } }],
+    ["a remembered password account when password sign-in is enabled", () => { session.config = { ...session.config, basic: { enabled: true } }; session.preference = { method: "basic", user: { sub: "admin", email: "", name: "" } } }],
     ["a sign-in that fails to start", () => { authState.login.mockRejectedValue(new Error("network")) }],
   ])("hands %s to the login page instead of stalling", async (_name, arrange) => {
     authState.user = null
@@ -437,6 +440,40 @@ describe("MCP consent page", () => {
     render(<ConsentPage />)
 
     await waitFor(() => expect(session.redirectToLogin).toHaveBeenCalledTimes(1))
+  })
+
+  it("goes straight to OIDC even with a stale basic preference when password login is disabled", async () => {
+    authState.user = null
+    authState.status = "anonymous"
+    session.config = { ...session.config, oidc: { ...session.config.oidc, enabled: true }, basic: { enabled: false } }
+    session.preference = { method: "basic", user: { sub: "admin", email: "", name: "" } }
+
+    render(<ConsentPage />)
+
+    await waitFor(() => expect(authState.login).toHaveBeenCalledTimes(1))
+    expect(session.redirectToLogin).not.toHaveBeenCalled()
+  })
+
+  it("triggers direct OIDC sign-in without redirecting to /login/ when pending fetch returns 401", async () => {
+    installFetch({ pendingStatus: 401 })
+
+    render(<ConsentPage />)
+
+    await waitFor(() => expect(authState.login).toHaveBeenCalledTimes(1))
+    expect(session.redirectToLogin).not.toHaveBeenCalled()
+  })
+
+  it("triggers direct OIDC sign-in without redirecting to /login/ when consent submit returns 401", async () => {
+    installFetch({
+      consent: () => ({ ok: false, status: 401, json: async () => ({ error: "unauthenticated" }) }),
+    })
+
+    render(<ConsentPage />)
+
+    await userEvent.click(await screen.findByRole("button", { name: /allow access/i }))
+
+    await waitFor(() => expect(authState.login).toHaveBeenCalledTimes(1))
+    expect(session.redirectToLogin).not.toHaveBeenCalled()
   })
 
   it("waits for the session to be confirmed before resolving the request", async () => {

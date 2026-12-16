@@ -31,7 +31,11 @@ function CallbackHandler() {
     const code = searchParams.get("code")
     const state = searchParams.get("state")
     if (!code || !state) { fail(searchParams.get("error") ? "Sign-in was cancelled. You can try again when you’re ready." : "Missing authorization code or state"); return }
-    let expectedState, codeVerifier, redirectUri, provider: "google" | "oidc"
+    let expectedState: string | null = null
+    let codeVerifier: string | null = null
+    let redirectUri: string | null = null
+    let provider: "google" | "oidc" = "oidc"
+    let usedServerFlowFallback = false
     try {
       expectedState = sessionStorage.getItem("paprika_expected_state")
       codeVerifier = sessionStorage.getItem("paprika_code_verifier")
@@ -39,17 +43,46 @@ function CallbackHandler() {
       provider = sessionStorage.getItem("paprika_login_provider") === "google" ? "google" : "oidc"
       const connecting = isConnectionReturn(readAuthReturnTo())
       queueMicrotask(() => setContext({ provider, connecting }))
-      if (!expectedState || !codeVerifier || !redirectUri) { fail("Login session not found. Please try signing in again."); return }
-      if (state !== expectedState) { fail("State mismatch. Please start a new sign-in from this browser."); return }
-      for (const key of ["paprika_expected_state", "paprika_code_verifier", "paprika_redirect_uri", "paprika_login_provider"]) sessionStorage.removeItem(key)
-    } catch { fail("Your browser is blocking sign-in storage. Allow site storage and try again."); return }
-    void exchangeAuthorizationCode({ code, codeVerifier, redirectUri }, provider).then(() => {
+      if (expectedState && state !== expectedState) { fail("State mismatch. Please start a new sign-in from this browser."); return }
+      if (!expectedState || !codeVerifier || !redirectUri) {
+        // Browsers can drop tab sessionStorage across cross-origin OIDC handoffs
+        // (e.g. Google COOP or external-app browser opens). Fall back to the
+        // HttpOnly state-bound flow cookie on /auth/token, which still verifies
+        // state, redirect URI, and PKCE server-side and recovers returnTo.
+        usedServerFlowFallback = true
+        codeVerifier = undefined as unknown as null
+        redirectUri = `${window.location.origin}/auth/callback`
+      } else {
+        for (const key of ["paprika_expected_state", "paprika_code_verifier", "paprika_redirect_uri", "paprika_login_provider"]) sessionStorage.removeItem(key)
+      }
+    } catch {
+      usedServerFlowFallback = true
+      redirectUri = `${window.location.origin}/auth/callback`
+    }
+    const exchangePayload = usedServerFlowFallback
+      ? { code, redirectUri, state }
+      : { code, codeVerifier: codeVerifier ?? "", redirectUri, state }
+    void exchangeAuthorizationCode(exchangePayload, provider).then((exchanged) => {
       setSignedIn(getSessionSnapshot().user)
+      const savedReturnTo = consumeReturnTo()
+      const resolvedReturnTo = savedReturnTo ?? exchanged?.returnTo ?? null
+      if (exchanged?.provider || isConnectionReturn(resolvedReturnTo)) {
+        setContext((prev) => ({
+          provider: exchanged?.provider ?? prev.provider,
+          connecting: prev.connecting || isConnectionReturn(resolvedReturnTo),
+        }))
+      }
       setPhase("opening")
-      const destination = authReturnDestination(consumeReturnTo())
+      const destination = authReturnDestination(resolvedReturnTo)
       if (destination.startsWith("/dashboard/")) router.replace(destination)
       else window.location.href = destination
-    }).catch((failure: unknown) => setError(failure instanceof Error ? failure.message : "Couldn’t complete sign-in. Please try again."))
+    }).catch((failure: unknown) => {
+      if (usedServerFlowFallback) {
+        setError("Login session not found. Please try signing in again.")
+        return
+      }
+      setError(failure instanceof Error ? failure.message : "Couldn’t complete sign-in. Please try again.")
+    })
   }, [searchParams, router])
 
   if (error) {

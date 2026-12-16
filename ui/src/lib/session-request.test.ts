@@ -82,6 +82,20 @@ describe("authenticated requests", () => {
     expect(window.location.href).toBe("/login/")
     expect(sessionStorage.getItem("paprika_return_to")).toBe("/dashboard/insights/?dashboard=service&var.service=uptime-api#traces")
   })
+  it("preserves a pending MCP return destination when redirectToLogin is called on /login/", () => {
+    sessionStorage.setItem("paprika_return_to", "/mcp/consent/?rid=fleet")
+    Object.defineProperty(window, "location", { configurable: true, value: { pathname: "/login/", search: "", hash: "", href: "" } })
+    redirectToLogin()
+    expect(sessionStorage.getItem("paprika_return_to")).toBe("/mcp/consent/?rid=fleet")
+    expect(window.location.href).toBe("")
+  })
+  it("lets consent callers handle unrecoverable 401 without hijacking to /login/", async () => {
+    session.recover.mockResolvedValue(null)
+    mockResponses(401)
+    const response = await sessionFetch("/mcp/authorize/pending?rid=fleet", {}, { replaySafe: true, redirectOnUnauthorized: false })
+    expect(response.status).toBe(401)
+    expect(window.location.href).toBe("")
+  })
   it("does not sign out or navigate on a transient renewal failure", async () => {
     session.recover.mockRejectedValue(new Error("Temporary network failure"))
     mockResponses(401)
