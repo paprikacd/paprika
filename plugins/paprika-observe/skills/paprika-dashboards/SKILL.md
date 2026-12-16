@@ -11,6 +11,7 @@ Reads (`list_*`, `get_*`, `get_insights_schema`, `validate_dashboard`, `query_da
 
 ## References (load on demand)
 
+- [Rich chart & showcase recipes](references/rich-chart-recipes.md) — demoset-grade composition blueprint, 14 copy-paste schema-verified JSON recipes (`distribution-heatmap` + Tempo brush, `traces` waterfall + `traceIcons`, `pipeline-topology` magic tooltips, `annotationSource` event bands, ranked `record-table`, `lock-tree`, `scatter-quadrant`, `status-history`, maps, treemaps), and full styling options reference.
 - [Chart families (all 36 chart types)](references/chart-families.md) — selector across 6 built-ins + 30 plugins, `dataKind`, required config keys, magic tooltip columns, and starter grid sizes.
 - [Patching, styling, and dashboards-as-code](references/patching-and-styling.md) — worked `patch_dashboard` / `widget_edits` recipes, ETag conflict recovery, thresholds, `record-table` `cellStyles`/`rank`, `traceIcons`, drilldowns, `covers`, and YAML `rows`.
 - [Troubleshooting signals and queries](references/troubleshooting-signals.md) — decision tree for empty, stale, partial, truncated, or failing panels, Prometheus metadata/series probes, and PostgreSQL positional parameter bindings.
@@ -35,15 +36,15 @@ Prefer `patch_dashboard` over full-document `update_dashboard` so untouched widg
 {"tool":"list_application_dashboards","arguments":{"namespace":"prod","name":"checkout"}}
 {"tool":"get_dashboard","arguments":{"id":"service-overview"}}
 {"tool":"get_insights_schema","arguments":{"kind":"plugin"}}
-{"tool":"patch_dashboard","arguments":{"id":"service-overview","etag":"\"v3\"","message":"Add p95 reference line and widen latency chart","widget_edits":[{"op":"update","id":"latency-p95","patch":{"layout":{"w":8,"h":4},"options":{"referenceLines":[{"value":250,"label":"SLO 250ms","status":"warning"}]}}}]}}
+{"tool":"patch_dashboard","arguments":{"id":"service-overview","etag":"\"v3\"","message":"Add p95 target line, breach shading, and widen latency chart","widget_edits":[{"op":"update","id":"latency-p95","patch":{"layout":{"w":8,"h":4},"options":{"referenceLines":[{"value":250,"label":"SLO 250ms"}],"thresholds":[{"value":0,"status":"ok"},{"value":250,"status":"warning","label":"SLO"},{"value":500,"status":"critical","label":"Breach"}]}}}]}}
 {"tool":"validate_dashboard","arguments":{"id":"service-overview","execute":true}}
 ```
 
 ## Workflow B — Build a new dashboard (starter, scratch, or as-code)
 
 1. **Discover providers and real telemetry.** Call `list_insights_providers` to map each `providerRef` (`<namespace>/<name>`) to its opaque `id` (`providerId`) and supported `capabilities`. Check health with `list_observability_providers` and verify real metric/label/series names (`list_metric_names`, `list_metric_series`, `get_metric_metadata`) before writing queries.
-2. **Reuse a starter or saved queries.** Call `list_starters` and `get_starter` when a first-party starter (`service-overview`, `slo-burn-rate`, `namespace-capacity`, `paprika-control-plane`) fits, and check `list_saved_queries` (with `q`) before authoring new queries. Create reusable queries with `create_saved_query` first.
-3. **Choose charts by question and dataKind.** Consult [Chart families](references/chart-families.md) and `get_insights_schema(kind="plugin")`:
+2. **Reuse a starter or saved queries.** Call `list_starters` and `get_starter` when a first-party starter (`service-overview`, `slo-burn-rate`, `tracing-alert-correlation`, `namespace-capacity`, `paprika-control-plane`) fits, and check `list_saved_queries` (with `q`) before authoring new queries. Create reusable queries with `create_saved_query` first.
+3. **Choose rich charts by question and `dataKind` (demoset parity).** Pair `metrics` + `traces` + `records` providers from `list_insights_providers` to build showcase-density dashboards. Consult [Rich chart & showcase recipes](references/rich-chart-recipes.md), [Chart families](references/chart-families.md), and `get_insights_schema(kind="plugin")` (which returns live JSON examples for 12 rich plugin shapes):
    - Metric trends/distributions: `timeseries`, `stacked-timeseries`, `small-multiples`, `directional-traffic`, `streamgraph`, `distribution-heatmap`.
    - KPIs/objectives/capacity: `stat` (`h: 2`, `showSparkline: true`, `sparklinePlacement: "side"`), `threshold-gauge`, `slo-summary` (no `queryRef` or `options.thresholds`).
    - Records/tables/analytics: `record-table` (with `cellStyles`, `rank`, `timeSelection`), `record-list`, `records-bar`, `records-line`, `record-treemap`, `record-matrix`, `histogram`, `box-plot`, `scatter-quadrant`, `pipeline-topology`, `lock-tree`, `connection-map`, `geo-heatmap`, `incident-calendar`.

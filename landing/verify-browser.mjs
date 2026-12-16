@@ -372,7 +372,35 @@ async function run() {
     assert.match(await runtimes.locator('[data-rt-name]').innerText(), /Dedicated Instances/);
     await runtimes.locator('[data-runtime-key="sandbox"]').click();
 
-    // 4. Instant Interactive Telemetry Playground inside #dashboards
+    // 4. Incident, Tracing Alerts, Event Correlation & MCP workbench
+    const corr = page.locator('[data-correlation-workbench]');
+    await corr.scrollIntoViewIfNeeded();
+    await corr.screenshot({ path: resolve(artifacts, `${device}-correlation-alert.png`), animations: 'disabled' });
+    await corr.locator('[data-corr-step="trace"]').click();
+    assert.match(await corr.locator('[data-corr-stage]').innerText(), /pgxpool\.Acquire/);
+    assert.match(await corr.locator('[data-corr-mcp-code]').innerText(), /query_traces/);
+    await corr.locator('[data-corr-span="0"]').click();
+    assert.match(await corr.locator('[data-corr-span-detail]').innerText(), /edge-gateway/);
+    await corr.locator('[data-corr-span="3"]').click();
+    await corr.screenshot({ path: resolve(artifacts, `${device}-correlation-trace.png`), animations: 'disabled' });
+    await corr.locator('[data-corr-step="events"]').click();
+    assert.match(await corr.locator('[data-corr-mcp-code]').innerText(), /list_events/);
+    await corr.locator('[data-corr-step="health"]').click();
+    assert.match(await corr.locator('[data-corr-mcp-endpoint]').innerText(), /POST \/mcp/);
+    await corr.locator('[data-corr-step="dashboard"]').click();
+    assert.match(await corr.locator('[data-corr-stage]').innerText(), /tracing-alert-correlation/);
+    await corr.locator('[data-corr-mcp-mode="author"]').click();
+    assert.match(await corr.locator('[data-corr-mcp-code]').innerText(), /validate_dashboard/);
+    if (device === 'desktop') {
+      await corr.screenshot({ path: resolve(artifacts, 'desktop-correlation-dashboard.png'), animations: 'disabled' });
+    }
+    await corr.locator('[data-corr-scenario="search-shard-fanout"]').click();
+    assert.match(await corr.locator('[data-corr-app-meta]').innerText(), /search\/search-indexer/);
+    await corr.locator('[data-corr-mcp-mode="step"]').click();
+    await corr.locator('[data-corr-scenario="checkout-db-pool"]').click();
+    await corr.locator('[data-corr-step="alert"]').click();
+
+    // 5. Instant Interactive Telemetry Playground inside #dashboards
     const pg = page.locator('[data-telemetry-playground]');
     await pg.scrollIntoViewIfNeeded();
     await pg.locator('[data-pg-service="payments"]').click();
@@ -389,7 +417,7 @@ async function run() {
     const mission = pg.locator('[data-demo-jump="example-paprika-kubernetes-cluster"]');
     await mission.click();
     await page.waitForFunction(() => new URL(document.querySelector('#dashboard-demo-frame').src).searchParams.get('dashboard') === 'example-paprika-kubernetes-cluster');
-    assertions += 4;
+    assertions += 5;
   }
 
   for (const [device, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {

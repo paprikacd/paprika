@@ -130,17 +130,20 @@ type AlertRuleTestReport struct {
 
 // AlertInstanceView is one flattened active or rolled-up alert instance across rules.
 type AlertInstanceView struct {
-	RuleID        string            `json:"ruleId"`
-	RuleName      string            `json:"ruleName"`
-	Severity      string            `json:"severity"`
-	State         string            `json:"state"`
-	Instance      string            `json:"instance"`
-	Labels        map[string]string `json:"labels,omitempty"`
-	Value         float64           `json:"value"`
-	Count         int               `json:"count"`
-	FirstSeenAt   string            `json:"firstSeenAt"`
-	LastSeenAt    string            `json:"lastSeenAt"`
-	SilencedUntil string            `json:"silencedUntil,omitempty"`
+	RuleID           string               `json:"ruleId"`
+	RuleName         string               `json:"ruleName"`
+	Severity         string               `json:"severity"`
+	State            string               `json:"state"`
+	Instance         string               `json:"instance"`
+	Labels           map[string]string    `json:"labels,omitempty"`
+	Value            float64              `json:"value"`
+	Count            int                  `json:"count"`
+	FirstSeenAt      string               `json:"firstSeenAt"`
+	LastSeenAt       string               `json:"lastSeenAt"`
+	SilencedUntil    string               `json:"silencedUntil,omitempty"`
+	Application      *AlertApplicationRef `json:"application,omitempty"`
+	DashboardID      string               `json:"dashboardId,omitempty"`
+	DashboardPanelID string               `json:"dashboardPanelId,omitempty"`
 }
 
 // StartAlertEvaluator runs periodic live evaluation of enabled alert rules against
@@ -728,17 +731,20 @@ func (s *Server) listAlertInstances(w http.ResponseWriter, _ *http.Request) {
 		r := &rules[i]
 		for _, occ := range r.Occurrences {
 			instances = append(instances, AlertInstanceView{
-				RuleID:        r.ID,
-				RuleName:      r.Name,
-				Severity:      r.Severity,
-				State:         r.State,
-				Instance:      occ.Instance,
-				Labels:        occ.Labels,
-				Value:         occ.Value,
-				Count:         occ.Count,
-				FirstSeenAt:   occ.FirstSeenAt,
-				LastSeenAt:    occ.LastSeenAt,
-				SilencedUntil: r.SilencedUntil,
+				RuleID:           r.ID,
+				RuleName:         r.Name,
+				Severity:         r.Severity,
+				State:            r.State,
+				Instance:         occ.Instance,
+				Labels:           occ.Labels,
+				Value:            occ.Value,
+				Count:            occ.Count,
+				FirstSeenAt:      occ.FirstSeenAt,
+				LastSeenAt:       occ.LastSeenAt,
+				SilencedUntil:    r.SilencedUntil,
+				Application:      r.Application,
+				DashboardID:      r.DashboardID,
+				DashboardPanelID: r.DashboardPanelID,
 			})
 		}
 	}

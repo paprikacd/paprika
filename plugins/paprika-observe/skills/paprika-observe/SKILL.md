@@ -36,10 +36,10 @@ IDs here are placeholders; run the steps in order. For full chart-family selecti
    `list_application_dashboards`; to list all dashboards, call `list_dashboards`.
 
 2. **Start from a starter when one fits.** Call `list_starters` to inspect first-party starters
-   (`service-overview`, `slo-burn-rate`, `namespace-capacity`, `paprika-control-plane`) and
+   (`service-overview`, `slo-burn-rate`, `tracing-alert-correlation`, `namespace-capacity`, `paprika-control-plane`) and
    `get_starter` to fetch a bundle to adapt with your own `providerId` and metric names. Before
    authoring or patching, read `get_insights_schema` with `kind` set to `dashboard`, `widget`,
-   `saved_query`, or `plugin` (which documents all 30 built-in widget plugins and their config schemas).
+   `saved_query`, or `plugin` (which documents all 30 built-in widget plugins, their config schemas, and live rich-widget examples) and consult [rich-chart-recipes.md](../paprika-dashboards/references/rich-chart-recipes.md) for demoset-grade multi-signal layouts.
 
    **SLO objective recipe.** An `slo-summary` widget is `type: plugin`, `pluginId: slo-summary`,
    `dataKind: metrics` and `providerId` of a Prometheus provider; its `config` holds the objective and
@@ -238,6 +238,23 @@ Never interpolate values into SQL. PostgreSQL providers require verify-full TLS 
 Provider creation is outside this skill.
 
 `Forbidden` means the backend refused the supplied credentials, a permissions answer, not a connectivity one. Empty successful results, unavailable providers and sanitized errors do not prove health.
+
+## Investigate alerts, events & traces
+
+Use these read-only `paprika:observe` tools to traverse **alerts → correlated events → distributed traces → application dashboards** in one workflow:
+
+1. **Check active alerts.** Call `list_alert_rules` (filter optionally by `application: "<ns>/<name>"`, `state: "firing"`, `severity`, or `dashboard_id`) and `list_alert_instances` to get observed values, thresholds, runbook steps, `uiUrl`, and linked `dashboardUrl`.
+2. **Correlate timeline events.** Call `list_events` (filter by `application`, `dashboard_id`, `category`, or `from`/`to`) to line up deployments, releases, incident windows, alert transitions, and SRE annotations against the firing alert window.
+3. **Inspect distributed traces.** Use `list_trace_services` and `query_traces` (by TraceQL query or `trace_id` cited in an alert/event) to pull full span waterfalls, attributes, and error events.
+4. **Pivot to covered dashboards.** Call `list_application_dashboards` for the affected `<namespace>/<name>`, then `query_dashboard` and `render_dashboard` (or `render_chart` on the alert's `dashboardPanelId`) over the incident window.
+
+```json
+{"tool":"list_alert_rules","arguments":{"application":"commerce/checkout-api","state":"firing"}}
+{"tool":"list_alert_instances","arguments":{"application":"commerce/checkout-api"}}
+{"tool":"list_events","arguments":{"application":"commerce/checkout-api","limit":25}}
+{"tool":"query_traces","arguments":{"provider":"observability/tempo-prod","trace_id":"4bf92f3577b34da6a3ce929d0e0e4736"}}
+{"tool":"list_application_dashboards","arguments":{"namespace":"commerce","name":"checkout-api"}}
+```
 
 ## Latency tail: heatmap brush → traces
 

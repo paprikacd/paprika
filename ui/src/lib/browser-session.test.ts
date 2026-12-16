@@ -292,4 +292,12 @@ describe("browser sessions", () => {
     await logoutSession({ keepPending: true })
     expect(getSessionSnapshot()).toMatchObject({ status: "anonymous", logoutPending: true, idToken: null })
   })
+  it("does not republish or bump revision on repeated anonymous session checks", async () => {
+    fetchMock.mockResolvedValue(json({ oidc: { enabled: false, provider: "oidc", label: "SSO" }, basic: { enabled: false }, session: { refreshEnabled: false } }))
+    expect(await ensureValidSession()).toBeNull()
+    const first = getSessionSnapshot()
+    expect(first.status).toBe("anonymous")
+    expect(await ensureValidSession()).toBeNull()
+    expect(getSessionSnapshot()).toBe(first)
+  })
 })

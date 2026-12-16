@@ -39,3 +39,81 @@ export function useApplicationDashboards(namespace: string, name: string) {
     staleTime: 60_000,
   })
 }
+
+/** Subset of an Insights AlertRule needed by the Application header and Health tab. */
+export type ApplicationAlertRule = {
+  id: string
+  name: string
+  description?: string
+  state: "normal" | "pending" | "firing" | "silenced"
+  severity: "info" | "warning" | "critical"
+  enabled: boolean
+  operator: string
+  threshold: number
+  unit?: string
+  lastValue?: number
+  firingSince?: string
+  lastEvaluatedAt?: string
+  application?: { namespace: string; name: string }
+  service?: string
+  dashboardId?: string
+  dashboardPanelId?: string
+  runbookSteps?: string[]
+}
+
+type AlertRuleListResponse = {
+  rules?: ApplicationAlertRule[]
+}
+
+const ALERT_STATE_PRIORITY: Record<ApplicationAlertRule["state"], number> = {
+  firing: 3,
+  pending: 2,
+  silenced: 1,
+  normal: 0,
+}
+
+const ALERT_SEVERITY_PRIORITY: Record<ApplicationAlertRule["severity"], number> = {
+  critical: 2,
+  warning: 1,
+  info: 0,
+}
+
+function alertMatchesApp(rule: ApplicationAlertRule, namespace: string, name: string): boolean {
+  if (rule.application) {
+    return (
+      rule.application.namespace.toLowerCase() === namespace.toLowerCase() &&
+      rule.application.name.toLowerCase() === name.toLowerCase()
+    )
+  }
+  return Boolean(rule.service && rule.service.trim().toLowerCase() === name.toLowerCase())
+}
+
+/** Insights alert rules correlated with an application, worst state first. Returns empty when Insights is off. */
+export async function fetchApplicationAlerts(
+  namespace: string,
+  name: string,
+  signal?: AbortSignal,
+): Promise<ApplicationAlertRule[]> {
+  const response = await sessionFetch("/api/insights/alert-rules", { signal }, true)
+  if (!response.ok) return []
+  const body = (await response.json()) as AlertRuleListResponse
+  const matched = (body.rules ?? []).filter((rule) => alertMatchesApp(rule, namespace, name))
+  return matched.sort((a, b) => {
+    const stateDiff = (ALERT_STATE_PRIORITY[b.state] ?? 0) - (ALERT_STATE_PRIORITY[a.state] ?? 0)
+    if (stateDiff !== 0) return stateDiff
+    const sevDiff = (ALERT_SEVERITY_PRIORITY[b.severity] ?? 0) - (ALERT_SEVERITY_PRIORITY[a.severity] ?? 0)
+    if (sevDiff !== 0) return sevDiff
+    return a.name.localeCompare(b.name)
+  })
+}
+
+export function useApplicationAlerts(namespace: string, name: string) {
+  return useQuery({
+    queryKey: ["insights", "application-alerts", namespace, name],
+    queryFn: ({ signal }) => fetchApplicationAlerts(namespace, name, signal),
+    enabled: namespace !== "" && name !== "",
+    retry: false,
+    staleTime: 15_000,
+    refetchInterval: 15_000,
+  })
+}

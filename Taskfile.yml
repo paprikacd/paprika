@@ -68,6 +68,11 @@ tasks:
     cmds:
       - make test-e2e
 
+  local:dev:
+    desc: Stand up a full local Paprika stack backed by a private mocked K8s API, live pod logs, telemetry, alerts, dashboards, and rollout simulator on http://127.0.0.1:3100.
+    cmds:
+      - go run ./hack/local-dev {{.CLI_ARGS}}
+
   sandbox:local:
     desc: Launch a private Kubernetes API and run the Sandbox compute emulator (pass -- -serve to keep it running).
     cmds:
