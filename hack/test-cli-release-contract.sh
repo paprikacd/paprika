@@ -206,22 +206,21 @@ func main() {
 		fail("Dockerfile.goreleaser must set ENTRYPOINT [\"/manager\"] to match the Helm deployments")
 	}
 	for _, base := range []string{
-		"alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf",
+		"gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab",
 	} {
 		if !strings.Contains(string(dockerfile), "FROM "+base) { fail("Dockerfile.goreleaser base %q must retain its verified digest", base) }
 	}
-	// Every component mode renders in-process (go-git object reads, Helm
-	// SDK) and can serve local-path charts — a distroless runtime silently
-	// broke git sources in 0.2.x, so the alpine runtime and /charts stay
-	// pinned. No git/helm binaries are required at runtime.
+	// Every component mode runs fully in-process (go-git, Helm SDK, pure-Go S3
+	// archive/tar+gzip, embedded static UI) on distroless/static-debian12:nonroot
+	// with ca-certificates and UID/GID 65532 built in.
 	for _, need := range []string{
-		"apk add --no-cache ca-certificates",
 		"COPY charts /charts",
+		"USER 65532:65532",
 	} {
 		if !strings.Contains(string(dockerfile), need) { fail("Dockerfile.goreleaser must contain %q", need) }
 	}
-	if strings.Contains(string(dockerfile), "/usr/local/bin/helm") || strings.Contains(string(dockerfile), "apk add --no-cache ca-certificates git") {
-		fail("Dockerfile.goreleaser must not ship the helm or git binaries — runtime is fully in-process")
+	if strings.Contains(string(dockerfile), "/usr/local/bin/helm") || strings.Contains(string(dockerfile), "apk add") {
+		fail("Dockerfile.goreleaser must remain distroless with no shell, package manager, helm, or git binaries")
 	}
 }
 EOF

@@ -2,6 +2,8 @@ package events
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,16 +22,57 @@ import (
 )
 
 const (
-	backendRedis     = "redis"
-	backendMemory    = "memory"
-	defaultRedisAddr = "localhost:6379"
+	backendRedis           = "redis"
+	backendMemory          = "memory"
+	defaultRedisAddr       = "localhost:6379"
+	defaultHistoryCapacity = 256
+	defaultSubscriberCap   = 64
 )
 
-// Broker distributes events to multiple subscribers.
+type subscriber struct {
+	ch       chan *Event
+	overflow chan struct{}
+}
+
+// Subscription represents a resumable, backpressure-aware topic subscription.
+type Subscription struct {
+	Events         <-chan *Event
+	Overflow       <-chan struct{}
+	Replayed       []*Event
+	ResyncRequired bool
+	CurrentSeq     uint64
+	closeFn        func(context.Context)
+	closeOnce      sync.Once
+}
+
+// Close removes the subscription from the broker. Safe to call more than once.
+func (s *Subscription) Close(ctx context.Context) {
+	if s == nil || s.closeFn == nil {
+		return
+	}
+	s.closeOnce.Do(func() {
+		s.closeFn(ctx)
+	})
+}
+
+func randomInstanceID() string {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano(), 16)
+	}
+	return hex.EncodeToString(b[:])
+}
+
+// Broker distributes events to multiple subscribers with per-topic sequence
+// history for resumable reconnects and explicit overflow notification.
 // A Redis-backed broker fan-out publishes messages to all connected instances.
 type Broker struct {
 	mu          sync.RWMutex
-	subscribers map[string][]chan *Event
+	subscribers map[string][]*subscriber
+	history     map[string][]*Event
+	historyCap  int
+	seq         uint64
+	instanceID  string
 	closed      bool
 	redis       redis.UniversalClient
 	pubsub      *redis.PubSub
@@ -43,9 +86,21 @@ func NewBroker(log logr.Logger) *Broker {
 		log = logr.Discard()
 	}
 	return &Broker{
-		subscribers: make(map[string][]chan *Event),
+		subscribers: make(map[string][]*subscriber),
+		history:     make(map[string][]*Event),
+		historyCap:  defaultHistoryCapacity,
+		instanceID:  randomInstanceID(),
 		log:         log,
 	}
+}
+
+// NewBrokerWithHistory creates an in-memory broker with a custom per-topic replay ring capacity.
+func NewBrokerWithHistory(log logr.Logger, historyCap int) *Broker {
+	b := NewBroker(log)
+	if historyCap > 0 {
+		b.historyCap = historyCap
+	}
+	return b
 }
 
 // NewRedisBroker creates a broker backed by Redis pub/sub for cross-instance fan-out.
@@ -65,7 +120,10 @@ func NewRedisBrokerWithContext(ctx context.Context, client redis.UniversalClient
 	}
 	ctx, cancel := context.WithCancel(ctx)
 	b := &Broker{
-		subscribers: make(map[string][]chan *Event),
+		subscribers: make(map[string][]*subscriber),
+		history:     make(map[string][]*Event),
+		historyCap:  defaultHistoryCapacity,
+		instanceID:  randomInstanceID(),
 		redis:       client,
 		cancel:      cancel,
 		log:         log,
@@ -123,15 +181,31 @@ func NewBrokerFromEnvLegacy() (*Broker, error) {
 
 // Subscribe creates a channel that receives events for the given topic.
 func (b *Broker) Subscribe(ctx context.Context, topic string) <-chan *Event {
-	ch := make(chan *Event, 16)
+	sub := b.SubscribeSince(ctx, topic, 0)
+	if sub == nil {
+		return nil
+	}
+	return sub.Events
+}
+
+// SubscribeSince atomically captures buffered events after afterSeq and
+// subscribes to live events on topic without losing messages in between.
+// Returns nil if the broker is already closed.
+func (b *Broker) SubscribeSince(ctx context.Context, topic string, afterSeq uint64) *Subscription {
+	s := &subscriber{
+		ch:       make(chan *Event, defaultSubscriberCap),
+		overflow: make(chan struct{}, 1),
+	}
 
 	b.mu.Lock()
 	if b.closed {
 		b.mu.Unlock()
-		close(ch)
+		close(s.ch)
 		return nil
 	}
-	b.subscribers[topic] = append(b.subscribers[topic], ch)
+	replayed, resync := b.replaySinceLocked(topic, afterSeq)
+	currentSeq := b.seq
+	b.subscribers[topic] = append(b.subscribers[topic], s)
 	pubsub := b.pubsub
 	b.mu.Unlock()
 
@@ -144,7 +218,40 @@ func (b *Broker) Subscribe(ctx context.Context, topic string) <-chan *Event {
 			b.log.Error(err, "Failed to subscribe to Redis topic", "topic", topic)
 		}
 	}
-	return ch
+	return &Subscription{
+		Events:         s.ch,
+		Overflow:       s.overflow,
+		Replayed:       replayed,
+		ResyncRequired: resync,
+		CurrentSeq:     currentSeq,
+		closeFn: func(closeCtx context.Context) {
+			b.Unsubscribe(closeCtx, topic, s.ch)
+		},
+	}
+}
+
+func (b *Broker) replaySinceLocked(topic string, afterSeq uint64) ([]*Event, bool) {
+	if afterSeq == 0 {
+		return nil, false
+	}
+	if afterSeq > b.seq {
+		// Broker restarted with a lower sequence space; client must resync.
+		return nil, true
+	}
+	ring := b.history[topic]
+	if len(ring) == 0 {
+		return nil, afterSeq < b.seq
+	}
+	if ring[0].Seq > afterSeq+1 {
+		return nil, true
+	}
+	var out []*Event
+	for _, ev := range ring {
+		if ev.Seq > afterSeq {
+			out = append(out, ev)
+		}
+	}
+	return out, false
 }
 
 // Unsubscribe removes a subscriber channel from the given topic.
@@ -154,9 +261,9 @@ func (b *Broker) Unsubscribe(ctx context.Context, topic string, ch <-chan *Event
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	subs := b.subscribers[topic]
-	for i, c := range subs {
-		if c == ch {
-			close(c)
+	for i, s := range subs {
+		if s.ch == ch {
+			close(s.ch)
 			b.subscribers[topic] = append(subs[:i], subs[i+1:]...)
 			return
 		}
@@ -165,10 +272,15 @@ func (b *Broker) Unsubscribe(ctx context.Context, topic string, ch <-chan *Event
 
 // Publish sends an event to all subscribers of the given topic.
 func (b *Broker) Publish(ctx context.Context, topic string, event *Event) {
+	if event == nil {
+		return
+	}
 	paprikametrics.EventsPublished.Add(ctx, 1, metric.WithAttributes(attribute.String("topic", topic)))
-	b.publishLocal(topic, event)
-	if b.redis != nil {
-		data, err := json.Marshal(event)
+	stamped := b.publishLocal(topic, event)
+	if b.redis != nil && stamped != nil {
+		wire := *stamped
+		wire.Origin = b.instanceID
+		data, err := json.Marshal(&wire)
 		if err != nil {
 			b.log.Error(err, "Failed to marshal event for Redis publish", "topic", topic)
 			return
@@ -179,25 +291,44 @@ func (b *Broker) Publish(ctx context.Context, topic string, event *Event) {
 	}
 }
 
-func (b *Broker) publishLocal(topic string, event *Event) {
-	b.mu.RLock()
+func (b *Broker) publishLocal(topic string, event *Event) *Event {
+	b.mu.Lock()
 	if b.closed {
-		b.mu.RUnlock()
-		return
+		b.mu.Unlock()
+		return nil
 	}
-	subs := make([]chan *Event, len(b.subscribers[topic]))
-	copy(subs, b.subscribers[topic])
-	b.mu.RUnlock()
+	b.seq++
+	copied := *event
+	copied.Seq = b.seq
+	if copied.Timestamp.IsZero() {
+		copied.Timestamp = time.Now().UTC()
+	}
+	b.history[topic] = append(b.history[topic], &copied)
+	capLimit := b.historyCap
+	if capLimit <= 0 {
+		capLimit = defaultHistoryCapacity
+	}
+	if len(b.history[topic]) > capLimit {
+		b.history[topic] = b.history[topic][len(b.history[topic])-capLimit:]
+	}
 
-	for _, ch := range subs {
+	subs := make([]*subscriber, len(b.subscribers[topic]))
+	copy(subs, b.subscribers[topic])
+	b.mu.Unlock()
+
+	for _, s := range subs {
 		select {
-		case ch <- event:
+		case s.ch <- &copied:
 		default:
-			// Drop the event when the subscriber's buffer is full. This is a
-			// deliberate backpressure policy: a slow consumer must not block
-			// faster publishers or the Redis receive loop.
+			// Deliberate backpressure policy: never block publishers; signal
+			// the slow subscriber to emit a resync_required notification.
+			select {
+			case s.overflow <- struct{}{}:
+			default:
+			}
 		}
 	}
+	return &copied
 }
 
 func (b *Broker) receiveLoop(ctx context.Context) {
@@ -213,6 +344,11 @@ func (b *Broker) receiveLoop(ctx context.Context) {
 			if err := json.Unmarshal([]byte(msg.Payload), &event); err != nil {
 				continue
 			}
+			// Skip self-originated Redis echoes (already delivered by Publish).
+			if event.Origin != "" && event.Origin == b.instanceID {
+				continue
+			}
+			event.Origin = ""
 			b.publishLocal(msg.Channel, &event)
 		}
 	}
@@ -233,7 +369,7 @@ func (b *Broker) Close() {
 	pubsub := b.pubsub
 	b.pubsub = nil
 	subs := b.subscribers
-	b.subscribers = make(map[string][]chan *Event)
+	b.subscribers = make(map[string][]*subscriber)
 	b.mu.Unlock()
 
 	if cancel != nil {
@@ -244,9 +380,9 @@ func (b *Broker) Close() {
 			b.log.Error(err, "Failed to close Redis pubsub")
 		}
 	}
-	for _, chans := range subs {
-		for _, ch := range chans {
-			close(ch)
+	for _, list := range subs {
+		for _, s := range list {
+			close(s.ch)
 		}
 	}
 }
@@ -297,6 +433,8 @@ func NewEvent(eventType string, payload any, clk clock.Clock) (*Event, error) {
 
 // Event represents a UI-bound event.
 type Event struct {
+	Seq       uint64          `json:"seq,omitempty"`
+	Origin    string          `json:"origin,omitempty"`
 	Type      string          `json:"type"`
 	Payload   json.RawMessage `json:"payload"`
 	Timestamp time.Time       `json:"timestamp"`

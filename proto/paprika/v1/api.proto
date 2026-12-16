@@ -944,12 +944,28 @@ message StreamResourceLogsRequest {
   string resource_namespace = 5;
   string container_name = 6;
   bool follow = 7;
+  // Optional initial tail line limit (0 = server default, capped at 10000).
+  int64 tail_lines = 8;
+  // Optional RFC3339Nano resume cursor from the last received LogChunk.timestamp_rfc3339.
+  string since_time_rfc3339 = 9;
+  // When true, streams logs from the previous terminated container instance.
+  bool previous = 10;
+  // When true, requests RFC3339Nano timestamps from kubelet and populates timestamp_rfc3339.
+  bool timestamps = 11;
+  // Optional keepalive heartbeat cadence in seconds (clamped to [5, 60], default 20).
+  int32 heartbeat_interval_seconds = 12;
 }
 message LogChunk {
   string pod_name = 1;
   string container_name = 2;
   string line = 3;
   int64 timestamp_ms = 4;
+  // Exact RFC3339Nano timestamp emitted by kubelet when timestamps=true.
+  string timestamp_rfc3339 = 5;
+  // True for periodic keepalive frames sent during quiet periods.
+  bool heartbeat = 6;
+  // Monotonic per-stream chunk sequence (1-based for log lines).
+  uint64 sequence = 7;
 }
 
 enum FleetHealth {
@@ -2620,6 +2636,9 @@ service PaprikaService {
   // Validates and previews (confirm=false) or applies (confirm=true) a Pipeline
   // CR from YAML with a unified diff against any existing Pipeline.
   rpc ApplyPipelineYAML(ApplyPipelineYAMLRequest) returns (ApplyPipelineYAMLResponse);
+
+  // Authorized, resumable, heartbeated live fleet update stream filtered per event by caller RBAC.
+  rpc StreamFleetEvents(StreamFleetEventsRequest) returns (stream FleetEvent);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -5292,6 +5311,42 @@ message PipelineEvent {
   optional int64 completed_at = 7;
   // Unix epoch milliseconds when this event was emitted.
   int64 timestamp_unix_ms = 8;
+  // True for periodic keepalive frames sent during quiet pipeline steps.
+  bool heartbeat = 9;
+}
+
+message StreamFleetEventsRequest {
+  // Optional event type filter ("application", "release", "rollout", "pipeline", "gate", "audit").
+  // Empty subscribes to all authorized fleet event types.
+  repeated string event_types = 1;
+  // Optional namespace filter. Empty streams across all authorized namespaces.
+  string namespace = 2;
+  // Resume cursor from the last received FleetEvent.sequence (0 starts live).
+  uint64 after_sequence = 3;
+  // Optional keepalive heartbeat cadence in seconds (clamped to [5, 60], default 20).
+  int32 heartbeat_interval_seconds = 4;
+}
+
+message FleetEvent {
+  // Monotonic broker sequence number for resumable reconnects.
+  uint64 sequence = 1;
+  // Event category ("application", "release", "rollout", "pipeline", "gate", "audit").
+  string event_type = 2;
+  string resource_type = 3;
+  string namespace = 4;
+  string name = 5;
+  string phase = 6;
+  string previous_phase = 7;
+  string reason = 8;
+  string message = 9;
+  int64 timestamp_ms = 10;
+  // True on initial handshake and periodic keepalive frames.
+  bool heartbeat = 11;
+  // True when the caller fell behind the replay ring buffer, the broker
+  // restarted, or a slow consumer dropped events — signals a clean query resync.
+  bool resync_required = 12;
+  // Raw JSON payload for downstream notification/audit consumers.
+  string payload_json = 13;
 }
 
 message ValidatePipelineYAMLRequest {

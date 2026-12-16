@@ -26,11 +26,13 @@ const mockSession = vi.hoisted(() => ({
   ensureValidSession: vi.fn(),
   recoverUnauthorized: vi.fn(),
   getSessionSnapshot: vi.fn(),
+  subscribeSession: vi.fn(() => () => {}),
 }))
 vi.mock("@/lib/browser-session", () => ({
   ensureValidSession: mockSession.ensureValidSession,
   recoverUnauthorized: mockSession.recoverUnauthorized,
   getSessionSnapshot: mockSession.getSessionSnapshot,
+  subscribeSession: mockSession.subscribeSession,
 }))
 vi.mock("@connectrpc/connect-web", () => ({ createConnectTransport: vi.fn(() => ({})) }))
 vi.mock("@connectrpc/connect", () => ({ createPromiseClient: vi.fn(() => mockClient) }))
@@ -1375,6 +1377,120 @@ describe("ResourceDetailPanel", () => {
         }),
       ),
     )
+  })
+
+  it("resumes log streams with sinceTimeRfc3339, deduplicates boundary lines, ignores heartbeats, and toggles Previous", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      mockSession.getSessionSnapshot.mockReturnValue({
+        status: "authenticated",
+        idToken: "tok-1",
+        user: null,
+        identityKey: "alice",
+        identityEpoch: 1,
+        revision: 1,
+        error: null,
+        logoutPending: false,
+      })
+      mockClient.getResource.mockResolvedValue({
+        kind: "Deployment",
+        name: "demo-deploy",
+        namespace: "test-ns",
+        syncStatus: "Synced",
+        healthStatus: "Healthy",
+        healthMessage: "All good",
+        liveManifest: "",
+        desiredManifest: "",
+        diff: "",
+        apiVersion: "apps/v1",
+        resource: "deployments",
+        uid: "deploy-uid",
+        labels: {},
+        events: [],
+      })
+
+      const c1 = new LogChunk({
+        podName: "demo-pod",
+        containerName: "app",
+        line: "line-one",
+        timestampMs: BigInt(1000),
+        timestampRfc3339: "2026-12-16T01:00:01.000000000Z",
+        sequence: BigInt(1),
+      })
+      const hb = new LogChunk({
+        podName: "demo-pod",
+        containerName: "app",
+        heartbeat: true,
+        timestampMs: BigInt(1500),
+      })
+      const c2 = new LogChunk({
+        podName: "demo-pod",
+        containerName: "app",
+        line: "line-two",
+        timestampMs: BigInt(2000),
+        timestampRfc3339: "2026-12-16T01:00:02.000000000Z",
+        sequence: BigInt(2),
+      })
+
+      const stream1: AsyncIterable<LogChunk> = {
+        [Symbol.asyncIterator]() {
+          const items = [c1, hb]
+          let idx = 0
+          return {
+            next() {
+              if (idx < items.length) return Promise.resolve({ value: items[idx++], done: false })
+              return Promise.reject(Object.assign(new Error("transient reset"), { code: 14 }))
+            },
+            return: () => Promise.resolve({ value: undefined as unknown as LogChunk, done: true }),
+          }
+        },
+      }
+      // Reconnect returns boundary duplicate c1 followed by new line c2.
+      mockClient.streamResourceLogs
+        .mockReturnValueOnce(stream1)
+        .mockReturnValueOnce(asyncIter([c1, c2]))
+        .mockReturnValueOnce(asyncIter([]))
+
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+      render(
+        <ResourceDetailPanel
+          applicationNamespace="test-ns"
+          applicationName="demo-app"
+          resource={resource}
+          onClose={vi.fn()}
+        />,
+      )
+      await user.click(screen.getByRole("tab", { name: "Logs" }))
+      await waitFor(() => expect(screen.getByText("line-one")).toBeInTheDocument())
+
+      await vi.advanceTimersByTimeAsync(1100)
+      await waitFor(() => expect(screen.getByText("line-two")).toBeInTheDocument())
+
+      // Second call passed sinceTimeRfc3339 cursor instead of full replay.
+      expect(mockClient.streamResourceLogs).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          sinceTimeRfc3339: "2026-12-16T01:00:01.000000000Z",
+          timestamps: true,
+        }),
+        expect.anything(),
+      )
+      // Boundary c1 was deduplicated, heartbeat was ignored, and original line-one stayed intact.
+      expect(screen.getAllByText("line-one")).toHaveLength(1)
+      expect(screen.getByText(/2 lines/)).toBeInTheDocument()
+
+      // Clicking Previous re-opens the stream with previous=true.
+      await user.click(screen.getByTestId("previous-logs-toggle"))
+      await waitFor(() =>
+        expect(mockClient.streamResourceLogs).toHaveBeenNthCalledWith(
+          3,
+          expect.objectContaining({ previous: true }),
+          expect.anything(),
+        ),
+      )
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

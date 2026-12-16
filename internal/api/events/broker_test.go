@@ -162,3 +162,66 @@ func TestBroker_PublishDropsWhenBufferFull(t *testing.T) {
 		t.Fatal("Publish blocked on a full subscriber channel")
 	}
 }
+
+func TestBroker_SubscribeSinceReplaysAndSignalsOverflow(t *testing.T) {
+	t.Parallel()
+
+	b := NewBrokerWithHistory(logr.Discard(), 4)
+	defer b.Close()
+
+	for i := 1; i <= 3; i++ {
+		ev, err := NewEvent(TypeApplication, EventPayload{Name: "app", Phase: "Healthy"}, nil)
+		require.NoError(t, err)
+		b.Publish(context.Background(), TopicDashboard, ev)
+	}
+
+	// Resume after sequence 1: replays 2 and 3 with no resync needed.
+	sub := b.SubscribeSince(context.Background(), TopicDashboard, 1)
+	require.NotNil(t, sub)
+	defer sub.Close(context.Background())
+	assert.False(t, sub.ResyncRequired)
+	assert.Equal(t, uint64(3), sub.CurrentSeq)
+	require.Len(t, sub.Replayed, 2)
+	assert.Equal(t, uint64(2), sub.Replayed[0].Seq)
+	assert.Equal(t, uint64(3), sub.Replayed[1].Seq)
+
+	// Push 5 more events so the 4-entry history ring evicts seq 1..4.
+	for i := 0; i < 5; i++ {
+		ev, err := NewEvent(TypeApplication, EventPayload{Name: "app", Phase: "Progressing"}, nil)
+		require.NoError(t, err)
+		b.Publish(context.Background(), TopicDashboard, ev)
+	}
+
+	stale := b.SubscribeSince(context.Background(), TopicDashboard, 2)
+	require.NotNil(t, stale)
+	defer stale.Close(context.Background())
+	assert.True(t, stale.ResyncRequired, "falling behind the ring buffer must request resync")
+	assert.Empty(t, stale.Replayed)
+
+	// Broker restart (client cursor ahead of current sequence) must request resync.
+	restarted := b.SubscribeSince(context.Background(), TopicDashboard, 999)
+	require.NotNil(t, restarted)
+	defer restarted.Close(context.Background())
+	assert.True(t, restarted.ResyncRequired, "cursor ahead of broker sequence must request resync")
+}
+
+func TestBroker_SlowConsumerSignalsOverflowChannel(t *testing.T) {
+	t.Parallel()
+
+	b := NewBroker(logr.Discard())
+	defer b.Close()
+
+	sub := b.SubscribeSince(context.Background(), TopicDashboard, 0)
+	require.NotNil(t, sub)
+	defer sub.Close(context.Background())
+
+	for i := 0; i < defaultSubscriberCap+5; i++ {
+		b.Publish(context.Background(), TopicDashboard, &Event{Type: TypeApplication, Timestamp: time.Now().UTC()})
+	}
+
+	select {
+	case <-sub.Overflow:
+	case <-time.After(time.Second):
+		t.Fatal("expected slow subscriber overflow notification")
+	}
+}

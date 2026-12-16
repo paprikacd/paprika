@@ -186,10 +186,15 @@ type PaprikaServer struct {
 	followRecheckInterval time.Duration
 
 	// logStreams counts the open StreamResourceLogs calls of each principal
-	// subject. logStreamLimit is the most one subject may hold; zero means
-	// defaultLogStreamLimit.
+	// subject. fleetStreams counts open StreamFleetEvents calls separately so
+	// dashboard subscriptions do not starve pod log tails.
 	logStreams     logStreamSlots
+	fleetStreams   logStreamSlots
 	logStreamLimit int
+
+	// streamHeartbeatInterval overrides the default keepalive heartbeat cadence
+	// for streaming RPCs in tests. Zero uses the request/default cadence (20s).
+	streamHeartbeatInterval time.Duration
 }
 
 // NewPaprikaServer creates a new PaprikaServer with the given Kubernetes client.

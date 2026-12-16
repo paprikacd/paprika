@@ -767,8 +767,8 @@ var legacyFleetMessageDescriptorHashes = map[string]string{
 	"ListInvestigatorPluginsRequest":  "d2424cac20f513800c33b75065fbdf1e9439b9e55868723b062201a49672e1ed",
 	"PluginInfo":                      "bc38a78ab29cbcf5aecb3219e125ac0f0c9e1802e95738884500c341513dba80",
 	"ListInvestigatorPluginsResponse": "8e5dcaaa105879f6eb15b64de764c50553bd271dbc736f94d601313eaed1463c",
-	"StreamResourceLogsRequest":       "e166fc1554198131ee84cd53968910b332ea494fe1cea7d6f412f99ac60fe088",
-	"LogChunk":                        "4386e5fbd814ac6e54e5e7037ad1c2a1b2a46ab078d4f2b70d65e8968abf1279",
+	"StreamResourceLogsRequest":       "9f63f1443d5c914093e48a6f1d2cc5865baee4e57d48d10c28788ca16bdb50d3",
+	"LogChunk":                        "12fe0532cd57f589fcbc266a784bf81d7e1847969e59f9a6059536af782a6703",
 }
 
 // TestConsoleDescriptor is TestFleetDescriptor for the console redesign surface
@@ -793,7 +793,7 @@ func TestConsoleDescriptor(t *testing.T) {
 
 	service := file.Services().ByName("PaprikaService")
 	require.NotNil(t, service)
-	require.Len(t, consoleServiceMethods, 76, "snapshot must cover every console RPC")
+	require.Len(t, consoleServiceMethods, 77, "snapshot must cover every console RPC")
 
 	// The console RPCs are appended after GetSystemStatus, which is itself
 	// appended after the fleet query RPCs. Asserting by index, and asserting the
@@ -896,6 +896,7 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "StreamPipelineEvents", input: "paprika.v1.StreamPipelineEventsRequest", output: "paprika.v1.PipelineEvent", serverStreaming: true},
 	{name: "ValidatePipelineYAML", input: "paprika.v1.ValidatePipelineYAMLRequest", output: "paprika.v1.ValidatePipelineYAMLResponse"},
 	{name: "ApplyPipelineYAML", input: "paprika.v1.ApplyPipelineYAMLRequest", output: "paprika.v1.ApplyPipelineYAMLResponse"},
+	{name: "StreamFleetEvents", input: "paprika.v1.StreamFleetEventsRequest", output: "paprika.v1.FleetEvent", serverStreaming: true},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

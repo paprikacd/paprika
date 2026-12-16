@@ -26,6 +26,7 @@ import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { useConnection } from "@/lib/connection-context"
 import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
 import { usePipelineRefresh } from "@/lib/pipeline-refresh"
+import { createResilientStream } from "@/lib/resilient-stream"
 
 import { pipelineApi, useDataSources, useNow } from "../pipeline-data"
 import {
@@ -155,45 +156,37 @@ function PipelineDetail() {
   })
 
   // Authorized live execution stream via Connect server-streaming RPC while the
-  // pipeline is active. Falls back cleanly to usePipelineRefresh polling if the
-  // server does not support streaming or disconnects.
+  // pipeline is active. Handles keepalive heartbeats, proactive token rotation,
+  // and full-jitter exponential backoff; polling remains the authoritative fallback.
   useEffect(() => {
     if (!namespace || !name || !running) return
     const api = pipelineApi()
     if (typeof api.streamPipelineEvents !== "function") return
 
-    const controller = new AbortController()
-    let active = true
-
-    async function consumeStream() {
-      try {
-        const iterable = api.streamPipelineEvents(
-          { namespace, name },
-          { signal: controller.signal }
-        )
-        for await (const event of iterable) {
-          if (!active) break
-          setStreamLive(true)
-          setRefreshedAt(Date.now())
-          setPipeline((prev) => (prev ? applyPipelineEvent(prev, event) : prev))
-          if (
-            (event.stepName && isTerminalPhase(event.stepPhase)) ||
-            (!event.stepName && isTerminalPhase(event.pipelinePhase))
-          ) {
-            void fetchPipeline()
-          }
+    const handle = createResilientStream({
+      reconnectOnEOF: false,
+      heartbeatTimeoutMs: 55_000,
+      open: ({ signal }) => api.streamPipelineEvents({ namespace, name }, { signal }),
+      isHeartbeat: (event) => Boolean(event.heartbeat),
+      onStatusChange: (nextStatus) => {
+        setStreamLive(nextStatus === "live")
+      },
+      onMessage: (event) => {
+        setRefreshedAt(Date.now())
+        setPipeline((prev) => (prev ? applyPipelineEvent(prev, event) : prev))
+        if (
+          (event.stepName && isTerminalPhase(event.stepPhase)) ||
+          (!event.stepName && isTerminalPhase(event.pipelinePhase))
+        ) {
+          void fetchPipeline()
         }
-      } catch {
-        // Polling remains active as the authoritative fallback.
-      } finally {
-        if (active) setStreamLive(false)
-      }
-    }
+      },
+    })
 
-    void consumeStream()
+    handle.start()
     return () => {
-      active = false
-      controller.abort()
+      handle.stop()
+      setStreamLive(false)
     }
   }, [namespace, name, running, fetchPipeline])
 

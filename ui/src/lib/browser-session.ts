@@ -10,6 +10,7 @@ export const LOGIN_PREFERENCE_KEY = "paprika_login_preference"
 const AUTH_CONFIGURATION_KEY = "paprika_auth_configuration"
 const SESSION_STATE_KEY = "paprika_session_state"
 const LOCK_KEY = "paprika_session_lock"
+const SESSION_CHANNEL_NAME = "paprika-browser-session"
 const REFRESH_WINDOW = 60_000
 
 export interface AuthUser { sub: string; email: string; name: string; picture?: string }
@@ -41,6 +42,7 @@ let configurationFlight: Promise<AuthConfiguration> | undefined
 let configuration: AuthConfiguration | undefined
 let retryAfter = 0
 let listening = false
+let channel: BroadcastChannel | null = null
 const listeners = new Set<() => void>()
 // Browsers that deny storage still support an in-memory session for this tab.
 const memory = new Map<string, string>()
@@ -64,6 +66,11 @@ function readState(): SessionState {
 }
 function writeState(state: SessionState) {
   writeBrowserStorage(SESSION_STATE_KEY, JSON.stringify({ ...state, revision: crypto.randomUUID() }))
+  broadcastSessionSync()
+}
+function broadcastSessionSync() {
+  if (!channel) return
+  try { channel.postMessage({ kind: "session-sync" }) } catch { /* Ignore closed or blocked channels. */ }
 }
 function parseToken(token: string | null): Record<string, unknown> | null {
   if (!token) return null
@@ -165,6 +172,12 @@ function listenForStorage() {
   if (typeof window !== "undefined" && !listening) {
     listening = true
     window.addEventListener("storage", syncSessionFromStorage)
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel(SESSION_CHANNEL_NAME)
+        channel.onmessage = () => syncSessionFromStorage()
+      } catch { channel = null }
+    }
   }
 }
 export function syncSessionFromStorage(event?: StorageEvent) {
@@ -413,5 +426,6 @@ export async function exchangePasswordForSession(credentials: { username: string
 /** Test isolation: production callers must use logoutSession instead. */
 export function resetBrowserSessionForTests() {
   if (listening) window.removeEventListener("storage", syncSessionFromStorage)
+  if (channel) { try { channel.close() } catch { /* ignore */ } channel = null }
   snapshot = initialSnapshot; hydrated = false; refreshFlight = undefined; configuration = undefined; configurationFlight = undefined; retryAfter = 0; listening = false; memory.clear(); failedWrites.clear(); listeners.clear()
 }

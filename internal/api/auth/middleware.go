@@ -155,6 +155,7 @@ func (a *authInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc
 var handlerAuthorizedStreams = map[string]bool{
 	v1connect.PaprikaServiceStreamResourceLogsProcedure:   true,
 	v1connect.PaprikaServiceStreamPipelineEventsProcedure: true,
+	v1connect.PaprikaServiceStreamFleetEventsProcedure:    true,
 }
 
 // authenticate runs the configured authenticators and records the same
@@ -435,6 +436,7 @@ var explicitProcedureClassifications = map[string]procedureClassification{
 	v1connect.PaprikaServiceInvestigateProcedure:                                          {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceStreamResourceLogsProcedure:                                   {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceStreamPipelineEventsProcedure:                                 {ActionRead, ResourcePipelines},
+	v1connect.PaprikaServiceStreamFleetEventsProcedure:                                    {ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceValidatePipelineYAMLProcedure:                                 {ActionRead, ResourcePipelines},
 	v1connect.PaprikaServiceApplyPipelineYAMLProcedure:                                    {ActionWrite, ResourcePipelines},
 	v1connect.PaprikaServiceGetArtifactComposerProcedure:                                  {ActionRead, ResourceApplications},

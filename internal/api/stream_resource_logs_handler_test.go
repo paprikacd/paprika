@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -180,4 +182,99 @@ func TestStreamResourceLogs_StreamWrapsRealKubeServer(t *testing.T) {
 	require.Len(t, sink.chunks, 4)
 	require.Equal(t, "a", sink.chunks[0].Line)
 	require.Equal(t, "d", sink.chunks[3].Line)
+}
+
+func TestBuildPodLogOptions_ValidatesCursorTailAndFlags(t *testing.T) {
+	t.Parallel()
+
+	_, err := buildPodLogOptions(&paprikav1.StreamResourceLogsRequest{TailLines: -1})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	_, err = buildPodLogOptions(&paprikav1.StreamResourceLogsRequest{SinceTimeRfc3339: "not-a-timestamp"})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+
+	opts, err := buildPodLogOptions(&paprikav1.StreamResourceLogsRequest{
+		Follow:           true,
+		ContainerName:    "app",
+		TailLines:        99_999,
+		SinceTimeRfc3339: "2026-12-16T01:23:45.123456789Z",
+		Previous:         true,
+		Timestamps:       true,
+	})
+	require.NoError(t, err)
+	require.True(t, opts.Follow)
+	require.Equal(t, "app", opts.Container)
+	require.True(t, opts.Previous)
+	require.True(t, opts.Timestamps)
+	require.NotNil(t, opts.TailLines)
+	require.Equal(t, maxLogTailLines, *opts.TailLines)
+	require.NotNil(t, opts.SinceTime)
+	require.Equal(t, int64(1797384225), opts.SinceTime.Unix())
+}
+
+func TestForwardLogLinesWithOptions_ParsesKubeTimestampsAndEmitsHeartbeats(t *testing.T) {
+	t.Parallel()
+
+	pr, pw := io.Pipe()
+	var mu sync.Mutex
+	var chunks []*paprikav1.LogChunk
+	hbSeen := make(chan struct{}, 1)
+	sink := &funcLogSink{fn: func(c *paprikav1.LogChunk) error {
+		mu.Lock()
+		chunks = append(chunks, c)
+		mu.Unlock()
+		if c.Heartbeat {
+			select {
+			case hbSeen <- struct{}{}:
+			default:
+			}
+		}
+		return nil
+	}}
+
+	done := make(chan error, 1)
+	go func() {
+		done <- forwardLogLinesWithOptions(context.Background(), sink, pr, "demo-pod", "app", logForwardOptions{
+			timestamps: true,
+			heartbeat:  20 * time.Millisecond,
+		})
+	}()
+
+	_, err := pw.Write([]byte("2026-12-16T01:23:45.500000000Z hello world\n"))
+	require.NoError(t, err)
+
+	select {
+	case <-hbSeen:
+	case <-time.After(2 * time.Second):
+		t.Fatal("expected keepalive heartbeat while pod is quiet")
+	}
+
+	require.NoError(t, pw.Close())
+	require.NoError(t, <-done)
+
+	mu.Lock()
+	defer mu.Unlock()
+	require.GreaterOrEqual(t, len(chunks), 2)
+	require.False(t, chunks[0].Heartbeat)
+	require.Equal(t, "hello world", chunks[0].Line)
+	require.Equal(t, "2026-12-16T01:23:45.500000000Z", chunks[0].TimestampRfc3339)
+	require.Equal(t, uint64(1), chunks[0].Sequence)
+	require.Equal(t, int64(1797384225500), chunks[0].TimestampMs)
+
+	hasHeartbeat := false
+	for _, c := range chunks[1:] {
+		if c.Heartbeat {
+			hasHeartbeat = true
+			break
+		}
+	}
+	require.True(t, hasHeartbeat)
+}
+
+type funcLogSink struct {
+	fn func(*paprikav1.LogChunk) error
+}
+
+func (f *funcLogSink) Send(c *paprikav1.LogChunk) error {
+	return f.fn(c)
 }
