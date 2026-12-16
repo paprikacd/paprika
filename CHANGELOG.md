@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- Fixed `.github/workflows/release.yml` `verify-publish` distroless server image verification to inspect `/charts/`, TLS root certificates, and the absence of `sh`/`git` via `docker export` instead of invoking `--entrypoint /bin/sh`, with a regression guard in `internal/cicontract/workflows_test.go`.
+
 ## [1.0.0] - 2026-12-16
 
 ### ✨ Features

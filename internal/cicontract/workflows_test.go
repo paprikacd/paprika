@@ -1198,6 +1198,7 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 	if containsActiveShellFragment(verifyScript, "/releases/latest") || containsActiveShellFragment(verifyScript, "gh release view --json") || containsActiveShellFragment(verifyScript, `ghcr.io/paprikacd/paprika:${VERSION}`) {
 		t.Error("release.yml final verification must query the exact tag, never latest or implicit release state")
 	}
+	assertReleaseDistrolessImageCheck(t, verifyScript)
 	activeLines := strings.Split(activeShellText(verifyScript), "\n")
 	const publish = `| gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --input -`
 	const payload = `jq -Rs '{body: ., draft: false, make_latest: "true"}' final-body.md \`
@@ -1213,6 +1214,18 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 		buildx := requireUsesStep(t, job, "docker/setup-buildx-action@", "release.yml "+jobID+" job")
 		if got := scalarString(requireMappingValue(t, buildx, "with", "release.yml buildx step")["version"]); got != "v0.29.1" {
 			t.Errorf("release.yml %s Buildx version = %q, want v0.29.1", jobID, got)
+		}
+	}
+}
+
+func assertReleaseDistrolessImageCheck(t *testing.T, verifyScript string) {
+	t.Helper()
+	if containsActiveShellFragment(verifyScript, "--entrypoint /bin/sh") {
+		t.Error("release.yml final verification must stay distroless-compatible and not require /bin/sh inside the server image")
+	}
+	for _, fragment := range []string{`docker export "${cid}" | tar -tf -`, `^charts/$`, `etc/ssl/certs/ca-certificates\.crt`} {
+		if !containsActiveShellFragment(verifyScript, fragment) {
+			t.Errorf("release.yml distroless rootfs verification must contain %q", fragment)
 		}
 	}
 }
