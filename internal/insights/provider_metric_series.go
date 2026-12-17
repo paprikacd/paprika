@@ -26,7 +26,7 @@ func (p *providerClient) metricSeries(ctx context.Context, metricName string, no
 		"match[]": {metricName}, "limit": {strconv.Itoa(maxMetricSeries + 1)},
 		"start": {strconv.FormatInt(start, 10)}, "end": {strconv.FormatInt(end, 10)},
 	}
-	body, err := p.fetch(ctx, "/api/v1/series", params, 1<<20)
+	body, err := p.fetchPrometheusWithLimitFallback(ctx, "/api/v1/series", params, 1<<20, nil)
 	if err != nil {
 		return MetadataResult{}, err
 	}

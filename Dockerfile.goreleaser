@@ -5,9 +5,10 @@
 # rendering are all 100% in-process in the static CGO_ENABLED=0 binary.
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 WORKDIR /
-# /manager matches the full Dockerfile's entrypoint — the Helm chart's
-# deployments hardcode that path for every component mode.
+# /manager and /insights match the full Dockerfile's binary paths — the Helm
+# chart's deployments hardcode those paths for every component mode.
 COPY paprika-server /manager
+COPY paprika-insights /insights
 COPY charts /charts
 ENV HELM_CACHE_HOME=/tmp/helm/cache \
     HELM_CONFIG_HOME=/tmp/helm/config \

@@ -103,7 +103,7 @@ func (p *providerClient) fetchMetadata(ctx context.Context, q *metadataQuery, st
 	}
 	params.Set("start", strconv.FormatInt(start, 10))
 	params.Set("end", strconv.FormatInt(end, 10))
-	body, err := p.fetch(ctx, path, params, 1<<20)
+	body, err := p.fetchPrometheusWithLimitFallback(ctx, path, params, 1<<20, nil)
 	if err != nil {
 		return MetadataResult{}, err
 	}
@@ -182,7 +182,7 @@ func (p *providerClient) metricInfo(ctx context.Context, metricName string) (Met
 		family = prometheusMetricFamily(metricName)
 	}
 	params := url.Values{"metric": {family}, "limit": {"5"}}
-	body, err := p.fetch(ctx, "/api/v1/metadata", params, 64<<10)
+	body, err := p.fetchPrometheusWithLimitFallback(ctx, "/api/v1/metadata", params, 64<<10, nil)
 	if err != nil {
 		return MetadataResult{}, err
 	}

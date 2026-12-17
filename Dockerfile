@@ -37,7 +37,8 @@ RUN --mount=type=cache,target=/go/pkg/mod go mod download
 # Copy the Go source (relies on .dockerignore to filter)
 COPY . .
 
-# Copy the UI static export into the embed directory
+# Copy the UI static export into the embed directory (clearing any stale tracked bundle first)
+RUN rm -rf internal/api/uistatic
 COPY --from=ui-builder /ui/out/ internal/api/uistatic/
 COPY --from=mcp-ui-builder /mcp-ui/dist/console.html internal/api/mcp/ui/dist/console.html
 

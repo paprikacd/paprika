@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -206,7 +207,15 @@ func providerQueryParameters(q *Query) (string, url.Values) {
 
 func (p *providerClient) queryLocal(ctx context.Context, q *Query, measurement *queryMeasurement) (QueryResult, error) {
 	path, params := providerQueryParameters(q)
-	body, err := p.fetchMeasured(ctx, path, params, maxResponseBytes, measurement)
+	var (
+		body []byte
+		err  error
+	)
+	if q.Kind == "metrics" {
+		body, err = p.fetchPrometheusWithLimitFallback(ctx, path, params, maxResponseBytes, measurement)
+	} else {
+		body, err = p.fetchMeasured(ctx, path, params, maxResponseBytes, measurement)
+	}
 	fallback := retryTempoSearchLimit(ctx, q, err)
 	if fallback {
 		// Some Tempo installations reject a search limit above their own cap.
@@ -241,6 +250,25 @@ func (p *providerClient) queryLocal(ctx context.Context, q *Query, measurement *
 func retryTempoSearchLimit(ctx context.Context, q *Query, err error) bool {
 	var httpErr *providerHTTPError
 	return errors.As(err, &httpErr) && httpErr.status == http.StatusBadRequest && q.Kind == "traces" && q.TraceID == "" && ctx.Err() == nil
+}
+
+// fetchPrometheusWithLimitFallback sends a Prometheus HTTP API request and
+// retries once without Prometheus v3's optional limit parameter when a
+// compatible backend (such as Google Managed Prometheus) rejects it with
+// HTTP 400 Bad Request. Callers still enforce their own size and item bounds.
+func (p *providerClient) fetchPrometheusWithLimitFallback(ctx context.Context, path string, params url.Values, limit int64, measurement *queryMeasurement) ([]byte, error) {
+	body, err := p.fetchMeasured(ctx, path, params, limit, measurement)
+	if err != nil && p.public.Type == "prometheus" && retryPrometheusWithoutLimit(ctx, err, params) {
+		fallback := maps.Clone(params)
+		fallback.Del("limit")
+		body, err = p.fetchMeasured(ctx, path, fallback, limit, measurement)
+	}
+	return body, err
+}
+
+func retryPrometheusWithoutLimit(ctx context.Context, err error, params url.Values) bool {
+	var httpErr *providerHTTPError
+	return errors.As(err, &httpErr) && httpErr.status == http.StatusBadRequest && params.Has("limit") && ctx.Err() == nil
 }
 
 func decodeObserveQuery(kind string, body []byte) (QueryResult, error) {

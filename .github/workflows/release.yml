@@ -130,6 +130,28 @@ jobs:
           go-version-file: go.mod
           cache: true
 
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Build embedded UI static export
+        run: |
+          set -euo pipefail
+          (cd ui && npm ci && npm run build)
+          rm -rf internal/api/uistatic_build
+          cp -R ui/out internal/api/uistatic_build
+          test -s internal/api/uistatic_build/dashboard/index.html
+          test -s internal/api/uistatic_build/dashboard/insights/index.html
+          go test -tags=release_ui ./internal/api -run 'TestEmbedded|TestReleaseEmbedded|TestUIHandler|TestOnlyTheInsightsPage|TestOAuthConsentPage'
+          if [[ -n "$(git status --porcelain)" ]]; then
+            printf 'UI build dirtied the git worktree; GoReleaser requires a clean worktree\n' >&2
+            git status --short >&2
+            exit 1
+          fi
+
       - name: Log in to GitHub Container Registry
         uses: docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6 # v4.7.0
         with:
@@ -427,17 +449,28 @@ jobs:
           # instead of crash-looping deployed pods (as v0.2.0 did).
           docker run --rm --platform linux/amd64 --entrypoint /manager \
             "${IMAGE_DIGEST_REF}" --version | grep -F "${VERSION}"
+          # Insights binary smoke: the Helm chart's Insights deployment runs
+          # /insights directly; verify it exists and passes its embedded schema
+          # lint without network or external files.
+          docker run --rm --platform linux/amd64 --entrypoint /insights \
+            "${IMAGE_DIGEST_REF}" lint --served-schema-examples
           # Distroless static image has no shell; inspect the exported rootfs
-          # directly to confirm bundled charts and TLS roots exist and neither
-          # a shell nor git is shipped in the runtime image.
+          # directly to confirm /manager, /insights, bundled charts and TLS
+          # roots exist, /manager embeds the freshly built release UI
+          # (including /dashboard/insights/), and neither a shell nor git ships.
           cid="$(docker create --platform linux/amd64 "${IMAGE_DIGEST_REF}")"
-          trap 'docker rm -f "${cid}" >/dev/null 2>&1 || true' EXIT
+          trap 'docker rm -f "${cid}" >/dev/null 2>&1 || true; rm -f ./manager-bin' EXIT
           rootfs_entries="$(docker export "${cid}" | tar -tf -)"
+          docker cp "${cid}:/manager" ./manager-bin
           docker rm -f "${cid}" >/dev/null
-          trap - EXIT
+          grep -Eq '^manager$' <<<"${rootfs_entries}"
+          grep -Eq '^insights$' <<<"${rootfs_entries}"
           grep -Eq '^charts/$' <<<"${rootfs_entries}"
           grep -Eq '^etc/ssl/certs/ca-certificates\.crt$' <<<"${rootfs_entries}"
           ! grep -Eq '(^|/)(sh|git)$' <<<"${rootfs_entries}"
+          grep -aFq 'uistatic_build/dashboard/insights/index.html' ./manager-bin
+          rm -f ./manager-bin
+          trap - EXIT
 
           CHART_DIGEST_REF="${{ needs.helm.outputs.chart_digest_ref }}"
           if [[ ! "${CHART_DIGEST_REF}" =~ ^ghcr.io/paprikacd/charts/paprika@sha256:[0-9a-f]{64}$ ]]; then
