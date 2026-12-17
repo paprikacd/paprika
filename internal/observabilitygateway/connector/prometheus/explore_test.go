@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -248,4 +249,77 @@ func TestExploreBadConfigIsACallerError(t *testing.T) {
 		Config: json.RawMessage(`{"endpoint":"not a url at all ://"}`),
 	})
 	require.Error(t, err)
+}
+
+func TestExploreRetriesWithoutLimitOnBadRequest(t *testing.T) {
+	t.Parallel()
+
+	start := time.Unix(1_700_000_000, 0)
+	end := start.Add(time.Hour)
+	cases := []struct {
+		name     string
+		req      connector.ExploreRequest
+		wantJSON string
+	}{
+		{
+			name:     "metric names",
+			req:      connector.ExploreRequest{Kind: connector.ExploreMetricNames, Limit: 1},
+			wantJSON: `{"status":"success","data":["up"],"truncated":true}`,
+		},
+		{
+			name:     "label names",
+			req:      connector.ExploreRequest{Kind: connector.ExploreLabelNames, Limit: 1},
+			wantJSON: `{"status":"success","data":["instance"],"truncated":true}`,
+		},
+		{
+			name:     "label values",
+			req:      connector.ExploreRequest{Kind: connector.ExploreLabelValues, Label: "job", Limit: 1},
+			wantJSON: `{"status":"success","data":["api"],"truncated":true}`,
+		},
+		{
+			name:     "metric metadata strips limit and limit_per_metric",
+			req:      connector.ExploreRequest{Kind: connector.ExploreMetricMetadata, Metric: "http_requests_total", Limit: 5},
+			wantJSON: `{"status":"success","data":{"http_requests_total":[{"type":"counter","help":"Total HTTP requests.","unit":""}]}}`,
+		},
+		{
+			name:     "metric series",
+			req:      connector.ExploreRequest{Kind: connector.ExploreMetricSeries, Metric: "up", Range: connector.TimeRange{Start: start, End: end}, Limit: 1},
+			wantJSON: `{"status":"success","data":[{"__name__":"up","instance":"a"}],"truncated":true}`,
+		},
+	}
+
+	bodies := map[string]string{
+		"/api/v1/label/__name__/values": `{"status":"success","data":["up","go_goroutines"]}`,
+		"/api/v1/labels":                `{"status":"success","data":["instance","job"]}`,
+		"/api/v1/label/job/values":      `{"status":"success","data":["api","worker"]}`,
+		"/api/v1/metadata":              `{"status":"success","data":{"http_requests_total":[{"type":"counter","help":"Total HTTP requests.","unit":""}]}}`,
+		"/api/v1/series":                `{"status":"success","data":[{"__name__":"up","instance":"a"},{"__name__":"up","instance":"b"}]}`,
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var attempts []bool
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				hasLimit := r.URL.Query().Has("limit") || r.URL.Query().Has("limit_per_metric")
+				attempts = append(attempts, hasLimit)
+				w.Header().Set("Content-Type", "application/json")
+				if hasLimit {
+					w.WriteHeader(http.StatusBadRequest)
+					fmt.Fprint(w, `{"status":"error","errorType":"bad_data","error":"Unknown name \"limit\""}`)
+					return
+				}
+				fmt.Fprint(w, bodies[r.URL.Path])
+			}))
+			t.Cleanup(server.Close)
+
+			req := tc.req
+			req.Config = endpointConfig(t, server.URL)
+			res, err := Prometheus{}.Explore(context.Background(), req)
+			require.NoError(t, err)
+			require.Equal(t, connector.StateOK, res.State)
+			require.JSONEq(t, tc.wantJSON, string(res.Data))
+			require.Equal(t, []bool{true, false}, attempts)
+		})
+	}
 }

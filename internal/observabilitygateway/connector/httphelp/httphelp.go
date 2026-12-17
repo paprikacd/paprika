@@ -505,6 +505,16 @@ func setAuth(req *http.Request, credentials []byte) {
 	req.Header.Set("Authorization", "Bearer "+raw)
 }
 
+// StatusError reports an unclassified non-2xx HTTP status from a backend.
+// Its message stays sanitized (status code only, never URL or body).
+type StatusError struct {
+	StatusCode int
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("backend returned status %d", e.StatusCode)
+}
+
 // readResponse consumes the body under the size cap and classifies the
 // backend's status. Two hundred-level bodies are returned as-is when they
 // parse as JSON and wrapped as {"raw": "..."} when they do not, so a
@@ -528,7 +538,7 @@ func readResponse(resp *http.Response) (json.RawMessage, error) {
 	default:
 		// Sanitized on purpose: the endpoint URL and the response body can
 		// both carry credential material, so neither is echoed.
-		return nil, fmt.Errorf("backend returned status %d", resp.StatusCode)
+		return nil, &StatusError{StatusCode: resp.StatusCode}
 	}
 }
 

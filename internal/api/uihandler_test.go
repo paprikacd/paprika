@@ -22,7 +22,7 @@ import (
 // it was meant to test.
 func findAnEmbeddedStaticChunk(t *testing.T) string {
 	t.Helper()
-	sub, err := fs.Sub(uiFiles, "uistatic")
+	sub, err := uiStaticFS()
 	if err != nil {
 		t.Fatalf("open embedded UI files: %v", err)
 	}
@@ -191,7 +191,7 @@ func TestOnlyTheInsightsPageMayBeFramedBySameOrigin(t *testing.T) {
 }
 
 func TestEmbeddedDashboardBundleContainsCommandCenter(t *testing.T) {
-	sub, err := fs.Sub(uiFiles, "uistatic")
+	sub, err := uiStaticFS()
 	if err != nil {
 		t.Fatalf("open embedded UI files: %v", err)
 	}
@@ -229,7 +229,7 @@ func TestEmbeddedDashboardBundleContainsCommandCenter(t *testing.T) {
 }
 
 func TestEmbeddedDashboardStaticReferencesExist(t *testing.T) {
-	sub, err := fs.Sub(uiFiles, "uistatic")
+	sub, err := uiStaticFS()
 	if err != nil {
 		t.Fatalf("open embedded UI files: %v", err)
 	}

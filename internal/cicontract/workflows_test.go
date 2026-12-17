@@ -1100,6 +1100,24 @@ func assertReleaseArtifactsJob(t *testing.T, workflow workflowFile) {
 	if got := sortedKeys(requireMappingValue(t, artifacts, "outputs", "release.yml artifacts job")); !sameStrings(got, []string{"image_digest_ref", "release_id"}) {
 		t.Errorf("release.yml artifacts outputs = %v, want image_digest_ref and release_id", got)
 	}
+	setupNodeIndex := namedStepIndex(t, artifacts, "Set up Node.js", "release.yml artifacts job")
+	buildUI, buildUIIndex := requireNamedStepAt(t, artifacts, "Build embedded UI static export", "release.yml artifacts job")
+	goreleaserIndex := namedStepIndex(t, artifacts, "Run GoReleaser", "release.yml artifacts job")
+	if !(setupNodeIndex < buildUIIndex && buildUIIndex < goreleaserIndex) {
+		t.Errorf("release.yml artifacts must set up Node.js (%d) and build embedded UI (%d) before GoReleaser (%d)", setupNodeIndex, buildUIIndex, goreleaserIndex)
+	}
+	buildUIScript := scalarString(buildUI["run"])
+	for _, fragment := range []string{
+		`npm ci`, `npm run build`,
+		`internal/api/uistatic_build`,
+		`internal/api/uistatic_build/dashboard/insights/index.html`,
+		`go test -tags=release_ui ./internal/api`,
+		`git status --porcelain`,
+	} {
+		if !containsActiveShellFragment(buildUIScript, fragment) {
+			t.Errorf("release.yml Build embedded UI static export must contain %q", fragment)
+		}
+	}
 	step := requireUsesStep(t, artifacts, "goreleaser/goreleaser-action@", "release.yml artifacts job")
 	if got := scalarString(requireMappingValue(t, step, "with", "release.yml GoReleaser step")["version"]); got != "v2.16.0" {
 		t.Errorf("release.yml GoReleaser version = %q, want v2.16.0", got)
@@ -1223,7 +1241,16 @@ func assertReleaseDistrolessImageCheck(t *testing.T, verifyScript string) {
 	if containsActiveShellFragment(verifyScript, "--entrypoint /bin/sh") {
 		t.Error("release.yml final verification must stay distroless-compatible and not require /bin/sh inside the server image")
 	}
-	for _, fragment := range []string{`docker export "${cid}" | tar -tf -`, `^charts/$`, `etc/ssl/certs/ca-certificates\.crt`} {
+	for _, fragment := range []string{
+		`--entrypoint /insights`,
+		`lint --served-schema-examples`,
+		`docker export "${cid}" | tar -tf -`,
+		`^manager$`,
+		`^insights$`,
+		`^charts/$`,
+		`etc/ssl/certs/ca-certificates\.crt`,
+		`uistatic_build/dashboard/insights/index.html`,
+	} {
 		if !containsActiveShellFragment(verifyScript, fragment) {
 			t.Errorf("release.yml distroless rootfs verification must contain %q", fragment)
 		}

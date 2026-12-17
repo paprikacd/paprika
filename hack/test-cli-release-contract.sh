@@ -53,6 +53,7 @@ type build struct {
 	Binary string `yaml:"binary"`
 	Goos []string `yaml:"goos"`
 	Goarch []string `yaml:"goarch"`
+	Flags []string `yaml:"flags"`
 	Ldflags []string `yaml:"ldflags"`
 }
 
@@ -97,7 +98,7 @@ func main() {
 		if strings.Contains(hook, "go mod tidy") { fail("before hook mutates go.mod: %q", hook) }
 	}
 
-	if len(cfg.Builds) != 2 { fail("builds count = %d, want cli and server", len(cfg.Builds)) }
+	if len(cfg.Builds) != 3 { fail("builds count = %d, want cli, server, and insights", len(cfg.Builds)) }
 	cli := findBuild(cfg.Builds, "cli")
 	if cli.Main != "./cmd/paprika" || cli.Binary != "paprika" {
 		fail("cli build main/binary = %q/%q", cli.Main, cli.Binary)
@@ -126,6 +127,24 @@ func main() {
 	if !reflect.DeepEqual(server.Goos, []string{"linux"}) || !reflect.DeepEqual(server.Goarch, []string{"amd64"}) {
 		fail("server targets = %v/%v, want linux/amd64", server.Goos, server.Goarch)
 	}
+	hasReleaseUI := false
+	for _, flag := range server.Flags {
+		if flag == "-tags=release_ui" {
+			hasReleaseUI = true
+			break
+		}
+	}
+	if !hasReleaseUI {
+		fail("server flags = %v, must include -tags=release_ui so release images always embed freshly built UI assets", server.Flags)
+	}
+
+	insights := findBuild(cfg.Builds, "insights")
+	if insights.Main != "./cmd/paprika-insights" || insights.Binary != "paprika-insights" {
+		fail("insights build main/binary = %q/%q", insights.Main, insights.Binary)
+	}
+	if !reflect.DeepEqual(insights.Goos, []string{"linux"}) || !reflect.DeepEqual(insights.Goarch, []string{"amd64"}) {
+		fail("insights targets = %v/%v, want linux/amd64", insights.Goos, insights.Goarch)
+	}
 
 	if len(cfg.Archives) != 1 { fail("archives count = %d, want 1", len(cfg.Archives)) }
 	a := cfg.Archives[0]
@@ -138,8 +157,8 @@ func main() {
 
 	if len(cfg.Dockers) != 1 { fail("dockers count = %d, want 1", len(cfg.Dockers)) }
 	d := cfg.Dockers[0]
-	if !reflect.DeepEqual(d.IDs, []string{"server"}) || d.Goos != "linux" || d.Goarch != "amd64" {
-		fail("docker artifact selection = ids %v %s/%s, want server linux/amd64", d.IDs, d.Goos, d.Goarch)
+	if !reflect.DeepEqual(d.IDs, []string{"server", "insights"}) || d.Goos != "linux" || d.Goarch != "amd64" {
+		fail("docker artifact selection = ids %v %s/%s, want [server insights] linux/amd64", d.IDs, d.Goos, d.Goarch)
 	}
 	if d.Dockerfile != "Dockerfile.goreleaser" { fail("dockerfile = %q", d.Dockerfile) }
 	if !reflect.DeepEqual(d.ImageTemplates, []string{"ghcr.io/paprikacd/paprika:{{ .Version }}"}) {
@@ -202,6 +221,9 @@ func main() {
 	if !strings.Contains(string(dockerfile), "COPY paprika-server /manager") {
 		fail("Dockerfile.goreleaser must copy paprika-server to /manager (the chart's entrypoint path)")
 	}
+	if !strings.Contains(string(dockerfile), "COPY paprika-insights /insights") {
+		fail("Dockerfile.goreleaser must copy paprika-insights to /insights (the chart's Insights deployment path)")
+	}
 	if !strings.Contains(string(dockerfile), `ENTRYPOINT ["/manager"]`) {
 		fail("Dockerfile.goreleaser must set ENTRYPOINT [\"/manager\"] to match the Helm deployments")
 	}
@@ -229,6 +251,11 @@ go run "$tmp_dir/release_contract.go"
 
 if ! git check-ignore -q .goreleaser-dist/probe; then
 	echo "release contract: .goreleaser-dist/ is not ignored" >&2
+	exit 1
+fi
+
+if ! git check-ignore -q internal/api/uistatic_build/probe; then
+	echo "release contract: internal/api/uistatic_build/ is not ignored" >&2
 	exit 1
 fi
 
