@@ -33,6 +33,15 @@ const renewableIntelligenceReads = new Set([
   "CompileMissionDashboard", "GetResilienceRiskWorkspace", "GetAIWorkloadTraceFixture",
 ])
 
+const renewableStreamReads = new Set([
+  "GetStreamSnapshot",
+  "GetRecordingTriggerSchema",
+  "ListRecordingTriggers",
+  "ListIncidentCapsules",
+  "GetIncidentCapsule",
+  "GetRolloutGuardian",
+])
+
 export function isRenewableRead(input: RequestInfo | URL): boolean {
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
   const path = new URL(url, "http://localhost").pathname
@@ -41,12 +50,20 @@ export function isRenewableRead(input: RequestInfo | URL): boolean {
   const wfPrefix = "/paprika.workflows.v1.WorkflowPlatformService/"
   if (path.startsWith(wfPrefix)) return renewableWorkflowReads.has(path.slice(wfPrefix.length))
   const intelPrefix = "/paprika.intelligence.v1.IntelligenceService/"
-  return path.startsWith(intelPrefix) && renewableIntelligenceReads.has(path.slice(intelPrefix.length))
+  if (path.startsWith(intelPrefix)) return renewableIntelligenceReads.has(path.slice(intelPrefix.length))
+  const streamPrefix = "/paprika.stream.v1.StreamService/"
+  return path.startsWith(streamPrefix) && renewableStreamReads.has(path.slice(streamPrefix.length))
 }
 
-export function createTransport() {
+export interface TransportOptions {
+  /** Use compact binary protobuf wire format instead of Connect JSON. */
+  useBinaryFormat?: boolean
+}
+
+export function createTransport(options?: TransportOptions) {
   return createConnectTransport({
     baseUrl: "",
+    useBinaryFormat: options?.useBinaryFormat ?? false,
     interceptors: [(next) => async (request) => {
       await ensureValidSession()
       const principal = sessionIdentity()

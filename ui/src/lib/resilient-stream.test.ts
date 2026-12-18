@@ -330,4 +330,95 @@ describe("ResilientStream", () => {
     expect(streams).toHaveLength(2)
     handle.stop()
   })
+
+  it("backs off and retries transient ResourceExhausted stream slot pressure", async () => {
+    const { session } = makeSession()
+    const streams: ControlledStream<{ seq: number }>[] = []
+
+    const handle = createResilientStream<{ seq: number }>({
+      session,
+      heartbeatTimeoutMs: 0,
+      baseDelayMs: 500,
+      random: () => 1,
+      open: ({ signal }) => {
+        const s = controlledStream<{ seq: number }>(signal)
+        streams.push(s)
+        return s.iterable
+      },
+      onMessage: () => {},
+    })
+
+    handle.start()
+    streams[0].fail(new ConnectError("too many live streams", Code.ResourceExhausted))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(handle.getStatus()).toBe("reconnecting")
+
+    await vi.advanceTimersByTimeAsync(500)
+    expect(streams).toHaveLength(2)
+    streams[1].push({ seq: 9 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(handle.getStatus()).toBe("live")
+    handle.stop()
+  })
+
+  it("immediately aborts the active stream on pagehide to release server slots", async () => {
+    const { session } = makeSession()
+    let aborted = false
+
+    const handle = createResilientStream<{ seq: number }>({
+      session,
+      heartbeatTimeoutMs: 0,
+      open: ({ signal }) => {
+        signal.addEventListener("abort", () => {
+          aborted = true
+        })
+        return controlledStream<{ seq: number }>(signal).iterable
+      },
+      onMessage: () => {},
+    })
+
+    handle.start()
+    window.dispatchEvent(new Event("pagehide"))
+    expect(aborted).toBe(true)
+    handle.stop()
+  })
+
+  it("explicitly calls reader.return() on stop() to release underlying iterators and streams", async () => {
+    const { session } = makeSession()
+    const returnSpy = vi.fn(async () => ({ value: undefined as unknown as { seq: number }, done: true as const }))
+    let pushNext: ((val: { seq: number }) => void) | null = null
+
+    const handle = createResilientStream<{ seq: number }>({
+      session,
+      heartbeatTimeoutMs: 0,
+      open: ({ signal }) => ({
+        [Symbol.asyncIterator]() {
+          return {
+            next() {
+              if (signal.aborted) {
+                return Promise.reject(new DOMException("Aborted", "AbortError"))
+              }
+              return new Promise((resolve, reject) => {
+                pushNext = (val) => resolve({ value: val, done: false })
+                signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), {
+                  once: true,
+                })
+              })
+            },
+            return: returnSpy,
+          }
+        },
+      }),
+      onMessage: () => {},
+    })
+
+    handle.start()
+    pushNext?.({ seq: 1 })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(handle.getStatus()).toBe("live")
+
+    handle.stop()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(returnSpy).toHaveBeenCalledTimes(1)
+  })
 })

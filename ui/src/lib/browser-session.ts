@@ -16,6 +16,7 @@ const REFRESH_WINDOW = 60_000
 export interface AuthUser { sub: string; email: string; name: string; picture?: string }
 export interface LoginPreference { method: "oidc" | "basic"; provider?: "google" | "oidc"; user: AuthUser; lastSignInAt?: number }
 export interface AuthConfiguration {
+  authRequired?: boolean
   oidc: { enabled: boolean; provider: "google" | "oidc"; label: string }
   basic: { enabled: boolean }
   session: { refreshEnabled: boolean }
@@ -197,6 +198,7 @@ function validConfiguration(value: unknown): AuthConfiguration | null {
   const config = value as Partial<AuthConfiguration> | null
   if (!config || typeof config.oidc?.enabled !== "boolean" || typeof config.basic?.enabled !== "boolean" || typeof config.session?.refreshEnabled !== "boolean") return null
   return {
+    ...(typeof config.authRequired === "boolean" ? { authRequired: config.authRequired } : {}),
     oidc: { enabled: config.oidc.enabled, provider: config.oidc.provider === "google" ? "google" : "oidc", label: typeof config.oidc.label === "string" && config.oidc.label ? config.oidc.label : "Single sign-on" },
     basic: { enabled: config.basic.enabled },
     session: { refreshEnabled: config.session.refreshEnabled },
