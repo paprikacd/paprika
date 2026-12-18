@@ -56,6 +56,9 @@ type frameBuilder struct {
 }
 
 func decodeFrame(raw []byte, q *query, op *operation, limit int) (dataframe.Frame, error) {
+	if housingOperation(q.Operation) {
+		return decodeHousingFrame(raw, q, op, limit)
+	}
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
 	var response map[string]any

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -24,6 +25,10 @@ func RegisterStreamTools(r *Registry, streamClient streamv1connect.StreamService
 	}
 	tools := []Tool{
 		queryStreamTool(streamClient),
+		tailStreamTool(streamClient),
+		listSavedStreamQueriesTool(streamClient),
+		upsertSavedStreamQueryTool(streamClient),
+		deleteSavedStreamQueryTool(streamClient),
 		listIncidentCapsulesTool(streamClient),
 		getIncidentCapsuleTool(streamClient),
 		triggerFlightCaptureTool(streamClient),
@@ -88,29 +93,49 @@ func listIncidentCapsulesTool(streamClient streamv1connect.StreamServiceClient) 
 	}
 }
 
-func getIncidentCapsuleTool(streamClient streamv1connect.StreamServiceClient) Tool {
+func singleIDStreamTool(
+	name, title string,
+	scope Scope,
+	description, argKey, argDesc string,
+	call func(ctx context.Context, id string) (any, error),
+) Tool {
+	schema := fmt.Sprintf(`{
+		"type": "object",
+		"properties": {
+			%q: {"type": "string", "minLength": 1, "description": %q}
+		},
+		"required": [%q],
+		"additionalProperties": false
+	}`, argKey, argDesc, argKey)
 	return Tool{
-		Name:        "get_incident_capsule",
-		Title:       "Get Flight Recorder capsule",
-		Scope:       ScopeRead,
-		Description: "Retrieve a complete frozen Black-Box Flight Recorder incident capsule by capsule_id: pre-crash and post-crash multi-signal timeline records, ranked Suspect Changes ('What Changed?'), Causal Edges, Novel Log Templates, live K8s Resource Snapshots, and drilldowns.",
-		InputSchema: json.RawMessage(`{
-			"type": "object",
-			"properties": {
-				"capsule_id": {"type": "string", "minLength": 1, "description": "Capsule ID returned by list_incident_capsules or trigger_flight_capture."}
-			},
-			"required": ["capsule_id"],
-			"additionalProperties": false
-		}`),
+		Name:        name,
+		Title:       title,
+		Scope:       scope,
+		Description: description,
+		InputSchema: json.RawMessage(schema),
 		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, args json.RawMessage) (any, error) {
 			in, err := decodeArgs(args)
 			if err != nil {
 				return nil, connect.NewError(connect.CodeInvalidArgument, err)
 			}
-			id := strings.TrimSpace(in.string("capsule_id"))
+			id := strings.TrimSpace(in.string(argKey))
 			if id == "" {
-				return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("capsule_id is required"))
+				return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("%s is required", argKey))
 			}
+			return call(ctx, id)
+		},
+	}
+}
+
+func getIncidentCapsuleTool(streamClient streamv1connect.StreamServiceClient) Tool {
+	return singleIDStreamTool(
+		"get_incident_capsule",
+		"Get Flight Recorder capsule",
+		ScopeRead,
+		"Retrieve a complete frozen Black-Box Flight Recorder incident capsule by capsule_id: pre-crash and post-crash multi-signal timeline records, ranked Suspect Changes ('What Changed?'), Causal Edges, Novel Log Templates, live K8s Resource Snapshots, and drilldowns.",
+		"capsule_id",
+		"Capsule ID returned by list_incident_capsules or trigger_flight_capture.",
+		func(ctx context.Context, id string) (any, error) {
 			res, err := streamClient.GetIncidentCapsule(ctx, connect.NewRequest(&streamv1.GetIncidentCapsuleRequest{
 				CapsuleId: id,
 			}))
@@ -119,7 +144,7 @@ func getIncidentCapsuleTool(streamClient streamv1connect.StreamServiceClient) To
 			}
 			return res.Msg, nil
 		},
-	}
+	)
 }
 
 func triggerFlightCaptureTool(streamClient streamv1connect.StreamServiceClient) Tool {
@@ -432,15 +457,20 @@ func getRecordingTriggerSchemaTool(streamClient streamv1connect.StreamServiceCli
 func queryStreamTool(streamClient streamv1connect.StreamServiceClient) Tool {
 	return Tool{
 		Name:        "query_stream",
-		Title:       "Query live Stream Horizon with DSL or CEL filters",
+		Title:       "Query live Stream Horizon with saved views, DSL, or CEL",
 		Scope:       ScopeRead,
-		Description: "Query the real-time Stream Horizon for matching K8s events, CRD objects, logs, metrics, traces, alerts, rollouts, active anomalies, and focus targets using structured filters, Query Horizon search DSL, and/or any boolean CEL expression (with O(1) AST fast-path pre-filtering and zero-copy horizon scan).",
+		Description: "Query the real-time Stream Horizon for matching K8s events, CRD objects, logs, metrics, traces, alerts, rollouts, active anomalies, and focus targets. Supports running a reusable saved_query_id (optionally narrowed with extra inline filters), structured filters, Query Horizon search DSL, and/or any boolean CEL expression.",
 		InputSchema: json.RawMessage(`{
 			"type": "object",
 			"properties": {
+				"saved_query_id": {"type": "string", "description": "Optional saved stream query ID from list_saved_stream_queries to reuse. Any inline filter fields below narrow the saved query without modifying it."},
 				"cluster": {"type": "string", "description": "Optional cluster filter."},
+				"clusters": {"type": "array", "items": {"type": "string"}, "description": "Optional list of cluster names."},
 				"namespace": {"type": "string", "description": "Optional namespace filter."},
+				"namespaces": {"type": "array", "items": {"type": "string"}, "description": "Optional list of namespaces."},
+				"exclude_namespaces": {"type": "array", "items": {"type": "string"}, "description": "Optional namespaces to exclude."},
 				"application": {"type": "string", "description": "Optional application filter."},
+				"applications": {"type": "array", "items": {"type": "string"}, "description": "Optional list of application names."},
 				"kind": {"type": "string", "description": "Optional Kubernetes Kind filter (e.g. Pod, Rollout, Certificate, ScaledObject)."},
 				"kinds": {"type": "array", "items": {"type": "string"}, "description": "Optional list of Kubernetes Kinds/CRDs to filter simultaneously (e.g. [\"Certificate\", \"HTTPRoute\"])."},
 				"api_version": {"type": "string", "description": "Optional Kubernetes apiVersion filter to disambiguate same-Kind CRDs (e.g. postgresql.cnpg.io/v1 or cert-manager.io/v1)."},
@@ -466,8 +496,9 @@ func queryStreamTool(streamClient streamv1connect.StreamServiceClient) Tool {
 				limit = 50
 			}
 			res, err := streamClient.GetStreamSnapshot(ctx, connect.NewRequest(&streamv1.GetStreamSnapshotRequest{
-				Filter: filter,
-				Limit:  limit,
+				SavedQueryId: strings.TrimSpace(in.string("saved_query_id")),
+				Filter:       filter,
+				Limit:        limit,
 			}))
 			if err != nil {
 				return nil, fmt.Errorf("query stream: %w", err)
@@ -477,66 +508,263 @@ func queryStreamTool(streamClient streamv1connect.StreamServiceClient) Tool {
 	}
 }
 
+func tailStreamTool(streamClient streamv1connect.StreamServiceClient) Tool {
+	return Tool{
+		Name:        "tail_stream",
+		Title:       "Stream live fleet events & anomalies with resumable cursor",
+		Scope:       ScopeRead,
+		Description: "Tail live real-time Kubernetes events, CRD transitions, logs, metrics, traces, alerts, and surfaced anomalies from the Paprika Stream Engine using a saved_query_id and/or inline filters. Dynamically attaches lightweight CRD watchers on matching clusters while tailing. Pass the returned next_sequence as after_sequence on consecutive calls for lossless continuous streaming with zero missed records.",
+		InputSchema: json.RawMessage(`{
+			"type": "object",
+			"properties": {
+				"saved_query_id": {"type": "string", "description": "Optional saved stream query ID from list_saved_stream_queries to stream. Inline filters below narrow the saved query."},
+				"after_sequence": {"oneOf": [{"type": "integer", "minimum": 0}, {"type": "string"}], "description": "Monotonic sequence cursor returned as next_sequence by a previous tail_stream or query_stream call (0 starts from current head or snapshot)."},
+				"wait_seconds": {"type": "integer", "minimum": 0, "maximum": 25, "default": 5, "description": "Maximum seconds to wait for live incoming matching records (returns early once a live burst arrives or max_records is reached)."},
+				"max_records": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50, "description": "Maximum records returned in one tail batch."},
+				"include_snapshot": {"type": "boolean", "default": false, "description": "When true and after_sequence is 0, seeds recent matching buffered records before streaming live arrivals."},
+				"cluster": {"type": "string", "description": "Optional cluster filter."},
+				"clusters": {"type": "array", "items": {"type": "string"}, "description": "Optional list of clusters."},
+				"namespace": {"type": "string", "description": "Optional namespace filter."},
+				"namespaces": {"type": "array", "items": {"type": "string"}, "description": "Optional list of namespaces."},
+				"exclude_namespaces": {"type": "array", "items": {"type": "string"}, "description": "Optional namespaces to exclude."},
+				"application": {"type": "string", "description": "Optional application filter."},
+				"applications": {"type": "array", "items": {"type": "string"}, "description": "Optional list of applications."},
+				"kind": {"type": "string", "description": "Optional Kubernetes Kind/CRD filter."},
+				"kinds": {"type": "array", "items": {"type": "string"}, "description": "Optional list of Kubernetes Kinds/CRDs."},
+				"api_version": {"type": "string", "description": "Optional Kubernetes apiVersion filter (e.g. cert-manager.io/v1)."},
+				"group": {"type": "string", "description": "Optional Kubernetes API group filter."},
+				"crd": {"type": "string", "description": "Optional CRD shorthand (e.g. Certificate@cert-manager.io/v1)."},
+				"signals": {"type": "array", "items": {"type": "string", "enum": ["k8s_event", "k8s_resource", "log", "metric", "trace", "alert", "rollout", "anomaly"]}},
+				"min_severity": {"type": "string", "enum": ["info", "warning", "error", "critical"]},
+				"search": {"type": "string", "description": "Optional Query Horizon DSL or free-text search."}
+			},
+			"additionalProperties": false
+		}`),
+		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, args json.RawMessage) (any, error) {
+			in, err := decodeArgs(args)
+			if err != nil {
+				return nil, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+			afterSeq, err := parseMCPSequenceArg(in, "after_sequence")
+			if err != nil {
+				return nil, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+			waitSec := int32(5)
+			if _, exists := in["wait_seconds"]; exists {
+				waitSec = int32(min(in.uint32("wait_seconds"), 25))
+			}
+			maxRecs := int32(50)
+			if _, exists := in["max_records"]; exists {
+				maxRecs = int32(min(max(in.uint32("max_records"), 1), 200))
+			}
+			res, err := streamClient.TailStream(ctx, connect.NewRequest(&streamv1.TailStreamRequest{
+				SavedQueryId:    strings.TrimSpace(in.string("saved_query_id")),
+				Filter:          buildMCPStreamFilter(in),
+				AfterSequence:   afterSeq,
+				WaitSeconds:     waitSec,
+				MaxRecords:      maxRecs,
+				IncludeSnapshot: in.bool("include_snapshot"),
+			}))
+			if err != nil {
+				return nil, fmt.Errorf("tail stream: %w", err)
+			}
+			return res.Msg, nil
+		},
+	}
+}
+
+func listSavedStreamQueriesTool(streamClient streamv1connect.StreamServiceClient) Tool {
+	return Tool{
+		Name:        "list_saved_stream_queries",
+		Title:       "List saved Stream queries & reusable views",
+		Scope:       ScopeRead,
+		Description: "List reusable saved stream filters/views persisted on Paprika (shared across the Stream console and MCP) that can be executed directly with query_stream(saved_query_id=...) or streamed live with tail_stream(saved_query_id=...).",
+		InputSchema: json.RawMessage(`{
+			"type": "object",
+			"properties": {
+				"tag": {"type": "string", "description": "Optional tag filter (e.g. canary, crd, security)."},
+				"pinned_only": {"type": "boolean", "default": false, "description": "When true, return only pinned quick-access queries."},
+				"search": {"type": "string", "description": "Optional substring search across ID, name, description, tags, kinds, and DSL."}
+			},
+			"additionalProperties": false
+		}`),
+		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, args json.RawMessage) (any, error) {
+			in, err := decodeArgs(args)
+			if err != nil {
+				return nil, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+			res, err := streamClient.ListSavedQueries(ctx, connect.NewRequest(&streamv1.ListSavedQueriesRequest{
+				Tag:        strings.TrimSpace(in.string("tag")),
+				PinnedOnly: in.bool("pinned_only"),
+				Search:     strings.TrimSpace(in.string("search")),
+			}))
+			if err != nil {
+				return nil, fmt.Errorf("list saved stream queries: %w", err)
+			}
+			return res.Msg, nil
+		},
+	}
+}
+
+func upsertSavedStreamQueryTool(streamClient streamv1connect.StreamServiceClient) Tool {
+	return Tool{
+		Name:        "upsert_saved_stream_query",
+		Title:       "Save or update a reusable Stream filter/query",
+		Scope:       ScopeWrite,
+		Description: "Create or update a named, reusable stream filter/view persisted for both Stream console users and MCP agents. Set watch_background=true to keep lightweight PartialObjectMetadata watchers warm for any CRD referenced by this query across matching clusters.",
+		InputSchema: json.RawMessage(`{
+			"type": "object",
+			"properties": {
+				"id": {"type": "string", "description": "Optional stable slug ID (lowercase letters, digits, '-', '_'). Omit to auto-generate from name."},
+				"name": {"type": "string", "minLength": 1, "description": "Human-readable name for the saved view."},
+				"description": {"type": "string", "description": "Optional explanation of when operators or agents should use this query."},
+				"tags": {"type": "array", "items": {"type": "string"}, "description": "Optional categorization tags (e.g. [\"crd\", \"tls\", \"canary\"])."},
+				"pinned": {"type": "boolean", "default": false, "description": "Pin this view to the quick-access bar in the Stream console."},
+				"watch_background": {"type": "boolean", "default": false, "description": "Keep lightweight CRD metadata informers attached in the background on matching clusters so live queries and tails are warm immediately."},
+				"hot_window_seconds": {"type": "integer", "minimum": 0, "maximum": 86400, "description": "Optional preferred hot horizon window (seconds) when opened in the console."},
+				"cluster": {"type": "string"},
+				"clusters": {"type": "array", "items": {"type": "string"}},
+				"namespace": {"type": "string"},
+				"namespaces": {"type": "array", "items": {"type": "string"}},
+				"exclude_namespaces": {"type": "array", "items": {"type": "string"}},
+				"application": {"type": "string"},
+				"applications": {"type": "array", "items": {"type": "string"}},
+				"kind": {"type": "string"},
+				"kinds": {"type": "array", "items": {"type": "string"}},
+				"api_version": {"type": "string"},
+				"group": {"type": "string"},
+				"crd": {"type": "string"},
+				"signals": {"type": "array", "items": {"type": "string", "enum": ["k8s_event", "k8s_resource", "log", "metric", "trace", "alert", "rollout", "anomaly"]}},
+				"min_severity": {"type": "string", "enum": ["info", "warning", "error", "critical"]},
+				"search": {"type": "string", "description": "Query Horizon DSL or free-text search."}
+			},
+			"required": ["name"],
+			"additionalProperties": false
+		}`),
+		Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, args json.RawMessage) (any, error) {
+			in, err := decodeArgs(args)
+			if err != nil {
+				return nil, connect.NewError(connect.CodeInvalidArgument, err)
+			}
+			q := &streamv1.SavedStreamQuery{
+				Id:               strings.TrimSpace(in.string("id")),
+				Name:             strings.TrimSpace(in.string("name")),
+				Description:      strings.TrimSpace(in.string("description")),
+				Tags:             parseMCPStringList(in, "", "tags"),
+				Pinned:           in.bool("pinned"),
+				WatchBackground:  in.bool("watch_background"),
+				HotWindowSeconds: int32(min(in.uint32("hot_window_seconds"), 86400)),
+				Filter:           buildMCPStreamFilter(in),
+			}
+			res, err := streamClient.UpsertSavedQuery(ctx, connect.NewRequest(&streamv1.UpsertSavedQueryRequest{
+				Query: q,
+			}))
+			if err != nil {
+				return nil, fmt.Errorf("upsert saved stream query: %w", err)
+			}
+			return res.Msg, nil
+		},
+	}
+}
+
+func deleteSavedStreamQueryTool(streamClient streamv1connect.StreamServiceClient) Tool {
+	return singleIDStreamTool(
+		"delete_saved_stream_query",
+		"Delete a saved Stream filter/query",
+		ScopeWrite,
+		"Delete an existing saved stream query by query_id.",
+		"query_id",
+		"Saved stream query ID to remove.",
+		func(ctx context.Context, id string) (any, error) {
+			res, err := streamClient.DeleteSavedQuery(ctx, connect.NewRequest(&streamv1.DeleteSavedQueryRequest{
+				QueryId: id,
+			}))
+			if err != nil {
+				return nil, fmt.Errorf("delete saved stream query: %w", err)
+			}
+			return res.Msg, nil
+		},
+	)
+}
+
 func buildMCPStreamFilter(in toolArgs) *streamv1.StreamFilter {
 	filter := &streamv1.StreamFilter{
-		Search:        appendMCPCRDDSLTokens(strings.TrimSpace(in.string("search")), in),
-		CelExpression: strings.TrimSpace(in.string("cel_expression")),
-		MinSeverity:   parseMCPStreamSeverity(in.string("min_severity")),
-		WindowSeconds: int32(min(in.uint32("window_seconds"), 3600)),
-		Clusters:      optionalSingleton(in.string("cluster")),
-		Namespaces:    optionalSingleton(in.string("namespace")),
-		Applications:  optionalSingleton(in.string("application")),
-		Kinds:         parseMCPStreamKinds(in),
-		Signals:       parseMCPStreamSignals(in),
+		Search:            appendMCPCRDDSLTokens(strings.TrimSpace(in.string("search")), in),
+		CelExpression:     strings.TrimSpace(in.string("cel_expression")),
+		MinSeverity:       parseMCPStreamSeverity(in.string("min_severity")),
+		WindowSeconds:     int32(min(in.uint32("window_seconds"), 3600)),
+		Clusters:          parseMCPStringList(in, "cluster", "clusters"),
+		Namespaces:        parseMCPStringList(in, "namespace", "namespaces"),
+		ExcludeNamespaces: parseMCPStringList(in, "", "exclude_namespaces"),
+		Applications:      parseMCPStringList(in, "application", "applications"),
+		Kinds:             parseMCPStringList(in, "kind", "kinds"),
+		ApiVersions:       parseMCPStringList(in, "api_version", "api_versions"),
+		ApiGroups:         parseMCPStringList(in, "group", "api_groups"),
+		Signals:           parseMCPStreamSignals(in),
 	}
 	return filter
 }
 
-func optionalSingleton(raw string) []string {
-	if clean := strings.TrimSpace(raw); clean != "" {
-		return []string{clean}
+func parseMCPStringList(in toolArgs, singleKey, listKey string) []string {
+	var out []string
+	if singleKey != "" {
+		if v := strings.TrimSpace(in.string(singleKey)); v != "" {
+			out = append(out, v)
+		}
 	}
-	return nil
-}
-
-func parseMCPStreamKinds(in toolArgs) []string {
-	var kinds []string
-	if k := strings.TrimSpace(in.string("kind")); k != "" {
-		kinds = append(kinds, k)
+	if listKey == "" {
+		return out
 	}
-	rawKinds, ok := in["kinds"].([]any)
+	raw, ok := in[listKey].([]any)
 	if !ok {
-		return kinds
+		return out
 	}
-	for _, item := range rawKinds {
+	for _, item := range raw {
 		if s, okStr := item.(string); okStr {
 			if clean := strings.TrimSpace(s); clean != "" {
-				kinds = append(kinds, clean)
+				out = append(out, clean)
 			}
 		}
 	}
-	return kinds
+	return out
+}
+
+func parseMCPSequenceArg(in toolArgs, key string) (uint64, error) {
+	raw, exists := in[key]
+	if !exists || raw == nil {
+		return 0, nil
+	}
+	switch v := raw.(type) {
+	case float64:
+		if v < 0 {
+			return 0, fmt.Errorf("%s must be non-negative", key)
+		}
+		return uint64(v), nil
+	case string:
+		clean := strings.TrimSpace(v)
+		if clean == "" {
+			return 0, nil
+		}
+		n, err := strconv.ParseUint(clean, 10, 64)
+		if err != nil {
+			return 0, fmt.Errorf("invalid %s %q: %w", key, clean, err)
+		}
+		return n, nil
+	default:
+		return 0, fmt.Errorf("invalid %s type", key)
+	}
 }
 
 func appendMCPCRDDSLTokens(base string, in toolArgs) string {
-	var extras []string
-	for _, pair := range [3][2]string{
-		{"api_version", "api_version:"},
-		{"group", "group:"},
-		{"crd", "crd:"},
-	} {
-		if v := strings.TrimSpace(in.string(pair[0])); v != "" {
-			extras = append(extras, pair[1]+v)
-		}
-	}
-	if len(extras) == 0 {
+	crd := strings.TrimSpace(in.string("crd"))
+	if crd == "" {
 		return base
 	}
-	joined := strings.Join(extras, " ")
+	tok := "crd:" + crd
 	if base == "" {
-		return joined
+		return tok
 	}
-	return base + " " + joined
+	return base + " " + tok
 }
 
 func parseMCPStreamSignals(in toolArgs) []streamv1.StreamSignalKind {

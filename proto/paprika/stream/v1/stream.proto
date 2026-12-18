@@ -73,6 +73,23 @@ service StreamService {
   // fields & enum values), built-in Kubernetes kinds, telemetry signals, and
   // live observed runtime values for CEL rule construction and autocomplete.
   rpc GetRecordingTriggerSchema(GetRecordingTriggerSchemaRequest) returns (GetRecordingTriggerSchemaResponse);
+
+  // ListSavedQueries returns reusable named stream filters/views persisted on
+  // the control plane for console operators, CLI users, and MCP agents.
+  rpc ListSavedQueries(ListSavedQueriesRequest) returns (ListSavedQueriesResponse);
+
+  // UpsertSavedQuery validates and persists a reusable named stream filter/view.
+  // Queries with watch_background=true keep their referenced CRDs warm via
+  // lightweight PartialObjectMetadata watches on matching clusters.
+  rpc UpsertSavedQuery(UpsertSavedQueryRequest) returns (UpsertSavedQueryResponse);
+
+  // DeleteSavedQuery removes a reusable saved stream query by ID.
+  rpc DeleteSavedQuery(DeleteSavedQueryRequest) returns (DeleteSavedQueryResponse);
+
+  // TailStream performs a bounded, cursor-resumable live stream read (supporting
+  // saved_query_id and inline filter overrides) suitable for MCP agents, CLI
+  // tailers, and stateless HTTP clients.
+  rpc TailStream(TailStreamRequest) returns (TailStreamResponse);
 }
 
 enum StreamSignalKind {
@@ -286,6 +303,8 @@ message StreamFilter {
   repeated string exclude_namespaces = 12;
   // Optional boolean CEL expression evaluated on records alongside horizon filters.
   string cel_expression = 13;
+  repeated string api_versions = 14;
+  repeated string api_groups = 15;
 }
 
 message WatchStreamRequest {
@@ -294,6 +313,7 @@ message WatchStreamRequest {
   int32 heartbeat_interval_seconds = 3;
   bool include_snapshot = 4;
   int32 snapshot_limit = 5;
+  string saved_query_id = 6;
 }
 
 message StreamHandshake {
@@ -310,6 +330,7 @@ message StreamHandshake {
   repeated RolloutGuardStatus rollout_guards = 11;
   repeated WaveBreaker wave_breakers = 12;
   repeated RecordingTriggerRule recording_triggers = 13;
+  repeated SavedStreamQuery saved_queries = 14;
 }
 
 message StreamRecordBatch {
@@ -331,6 +352,7 @@ message FocusTelemetryUpdate {
   repeated RolloutGuardStatus rollout_guards = 6;
   repeated WaveBreaker wave_breakers = 7;
   repeated RecordingTriggerRule recording_triggers = 8;
+  repeated SavedStreamQuery saved_queries = 9;
 }
 
 message StreamHeartbeat {
@@ -352,6 +374,7 @@ message WatchStreamResponse {
 message GetStreamSnapshotRequest {
   StreamFilter filter = 1;
   int32 limit = 2;
+  string saved_query_id = 3;
 }
 
 message GetStreamSnapshotResponse {
@@ -361,6 +384,7 @@ message GetStreamSnapshotResponse {
   repeated FocusTarget focus_targets = 4;
   repeated AnomalyEvent anomalies = 5;
   repeated StreamRecord records = 6;
+  SavedStreamQuery saved_query = 7;
 }
 
 message SetStreamFocusRequest {
@@ -818,4 +842,68 @@ message GetRecordingTriggerSchemaResponse {
   repeated TriggerSchemaType types = 1;
   TriggerSchemaRuntimeValues runtime_values = 2;
   int64 refreshed_at_ms = 3;
+}
+
+message SavedStreamQuery {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  repeated string tags = 4;
+  bool pinned = 5;
+  bool watch_background = 6;
+  StreamFilter filter = 7;
+  int32 hot_window_seconds = 8;
+  string created_by = 9;
+  int64 created_at_ms = 10;
+  int64 updated_at_ms = 11;
+  int64 last_used_at_ms = 12;
+  uint64 use_count = 13;
+}
+
+message ListSavedQueriesRequest {
+  string tag = 1;
+  bool pinned_only = 2;
+  string search = 3;
+}
+
+message ListSavedQueriesResponse {
+  repeated SavedStreamQuery queries = 1;
+}
+
+message UpsertSavedQueryRequest {
+  SavedStreamQuery query = 1;
+}
+
+message UpsertSavedQueryResponse {
+  SavedStreamQuery query = 1;
+}
+
+message DeleteSavedQueryRequest {
+  string query_id = 1;
+}
+
+message DeleteSavedQueryResponse {
+  bool deleted = 1;
+}
+
+message TailStreamRequest {
+  string saved_query_id = 1;
+  StreamFilter filter = 2;
+  uint64 after_sequence = 3;
+  int32 wait_seconds = 4;
+  int32 max_records = 5;
+  bool include_snapshot = 6;
+}
+
+message TailStreamResponse {
+  repeated StreamRecord records = 1;
+  repeated AnomalyEvent anomalies = 2;
+  uint64 next_sequence = 3;
+  uint64 oldest_sequence = 4;
+  bool resync_required = 5;
+  int64 waited_ms = 6;
+  uint64 dropped_count = 7;
+  SavedStreamQuery saved_query = 8;
+  string effective_query = 9;
+  HorizonStats horizon = 10;
 }

@@ -22,7 +22,10 @@ import (
 // A submitted key can appear in a message, so the bound keeps it short.
 const maxFindingMessageRunes = 200
 
-const maxDashboardWidgets = 48
+// MaxDashboardWidgets is the shared public dashboard document and query limit.
+const MaxDashboardWidgets = 64
+
+const maxDashboardWidgets = MaxDashboardWidgets
 
 // Rule ids are fixed per check. A rule never depends on the submitted keys or
 // on which widget failed, so agents and dashboards can match on it.
@@ -48,7 +51,7 @@ var checkFixes = map[string]string{
 	ruleWidgetLayout:      "Keep x and y at least 0, y at most 1000, w from 1 to 12 with x + w at most 12, and h from 2 to 12 (1 for stat widgets).",
 	ruleWidgetID:          "Use a unique id of up to 80 letters, digits, underscores or hyphens, starting with a letter or digit.",
 	ruleWidgetType:        "Use one of timeseries, bar, stat, table, traces, heatmap or plugin.",
-	ruleWidgets:           "Use an array of at most 48 widgets.",
+	ruleWidgets:           fmt.Sprintf("Use an array of at most %d widgets.", maxDashboardWidgets),
 	ruleDocumentTimeRange: "Use one of 15m, 30m, 1h, 6h, 24h, 7d or 30d.",
 	ruleDocumentRefresh:   "Use 0, 15, 30 or 60 seconds.",
 }
@@ -302,7 +305,7 @@ func unanchoredSchemaInto(set *findingSet, id string, document Dashboard) {
 		set.add(finding)
 	}
 	if total > maxDashboardWidgets {
-		set.add(findingAt("", errAt("/widgets", "dashboard requires an array of at most 48 widgets"), ""))
+		set.add(findingAt("", errAt("/widgets", fmt.Sprintf("dashboard requires an array of at most %d widgets", maxDashboardWidgets)), ""))
 		return
 	}
 	widgetContentInto(set, widgets, shapeOK)
@@ -671,7 +674,8 @@ type dryRunOutcome struct {
 // query_dashboard uses, under the same budget and a dry-run query slot.
 func (s *Server) executeDryRun(w http.ResponseWriter, r *http.Request, request *checkRequest, set *findingSet) {
 	if set.hasErrors() {
-		writeDryRunReport(w, set.report(), notRunStates(request.Document))
+		states, omitted := notRunStates(request.Document)
+		writeDryRunReport(w, set.report(), states, omitted)
 		return
 	}
 	release, ok := s.admitDryRunQuery(w)
@@ -694,7 +698,7 @@ func (s *Server) executeDryRun(w http.ResponseWriter, r *http.Request, request *
 	for _, finding := range outcome.findings {
 		set.add(finding)
 	}
-	writeDryRunReport(w, set.report(), outcome.widgets)
+	writeDryRunReport(w, set.report(), outcome.widgets, 0)
 }
 
 // dryRunData plans the document's widgets and runs their queries with the shared
@@ -831,32 +835,32 @@ func failureCode(code string) string {
 	return "provider_error"
 }
 
-// notRunStates reports every widget of a document that was not executed. Each
-// widget is reported on its own, so an id that is not a string only blanks that
-// widget's id. It is bounded by the widget limit, which a document with more
-// widgets fails anyway.
-func notRunStates(document Dashboard) []*insightsv1.WidgetDataState {
+// notRunStates reports the bounded not-run widget states and the number omitted.
+// Each widget is reported on its own, so an id that is not a string only blanks that
+// widget's id. Documents beyond the widget limit already fail schema validation;
+// widgetsOmitted discloses the states beyond the bound rather than hiding them.
+func notRunStates(document Dashboard) (states []*insightsv1.WidgetDataState, omitted int) {
 	var head struct {
 		Widgets json.RawMessage `json:"widgets"`
 	}
-	states := []*insightsv1.WidgetDataState{}
+	states = []*insightsv1.WidgetDataState{}
 	if json.Unmarshal(document, &head) != nil {
-		return states
+		return states, 0
 	}
-	widgets, _, err := boundedArray(head.Widgets, maxDashboardWidgets)
+	widgets, total, err := boundedArray(head.Widgets, maxDashboardWidgets)
 	if err != nil {
-		return states
+		return states, 0
 	}
 	for i, widget := range widgets {
 		states = append(states, &insightsv1.WidgetDataState{WidgetId: boundedWidgetID(widgetIDOf(widget)), Pointer: widgetBase(i), State: insightsv1.DataState_DATA_STATE_NOT_RUN})
 	}
-	return states
+	return states, total - len(widgets)
 }
 
 // writeDryRunReport writes a dry run that executed, or was asked to. The report
 // bytes are the same CheckReport a dry run writes, with the per-widget states
 // added after its members, so the list shape stays what clients already read.
-func writeDryRunReport(w http.ResponseWriter, report *insightsv1.CheckReport, widgets []*insightsv1.WidgetDataState) {
+func writeDryRunReport(w http.ResponseWriter, report *insightsv1.CheckReport, widgets []*insightsv1.WidgetDataState, widgetsOmitted int) {
 	body, err := checkwire.Marshal(report)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "dashboard validation failed")
@@ -876,7 +880,12 @@ func writeDryRunReport(w http.ResponseWriter, report *insightsv1.CheckReport, wi
 		}
 		out.Write(encoded)
 	}
-	out.WriteString("]}")
+	out.WriteString("]")
+	if widgetsOmitted > 0 {
+		out.WriteString(`,"widgetsOmitted":`)
+		out.WriteString(strconv.Itoa(widgetsOmitted))
+	}
+	out.WriteString("}")
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	if _, err := w.Write(out.Bytes()); err != nil {

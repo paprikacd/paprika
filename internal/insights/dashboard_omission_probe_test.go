@@ -60,11 +60,15 @@ func reviewProbeLabels(index int) map[string]string {
 	}
 }
 
-// reviewProbeWidgets builds the 48 widgets. Each kind cycles through kinds. Colour-only thresholds
-// carry no status, and statuses adds ok, warning and critical statuses to them.
+// reviewProbeWidgets builds the original 48-widget review fixture. The N variant
+// extends the same shape to the current 64-widget boundary.
 func reviewProbeWidgets(kinds []string, statuses bool, titlePad int) []map[string]any {
-	widgets := make([]map[string]any, 0, 48)
-	for index := range 48 {
+	return reviewProbeWidgetsN(48, kinds, statuses, titlePad)
+}
+
+func reviewProbeWidgetsN(count int, kinds []string, statuses bool, titlePad int) []map[string]any {
+	widgets := make([]map[string]any, 0, count)
+	for index := range count {
 		kind, height := kinds[index%len(kinds)], 4
 		thresholds := []map[string]any{{"value": 0, "color": "#2a9d8f"}, {"value": 60, "color": "#e9c46a"}, {"value": 85, "color": "#e76f51"}}
 		if statuses {
@@ -115,13 +119,19 @@ const reviewProbeBody = `{"id":"overview",` + dashboardQueryWindow + `}`
 // and Stale counts, which count each widget once.
 func requireReviewProbeWithinCap(t *testing.T, endGap int, widgets []map[string]any, wantOmitted []string) {
 	t.Helper()
-	w := postReviewProbe(t, endGap, 3, widgets, reviewProbeBody)
+	requireReviewProbeWithinCapN(t, endGap, 3, widgets, wantOmitted)
+}
+
+func requireReviewProbeWithinCapN(t *testing.T, endGap, seriesCount int, widgets []map[string]any, wantOmitted []string) {
+	t.Helper()
+	w := postReviewProbe(t, endGap, seriesCount, widgets, reviewProbeBody)
 	require.Equal(t, http.StatusOK, w.Code, "the review probe must fit the cap: %.200s", w.Body.String())
 	require.LessOrEqual(t, w.Body.Len(), DashboardQueryResponseBytes)
 	result := readDashboardResult(t, w)
 	require.Equal(t, wantOmitted, result.Omitted)
-	require.Len(t, result.Widgets, 48)
-	require.Equal(t, 48, result.Attention.Widgets)
+	require.Len(t, result.Widgets, len(widgets))
+	require.Equal(t, len(widgets), result.Attention.Widgets)
+	t.Logf("measured review probe: widgets=%d seriesPerQuery=%d responseBytes=%d omitted=%v attention=%+v", len(widgets), seriesCount, w.Body.Len(), result.Omitted, result.Attention)
 	flagged := 0
 	for index := range result.Widgets {
 		if result.Widgets[index].Attention != "" {
@@ -155,14 +165,26 @@ func TestDashboardQueryReviewProbeColourOnlyCadenceStaleReturnsWithinTheCap(t *t
 	requireReviewProbeWithinCap(t, 5, reviewProbeWidgets([]string{"timeseries"}, false, 61), []string{"sample"})
 }
 
-// A pathological selection still gets a clear 413. It is the 48-widget, nine-label shape with max_series 8.
+// The current 64-widget boundary is measured independently with two series per
+// query, so the larger document stays within the same 130 KiB result contract.
+func TestDashboardQueryReviewProbeStatusBanded64WidgetsReturnsWithinTheCap(t *testing.T) {
+	kinds := []string{"timeseries", "stat", "heatmap", "status-grid", "threshold-gauge", "status-history"}
+	wantOmitted := []string{"breachIntervals", "breaches", "bandSeries"}
+	requireReviewProbeWithinCapN(t, 0, 2, reviewProbeWidgetsN(64, kinds, true, 0), wantOmitted)
+}
+
+func TestDashboardQueryReviewProbeColourOnlyCadenceStale64WidgetsReturnsWithinTheCap(t *testing.T) {
+	requireReviewProbeWithinCapN(t, 5, 2, reviewProbeWidgetsN(64, []string{"timeseries"}, false, 61), nil)
+}
+
+// A pathological 64-widget selection still gets a clear 413. It uses nine-label series with max_series 8.
 // Its never-dropped signals and labels still exceed the cap after every ladder step (322,187 bytes after
 // the ladder), so the refusal is the one path that stays pinned. The message names the cap in KiB, derived
 // from the constant, so it cannot drift from the cap it reports.
 func TestDashboardQueryPathologicalResultIsRefusedWithAClear413(t *testing.T) {
 	body := `{"id":"overview",` + dashboardQueryWindow + `,"max_series":8}`
-	w := postReviewProbe(t, 0, 8, reviewProbeWidgets([]string{"timeseries"}, false, 61), body)
-	require.Equal(t, http.StatusRequestEntityTooLarge, w.Code, "eight series per query must exceed the cap: %.200s", w.Body.String())
+	w := postReviewProbe(t, 0, 8, reviewProbeWidgetsN(64, []string{"timeseries"}, false, 61), body)
+	require.Equal(t, http.StatusRequestEntityTooLarge, w.Code, "eight series across 64 widgets must exceed the cap: %.200s", w.Body.String())
 	require.Contains(t, w.Body.String(), "even without optional detail")
 	require.Contains(t, w.Body.String(), fmt.Sprintf("%d KiB", DashboardQueryResponseBytes>>10))
 	require.Less(t, w.Body.Len(), 1024)

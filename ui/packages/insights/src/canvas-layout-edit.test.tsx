@@ -285,11 +285,11 @@ it("Edit chart, Duplicate and Remove from the menu call the canvas's handlers fo
 
 it("disables Duplicate with its reason at the widget limit and does not call it", () => {
   const onDuplicate = vi.fn();
-  renderEdit(stackedDashboard(), { onDuplicate, duplicateBlocked: "A dashboard supports up to 48 widgets." });
+  renderEdit(stackedDashboard(), { onDuplicate, duplicateBlocked: "A dashboard supports up to 64 widgets." });
   fireEvent.click(screen.getByRole("button", { name: "Actions for Requests" }));
   const duplicate = screen.getByRole("menuitem", { name: /Duplicate/ });
   expect(duplicate).toHaveAttribute("aria-disabled", "true");
-  expect(duplicate).toHaveTextContent("A dashboard supports up to 48 widgets.");
+  expect(duplicate).toHaveTextContent("A dashboard supports up to 64 widgets.");
   fireEvent.click(duplicate);
   expect(onDuplicate).not.toHaveBeenCalled();
 });

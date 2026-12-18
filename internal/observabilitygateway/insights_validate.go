@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"connectrpc.com/connect"
@@ -27,10 +28,6 @@ const insightsValidateDocumentBytes = 256 << 10
 // insightsValidateRequestBytes is the largest dry-run request the service takes:
 // a document at its limit, the envelope, and the worst escaped variables.
 const insightsValidateRequestBytes = insightsValidateDocumentBytes + checkwire.DryRunEnvelopeBytes
-
-// maxInsightsValidateWidgets is the widget limit a dashboard document has, so
-// the per-widget states of a dry run never exceed it.
-const maxInsightsValidateWidgets = 48
 
 // insightsValidateDescription is the validate_dashboard tool description.
 const insightsValidateDescription = "Dry-run a dashboard document, or a saved dashboard by id, without saving. Returns schema and lint findings; errors block a save, warnings do not. With execute:true it also runs each distinct widget query once over the dashboard's default time range, with optional variables, and returns data.* warnings and each widget's data state. Read-only."
@@ -108,11 +105,11 @@ func (c *InsightsAuthoringClient) validate(ctx context.Context, args *insightsVa
 	if !args.Execute {
 		return checkResult(nil, report)
 	}
-	widgets, err := insightsDryRunWidgets(raw)
+	widgets, widgetsOmitted, err := insightsDryRunWidgets(raw)
 	if err != nil {
 		return nil, err
 	}
-	return insightsDryRunResult(report, widgets)
+	return insightsDryRunResult(report, widgets, widgetsOmitted)
 }
 
 // validateDryRunArgs rejects the argument combinations the dry run does not take.
@@ -210,28 +207,27 @@ func checkResult(payload any, report *insightsv1.CheckReport) (any, error) {
 	return res, nil
 }
 
-// insightsDryRunWidgets decodes the per-widget states of a dry run that executed.
-// Each state is protobuf-decoded and bounded, as findings are, and the list keeps
-// at most the widget limit.
-func insightsDryRunWidgets(raw []byte) ([]*insightsv1.WidgetDataState, error) {
+// insightsDryRunWidgets decodes every per-widget state returned by a dry run.
+// The authorized HTTP response is already bounded at 2 MiB. Never truncate this
+// list: a 53/64-widget execution must report every widget, and an invalid larger
+// document must explicitly disclose any not-run states beyond the bound.
+func insightsDryRunWidgets(raw []byte) ([]*insightsv1.WidgetDataState, int, error) {
 	var response struct {
-		Widgets []json.RawMessage `json:"widgets"`
+		Widgets        []json.RawMessage `json:"widgets"`
+		WidgetsOmitted int               `json:"widgetsOmitted"`
 	}
-	if json.Unmarshal(raw, &response) != nil {
-		return nil, connect.NewError(connect.CodeInternal, errors.New("insights returned an invalid check report"))
+	if json.Unmarshal(raw, &response) != nil || response.WidgetsOmitted < 0 {
+		return nil, 0, connect.NewError(connect.CodeInternal, errors.New("insights returned an invalid check report"))
 	}
-	widgets := make([]*insightsv1.WidgetDataState, 0, min(len(response.Widgets), maxInsightsValidateWidgets))
+	widgets := make([]*insightsv1.WidgetDataState, 0, len(response.Widgets))
 	for _, item := range response.Widgets {
-		if len(widgets) == maxInsightsValidateWidgets {
-			break
-		}
 		var state insightsv1.WidgetDataState
 		if checkwire.Unmarshal(item, &state) != nil {
-			continue
+			return nil, 0, connect.NewError(connect.CodeInternal, errors.New("insights returned an invalid widget data state"))
 		}
 		widgets = append(widgets, boundWidgetDataState(&state))
 	}
-	return widgets, nil
+	return widgets, response.WidgetsOmitted, nil
 }
 
 // boundWidgetDataState drops any field that does not fit the wire bounds. A cut
@@ -252,7 +248,7 @@ func boundWidgetDataState(state *insightsv1.WidgetDataState) *insightsv1.WidgetD
 // insightsDryRunResult renders a checked dry run that executed. The checks are
 // rendered as usual; the per-widget states join them in structured content, and
 // the verdict text gains one data line.
-func insightsDryRunResult(report *insightsv1.CheckReport, widgets []*insightsv1.WidgetDataState) (any, error) {
+func insightsDryRunResult(report *insightsv1.CheckReport, widgets []*insightsv1.WidgetDataState, widgetsOmitted int) (any, error) {
 	result, err := checkResult(nil, report)
 	if err != nil {
 		return nil, err
@@ -261,7 +257,7 @@ func insightsDryRunResult(report *insightsv1.CheckReport, widgets []*insightsv1.
 	if !ok {
 		return nil, connect.NewError(connect.CodeInternal, errors.New("insights checks could not be rendered"))
 	}
-	if err := addDryRunData(res, widgets, report.GetErrorCount()); err != nil {
+	if err := addDryRunData(res, widgets, widgetsOmitted, report.GetErrorCount()); err != nil {
 		return nil, connect.NewError(connect.CodeInternal, errors.New("insights checks could not be rendered"))
 	}
 	return res, nil
@@ -269,7 +265,7 @@ func insightsDryRunResult(report *insightsv1.CheckReport, widgets []*insightsv1.
 
 // addDryRunData adds the widget states to the structured content and its JSON
 // text, then adds the data line after the verdict in the checks section.
-func addDryRunData(res *sdkmcp.CallToolResult, widgets []*insightsv1.WidgetDataState, errorCount uint32) error {
+func addDryRunData(res *sdkmcp.CallToolResult, widgets []*insightsv1.WidgetDataState, widgetsOmitted int, errorCount uint32) error {
 	structured, ok := res.StructuredContent.(json.RawMessage)
 	if !ok || len(res.Content) != 2 {
 		return errors.New("checks result has an unexpected shape")
@@ -282,18 +278,18 @@ func addDryRunData(res *sdkmcp.CallToolResult, widgets []*insightsv1.WidgetDataS
 	if !ok {
 		return errors.New("checks result has an unexpected shape")
 	}
-	data, err := withDryRunWidgets(structured, widgets)
+	data, err := withDryRunWidgets(structured, widgets, widgetsOmitted)
 	if err != nil {
 		return err
 	}
 	res.StructuredContent = json.RawMessage(data)
 	jsonBlock.Text = string(data)
-	section.Text = withDryRunDataLine(section.Text, widgets, errorCount)
+	section.Text = withDryRunDataLine(section.Text, widgets, widgetsOmitted, errorCount)
 	return nil
 }
 
 // withDryRunWidgets returns the structured checks object with a widgets member.
-func withDryRunWidgets(structured json.RawMessage, widgets []*insightsv1.WidgetDataState) ([]byte, error) {
+func withDryRunWidgets(structured json.RawMessage, widgets []*insightsv1.WidgetDataState, widgetsOmitted int) ([]byte, error) {
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(structured, &fields); err != nil || fields == nil {
 		return nil, errors.New("checks result is not an object")
@@ -311,6 +307,9 @@ func withDryRunWidgets(structured json.RawMessage, widgets []*insightsv1.WidgetD
 		return nil, fmt.Errorf("marshal dry-run widgets: %w", err)
 	}
 	fields["widgets"] = list
+	if widgetsOmitted > 0 {
+		fields["widgetsOmitted"] = json.RawMessage(strconv.Itoa(widgetsOmitted))
+	}
 	data, err := json.Marshal(fields)
 	if err != nil {
 		return nil, fmt.Errorf("marshal dry-run result: %w", err)
@@ -320,9 +319,9 @@ func withDryRunWidgets(structured json.RawMessage, widgets []*insightsv1.WidgetD
 
 // withDryRunDataLine places the data line directly under the verdict, which is
 // always the section's first line, and keeps the issue lines after it.
-func withDryRunDataLine(section string, widgets []*insightsv1.WidgetDataState, errorCount uint32) string {
+func withDryRunDataLine(section string, widgets []*insightsv1.WidgetDataState, widgetsOmitted int, errorCount uint32) string {
 	verdict, rest, hasRest := strings.Cut(section, "\n")
-	line := verdict + "\n" + dryRunDataLine(widgets, errorCount)
+	line := verdict + "\n" + dryRunDataLine(widgets, widgetsOmitted, errorCount)
 	if hasRest {
 		line += "\n" + rest
 	}
@@ -333,16 +332,24 @@ func withDryRunDataLine(section string, widgets []*insightsv1.WidgetDataState, e
 // state that occurs. A dry run that did not execute says so. A document with
 // errors reports not run even when its widget list is unreadable, because no
 // state exists to show it; only an error-free document with no widgets has none to check.
-func dryRunDataLine(widgets []*insightsv1.WidgetDataState, errorCount uint32) string {
+func dryRunDataLine(widgets []*insightsv1.WidgetDataState, widgetsOmitted int, errorCount uint32) string {
 	counts := make(map[insightsv1.DataState]int, len(widgets))
+	omission := ""
+	if widgetsOmitted > 0 {
+		stateNoun := "states"
+		if widgetsOmitted == 1 {
+			stateNoun = "state"
+		}
+		omission = fmt.Sprintf(" %d widget %s omitted.", widgetsOmitted, stateNoun)
+	}
 	for _, widget := range widgets {
 		counts[widget.GetState()]++
 	}
 	if errorCount > 0 && counts[insightsv1.DataState_DATA_STATE_NOT_RUN] == len(widgets) {
-		return "Data: not run, because the document has errors that block a save. Fix them, then run again."
+		return "Data: not run, because the document has errors that block a save. Fix them, then run again." + omission
 	}
 	if len(widgets) == 0 {
-		return "Data: no widgets to check."
+		return "Data: no widgets to check." + omission
 	}
 	labels := []struct {
 		state insightsv1.DataState
@@ -365,5 +372,5 @@ func dryRunDataLine(widgets []*insightsv1.WidgetDataState, errorCount uint32) st
 	if len(widgets) == 1 {
 		noun = "widget"
 	}
-	return fmt.Sprintf("Data: %s across %d %s.", strings.Join(parts, ", "), len(widgets), noun)
+	return fmt.Sprintf("Data: %s across %d %s.%s", strings.Join(parts, ", "), len(widgets), noun, omission)
 }

@@ -548,8 +548,8 @@ func encodeInsightsWidgets(fields map[string]json.RawMessage, widgets []json.Raw
 			remaining = append(remaining, widget)
 		}
 	}
-	if len(remaining) > insightsWidgetEditLimit {
-		return nil, invalidInsightsPatch("dashboard may contain at most 48 widgets")
+	if len(remaining) > insightsDashboardWidgetLimit {
+		return nil, invalidInsightsPatch(fmt.Sprintf("dashboard may contain at most %d widgets", insightsDashboardWidgetLimit))
 	}
 	rawWidgets, err := json.Marshal(remaining)
 	if err != nil {

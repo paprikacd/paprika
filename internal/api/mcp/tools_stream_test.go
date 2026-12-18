@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	apiextensionsv1 "k8s.io/apiextensions-apiserver/pkg/apis/apiextensions/v1"
@@ -325,6 +326,130 @@ func TestRegisterStreamTools_DefineQueryValidateAndSchemaFilter(t *testing.T) {
 	upsertResp, ok := rawUpsert.(*streamv1.UpsertRecordingTriggerResponse)
 	require.True(t, ok)
 	require.Equal(t, streamv1.StreamSeverity_STREAM_SEVERITY_CRITICAL, upsertResp.GetTrigger().GetSeverity())
+}
+
+func TestStreamMCPTools_SavedQueriesReuseAndLiveTailStreaming(t *testing.T) {
+	t.Parallel()
+	eng := stream.NewEngine(&stream.Config{
+		DisableMetrics: true,
+		FlightRecorder: stream.FlightRecorderConfig{Dir: t.TempDir()},
+	})
+	defer eng.Close()
+
+	eng.Ingest(&stream.Record{
+		Signal: stream.SignalK8sResource, Severity: stream.SeverityWarning,
+		Entity: stream.EntityKey{
+			Cluster: "prod-eu", Namespace: "edge", Application: "edge-gw",
+			Kind: "Certificate", APIVersion: "cert-manager.io/v1", Name: "edge-tls",
+		},
+		Summary: "Certificate edge/edge-tls ACME challenge retry pending",
+	})
+	eng.Ingest(&stream.Record{
+		Signal: stream.SignalLog, Severity: stream.SeverityInfo,
+		Entity: stream.EntityKey{
+			Cluster: "prod-eu", Namespace: "commerce", Application: "cart-service",
+			Kind: "Pod", Name: "cart-1",
+		},
+		Summary: "request completed 200 OK",
+	})
+
+	paprikaSrv := apiserver.NewPaprikaServer(nil, nil, apiserver.WithStreamEngine(eng))
+	mux := http.NewServeMux()
+	apiserver.StreamMuxRegistrar(paprikaSrv)(mux)
+	streamClient := streamv1connect.NewStreamServiceClient(
+		&http.Client{Transport: NewInProcessTransport(mux)},
+		"http://mcp-in-process",
+	)
+	reg := NewRegistry()
+	require.NoError(t, RegisterStreamTools(reg, streamClient))
+
+	// 1. Save a reusable CRD stream query via upsert_saved_stream_query
+	upsertSaved, ok := reg.Lookup("upsert_saved_stream_query")
+	require.True(t, ok)
+	rawSaved, err := upsertSaved.Invoke(context.Background(), nil, json.RawMessage(`{
+		"id": "tls-cert-watch",
+		"name": "TLS Certificate Watch",
+		"description": "Reusable view for cert-manager Certificate warnings",
+		"tags": ["crd", "tls"],
+		"pinned": true,
+		"watch_background": true,
+		"kind": "Certificate",
+		"api_version": "cert-manager.io/v1",
+		"min_severity": "warning"
+	}`))
+	require.NoError(t, err)
+	savedResp, ok := rawSaved.(*streamv1.UpsertSavedQueryResponse)
+	require.True(t, ok)
+	require.Equal(t, "tls-cert-watch", savedResp.GetQuery().GetId())
+	require.True(t, savedResp.GetQuery().GetWatchBackground())
+
+	// 2. Discover saved queries via list_saved_stream_queries with tag + pinned_only filters
+	listSaved, ok := reg.Lookup("list_saved_stream_queries")
+	require.True(t, ok)
+	rawList, err := listSaved.Invoke(context.Background(), nil, json.RawMessage(`{"tag":"tls","pinned_only":true}`))
+	require.NoError(t, err)
+	listResp, ok := rawList.(*streamv1.ListSavedQueriesResponse)
+	require.True(t, ok)
+	require.Len(t, listResp.GetQueries(), 1)
+	require.Equal(t, "tls-cert-watch", listResp.GetQueries()[0].GetId())
+
+	// 3. Reuse saved_query_id directly in query_stream (with inline cluster override)
+	queryTool, ok := reg.Lookup("query_stream")
+	require.True(t, ok)
+	rawQuery, err := queryTool.Invoke(context.Background(), nil, json.RawMessage(`{"saved_query_id":"tls-cert-watch","cluster":"prod-eu","signals":["k8s_resource"]}`))
+	require.NoError(t, err)
+	queryResp, ok := rawQuery.(*streamv1.GetStreamSnapshotResponse)
+	require.True(t, ok)
+	require.Equal(t, "tls-cert-watch", queryResp.GetSavedQuery().GetId())
+	require.Len(t, queryResp.GetRecords(), 1)
+	require.Equal(t, "edge-tls", queryResp.GetRecords()[0].GetEntity().GetName())
+
+	// 4. Stream live events via tail_stream using saved_query_id and resumable after_sequence cursor
+	tailTool, ok := reg.Lookup("tail_stream")
+	require.True(t, ok)
+	rawTail1, err := tailTool.Invoke(context.Background(), nil, json.RawMessage(`{"saved_query_id":"tls-cert-watch","include_snapshot":true,"wait_seconds":0,"signals":["k8s_resource"]}`))
+	require.NoError(t, err)
+	tail1, ok := rawTail1.(*streamv1.TailStreamResponse)
+	require.True(t, ok)
+	require.Len(t, tail1.GetRecords(), 1)
+	cursor := tail1.GetNextSequence()
+	require.Greater(t, cursor, uint64(0))
+
+	// Emit a live matching Certificate failure while tail_stream is listening on the cursor.
+	go func() {
+		time.Sleep(40 * time.Millisecond)
+		eng.Ingest(&stream.Record{
+			Signal: stream.SignalK8sResource, Severity: stream.SeverityError,
+			Entity: stream.EntityKey{
+				Cluster: "prod-eu", Namespace: "edge", Application: "edge-gw",
+				Kind: "Certificate", APIVersion: "cert-manager.io/v1", Name: "payments-tls",
+			},
+			Summary: "Certificate edge/payments-tls issuance failed",
+		})
+	}()
+
+	rawTail2, err := tailTool.Invoke(context.Background(), nil, json.RawMessage(
+		`{"saved_query_id":"tls-cert-watch","after_sequence":"`+mustJSON(t, cursor)+`","wait_seconds":3,"signals":["k8s_resource"]}`,
+	))
+	require.NoError(t, err)
+	tail2, ok := rawTail2.(*streamv1.TailStreamResponse)
+	require.True(t, ok)
+	require.Len(t, tail2.GetRecords(), 1)
+	require.Equal(t, "payments-tls", tail2.GetRecords()[0].GetEntity().GetName())
+	require.Greater(t, tail2.GetNextSequence(), cursor)
+
+	// 5. Delete saved query via delete_saved_stream_query and verify NotFound on reuse
+	delSaved, ok := reg.Lookup("delete_saved_stream_query")
+	require.True(t, ok)
+	rawDel, err := delSaved.Invoke(context.Background(), nil, json.RawMessage(`{"query_id":"tls-cert-watch"}`))
+	require.NoError(t, err)
+	delResp, ok := rawDel.(*streamv1.DeleteSavedQueryResponse)
+	require.True(t, ok)
+	require.True(t, delResp.GetDeleted())
+
+	_, err = queryTool.Invoke(context.Background(), nil, json.RawMessage(`{"saved_query_id":"tls-cert-watch"}`))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "not found")
 }
 
 func mustJSON(t *testing.T, v any) string {

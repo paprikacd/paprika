@@ -6989,7 +6989,7 @@
       }
     },
     {
-      "name": "add-beyond-48-widgets",
+      "name": "add-beyond-64-widgets",
       "document": {
         "schemaVersion": 1,
         "id": "demo",
@@ -7668,6 +7668,230 @@
               "w": 1,
               "h": 1
             }
+          },
+          {
+            "id": "w48",
+            "title": "W48",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w49",
+            "title": "W49",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 1,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w50",
+            "title": "W50",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 2,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w51",
+            "title": "W51",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 3,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w52",
+            "title": "W52",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 4,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w53",
+            "title": "W53",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 5,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w54",
+            "title": "W54",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 6,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w55",
+            "title": "W55",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 7,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w56",
+            "title": "W56",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 8,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w57",
+            "title": "W57",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 9,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w58",
+            "title": "W58",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 10,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w59",
+            "title": "W59",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 11,
+              "y": 4,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w60",
+            "title": "W60",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 0,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w61",
+            "title": "W61",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 1,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w62",
+            "title": "W62",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 2,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            }
+          },
+          {
+            "id": "w63",
+            "title": "W63",
+            "type": "stat",
+            "providerId": "metrics",
+            "query": "up",
+            "unit": "",
+            "layout": {
+              "x": 3,
+              "y": 5,
+              "w": 1,
+              "h": 1
+            }
           }
         ]
       },
@@ -7695,7 +7919,7 @@
       "expect": {
         "error": "invalid_argument",
         "reason": "limit",
-        "message": "dashboard may contain at most 48 widgets"
+        "message": "dashboard may contain at most 64 widgets"
       }
     },
     {

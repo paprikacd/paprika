@@ -40,12 +40,20 @@ import {
   WaveBreakerState,
   type AnomalyEvent,
   type FocusTarget,
+  type SavedStreamQuery,
   type StreamRecord,
 } from "@/gen/paprika/stream/v1/stream_pb"
 import { getStreamClient, type StreamClient } from "@/lib/stream-client"
 import { cn } from "@/lib/utils"
 import { PageBand, PageBody } from "../rollouts/rollout-chrome"
 import { ContagionRadarStrip } from "./contagion-radar-strip"
+import {
+  SavedQueriesBar,
+  savedQueryToKindValue,
+  savedQueryToSignalFilter,
+  type ActiveStreamFilterDraft,
+  type SaveStreamQueryInput,
+} from "./saved-queries-bar"
 import {
   AnomalyEventCard,
   FocusTargetStrip,
@@ -129,6 +137,25 @@ function parseInitialTab(raw: string | null): StreamWorkspaceTab {
   return "stream"
 }
 
+function syncSavedViewURLParam(viewId: string | null) {
+  if (typeof window === "undefined" || typeof window.history?.replaceState !== "function") return
+  try {
+    const url = new URL(window.location.href)
+    if (viewId) {
+      url.searchParams.set("view", viewId)
+    } else {
+      url.searchParams.delete("view")
+    }
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    )
+  } catch {
+    // Ignore non-hierarchical test URLs.
+  }
+}
+
 export function StreamView({ client }: { client?: StreamClient } = {}) {
   const hasCustomClient = client !== undefined
   const effectiveClient = useMemo(() => client ?? getStreamClient(), [client])
@@ -147,6 +174,8 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
   const [minSeverity, setMinSeverity] = useState<StreamSeverity>(StreamSeverity.UNSPECIFIED)
   const [entityKey, setEntityKey] = useState<string>(() => params.get("app") ?? "")
   const [search, setSearch] = useState<string>(() => params.get("q") ?? "")
+  const [activeSavedQueryId, setActiveSavedQueryId] = useState<string | null>(() => params.get("view"))
+  const appliedInitialViewRef = useRef(false)
   const [debouncedServerSub, setDebouncedServerSub] = useState(() => ({
     signal: parseInitialSignal(params.get("signal")),
     minSeverity: StreamSeverity.UNSPECIFIED,
@@ -226,6 +255,9 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
     toggleCapsulePin,
     overrideWaveBreaker,
     triggerCapture,
+    upsertSavedQuery,
+    deleteSavedQuery,
+    setHotWindow,
   } = feed
 
   useEffect(() => {
@@ -336,6 +368,134 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
     )
     switchTab("recorder")
   }, [clusterFilter, kindFilter, namespaceFilter, switchTab])
+
+  const handleApplySavedQuery = useCallback(
+    (q: SavedStreamQuery) => {
+      const f = q.filter
+      setActiveSavedQueryId(q.id)
+      syncSavedViewURLParam(q.id)
+      setClusterFilter(f?.clusters[0] ?? "")
+      setNamespaceFilter(f?.namespaces[0] ?? "")
+      setKindFilter(savedQueryToKindValue(q))
+      const nextSignal = savedQueryToSignalFilter(q)
+      setSignalFilter(nextSignal)
+      const nextSev = f?.minSeverity ?? StreamSeverity.UNSPECIFIED
+      setMinSeverity(nextSev)
+      setEntityKey("")
+      const nextSearch = f?.search ?? ""
+      setSearch(nextSearch)
+      setDebouncedServerSub({ signal: nextSignal, minSeverity: nextSev, search: nextSearch })
+      if (q.hotWindowSeconds > 0) {
+        void setHotWindow(q.hotWindowSeconds)
+      }
+      switchTab("stream")
+    },
+    [setHotWindow, switchTab],
+  )
+
+  const handleClearActiveSavedQuery = useCallback(() => {
+    setActiveSavedQueryId(null)
+    syncSavedViewURLParam(null)
+    setClusterFilter("")
+    setNamespaceFilter("")
+    setKindFilter("")
+    setSignalFilter("all")
+    setMinSeverity(StreamSeverity.UNSPECIFIED)
+    setEntityKey("")
+    setSearch("")
+    setDebouncedServerSub({ signal: "all", minSeverity: StreamSeverity.UNSPECIFIED, search: "" })
+  }, [])
+
+  const handleSaveSavedQuery = useCallback(
+    (input: SaveStreamQueryInput) => upsertSavedQuery(input),
+    [upsertSavedQuery],
+  )
+
+  const handleDeleteSavedQuery = useCallback(
+    async (queryId: string) => {
+      const ok = await deleteSavedQuery(queryId)
+      if (ok) {
+        setActiveSavedQueryId((cur) => {
+          if (cur === queryId) {
+            syncSavedViewURLParam(null)
+            return null
+          }
+          return cur
+        })
+      }
+      return ok
+    },
+    [deleteSavedQuery],
+  )
+
+  const handlePromoteSavedQueryToTrigger = useCallback(
+    (q: SavedStreamQuery) => {
+      const f = q.filter
+      const kind = f?.kinds[0] ?? ""
+      const apiVersion = f?.apiVersions[0] ?? ""
+      if (kind) {
+        setPendingTriggerDraft(
+          buildCRDTriggerDraft(kind, apiVersion || undefined, {
+            cluster: f?.clusters[0] ?? "",
+            namespace: f?.namespaces[0] ?? "",
+          }),
+        )
+      } else {
+        const clauses: string[] = []
+        const sevNum =
+          f?.minSeverity === StreamSeverity.CRITICAL
+            ? 4
+            : f?.minSeverity === StreamSeverity.ERROR
+              ? 3
+              : f?.minSeverity === StreamSeverity.WARNING
+                ? 2
+                : 2
+        clauses.push(`severity_level >= ${sevNum}`)
+        if (f?.search) {
+          const clean = f.search.replace(/\\/g, "\\\\").replace(/"/g, '\\"')
+          clauses.push(`summary.contains("${clean}")`)
+        }
+        setPendingTriggerDraft({
+          name: `Record: ${q.name}`,
+          description: q.description || `Auto-record black-box capsules for saved view ${q.id}.`,
+          expression: clauses.join(" && "),
+          enabled: true,
+          cluster: f?.clusters[0] ?? "",
+          namespace: f?.namespaces[0] ?? "",
+          application: f?.applications[0] ?? "",
+          severity: f?.minSeverity || StreamSeverity.WARNING,
+          preWindowSeconds: 120,
+          postWindowSeconds: 60,
+          cooldownSeconds: 60,
+          sealImmediately: false,
+        })
+      }
+      switchTab("recorder")
+    },
+    [switchTab],
+  )
+
+  useEffect(() => {
+    if (appliedInitialViewRef.current || !activeSavedQueryId || feed.savedQueries.length === 0) return
+    const match = feed.savedQueries.find((q) => q.id === activeSavedQueryId)
+    if (match) {
+      appliedInitialViewRef.current = true
+      queueMicrotask(() => handleApplySavedQuery(match))
+    }
+  }, [activeSavedQueryId, feed.savedQueries, handleApplySavedQuery])
+
+  const currentFilterDraft = useMemo<ActiveStreamFilterDraft>(
+    () => ({
+      cluster: clusterFilter,
+      namespace: namespaceFilter,
+      kind: kindFilter,
+      signal: signalFilter,
+      minSeverity,
+      search,
+      hotWindowSeconds: feed.horizon?.hotWindowSeconds ?? 300,
+    }),
+    [clusterFilter, feed.horizon?.hotWindowSeconds, kindFilter, minSeverity, namespaceFilter, search, signalFilter],
+  )
 
   const multiClusterActive = clusterOptions.length > 1
 
@@ -721,6 +881,18 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                 <BoardHeader
                   title="Live stream"
                   meta={`${feed.recordsWindow.totalMatched} of ${feed.recordsWindow.totalBuffered}`}
+                />
+
+                <SavedQueriesBar
+                  queries={feed.savedQueries}
+                  activeQueryId={activeSavedQueryId}
+                  currentFilter={currentFilterDraft}
+                  busyAction={feed.busyAction}
+                  onApplyQuery={handleApplySavedQuery}
+                  onClearActiveQuery={handleClearActiveSavedQuery}
+                  onSaveQuery={handleSaveSavedQuery}
+                  onDeleteQuery={handleDeleteSavedQuery}
+                  onPromoteToTrigger={handlePromoteSavedQueryToTrigger}
                 />
 
                 {/* Quiet Filter Toolbar */}

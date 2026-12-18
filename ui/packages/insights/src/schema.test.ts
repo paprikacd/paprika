@@ -196,6 +196,18 @@ describe("dashboard document contract", () => {
     expect(result.title).toContain("function ()")
   })
 
+  it("accepts the combined 21 master and 32 housing widgets", () => {
+    expect(
+      dashboardSchema.safeParse({
+        ...dashboard,
+        widgets: Array.from({ length: 53 }, (_, index) => ({
+          ...dashboard.widgets[0],
+          id: `w-${index}`,
+        })),
+      }).success,
+    ).toBe(true)
+  })
+
   it("limits UTF-8 bytes, widgets, query length, and nonfinite numbers", () => {
     expect(() =>
       parseDashboard(" ".repeat(MAX_DOCUMENT_BYTES + 1), "yaml"),

@@ -3,6 +3,7 @@ package shorted
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -110,6 +111,40 @@ func TestAdminReadsUseDedicatedCredentialAndSafeFields(t *testing.T) {
 			require.Equal(t, json.Number("1"), cell(t, f, 0, "retired_jobs"))
 			require.Equal(t, true, cell(t, f, 0, "stale"))
 		}
+	}
+}
+
+func TestAdminReadsIncompleteIsDegradedWithoutPrivateFields(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		incomplete bool
+		status     string
+	}{
+		{incomplete: true, status: "degraded"},
+		{incomplete: false, status: "healthy"},
+	} {
+		t.Run(tc.status, func(t *testing.T) {
+			response := `{"jobs":[{"name":"a","health":"healthy","message":"raw-message","hostname":"private-host","execution":"private-execution","logUri":"https://private.invalid"}],"incomplete":` + strconv.FormatBool(tc.incomplete) + `}`
+			s, calls := backend(t, 200, response)
+			cfg := configured(t, s.URL, "")
+			credentials := []byte(`{"adminToken":"admin-secret"}`)
+			res, err := New().Query(context.Background(), connector.QueryRequest{Signal: connector.SignalRecords, Config: cfg, Credentials: credentials, Query: `{"operation":"admin_fleet"}`})
+			fleet := frameResult(t, res, err)
+			require.Equal(t, tc.status, cell(t, fleet, 0, "status"))
+			require.Equal(t, tc.incomplete, cell(t, fleet, 0, "incomplete"))
+			require.Equal(t, json.Number("1"), cell(t, fleet, 0, "active_jobs"))
+			require.NotContains(t, string(res.Data), "private")
+			require.NotContains(t, string(res.Data), "raw-message")
+			<-calls
+
+			res, err = New().Query(context.Background(), connector.QueryRequest{Signal: connector.SignalRecords, Config: cfg, Credentials: credentials, Query: `{"operation":"admin_jobs"}`})
+			jobs := frameResult(t, res, err)
+			require.Equal(t, tc.incomplete, cell(t, jobs, 0, "incomplete"))
+			require.NotContains(t, string(res.Data), "private")
+			require.NotContains(t, string(res.Data), "raw-message")
+			<-calls
+			require.Empty(t, calls)
+		})
 	}
 }
 

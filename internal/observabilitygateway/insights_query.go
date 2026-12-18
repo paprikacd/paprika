@@ -51,10 +51,10 @@ func requireDashboardQueryAdmission(ctx context.Context) error {
 	return nil
 }
 
-const dashboardQueryInputSchema = `{"type":"object","additionalProperties":false,"required":["id"],"properties":{
+var dashboardQueryInputSchema = `{"type":"object","additionalProperties":false,"required":["id"],"properties":{
 "id":` + insightsIDSchema + `,
 "variables":{"type":"object","maxProperties":20,"additionalProperties":{"anyOf":[{"type":"string","maxLength":1024},{"type":"array","maxItems":100,"uniqueItems":true,"items":{"type":"string","maxLength":1024}}]},"description":"Overrides declared dashboard variables for this read only; saved defaults are unchanged. A list picks several values for a variable declared with multi; an empty list is All. A string for a multi variable is one value."},
-"widget_ids":{"type":"array","minItems":1,"maxItems":48,"uniqueItems":true,"items":` + insightsIDSchema + `,"description":"Optional widget subset; omitted queries all widgets."},
+"widget_ids":{"type":"array","minItems":1,"maxItems":` + strconv.Itoa(insightsDashboardWidgetLimit) + `,"uniqueItems":true,"items":` + insightsIDSchema + `,"description":"Optional widget subset; omitted queries all widgets."},
 "range":{"type":"string","enum":["15m","30m","1h","6h","24h","7d","30d"],"description":"Optional relative range preset; mutually exclusive with start/end. Otherwise uses the saved dashboard time range."},
 "start":{"type":"string","format":"date-time","description":"RFC3339 inclusive start; provide end too. Otherwise use range or the saved dashboard time range."},
 "end":{"type":"string","format":"date-time","description":"RFC3339 end; provide start too. At most 31 days after start."},

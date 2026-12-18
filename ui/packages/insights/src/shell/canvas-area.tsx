@@ -165,7 +165,7 @@ export function renderCanvasArea(
                 }}
                 onDuplicate={() => {
                   if (dashboard.widgets.length >= MAX_WIDGETS) {
-                    setError("A dashboard supports up to 48 widgets.")
+                    setError(`A dashboard supports up to ${MAX_WIDGETS} widgets.`)
                     return
                   }
                   // The copy holds the chart as it is in the editor, unapplied changes included. Its footprint is the
@@ -234,7 +234,7 @@ export function renderCanvasArea(
           onLayout={layoutUpdate}
           onDuplicate={duplicateTile}
           onRemove={removeTile}
-          duplicateBlocked={dashboard.widgets.length >= MAX_WIDGETS ? "A dashboard supports up to 48 widgets." : undefined}
+          duplicateBlocked={dashboard.widgets.length >= MAX_WIDGETS ? `A dashboard supports up to ${MAX_WIDGETS} widgets.` : undefined}
           onQueryFields={setQueryFieldSnapshot}
           onQueryResult={setQueryResultSnapshot}
         />

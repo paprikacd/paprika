@@ -7,6 +7,7 @@ import type {
   IncidentCapsuleSummary,
   RecordingTriggerRule,
   RolloutGuardStatus,
+  SavedStreamQuery,
   StreamRecord,
   WaveBreaker,
 } from "@/gen/paprika/stream/v1/stream_pb"
@@ -96,6 +97,14 @@ export type StreamWorkerInMessage =
       triggerId: string
     }
   | {
+      type: "upsert-saved-query"
+      query: SavedStreamQuery
+    }
+  | {
+      type: "remove-saved-query"
+      queryId: string
+    }
+  | {
       type: "patch-capsule-pin"
       capsuleId: string
       pinned: boolean
@@ -119,6 +128,7 @@ export interface StreamWorkerStatePatch {
   rolloutGuards?: RolloutGuardStatus[]
   waveBreakers?: WaveBreaker[]
   recordingTriggers?: RecordingTriggerRule[]
+  savedQueries?: SavedStreamQuery[]
   observedClusters?: string[]
   observedNamespaces?: string[]
   observedKinds?: string[]

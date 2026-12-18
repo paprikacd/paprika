@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -436,6 +437,14 @@ func executeHarness(t *testing.T, calls *atomic.Int32, respond func(query string
 	return &authoringHarness{invoker: mcp.NewInvoker(registry, nil, nil, auditor), proxy: proxy, token: token, auditor: auditor, registry: registry}
 }
 
+type dryRunWidgetState struct {
+	WidgetID       string `json:"widgetId"`
+	Pointer        string `json:"pointer"`
+	State          string `json:"state"`
+	SeriesReturned uint32 `json:"seriesReturned"`
+	ErrorCode      string `json:"errorCode"`
+}
+
 // dryRunStructured is the structured content of an executed dry run.
 type dryRunStructured struct {
 	ErrorCount   uint32 `json:"errorCount"`
@@ -446,13 +455,8 @@ type dryRunStructured struct {
 		WidgetID string `json:"widgetId"`
 		Pointer  string `json:"pointer"`
 	} `json:"issues"`
-	Widgets []struct {
-		WidgetID       string `json:"widgetId"`
-		Pointer        string `json:"pointer"`
-		State          string `json:"state"`
-		SeriesReturned uint32 `json:"seriesReturned"`
-		ErrorCode      string `json:"errorCode"`
-	} `json:"widgets"`
+	Widgets        []dryRunWidgetState `json:"widgets"`
+	WidgetsOmitted int                 `json:"widgetsOmitted"`
 }
 
 func dataWidgetMap(id, query, unit string, y int) map[string]any {
@@ -464,6 +468,139 @@ func dataWidgetMap(id, query, unit string, y int) map[string]any {
 
 func promMatrixBody(series string) string {
 	return `{"status":"success","data":{"resultType":"matrix","result":[` + series + `]}}`
+}
+
+func executableDocument(t *testing.T, title string, count int) map[string]any {
+	t.Helper()
+	widgets := make([]map[string]any, 0, count)
+	for index := range count {
+		id := fmt.Sprintf("widget-%02d", index)
+		widgets = append(widgets, dataWidgetMap(id, fmt.Sprintf(`up{slot="%d"}`, index), "req/s", index*4))
+	}
+	return documentWithWidgets(t, title, widgets...)
+}
+
+// The combined source document contributes its 53 stable IDs, including the
+// housing finalizer, rig, ingest and quarantine panels. Synthetic Prometheus
+// queries keep this public dry-run test independent of production credentials.
+func combinedShortedExecutableDocument(t *testing.T) map[string]any {
+	t.Helper()
+	raw, err := os.ReadFile("../../deploy/shorted-observe/dashboards/shorted-platform-health.json") // #nosec G304 -- fixed repository fixture.
+	require.NoError(t, err)
+	var document map[string]any
+	require.NoError(t, json.Unmarshal(raw, &document))
+	widgets, ok := document["widgets"].([]any)
+	require.True(t, ok)
+	require.Len(t, widgets, 53)
+	for index, item := range widgets {
+		widget, ok := item.(map[string]any)
+		require.True(t, ok)
+		id, ok := widget["id"].(string)
+		require.True(t, ok)
+		widgets[index] = dataWidgetMap(id, fmt.Sprintf(`up{widget=%q}`, id), "req/s", index*4)
+	}
+	delete(document, "variables")
+	return document
+}
+
+func TestValidateDashboardExecuteRunsEveryCombinedShortedWidget(t *testing.T) {
+	var calls atomic.Int32
+	var seen sync.Map
+	h := executeHarness(t, &calls, func(query string, end float64) string {
+		seen.Store(query, true)
+		return promMatrixBody(fmt.Sprintf(`{"metric":{"__name__":"up"},"values":[[%v,"1"]]}`, end-60))
+	})
+	document := combinedShortedExecutableDocument(t)
+	res, err := h.callRaw(t, authoringPrincipal([]string{"editors"}, true), "validate_dashboard", map[string]any{"document": document, "execute": true})
+	require.NoError(t, err)
+	require.Equal(t, "Checks passed\nData: 53 ok across 53 widgets.", resultText(t, res))
+	var structured dryRunStructured
+	require.NoError(t, json.Unmarshal(structuredBytes(t, res), &structured))
+	require.Equal(t, uint32(0), structured.ErrorCount)
+	require.Len(t, structured.Widgets, 53, "no public dry-run widget state may be silently truncated")
+	for index, widget := range structured.Widgets {
+		require.Equal(t, "DATA_STATE_OK", widget.State, widget.WidgetID)
+		require.Equal(t, fmt.Sprintf("/widgets/%d", index), widget.Pointer)
+		_, executed := seen.Load(fmt.Sprintf(`up{widget=%q}`, widget.WidgetID))
+		require.True(t, executed, "%s did not execute", widget.WidgetID)
+	}
+	for _, id := range []string{"housing-finalizer-freshness", "housing-rig-state", "housing-ingest-evidence", "housing-quarantine"} {
+		require.True(t, hasWidgetState(structured.Widgets, id), "%s is missing from the public dry run", id)
+	}
+	require.Equal(t, int32(53), calls.Load(), "each distinct synthetic query executes exactly once")
+}
+
+func hasWidgetState(widgets []dryRunWidgetState, id string) bool {
+	for _, widget := range widgets {
+		if widget.WidgetID == id {
+			return true
+		}
+	}
+	return false
+}
+
+func TestDashboardWidgetLimitAcrossPublicTools(t *testing.T) {
+	var calls atomic.Int32
+	h := executeHarness(t, &calls, func(_ string, end float64) string {
+		return promMatrixBody(fmt.Sprintf(`{"metric":{"__name__":"up"},"values":[[%v,"1"]]}`, end-60))
+	})
+	p := authoringPrincipal([]string{"editors"}, true)
+	document64 := executableDocument(t, "Exactly 64", 64)
+	created, err := h.callRaw(t, p, "create_dashboard", map[string]any{"document": document64})
+	require.NoError(t, err, "exactly 64 is accepted by public create_dashboard")
+
+	validated, err := h.callRaw(t, p, "validate_dashboard", map[string]any{"id": "mcp-demo", "execute": true})
+	require.NoError(t, err)
+	require.Equal(t, "Checks passed\nData: 64 ok across 64 widgets.", resultText(t, validated))
+	var dryRun dryRunStructured
+	require.NoError(t, json.Unmarshal(structuredBytes(t, validated), &dryRun))
+	require.Len(t, dryRun.Widgets, 64)
+	require.Equal(t, int32(64), calls.Load())
+
+	queried, err := h.callRaw(t, p, "query_dashboard", map[string]any{"id": "mcp-demo"})
+	require.NoError(t, err, "exactly 64 is accepted by public query_dashboard")
+	var queryResult struct {
+		Widgets []json.RawMessage `json:"widgets"`
+	}
+	require.NoError(t, json.Unmarshal(structuredBytes(t, queried), &queryResult))
+	require.Len(t, queryResult.Widgets, 64)
+	require.Equal(t, int32(128), calls.Load(), "validate and query each execute all 64 distinct widgets")
+
+	document64["title"] = "Exactly 64 updated"
+	updated, err := h.callRaw(t, p, "update_dashboard", map[string]any{"document": document64, "etag": etagFromResult(t, created)})
+	require.NoError(t, err, "exactly 64 is accepted by public update_dashboard")
+	currentETag := etagFromResult(t, updated)
+
+	document65 := executableDocument(t, "Too many", 65)
+	document65["id"] = "too-many"
+	_, err = h.callRaw(t, p, "create_dashboard", map[string]any{"document": document65})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), "65 is refused by public create_dashboard")
+	require.Contains(t, err.Error(), "at most 64 widgets")
+	document65["id"] = "mcp-demo"
+	_, err = h.callRaw(t, p, "update_dashboard", map[string]any{"document": document65, "etag": currentETag})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), "65 is refused by public update_dashboard")
+
+	blocked, err := h.callRaw(t, p, "validate_dashboard", map[string]any{"document": document65, "execute": true})
+	require.NoError(t, err, "validation reports the document refusal as checks")
+	require.NoError(t, json.Unmarshal(structuredBytes(t, blocked), &dryRun))
+	require.Equal(t, uint32(1), dryRun.ErrorCount)
+	require.Len(t, dryRun.Widgets, 64, "a refused 65-widget dry run keeps the bounded not-run states")
+	require.Equal(t, 1, dryRun.WidgetsOmitted, "the 65th not-run state is explicitly disclosed")
+	for _, widget := range dryRun.Widgets {
+		require.Equal(t, "DATA_STATE_NOT_RUN", widget.State)
+	}
+	require.Contains(t, resultText(t, blocked), "Data: not run, because the document has errors that block a save.")
+	require.Contains(t, resultText(t, blocked), "1 widget state omitted")
+
+	_, err = h.callRaw(t, p, "patch_dashboard", map[string]any{"id": "mcp-demo", "etag": currentETag, "widget_edits": []any{map[string]any{"op": "add", "widget": dataWidgetMap("widget-64", `up{slot="64"}`, "req/s", 256)}}})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), "a public patch may not grow a dashboard to 65")
+	widgetIDs := make([]string, 65)
+	for index := range widgetIDs {
+		widgetIDs[index] = fmt.Sprintf("widget-%02d", index)
+	}
+	_, err = h.callRaw(t, p, "query_dashboard", map[string]any{"id": "mcp-demo", "widget_ids": widgetIDs})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), "65 selected widget IDs are refused by public query_dashboard")
+	require.Equal(t, int32(128), calls.Load(), "no refused 65-widget boundary executes provider work")
 }
 
 func TestValidateDashboardExecuteRunsQueriesAndReportsDataStates(t *testing.T) {

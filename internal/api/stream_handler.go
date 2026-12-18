@@ -65,6 +65,29 @@ func (s *StreamServer) WatchStream(
 	return s.watchStream(ctx, req, srvStream)
 }
 
+func (s *StreamServer) resolveAuthorizedWatchFilter(
+	ctx context.Context,
+	eng *stream.Engine,
+	msg *streamv1.WatchStreamRequest,
+) (filter stream.Filter, namespaces []string, err error) {
+	override := protoFilterToStream(msg.GetFilter())
+	filter, _, err = eng.PeekEffectiveFilter(msg.GetSavedQueryId(), &override)
+	if err != nil {
+		if errors.Is(err, stream.ErrSavedQueryNotFound) {
+			return stream.Filter{}, nil, connect.NewError(connect.CodeNotFound, err)
+		}
+		return stream.Filter{}, nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	namespaces = filterNamespaceList(&filter)
+	if authErr := s.authorizeStreamNamespaces(ctx, namespaces, streamv1connect.StreamServiceWatchStreamProcedure); authErr != nil {
+		return stream.Filter{}, nil, authErr
+	}
+	if id := strings.TrimSpace(msg.GetSavedQueryId()); id != "" {
+		eng.SavedQueries().RecordUse(id)
+	}
+	return filter, namespaces, nil
+}
+
 func (s *StreamServer) watchStream(
 	ctx context.Context,
 	req *connect.Request[streamv1.WatchStreamRequest],
@@ -74,8 +97,9 @@ func (s *StreamServer) watchStream(
 	if req != nil {
 		msg = req.Msg
 	}
-	filter := protoFilterToStream(msg.GetFilter())
-	if err := s.authorizeStreamNamespaces(ctx, msg.GetFilter().GetNamespaces(), streamv1connect.StreamServiceWatchStreamProcedure); err != nil {
+	eng := s.ensureStreamEngine()
+	filter, namespaces, err := s.resolveAuthorizedWatchFilter(ctx, eng, msg)
+	if err != nil {
 		return err
 	}
 	release, ok := s.acquireWatchStream(ctx)
@@ -85,7 +109,6 @@ func (s *StreamServer) watchStream(
 	}
 	defer release()
 
-	eng := s.ensureStreamEngine()
 	limit := resolveSnapshotLimit(msg.GetSnapshotLimit())
 	includeSnap := msg == nil || msg.GetIncludeSnapshot() || msg.GetAfterSequence() == 0
 	sub := eng.Subscribe(&filter, msg.GetAfterSequence(), includeSnap, limit)
@@ -113,7 +136,6 @@ func (s *StreamServer) watchStream(
 	streamCtx, cancelStream := context.WithCancel(spanCtx)
 	defer cancelStream()
 
-	namespaces := msg.GetFilter().GetNamespaces()
 	var authEpoch atomic.Uint64
 	stopRecheck := s.startFollowRecheck(ctx, cancelStream, func(checkCtx context.Context) error {
 		err := s.recheckStreamAuth(checkCtx, namespaces)
@@ -136,10 +158,21 @@ func (s *StreamServer) GetStreamSnapshot(
 	ctx context.Context,
 	req *connect.Request[streamv1.GetStreamSnapshotRequest],
 ) (*connect.Response[streamv1.GetStreamSnapshotResponse], error) {
-	filter := protoFilterToStream(req.Msg.GetFilter())
+	eng := s.ensureStreamEngine()
+	override := protoFilterToStream(req.Msg.GetFilter())
+	filter, savedQuery, err := eng.ResolveEffectiveFilter(req.Msg.GetSavedQueryId(), &override)
+	if err != nil {
+		if errors.Is(err, stream.ErrSavedQueryNotFound) {
+			return nil, connect.NewError(connect.CodeNotFound, err)
+		}
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if authErr := s.authorizeReadNamespaces(ctx, filterNamespaceList(&filter)); authErr != nil {
+		return nil, authErr
+	}
 	limit := resolveSnapshotLimit(req.Msg.GetLimit())
 	celExpr := strings.TrimSpace(req.Msg.GetFilter().GetCelExpression())
-	snap, err := s.ensureStreamEngine().QuerySnapshotWithCEL(&filter, celExpr, limit)
+	snap, err := eng.QuerySnapshotWithCEL(&filter, celExpr, limit)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
@@ -151,6 +184,7 @@ func (s *StreamServer) GetStreamSnapshot(
 		FocusTargets:    s.filterFocusTargetsToProto(ctx, snap.FocusTargets),
 		Anomalies:       s.filterAnomaliesToProto(ctx, snap.Anomalies),
 		Records:         s.filterRecordsToProto(ctx, snap.Records),
+		SavedQuery:      streamSavedQueryToProto(savedQuery),
 	}), nil
 }
 
@@ -617,6 +651,248 @@ func (s *StreamServer) filterSchemaResponseNamespaces(ctx context.Context, resp 
 	resp.RuntimeValues.Namespaces = allowed
 }
 
+// ListSavedQueries returns reusable named stream filters/views authorized for
+// the caller, with optional tag, pinned_only, and search filtering.
+func (s *StreamServer) ListSavedQueries(
+	ctx context.Context,
+	req *connect.Request[streamv1.ListSavedQueriesRequest],
+) (*connect.Response[streamv1.ListSavedQueriesResponse], error) {
+	var msg *streamv1.ListSavedQueriesRequest
+	if req != nil {
+		msg = req.Msg
+	}
+	tagFilter := strings.ToLower(strings.TrimSpace(msg.GetTag()))
+	searchFilter := strings.ToLower(strings.TrimSpace(msg.GetSearch()))
+	pinnedOnly := msg.GetPinnedOnly()
+
+	all := s.ensureStreamEngine().SavedQueries().List()
+	matched := make([]stream.SavedStreamQuery, 0, len(all))
+	for i := range all {
+		q := &all[i]
+		if pinnedOnly && !q.Pinned {
+			continue
+		}
+		if tagFilter != "" && !savedQueryHasTag(q.Tags, tagFilter) {
+			continue
+		}
+		if searchFilter != "" && !savedQueryMatchesSearch(q, searchFilter) {
+			continue
+		}
+		matched = append(matched, *q)
+	}
+	return connect.NewResponse(&streamv1.ListSavedQueriesResponse{
+		Queries: s.filterSavedQueriesToProto(ctx, matched),
+	}), nil
+}
+
+// UpsertSavedQuery validates, authorizes, and saves a reusable stream query.
+func (s *StreamServer) UpsertSavedQuery(
+	ctx context.Context,
+	req *connect.Request[streamv1.UpsertSavedQueryRequest],
+) (*connect.Response[streamv1.UpsertSavedQueryResponse], error) {
+	if req == nil || req.Msg == nil || req.Msg.GetQuery() == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("query is required"))
+	}
+	q := protoToSavedQuery(req.Msg.GetQuery())
+	if err := s.authorizeSavedQueryWrite(ctx, q.Filter.Namespaces, streamv1connect.StreamServiceUpsertSavedQueryProcedure); err != nil {
+		return nil, err
+	}
+	if q.CreatedBy == "" {
+		if p := auth.PrincipalFromContext(ctx); p != nil {
+			q.CreatedBy = firstNonEmptyStr(p.Email, p.Name, p.Subject)
+		}
+	}
+	saved, err := s.ensureStreamEngine().SavedQueries().Upsert(&q)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&streamv1.UpsertSavedQueryResponse{
+		Query: streamSavedQueryToProto(&saved),
+	}), nil
+}
+
+// DeleteSavedQuery removes a reusable saved stream query by ID.
+func (s *StreamServer) DeleteSavedQuery(
+	ctx context.Context,
+	req *connect.Request[streamv1.DeleteSavedQueryRequest],
+) (*connect.Response[streamv1.DeleteSavedQueryResponse], error) {
+	id := strings.TrimSpace(req.Msg.GetQueryId())
+	if id == "" {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("query_id is required"))
+	}
+	store := s.ensureStreamEngine().SavedQueries()
+	if existing, ok := store.Get(id); ok {
+		if err := s.authorizeSavedQueryWrite(ctx, existing.Filter.Namespaces, streamv1connect.StreamServiceDeleteSavedQueryProcedure); err != nil {
+			return nil, err
+		}
+	}
+	return connect.NewResponse(&streamv1.DeleteSavedQueryResponse{
+		Deleted: store.Delete(id),
+	}), nil
+}
+
+// TailStream performs a bounded, cursor-resumable live stream read (supporting
+// saved_query_id and inline filter overrides) over a unary RPC so MCP agents,
+// CLI tailers, and stateless HTTP clients can stream live events reliably.
+func (s *StreamServer) TailStream(
+	ctx context.Context,
+	req *connect.Request[streamv1.TailStreamRequest],
+) (*connect.Response[streamv1.TailStreamResponse], error) {
+	var msg *streamv1.TailStreamRequest
+	if req != nil {
+		msg = req.Msg
+	}
+	eng := s.ensureStreamEngine()
+	override := protoFilterToStream(msg.GetFilter())
+	filter, _, err := eng.PeekEffectiveFilter(msg.GetSavedQueryId(), &override)
+	if err != nil {
+		if errors.Is(err, stream.ErrSavedQueryNotFound) {
+			return nil, connect.NewError(connect.CodeNotFound, err)
+		}
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	if authErr := s.authorizeReadNamespaces(ctx, filterNamespaceList(&filter)); authErr != nil {
+		return nil, authErr
+	}
+	release, ok := s.acquireWatchStream(ctx)
+	if !ok {
+		return nil, connect.NewError(connect.CodeResourceExhausted,
+			fmt.Errorf("too many live streams are open for this caller (limit %d)", s.logStreamLimitOrDefault()))
+	}
+	defer release()
+
+	waitSec := msg.GetWaitSeconds()
+	if waitSec < 0 {
+		waitSec = 0
+	}
+	if waitSec > 25 {
+		waitSec = 25
+	}
+	tailRes, err := eng.Tail(ctx, &stream.TailRequest{
+		SavedQueryID:    strings.TrimSpace(msg.GetSavedQueryId()),
+		Filter:          &override,
+		AfterSequence:   msg.GetAfterSequence(),
+		Wait:            time.Duration(waitSec) * time.Second,
+		MaxRecords:      int(msg.GetMaxRecords()),
+		IncludeSnapshot: msg.GetIncludeSnapshot(),
+	})
+	if err != nil {
+		if errors.Is(err, stream.ErrSavedQueryNotFound) {
+			return nil, connect.NewError(connect.CodeNotFound, err)
+		}
+		return nil, connect.NewError(connect.CodeInternal, err)
+	}
+	return connect.NewResponse(&streamv1.TailStreamResponse{
+		Records:        s.filterRecordsToProto(ctx, tailRes.Records),
+		Anomalies:      s.filterAnomaliesToProto(ctx, tailRes.Anomalies),
+		NextSequence:   tailRes.NextSequence,
+		OldestSequence: tailRes.OldestSequence,
+		ResyncRequired: tailRes.ResyncRequired,
+		WaitedMs:       tailRes.WaitedMs,
+		DroppedCount:   tailRes.DroppedCount,
+		SavedQuery:     streamSavedQueryToProto(tailRes.SavedQuery),
+		EffectiveQuery: tailRes.EffectiveQuery,
+		Horizon:        s.filterHorizonStatsToProto(ctx, &tailRes.HorizonStats),
+	}), nil
+}
+
+func (s *StreamServer) authorizeReadNamespaces(ctx context.Context, namespaces []string) error {
+	if s.authorizer == nil {
+		return nil
+	}
+	for _, ns := range namespaces {
+		if !s.canSeeStreamNamespace(ctx, ns) {
+			return connect.NewError(connect.CodePermissionDenied, fmt.Errorf("permission denied for namespace %q", ns))
+		}
+	}
+	return nil
+}
+
+func (s *StreamServer) authorizeSavedQueryWrite(ctx context.Context, namespaces []string, proc string) error {
+	if s.authorizer == nil {
+		return nil
+	}
+	action, resource := auth.ActionFor(proc)
+	for _, ns := range namespaces {
+		clean := strings.TrimSpace(ns)
+		if clean == "" {
+			continue
+		}
+		if err := s.authorizeProject(ctx, action, resource, clean, ""); err != nil {
+			return streamAuthzError(err)
+		}
+	}
+	return nil
+}
+
+func (s *StreamServer) filterSavedQueriesToProto(ctx context.Context, queries []stream.SavedStreamQuery) []*streamv1.SavedStreamQuery {
+	if len(queries) == 0 {
+		return nil
+	}
+	out := make([]*streamv1.SavedStreamQuery, 0, len(queries))
+	for i := range queries {
+		if !s.canSeeAllNamespaces(ctx, queries[i].Filter.Namespaces) {
+			continue
+		}
+		out = append(out, streamSavedQueryToProto(&queries[i]))
+	}
+	return out
+}
+
+func (s *StreamServer) canSeeAllNamespaces(ctx context.Context, namespaces []string) bool {
+	if s.authorizer == nil || len(namespaces) == 0 {
+		return true
+	}
+	for _, ns := range namespaces {
+		if !s.canSeeStreamNamespace(ctx, ns) {
+			return false
+		}
+	}
+	return true
+}
+
+func filterNamespaceList(f *stream.Filter) []string {
+	if f == nil || len(f.Namespaces) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(f.Namespaces))
+	for ns, ok := range f.Namespaces {
+		if ok && strings.TrimSpace(ns) != "" {
+			out = append(out, strings.TrimSpace(ns))
+		}
+	}
+	return out
+}
+
+func savedQueryHasTag(tags []string, want string) bool {
+	for _, t := range tags {
+		if strings.EqualFold(t, want) {
+			return true
+		}
+	}
+	return false
+}
+
+func savedQueryMatchesSearch(q *stream.SavedStreamQuery, needle string) bool {
+	if strings.Contains(strings.ToLower(q.ID), needle) ||
+		strings.Contains(strings.ToLower(q.Name), needle) ||
+		strings.Contains(strings.ToLower(q.Description), needle) ||
+		strings.Contains(strings.ToLower(q.Filter.Search), needle) {
+		return true
+	}
+	for _, tag := range q.Tags {
+		if strings.Contains(strings.ToLower(tag), needle) {
+			return true
+		}
+	}
+	for _, kind := range q.Filter.Kinds {
+		if strings.Contains(strings.ToLower(kind), needle) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *StreamServer) acquireWatchStream(ctx context.Context) (func(), bool) {
 	subject := ""
 	if p := auth.PrincipalFromContext(ctx); p != nil {
@@ -870,6 +1146,7 @@ func (s *StreamServer) sendStreamHandshakeAndReplay(
 				RolloutGuards:     s.filterRolloutGuardsToProto(ctx, eng.RolloutGuardian().Active()),
 				WaveBreakers:      s.filterWaveBreakersToProto(ctx, eng.WaveBreakers().List()),
 				RecordingTriggers: s.filterRecordingTriggersToProto(ctx, eng.RecordingTriggers().List()),
+				SavedQueries:      s.filterSavedQueriesToProto(ctx, eng.SavedQueries().List()),
 			},
 		},
 	}); err != nil {
@@ -939,6 +1216,7 @@ func (s *StreamServer) sendFocusTelemetry(
 				RolloutGuards:     s.filterRolloutGuardsToProto(ctx, eng.RolloutGuardian().Active()),
 				WaveBreakers:      s.filterWaveBreakersToProto(ctx, eng.WaveBreakers().List()),
 				RecordingTriggers: s.filterRecordingTriggersToProto(ctx, eng.RecordingTriggers().List()),
+				SavedQueries:      s.filterSavedQueriesToProto(ctx, eng.SavedQueries().List()),
 			},
 		},
 	}); err != nil {

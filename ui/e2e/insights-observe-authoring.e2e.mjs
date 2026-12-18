@@ -249,7 +249,7 @@ try {
     for (const name of ["queryRef", "drilldowns", "options", "layout"]) assert.ok(schemaProperty(widget, name))
     for (const name of ["description", "imageUrl", "tags", "metadata", "parameters"]) assert.ok(schemaProperty(query, name))
     assert.equal(schemaProperty(query, "tags").maxItems, 12)
-    assert.equal(schemaProperty(board, "widgets").maxItems, 48)
+    assert.equal(schemaProperty(board, "widgets").maxItems, 64)
     assert.ok(schemaProperty(board, "variables")); assert.ok(schemaProperty(board, "customTimeRange"))
     const widgetNotes = schemas.widget.notes.join("\n")
     assert.ok(widgetNotes.includes("options.staleAfterSeconds"), "Missing widget authoring contract: options.staleAfterSeconds")

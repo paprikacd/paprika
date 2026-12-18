@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -21,6 +22,18 @@ func all10EmulatedCRDGVRs() []schema.GroupVersionResource {
 		gvrs = append(gvrs, spec.GVR)
 	}
 	return gvrs
+}
+
+// triggerHitCount returns the hit count of the recording trigger id, or 0 if
+// there is no such trigger.
+func triggerHitCount(eng *Engine, id string) uint64 {
+	rules := eng.RecordingTriggers().List()
+	for i := range rules {
+		if rules[i].ID == id {
+			return rules[i].HitCount
+		}
+	}
+	return 0
 }
 
 // TestFleetScale_100Clusters10CRDs_RealClientGoInformers exercises K8sStreamer
@@ -210,13 +223,15 @@ func TestFleetScale_100Clusters10CRDs_RealClientGoInformers(t *testing.T) {
 
 	// Wait for all 100 critical OOMKills and 10 Certificate CEL trigger hits to flow
 	// completely through real client-go informers -> K8sStreamer -> Engine -> FlightRecorder.
-	require.Eventually(t, func() bool {
-		return criticalRecv.Load() >= int64(numClusters) &&
-			scaledRecv.Load() >= 25 &&
-			len(eng.FlightRecorder().List(nil, 200)) >= 10
-	}, 20*time.Second, 50*time.Millisecond,
-		"criticalRecv=%d scaledRecv=%d capsules=%d",
-		criticalRecv.Load(), scaledRecv.Load(), len(eng.FlightRecorder().List(nil, 200)))
+	// The 100 OOMKill capsules alone satisfy the capsule count, so the
+	// Certificate trigger's own hit count is waited on as well: the tenth
+	// promotion can still be in flight when everything else has arrived.
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		assert.GreaterOrEqual(c, criticalRecv.Load(), int64(numClusters), "criticalRecv")
+		assert.GreaterOrEqual(c, scaledRecv.Load(), int64(25), "scaledRecv")
+		assert.GreaterOrEqual(c, len(eng.FlightRecorder().List(nil, 200)), 10, "capsules")
+		assert.GreaterOrEqual(c, triggerHitCount(eng, "trig-cert-failed"), uint64(10), "certTriggerHits")
+	}, 20*time.Second, 50*time.Millisecond)
 	burstElapsed := time.Since(burstStart)
 
 	close(stopDrain)
@@ -230,13 +245,7 @@ func TestFleetScale_100Clusters10CRDs_RealClientGoInformers(t *testing.T) {
 	dbg := eng.DebugSnapshot()
 	stats := dbg.Stats
 	capsules := eng.FlightRecorder().List(nil, 200)
-	triggers := eng.RecordingTriggers().List()
-	var certTriggerHits uint64
-	for i := range triggers {
-		if triggers[i].ID == "trig-cert-failed" {
-			certTriggerHits = triggers[i].HitCount
-		}
-	}
+	certTriggerHits := triggerHitCount(eng, "trig-cert-failed")
 
 	t.Logf("=== 100 Clusters × 10 CRDs Real client-go Informer Profile ===")
 	t.Logf("  Startup: attach=%v, allWatchesConnected=%v (%d watches across %d clusters)",

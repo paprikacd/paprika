@@ -1102,6 +1102,16 @@ export declare class StreamFilter extends Message<StreamFilter> {
    */
   celExpression: string;
 
+  /**
+   * @generated from field: repeated string api_versions = 14;
+   */
+  apiVersions: string[];
+
+  /**
+   * @generated from field: repeated string api_groups = 15;
+   */
+  apiGroups: string[];
+
   constructor(data?: PartialMessage<StreamFilter>);
 
   static readonly runtime: typeof proto3;
@@ -1145,6 +1155,11 @@ export declare class WatchStreamRequest extends Message<WatchStreamRequest> {
    * @generated from field: int32 snapshot_limit = 5;
    */
   snapshotLimit: number;
+
+  /**
+   * @generated from field: string saved_query_id = 6;
+   */
+  savedQueryId: string;
 
   constructor(data?: PartialMessage<WatchStreamRequest>);
 
@@ -1229,6 +1244,11 @@ export declare class StreamHandshake extends Message<StreamHandshake> {
    * @generated from field: repeated paprika.stream.v1.RecordingTriggerRule recording_triggers = 13;
    */
   recordingTriggers: RecordingTriggerRule[];
+
+  /**
+   * @generated from field: repeated paprika.stream.v1.SavedStreamQuery saved_queries = 14;
+   */
+  savedQueries: SavedStreamQuery[];
 
   constructor(data?: PartialMessage<StreamHandshake>);
 
@@ -1347,6 +1367,11 @@ export declare class FocusTelemetryUpdate extends Message<FocusTelemetryUpdate> 
    */
   recordingTriggers: RecordingTriggerRule[];
 
+  /**
+   * @generated from field: repeated paprika.stream.v1.SavedStreamQuery saved_queries = 9;
+   */
+  savedQueries: SavedStreamQuery[];
+
   constructor(data?: PartialMessage<FocusTelemetryUpdate>);
 
   static readonly runtime: typeof proto3;
@@ -1464,6 +1489,11 @@ export declare class GetStreamSnapshotRequest extends Message<GetStreamSnapshotR
    */
   limit: number;
 
+  /**
+   * @generated from field: string saved_query_id = 3;
+   */
+  savedQueryId: string;
+
   constructor(data?: PartialMessage<GetStreamSnapshotRequest>);
 
   static readonly runtime: typeof proto3;
@@ -1512,6 +1542,11 @@ export declare class GetStreamSnapshotResponse extends Message<GetStreamSnapshot
    * @generated from field: repeated paprika.stream.v1.StreamRecord records = 6;
    */
   records: StreamRecord[];
+
+  /**
+   * @generated from field: paprika.stream.v1.SavedStreamQuery saved_query = 7;
+   */
+  savedQuery?: SavedStreamQuery;
 
   constructor(data?: PartialMessage<GetStreamSnapshotResponse>);
 
@@ -3841,5 +3876,361 @@ export declare class GetRecordingTriggerSchemaResponse extends Message<GetRecord
   static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetRecordingTriggerSchemaResponse;
 
   static equals(a: GetRecordingTriggerSchemaResponse | PlainMessage<GetRecordingTriggerSchemaResponse> | undefined, b: GetRecordingTriggerSchemaResponse | PlainMessage<GetRecordingTriggerSchemaResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.SavedStreamQuery
+ */
+export declare class SavedStreamQuery extends Message<SavedStreamQuery> {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string name = 2;
+   */
+  name: string;
+
+  /**
+   * @generated from field: string description = 3;
+   */
+  description: string;
+
+  /**
+   * @generated from field: repeated string tags = 4;
+   */
+  tags: string[];
+
+  /**
+   * @generated from field: bool pinned = 5;
+   */
+  pinned: boolean;
+
+  /**
+   * @generated from field: bool watch_background = 6;
+   */
+  watchBackground: boolean;
+
+  /**
+   * @generated from field: paprika.stream.v1.StreamFilter filter = 7;
+   */
+  filter?: StreamFilter;
+
+  /**
+   * @generated from field: int32 hot_window_seconds = 8;
+   */
+  hotWindowSeconds: number;
+
+  /**
+   * @generated from field: string created_by = 9;
+   */
+  createdBy: string;
+
+  /**
+   * @generated from field: int64 created_at_ms = 10;
+   */
+  createdAtMs: bigint;
+
+  /**
+   * @generated from field: int64 updated_at_ms = 11;
+   */
+  updatedAtMs: bigint;
+
+  /**
+   * @generated from field: int64 last_used_at_ms = 12;
+   */
+  lastUsedAtMs: bigint;
+
+  /**
+   * @generated from field: uint64 use_count = 13;
+   */
+  useCount: bigint;
+
+  constructor(data?: PartialMessage<SavedStreamQuery>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.SavedStreamQuery";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): SavedStreamQuery;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): SavedStreamQuery;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): SavedStreamQuery;
+
+  static equals(a: SavedStreamQuery | PlainMessage<SavedStreamQuery> | undefined, b: SavedStreamQuery | PlainMessage<SavedStreamQuery> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.ListSavedQueriesRequest
+ */
+export declare class ListSavedQueriesRequest extends Message<ListSavedQueriesRequest> {
+  /**
+   * @generated from field: string tag = 1;
+   */
+  tag: string;
+
+  /**
+   * @generated from field: bool pinned_only = 2;
+   */
+  pinnedOnly: boolean;
+
+  /**
+   * @generated from field: string search = 3;
+   */
+  search: string;
+
+  constructor(data?: PartialMessage<ListSavedQueriesRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.ListSavedQueriesRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListSavedQueriesRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListSavedQueriesRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListSavedQueriesRequest;
+
+  static equals(a: ListSavedQueriesRequest | PlainMessage<ListSavedQueriesRequest> | undefined, b: ListSavedQueriesRequest | PlainMessage<ListSavedQueriesRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.ListSavedQueriesResponse
+ */
+export declare class ListSavedQueriesResponse extends Message<ListSavedQueriesResponse> {
+  /**
+   * @generated from field: repeated paprika.stream.v1.SavedStreamQuery queries = 1;
+   */
+  queries: SavedStreamQuery[];
+
+  constructor(data?: PartialMessage<ListSavedQueriesResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.ListSavedQueriesResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): ListSavedQueriesResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): ListSavedQueriesResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): ListSavedQueriesResponse;
+
+  static equals(a: ListSavedQueriesResponse | PlainMessage<ListSavedQueriesResponse> | undefined, b: ListSavedQueriesResponse | PlainMessage<ListSavedQueriesResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.UpsertSavedQueryRequest
+ */
+export declare class UpsertSavedQueryRequest extends Message<UpsertSavedQueryRequest> {
+  /**
+   * @generated from field: paprika.stream.v1.SavedStreamQuery query = 1;
+   */
+  query?: SavedStreamQuery;
+
+  constructor(data?: PartialMessage<UpsertSavedQueryRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.UpsertSavedQueryRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpsertSavedQueryRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UpsertSavedQueryRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UpsertSavedQueryRequest;
+
+  static equals(a: UpsertSavedQueryRequest | PlainMessage<UpsertSavedQueryRequest> | undefined, b: UpsertSavedQueryRequest | PlainMessage<UpsertSavedQueryRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.UpsertSavedQueryResponse
+ */
+export declare class UpsertSavedQueryResponse extends Message<UpsertSavedQueryResponse> {
+  /**
+   * @generated from field: paprika.stream.v1.SavedStreamQuery query = 1;
+   */
+  query?: SavedStreamQuery;
+
+  constructor(data?: PartialMessage<UpsertSavedQueryResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.UpsertSavedQueryResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): UpsertSavedQueryResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): UpsertSavedQueryResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): UpsertSavedQueryResponse;
+
+  static equals(a: UpsertSavedQueryResponse | PlainMessage<UpsertSavedQueryResponse> | undefined, b: UpsertSavedQueryResponse | PlainMessage<UpsertSavedQueryResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.DeleteSavedQueryRequest
+ */
+export declare class DeleteSavedQueryRequest extends Message<DeleteSavedQueryRequest> {
+  /**
+   * @generated from field: string query_id = 1;
+   */
+  queryId: string;
+
+  constructor(data?: PartialMessage<DeleteSavedQueryRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.DeleteSavedQueryRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DeleteSavedQueryRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DeleteSavedQueryRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DeleteSavedQueryRequest;
+
+  static equals(a: DeleteSavedQueryRequest | PlainMessage<DeleteSavedQueryRequest> | undefined, b: DeleteSavedQueryRequest | PlainMessage<DeleteSavedQueryRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.DeleteSavedQueryResponse
+ */
+export declare class DeleteSavedQueryResponse extends Message<DeleteSavedQueryResponse> {
+  /**
+   * @generated from field: bool deleted = 1;
+   */
+  deleted: boolean;
+
+  constructor(data?: PartialMessage<DeleteSavedQueryResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.DeleteSavedQueryResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): DeleteSavedQueryResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): DeleteSavedQueryResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): DeleteSavedQueryResponse;
+
+  static equals(a: DeleteSavedQueryResponse | PlainMessage<DeleteSavedQueryResponse> | undefined, b: DeleteSavedQueryResponse | PlainMessage<DeleteSavedQueryResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.TailStreamRequest
+ */
+export declare class TailStreamRequest extends Message<TailStreamRequest> {
+  /**
+   * @generated from field: string saved_query_id = 1;
+   */
+  savedQueryId: string;
+
+  /**
+   * @generated from field: paprika.stream.v1.StreamFilter filter = 2;
+   */
+  filter?: StreamFilter;
+
+  /**
+   * @generated from field: uint64 after_sequence = 3;
+   */
+  afterSequence: bigint;
+
+  /**
+   * @generated from field: int32 wait_seconds = 4;
+   */
+  waitSeconds: number;
+
+  /**
+   * @generated from field: int32 max_records = 5;
+   */
+  maxRecords: number;
+
+  /**
+   * @generated from field: bool include_snapshot = 6;
+   */
+  includeSnapshot: boolean;
+
+  constructor(data?: PartialMessage<TailStreamRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.TailStreamRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TailStreamRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TailStreamRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TailStreamRequest;
+
+  static equals(a: TailStreamRequest | PlainMessage<TailStreamRequest> | undefined, b: TailStreamRequest | PlainMessage<TailStreamRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.stream.v1.TailStreamResponse
+ */
+export declare class TailStreamResponse extends Message<TailStreamResponse> {
+  /**
+   * @generated from field: repeated paprika.stream.v1.StreamRecord records = 1;
+   */
+  records: StreamRecord[];
+
+  /**
+   * @generated from field: repeated paprika.stream.v1.AnomalyEvent anomalies = 2;
+   */
+  anomalies: AnomalyEvent[];
+
+  /**
+   * @generated from field: uint64 next_sequence = 3;
+   */
+  nextSequence: bigint;
+
+  /**
+   * @generated from field: uint64 oldest_sequence = 4;
+   */
+  oldestSequence: bigint;
+
+  /**
+   * @generated from field: bool resync_required = 5;
+   */
+  resyncRequired: boolean;
+
+  /**
+   * @generated from field: int64 waited_ms = 6;
+   */
+  waitedMs: bigint;
+
+  /**
+   * @generated from field: uint64 dropped_count = 7;
+   */
+  droppedCount: bigint;
+
+  /**
+   * @generated from field: paprika.stream.v1.SavedStreamQuery saved_query = 8;
+   */
+  savedQuery?: SavedStreamQuery;
+
+  /**
+   * @generated from field: string effective_query = 9;
+   */
+  effectiveQuery: string;
+
+  /**
+   * @generated from field: paprika.stream.v1.HorizonStats horizon = 10;
+   */
+  horizon?: HorizonStats;
+
+  constructor(data?: PartialMessage<TailStreamResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.stream.v1.TailStreamResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): TailStreamResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): TailStreamResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): TailStreamResponse;
+
+  static equals(a: TailStreamResponse | PlainMessage<TailStreamResponse> | undefined, b: TailStreamResponse | PlainMessage<TailStreamResponse> | undefined): boolean;
 }
 

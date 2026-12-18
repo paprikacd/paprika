@@ -598,13 +598,25 @@ func TestDryRunConstantSparklineAdvisory(t *testing.T) {
 // reported as not run, so the report never claims there were no widgets.
 func TestNotRunStatesKeepEveryWidgetWhenAnIDIsNotAString(t *testing.T) {
 	document := strings.Replace(documentOf("demo", dataWidgetJSON("first", "timeseries", "up", "req/s", 0, ""), dataWidgetJSON("second", "timeseries", "up", "req/s", 4, "")), `"id":"first"`, `"id":5`, 1)
-	states := notRunStates(Dashboard(document))
+	states, omitted := notRunStates(Dashboard(document))
+	require.Zero(t, omitted)
 	require.Len(t, states, 2)
 	require.Empty(t, states[0].GetWidgetId())
 	require.Equal(t, "second", states[1].GetWidgetId())
 	for _, state := range states {
 		require.Equal(t, insightsv1.DataState_DATA_STATE_NOT_RUN, state.GetState())
 	}
+}
+
+func TestNotRunStatesDiscloseWidgetsBeyondTheLimit(t *testing.T) {
+	widgets := make([]string, 0, maxDashboardWidgets+1)
+	for index := range maxDashboardWidgets + 1 {
+		widgets = append(widgets, widgetJSON(fmt.Sprintf("w%02d", index), "", ""))
+	}
+	states, omitted := notRunStates(documentWithWidgets("demo", widgets...))
+	require.Len(t, states, maxDashboardWidgets)
+	require.Equal(t, 1, omitted)
+	require.Equal(t, "w63", states[63].GetWidgetId())
 }
 
 // The largest dry run the service takes: a document near its size limit and 20
@@ -622,7 +634,7 @@ func TestDryRunAcceptsWorstCaseVariableEnvelope(t *testing.T) {
 	}
 	widgets := make([]string, 0, maxDashboardWidgets)
 	for i := range maxDashboardWidgets {
-		query := fmt.Sprintf("q%02d%s", i, strings.Repeat("x", 4700))
+		query := fmt.Sprintf("q%02d%s", i, strings.Repeat("x", (220<<10)/maxDashboardWidgets))
 		widgets = append(widgets, dataWidgetJSON(fmt.Sprintf("w%02d", i), "timeseries", query, "req/s", i*4, ""))
 	}
 	variables, err := json.Marshal(declared)

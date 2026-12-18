@@ -135,7 +135,8 @@ test("observe skills teach declared variables with defaults and read the variabl
 });
 
 test("observe skill examples match real gateway schemas and preserve secure handoff boundaries", async () => {
-  const [source, rangeSource, insightsSource, querySource, schemaSource, discoverySource, operationsSource, renderSource, validateSource, patchSource] = await Promise.all([
+  const [limitsSource, source, rangeSource, insightsSource, querySource, schemaSource, discoverySource, operationsSource, renderSource, validateSource, patchSource] = await Promise.all([
+    readFile(new URL("internal/insights/checks.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/tools.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/tools_explore_range.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_tools.go", root), "utf8"),
@@ -167,12 +168,15 @@ test("observe skill examples match real gateway schemas and preserve secure hand
   const dashDocSchema = insightsSource.match(/const dashboardDocumentSchema = (`[\s\S]+?`)\n/);
   const mergePatchSchema = patchSource.match(/const insightsMergePatchSchema = `([^`]+)`/);
   const widgetEditsSchema = patchSource.match(/const insightsWidgetEditsSchema = (`[\s\S]+?`)\n/);
-  const dashboardSchema = querySource.match(/const dashboardQueryInputSchema = ([\s\S]+?)\n\n/);
+  // The widget_ids bound is spliced in from the shared document limit, so the
+  // declaration is a var and its literal comes from the Insights package.
+  const dashboardSchema = querySource.match(/(?:const|var) dashboardQueryInputSchema = ([\s\S]+?)\n\n/);
+  const widgetLimit = limitsSource.match(/const MaxDashboardWidgets = (\d+)/);
   const schemaInput = schemaSource.match(/const insightsSchemaInputSchema = `([^`]+)`/);
   const renderSchema = renderSource.match(/const dashboardRenderSchema = (`[\s\S]+?`)\n/);
   const chartRenderSchema = renderSource.match(/const chartRenderSchema = (`[\s\S]+?`)\n/);
   const validateSchema = validateSource.match(/const insightsValidateSchema = (`[\s\S]+?`)\n/);
-  assert.ok(idSchema && etagSchema && savedQuerySearchSchema && dashDocSchema && mergePatchSchema && widgetEditsSchema && dashboardSchema && schemaInput && renderSchema && chartRenderSchema && validateSchema, "insights tool schemas must exist");
+  assert.ok(idSchema && etagSchema && savedQuerySearchSchema && dashDocSchema && mergePatchSchema && widgetEditsSchema && dashboardSchema && widgetLimit && schemaInput && renderSchema && chartRenderSchema && validateSchema, "insights tool schemas must exist");
 
   const expand = (expr: string) =>
     expr
@@ -182,7 +186,10 @@ test("observe skill examples match real gateway schemas and preserve secure hand
       .replaceAll("` + insightsETagSchema + `", etagSchema[1])
       .slice(1, -1);
 
-  schemas.set("query_dashboard", JSON.parse(dashboardSchema[1].replaceAll("` + insightsIDSchema + `", idSchema[1]).slice(1, -1)));
+  schemas.set("query_dashboard", JSON.parse(dashboardSchema[1]
+    .replaceAll("` + strconv.Itoa(insightsDashboardWidgetLimit) + `", widgetLimit[1])
+    .replaceAll("` + insightsIDSchema + `", idSchema[1]).slice(1, -1)));
+  assert.equal(schemas.get("query_dashboard").properties.widget_ids.maxItems, Number(widgetLimit[1]));
   schemas.set("get_insights_schema", JSON.parse(schemaInput[1]));
   schemas.set("render_dashboard", JSON.parse(expand(renderSchema[1])));
   schemas.set("render_chart", JSON.parse(expand(chartRenderSchema[1])));

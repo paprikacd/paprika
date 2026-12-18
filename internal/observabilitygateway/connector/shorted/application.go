@@ -32,12 +32,13 @@ func addApplicationOperations(ops map[string]operation) {
 	for _, name := range []string{"admin_jobs", "admin_issues"} {
 		ops[name] = operation{path: "/api/admin/jobs", admin: true, fields: adminJobFields()}
 	}
-	ops["admin_fleet"] = operation{path: "/api/admin/jobs", admin: true, fields: fields("status:string", "active_jobs:number", "critical_jobs:number", "overdue_jobs:number", "warning_jobs:number", "retired_jobs:number", "stale:boolean")}
+	ops["admin_fleet"] = operation{path: "/api/admin/jobs", admin: true, fields: fields("status:string", "active_jobs:number", "critical_jobs:number", "overdue_jobs:number", "warning_jobs:number", "retired_jobs:number", "stale:boolean", "incomplete:boolean")}
 	ops["admin_sync"] = operation{path: "/api/admin/sync-status", admin: true, args: []string{"limit", "environment", "exclude_local"}, defaults: map[string]any{"limit": 20, "environment": "production", "exclude_local": true}, section: "runs", fields: fields("run_id:string", "started_at:timestamp", "completed_at:timestamp", "status:string", "shorts_records_updated:number", "prices_records_updated:number", "metrics_records_updated:number", "algolia_records_synced:number", "total_duration_seconds:number:s", "environment:string", "checkpoint_stocks_total:number", "checkpoint_stocks_processed:number", "checkpoint_stocks_successful:number", "checkpoint_stocks_failed:number")}
+	addHousingOperations(ops)
 }
 
 func adminJobFields() []field {
-	return fields("name:string", "display_name:string", "category:string", "type:string", "region:string", "schedule:string", "schedule_human:string", "scheduler_state:string", "last_run_at:timestamp", "last_run_status:string", "last_success_at:timestamp", "duration_seconds:number:s", "succeeded_count:number", "failed_count:number", "running_count:number", "retired:boolean", "expected_max_gap_seconds:number:s", "overdue_by_seconds:number:s", "last_attempt_at:timestamp", "health:string", "stale:boolean")
+	return fields("name:string", "display_name:string", "category:string", "type:string", "region:string", "schedule:string", "schedule_human:string", "scheduler_state:string", "last_run_at:timestamp", "last_run_status:string", "last_success_at:timestamp", "duration_seconds:number:s", "succeeded_count:number", "failed_count:number", "running_count:number", "retired:boolean", "expected_max_gap_seconds:number:s", "overdue_by_seconds:number:s", "last_attempt_at:timestamp", "health:string", "stale:boolean", "incomplete:boolean")
 }
 
 func parsePositions(raw json.RawMessage) ([]position, error) {
@@ -309,21 +310,23 @@ func (b *frameBuilder) adminJobs(response map[string]any, operation string) erro
 		return err
 	}
 	stale := response["stale"] == true
+	incomplete := lookup(response, "incomplete")
 	if operation == "admin_fleet" {
-		return b.add(fleetRow(jobs, stale))
+		return b.add(fleetRow(jobs, stale, incomplete))
 	}
 	for _, job := range jobs {
 		if operation == "admin_issues" && (job["retired"] == true || !slices.Contains([]any{"critical", "overdue", "warning"}, job["health"])) {
 			continue
 		}
 		job["stale"] = stale
+		job["incomplete"] = incomplete
 		if err := b.add(job); err != nil {
 			return err
 		}
 	}
 	return nil
 }
-func fleetRow(jobs []map[string]any, stale bool) map[string]any {
+func fleetRow(jobs []map[string]any, stale bool, incomplete any) map[string]any {
 	active, retired, critical, overdue, warning := 0, 0, 0, 0, 0
 	for _, job := range jobs {
 		if job["retired"] == true {
@@ -341,13 +344,13 @@ func fleetRow(jobs []map[string]any, stale bool) map[string]any {
 		}
 	}
 	status := "healthy"
-	if warning > 0 || stale {
+	if warning > 0 || stale || incomplete == true {
 		status = "degraded"
 	}
 	if critical+overdue > 0 {
 		status = "critical"
 	}
-	return map[string]any{"status": status, "active_jobs": active, "critical_jobs": critical, "overdue_jobs": overdue, "warning_jobs": warning, "retired_jobs": retired, "stale": stale}
+	return map[string]any{"status": status, "active_jobs": active, "critical_jobs": critical, "overdue_jobs": overdue, "warning_jobs": warning, "retired_jobs": retired, "stale": stale, "incomplete": incomplete}
 }
 
 func adminPath(path string, args map[string]any) string {

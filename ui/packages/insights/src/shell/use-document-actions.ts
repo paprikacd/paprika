@@ -126,7 +126,7 @@ export function useDocumentActions(
   const declareVariable = useCallback((variable: DashboardVariable) => declareRef.current(variable), [])
   function addWidget(definition: WidgetDefinition) {
     if (dashboard.widgets.length >= MAX_WIDGETS) {
-      setError("A dashboard supports up to 48 widgets.")
+      setError(`A dashboard supports up to ${MAX_WIDGETS} widgets.`)
       return
     }
     const widget = newWidget(
@@ -140,7 +140,7 @@ export function useDocumentActions(
     selectWidget(widget.id)
   }
   function linkSavedQuery(query: SavedQuery) {
-    if (dashboard.widgets.length >= MAX_WIDGETS) throw new Error("A dashboard supports up to 48 widgets.")
+    if (dashboard.widgets.length >= MAX_WIDGETS) throw new Error(`A dashboard supports up to ${MAX_WIDGETS} widgets.`)
     const variables = [...(dashboard.variables ?? [])]
     for (const parameter of query.parameters ?? []) {
       if (!variables.some(variable => variable.name === parameter.name)) variables.push({
