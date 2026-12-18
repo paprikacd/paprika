@@ -31,6 +31,7 @@ import (
 
 	streamv1 "github.com/benebsworth/paprika/internal/api/paprika/stream/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
+	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
 
 const outputNDJSON = "ndjson"
@@ -203,8 +204,10 @@ func parseStreamSeverityFlag(raw string) (streamv1.StreamSeverity, error) {
 
 func newStreamCmd(
 	ctx context.Context,
+	paprikaClientFn func() (v1connect.PaprikaServiceClient, error),
 	clientFn func() (streamv1connect.StreamServiceClient, error),
 	watchClientFn func() (streamv1connect.StreamServiceClient, error),
+	serverURLFn func() string,
 	output *string,
 ) *cobra.Command {
 	cmd := &cobra.Command{
@@ -213,7 +216,7 @@ func newStreamCmd(
 		Short:   "Tail live fleet telemetry, open the interactive Stream TUI, and manage saved views",
 	}
 	cmd.AddCommand(
-		streamUICmd(ctx, clientFn, watchClientFn),
+		streamUICmd(ctx, paprikaClientFn, clientFn, watchClientFn, serverURLFn),
 		streamTailCmd(ctx, clientFn, output),
 		streamQueryCmd(ctx, clientFn, output),
 		streamViewsCmd(ctx, clientFn, output),
@@ -343,18 +346,42 @@ func renderTailBatch(stdout, stderr io.Writer, output string, follow bool, msg *
 }
 
 func writeTailTableBatch(stdout, stderr io.Writer, follow bool, msg *streamv1.TailStreamResponse) error {
+	useColor := streamColorEnabled(stdout)
+	var th streamTUITheme
+	if useColor {
+		th = newStreamTUITheme()
+	}
 	for _, rec := range msg.GetRecords() {
-		if _, err := fmt.Fprintln(stdout, formatStreamRecordLine(rec)); err != nil {
+		line := formatStreamRecordLine(rec)
+		if useColor {
+			line = formatColoredStreamRecordLine(&th, rec)
+		}
+		if _, err := fmt.Fprintln(stdout, line); err != nil {
 			return fmt.Errorf("write stream record: %w", err)
 		}
 	}
 	if !follow {
-		if _, err := fmt.Fprintf(stderr, "# cursor next_sequence=%d records=%d waited_ms=%d resync_required=%t\n",
-			msg.GetNextSequence(), len(msg.GetRecords()), msg.GetWaitedMs(), msg.GetResyncRequired()); err != nil {
+		footer := fmt.Sprintf("# cursor next_sequence=%d records=%d waited_ms=%d resync_required=%t",
+			msg.GetNextSequence(), len(msg.GetRecords()), msg.GetWaitedMs(), msg.GetResyncRequired())
+		if useColor {
+			footer = th.subtle.Render(footer)
+		}
+		if _, err := fmt.Fprintln(stderr, footer); err != nil {
 			return fmt.Errorf("write cursor footer: %w", err)
 		}
 	}
 	return nil
+}
+
+func formatColoredStreamRecordLine(th *streamTUITheme, rec *streamv1.StreamRecord) string {
+	return fmt.Sprintf("%s %s  %s  %s  %s  %s",
+		th.subtle.Render(fmt.Sprintf("#%-6d", rec.GetSequence())),
+		th.subtle.Render(formatStreamTimestampMs(rec.GetTimestampMs())),
+		th.severityBadge(rec.GetSeverity()),
+		th.signalBadge(rec.GetSignal(), rec.GetWireEncoding()),
+		th.colorizeEntity(rec.GetEntity(), rec.GetWireEncoding(), 42),
+		th.colorizeSummary(rec.GetSummary(), rec.GetSeverity(), 140),
+	)
 }
 
 func writeRecordsNDJSON(w io.Writer, records []*streamv1.StreamRecord) error {
@@ -506,6 +533,9 @@ func writeSavedViewsOutput(w io.Writer, output string, msg *streamv1.ListSavedQu
 	if output == outputJSON || output == outputYAML {
 		return writeProtoOutput(w, output, msg)
 	}
+	if streamColorEnabled(w) {
+		return writeColoredSavedViews(w, msg.GetQueries())
+	}
 	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
 	if _, err := fmt.Fprintln(tw, "ID\tNAME\tPINNED\tBG-CRD\tRUNS\tFILTER"); err != nil {
 		return fmt.Errorf("write header: %w", err)
@@ -524,6 +554,34 @@ func writeSavedViewsOutput(w io.Writer, output string, msg *streamv1.ListSavedQu
 	}
 	if err := tw.Flush(); err != nil {
 		return fmt.Errorf("flush saved views table: %w", err)
+	}
+	return nil
+}
+
+func writeColoredSavedViews(w io.Writer, queries []*streamv1.SavedStreamQuery) error {
+	th := newStreamTUITheme()
+	if _, err := fmt.Fprintln(w, th.tableHeader.Render(fmt.Sprintf("%-26s %-26s %-7s %-7s %-5s %s", "ID", "NAME", "PINNED", "BG-CRD", "RUNS", "FILTER"))); err != nil {
+		return fmt.Errorf("write header: %w", err)
+	}
+	for _, q := range queries {
+		pin := th.subtle.Render(tuiPadRight("no", 7))
+		if q.GetPinned() {
+			pin = th.liveBadge.Render(tuiPadRight("★ yes", 7))
+		}
+		crd := th.subtle.Render(tuiPadRight("no", 7))
+		if q.GetWatchBackground() {
+			crd = th.sigCRD.Render(tuiPadRight("◈ crd", 7))
+		}
+		if _, err := fmt.Fprintf(w, "%s %s %s %s %s %s\n",
+			th.paneSub.Render(tuiPadRight(q.GetId(), 26)),
+			th.strong.Render(tuiPadRight(q.GetName(), 26)),
+			pin,
+			crd,
+			th.metricNum.Render(fmt.Sprintf("%-5d", q.GetUseCount())),
+			th.sumWarn.Render(tuiClipText(summarizeProtoStreamFilter(q.GetFilter()), 88)),
+		); err != nil {
+			return fmt.Errorf("write saved view row: %w", err)
+		}
 	}
 	return nil
 }

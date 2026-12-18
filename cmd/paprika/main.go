@@ -127,6 +127,13 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 		}
 		return newStreamWatchClient(cfg)
 	}
+	serverURLFn := func() string {
+		cfg, err := loadMergedConfig()
+		if err != nil {
+			return globalServer
+		}
+		return cfg.Server
+	}
 	nsFn := func() string {
 		cfg, err := loadMergedConfig()
 		if err != nil {
@@ -135,7 +142,7 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 		return cfg.Namespace
 	}
 
-	registerRootCommands(ctx, root, getenv, clientFn, wfClientFn, intelClientFn, streamClientFn, streamWatchClientFn, nsFn)
+	registerRootCommands(ctx, root, getenv, clientFn, wfClientFn, intelClientFn, streamClientFn, streamWatchClientFn, serverURLFn, nsFn)
 	return root
 }
 
@@ -148,6 +155,7 @@ func registerRootCommands(
 	intelClientFn func() (intelligencev1connect.IntelligenceServiceClient, error),
 	streamClientFn func() (streamv1connect.StreamServiceClient, error),
 	streamWatchClientFn func() (streamv1connect.StreamServiceClient, error),
+	serverURLFn func() string,
 	nsFn func() string,
 ) {
 	runsCmd := newRunsCmd(ctx, clientFn, nsFn, &globalOutput)
@@ -172,7 +180,7 @@ func registerRootCommands(
 		newWorkflowsCmd(ctx, wfClientFn, nsFn, &globalOutput),
 		newEffectsCmd(ctx, wfClientFn, nsFn, &globalOutput),
 		newIntelligenceCmd(ctx, intelClientFn, nsFn, &globalOutput),
-		newStreamCmd(ctx, streamClientFn, streamWatchClientFn, &globalOutput),
+		newStreamCmd(ctx, clientFn, streamClientFn, streamWatchClientFn, serverURLFn, &globalOutput),
 		newSandboxesCmd(ctx, &globalOutput),
 		newPipelinesCmd(ctx, clientFn, nsFn, &globalOutput),
 		newReleasesCmd(ctx, clientFn, nsFn, &globalOutput),

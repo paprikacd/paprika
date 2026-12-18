@@ -31,6 +31,8 @@ import (
 
 	streamv1 "github.com/benebsworth/paprika/internal/api/paprika/stream/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
+	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
+	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
 
 const (
@@ -48,7 +50,10 @@ const (
 	tabAnomalies
 	tabRecorder
 	tabHorizon
+	tabApp
 )
+
+const streamTUITabCount = 5
 
 type streamTUIModal int
 
@@ -57,6 +62,7 @@ const (
 	modalSearch
 	modalViews
 	modalSaveView
+	modalDrilldown
 	modalHelp
 )
 
@@ -105,12 +111,17 @@ type streamUIConfig struct {
 	initialTab    streamTUITab
 	snapshotLimit int32
 	baseFilter    *streamv1.StreamFilter
+	serverBaseURL string
+	paprikaClient v1connect.PaprikaServiceClient
+	openBrowser   func(context.Context, string) error
 }
 
 func streamUICmd(
 	ctx context.Context,
+	paprikaClientFn func() (v1connect.PaprikaServiceClient, error),
 	clientFn func() (streamv1connect.StreamServiceClient, error),
 	watchClientFn func() (streamv1connect.StreamServiceClient, error),
+	serverURLFn func() string,
 ) *cobra.Command {
 	var (
 		savedQueryID  string
@@ -125,7 +136,8 @@ func streamUICmd(
 		Long: `Launch the interactive terminal interface for Paprika Stream.
 
 Features live WatchStream server streaming with automatic cursor resumption,
-saved view switching & creation, split record inspector, anomaly triage,
+saved view switching & creation, split record inspector, in-TUI App & Pod Logs
+view, interactive drilldowns to Web Dashboards/Alerts/Traces, anomaly triage,
 Black-Box Flight Recorder capsule forensics, CEL triggers, and Horizon telemetry.`,
 		Args: cobra.NoArgs,
 		RunE: func(_ *cobra.Command, _ []string) error {
@@ -145,11 +157,23 @@ Black-Box Flight Recorder capsule forensics, CEL triggers, and Horizon telemetry
 			if err != nil {
 				return fmt.Errorf("create stream watch client: %w", err)
 			}
-			model := newStreamTUIModel(ctx, unaryClient, watchClient, streamUIConfig{
+			var pClient v1connect.PaprikaServiceClient
+			if paprikaClientFn != nil {
+				if pc, pcErr := paprikaClientFn(); pcErr == nil {
+					pClient = pc
+				}
+			}
+			var serverURL string
+			if serverURLFn != nil {
+				serverURL = strings.TrimSpace(serverURLFn())
+			}
+			model := newStreamTUIModel(ctx, unaryClient, watchClient, &streamUIConfig{
 				savedQueryID:  strings.TrimSpace(savedQueryID),
 				initialTab:    tab,
 				snapshotLimit: snapshotLimit,
 				baseFilter:    filter,
+				serverBaseURL: serverURL,
+				paprikaClient: pClient,
 			})
 			defer model.closeStream()
 			prog := tea.NewProgram(model, tea.WithContext(ctx), tea.WithAltScreen(), tea.WithMouseCellMotion())
@@ -160,7 +184,7 @@ Black-Box Flight Recorder capsule forensics, CEL triggers, and Horizon telemetry
 		},
 	}
 	cmd.Flags().StringVar(&savedQueryID, "saved", "", "Start with a saved stream view ID active")
-	cmd.Flags().StringVar(&tabName, "tab", "stream", "Initial tab: stream, anomalies, recorder, horizon")
+	cmd.Flags().StringVar(&tabName, "tab", "stream", "Initial tab: stream, anomalies, recorder, horizon, app")
 	cmd.Flags().Int32Var(&snapshotLimit, "limit", 250, "Initial hot-horizon snapshot record limit")
 	filters.register(cmd)
 	return cmd
@@ -176,24 +200,30 @@ func parseStreamTUITab(raw string) (streamTUITab, error) {
 		return tabRecorder, nil
 	case "horizon", "focus", "rollouts":
 		return tabHorizon, nil
+	case "app", "application", "apps":
+		return tabApp, nil
 	default:
-		return tabStream, fmt.Errorf("unknown --tab value %q (valid: stream, anomalies, recorder, horizon)", raw)
+		return tabStream, fmt.Errorf("unknown --tab value %q (valid: stream, anomalies, recorder, horizon, app)", raw)
 	}
 }
 
 type streamTUIModel struct {
-	rootCtx     context.Context
-	unaryClient streamv1connect.StreamServiceClient
-	watchClient streamv1connect.StreamServiceClient
-	theme       streamTUITheme
-	spinner     spinner.Model
-	now         time.Time
+	rootCtx       context.Context
+	paprikaClient v1connect.PaprikaServiceClient
+	unaryClient   streamv1connect.StreamServiceClient
+	watchClient   streamv1connect.StreamServiceClient
+	serverBaseURL string
+	openBrowser   func(context.Context, string) error
+	theme         streamTUITheme
+	spinner       spinner.Model
+	now           time.Time
 
 	width  int
 	height int
 
-	tab   streamTUITab
-	modal streamTUIModal
+	tab     streamTUITab
+	prevTab streamTUITab
+	modal   streamTUIModal
 
 	// Live stream transport state
 	connState    streamConnState
@@ -242,13 +272,30 @@ type streamTUIModel struct {
 	loadingCapsule bool
 
 	// Interactive inputs & modals
-	searchInput   tuiTextInput
-	viewsCursor   int
-	saveNameInput tuiTextInput
-	saveTagsInput tuiTextInput
-	saveFieldIdx  int
-	savePinned    bool
-	saveBgCRD     bool
+	searchInput     tuiTextInput
+	viewsCursor     int
+	saveNameInput   tuiTextInput
+	saveTagsInput   tuiTextInput
+	saveFieldIdx    int
+	savePinned      bool
+	saveBgCRD       bool
+	drilldownItems  []tuiDrilldownItem
+	drilldownCursor int
+
+	// In-TUI Application View & Live Pod Logs state
+	appCluster     string
+	appNS          string
+	appName        string
+	appData        *paprikav1.Application
+	appTree        []*paprikav1.ResourceTreeNode
+	appTreeCursor  int
+	appLoading     bool
+	appLoadErr     string
+	appShowLogs    bool
+	appLogsLoading bool
+	appLogsTarget  string
+	appLogLines    []string
+	appLogScroll   int
 
 	// Ephemeral feedback toast
 	toast      string
@@ -276,8 +323,11 @@ var tuiSignalCycleOrder = []struct {
 func newStreamTUIModel(
 	ctx context.Context,
 	unaryClient, watchClient streamv1connect.StreamServiceClient,
-	cfg streamUIConfig,
+	cfg *streamUIConfig,
 ) *streamTUIModel {
+	if cfg == nil {
+		cfg = &streamUIConfig{}
+	}
 	sp := spinner.New()
 	sp.Spinner = spinner.Dot
 
@@ -291,8 +341,11 @@ func newStreamTUIModel(
 	}
 	m := &streamTUIModel{
 		rootCtx:       ctx,
+		paprikaClient: cfg.paprikaClient,
 		unaryClient:   unaryClient,
 		watchClient:   watchClient,
+		serverBaseURL: cfg.serverBaseURL,
+		openBrowser:   cfg.openBrowser,
 		theme:         newStreamTUITheme(),
 		spinner:       sp,
 		now:           time.Now(),
@@ -511,6 +564,26 @@ func (m *streamTUIModel) handleAsyncMsg(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m.handleCapsuleLoaded(msg), nil
 	case streamSavedViewMutatedMsg:
 		return m.handleSavedViewMutated(msg)
+	default:
+		return m.handleDrilldownAsyncMsg(msg)
+	}
+}
+
+func (m *streamTUIModel) handleDrilldownAsyncMsg(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case streamAppLoadedMsg:
+		m.handleAppLoaded(&msg)
+		return m, nil
+	case streamLogsLoadedMsg:
+		m.handleLogsLoaded(msg)
+		return m, nil
+	case streamBrowserOpenedMsg:
+		if msg.err != nil {
+			m.setToast("Open browser failed: "+msg.err.Error(), true)
+		} else {
+			m.setToast("Opened "+msg.url, false)
+		}
+		return m, nil
 	default:
 		return m, nil
 	}
@@ -778,6 +851,8 @@ func (m *streamTUIModel) handleModalKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.handleViewsModalKey(msg)
 	case modalSaveView:
 		return m.handleSaveViewModalKey(msg)
+	case modalDrilldown:
+		return m.handleDrilldownModalKey(msg)
 	case modalHelp:
 		if isHelpDismissKey(msg.String()) {
 			m.modal = modalNone
@@ -804,7 +879,19 @@ func (m *streamTUIModel) handleMainKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m.handleActionKey(key)
 }
 
+var directTabKeys = map[string]streamTUITab{
+	"1": tabStream,
+	"2": tabAnomalies,
+	"3": tabRecorder,
+	"4": tabHorizon,
+	"5": tabApp,
+}
+
 func (m *streamTUIModel) handleTabKey(key string) (bool, tea.Cmd) {
+	if target, ok := directTabKeys[key]; ok {
+		m.tab = target
+		return true, m.maybeLoadSelectedCapsuleCmd()
+	}
 	switch key {
 	case "q":
 		m.closeStream()
@@ -812,24 +899,18 @@ func (m *streamTUIModel) handleTabKey(key string) (bool, tea.Cmd) {
 	case "?":
 		m.modal = modalHelp
 		return true, nil
-	case "1":
-		m.tab = tabStream
-		return true, nil
-	case "2":
-		m.tab = tabAnomalies
-		return true, nil
-	case "3":
-		m.tab = tabRecorder
-		return true, m.maybeLoadSelectedCapsuleCmd()
-	case "4":
-		m.tab = tabHorizon
-		return true, nil
 	case "tab":
-		m.tab = (m.tab + 1) % 4
+		m.tab = (m.tab + 1) % streamTUITabCount
 		return true, m.maybeLoadSelectedCapsuleCmd()
 	case "shift+tab":
-		m.tab = (m.tab + 3) % 4
+		m.tab = (m.tab + streamTUITabCount - 1) % streamTUITabCount
 		return true, m.maybeLoadSelectedCapsuleCmd()
+	case "b", "esc":
+		if m.tab == tabApp {
+			m.tab = m.prevTab
+			return true, nil
+		}
+		return false, nil
 	default:
 		return false, nil
 	}
@@ -894,6 +975,9 @@ func (m *streamTUIModel) handleFilterKey(key string) (bool, tea.Cmd) {
 }
 
 func (m *streamTUIModel) handleActionKey(key string) (tea.Model, tea.Cmd) {
+	if handled, cmd := m.handleDrilldownShortcutKey(key); handled {
+		return m, cmd
+	}
 	switch key {
 	case "i":
 		m.inspectorOn = !m.inspectorOn
@@ -915,6 +999,40 @@ func (m *streamTUIModel) handleActionKey(key string) (tea.Model, tea.Cmd) {
 	}
 }
 
+func (m *streamTUIModel) handleDrilldownShortcutKey(key string) (bool, tea.Cmd) {
+	switch key {
+	case "d":
+		m.openDrilldownModal()
+		return true, nil
+	case "A":
+		return true, m.openAppViewFromCurrentSelection(false)
+	case "L":
+		if m.tab == tabApp && m.appShowLogs {
+			m.appShowLogs = false
+			return true, nil
+		}
+		if m.tab == tabApp {
+			return true, m.loadSelectedTreeNodeLogsCmd()
+		}
+		return true, m.openAppViewFromCurrentSelection(true)
+	case "o":
+		return true, m.openPrimaryWebDrilldownCmd()
+	case "f":
+		return true, m.filterStreamFromSelectionCmd()
+	default:
+		return false, nil
+	}
+}
+
+func (m *streamTUIModel) filterStreamFromSelectionCmd() tea.Cmd {
+	sc := m.currentDrilldownScope()
+	if sc.namespace == "" || sc.application == "" {
+		m.setToast("Select a workload record to filter stream", true)
+		return nil
+	}
+	return m.filterStreamToScope(sc.cluster, sc.namespace, sc.application)
+}
+
 func isHelpDismissKey(k string) bool {
 	return k == "esc" || k == "?" || k == "q" || k == "enter"
 }
@@ -930,9 +1048,24 @@ func (m *streamTUIModel) handleTabSpecificActionKey(key string) tea.Cmd {
 		}
 	case tabHorizon:
 		return m.handleHorizonActionKey(key)
+	case tabApp:
+		if key == "r" {
+			return m.refreshAppTabCmd()
+		}
 	case tabStream:
 	}
 	return nil
+}
+
+func (m *streamTUIModel) refreshAppTabCmd() tea.Cmd {
+	if m.appNS == "" || m.appName == "" {
+		return nil
+	}
+	if m.appShowLogs {
+		return m.loadSelectedTreeNodeLogsCmd()
+	}
+	m.appLoading = true
+	return m.loadAppViewCmd(m.appNS, m.appName)
 }
 
 func (m *streamTUIModel) handleAnomalyActionKey(key string) tea.Cmd {
@@ -965,6 +1098,8 @@ func (m *streamTUIModel) handleEnterKey() (tea.Model, tea.Cmd) {
 			return m, m.toggleSelectedTriggerCmd()
 		}
 		return m, m.loadSelectedCapsuleCmd()
+	case tabApp:
+		return m, m.loadSelectedTreeNodeLogsCmd()
 	case tabAnomalies, tabHorizon:
 		return m, nil
 	default:
@@ -1215,8 +1350,18 @@ func (m *streamTUIModel) moveCursor(delta int) {
 		} else {
 			m.capsuleCursor = clampInt(m.capsuleCursor+delta, 0, max(0, len(m.capsules)-1))
 		}
+	case tabApp:
+		m.moveAppCursor(delta)
 	case tabHorizon:
 	}
+}
+
+func (m *streamTUIModel) moveAppCursor(delta int) {
+	if m.appShowLogs && len(m.appLogLines) > 0 && (delta >= 5 || delta <= -5) {
+		m.appLogScroll = clampInt(m.appLogScroll+delta, 0, max(0, len(m.appLogLines)-1))
+		return
+	}
+	m.appTreeCursor = clampInt(m.appTreeCursor+delta, 0, max(0, len(m.appTree)-1))
 }
 
 func (m *streamTUIModel) jumpCursorTop() {
@@ -1232,6 +1377,9 @@ func (m *streamTUIModel) jumpCursorTop() {
 		} else {
 			m.capsuleCursor = 0
 		}
+	case tabApp:
+		m.appTreeCursor = 0
+		m.appLogScroll = 0
 	case tabHorizon:
 	}
 }
@@ -1254,6 +1402,9 @@ func (m *streamTUIModel) jumpLiveOrBottom() {
 		} else {
 			m.capsuleCursor = max(0, len(m.capsules)-1)
 		}
+	case tabApp:
+		m.appTreeCursor = max(0, len(m.appTree)-1)
+		m.appLogScroll = max(0, len(m.appLogLines)-1)
 	case tabStream, tabHorizon:
 	}
 }
@@ -1410,6 +1561,17 @@ func (m *streamTUIModel) selectedEntityForAction() *streamv1.StreamEntity {
 		return m.selectedAnomaly().GetEntity()
 	case tabRecorder:
 		return m.selectedCapsuleSummary().GetEntity()
+	case tabApp:
+		if m.appNS != "" || m.appName != "" {
+			return &streamv1.StreamEntity{
+				Cluster:     m.appCluster,
+				Namespace:   m.appNS,
+				Application: m.appName,
+				Kind:        "Application",
+				Name:        m.appName,
+			}
+		}
+		return nil
 	case tabHorizon:
 		return nil
 	default:
@@ -1418,9 +1580,6 @@ func (m *streamTUIModel) selectedEntityForAction() *streamv1.StreamEntity {
 }
 
 func (m *streamTUIModel) triggerSelectedCaptureCmd() tea.Cmd {
-	if m.unaryClient == nil {
-		return nil
-	}
 	ent := m.selectedEntityForAction()
 	if ent == nil {
 		m.setToast("Select a record or anomaly to capture", true)
@@ -1430,11 +1589,18 @@ func (m *streamTUIModel) triggerSelectedCaptureCmd() tea.Cmd {
 	if app == "" {
 		app = ent.GetName()
 	}
+	return m.triggerCaptureForScope(ent.GetCluster(), ent.GetNamespace(), app)
+}
+
+func (m *streamTUIModel) triggerCaptureForScope(cluster, ns, app string) tea.Cmd {
+	if m.unaryClient == nil {
+		return nil
+	}
 	ctx, client := m.rootCtx, m.unaryClient
 	return func() tea.Msg {
 		res, err := client.TriggerFlightCapture(ctx, connect.NewRequest(&streamv1.TriggerFlightCaptureRequest{
-			Cluster:           ent.GetCluster(),
-			Namespace:         ent.GetNamespace(),
+			Cluster:           cluster,
+			Namespace:         ns,
 			Application:       app,
 			Reason:            "Manual capture from paprika stream ui",
 			Severity:          streamv1.StreamSeverity_STREAM_SEVERITY_ERROR,

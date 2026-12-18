@@ -85,8 +85,10 @@ func runStreamCLI(t *testing.T, client streamv1connect.StreamServiceClient, outp
 	outFmt := output
 	cmd := newStreamCmd(
 		context.Background(),
+		nil,
 		func() (streamv1connect.StreamServiceClient, error) { return client, nil },
 		func() (streamv1connect.StreamServiceClient, error) { return client, nil },
+		func() string { return "http://127.0.0.1:3100" },
 		&outFmt,
 	)
 	cmd.SetOut(&stdout)

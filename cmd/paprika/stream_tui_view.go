@@ -19,6 +19,7 @@ package main
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/lipgloss"
@@ -40,6 +41,8 @@ func (m *streamTUIModel) View() string {
 		body = m.placeModal(m.renderViewsModal(), bodyH)
 	case modalSaveView:
 		body = m.placeModal(m.renderSaveViewModal(), bodyH)
+	case modalDrilldown:
+		body = m.placeModal(m.renderDrilldownModal(), bodyH)
 	case modalHelp:
 		body = m.placeModal(m.renderHelpModal(), bodyH)
 	case modalNone, modalSearch:
@@ -56,19 +59,28 @@ func (m *streamTUIModel) placeModal(box string, bodyH int) string {
 func (m *streamTUIModel) renderHeader() string {
 	brand := m.theme.brand.Render("PAPRIKA STREAM")
 
+	appLabel := "5 App"
+	if m.appName != "" {
+		appLabel = "5 " + tuiClipText(m.appName, 14)
+	}
 	tabLabels := []struct {
 		tab   streamTUITab
 		label string
 	}{
 		{tabStream, fmt.Sprintf("1 Stream (%d)", len(m.records))},
-		{tabAnomalies, fmt.Sprintf("2 Anomalies (%d)", len(m.anomalies))},
-		{tabRecorder, fmt.Sprintf("3 Recorder (%d)", len(m.capsules))},
+		{tabAnomalies, fmt.Sprintf("2 Anom (%d)", len(m.anomalies))},
+		{tabRecorder, fmt.Sprintf("3 Rec (%d)", len(m.capsules))},
 		{tabHorizon, "4 Horizon"},
+		{tabApp, appLabel},
 	}
 	tabs := make([]string, 0, len(tabLabels))
 	for _, item := range tabLabels {
 		if m.tab == item.tab {
-			tabs = append(tabs, m.theme.tabActive.Render(item.label))
+			if item.tab == tabApp {
+				tabs = append(tabs, m.theme.tabAppAct.Render(item.label))
+			} else {
+				tabs = append(tabs, m.theme.tabActive.Render(item.label))
+			}
 		} else {
 			tabs = append(tabs, m.theme.tabInactive.Render(item.label))
 		}
@@ -188,6 +200,8 @@ func (m *streamTUIModel) renderActiveTab(bodyH int) string {
 		return m.renderRecorderTab(bodyH)
 	case tabHorizon:
 		return m.renderHorizonTab(bodyH)
+	case tabApp:
+		return m.renderAppTab(bodyH)
 	default:
 		return ""
 	}
@@ -264,19 +278,20 @@ func (m *streamTUIModel) renderStreamRow(rec *streamv1.StreamRecord, selected bo
 	ts := formatTUIShortTime(rec.GetTimestampMs())
 	sev := m.theme.severityBadge(rec.GetSeverity())
 	sig := m.theme.signalBadge(rec.GetSignal(), rec.GetWireEncoding())
-	ent := tuiPadRight(formatStreamEntity(rec.GetEntity()), entityW)
-	sum := tuiPadRight(rec.GetSummary(), summaryW)
+	ent := m.theme.colorizeEntity(rec.GetEntity(), rec.GetWireEncoding(), entityW)
 	if selected {
-		plain := fmt.Sprintf("%s %-4s %-4s %s  %s",
-			ts,
-			tuiClipText(formatStreamSeverity(rec.GetSeverity()), 4),
-			tuiClipText(strings.ToUpper(formatStreamSignal(rec.GetSignal())), 4),
+		sumSel := m.theme.rowSelected.Render(tuiPadRight(rec.GetSummary(), max(8, summaryW-1)))
+		return fmt.Sprintf("%s%s %s %s %s %s",
+			m.theme.selMarker.Render("▌"),
+			m.theme.paneSub.Render(ts),
+			sev,
+			sig,
 			ent,
-			sum,
+			sumSel,
 		)
-		return m.theme.rowSelected.Render(plain)
 	}
-	return fmt.Sprintf("%s %s %s %s  %s", m.theme.subtle.Render(ts), sev, sig, ent, sum)
+	sum := m.theme.colorizeSummary(rec.GetSummary(), rec.GetSeverity(), summaryW)
+	return fmt.Sprintf(" %s %s %s %s %s", m.theme.subtle.Render(ts), sev, sig, ent, sum)
 }
 
 func (m *streamTUIModel) renderRecordInspectorPane(paneW, paneH int) string {
@@ -306,23 +321,35 @@ func (m *streamTUIModel) renderRecordInspectorPane(paneW, paneH int) string {
 	if len(lines) > maxLines-1 {
 		lines = lines[:maxLines-1]
 	}
-	lines = append(lines, m.theme.keyHint.Render("P")+" pin focus  "+m.theme.keyHint.Render("R")+" capture  "+m.theme.keyHint.Render("i")+" toggle")
+	lines = append(lines,
+		m.theme.keyHint.Render("A")+" app  "+
+			m.theme.keyHint.Render("L")+" logs  "+
+			m.theme.keyHint.Render("d")+" drilldowns  "+
+			m.theme.keyHint.Render("o")+" web  "+
+			m.theme.keyHint.Render("P")+" pin  "+
+			m.theme.keyHint.Render("R")+" capture",
+	)
 	return m.theme.pane.Width(paneW - 2).Height(paneH - 2).Render(strings.Join(lines, "\n"))
 }
 
 func appendInspectorEntityLines(lines []string, th *streamTUITheme, rec *streamv1.StreamRecord, innerW int) []string {
 	ent := rec.GetEntity()
-	lines = appendKVLine(lines, th, "Cluster", ent.GetCluster(), innerW)
-	lines = appendKVLine(lines, th, "Namespace", ent.GetNamespace(), innerW)
-	lines = appendKVLine(lines, th, "App", ent.GetApplication(), innerW)
+	clStyle := th.clusterStyle(ent.GetCluster())
+	lines = appendStyledKVLine(lines, th, "Cluster", ent.GetCluster(), &clStyle, innerW)
+	lines = appendStyledKVLine(lines, th, "Namespace", ent.GetNamespace(), &th.nsStyle, innerW)
+	lines = appendStyledKVLine(lines, th, "App", ent.GetApplication(), &th.crdKindStyle, innerW)
 	kindVal := ent.GetKind()
 	if ent.GetApiVersion() != "" {
 		kindVal += " (" + ent.GetApiVersion() + ")"
 	}
-	lines = appendKVLine(lines, th, "Kind", kindVal, innerW)
-	lines = appendKVLine(lines, th, "Object", ent.GetName(), innerW)
+	kindStyle := &th.kindStyle
+	if isCRDWireEncoding(rec.GetWireEncoding()) || ent.GetApiVersion() != "" {
+		kindStyle = &th.crdKindStyle
+	}
+	lines = appendStyledKVLine(lines, th, "Kind", kindVal, kindStyle, innerW)
+	lines = appendStyledKVLine(lines, th, "Object", ent.GetName(), &th.strong, innerW)
 	lines = appendKVLine(lines, th, "Source", rec.GetSource(), innerW)
-	return appendKVLine(lines, th, "Wire", formatWireEncoding(rec.GetWireEncoding()), innerW)
+	return appendStyledKVLine(lines, th, "Wire", formatWireEncoding(rec.GetWireEncoding()), &th.paneSub, innerW)
 }
 
 func appendInspectorSignalLines(lines []string, th *streamTUITheme, rec *streamv1.StreamRecord, innerW int) []string {
@@ -391,16 +418,16 @@ func (m *streamTUIModel) renderAnomalyListPane(paneW, paneH int) string {
 		titleW := max(10, innerW-42)
 		for i := start; i < end; i++ {
 			ev := m.anomalies[i]
-			scope := tuiPadRight(formatStreamEntity(ev.GetEntity()), 22)
-			title := tuiPadRight(ev.GetTitle(), titleW)
-			conf := fmt.Sprintf("%3.0f%%", ev.GetConfidence()*100)
-			status := tuiPadRight(formatAnomalyStatusShort(ev.GetStatus()), 6)
+			scope := m.theme.colorizeEntity(ev.GetEntity(), 0, 22)
+			conf := m.theme.metricNum.Render(fmt.Sprintf("%3.0f%%", ev.GetConfidence()*100))
+			status := m.theme.anomalyStatusBadge(ev.GetStatus())
+			sev := m.theme.severityBadge(ev.GetSeverity())
 			if i == m.anomalyCursor {
-				row := fmt.Sprintf("%-4s %s %s %s  %s", tuiClipText(formatStreamSeverity(ev.GetSeverity()), 4), status, conf, scope, title)
-				lines = append(lines, m.theme.rowSelected.Render(row))
+				title := m.theme.rowSelected.Render(tuiPadRight(ev.GetTitle(), max(8, titleW-1)))
+				lines = append(lines, fmt.Sprintf("%s%s %s %s %s %s", m.theme.selMarker.Render("▌"), sev, status, conf, scope, title))
 			} else {
-				row := fmt.Sprintf("%s %s %s %s  %s", m.theme.severityBadge(ev.GetSeverity()), status, m.theme.subtle.Render(conf), scope, title)
-				lines = append(lines, row)
+				title := m.theme.colorizeSummary(ev.GetTitle(), ev.GetSeverity(), titleW)
+				lines = append(lines, fmt.Sprintf(" %s %s %s %s %s", sev, status, conf, scope, title))
 			}
 		}
 	}
@@ -418,15 +445,15 @@ func (m *streamTUIModel) renderAnomalyDetailPane(paneW, paneH int) string {
 	}
 	lines := []string{
 		m.theme.paneTitle.Render("ANOMALY · " + tuiClipText(ev.GetId(), 26)),
-		fmt.Sprintf("%s  %s  conf=%.0f%%  hits=%d  seen=%s",
+		fmt.Sprintf("%s  %s  conf=%s  hits=%s  %s",
 			m.theme.severityBadge(ev.GetSeverity()),
-			m.theme.strong.Render(formatAnomalyStatusShort(ev.GetStatus())),
-			ev.GetConfidence()*100,
-			ev.GetOccurrenceCount(),
-			formatTUIAge(ev.GetLastSeenMs(), m.now),
+			m.theme.anomalyStatusBadge(ev.GetStatus()),
+			m.theme.metricNum.Render(fmt.Sprintf("%.0f%%", ev.GetConfidence()*100)),
+			m.theme.sevWarn.Render(strconv.FormatUint(uint64(ev.GetOccurrenceCount()), 10)),
+			m.theme.subtle.Render(formatTUIAge(ev.GetLastSeenMs(), m.now)),
 		),
 		m.theme.strong.Render(tuiClipText(ev.GetTitle(), innerW)),
-		tuiClipText(ev.GetSummary(), innerW),
+		m.theme.colorizeSummary(ev.GetSummary(), ev.GetSeverity(), innerW),
 	}
 	lines = appendKVLine(lines, &m.theme, "Detector", ev.GetDetector(), innerW)
 	lines = appendKVLine(lines, &m.theme, "Scope", formatStreamEntity(ev.GetEntity()), innerW)
@@ -442,18 +469,27 @@ func (m *streamTUIModel) renderAnomalyDetailPane(paneW, paneH int) string {
 		}
 	}
 	if len(ev.GetDrilldowns()) > 0 && len(lines) < maxLines-2 {
-		lines = append(lines, m.theme.subtle.Render("Drilldowns:"))
+		lines = append(lines, m.theme.subtle.Render("Drilldowns (press d to launch / o to open web):"))
 		for _, dl := range ev.GetDrilldowns() {
 			if len(lines) >= maxLines-1 {
 				break
 			}
-			lines = append(lines, "  → "+tuiClipText(dl.GetLabel()+": "+dl.GetHref(), max(8, innerW-4)))
+			lines = append(lines, "  "+m.theme.drilldownBadge(drilldownKindBadgeLabel(dl.GetKind()))+" "+
+				m.theme.strong.Render(dl.GetLabel())+" "+
+				m.theme.linkURL.Render(tuiClipText(dl.GetHref(), max(8, innerW-len(dl.GetLabel())-14))))
 		}
 	}
 	if len(lines) > maxLines-1 {
 		lines = lines[:maxLines-1]
 	}
-	lines = append(lines, m.theme.keyHint.Render("a")+" ack  "+m.theme.keyHint.Render("x")+" resolve  "+m.theme.keyHint.Render("R")+" capture  "+m.theme.keyHint.Render("P")+" pin")
+	lines = append(lines,
+		m.theme.keyHint.Render("A")+" app  "+
+			m.theme.keyHint.Render("d")+" drilldowns  "+
+			m.theme.keyHint.Render("o")+" web  "+
+			m.theme.keyHint.Render("a")+" ack  "+
+			m.theme.keyHint.Render("x")+" resolve  "+
+			m.theme.keyHint.Render("R")+" capture",
+	)
 	return m.theme.pane.Width(paneW - 2).Height(paneH - 2).Render(strings.Join(lines, "\n"))
 }
 
@@ -510,19 +546,19 @@ func (m *streamTUIModel) renderCapsuleListPane(paneW, paneH int) string {
 		titleW := max(10, innerW-43)
 		for i := start; i < end; i++ {
 			c := m.capsules[i]
-			pin := " · "
+			pin := m.theme.subtle.Render(" · ")
 			if c.GetPinned() {
-				pin = " ★ "
+				pin = m.theme.sevWarn.Render(" ★ ")
 			}
-			status := tuiPadRight(formatCapsuleStatusShort(c.GetStatus()), 7)
-			sz := tuiPadRight(formatTUIBytes(c.GetCompressedBytes()), 6)
-			scope := tuiPadRight(formatStreamEntity(c.GetEntity()), 22)
-			title := tuiPadRight(c.GetTitle(), titleW)
-			row := fmt.Sprintf("%s %s %s %s  %s", pin, status, sz, scope, title)
+			status := m.theme.capsuleStatusBadge(c.GetStatus())
+			sz := m.theme.metricNum.Render(tuiPadRight(formatTUIBytes(c.GetCompressedBytes()), 6))
+			scope := m.theme.colorizeEntity(c.GetEntity(), 0, 22)
 			if i == m.capsuleCursor {
-				lines = append(lines, m.theme.rowSelected.Render(row))
+				title := m.theme.rowSelected.Render(tuiPadRight(c.GetTitle(), max(8, titleW-1)))
+				lines = append(lines, fmt.Sprintf("%s%s %s %s %s %s", m.theme.selMarker.Render("▌"), pin, status, sz, scope, title))
 			} else {
-				lines = append(lines, row)
+				title := m.theme.colorizeSummary(c.GetTitle(), c.GetSeverity(), titleW)
+				lines = append(lines, fmt.Sprintf(" %s %s %s %s %s", pin, status, sz, scope, title))
 			}
 		}
 	}
@@ -557,7 +593,13 @@ func (m *streamTUIModel) renderCapsuleDetailPane(paneW, paneH int) string {
 	if len(lines) > maxLines-1 {
 		lines = lines[:maxLines-1]
 	}
-	lines = append(lines, m.theme.keyHint.Render("Enter")+" inspect  "+m.theme.keyHint.Render("p")+" pin/unpin  "+m.theme.keyHint.Render("T")+" triggers")
+	lines = append(lines,
+		m.theme.keyHint.Render("Enter")+" inspect  "+
+			m.theme.keyHint.Render("A")+" app  "+
+			m.theme.keyHint.Render("d")+" drilldowns  "+
+			m.theme.keyHint.Render("p")+" pin  "+
+			m.theme.keyHint.Render("T")+" triggers",
+	)
 	return m.theme.pane.Width(paneW - 2).Height(paneH - 2).Render(strings.Join(lines, "\n"))
 }
 
@@ -755,12 +797,14 @@ func (m *streamTUIModel) renderFocusTargetsPane(w, h int) string {
 		reasonW := max(8, innerW-39)
 		for i := 0; i < min(len(m.focusTargets), rows); i++ {
 			ft := m.focusTargets[i]
-			scope := ft.GetCluster() + "/" + ft.GetNamespace() + "/" + ft.GetApplication()
-			lines = append(lines, fmt.Sprintf("%-6s %5.1f %s  %s",
-				formatFocusTierShort(ft.GetTier()),
-				ft.GetScore(),
-				tuiPadRight(scope, 24),
-				tuiClipText(ft.GetTopReason(), reasonW),
+			scope := m.theme.clusterStyle(ft.GetCluster()).Render(ft.GetCluster()) +
+				m.theme.subtle.Render("/") + m.theme.nsStyle.Render(ft.GetNamespace()) +
+				m.theme.subtle.Render("/") + m.theme.crdKindStyle.Render(ft.GetApplication())
+			lines = append(lines, fmt.Sprintf("%s %s %s  %s",
+				m.theme.focusTierBadge(ft.GetTier()),
+				m.theme.metricNum.Render(fmt.Sprintf("%5.1f", ft.GetScore())),
+				scope,
+				m.theme.sumWarn.Render(tuiClipText(ft.GetTopReason(), reasonW)),
 			))
 		}
 	}
@@ -780,12 +824,12 @@ func (m *streamTUIModel) renderRolloutGuardianPane(w, h int) string {
 		if len(lines) >= maxRows+1 {
 			break
 		}
-		lines = append(lines, fmt.Sprintf("  %-8s %3d%%  %s/%s  %s",
-			formatRolloutVerdictShort(rg.GetVerdict()),
-			rg.GetCanaryWeight(),
-			rg.GetNamespace(),
-			rg.GetRolloutName(),
-			tuiClipText(strings.Join(rg.GetReasons(), "; "), max(8, innerW-36)),
+		lines = append(lines, fmt.Sprintf(" %s %s  %s/%s  %s",
+			m.theme.rolloutVerdictBadge(rg.GetVerdict()),
+			m.theme.metricNum.Render(fmt.Sprintf("%3d%%", rg.GetCanaryWeight())),
+			m.theme.nsStyle.Render(rg.GetNamespace()),
+			m.theme.strong.Render(rg.GetRolloutName()),
+			m.theme.sumWarn.Render(tuiClipText(strings.Join(rg.GetReasons(), "; "), max(8, innerW-38))),
 		))
 	}
 	for _, wb := range m.waveBreakers {
@@ -890,29 +934,28 @@ func (m *streamTUIModel) renderHelpModal() string {
 	lines := []string{
 		m.theme.paneTitle.Render("PAPRIKA STREAM TUI — KEYBINDINGS"),
 		"",
-		m.theme.strong.Render("Navigation"),
-		"  1 / 2 / 3 / 4    Switch workspace (Stream / Anomalies / Recorder / Horizon)",
-		"  Tab / Shift+Tab  Cycle workspace tabs",
-		"  j / k / ↑ / ↓    Move selection (mouse wheel supported)",
-		"  g / G            Jump to top / resume live tail",
-		"  Enter / i        Toggle split Inspector (or load Capsule / toggle Trigger)",
+		m.theme.strong.Render("Navigation & Workspaces"),
+		"  1 / 2 / 3 / 4 / 5  Switch tab (Stream / Anomalies / Recorder / Horizon / App)",
+		"  Tab / Shift+Tab    Cycle workspace tabs  ·  b / Esc: Back from App View",
+		"  j / k / ↑ / ↓      Move selection (mouse wheel supported)",
+		"  g / G              Jump to top / resume live tail",
+		"  Enter / i          Toggle Inspector (or load Capsule / Pod Logs / toggle Trigger)",
+		"",
+		m.theme.strong.Render("App View & Drilldowns"),
+		"  A                  Jump to In-TUI App View (Health, Sync, K8s Resource Tree)",
+		"  L                  Fetch colorized Live Pod Logs for selected workload/pod",
+		"  d                  Open Drilldowns Launcher (App, Logs, Dashboards, Alerts, Traces)",
+		"  o                  Open primary Web Console drilldown directly in browser",
+		"  f                  Filter live Stream to the selected workload (ns/app)",
 		"",
 		m.theme.strong.Render("Saved Views & Filtering"),
-		"  v                Open Saved Views picker (apply or delete)",
-		"  [ / ]            Cycle through saved views",
-		"  S                Save current filter as a reusable view (Console + CLI + MCP)",
-		"  /                Search text or field DSL (e.g. kind:Certificate status:Degraded)",
-		"  s / t            Cycle Severity (ALL→WARN→ERR→CRIT) / Signal kind",
-		"  c                Clear active saved view & all filters",
+		"  v / [ ] / S / c    Saved Views picker / cycle views / save current view / clear",
+		"  /  /  s  /  t      Search & DSL / cycle Severity / cycle Signal kind",
 		"",
 		m.theme.strong.Render("Live Operations"),
-		"  p                Pause/resume stream (or pin Capsule on Recorder tab)",
-		"  P                Pin/unpin selected workload in Attention Controller",
-		"  R                Trigger Black-Box Flight Recorder capture for selected scope",
-		"  a / x            Acknowledge / Resolve anomaly (Anomalies tab)",
-		"  T                Switch Capsules ↔ CEL Triggers (Recorder tab)",
-		"  + / -            Tune Hot Horizon window ±60s (Horizon tab)",
-		"  ? / q            Toggle help / Quit",
+		"  p / P / R          Pause stream (or pin Capsule) / Pin focus / Flight Capture",
+		"  a / x / T / - +    Ack/Resolve anomaly / Capsules↔Triggers / tune hot window",
+		"  ? / q              Toggle help / Quit",
 	}
 	return m.theme.modalBox.Width(boxW).Render(strings.Join(lines, "\n"))
 }
@@ -938,17 +981,20 @@ func (m *streamTUIModel) footerHints() string {
 	k := m.theme.keyHint.Render
 	switch m.tab {
 	case tabAnomalies:
-		return fmt.Sprintf("%s move  %s ack  %s resolve  %s capture  %s views  %s help  %s quit",
-			k("j/k"), k("a"), k("x"), k("R"), k("v"), k("?"), k("q"))
+		return fmt.Sprintf("%s app  %s drilldowns  %s web  %s ack  %s resolve  %s capture  %s help  %s quit",
+			k("A"), k("d"), k("o"), k("a"), k("x"), k("R"), k("?"), k("q"))
 	case tabRecorder:
-		return fmt.Sprintf("%s move  %s inspect/toggle  %s pin  %s capsules/triggers  %s help  %s quit",
-			k("j/k"), k("enter"), k("p"), k("T"), k("?"), k("q"))
+		return fmt.Sprintf("%s inspect  %s app  %s drilldowns  %s pin  %s triggers  %s help  %s quit",
+			k("enter"), k("A"), k("d"), k("p"), k("T"), k("?"), k("q"))
 	case tabHorizon:
-		return fmt.Sprintf("%s tune hot window  %s tabs  %s views  %s help  %s quit",
-			k("-/+"), k("1-4"), k("v"), k("?"), k("q"))
+		return fmt.Sprintf("%s tune window  %s app  %s drilldowns  %s tabs  %s help  %s quit",
+			k("-/+"), k("A"), k("d"), k("1-5"), k("?"), k("q"))
+	case tabApp:
+		return fmt.Sprintf("%s tree  %s logs  %s refresh  %s filter stream  %s drilldowns  %s web  %s back  %s quit",
+			k("j/k"), k("L/enter"), k("r"), k("f"), k("d"), k("o"), k("b"), k("q"))
 	case tabStream:
-		return fmt.Sprintf("%s move  %s inspect  %s search  %s sev  %s sig  %s views  %s save  %s pause  %s pin  %s capture  %s help  %s quit",
-			k("j/k"), k("i"), k("/"), k("s"), k("t"), k("v"), k("S"), k("p"), k("P"), k("R"), k("?"), k("q"))
+		return fmt.Sprintf("%s app  %s logs  %s drill  %s web  %s views  %s save  %s search  %s sev  %s sig  %s pause  %s help  %s quit",
+			k("A"), k("L"), k("d"), k("o"), k("v"), k("S"), k("/"), k("s"), k("t"), k("p"), k("?"), k("q"))
 	default:
 		return ""
 	}
@@ -959,7 +1005,15 @@ func appendKVLine(lines []string, th *streamTUITheme, label, value string, maxW 
 		return lines
 	}
 	valW := max(8, maxW-len(label)-3)
-	return append(lines, th.subtle.Render(fmt.Sprintf("%-9s ", label+":"))+tuiClipText(value, valW))
+	return append(lines, th.subtle.Render(fmt.Sprintf("%-9s ", label+":"))+th.objStyle.Render(tuiClipText(value, valW)))
+}
+
+func appendStyledKVLine(lines []string, th *streamTUITheme, label, value string, valStyle *lipgloss.Style, maxW int) []string {
+	if strings.TrimSpace(value) == "" {
+		return lines
+	}
+	valW := max(8, maxW-len(label)-3)
+	return append(lines, th.subtle.Render(fmt.Sprintf("%-9s ", label+":"))+valStyle.Render(tuiClipText(value, valW)))
 }
 
 func sortedMapKeysCLI(m map[string]string) []string {
@@ -1002,70 +1056,6 @@ func formatWireEncoding(enc streamv1.StreamWireEncoding) string {
 	case streamv1.StreamWireEncoding_STREAM_WIRE_ENCODING_DERIVED:
 		return "derived"
 	case streamv1.StreamWireEncoding_STREAM_WIRE_ENCODING_UNSPECIFIED:
-		return "-"
-	default:
-		return "-"
-	}
-}
-
-func formatAnomalyStatusShort(st streamv1.AnomalyStatus) string {
-	switch st {
-	case streamv1.AnomalyStatus_ANOMALY_STATUS_ACTIVE:
-		return "ACTIVE"
-	case streamv1.AnomalyStatus_ANOMALY_STATUS_ESCALATING:
-		return "ESCAL"
-	case streamv1.AnomalyStatus_ANOMALY_STATUS_MITIGATING:
-		return "MITIG"
-	case streamv1.AnomalyStatus_ANOMALY_STATUS_ACKNOWLEDGED:
-		return "ACKED"
-	case streamv1.AnomalyStatus_ANOMALY_STATUS_RESOLVED:
-		return "RESOLV"
-	case streamv1.AnomalyStatus_ANOMALY_STATUS_UNSPECIFIED:
-		return "-"
-	default:
-		return "-"
-	}
-}
-
-func formatCapsuleStatusShort(st streamv1.CapsuleStatus) string {
-	switch st {
-	case streamv1.CapsuleStatus_CAPSULE_STATUS_CAPTURING:
-		return "RECORD"
-	case streamv1.CapsuleStatus_CAPSULE_STATUS_SEALED:
-		return "SEALED"
-	case streamv1.CapsuleStatus_CAPSULE_STATUS_UNSPECIFIED:
-		return "-"
-	default:
-		return "-"
-	}
-}
-
-func formatFocusTierShort(t streamv1.FocusTier) string {
-	switch t {
-	case streamv1.FocusTier_FOCUS_TIER_PINNED:
-		return "PINNED"
-	case streamv1.FocusTier_FOCUS_TIER_HOT:
-		return "HOT"
-	case streamv1.FocusTier_FOCUS_TIER_WARM:
-		return "WARM"
-	case streamv1.FocusTier_FOCUS_TIER_COOL:
-		return "COOL"
-	case streamv1.FocusTier_FOCUS_TIER_UNSPECIFIED:
-		return "-"
-	default:
-		return "-"
-	}
-}
-
-func formatRolloutVerdictShort(v streamv1.RolloutVerdict) string {
-	switch v {
-	case streamv1.RolloutVerdict_ROLLOUT_VERDICT_HEALTHY:
-		return "HEALTHY"
-	case streamv1.RolloutVerdict_ROLLOUT_VERDICT_HOLD:
-		return "HOLD"
-	case streamv1.RolloutVerdict_ROLLOUT_VERDICT_ROLLBACK:
-		return "ROLLBACK"
-	case streamv1.RolloutVerdict_ROLLOUT_VERDICT_UNSPECIFIED:
 		return "-"
 	default:
 		return "-"

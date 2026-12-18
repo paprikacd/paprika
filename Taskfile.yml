@@ -81,11 +81,13 @@ tasks:
 
   stream:tail:
     desc: Tail live Paprika Stream records against the local demo (pass flags like --saved cert-manager-crds -f after --).
+    interactive: true
     cmds:
       - go run ./cmd/paprika --server '{{.PAPRIKA_SERVER | default "http://127.0.0.1:3100"}}' stream tail {{.CLI_ARGS}}
 
   stream:views:
     desc: List saved Paprika Stream views on the local demo.
+    interactive: true
     cmds:
       - go run ./cmd/paprika --server '{{.PAPRIKA_SERVER | default "http://127.0.0.1:3100"}}' stream views list {{.CLI_ARGS}}
 
