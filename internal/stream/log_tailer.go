@@ -351,7 +351,8 @@ func firstContainerName(p *corev1.Pod) string {
 }
 
 // parseLogLine parses Kubernetes timestamped plain, logfmt, or JSON log lines
-// into a structured Stream Record with detected severity and optional trace ID.
+// into a structured Stream Record with detected severity, extracted operational
+// metadata, latency, and optional trace ID.
 func parseLogLine(raw string, entity *EntityKey, fallbackTime time.Time) Record {
 	ts, body := splitLeadingTimestamp(sanitizeUTF8(raw), fallbackTime)
 	sev := classifyLogSeverity(body)
@@ -371,7 +372,7 @@ func parseLogLine(raw string, entity *EntityKey, fallbackTime time.Time) Record 
 	if entity.Container != "" {
 		labels["container"] = entity.Container
 	}
-	return Record{
+	rec := Record{
 		Timestamp:    ts,
 		Signal:       SignalLog,
 		Severity:     sev,
@@ -382,8 +383,10 @@ func parseLogLine(raw string, entity *EntityKey, fallbackTime time.Time) Record 
 		Body:         body,
 		Labels:       labels,
 		TraceID:      traceID,
-		Fingerprint:  "log:" + shortHash(normalizeLogSignature(summary)),
 	}
+	enrichRecordMetadata(&rec)
+	rec.Fingerprint = "log:" + shortHash(normalizeLogSignature(rec.Summary))
+	return rec
 }
 
 func splitLeadingTimestamp(raw string, fallback time.Time) (ts time.Time, body string) {

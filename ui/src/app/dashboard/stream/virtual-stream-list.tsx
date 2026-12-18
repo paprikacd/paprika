@@ -97,6 +97,7 @@ const VirtualRowSlot = memo(function VirtualRowSlot({
   onUnmountNode,
   onToggleExpand,
   onFilterEntity,
+  onFilterToken,
   onPinEntity,
   onInspectAnomaly,
   onCreateTrigger,
@@ -110,6 +111,7 @@ const VirtualRowSlot = memo(function VirtualRowSlot({
   onUnmountNode: (el: HTMLDivElement) => void
   onToggleExpand: (rowKey: string) => void
   onFilterEntity: (entityKey: string) => void
+  onFilterToken?: (token: string) => void
   onPinEntity: (record: StreamRecord) => void
   onInspectAnomaly: (anomalyId: string) => void
   onCreateTrigger: (record: StreamRecord) => void
@@ -143,6 +145,7 @@ const VirtualRowSlot = memo(function VirtualRowSlot({
         virtualized
         onToggleExpand={onToggleExpand}
         onFilterEntity={onFilterEntity}
+        onFilterToken={onFilterToken}
         onPinEntity={onPinEntity}
         onInspectAnomaly={onInspectAnomaly}
         onCreateTrigger={onCreateTrigger}
@@ -165,6 +168,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
   decodedBytes = 0,
   onRequestViewport,
   onFilterEntity,
+  onFilterToken,
   onPinEntity,
   onInspectAnomaly,
   onCreateTrigger,
@@ -182,6 +186,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
   decodedBytes?: number
   onRequestViewport?: (startIndex: number, count: number) => void
   onFilterEntity: (entityKey: string) => void
+  onFilterToken?: (token: string) => void
   onPinEntity: (record: StreamRecord) => void
   onInspectAnomaly: (anomalyId: string) => void
   onCreateTrigger: (record: StreamRecord) => void
@@ -427,6 +432,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
               onUnmountNode={handleUnmountNode}
               onToggleExpand={handleToggleExpand}
               onFilterEntity={onFilterEntity}
+              onFilterToken={onFilterToken}
               onPinEntity={onPinEntity}
               onInspectAnomaly={onInspectAnomaly}
               onCreateTrigger={onCreateTrigger}

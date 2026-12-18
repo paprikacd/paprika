@@ -292,6 +292,7 @@ type streamTUIModel struct {
 	appLoading     bool
 	appLoadErr     string
 	appShowLogs    bool
+	appLogsRawJSON bool
 	appLogsLoading bool
 	appLogsTarget  string
 	appLogLines    []string
@@ -1051,6 +1052,14 @@ func (m *streamTUIModel) handleTabSpecificActionKey(key string) tea.Cmd {
 	case tabApp:
 		if key == "r" {
 			return m.refreshAppTabCmd()
+		}
+		if key == "J" {
+			m.appLogsRawJSON = !m.appLogsRawJSON
+			mode := "Smart parsed JSON logs"
+			if m.appLogsRawJSON {
+				mode = "Raw JSON pod logs"
+			}
+			m.setToast("Log view: "+mode, false)
 		}
 	case tabStream:
 	}

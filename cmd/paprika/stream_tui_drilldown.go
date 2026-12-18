@@ -847,9 +847,13 @@ func (m *streamTUIModel) renderAppLogsPane(paneW, paneH int) string {
 	innerW := max(20, paneW-4)
 	rowsVisible := max(1, paneH-4)
 	lines := make([]string, 0, rowsVisible+2)
+	modeHint := "J: Raw JSON"
+	if m.appLogsRawJSON {
+		modeHint = "J: Smart Parsed"
+	}
 	lines = append(lines,
 		m.theme.paneTitle.Render("LIVE POD LOGS · "+tuiClipText(m.appLogsTarget, 24))+
-			"  "+m.theme.subtle.Render("[L: Activity · r: Refresh]"),
+			"  "+m.theme.subtle.Render("[L: Activity · "+modeHint+" · r: Refresh]"),
 	)
 	if m.appLogsLoading {
 		lines = append(lines, "", m.theme.pauseBadge.Render("  "+m.spinner.View()+" Fetching container logs…"))
@@ -859,7 +863,7 @@ func (m *streamTUIModel) renderAppLogsPane(paneW, paneH int) string {
 		start := clampInt(m.appLogScroll, 0, max(0, len(m.appLogLines)-1))
 		end := min(len(m.appLogLines), start+rowsVisible)
 		for i := start; i < end; i++ {
-			lines = append(lines, m.theme.colorizeLogLine(m.appLogLines[i], innerW))
+			lines = append(lines, m.theme.formatTUIPodLogLine(m.appLogLines[i], innerW, m.appLogsRawJSON))
 		}
 	}
 	return m.theme.pane.Width(paneW - 2).Height(paneH - 2).Render(strings.Join(lines, "\n"))

@@ -544,6 +544,7 @@ func (e *Engine) Ingest(rec *Record) (stored Record, anomaly *AnomalyEvent) {
 	if rollupCount > work.CoalescedCount {
 		work.CoalescedCount = rollupCount
 	}
+	enrichRecordMetadata(&work)
 
 	anomaly = e.detector.Process(&work)
 	stored = e.horizon.appendOwned(&work)

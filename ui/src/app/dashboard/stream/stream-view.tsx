@@ -1116,6 +1116,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                     decodedBytes={feed.transportStats.decodedBytes}
                     onRequestViewport={feed.requestViewport}
                     onFilterEntity={setEntityKey}
+                    onFilterToken={(token) => setSearch((prev) => toggleQueryToken(prev, token))}
                     onPinEntity={handlePinFromRecord}
                     onInspectAnomaly={handleInspectAnomaly}
                     onCreateTrigger={handleCreateTriggerFromRecord}

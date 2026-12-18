@@ -496,6 +496,53 @@ func TestStreamTUI_AppViewResourceTreePodLogsAndDrilldowns(t *testing.T) {
 	require.Equal(t, []string{"checkout-api"}, m.baseFilter.GetApplications())
 }
 
+func TestStreamTUI_IntelligentMetadataExtractionAndJSONLogs(t *testing.T) {
+	m := newStreamTUIModel(context.Background(), nil, nil, &streamUIConfig{})
+	m.connState = connLive
+	m.width = 160
+	m.height = 40
+	m.applyHandshake(&streamv1.StreamHandshake{
+		CurrentSequence: 77,
+		SnapshotRecords: []*streamv1.StreamRecord{
+			{
+				Sequence:       77,
+				TimestampMs:    time.Now().UnixMilli(),
+				Signal:         streamv1.StreamSignalKind_STREAM_SIGNAL_KIND_LOG,
+				Severity:       streamv1.StreamSeverity_STREAM_SEVERITY_ERROR,
+				SpanDurationMs: 640,
+				TraceId:        "4bf92f3577b34da6a3ce929d6b24b430",
+				Entity: &streamv1.StreamEntity{
+					Cluster: "local-k8s", Namespace: "commerce", Application: "checkout-api",
+					Kind: "Pod", Name: "checkout-api-canary-1",
+				},
+				Summary: `{"ts":"2026-12-18T04:18:52Z","level":"error","method":"POST","path":"/api/v2/checkout","status":503,"latency_ms":640,"db_pool":"exhausted","msg":"pgxpool acquire timeout"}`,
+				Body:    `{"ts":"2026-12-18T04:18:52Z","level":"error","method":"POST","path":"/api/v2/checkout","status":503,"latency_ms":640,"db_pool":"exhausted","msg":"pgxpool acquire timeout"}`,
+				Labels:  map[string]string{"role": "canary", "revision": "v2.15.0-rc2"},
+			},
+		},
+	})
+
+	out := m.View()
+	require.Contains(t, out, "pgxpool acquire timeout")
+	require.Contains(t, out, "HTTP & TRACE")
+	require.Contains(t, out, "K8S & ROLLOUT")
+	require.Contains(t, out, "RUNTIME & POOLS")
+	require.Contains(t, out, "v2.15.0-rc2")
+	require.Contains(t, out, "503")
+
+	// Smart JSON pod log formatter vs Raw JSON toggle
+	rawJSONLog := `{"ts":"2026-12-18T04:18:52.563942Z","level":"error","method":"POST","path":"/api/v2/checkout","status":503,"latency_ms":640,"msg":"pgxpool acquire timeout","trace_id":"4bf92f3577b34da6"}`
+	parsedLine := m.theme.formatTUIPodLogLine(rawJSONLog, 110, false)
+	require.Contains(t, parsedLine, "04:18:52")
+	require.Contains(t, parsedLine, "503")
+	require.Contains(t, parsedLine, "/api/v2/checkout")
+	require.Contains(t, parsedLine, "pgxpool acquire timeout")
+	require.NotContains(t, parsedLine, `{"ts":`)
+
+	rawLine := m.theme.formatTUIPodLogLine(rawJSONLog, 110, true)
+	require.Contains(t, rawLine, `{"ts":`)
+}
+
 func drainBatchCmd(t *testing.T, cmd tea.Cmd) []tea.Msg {
 	t.Helper()
 	msg := execCmdWithTimeout(t, cmd, 3*time.Second)

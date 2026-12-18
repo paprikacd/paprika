@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ChevronRight,
   Code2,
+  Copy,
   Crosshair,
   Pin,
   PinOff,
@@ -55,6 +56,41 @@ import {
   signalShortLabel,
   wireEncodingTag,
 } from "./stream-model"
+import { extractRecordMetadata, type MetadataTone } from "./stream-metadata"
+
+function metadataBadgeToneClass(tone: MetadataTone): string {
+  switch (tone) {
+    case "error":
+      return "border-status-failed-line bg-status-failed-fill text-status-failed-text"
+    case "warning":
+      return "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
+    case "healthy":
+      return "border-status-healthy-line bg-status-healthy-fill text-status-healthy-text"
+    case "accent":
+      return "border-primary/40 bg-primary/10 text-primary"
+    case "info":
+      return "border-steel-700/35 bg-inset text-steel-800"
+    default:
+      return "border-rule bg-inset/80 text-neutral-700"
+  }
+}
+
+function metadataValueToneClass(tone: MetadataTone): string {
+  switch (tone) {
+    case "error":
+      return "font-semibold text-status-failed-text"
+    case "warning":
+      return "font-semibold text-status-degraded-text"
+    case "healthy":
+      return "font-semibold text-status-healthy-text"
+    case "accent":
+      return "font-semibold text-primary"
+    case "info":
+      return "font-medium text-steel-800"
+    default:
+      return "text-foreground"
+  }
+}
 
 // Shared ref-counted, visibility-aware 5s clock so leaf <RelativeAge> nodes
 // update without re-rendering StreamView or parent cards every 5 seconds.
@@ -447,6 +483,7 @@ export const StreamRecordRow = memo(function StreamRecordRow({
   virtualized = false,
   onToggleExpand,
   onFilterEntity,
+  onFilterToken,
   onPinEntity,
   onInspectAnomaly,
   onCreateTrigger,
@@ -458,14 +495,28 @@ export const StreamRecordRow = memo(function StreamRecordRow({
   virtualized?: boolean
   onToggleExpand: (rowKey: string) => void
   onFilterEntity: (entityKey: string) => void
+  onFilterToken?: (token: string) => void
   onPinEntity: (record: StreamRecord) => void
   onInspectAnomaly: (anomalyId: string) => void
   onCreateTrigger?: (record: StreamRecord) => void
 }) {
+  const [showRawPayload, setShowRawPayload] = useState(false)
+  const [copiedPayload, setCopiedPayload] = useState(false)
   const tone = severityTone(record.severity)
   const wire = wireEncodingTag(record.wireEncoding)
   const { clock, entityLabel, entityKey } = getRecordDisplayMeta(record)
-  const labelEntries = expanded ? Object.entries(record.labels ?? {}) : []
+  const meta = extractRecordMetadata(record)
+
+  const handleCopyBody = () => {
+    const text = meta.prettyJSON ?? record.body ?? record.summary
+    if (text && typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(text).catch(() => {})
+    }
+    setCopiedPayload(true)
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => setCopiedPayload(false), 1600)
+    }
+  }
 
   return (
     <div
@@ -520,8 +571,24 @@ export const StreamRecordRow = memo(function StreamRecordRow({
             ) : null}
           </div>
           <p className="mt-0.5 break-words text-note leading-[1.45] text-neutral-800 [text-wrap:wrap]">
-            {record.summary || record.body}
+            {meta.cleanSummary}
           </p>
+          {meta.inlineBadges.length > 0 ? (
+            <div className="mt-1 flex flex-wrap items-center gap-1" aria-label="Extracted event metadata">
+              {meta.inlineBadges.map((badge) => (
+                <span
+                  key={badge.key}
+                  title={badge.title ?? badge.label}
+                  className={cn(
+                    "inline-flex items-center border px-1.5 py-px font-mono text-[10px] leading-[1.35] tabular-nums",
+                    metadataBadgeToneClass(badge.tone),
+                  )}
+                >
+                  {badge.label}
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </button>
 
@@ -553,6 +620,28 @@ export const StreamRecordRow = memo(function StreamRecordRow({
                 >
                   <Boxes className="size-3" />
                   Open app
+                  <ArrowUpRight className="size-3" />
+                </Link>
+              ) : null}
+              {meta.dashboardId ? (
+                <Link
+                  href={`/dashboard/insights/?dashboard=${encodeURIComponent(meta.dashboardId)}`}
+                  prefetch={false}
+                  className="inline-flex h-6 items-center gap-1 border border-rule bg-inset px-2 font-cond text-meta font-medium text-steel-800 no-underline hover:border-steel-700 hover:bg-card"
+                >
+                  <ChartNoAxesCombined className="size-3" />
+                  Dashboard
+                  <ArrowUpRight className="size-3" />
+                </Link>
+              ) : null}
+              {record.traceId ? (
+                <Link
+                  href={`/dashboard/observability/?trace=${encodeURIComponent(record.traceId)}`}
+                  prefetch={false}
+                  className="inline-flex h-6 items-center gap-1 border border-rule bg-inset px-2 font-cond text-meta font-medium text-steel-800 no-underline hover:border-steel-700 hover:bg-card"
+                >
+                  <Activity className="size-3" />
+                  Trace
                   <ArrowUpRight className="size-3" />
                 </Link>
               ) : null}
@@ -622,35 +711,92 @@ export const StreamRecordRow = memo(function StreamRecordRow({
             </div>
           ) : null}
 
-          {record.traceId ? (
-            <div className="mb-2 flex flex-wrap items-center gap-4 border border-rule bg-inset px-3 py-1.5 font-mono text-meta tabular-nums">
-              <span>
-                trace_id <strong className="text-foreground">{record.traceId}</strong>
-              </span>
-              {record.spanDurationMs > 0 ? (
-                <span>
-                  duration <strong className="text-foreground">{record.spanDurationMs.toFixed(1)}ms</strong>
-                </span>
-              ) : null}
+          {meta.groups.length > 0 ? (
+            <div
+              className="mb-2.5 grid grid-cols-1 gap-2 md:grid-cols-2"
+              aria-label="Structured event metadata"
+            >
+              {meta.groups.map((group) => (
+                <div key={group.id} className="border border-rule bg-inset/45 px-2.5 py-2">
+                  <div className="mb-1.5 font-mono text-[10px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    {group.title}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {group.fields.map((field) =>
+                      onFilterToken && field.filterToken ? (
+                        <button
+                          key={field.key}
+                          type="button"
+                          onClick={() => onFilterToken(field.filterToken!)}
+                          title={`Click to filter stream by ${field.filterToken}`}
+                          className={cn(
+                            "inline-flex cursor-pointer items-baseline gap-1 border px-1.5 py-0.5 font-mono text-[11px] transition-colors hover:border-steel-700",
+                            metadataBadgeToneClass(field.tone),
+                          )}
+                        >
+                          <span className="opacity-75">{field.label}:</span>
+                          <span className="max-w-[16rem] truncate font-semibold">{field.value}</span>
+                        </button>
+                      ) : (
+                        <span
+                          key={field.key}
+                          className={cn(
+                            "inline-flex items-baseline gap-1 border px-1.5 py-0.5 font-mono text-[11px]",
+                            metadataBadgeToneClass(field.tone),
+                          )}
+                        >
+                          <span className="opacity-75">{field.label}:</span>
+                          <span className="max-w-[16rem] truncate font-semibold">{field.value}</span>
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
           ) : null}
 
           {record.body ? (
-            <pre className="max-h-48 overflow-auto border border-rule bg-inset p-2.5 font-mono text-meta leading-[1.45] whitespace-pre-wrap break-all text-foreground">
-              {record.body}
-            </pre>
-          ) : null}
+            <div className="border border-rule bg-inset/50">
+              <div className="flex items-center justify-between gap-2 border-b border-rule/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-muted-foreground">
+                <span>{meta.parsedJSONEntries ? "Structured JSON payload" : "Event payload"}</span>
+                <div className="flex items-center gap-2">
+                  {meta.parsedJSONEntries ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowRawPayload((v) => !v)}
+                      className="cursor-pointer font-semibold text-steel-800 hover:underline"
+                    >
+                      {showRawPayload ? "Structured view" : "Raw JSON"}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={handleCopyBody}
+                    className="inline-flex cursor-pointer items-center gap-1 font-semibold text-neutral-700 hover:text-foreground"
+                  >
+                    {copiedPayload ? <Check className="size-3 text-status-healthy-text" /> : <Copy className="size-3" />}
+                    {copiedPayload ? "Copied" : "Copy"}
+                  </button>
+                </div>
+              </div>
 
-          {labelEntries.length > 0 ? (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {labelEntries.map(([k, v]) => (
-                <span
-                  key={k}
-                  className="border border-rule bg-inset px-1.5 py-px font-mono text-meta text-neutral-600"
-                >
-                  {k}=<span className="text-foreground">{v}</span>
-                </span>
-              ))}
+              {meta.parsedJSONEntries && !showRawPayload ? (
+                <dl className="grid max-h-52 grid-cols-1 gap-x-4 gap-y-1 overflow-auto px-2.5 py-2 font-mono text-[11px] sm:grid-cols-2">
+                  {meta.parsedJSONEntries.map((entry) => (
+                    <div key={entry.key} className="flex min-w-0 items-baseline gap-1.5">
+                      <dt className="flex-none text-muted-foreground">{entry.key}:</dt>
+                      <dd className={cn("min-w-0 break-all", metadataValueToneClass(entry.tone))}>
+                        {entry.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : (
+                <pre className="max-h-48 overflow-auto p-2.5 font-mono text-meta leading-[1.45] whitespace-pre-wrap break-all text-foreground">
+                  {meta.prettyJSON ?? record.body}
+                </pre>
+              )}
             </div>
           ) : null}
         </div>

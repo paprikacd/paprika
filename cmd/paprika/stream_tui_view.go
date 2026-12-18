@@ -18,7 +18,6 @@ package main
 
 import (
 	"fmt"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -279,18 +278,28 @@ func (m *streamTUIModel) renderStreamRow(rec *streamv1.StreamRecord, selected bo
 	sev := m.theme.severityBadge(rec.GetSeverity())
 	sig := m.theme.signalBadge(rec.GetSignal(), rec.GetWireEncoding())
 	ent := m.theme.colorizeEntity(rec.GetEntity(), rec.GetWireEncoding(), entityW)
-	if selected {
-		sumSel := m.theme.rowSelected.Render(tuiPadRight(rec.GetSummary(), max(8, summaryW-1)))
-		return fmt.Sprintf("%s%s %s %s %s %s",
-			m.theme.selMarker.Render("▌"),
-			m.theme.paneSub.Render(ts),
-			sev,
-			sig,
-			ent,
-			sumSel,
-		)
+	meta := extractTUIRecordMeta(rec)
+
+	chips, chipsW := "", 0
+	if summaryW >= 34 {
+		chips, chipsW = m.theme.buildInlineRowMetaChips(&meta, min(28, summaryW/2))
 	}
-	sum := m.theme.colorizeSummary(rec.GetSummary(), rec.GetSeverity(), summaryW)
+	textW := summaryW
+	if chipsW > 0 {
+		textW = max(12, summaryW-chipsW-1)
+	}
+
+	if selected {
+		sumSel := m.theme.rowSelected.Render(tuiPadRight(meta.cleanSummary, max(8, textW-1)))
+		if chips != "" {
+			return fmt.Sprintf("%s%s %s %s %s %s %s", m.theme.selMarker.Render("▌"), m.theme.paneSub.Render(ts), sev, sig, ent, sumSel, chips)
+		}
+		return fmt.Sprintf("%s%s %s %s %s %s", m.theme.selMarker.Render("▌"), m.theme.paneSub.Render(ts), sev, sig, ent, sumSel)
+	}
+	sum := m.theme.colorizeSummary(meta.cleanSummary, rec.GetSeverity(), textW)
+	if chips != "" {
+		return fmt.Sprintf(" %s %s %s %s %s %s", m.theme.subtle.Render(ts), sev, sig, ent, sum, chips)
+	}
 	return fmt.Sprintf(" %s %s %s %s %s", m.theme.subtle.Render(ts), sev, sig, ent, sum)
 }
 
@@ -304,6 +313,7 @@ func (m *streamTUIModel) renderRecordInspectorPane(paneW, paneH int) string {
 		)
 	}
 
+	meta := extractTUIRecordMeta(rec)
 	lines := []string{
 		m.theme.paneTitle.Render(fmt.Sprintf("INSPECTOR  #%d", rec.GetSequence())),
 		fmt.Sprintf("%s %s  %s",
@@ -311,13 +321,13 @@ func (m *streamTUIModel) renderRecordInspectorPane(paneW, paneH int) string {
 			m.theme.signalBadge(rec.GetSignal(), rec.GetWireEncoding()),
 			m.theme.subtle.Render(formatStreamTimestampMs(rec.GetTimestampMs())),
 		),
-		m.theme.strong.Render(tuiClipText(rec.GetSummary(), innerW)),
+		m.theme.strong.Render(tuiClipText(meta.cleanSummary, innerW)),
 		m.theme.headerRule.Render(strings.Repeat("─", min(innerW, 48))),
 	}
 
 	lines = appendInspectorEntityLines(lines, &m.theme, rec, innerW)
-	lines = appendInspectorSignalLines(lines, &m.theme, rec, innerW)
-	lines = appendInspectorLabelLines(lines, &m.theme, rec.GetLabels(), innerW, maxLines)
+	lines = appendInspectorSignalLines(lines, &m.theme, rec, innerW, len(meta.bodyJSON) > 0)
+	lines = appendCategorizedInspectorSections(lines, &m.theme, &meta, innerW, maxLines)
 	if len(lines) > maxLines-1 {
 		lines = lines[:maxLines-1]
 	}
@@ -352,35 +362,14 @@ func appendInspectorEntityLines(lines []string, th *streamTUITheme, rec *streamv
 	return appendStyledKVLine(lines, th, "Wire", formatWireEncoding(rec.GetWireEncoding()), &th.paneSub, innerW)
 }
 
-func appendInspectorSignalLines(lines []string, th *streamTUITheme, rec *streamv1.StreamRecord, innerW int) []string {
+func appendInspectorSignalLines(lines []string, th *streamTUITheme, rec *streamv1.StreamRecord, innerW int, hasStructuredJSON bool) []string {
 	if met := rec.GetMetric(); met != nil && met.GetMetricName() != "" {
 		val := fmt.Sprintf("%s=%.2f%s (base=%.2f z=%.2f)",
 			met.GetMetricName(), met.GetValue(), met.GetUnit(), met.GetBaselineMean(), met.GetZScore())
-		lines = appendKVLine(lines, th, "Metric", val, innerW)
+		lines = appendStyledKVLine(lines, th, "Metric", val, &th.metricNum, innerW)
 	}
-	if rec.GetTraceId() != "" {
-		val := rec.GetTraceId()
-		if rec.GetSpanDurationMs() > 0 {
-			val += fmt.Sprintf(" (%.1fms)", rec.GetSpanDurationMs())
-		}
-		lines = appendKVLine(lines, th, "Trace", val, innerW)
-	}
-	if rec.GetBody() != "" {
-		lines = append(lines, th.subtle.Render("Body: ")+tuiClipText(rec.GetBody(), max(10, innerW-6)))
-	}
-	return lines
-}
-
-func appendInspectorLabelLines(lines []string, th *streamTUITheme, labels map[string]string, innerW, maxLines int) []string {
-	if len(labels) == 0 {
-		return lines
-	}
-	lines = append(lines, th.subtle.Render("Labels:"))
-	for _, k := range sortedMapKeysCLI(labels) {
-		if len(lines) >= maxLines-2 {
-			break
-		}
-		lines = append(lines, "  "+th.subtle.Render(k+"=")+tuiClipText(labels[k], max(8, innerW-len(k)-4)))
+	if rec.GetBody() != "" && !hasStructuredJSON && rec.GetBody() != rec.GetSummary() {
+		lines = append(lines, th.subtle.Render("Detail:   ")+th.objStyle.Render(tuiClipText(rec.GetBody(), max(10, innerW-10))))
 	}
 	return lines
 }
@@ -990,8 +979,8 @@ func (m *streamTUIModel) footerHints() string {
 		return fmt.Sprintf("%s tune window  %s app  %s drilldowns  %s tabs  %s help  %s quit",
 			k("-/+"), k("A"), k("d"), k("1-5"), k("?"), k("q"))
 	case tabApp:
-		return fmt.Sprintf("%s tree  %s logs  %s refresh  %s filter stream  %s drilldowns  %s web  %s back  %s quit",
-			k("j/k"), k("L/enter"), k("r"), k("f"), k("d"), k("o"), k("b"), k("q"))
+		return fmt.Sprintf("%s tree  %s logs  %s json/parsed  %s refresh  %s filter  %s drilldowns  %s web  %s back  %s quit",
+			k("j/k"), k("L/enter"), k("J"), k("r"), k("f"), k("d"), k("o"), k("b"), k("q"))
 	case tabStream:
 		return fmt.Sprintf("%s app  %s logs  %s drill  %s web  %s views  %s save  %s search  %s sev  %s sig  %s pause  %s help  %s quit",
 			k("A"), k("L"), k("d"), k("o"), k("v"), k("S"), k("/"), k("s"), k("t"), k("p"), k("?"), k("q"))
@@ -1014,15 +1003,6 @@ func appendStyledKVLine(lines []string, th *streamTUITheme, label, value string,
 	}
 	valW := max(8, maxW-len(label)-3)
 	return append(lines, th.subtle.Render(fmt.Sprintf("%-9s ", label+":"))+valStyle.Render(tuiClipText(value, valW)))
-}
-
-func sortedMapKeysCLI(m map[string]string) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
 }
 
 func safeRatio(num, den float64) float64 {
