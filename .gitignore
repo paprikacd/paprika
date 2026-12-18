@@ -35,7 +35,8 @@ terraform/client-secret.json
 terraform/terraform.tfvars
 terraform/.kube-cache/
 
-# Generated UI static assets (populated by build-ui target)
+# Generated UI static assets (populated by build-ui target or release builds)
+internal/api/uistatic_build/
 
 # Test output
 test-results/

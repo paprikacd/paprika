@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { SavedQuery } from "./schema";
 import type { GammaSelectOption } from "./gamma/select";
 import { QuerySourceIcon } from "./source-identity";
+import { TagBadge } from "./tag-badge";
 import "./lazy-style-boundary.css?saved-query-presentation";
 import styles from "./saved-query-presentation.module.css";
 
@@ -22,7 +23,7 @@ export function SavedQueryTags({ query, limit = 3 }: { query: SavedQuery; limit?
   if (!tags.length) return null;
   return <span className={styles.tags} data-query-tags="">
     <span className={styles.srOnly}>Tags: {tags.join(", ")}</span>
-    {tags.slice(0, limit).map((tag) => <span key={tag} className={styles.tag} title={tag} aria-hidden="true">{tag}</span>)}
+    {tags.slice(0, limit).map((tag) => <TagBadge key={tag} tag={tag} prefix="" size="xs" title={tag} />)}
     {tags.length > limit && <span className={styles.more} title={tags.slice(limit).join(", ")} aria-hidden="true">+{tags.length - limit}</span>}
   </span>;
 }

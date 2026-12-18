@@ -1,0 +1,96 @@
+.tag {
+  --tag-bg: #e9f0fa;
+  --tag-fg: #234e80;
+  --tag-border: #bfd4ee;
+  --tag-dot: #3f72b4;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  border: 1px solid var(--tag-border);
+  background: var(--tag-bg);
+  color: var(--tag-fg);
+  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+.tag[data-size="xs"] {
+  padding: 1px 5px;
+  font-size: 10px;
+  border-radius: 3px;
+}
+
+.tag[data-size="md"] {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+button.tag {
+  cursor: pointer;
+}
+
+button.tag:hover {
+  filter: brightness(0.96);
+  border-color: var(--tag-dot);
+}
+
+button.tag:focus-visible {
+  outline: 2px solid var(--tag-dot);
+  outline-offset: 1px;
+}
+
+.tag[data-active="true"] {
+  border-color: var(--tag-dot);
+  box-shadow: 0 0 0 1px var(--tag-dot);
+  font-weight: 600;
+}
+
+.dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--tag-dot);
+  flex-shrink: 0;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.count {
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Light-mode pastel tones (Paprika & Gamma design system) */
+.tag[data-tag-tone="terracotta"] { --tag-bg: #faeee8; --tag-fg: #8c3b1f; --tag-border: #e8c4b2; --tag-dot: #b65332; }
+.tag[data-tag-tone="sage"]       { --tag-bg: #eaf4ed; --tag-fg: #235c3a; --tag-border: #bedac6; --tag-dot: #327959; }
+.tag[data-tag-tone="sky"]        { --tag-bg: #e9f0fa; --tag-fg: #234e80; --tag-border: #bfd4ee; --tag-dot: #3f72b4; }
+.tag[data-tag-tone="amber"]      { --tag-bg: #faf5e6; --tag-fg: #6b470c; --tag-border: #e3d0a0; --tag-dot: #986111; }
+.tag[data-tag-tone="rose"]       { --tag-bg: #fceeee; --tag-fg: #8d282c; --tag-border: #ecc0c2; --tag-dot: #b4473d; }
+.tag[data-tag-tone="lavender"]   { --tag-bg: #f2eefb; --tag-fg: #53348c; --tag-border: #d4c7ef; --tag-dot: #7b56b8; }
+.tag[data-tag-tone="teal"]       { --tag-bg: #e7f5f6; --tag-fg: #0f5c68; --tag-border: #b6dce0; --tag-dot: #0c8d9e; }
+.tag[data-tag-tone="berry"]      { --tag-bg: #faedf4; --tag-fg: #7d2356; --tag-border: #e6bfd5; --tag-dot: #a63a78; }
+.tag[data-tag-tone="moss"]       { --tag-bg: #f0f5e6; --tag-fg: #3e5914; --tag-border: #cbdea8; --tag-dot: #587d1c; }
+.tag[data-tag-tone="periwinkle"] { --tag-bg: #edf0fc; --tag-fg: #314091; --tag-border: #c4cdf0; --tag-dot: #4d5fc2; }
+
+/* Dark-mode pastel tones inside Insights dark theme */
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="terracotta"] { --tag-bg: #332019; --tag-fg: #f5baa4; --tag-border: #5c3628; --tag-dot: #e78d6b; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="sage"]       { --tag-bg: #182c21; --tag-fg: #9fd8b5; --tag-border: #2b4f3b; --tag-dot: #6ec492; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="sky"]        { --tag-bg: #182538; --tag-fg: #a5c8f2; --tag-border: #2b4363; --tag-dot: #71a6e6; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="amber"]      { --tag-bg: #302615; --tag-fg: #ebd08e; --tag-border: #544120; --tag-dot: #d9a94e; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="rose"]       { --tag-bg: #331b1e; --tag-fg: #f4aeb2; --tag-border: #5c2e33; --tag-dot: #e37b80; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="lavender"]   { --tag-bg: #251d36; --tag-fg: #cbb9f5; --tag-border: #443463; --tag-dot: #a98ee8; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="teal"]       { --tag-bg: #142a2e; --tag-fg: #95dbe3; --tag-border: #234c54; --tag-dot: #57bcc7; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="berry"]      { --tag-bg: #311a28; --tag-fg: #f0aed2; --tag-border: #572c46; --tag-dot: #db7bb0; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="moss"]       { --tag-bg: #212b16; --tag-fg: #c0de8e; --tag-border: #3b4d26; --tag-dot: #93bd53; }
+:global([data-insights-theme="dark"]) .tag[data-tag-tone="periwinkle"] { --tag-bg: #1b213b; --tag-fg: #b3c0f7; --tag-border: #313c6b; --tag-dot: #8496eb; }

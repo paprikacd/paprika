@@ -1,10 +1,19 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { HostLink as Link } from "./platform/host-bridge"
-import { CheckCircle2, Compass, Plus, Trash2, X } from "lucide-react"
+import { Activity, AlertCircle, CheckCircle2, Compass, Play, Plus, Search, Trash2, X } from "lucide-react"
 import { ProviderIcon, ProviderStateMarker, providerTypeLabel } from "./source-identity"
 import { ObserveConnectionCard } from "./observe-connection"
 import { loadProviderCatalog, type InsightsClient, type ProviderCatalog, type ProviderConfig, type UnsupportedProvider } from "./client"
 import type { Provider } from "./schema"
+import {
+  buildProviderProbeQuery,
+  filterProvidersList,
+  summarizeProbeResult,
+  summarizeProviderTests,
+  type ProviderConnectionTestReceipt,
+  type ProviderFilterCategory,
+  type ProviderQueryProbeReceipt,
+} from "./provider-diagnostics"
 import { GammaButton } from "./gamma/button"
 import { GammaInput, GammaTextarea } from "./gamma/input"
 import { GammaSelect } from "./gamma/select"
@@ -66,6 +75,14 @@ function readHeaders(source: string): Record<string, string> {
 const errorMessage = (error: unknown) =>
   error instanceof Error ? error.message : "Provider request failed."
 
+const FILTER_OPTIONS: { id: ProviderFilterCategory; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "metrics", label: "Metrics" },
+  { id: "records", label: "Records" },
+  { id: "traces", label: "Traces" },
+  { id: "degraded", label: "Issues" },
+]
+
 export function ProviderManager({
   client,
   providers,
@@ -95,7 +112,22 @@ export function ProviderManager({
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
   const [remove, setRemove] = useState<string | null>(null)
+  const [search, setSearch] = useState("")
+  const [category, setCategory] = useState<ProviderFilterCategory>("all")
+  const [testReceipts, setTestReceipts] = useState<Record<string, ProviderConnectionTestReceipt>>({})
+  const [probeReceipts, setProbeReceipts] = useState<Record<string, ProviderQueryProbeReceipt>>({})
   const alive = useRef(true)
+
+  const visibleProviders = useMemo(
+    () => filterProvidersList(providers, search, category, testReceipts),
+    [providers, search, category, testReceipts],
+  )
+
+  const healthSummary = useMemo(
+    () => summarizeProviderTests(providers, testReceipts),
+    [providers, testReceipts],
+  )
+
   useEffect(() => {
     alive.current = true
     const controller = new AbortController()
@@ -178,7 +210,14 @@ export function ProviderManager({
     setMessage("")
     try {
       const result = await client.testProvider(id)
+      const receipt: ProviderConnectionTestReceipt = {
+        ok: result.ok,
+        durationMs: result.durationMs,
+        message: result.message || (result.ok ? "Connected" : "Connection failed."),
+        checkedAt: new Date().toISOString(),
+      }
       if (alive.current) {
+        setTestReceipts((prev) => ({ ...prev, [id]: receipt }))
         if (result.ok)
           setMessage(
             `${providers.find((item) => item.id === id)?.name ?? id}: ${result.message} (${result.durationMs} ms)`,
@@ -186,11 +225,109 @@ export function ProviderManager({
         else setError(result.message || "Connection failed.")
       }
     } catch (cause) {
-      if (alive.current) setError(errorMessage(cause))
+      const msg = errorMessage(cause)
+      if (alive.current) {
+        setTestReceipts((prev) => ({
+          ...prev,
+          [id]: { ok: false, durationMs: 0, message: msg, checkedAt: new Date().toISOString() },
+        }))
+        setError(msg)
+      }
     } finally {
       if (alive.current) setBusy("")
     }
   }
+
+  async function testAllProviders() {
+    const targets = visibleProviders.length > 0 ? visibleProviders : providers
+    if (targets.length === 0 || busy) return
+    setBusy("test-all")
+    setError("")
+    setMessage("")
+    try {
+      const results = await Promise.all(
+        targets.map(async (provider): Promise<[string, ProviderConnectionTestReceipt]> => {
+          try {
+            const res = await client.testProvider(provider.id)
+            return [
+              provider.id,
+              {
+                ok: res.ok,
+                durationMs: res.durationMs,
+                message: res.message || (res.ok ? "Connected" : "Connection failed."),
+                checkedAt: new Date().toISOString(),
+              },
+            ]
+          } catch (cause) {
+            return [
+              provider.id,
+              {
+                ok: false,
+                durationMs: 0,
+                message: errorMessage(cause),
+                checkedAt: new Date().toISOString(),
+              },
+            ]
+          }
+        }),
+      )
+      if (alive.current) {
+        const nextMap = Object.fromEntries(results)
+        setTestReceipts((prev) => ({ ...prev, ...nextMap }))
+      }
+    } finally {
+      if (alive.current) setBusy("")
+    }
+  }
+
+  async function runProbeQuery(provider: Provider) {
+    if (busy) return
+    setBusy(`probe:${provider.id}`)
+    setError("")
+    const spec = buildProviderProbeQuery(provider)
+    const endSec = Math.floor(Date.now() / 1000)
+    const startSec = endSec - 1800
+    const started = typeof performance !== "undefined" ? performance.now() : 0
+    try {
+      const controller = new AbortController()
+      const res = await client.query(
+        {
+          providerId: provider.id,
+          kind: spec.kind,
+          query: spec.query,
+          start: startSec,
+          end: endSec,
+          step: 60,
+        },
+        controller.signal,
+      )
+      const durationMs = typeof performance !== "undefined" ? performance.now() - started : 25
+      const receipt = summarizeProbeResult(res, spec, durationMs)
+      if (alive.current) {
+        setProbeReceipts((prev) => ({ ...prev, [provider.id]: receipt }))
+      }
+    } catch (cause) {
+      const durationMs = typeof performance !== "undefined" ? performance.now() - started : 25
+      if (alive.current) {
+        setProbeReceipts((prev) => ({
+          ...prev,
+          [provider.id]: {
+            ok: false,
+            durationMs: Math.max(1, Math.round(durationMs)),
+            kind: spec.kind,
+            query: spec.query,
+            summary: "Probe query failed",
+            previewLines: [],
+            checkedAt: new Date().toISOString(),
+            error: errorMessage(cause),
+          },
+        }))
+      }
+    } finally {
+      if (alive.current) setBusy("")
+    }
+  }
+
   async function deleteProvider(config: ProviderConfig) {
     setBusy(`delete:${config.id}`)
     setError("")
@@ -228,7 +365,7 @@ export function ProviderManager({
         )}
       </div>
       <p className={styles.hint}>
-        Explore shared Observe providers or connect a standalone metrics or trace backend.
+        Explore shared Observe providers, verify live connectivity and probe queries, or connect a standalone backend.
       </p>
       {!example && <ObserveConnectionCard client={client} onProvidersChange={onChange} loadCatalog={loadCatalog} />}
       {example && (
@@ -236,6 +373,70 @@ export function ProviderManager({
           Example data is local. Switch to connected mode to manage real
           providers.
         </p>
+      )}
+      {providers.length > 1 && (
+        <div className={styles.providerToolbar} aria-label="Filter and test data sources">
+          <div className={styles.providerSearchRow}>
+            <div className={styles.providerSearchWrap}>
+              <Search size={13} aria-hidden="true" className={styles.providerSearchIcon} />
+              <input
+                type="search"
+                className={styles.providerSearchInput}
+                aria-label="Filter data sources"
+                placeholder="Filter by name, type, or ID…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </div>
+            {!example && (
+              <GammaButton
+                size="sm"
+                variant="secondary"
+                loading={busy === "test-all"}
+                disabled={!!busy}
+                onClick={() => void testAllProviders()}
+              >
+                <Activity size={13} aria-hidden="true" />
+                {busy === "test-all" ? "Testing all…" : "Test all"}
+              </GammaButton>
+            )}
+          </div>
+          <div className={styles.providerFilterRow} role="group" aria-label="Filter data sources by capability">
+            {FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={styles.providerFilterTab}
+                data-active={category === opt.id}
+                aria-pressed={category === opt.id}
+                onClick={() => setCategory(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          {healthSummary.checked > 0 && (
+            <div className={styles.providerHealthLedger}>
+              <span>
+                {healthSummary.checked}/{healthSummary.total} checked
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className={styles.ledgerHealthy}>{healthSummary.healthy} connected</span>
+              {healthSummary.failed > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className={styles.ledgerFailed}>{healthSummary.failed} failed</span>
+                </>
+              )}
+              {healthSummary.avgLatencyMs !== null && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>avg {healthSummary.avgLatencyMs} ms</span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
       )}
       {error && (
         <p className={styles.error} role="alert">
@@ -254,9 +455,11 @@ export function ProviderManager({
         </p>
       )}
       <div className={styles.providerList}>
-        {providers.map((provider) => {
+        {visibleProviders.map((provider) => {
           const shared = provider.source === "observability"
           const config = shared ? undefined : configs?.find((item) => item.id === provider.id)
+          const connReceipt = testReceipts[provider.id]
+          const probeReceipt = probeReceipts[provider.id]
           return (
             <article className={styles.provider} key={provider.id}>
               <div className={styles.providerTitle}>
@@ -290,6 +493,16 @@ export function ProviderManager({
                       ? "Testing…"
                       : "Test connection"}
                   </GammaButton>
+                  <GammaButton
+                    variant="secondary"
+                    loading={busy === `probe:${provider.id}`}
+                    disabled={!!busy}
+                    aria-label={`Run smoke query on ${provider.name}`}
+                    onClick={() => void runProbeQuery(provider)}
+                  >
+                    <Play size={13} aria-hidden="true" />
+                    {busy === `probe:${provider.id}` ? "Probing…" : "Test query"}
+                  </GammaButton>
                   {config?.managed && (
                     <>
                       <GammaButton
@@ -309,6 +522,58 @@ export function ProviderManager({
                         <Trash2 size={14} />
                       </GammaButton>
                     </>
+                  )}
+                </div>
+              )}
+              {connReceipt && (
+                <div
+                  className={styles.providerDiagnostic}
+                  data-status={connReceipt.ok ? "ok" : "error"}
+                >
+                  <div className={styles.providerDiagHead}>
+                    <span className={styles.providerDiagStatus}>
+                      {connReceipt.ok ? (
+                        <CheckCircle2 size={13} aria-hidden="true" />
+                      ) : (
+                        <AlertCircle size={13} aria-hidden="true" />
+                      )}
+                      {connReceipt.ok ? "Connected" : "Connection failed"}
+                    </span>
+                    <span className={styles.providerDiagMeta}>
+                      {connReceipt.durationMs} ms
+                    </span>
+                  </div>
+                  <p className={styles.providerDiagMsg}>{connReceipt.message}</p>
+                </div>
+              )}
+              {probeReceipt && (
+                <div
+                  className={styles.providerDiagnostic}
+                  data-status={probeReceipt.ok ? "ok" : "error"}
+                >
+                  <div className={styles.providerDiagHead}>
+                    <span className={styles.providerDiagStatus}>
+                      {probeReceipt.ok ? (
+                        <CheckCircle2 size={13} aria-hidden="true" />
+                      ) : (
+                        <AlertCircle size={13} aria-hidden="true" />
+                      )}
+                      {probeReceipt.summary}
+                    </span>
+                    <span className={styles.providerDiagMeta}>
+                      {probeReceipt.kind} · {probeReceipt.durationMs} ms
+                    </span>
+                  </div>
+                  <code className={styles.providerProbeQuery}>{probeReceipt.query}</code>
+                  {probeReceipt.error && (
+                    <p className={styles.providerDiagMsg}>{probeReceipt.error}</p>
+                  )}
+                  {probeReceipt.previewLines.length > 0 && (
+                    <ul className={styles.providerProbePreview}>
+                      {probeReceipt.previewLines.map((line, idx) => (
+                        <li key={idx}>{line}</li>
+                      ))}
+                    </ul>
                   )}
                 </div>
               )}
@@ -349,6 +614,9 @@ export function ProviderManager({
         })}
         {!providers.length && (
           <p className={styles.notice}>No data sources connected yet.</p>
+        )}
+        {providers.length > 0 && visibleProviders.length === 0 && (
+          <p className={styles.notice}>No data sources match your current filter.</p>
         )}
       </div>
       {unsupportedProviders.length > 0 && (
@@ -432,13 +700,115 @@ export function ProviderManager({
                   value: "prometheus",
                   label: "Prometheus",
                   icon: <ProviderIcon type="prometheus" />,
-                  description: "Time-series metrics",
+                  description: "PromQL time-series metrics",
+                },
+                {
+                  value: "postgresql",
+                  label: "PostgreSQL",
+                  icon: <ProviderIcon type="postgresql" />,
+                  description: "SQL analytics, locks & product tables",
+                },
+                {
+                  value: "mysql",
+                  label: "MySQL",
+                  icon: <ProviderIcon type="mysql" />,
+                  description: "Relational SQL, InnoDB & order analytics",
+                },
+                {
+                  value: "elasticsearch",
+                  label: "Elasticsearch",
+                  icon: <ProviderIcon type="elasticsearch" />,
+                  description: "Full-text search, aggregations & log indices",
+                },
+                {
+                  value: "mongodb",
+                  label: "MongoDB",
+                  icon: <ProviderIcon type="mongodb" />,
+                  description: "Document collections & aggregation pipelines",
+                },
+                {
+                  value: "clickhouse",
+                  label: "ClickHouse",
+                  icon: <ProviderIcon type="clickhouse" />,
+                  description: "High-cardinality OLAP & event analytics",
+                },
+                {
+                  value: "loki",
+                  label: "Loki",
+                  icon: <ProviderIcon type="loki" />,
+                  description: "LogQL streams & structured logs",
                 },
                 {
                   value: "tempo",
                   label: "Tempo",
                   icon: <ProviderIcon type="tempo" />,
-                  description: "Distributed traces",
+                  description: "Distributed traces & spans",
+                },
+                {
+                  value: "jaeger",
+                  label: "Jaeger",
+                  icon: <ProviderIcon type="jaeger" />,
+                  description: "OpenTelemetry distributed tracing",
+                },
+                {
+                  value: "pyroscope",
+                  label: "Pyroscope",
+                  icon: <ProviderIcon type="pyroscope" />,
+                  description: "Continuous CPU & heap profiling",
+                },
+                {
+                  value: "opencost",
+                  label: "OpenCost",
+                  icon: <ProviderIcon type="opencost" />,
+                  description: "Kubernetes & cloud FinOps cost allocation",
+                },
+                {
+                  value: "redis",
+                  label: "Redis",
+                  icon: <ProviderIcon type="redis" />,
+                  description: "In-memory cache telemetry & keyspace stats",
+                },
+                {
+                  value: "kafka",
+                  label: "Kafka",
+                  icon: <ProviderIcon type="kafka" />,
+                  description: "Broker throughput, partitions & consumer lag",
+                },
+                {
+                  value: "influxdb",
+                  label: "InfluxDB",
+                  icon: <ProviderIcon type="influxdb" />,
+                  description: "High-ingest time-series & IoT telemetry",
+                },
+                {
+                  value: "datadog",
+                  label: "Datadog",
+                  icon: <ProviderIcon type="datadog" />,
+                  description: "External APM, infrastructure metrics & monitors",
+                },
+                {
+                  value: "bigquery",
+                  label: "BigQuery",
+                  icon: <ProviderIcon type="bigquery" />,
+                  description: "Cloud data warehouse SQL",
+                },
+                {
+                  value: "snowflake",
+                  label: "Snowflake",
+                  icon: <ProviderIcon type="snowflake" />,
+                  description: "Enterprise analytical warehouse",
+                },
+                {
+                  value: "cloudwatch",
+                  label: "CloudWatch",
+                  icon: <ProviderIcon type="cloudwatch" />,
+                  description: "AWS infrastructure metrics & logs",
+                },
+                {
+                  value: "uptime",
+                  label: "Uptime Probes",
+                  icon: <ProviderIcon type="uptime" />,
+                  description: "Multi-region synthetic journeys & SLO checks",
                 },
               ]}
             />
@@ -449,7 +819,45 @@ export function ProviderManager({
               disabled={!!busy}
               type="url"
               value={draft.url}
-              placeholder="http://prometheus.monitoring.svc:9090"
+              placeholder={
+                draft.type === "tempo"
+                  ? "http://tempo.monitoring.svc:3200"
+                  : draft.type === "jaeger"
+                    ? "http://jaeger-query.monitoring.svc:16686"
+                    : draft.type === "loki"
+                      ? "http://loki.monitoring.svc:3100"
+                      : draft.type === "postgresql"
+                        ? "https://postgres-gateway.data.svc:8080"
+                        : draft.type === "mysql"
+                          ? "https://mysql-gateway.data.svc:8080"
+                          : draft.type === "mongodb"
+                            ? "https://mongo-gateway.data.svc:8080"
+                            : draft.type === "clickhouse"
+                              ? "https://clickhouse.analytics.svc:8443"
+                              : draft.type === "pyroscope"
+                                ? "http://pyroscope.monitoring.svc:4040"
+                                : draft.type === "opencost"
+                                  ? "http://opencost.monitoring.svc:9003"
+                                  : draft.type === "redis"
+                                    ? "https://redis-exporter.cache.svc:9121"
+                                    : draft.type === "kafka"
+                                      ? "https://kafka-gateway.streaming.svc:8080"
+                                      : draft.type === "influxdb"
+                                        ? "https://influxdb.monitoring.svc:8086"
+                                        : draft.type === "datadog"
+                                          ? "https://api.datadoghq.com"
+                                          : draft.type === "uptime"
+                                            ? "https://probes.observability.svc:8080"
+                                            : draft.type === "bigquery"
+                                              ? "https://bigquery.googleapis.com/bigquery/v2"
+                                              : draft.type === "snowflake"
+                                                ? "https://account.snowflakecomputing.com"
+                                                : draft.type === "elasticsearch"
+                                                  ? "https://elasticsearch.logging.svc:9200"
+                                                  : draft.type === "cloudwatch"
+                                                    ? "https://monitoring.us-east-1.amazonaws.com"
+                                                    : "http://prometheus.monitoring.svc:9090"
+              }
               onChange={(event) =>
                 setDraft({ ...draft, url: event.target.value })
               }
@@ -461,7 +869,7 @@ export function ProviderManager({
               disabled={!!busy}
               value={draft.bearerTokenEnv ?? ""}
               autoComplete="off"
-              placeholder="PAPRIKA_PROVIDER_PROMETHEUS_TOKEN"
+              placeholder={`PAPRIKA_PROVIDER_${draft.type.toUpperCase()}_TOKEN`}
               onChange={(event) =>
                 setDraft({ ...draft, bearerTokenEnv: event.target.value })
               }

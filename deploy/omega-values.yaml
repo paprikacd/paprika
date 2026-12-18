@@ -72,6 +72,17 @@ apiServer:
           name: paprika-auth-token
           key: token-secret
 
+# Split-plane durable execution journal mirrored to a gzip-compressed ConfigMap
+# in paprika-e2e (matching Insights' kubernetesStore pattern so Omega gets
+# durable Pipeline run history across pod restarts without needing a new Vultr
+# RWO block-storage PVC).
+executionJournal:
+  enabled: true
+  persistence:
+    enabled: false
+  kubernetesStore:
+    enabled: true
+
 # Git fetching: the git CLI blobless fetch (PR #165, step 2 of 2). Step 1 pinned
 # go-git so the one-off source-hash change for charts holding executable files
 # landed on its own; it shipped in Helm revision 69. auto uses the git CLI,

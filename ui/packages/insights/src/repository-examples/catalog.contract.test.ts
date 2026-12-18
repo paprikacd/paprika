@@ -1,20 +1,12 @@
-import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { createExampleCatalogQuery } from "../example-catalog-query"
-import { parseDashboardBundle, serializeDashboardBundle, requiredBundleProviders, remapBundleProviders } from "../workspace-transfer"
+import { parseDashboardBundle, serializeDashboardBundle, requiredBundleProviders } from "../workspace-transfer"
 import { resolveSavedQueryReference } from "../saved-queries"
 import { interpolateQuery } from "../drilldown"
 import { effectiveWidgetRequest } from "../query"
 import { timeRanges, widgetKind, type Dashboard, type SavedQuery, type Widget } from "../schema"
 import { singleValueText } from "../variable-values"
 import { repositoryExamples, repositoryExampleFixtures, repositoryExampleProviders } from "."
-import { repoPath } from "../contract-paths"
-
-interface SourceTarget { sourcePointer: string; expression?: string }
-interface SourceExample { id: string; panels: Array<{ targets?: SourceTarget[] }> }
-const source = JSON.parse(
-  readFileSync(repoPath("docs/design/insights/repository-examples/shorted-sources.json"), "utf8"),
-) as { examples: SourceExample[] }
 
 // The day a shaped series follows is read in UTC here, so the tests give the same values in every time zone.
 const engine = createExampleCatalogQuery(repositoryExampleFixtures, { utcOffsetMinutes: 0 })
@@ -35,59 +27,15 @@ function widgetQuery(dashboard: Dashboard, widget: Widget, savedQueries: SavedQu
 }
 
 describe("source-derived repository example library", () => {
-  // paprika-charts added paprika-showcase (4 dashboards), paprika-engineering-packs (8 dashboards), and paprika-control-plane (1 dashboard).
-  it("keeps all fourteen canonical dashboards and eight explicit supplemental collections", () => {
-    expect(repositoryExamples).toHaveLength(22)
-    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(22)
-    expect(repositoryExamples.filter(entry => entry.project === "shorted")).toHaveLength(12)
+  it("keeps all Paprika and Uptime collections with unique dashboard ids", () => {
+    expect(repositoryExamples).toHaveLength(10)
+    expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(10)
     expect(repositoryExamples.filter(entry => entry.project === "uptime")).toHaveLength(3)
     expect(repositoryExamples.filter(entry => entry.project === "paprika").map(entry => entry.id)).toEqual(["paprika-signal-features", "paprika-kubernetes-explorer", "paprika-storefront", "paprika-studies", "paprika-showcase", "paprika-engineering-packs", "paprika-control-plane"])
     // Dashboard ids are unique across the library: the sample workspace opens them all together.
     const dashboards = repositoryExamples.flatMap(entry => entry.sample.dashboards.map(dashboard => dashboard.id))
     expect(new Set(dashboards).size).toBe(dashboards.length)
-    expect(dashboards).toHaveLength(38)
-  })
-
-  it("requires independent mappings for Shorted production telemetry and each local analysis workload", () => {
-    const entries = repositoryExamples.slice(0, 5)
-    const bundle = {
-      dashboards: entries.flatMap(entry => entry.live!.dashboards),
-      savedQueries: entries.flatMap(entry => entry.live!.savedQueries!),
-    }
-    const production = entries[0].providers[0]
-    const installed = { ...production, id: "cuttlefish", name: "Cuttlefish Prometheus" }
-
-    // One working Prometheus must not silently satisfy every source repository's telemetry.
-    expect(() => remapBundleProviders(bundle, { [production.id]: installed.id }, [installed])).toThrow(/Choose a compatible data source/)
-    expect([...requiredBundleProviders(bundle).keys()]).toEqual([
-      "source-shorted-grafana-cloud-prometheus",
-      "source-shorted-analysis-grafana",
-      "source-shorted-analysis-postgres",
-      "source-shorted-analysis-prometheus",
-    ])
-    expect(entries[1].providers[0].id).toBe(production.id)
-    expect(entries.flatMap(entry => entry.providers).every(provider => provider.name !== "Shorted source Prometheus")).toBe(true)
-  })
-
-  it("accounts for all source Grafana targets, including the synthetic target and row-only panels", () => {
-    const examples = repositoryExamples.slice(0, 7)
-    const targets = examples.flatMap(entry => entry.coverage.filter(item => item.language))
-    expect(targets).toHaveLength(96)
-    expect(targets.filter(target => target.sourceQuery)).toHaveLength(95)
-    for (const sourceEntry of source.examples.slice(0, 7)) {
-      const entry = examples.find(entry => entry.id === sourceEntry.id)!
-      for (const panel of sourceEntry.panels) {
-        if ("targets" in panel && panel.targets) {
-          for (const target of panel.targets) {
-            const covered = entry.coverage.find(item => item.sourcePointer === target.sourcePointer)
-            expect(covered, `${entry.id}: ${target.sourcePointer}`).toBeDefined()
-            expect(covered!.sourceQuery).toEqual(("expression" in target ? target.expression : undefined))
-            expect(covered!.sampleWidgetIds.length).toBeGreaterThan(0)
-          }
-        }
-      }
-    }
-    expect(examples.flatMap(entry => entry.coverage.filter(item => item.sourceType === "row"))).toHaveLength(7)
+    expect(dashboards).toHaveLength(26)
   })
 
   it.each(repositoryExamples.map(entry => [entry.id, entry] as const))("validates %s portable query closure and safely resolves its live templates", (_id, entry) => {
@@ -129,80 +77,13 @@ describe("source-derived repository example library", () => {
     }
   })
 
-  it("retains exact authored housing points, gaps and source elasticity instead of shifting dates", async () => {
-    const entry = repositoryExamples.find(entry => entry.id === "shorted-housing-feature")!
-    expect(entry.live).toBeUndefined()
-    const widget = entry.sample.dashboards[0].widgets.find(w => w.id === "policy-price")!
-    const result = await engine.query({ ...resolveSavedQueryReference(widget.queryRef!, entry.sample.savedQueries!, {}, "records"), ...range }, new AbortController().signal)
-    expect(result.records!.rows[0]).toEqual([1980, 39.04, null, null])
-    expect(result.records!.rows.find(row => row[0] === 2010)?.[1]).toBe(100)
-    const scenario = entry.sample.dashboards[0].widgets.find(w => w.id === "borrowing-power")!
-    const scenarios = await engine.query({ ...resolveSavedQueryReference(scenario.queryRef!, entry.sample.savedQueries!, {}, "records"), ...range }, new AbortController().signal)
-    expect(scenarios.records!.rows.find(row => row[0] === 6)).toEqual([6, 100, 100, 0, 0])
-    expect(scenarios.records!.rows.find(row => row[0] === 5)).toEqual([5, 128, 117, 28, 17])
-  })
-
-  it("selects recent bounded SQL history before chronological presentation and preserves source filters", () => {
-    const histories: string[] = []
-    for (const entry of repositoryExamples) {
-      const bundle = entry.live
-      if (!bundle) continue
-      for (const saved of bundle.savedQueries ?? []) {
-        if (saved.providerId !== "source-shorted-postgresql") continue
-        const original = entry.coverage.find(item => item.sourceId === saved.metadata?.sourcePanel)!
-        expect(original.sourceQuery).toBeDefined()
-        const widget = bundle.dashboards[0].widgets.find(item => item.queryRef?.id === saved.id)!
-        const variables = Object.fromEntries(bundle.dashboards[0].variables!.map(variable => [variable.name, singleValueText(variable.defaultValue) ?? ""]))
-        const initial = JSON.parse(resolveSavedQueryReference(widget.queryRef!, bundle.savedQueries!, variables, "metrics").query)
-        const sourceSQL = original.sourceQuery!.trim().replace(/;$/, "").replace(/\$(?:stocks|top10shorts)\b/g, "$1")
-        if (!initial.projection.time) {
-          expect(initial.sql).toBe(sourceSQL)
-          expect(initial.sql).not.toContain("recent_history")
-          continue
-        }
-        histories.push(saved.id)
-        const sourceBlock = initial.sql.slice(initial.sql.indexOf("SELECT * FROM (\n", 1) + "SELECT * FROM (\n".length, initial.sql.indexOf("\n  ) AS source_history"))
-        expect(sourceBlock).toBe(sourceSQL)
-        expect(initial.sql).toMatch(/\) AS source_history\s+ORDER BY "time" DESC NULLS LAST\s+LIMIT 100\s+\) AS recent_history\s+ORDER BY "time" ASC NULLS LAST$/)
-        expect(original.notes.some(note => note.includes("latest 100 source observations") && note.includes("filters remain intact"))).toBe(true)
-        expect(entry.limitations.some(note => note.includes("full history and dashboard-range filtering are not implied"))).toBe(true)
-        expect(saved.description).toContain("Latest 100 source observations")
-        expect(bundle.dashboards[0].description).toContain("latest 100 source observations")
-        expect(bundle.dashboards[0].description).toContain("dashboard time range does not rewrite this SQL")
-        const selected = saved.parameters![0].name
-        for (const stock of ["BHP", "BHP' OR TRUE --"]) {
-          const changed = JSON.parse(resolveSavedQueryReference(widget.queryRef!, bundle.savedQueries!, { ...variables, [selected]: stock }, "metrics").query)
-          expect(changed.sql).toBe(initial.sql)
-          expect(changed.parameters).toEqual([stock])
-        }
-      }
-    }
-    expect(histories).toEqual(["src-shorted-per-stock-p2-t0", "src-shorted-per-stock-p3-t0", "src-shorted-shorts-overview-p1-t0"])
-  })
-
-  it("binds the remaining application operations to real read adapters with explicit admin scope", () => {
-    const admin = repositoryExamples.find(entry => entry.id === "shorted-admin-dashboard")!
-    expect(admin.liveStatus).toBe("ready")
-    expect(admin.live!.savedQueries!.map(query => JSON.parse(query.query.replace("{{environment}}", '"production"')).operation)).toEqual(["admin_fleet", "admin_issues", "admin_jobs", "admin_sync"])
-    const collection = repositoryExamples.find(entry => entry.id === "shorted-widget-catalog")!
-    expect(collection.coverage.filter(item => item.status === "unsupported-live")).toEqual([])
-    expect(collection.live!.savedQueries!.some(query => query.query.includes("portfolio_positions"))).toBe(true)
-    expect(collection.live!.savedQueries!.some(query => query.query.includes("screener"))).toBe(true)
-    expect(collection.live!.savedQueries!.some(query => query.query.includes("sector_performance"))).toBe(true)
-  })
-
-  it("updates sample portfolio values from explicit quantity variables", async () => {
-    const entry = repositoryExamples.find(entry => entry.id === "shorted-widget-catalog")!
-    const dashboard = entry.sample.dashboards[0]
-    const widget = dashboard.widgets.find(widget => widget.id === "portfolio-summary")!
-    const variables = Object.fromEntries(dashboard.variables!.map(variable => [variable.name, singleValueText(variable.defaultValue) ?? ""]))
-    variables.cba_shares = "2"
-    const resolved = resolveSavedQueryReference(widget.queryRef!, entry.sample.savedQueries!, variables, "records")
-    const result = await engine.query({ ...resolved, ...range }, new AbortController().signal)
-    const columns = result.records!.columns
-    const cba = result.records!.rows.find(row => row[columns.findIndex(column => column.key === "stock_code")] === "CBA")!
-    expect(cba[columns.findIndex(column => column.key === "quantity")]).toBe(2)
-    expect(cba[columns.findIndex(column => column.key === "market_value")]).toBe(270.4)
+  it("answers the records-line market sector trend specimen cleanly", async () => {
+    const studies = repositoryExamples.find(entry => entry.id === "paprika-studies")!
+    const market = studies.sample.dashboards.find(d => d.id === "example-paprika-studies-market")!
+    const widget = market.widgets.find(w => w.id === "market-sector-trend")!
+    const result = await engine.query({ ...resolveSavedQueryReference(widget.queryRef!, studies.sample.savedQueries!, {}, "records"), ...range }, new AbortController().signal)
+    expect(result.records!.rows.length).toBeGreaterThanOrEqual(10)
+    expect(result.records!.columns.map(c => c.key)).toEqual(["date", "Cloud", "Fintech", "Commerce", "Security"])
   })
 
   it("keeps snapshot counts compact and layouts free of overlaps", () => {
@@ -292,16 +173,6 @@ describe("source-derived repository example library", () => {
       expect(3 - await value(`paprika_example_kubernetes_node_resources{signal="cpu-request",node="${node}"}`), node).toBeLessThan(1)
   })
 
-  it("keeps a family of quantiles in order, as one distribution", async () => {
-    // The source panel charts a summary's quantiles with one legend entry each: their sample lines share their movement.
-    const result = await engine.query({ providerId: "example-prometheus", kind: "metrics", query: "paprika_example_shorted_prometheus_stats_p11_t0", start: range.end - 7 * 86400, end: range.end, step: 600 }, new AbortController().signal)
-    const byQuantile = new Map(result.series!.map(series => [series.labels.quantile, series.points]))
-    expect([...byQuantile.keys()].sort()).toEqual(["0.5", "0.9", "0.99"])
-    byQuantile.get("0.5")!.forEach((point, index) => {
-      expect(point.value!).toBeLessThan(byQuantile.get("0.9")![index].value!)
-      expect(byQuantile.get("0.9")![index].value!).toBeLessThan(byQuantile.get("0.99")![index].value!)
-    })
-  })
 
   it("shows one Storefront incident on every signal of its service at the same moment", async () => {
     // A short major incident is sharp: errors and latency jump and a dependency fails. A long one lasts hours, takes
@@ -423,17 +294,11 @@ describe("source-derived repository example library", () => {
     }
   })
 
-  it("binds sample trace service and admin all-environment filters", async () => {
+  it("binds sample trace service filters", async () => {
     const interaction = repositoryExamples.find(entry => entry.id === "paprika-signal-features")!
     const traces = interaction.sample.dashboards[0].widgets.find(widget => widget.id === "traces")!
     const traceQuery = resolveSavedQueryReference(traces.queryRef!, interaction.sample.savedQueries!, { service: "worker" }, "traces")
     expect((await engine.query({ ...traceQuery, ...range }, new AbortController().signal)).traces!.map(trace => trace.service)).toEqual(["worker"])
-    const admin = repositoryExamples.find(entry => entry.id === "shorted-admin-dashboard")!
-    const sync = admin.sample.dashboards[0].widgets.find(widget => widget.id === "market-data-sync")!
-    const all = resolveSavedQueryReference(sync.queryRef!, admin.sample.savedQueries!, { environment: "" }, "records")
-    const production = resolveSavedQueryReference(sync.queryRef!, admin.sample.savedQueries!, { environment: "production" }, "records")
-    expect((await engine.query({ ...all, ...range }, new AbortController().signal)).records!.rows).toHaveLength(2)
-    expect((await engine.query({ ...production, ...range }, new AbortController().signal)).records!.rows).toHaveLength(1)
   })
 
   it("supports click-to-filter by table on PostgreSQL Analytics and links cleanly to all four database drilldowns", async () => {

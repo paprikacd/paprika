@@ -151,6 +151,75 @@ func TestReleaseReconciler_renderManifests_usesReleaseScopedSnapshotName(t *test
 	}
 }
 
+// Stop at the renderer so this test observes exactly what would be applied
+// without creating snapshots or writing any resources.
+type canaryRenderCapture struct {
+	templates []pipelinesv1alpha1.Template
+	params    map[string]string
+	stop      error
+}
+
+func (c *canaryRenderCapture) RenderAll(_ context.Context, templates []pipelinesv1alpha1.Template, params map[string]string) ([]byte, error) {
+	c.templates, c.params = templates, params
+	return nil, c.stop
+}
+
+func TestReleaseReconciler_canarySourceRevision(t *testing.T) {
+	ctx := t.Context()
+	scheme := runtime.NewScheme()
+	if err := pipelinesv1alpha1.AddToScheme(scheme); err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &pipelinesv1alpha1.Template{
+		ObjectMeta: metav1.ObjectMeta{Name: "chart", Namespace: "default"},
+		Spec: pipelinesv1alpha1.TemplateSpec{Type: "git", Git: &pipelinesv1alpha1.GitSourceSpec{
+			RepoURL: "https://example.com/repo.git", Revision: "main",
+		}},
+	}
+	stage := &pipelinesv1alpha1.Stage{Spec: pipelinesv1alpha1.StageSpec{Templates: []string{tmpl.Name}}}
+	pinned := strings.Repeat("a", 40)
+	hash := pinned + ":chart"
+	release := &pipelinesv1alpha1.Release{ObjectMeta: metav1.ObjectMeta{
+		Name: "app-release", Namespace: tmpl.Namespace,
+		Annotations: map[string]string{sourceRevisionAnnotation: pinned, sourceHashAnnotation: hash},
+	}}
+	capture := &canaryRenderCapture{stop: errors.New("stop after render inputs")}
+	r := &ReleaseReconciler{client: fake.NewClientBuilder().WithScheme(scheme).WithObjects(tmpl).Build(), TemplateRenderer: capture}
+
+	for _, weight := range []int{10, 50, 100} {
+		if err := r.applyCanaryWeight(ctx, release, stage, weight); !errors.Is(err, capture.stop) {
+			t.Fatalf("step %d: render failure not propagated: %v", weight, err)
+		}
+		if len(capture.templates) != 1 || capture.params["canaryWeight"] != strconv.Itoa(weight) || capture.params["features.canary.enabled"] != "true" {
+			t.Fatalf("step %d: unexpected render inputs", weight)
+		}
+		rendered := capture.templates[0]
+		if rendered.Spec.Git.Revision != pinned || rendered.Status.SourceRevision != pinned || rendered.Status.SourceHash != hash {
+			t.Errorf("step %d: got revision %q and source %q/%q, want the pinned release", weight, rendered.Spec.Git.Revision, rendered.Status.SourceRevision, rendered.Status.SourceHash)
+		}
+
+		// Simulate the live template advancing between reconciliations.
+		if err := r.client.Get(ctx, client.ObjectKeyFromObject(tmpl), tmpl); err != nil {
+			t.Fatal(err)
+		}
+		if tmpl.Spec.Git.Revision == pinned {
+			t.Fatal("changed the stored template")
+		}
+		tmpl.Spec.Git.Revision = strings.Repeat("b", 40)
+		if err := r.client.Update(ctx, tmpl); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Standalone releases without source annotations retain the stage source.
+	release.Annotations = nil
+	if err := r.applyCanaryWeight(ctx, release, stage, 10); !errors.Is(err, capture.stop) {
+		t.Fatal(err)
+	}
+	if got := capture.templates[0].Spec.Git.Revision; got != tmpl.Spec.Git.Revision {
+		t.Fatalf("unpinned revision = %q", got)
+	}
+}
+
 func TestReleaseReconciler_fetchStageTemplates_stampsReleaseSourceIdentity(t *testing.T) {
 	ctx := context.Background()
 	scheme := runtime.NewScheme()

@@ -56,7 +56,7 @@ func run() error {
 		return err
 	}
 	admission := capacity.capacity()
-	cfg := insights.Config{Token: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), InsecureDev: *dev, ObservabilityURL: os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR"), Capacity: &admission, ResultCacheMiB: resultCacheBudget(*resultCacheMiB)}
+	cfg := insights.Config{Token: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), EventsWebhookSecret: os.Getenv("PAPRIKA_EVENTS_WEBHOOK_SECRET"), InsecureDev: *dev, ObservabilityURL: os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR"), Capacity: &admission, ResultCacheMiB: resultCacheBudget(*resultCacheMiB), Alerting: insights.AlertingConfigFromEnv()}
 	if *providersFile != "" {
 		if configErr := loadProvidersConfig(*providersFile, &cfg); configErr != nil {
 			return configErr
@@ -75,7 +75,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	service, listener, err := openConfiguredService(*listen, *dataDir, cfg, k8sStore)
+	service, listener, err := openConfiguredService(*listen, *dataDir, &cfg, k8sStore)
 	if err != nil {
 		return errors.Join(err, closeListener(metricsListener))
 	}
@@ -88,6 +88,7 @@ func run() error {
 		"dashboardQueryParallelism", effective.DashboardQueryParallelism)
 	slog.Info("Paprika Insights listening", "address", listener.Addr().String(), "providers", len(cfg.Providers), "development", *dev)
 	startMetrics(ctx, stop, service, metricsListener)
+	service.StartAlertEvaluator(ctx)
 	return serve(ctx, server, listener)
 }
 
@@ -139,11 +140,11 @@ func newMetricsServer(service *insights.Server) *http.Server {
 // openService binds the listener before the store is read. A taken or invalid address therefore stops startup while
 // every stored document is still in place. The store then opens, and NewServer commits the quarantine moves only once
 // the whole startup has succeeded. The caller serves on the returned listener.
-func openService(listen, dataDir string, cfg insights.Config) (*insights.Server, net.Listener, error) {
+func openService(listen, dataDir string, cfg *insights.Config) (*insights.Server, net.Listener, error) {
 	return openServiceWithMirror(listen, dataDir, cfg, nil)
 }
 
-func openServiceWithMirror(listen, dataDir string, cfg insights.Config, mirror insights.ObjectMirror) (*insights.Server, net.Listener, error) {
+func openServiceWithMirror(listen, dataDir string, cfg *insights.Config, mirror insights.ObjectMirror) (*insights.Server, net.Listener, error) {
 	// listenInsights bounds each accepted connection's receive buffer (see listen.go).
 	listener, err := listenInsights(context.Background(), listen)
 	if err != nil {
@@ -155,7 +156,11 @@ func openServiceWithMirror(listen, dataDir string, cfg insights.Config, mirror i
 	if err != nil {
 		return nil, nil, errors.Join(fmt.Errorf("open Insights store: %w", err), listener.Close())
 	}
-	service, err := insights.NewServer(cfg, store)
+	var resolved insights.Config
+	if cfg != nil {
+		resolved = *cfg
+	}
+	service, err := insights.NewServer(resolved, store)
 	if err != nil {
 		return nil, nil, errors.Join(fmt.Errorf("configure Insights server: %w", err), listener.Close())
 	}

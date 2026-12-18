@@ -22,6 +22,11 @@ test("observe is an optional separate package with consistent supported manifest
   }
   assert.deepEqual(codex.interface, portable.extensions["com.openai"].interface);
   assert.deepEqual(codex.interface.capabilities, ["Read", "Write"]);
+  assert.ok(codex.interface.shortDescription.length <= 30, "plugin subtitle must fit the listing");
+  const prompts = codex.interface.defaultPrompt;
+  assert.ok(Array.isArray(prompts) && prompts.length >= 1 && prompts.length <= 3,
+    "Codex discards the entire prompt list above three entries");
+  for (const prompt of prompts) assert.ok(typeof prompt === "string" && prompt.trim());
   for (const manifest of [codex, claude]) {
     assert.equal(manifest.mcpServers, "./.mcp.json");
     assert.equal(manifest.skills, "./skills/");
@@ -130,13 +135,14 @@ test("observe skills teach declared variables with defaults and read the variabl
 });
 
 test("observe skill examples match real gateway schemas and preserve secure handoff boundaries", async () => {
-  const [source, rangeSource, insightsSource, querySource, schemaSource, discoverySource, renderSource, validateSource, patchSource] = await Promise.all([
+  const [source, rangeSource, insightsSource, querySource, schemaSource, discoverySource, operationsSource, renderSource, validateSource, patchSource] = await Promise.all([
     readFile(new URL("internal/observabilitygateway/tools.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/tools_explore_range.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_tools.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_query.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_schema.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_discovery_tools.go", root), "utf8"),
+    readFile(new URL("internal/observabilitygateway/insights_operations_tools.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_render.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_validate.go", root), "utf8"),
     readFile(new URL("internal/observabilitygateway/insights_patch_tools.go", root), "utf8"),
@@ -187,7 +193,7 @@ test("observe skill examples match real gateway schemas and preserve secure hand
   schemas.set("get_dashboard", JSON.parse(`{"type":"object","properties":{"id":${idSchema[1]}},"required":["id"],"additionalProperties":false}`));
   schemas.set("get_saved_query", JSON.parse(`{"type":"object","properties":{"id":${idSchema[1]}},"required":["id"],"additionalProperties":false}`));
   schemas.set("patch_dashboard", JSON.parse(`{"type":"object","properties":{"id":${idSchema[1]},"etag":${etagSchema[1]},"patch":${mergePatchSchema[1]},"message":{"type":"string"},"widget_edits":${expand(widgetEditsSchema[1])}},"required":["id","etag"],"additionalProperties":false}`));
-  for (const match of discoverySource.matchAll(/\bName:\s*"([^"]+)"(?:(?!\bName:\s*")[\s\S])*?\bInputSchema:\s*json\.RawMessage\((`[\s\S]+?`)\)/g)) {
+  for (const match of (discoverySource + "\n" + operationsSource).matchAll(/\bName:\s*"([^"]+)"(?:(?!\bName:\s*")[\s\S])*?\bInputSchema:\s*json\.RawMessage\((`[\s\S]+?`)\)/g)) {
     schemas.set(match[1], JSON.parse(expand(match[2])));
   }
 
@@ -229,7 +235,7 @@ test("observe skill examples match real gateway schemas and preserve secure hand
 
   const dashboardsSkill = await readFile(new URL("skills/paprika-dashboards/SKILL.md", plugin), "utf8");
   validateSkillExamples(dashboardsSkill, "paprika-dashboards/SKILL.md", 3);
-  for (const ref of ["chart-families.md", "patching-and-styling.md", "troubleshooting-signals.md"]) {
+  for (const ref of ["chart-families.md", "patching-and-styling.md", "rich-chart-recipes.md", "troubleshooting-signals.md"]) {
     assert.match(dashboardsSkill, new RegExp(`references/${ref.replace(".", "\\.")}`));
     const content = await readFile(new URL(`skills/paprika-dashboards/references/${ref}`, plugin), "utf8");
     assert.ok(content.length > 200, `${ref} must be populated`);

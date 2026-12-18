@@ -23,7 +23,8 @@ export function ChartEvents({ events }: { events: readonly RecordedEvent[] }) {
       {events.map((event, index) => <li key={`${event.timestamp}-${index}`}>
         <span className={styles.bullet} data-severity={event.severity ?? "unclassified"} aria-hidden="true" />
         <strong>{event.label}</strong>
-        <span className={styles.severity}>{event.severity ?? "unclassified"}</span>
+        <span className={styles.severity}>{event.category ?? event.severity ?? "unclassified"}</span>
+        {event.description && <p className={styles.description}>{event.description}</p>}
         <div className={styles.time}>
           <time dateTime={event.timestamp} title={new Date(event.timestamp).toISOString()}>{format.format(new Date(event.timestamp))}</time>
           {event.endTimestamp && <time dateTime={event.endTimestamp}>to {format.format(new Date(event.endTimestamp))}</time>}

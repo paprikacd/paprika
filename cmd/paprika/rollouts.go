@@ -40,9 +40,19 @@ func newRolloutsCmd(
 ) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "rollouts",
-		Short: "Inspect progressive rollouts and typed decision evidence",
+		Short: "Inspect and control progressive rollouts and typed decision evidence",
 	}
-	cmd.AddCommand(rolloutEvidenceCmd(ctx, clientFn, nsFn, output))
+	cmd.AddCommand(
+		listRolloutsCmd(ctx, clientFn, nsFn, output),
+		getRolloutCmd(ctx, clientFn, nsFn, output),
+		promoteRolloutCmd(ctx, clientFn, nsFn, output),
+		holdRolloutCmd(ctx, clientFn, nsFn, output),
+		resumeRolloutCmd(ctx, clientFn, nsFn, output),
+		historyRolloutCmd(ctx, clientFn, nsFn, output),
+		switchbackRolloutCmd(ctx, clientFn, nsFn, output),
+		abortRolloutCmd(ctx, clientFn, nsFn, output),
+		rolloutEvidenceCmd(ctx, clientFn, nsFn, output),
+	)
 	return cmd
 }
 

@@ -2660,6 +2660,11 @@ export const StreamResourceLogsRequest = /*@__PURE__*/ proto3.makeMessageType(
     { no: 5, name: "resource_namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "container_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 7, name: "follow", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 8, name: "tail_lines", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 9, name: "since_time_rfc3339", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "previous", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 11, name: "timestamps", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "heartbeat_interval_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
   ],
 );
 
@@ -2673,6 +2678,9 @@ export const LogChunk = /*@__PURE__*/ proto3.makeMessageType(
     { no: 2, name: "container_name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 3, name: "line", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 4, name: "timestamp_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 5, name: "timestamp_rfc3339", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "heartbeat", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "sequence", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
   ],
 );
 
@@ -7918,6 +7926,42 @@ export const PipelineEvent = /*@__PURE__*/ proto3.makeMessageType(
     { no: 6, name: "started_at", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
     { no: 7, name: "completed_at", kind: "scalar", T: 3 /* ScalarType.INT64 */, opt: true },
     { no: 8, name: "timestamp_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 9, name: "heartbeat", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.StreamFleetEventsRequest
+ */
+export const StreamFleetEventsRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.StreamFleetEventsRequest",
+  () => [
+    { no: 1, name: "event_types", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 2, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "after_sequence", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "heartbeat_interval_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.FleetEvent
+ */
+export const FleetEvent = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.FleetEvent",
+  () => [
+    { no: 1, name: "sequence", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 2, name: "event_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "resource_type", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "previous_phase", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "timestamp_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "heartbeat", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 12, name: "resync_required", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 13, name: "payload_json", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 

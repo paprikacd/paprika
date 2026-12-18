@@ -160,7 +160,7 @@ describe("record widgets", () => {
       ],
       rows: [
         ["Malicious", "<script>alert(1)</script>", "javascript:alert(1)"],
-        ["News", "Read me", "https://shorted.com.au/news"],
+        ["News", "Read me", "https://paprika.example.com/news"],
       ],
     }
     render(

@@ -7,6 +7,117 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-16
+
+### 🐛 Bug Fixes
+
+- Fixed `.github/workflows/release.yml` `verify-publish` distroless server image verification to inspect `/charts/`, TLS root certificates, and the absence of `sh`/`git` via `docker export` instead of invoking `--entrypoint /bin/sh`, with a regression guard in `internal/cicontract/workflows_test.go`.
+
+## [1.0.0] - 2026-12-16
+
+### ✨ Features
+
+- 🏆 **Core CRD `v1` GA Graduation & Tri-Version Kind Soak** (`#507`):
+  - Graduated all 16 core CRDs across `pipelines.paprika.io`, `rollouts.paprika.io`, `core.paprika.io`, `clusters.paprika.io`, and `observability.paprika.io` to `v1` storage while continuing to serve both `v1alpha1` and `v1beta1` (`storage: false`); kept experimental/opt-in groups (`policy`, `featureflags`, `providers`, `sandboxes`) on `v1alpha1`.
+  - Promoted all 16 `v1` root structs to `conversion.Hub`, updated `v1alpha1` and `v1beta1` root structs to `conversion.Convertible` spokes targeting `v1`, registered all `v1` schemes in `cmd/main.go` and `cmd/cloud-run/main.go`, and verified full tri-version round-trips (`v1alpha1 → v1 → v1beta1 → v1 → v1alpha1`) for all 16 CRDs.
+  - Extended `TestMultiVersionCRDContract` to enforce identical OpenAPI v3 structural schemas across `v1alpha1`, `v1beta1`, and `v1`, `< 750 KiB` CRD size bounds, and 1:1 Helm chart template parity (`task chart:crds`).
+  - Extended `hack/test-helm-upgrade-rollback.sh` to verify all 16 CRDs serve `v1alpha1`, `v1beta1`, and `v1` (`storage=v1`) and validate lossless cross-version API server readback across all 5 core groups through `helm install` → `helm upgrade` → `helm rollback`.
+- 🚨 **Live Insights Alert Evaluator, Persistent Alert Rules, Chart Events & Signed Notifications** (`709046bb`, `#510`, `#516`):
+  - Added Chart Events, Alert Rules, Alert History, and Notification Channels UI (`709046bb`) backed by a persistent `/api/alert-rules` CRUD store (`#510`).
+  - Added a live scheduled and on-demand alert rule evaluator (`internal/insights/alert_evaluator.go`, wired into `cmd/paprika-insights/main.go`) tracking `normal → pending (forMinutes) → firing → normal` transitions, emitting chart events automatically, dispatching deduplicated HMAC-SHA256 signed webhooks and Slack alerts, exposing `GET /api/alert-rules/instances` and `POST /api/alert-rules/{test,{id}/evaluate,{id}/silence}`, and removing demo alerting fallbacks (`#516`).
+- 🔐 **Insights Multi-Tenant Project RBAC & Dashboard Library Filtering** (`#517`):
+  - Added an optional `project` field across dashboard Zod, Go validator, JSON Schema, generated TypeScript SDK types, and Terraform provider model/printer.
+  - Propagated verified `X-Paprika-Insights-Projects` scopes through the API proxy for dashboard CRUD and revision routes while keeping instance-wide datasource and query endpoints globally guarded, and added project filtering and badges in `DashboardTree`.
+- 🔭 **Universal Gateway Telemetry Bridge & Live Workbenches** (`#515`):
+  - Added a universal gateway metadata bridge across all gateway connectors (`/observe/api/explore`), exposed `POST /api/logs/query` and `POST /api/profiles/compare` (with read-only API proxy allowlisting), and wired `WorkbenchesHub` (Logs, Profiles, FinOps, Synthetics) and `LogExplorerView` to live backend endpoints with demo fixtures gated strictly out of production.
+- 📊 **Portable `@paprika/chart-kit` Library & Shared Chart Browser Primitives** (`#509`, `#513`, `#520`, `#521`):
+  - Exposed a portable Insights chart kit for dashboard hosts (`#509`) and shared Chart Browser controls, presets, and plot primitives (`#513`).
+  - Added `@paprika/chart-kit/math` (SMA, EMA, Bollinger bands, Z-score, ROC, drawdown, rolling correlation, percentile rank, rebased index, spread/ratio, and declarative `applyOverlayTransform` / `transformPoints`), `npm run build:charts` compiled ESM + `.d.ts` packaging, and tag-driven `publish-sdks.yml` chart-kit publishing (`#520`).
+  - Added `@paprika/chart-kit/metrics` (`summarizeSeries`, `alignSeries`, `niceDomain`, `formatMetricValue`), `@paprika/chart-kit/cache` (bounded LRU + TTL + SWR + in-flight coalescing `createSeriesCache`), and gap-safe `areaPath` (`#521`).
+- 🧪 **Local Dev Lab, Tracing Correlation MCP Tools & Rich Chart Recipes** (`#522`):
+  - Added `task dev:local` (`hack/local-dev`) with mock Kubernetes, rollout simulator, telemetry, alerts, traces, and real Fleet/Observe MCP servers.
+  - Added read-only Observe MCP tools (`list_alert_rules`, `list_alert_instances`, `list_events`), the `tracing-alert-correlation` starter, 12 lint-verified rich plugin templates in `get_insights_schema(kind=plugin)`, console application alert/event deep links, and an interactive Tracing & Event Correlation workbench on the landing page.
+- 🛡️ **Distroless Static Release Image & Resumable Fleet/Log Streaming** (`#523`):
+  - Replaced external `tar` shell-out in `internal/source/s3.go` with a hardened pure-Go `compress/gzip` + `archive/tar` extractor and pinned release images to the verified multi-arch `gcr.io/distroless/static-debian12:nonroot` digest.
+  - Upgraded `internal/api/events.Broker` with monotonic sequence numbers, a 256-entry per-topic replay ring buffer, `SubscribeSince` overflow/resync signaling, and Redis self-echo deduplication; added RBAC-filtered, heartbeated `StreamFleetEvents`, cursor-resumable `StreamResourceLogs`, cross-tab `BroadcastChannel` auth sync, and `createResilientStream` client recovery.
+- 🧠 **Live Kubernetes, Casebook & Provider Wiring Across All 7 Intelligence Workbenches** (`#512`):
+  - Connected Overview, Investigations, Incident Memory, Fleet Atlas, Recovery Rehearsal, Agent Operations, and Discovery tabs to live Kubernetes fleet, casebook, and `ObservabilityProvider` sources with honest empty and uninstrumented states and zero demo leakage in production.
+- ⌨️ **Full Paprika CLI Operator Parity** (`#514`):
+  - Added operator parity commands and tests across `clusters`, `apps`, `pipelines`, `rollouts`, `releases`, `appsets`, `observability`, `insights`, and `workloads` in `cmd/paprika/`.
+- ⚙️ **Bounded `WorkflowPlatform` Execution Worker & Tag-Driven SDK Publishing** (`#518`):
+  - Added `internal/workflows/worker.go` wired into both standalone API server (`cmd/main.go`) and operator mode (`cmd/main_operator.go`) with monotonic fenced worker leases, timer expiration, mandatory durable human-review gating for approval/side-effect steps, read-only `Application` diagnostics, and journal projection reconciliation.
+  - Added strictly tag-driven `.github/workflows/publish-sdks.yml` for `@paprika/insights` (`sdk/typescript`) and `@paprika/chart-kit` (`ui/packages/insights`) publishing to GitHub Packages (`@paprikacd/*`) and npm (with provenance when `NPM_TOKEN` is configured), plus cross-platform `terraform-provider-paprika` release archives.
+
+### 🐛 Bug Fixes
+
+- Resolved multi-version `v1`/`v1beta1`/`v1alpha1` controller/webhook regressions and stabilized CI/Pages builds (`#510`).
+- Pinned canary renders to the release revision (`#511`).
+
+### 📚 Documentation
+
+- Updated `docs/guides/crd-migration.md`, `docs/guides/v1-ga-readiness.md`, and `landing/content/site.json` for `v1` GA graduation (`#507`).
+- Published the `v0.9.0` engineering release blog post and updated landing page CLI download links (`#506`).
+- Prepared and refreshed `docs/releases/v1.0.0.md` and `CHANGELOG.md` covering all GA features (`#508`).
+
+## [0.9.0] - 2026-12-15
+
+### ✨ Features
+
+- 🏛️ **Core CRD `v1beta1` Graduation & Dual-Version Soak** (`#504`):
+  - Graduated all 16 core CRDs across `pipelines.paprika.io`, `rollouts.paprika.io`, `core.paprika.io`, `clusters.paprika.io`, and `observability.paprika.io` to serve both `v1alpha1` (`served: true, storage: false`) and `v1beta1` (`served: true, storage: true`), keeping experimental/opt-in groups on `v1alpha1`.
+  - Added typed Go `conversion.Hub`/`conversion.Convertible` implementations and round-trip tests for all 16 CRDs, registered `v1beta1` schemes in `cmd/main.go` and `cmd/cloud-run/main.go`, and added `TestMultiVersionCRDContract` enforcing `v1alpha1`/`v1beta1` OpenAPI schema equality, `< 600 KiB` manifest bounds, and Helm chart template parity.
+  - Switched `make manifests` to `crd:allowDangerousTypes=true,maxDescLen=0` for compact multi-version CRDs, added explicit `matchPolicy: Equivalent` on all 19 admission webhook rules, and extended `hack/test-helm-upgrade-rollback.sh` to verify live Kind `v1alpha1` ↔ `v1beta1` conversion across upgrade and rollback.
+- 🗂️ **PVC-Free Kubernetes ConfigMap Execution Journal Store** (`#502`):
+  - Added `journal.Mirror` and `KubeConfigMapMirror` (`768 KiB` gzipped cap, `16 MiB` gunzip bound, conflict-safe writes, fail-closed startup hydration), wired `--execution-journal-k8s-configmap`, exposed `executionJournal.kubernetesStore.{enabled,configMapName}` in the Helm chart, and enabled it in `deploy/omega-values.yaml`.
+
+### 🐛 Bug Fixes
+
+- Hardened `TestGetRetryBudgetAndCancellation` timeout headroom in `internal/observabilitygateway/connector/httphelp/httphelp_test.go` to eliminate `-race` CI flakiness (`#502`).
+
+### 📚 Documentation
+
+- Published the CRD Upgrade & Migration Runbook (`docs/guides/crd-migration.md`), registered it in `landing/content/site.json`, and updated `docs/guides/v1-ga-readiness.md` for Gate 1 and Gate 6 completion (`#504`).
+- Published the `v0.8.0` engineering release blog post (`landing/content/blog/paprika-v080-split-plane-journal-upgrade-soak-cli.md`) and documented `executionJournal.kubernetesStore` in `docs/guides/operations.md` and `docs/guides/v1-ga-readiness.md` (`#503`).
+
+### 📦 Other Changes
+
+- Updated landing page CLI download links to `v0.8.0` (`#501`).
+
+## [0.8.0] - 2026-12-15
+
+### ✨ Features
+
+- 📒 **Split-Plane Durable Execution Journal** (`#495`):
+  - Added atomic `Store.RecordPipelineRun` and `PipelineRunRecorder` with caller-safe cloning and monotonic per-pipeline run numbering surviving retention compaction and disk restart.
+  - Added authenticated cluster-internal journal ingest (`POST /internal/journal/events` on `:8082`) and bounded, idempotent `RemoteRecorder` with least-privilege token isolation separate from satellite task dispatch.
+  - Added `--execution-journal-url` / `--execution-journal-token-file` flags, opt-in Helm `executionJournal` persistence (`helm.sh/resource-policy: keep`, `lookup`-preserved Secret, `strategy: Recreate`, `fsGroup: 65532`, NetworkPolicy rules), and single-writer chart validation guards.
+- ⌨️ **Pipelines & Blue-Green Rollout CLI Parity** (`#492`):
+  - Added `paprika pipelines list --project`, `validate`, `apply`, `watch` (`StreamPipelineEvents`), and `runs` (`ListPipelineRuns`).
+  - Added `paprika rollouts list`, `promote`, `switchback` (fail-closed Blue-Green + warm `PreviousActiveRS` guard), and `abort`.
+- 📊 **Insights `F14`/`F17` Runtime Wiring & `v1.0.0` GA Readiness** (`#494`):
+  - Wired lazy-loaded `CardinalityComparisonView` into `MetricInspector` and live `preflightFetcher` into `TargetPreflightPanel` across repository gallery, starter picker, editor, and dashboard manager within first-view CSS budgets.
+  - Normalized `charts/chart/Chart.yaml` dev version to `0.0.0-dev` (with `helm-publish.yml` skipping OCI pushes for `*-dev*`) and published `docs/guides/v1-ga-readiness.md`.
+
+- 🌐 **Interactive Landing Page Platform Uplift** (`#498`):
+  - Added an Orchestration Capability Atlas + CLI preview, interactive Canary & Blue-Green healthcheck/rollback simulator, Multi-Runtime Pod Compute & Sandboxes explorer, and an instant scrubbable SVG Telemetry Playground linked directly into the 39-dashboard / 36-chart live Insights demo console, with unit and Playwright verification coverage (`0.0000` CLS).
+
+### 🐛 Bug Fixes
+
+- Hardened `paprika.validateExecutionJournal` and Deployment `spec.strategy` rendering so values overlays switching `strategy.type: Recreate` with `rollingUpdate: null` validate and render cleanly across Helm 3 and 4 (`#499`).
+
+### 🛡️ Reliability & CI
+
+- Added automated Kind split-plane `helm install` → `helm upgrade` → `helm rollback` → `helm uninstall` soak test (`hack/test-helm-upgrade-rollback.sh`) verifying PVC/Secret/CR preservation, HTTP 200 probes, fail-closed internal journal auth, and durable journal survival (`#496`).
+
+### 📚 Documentation
+
+- Documented `v0.7.0`/`v0.8.0` features, CLI parity, and split-plane execution journal operations, and published the `v0.7.0` Argo parity release blog post (`#493`, `#495`, `#496`).
+
+### 📦 Other Changes
+
+- Streamlined `AGENTS.md` and adjusted Observe plugin metadata to fit listing limits (`#491`).
+- Updated landing page CLI download links to `v0.7.0` (`#484`).
+
 ## [0.7.0] - 2026-12-14
 
 ### ✨ Features
@@ -173,7 +284,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Prevented cluster status writers from overwriting each other (`c37a10ac`).
 
-[Unreleased]: https://github.com/paprikacd/paprika/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/paprikacd/paprika/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/paprikacd/paprika/compare/v0.9.0...v1.0.0
+[0.9.0]: https://github.com/paprikacd/paprika/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/paprikacd/paprika/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/paprikacd/paprika/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/paprikacd/paprika/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/paprikacd/paprika/compare/v0.4.8...v0.5.0

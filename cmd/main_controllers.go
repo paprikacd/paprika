@@ -177,7 +177,7 @@ func setupPipelineControllers(ctx context.Context, mgr ctrl.Manager, k8sClient k
 	}{
 		{"analysisrun", func() error { return setupAnalysisRunController(mgr, k8sClient, operatorNamespace, deps.broker) }},
 		{"pipeline", func() error {
-			return setupPipelineController(mgr, k8sClient, operatorNamespace, deps.shardFilter, deps.broker, deps.executionJournal, tuning.pipelineMaxConcurrent)
+			return setupPipelineController(mgr, k8sClient, operatorNamespace, deps.shardFilter, deps.broker, deps.pipelineRunRecorder, tuning.pipelineMaxConcurrent)
 		}},
 		{"stage", func() error { return setupStageController(mgr, deps.shardFilter, tuning.stageMaxConcurrent) }},
 		{"conftestpolicy", func() error { return setupConftestPolicyController(mgr) }},
@@ -210,7 +210,7 @@ func setupNotificationController(mgr ctrl.Manager, broker *events.Broker) error 
 	return nil
 }
 
-func setupPipelineController(mgr ctrl.Manager, k8sClient kubernetes.Interface, operatorNamespace string, shardFilter *sharding.Filter, broker *events.Broker, executionJournal *journal.Store, maxConcurrent int) error {
+func setupPipelineController(mgr ctrl.Manager, k8sClient kubernetes.Interface, operatorNamespace string, shardFilter *sharding.Filter, broker *events.Broker, executionJournal journal.PipelineRunRecorder, maxConcurrent int) error {
 	if err := (&controller.PipelineReconciler{
 		APIReader: mgr.GetAPIReader(),
 		Scheme:    mgr.GetScheme(),

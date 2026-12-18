@@ -172,3 +172,107 @@ test("the same seed and scenario give identical query() results on two engines",
     await seeded.client.query(SAMPLE_METRIC_REQ, signal),
   )
 })
+
+test("MockInsightsEngine exposes all core data source types, answers typed queries, and validates seeded saved queries", async () => {
+  const { savedQuerySchema } = await import("../schema")
+  const { MOCK_PROVIDER_SAVED_QUERIES } = await import(".")
+  const engine = createMockInsightsEngine({
+    initialConfig: { latencyMs: 0, jitterMs: 0 },
+    storage: null,
+  })
+  const signal = new AbortController().signal
+
+  const providers = await engine.client.providers(signal)
+  const types = new Set(providers.map((p) => p.type))
+  for (const expected of [
+    "prometheus",
+    "postgresql",
+    "mysql",
+    "elasticsearch",
+    "mongodb",
+    "clickhouse",
+    "loki",
+    "tempo",
+    "uptime",
+    "pyroscope",
+    "opencost",
+    "mock",
+  ]) {
+    assert.ok(types.has(expected as typeof providers[number]["type"]), `missing mock provider type: ${expected}`)
+  }
+
+  for (const sq of MOCK_PROVIDER_SAVED_QUERIES) {
+    assert.doesNotThrow(() => savedQuerySchema.parse(sq), `invalid seeded saved query: ${sq.id}`)
+  }
+
+  const queriesToVerify: QueryRequest[] = [
+    { providerId: "mock-postgres-analytics", kind: "records", query: "SELECT * FROM pg_stat_statements", start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-postgres-analytics", kind: "records", query: "SELECT * FROM analytics.saas_cohorts", start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-mysql-orders", kind: "records", query: "SELECT * FROM performance_schema.events_statements_summary_by_digest", start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-elasticsearch-search", kind: "records", query: '{"operation":"index_stats"}', start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-mongodb-catalog", kind: "records", query: '{"operation":"collection_stats"}', start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-clickhouse-events", kind: "records", query: "SELECT * FROM analytics.stream_health", start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-loki-prod", kind: "records", query: '{env="production"}', start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-pyroscope-profiles", kind: "records", query: 'process_cpu:cpu:nanoseconds:cpu:nanoseconds{service_name="checkout-api",version="v2.8.1"}', start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-opencost-finops", kind: "records", query: '{"window":"24h","currency":"AUD"}', start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-uptime-synthetics", kind: "records", query: '{"operation":"slo_summary"}', start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-prometheus-gpu", kind: "metrics", query: "histogram_quantile(0.95, sum by (model, le) (rate(vllm_time_to_first_token_seconds_bucket[5m]))) * 1000", start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-prometheus-eu", kind: "metrics", query: "sum by (consumer_group) (kafka_consumer_lag)", start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-tempo-payments", kind: "traces", query: "{}", start: 1700000000, end: 1700003600, step: 30 },
+    { providerId: "mock-synthetic-lab", kind: "records", query: '{"dataset":"product_funnel"}', start: 1700000000, end: 1700003600, step: 30 },
+  ]
+
+  for (const req of queriesToVerify) {
+    const res = await engine.client.query(req, signal)
+    if (req.kind === "metrics") assert.ok((res.series?.length ?? 0) > 0, `expected series for ${req.providerId}`)
+    if (req.kind === "traces") assert.ok((res.traces?.length ?? 0) > 0, `expected traces for ${req.providerId}`)
+    if (req.kind === "records") assert.ok((res.records?.rows.length ?? 0) > 0, `expected rows for ${req.providerId}`)
+  }
+
+  // Single-trace span waterfall
+  const spanRes = await engine.client.query(
+    { providerId: "mock-tempo-payments", kind: "traces", query: "{}", traceId: "7f9a2e6d6b0a4c1188a0b2c3d4e5f601", start: 1700000000, end: 1700003600, step: 30 },
+    signal,
+  )
+  assert.ok((spanRes.spans?.length ?? 0) >= 6, "expected multi-span waterfall for traceId query")
+
+  // Live Prometheus metric_metadata
+  const meta = await engine.client.metadata("mock-prometheus-gpu", { kind: "metric_metadata", metric: "vllm_time_to_first_token_seconds_bucket" }, signal)
+  assert.equal(meta.metricInfo?.type, "histogram")
+  assert.equal(meta.metricInfo?.unit, "s")
+
+  // Correlated logs & workbench endpoints
+  const logs = await engine.client.relatedLogs!(
+    { providerId: "observability/loki", traceId: "7f9a2e6d6b0a4c1188a0b2c3d4e5f601", service: "payments", mode: "exact_id", startMs: 1700000000000, endMs: 1700000060000 },
+    signal,
+  )
+  assert.ok((logs.records?.rows.length ?? 0) > 0, "expected correlated log rows")
+
+  const openCostRes = await engine.client.query(
+    { providerId: "mock-opencost-finops", kind: "records", query: '{"window":"24h","currency":"AUD"}', start: 1700000000, end: 1700003600, step: 30 },
+    signal,
+  )
+  const costEval = await engine.client.evaluateCostAllocation!(
+    {
+      openCostFrame: openCostRes.records,
+      outcomes: { controlAttempts: 10000, canaryAttempts: 10000, controlCompletions: 9800, canaryCompletions: 9700, retries: 120, windowCompatible: true },
+    },
+    signal,
+  )
+  assert.equal(costEval.reconciles, true)
+  assert.equal(costEval.currency, "AUD")
+  assert.ok(costEval.unallocatedTotal > 0)
+
+  // Degraded provider returns failed health ping and 503 on query
+  const degradedPing = await engine.client.testProvider("mock-prometheus-dr-degraded", signal)
+  assert.equal(degradedPing.ok, false)
+  await assert.rejects(
+    () => engine.client.query({ providerId: "mock-prometheus-dr-degraded", kind: "metrics", query: "up", start: 1700000000, end: 1700003600, step: 30 }, signal),
+    (err: unknown) => err instanceof InsightsQueryError && err.status === 503,
+  )
+
+  // Disabling a provider removes it from active catalog
+  engine.updateConfig({ disabledProviderIds: ["mock-postgres-analytics"] })
+  const afterDisable = await engine.client.providers(signal)
+  assert.equal(afterDisable.some((p) => p.id === "mock-postgres-analytics"), false)
+})

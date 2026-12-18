@@ -4,6 +4,7 @@ import { createElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Image as ImageIcon, MessageSquareCode, RotateCcw, Search, Shuffle, Sparkles } from "lucide-react"
 import { stringify } from "yaml"
 import gammaTheme from "../gamma/gamma-theme.module.css"
+import { StyleActions, StylePresets, StyleSegment, CURVES, GRID_STYLES } from "../chart-kit/studio"
 import { GammaSelect } from "../gamma/select"
 import { GammaTabs } from "../gamma/tabs"
 import { columnWidth, GRID_COLUMNS, rowsToPixels, STANDARD_GRID } from "../grid-geometry"
@@ -393,12 +394,15 @@ function ChartDetail({ type, workspace, end, exampleHref, sourceForm, onSourceFo
   const examples = useMemo(() => note.specimens.map(specimen => workspace && findSpecimen(workspace.repositoryExamples, specimen)), [workspace, note])
   const [view, setView] = useState("example-0")
   const tabs = [
-    ...examples.map((found, index) => ({
-      id: `example-${index}`,
-      // Until the library has loaded, and for an example that is gone, the tab is numbered.
-      title: found?.widget.title ?? (examples.length === 1 ? "Example" : `Example ${index + 1}`),
-      content: <Specimen found={found} workspace={workspace} end={end} exampleHref={exampleHref} form={sourceForm} onForm={onSourceForm} sources={sources} />,
-    })),
+    ...examples.map((found, index) => {
+      const tabId = `example-${index}`
+      return {
+        id: tabId,
+        // Until the library has loaded, and for an example that is gone, the tab is numbered.
+        title: found?.widget.title ?? (examples.length === 1 ? "Example" : `Example ${index + 1}`),
+        content: <Specimen active={view === tabId} found={found} workspace={workspace} end={end} exampleHref={exampleHref} form={sourceForm} onForm={onSourceForm} sources={sources} />,
+      }
+    }),
     ...(fields.length > 0 ? [{
       id: "settings", title: "Settings",
       content: (
@@ -453,8 +457,8 @@ function ChartDetail({ type, workspace, end, exampleHref, sourceForm, onSourceFo
  * runs into what follows it. More width never makes a tile's content taller, so only less is avoided. The dashboard it
  * comes from and its JSON take the room beside the preview, so a narrow example does not leave the pane empty.
  */
-function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }: {
-  found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
+function Specimen({ active, found, workspace, end, exampleHref, form, onForm, sources }: {
+  active: boolean; found: FoundSpecimen | undefined; workspace: RepositoryWorkspace | undefined; end: number; exampleHref: (dashboardId: string) => string
   form: SourceFormId; onForm: (form: SourceFormId) => void; sources: ChartSourcesState
 }) {
   const [copied, setCopied] = useState<"" | "done" | "failed">("")
@@ -595,7 +599,7 @@ function Specimen({ found, workspace, end, exampleHref, form, onForm, sources }:
         />
       )}
       <figure className={css.specimen} style={footprint}>
-        <MountWhenNear className={css.preview}>
+        <MountWhenNear className={css.preview} active={active}>
           {!workspace ? <p className={css.loading} role="status">Loading the example…</p>
             : !effectiveFound ? <p className={css.loading}>This example is no longer in the library.</p>
             : <SpecimenTile workspace={workspace} found={effectiveFound} end={end} onIdealHeight={supportsAutoHeight ? setAutoHeightPx : undefined} />}
@@ -852,65 +856,30 @@ function StyleStudio({
     <div className={css.styleStudio} data-testid="chart-style-studio" aria-label="Style studio">
       <div className={css.styleStudioTop}>
         <div className="inline-flex items-center gap-1.5">
-          <button
-            type="button"
-            className={css.randomiseButton}
-            data-testid="randomise-style"
-            onClick={onRandomise}
-          >
-            <Shuffle size={13} aria-hidden="true" />
-            Randomise style
-          </button>
-          {canTooltipSubChart && (
-            <button
-              type="button"
-              className={css.randomiseTooltipButton}
-              data-testid="randomise-tooltip"
-              title="Randomise floating tooltip sub-chart & placement"
-              onClick={onRandomiseTooltip}
-            >
-              <MessageSquareCode size={13} aria-hidden="true" />
-              Randomise tooltip
-            </button>
-          )}
-          {isCustomized && (
-            <button
-              type="button"
-              className={css.resetStyleButton}
-              data-testid="reset-style"
-              onClick={onReset}
-            >
-              <RotateCcw size={12} aria-hidden="true" />
-              Reset
-            </button>
-          )}
+          <StyleActions onRandomise={onRandomise} onReset={isCustomized ? onReset : undefined}
+            randomClassName={css.randomiseButton} resetClassName={css.resetStyleButton}
+            shuffleIcon={<Shuffle size={13} aria-hidden="true" />} resetIcon={<RotateCcw size={12} aria-hidden="true" />}>
+            {canTooltipSubChart && (
+              <button
+                type="button"
+                className={css.randomiseTooltipButton}
+                data-testid="randomise-tooltip"
+                title="Randomise floating tooltip sub-chart & placement"
+                onClick={onRandomiseTooltip}
+              >
+                <MessageSquareCode size={13} aria-hidden="true" />
+                Randomise tooltip
+              </button>
+            )}
+          </StyleActions>
         </div>
-        <div className={css.styleLooks} role="group" aria-label="Style presets">
+        <StylePresets looks={STYLE_LOOKS} active={activeLook} onSelect={look => onLook(look.id)}
+          className={css.styleLooks} buttonClassName={css.styleLookButton} swatchClassName={css.paletteSwatches}>
           <span className={css.styleLooksLabel}>
             <Sparkles size={11} aria-hidden="true" />
             Looks
           </span>
-          {STYLE_LOOKS.map((look) => {
-            const lookPalette = look.patch.palette ?? "paprika"
-            return (
-              <button
-                key={look.id}
-                type="button"
-                className={css.styleLookButton}
-                data-active={activeLook === look.id ? "true" : undefined}
-                title={look.summary}
-                onClick={() => onLook(look.id)}
-              >
-                <span className={css.paletteSwatches} aria-hidden="true">
-                  <i style={{ background: seriesHex(0, "light", lookPalette) }} />
-                  <i style={{ background: seriesHex(1, "light", lookPalette) }} />
-                  <i style={{ background: seriesHex(2, "light", lookPalette) }} />
-                </span>
-                {look.label}
-              </button>
-            )
-          })}
-        </div>
+        </StylePresets>
       </div>
 
       <div className={css.styleControls}>
@@ -960,34 +929,18 @@ function StyleStudio({
 
             <span className={css.styleField}>
               <span className={css.styleFieldLabel}>Curve</span>
-              <span className={css.styleSegment} role="group" aria-label="Line curve">
-                {(["linear", "monotone", "step"] as readonly CurveOption[]).map((curve) => (
-                  <button
-                    key={curve}
-                    type="button"
-                    aria-pressed={(options.curve ?? "linear") === curve}
-                    onClick={() => onPatch({ curve })}
-                  >
-                    {curve === "linear" ? "Linear" : curve === "monotone" ? "Smooth" : "Step"}
-                  </button>
-                ))}
-              </span>
+              <StyleSegment label="Line curve" className={css.styleSegment} options={CURVES}
+                value={options.curve ?? "linear"} onChange={curve => onPatch({ curve })}>
+                {curve => curve === "linear" ? "Linear" : curve === "monotone" ? "Smooth" : "Step"}
+              </StyleSegment>
             </span>
 
             <span className={css.styleField}>
               <span className={css.styleFieldLabel}>Grid</span>
-              <span className={css.styleSegment} role="group" aria-label="Grid line style">
-                {(["solid", "dashed", "dotted"] as readonly GridStyleOption[]).map((gridStyle) => (
-                  <button
-                    key={gridStyle}
-                    type="button"
-                    aria-pressed={(options.gridStyle ?? "solid") === gridStyle}
-                    onClick={() => onPatch({ showGrid: true, gridStyle })}
-                  >
-                    {gridStyle[0].toUpperCase() + gridStyle.slice(1)}
-                  </button>
-                ))}
-              </span>
+              <StyleSegment label="Grid line style" className={css.styleSegment} options={GRID_STYLES}
+                value={options.gridStyle ?? "solid"} onChange={gridStyle => onPatch({ showGrid: true, gridStyle })}>
+                {style => style[0].toUpperCase() + style.slice(1)}
+              </StyleSegment>
             </span>
 
             <button

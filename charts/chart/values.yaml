@@ -1686,6 +1686,46 @@ hooks:
     ## Priority class for the hook pod (defaults to .priorityClassName)
     # priorityClassName: ""
 
+## Durable append-oriented execution journal backing GetDeploymentExecutionJournal,
+## ListSourceEvents, ListPipelineRuns, and GetPipelineRun.
+##
+## In deploymentMode: monolith, the controller-manager owns the single-writer
+## journal directory directly. In deploymentMode: split, the api-server owns
+## the single-writer journal directory and exposes an authenticated internal
+## ingest route (/internal/journal/events) on its cluster-internal listener;
+## the controller-manager forwards terminal execution records over the
+## cluster-internal Service without mounting the journal PVC.
+executionJournal:
+  # -- Enable durable execution journal storage. Off by default; when disabled,
+  # journal RPCs honestly report DATA_STATE_NOT_CONFIGURED.
+  enabled: false
+  # -- Mount path and --execution-journal-dir inside the journal-owner pod
+  # (api-server in split mode, controller-manager in monolith mode).
+  dir: /var/lib/paprika/journal
+  # -- Existing Secret holding the shared bearer token (key: token) used by the
+  # controller-manager to authenticate against the api-server's internal journal
+  # ingest endpoint in split mode. When empty, the chart creates and preserves
+  # a dedicated Secret across upgrades via Helm lookup.
+  existingSecret: ""
+  # -- Directory where the shared journal bearer token Secret is mounted in split mode.
+  tokenMountPath: /etc/paprika-execution-journal
+  # -- Full path to the shared journal bearer token file in split mode.
+  tokenFile: /etc/paprika-execution-journal/token
+  # -- Persistent storage for the single-writer execution journal directory.
+  # Set persistence.enabled=false only for ephemeral smoke tests (uses emptyDir).
+  persistence:
+    enabled: true
+    existingClaim: ""
+    storageClassName: ""
+    accessMode: ReadWriteOnce
+    size: 2Gi
+  # -- Optional Kubernetes ConfigMap mirror retaining compressed journal
+  # snapshots in the release namespace across pod restarts without requiring a
+  # PersistentVolumeClaim (mirrors Insights' kubernetesStore pattern).
+  kubernetesStore:
+    enabled: false
+    configMapName: ""
+
 ## Mutual TLS for inter-service communication (split-plane mode).
 ## When enabled, renders cert-manager Certificates for each component's
 ## serving TLS + a CA Certificate. Components mount the certs and serve TLS.

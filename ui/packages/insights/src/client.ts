@@ -38,15 +38,51 @@ import { parseRecordFrame } from "./record-data"
 import { parseTruncation } from "./truncation"
 import { parseDashboardBundle, type DashboardBundle } from "./workspace-transfer"
 
+import type { StoredEvent } from "./workspace-events"
+import type { AlertRule, AlertRuleDraft } from "./alerting"
+import type { AlertRuleTestReport } from "./alert-testing"
+import type { LogEntry } from "./log-explorer"
+import type { ProfileCaptureInput } from "./profile-comparison"
+import type { LiveProfilePairRequest } from "./profile-source"
+
+export type SelfServiceProviderType =
+  | "prometheus"
+  | "tempo"
+  | "postgresql"
+  | "mysql"
+  | "loki"
+  | "pyroscope"
+  | "opencost"
+  | "clickhouse"
+  | "bigquery"
+  | "snowflake"
+  | "elasticsearch"
+  | "mongodb"
+  | "cloudwatch"
+  | "redis"
+  | "kafka"
+  | "datadog"
+  | "influxdb"
+  | "jaeger"
+  | "uptime"
+
 export interface ProviderConfig {
   id: string
   name: string
-  type: "prometheus" | "tempo"
+  type: SelfServiceProviderType
   url: string
   bearerTokenEnv?: string
   headersEnv?: Record<string, string>
   managed?: boolean
   etag?: string
+}
+
+export interface LogQueryRequest {
+  providerId?: string
+  query: string
+  startMs: number
+  endMs: number
+  limit?: number
 }
 export interface ProviderMetadata {
   values: string[]
@@ -98,6 +134,29 @@ export interface CostAllocationAPIRequest {
   rows?: readonly CostCategoryRowInput[]
   openCostFrame?: RecordFrame
   outcomes: CostOutcomePopulationsInput
+}
+
+export interface ProfileCompareAPIRequest extends Partial<LiveProfilePairRequest> {
+  controlRequests?: number
+  canaryRequests?: number
+  controlFrame?: RecordFrame
+  canaryFrame?: RecordFrame
+  control?: ProfileCaptureInput
+  canary?: ProfileCaptureInput
+}
+
+export interface ProfileCompareAPIResponse {
+  control: ProfileCaptureInput
+  canary: ProfileCaptureInput
+  providerId?: string
+  summary: {
+    compatible: boolean
+    issues?: string[]
+    controlExclusiveSamples: number
+    canaryExclusiveSamples: number
+    deltaExclusiveSamples: number
+    relativeChangePercent: number | null
+  }
 }
 
 export interface CostAllocationAPIResponse {
@@ -267,6 +326,21 @@ export interface InsightsClient {
   summarizeSyntheticJourneys?(request: SyntheticJourneyAPIRequest, signal?: AbortSignal): Promise<SyntheticJourneyAPIResponse>
   /** Read-only interval cost allocation ledger evaluation (rows or live gateway OpenCost frame). */
   evaluateCostAllocation?(request: CostAllocationAPIRequest, signal?: AbortSignal): Promise<CostAllocationAPIResponse>
+  /** Workspace stored events and chart annotations. */
+  listEvents?(signal?: AbortSignal): Promise<StoredEvent[]>
+  saveEvent?(event: StoredEvent): Promise<StoredEvent>
+  deleteEvent?(id: string): Promise<void>
+  /** Alerting rules lifecycle (CRUD + server-side live evaluate, silence, dry-run test). */
+  listAlertRules?(signal?: AbortSignal): Promise<AlertRule[]>
+  saveAlertRule?(rule: AlertRule): Promise<AlertRule>
+  deleteAlertRule?(id: string): Promise<void>
+  evaluateAlertRule?(id: string, signal?: AbortSignal): Promise<AlertRule>
+  silenceAlertRule?(id: string, minutes: number | null, signal?: AbortSignal): Promise<AlertRule>
+  testAlertRule?(rule: AlertRule | AlertRuleDraft, signal?: AbortSignal): Promise<AlertRuleTestReport>
+  /** Standalone structured log explorer query. */
+  queryLogs?(request: LogQueryRequest, signal?: AbortSignal): Promise<LogEntry[]>
+  /** Read-only differential profile comparison over live Pyroscope providers or supplied frames. */
+  compareProfiles?(request: ProfileCompareAPIRequest, signal?: AbortSignal): Promise<ProfileCompareAPIResponse>
 }
 
 // A proxy may weaken the HTTP validator when compressing a response. Keep the
@@ -937,6 +1011,69 @@ export function createInsightsClient(
     evaluateCostAllocation: async (body, signal) =>
       readJSON<CostAllocationAPIResponse>(
         await request("/cost-allocation/evaluate", {
+          method: "POST",
+          body: JSON.stringify(body),
+          signal,
+        }),
+      ),
+    listEvents: async (signal) =>
+      (await readJSON<{ events: StoredEvent[] }>(await request("/events", { signal }))).events ?? [],
+    saveEvent: async (event) =>
+      readJSON<StoredEvent>(
+        await request(`/events/${encodeURIComponent(event.id)}`, {
+          method: "PUT",
+          body: JSON.stringify(event),
+        }),
+      ),
+    deleteEvent: async (id) => {
+      await request(`/events/${encodeURIComponent(id)}`, { method: "DELETE" })
+    },
+    listAlertRules: async (signal) =>
+      (await readJSON<{ rules: AlertRule[] }>(await request("/alert-rules", { signal }))).rules ?? [],
+    saveAlertRule: async (rule) =>
+      readJSON<AlertRule>(
+        await request(`/alert-rules/${encodeURIComponent(rule.id)}`, {
+          method: "PUT",
+          body: JSON.stringify(rule),
+        }),
+      ),
+    deleteAlertRule: async (id) => {
+      await request(`/alert-rules/${encodeURIComponent(id)}`, { method: "DELETE" })
+    },
+    evaluateAlertRule: async (id, signal) =>
+      readJSON<AlertRule>(
+        await request(`/alert-rules/${encodeURIComponent(id)}/evaluate`, {
+          method: "POST",
+          signal,
+        }),
+      ),
+    silenceAlertRule: async (id, minutes, signal) =>
+      readJSON<AlertRule>(
+        await request(`/alert-rules/${encodeURIComponent(id)}/silence`, {
+          method: "POST",
+          body: JSON.stringify({ minutes }),
+          signal,
+        }),
+      ),
+    testAlertRule: async (rule, signal) =>
+      readJSON<AlertRuleTestReport>(
+        await request("/alert-rules/test", {
+          method: "POST",
+          body: JSON.stringify(rule),
+          signal,
+        }),
+      ),
+    queryLogs: async (body, signal) =>
+      (await readJSON<{ entries: LogEntry[] }>(
+        await request("/logs/query", {
+          method: "POST",
+          body: JSON.stringify(body),
+          signal,
+        }),
+      )).entries ?? [],
+    compareProfiles: async (body, signal) =>
+      readJSON<ProfileCompareAPIResponse>(
+        await request("/profiles/compare", {
           method: "POST",
           body: JSON.stringify(body),
           signal,

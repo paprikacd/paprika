@@ -1,12 +1,11 @@
 import type { Drilldown, DrilldownBinding, QueryResult, Widget } from "./schema";
 import type { DrilldownContext } from "./drilldown";
+import { validTimestamp } from "./chart-kit/sampling";
 
 type Series = NonNullable<QueryResult["series"]>[number];
 type Trace = NonNullable<QueryResult["traces"]>[number];
 
-/** JavaScript dates have a narrower valid range than finite IEEE numbers. */
-export const validTimestamp = (value: number) =>
-  Number.isFinite(value) && Math.abs(value) <= 8.64e15;
+export { validTimestamp };
 
 export function metricContext(
   series: Series,

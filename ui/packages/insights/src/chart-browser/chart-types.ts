@@ -97,7 +97,7 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     group: "time",
     goodFor: "A line chart from query rows, not from metric samples: dated records from a database or an application API.",
     needs: "Records with an x column (a number, a time or a category) and one to eight numeric columns.",
-    specimens: [{ dashboard: "example-shorted-housing-feature", widget: "bank-short-basket" }],
+    specimens: [{ dashboard: market, widget: "market-sector-trend" }],
   },
   streamgraph: {
     group: "time",
@@ -141,7 +141,7 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     group: "compare",
     goodFor: "The share each of a few parts has of a total. Past five or six slices a bar chart reads better.",
     needs: "Metric series whose latest values add up to a whole.",
-    specimens: [{ dashboard: service, widget: "service-regions" }, { dashboard: inference, widget: "inference-models" }, { dashboard: "example-shorted-operations", widget: "p10-t0" }],
+    specimens: [{ dashboard: service, widget: "service-regions" }, { dashboard: inference, widget: "inference-models" }, { dashboard: postgresReplication, widget: "pgrepl-wal-composition" }],
   },
   "records-bar": {
     group: "compare",
@@ -170,7 +170,7 @@ export const CHART_TYPE_NOTES: Readonly<Record<string, ChartTypeNote>> = {
     specimens: [
       { dashboard: productDelivery, widget: "prod-dep-matrix" },
       { dashboard: market, widget: "market-correlation" },
-      { dashboard: "example-shorted-widget-catalog", widget: "correlation-matrix" },
+      { dashboard: postgres, widget: "pg-lock-matrix" },
     ],
   },
   "scatter-quadrant": {

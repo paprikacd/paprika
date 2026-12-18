@@ -40,7 +40,7 @@ const mockSearch = vi.hoisted(() => ({
   value: "namespace=payments&name=checkout-api",
 }))
 
-const mockCoverage = vi.hoisted(() => ({ dashboards: [] as unknown[] }))
+const mockCoverage = vi.hoisted(() => ({ dashboards: [] as unknown[], alerts: [] as unknown[] }))
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(mockSearch.value),
@@ -48,6 +48,7 @@ vi.mock("next/navigation", () => ({
 
 vi.mock("@/lib/insights-coverage", () => ({
   useApplicationDashboards: () => ({ data: mockCoverage.dashboards }),
+  useApplicationAlerts: () => ({ data: mockCoverage.alerts }),
 }))
 
 vi.mock("@connectrpc/connect", () => ({
@@ -146,6 +147,7 @@ describe("ApplicationDetailPage", () => {
     vi.clearAllMocks()
     mockSearch.value = "namespace=payments&name=checkout-api"
     mockCoverage.dashboards = []
+    mockCoverage.alerts = []
     mockClient.getApplication.mockResolvedValue({ application: { ...APPLICATION } })
     mockClient.queryApplications.mockResolvedValue(new QueryApplicationsResponse())
     mockClient.listReleases.mockResolvedValue({ releases: [] })

@@ -87,14 +87,15 @@ type operatorCache interface {
 }
 
 type operatorDependencies struct {
-	cache            operatorCache
-	telemetry        *observability.Telemetry
-	shardFilter      *sharding.Filter
-	broker           *events.Broker
-	repoServerAddr   string
-	coordinator      *coordinator.Coordinator
-	fleetReader      fleet.Reader
-	executionJournal *journal.Store
+	cache               operatorCache
+	telemetry           *observability.Telemetry
+	shardFilter         *sharding.Filter
+	broker              *events.Broker
+	repoServerAddr      string
+	coordinator         *coordinator.Coordinator
+	fleetReader         fleet.Reader
+	executionJournal    *journal.Store
+	pipelineRunRecorder journal.PipelineRunRecorder
 	// satelliteTasks is what the release controller dispatches through: the
 	// local hub in a single-process deployment, or a dispatcher pointed at the
 	// API server's internal listener when the links live in another pod.
@@ -151,22 +152,46 @@ func buildOperatorDependencies(ctx context.Context, cfg *cliConfig, setupLog log
 		return nil, fmt.Errorf("create event broker: %w", err)
 	}
 
-	var executionJournal *journal.Store
-	if dir := strings.TrimSpace(cfg.ExecutionJournalDir); dir != "" {
-		executionJournal, err = journal.Open(journal.StoreOptions{Dir: dir})
-		if err != nil {
-			return nil, fmt.Errorf("open execution journal store: %w", err)
-		}
-	}
-
 	return &operatorDependencies{
-		cache:            c,
-		telemetry:        telemetry,
-		shardFilter:      shardFilter,
-		broker:           broker,
-		repoServerAddr:   cfg.RepoServerAddr,
-		executionJournal: executionJournal,
+		cache:          c,
+		telemetry:      telemetry,
+		shardFilter:    shardFilter,
+		broker:         broker,
+		repoServerAddr: cfg.RepoServerAddr,
 	}, nil
+}
+
+// buildOperatorExecutionJournal selects either the local single-writer journal
+// store (monolith mode via --execution-journal-dir, optionally mirrored to a
+// Kubernetes ConfigMap via --execution-journal-k8s-configmap) or the
+// authenticated remote journal recorder pointed at the API server's internal
+// listener (split mode via --execution-journal-url + --execution-journal-token-file).
+func buildOperatorExecutionJournal(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface) (*journal.Store, journal.PipelineRunRecorder, error) {
+	if err := validateExecutionJournalConfig(cfg); err != nil {
+		return nil, nil, err
+	}
+	if strings.TrimSpace(cfg.ExecutionJournalDir) != "" {
+		store, err := openLocalExecutionJournal(ctx, cfg, k8sClient)
+		if err != nil {
+			return nil, nil, err
+		}
+		return store, store, nil
+	}
+	if remoteURL := strings.TrimSpace(cfg.ExecutionJournalURL); remoteURL != "" {
+		token, err := readComponentToken(strings.TrimSpace(cfg.ExecutionJournalTokenFile))
+		if err != nil {
+			return nil, nil, err
+		}
+		if token == "" {
+			return nil, nil, errors.New("--execution-journal-url requires a non-empty --execution-journal-token-file")
+		}
+		remote, err := journal.NewRemoteRecorder(remoteURL, token)
+		if err != nil {
+			return nil, nil, fmt.Errorf("configure remote execution journal recorder: %w", err)
+		}
+		return nil, remote, nil
+	}
+	return nil, nil, nil
 }
 
 func closeOperatorDependencies(ctx context.Context, deps *operatorDependencies, setupLog logr.Logger) {
@@ -262,6 +287,13 @@ func runOperatorMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 		return fmt.Errorf("build operator governance: %w", err)
 	}
 
+	executionJournal, pipelineRunRecorder, err := buildOperatorExecutionJournal(opCtx, cfg, gov.k8sClient)
+	if err != nil {
+		return err
+	}
+	deps.executionJournal = executionJournal
+	deps.pipelineRunRecorder = pipelineRunRecorder
+
 	deps.satelliteHub = newInstrumentedHub()
 	satelliteTasks, err := newSatelliteTaskDispatcher(cfg, deps.satelliteHub)
 	if err != nil {
@@ -283,7 +315,7 @@ func runOperatorMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 	// The internal listener follows the hub, not the mode: a single-process
 	// deployment that is asked to serve component-to-component routes serves
 	// them, and split mode's API server does the same from api mode.
-	if err := startInternalDispatchServer(opCtx, cfg, deps.satelliteHub, setupLog); err != nil {
+	if err := startInternalDispatchServer(opCtx, cfg, deps.satelliteHub, deps.executionJournal, setupLog); err != nil {
 		return err
 	}
 
@@ -633,6 +665,7 @@ func startOperatorUIServer(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig
 			setupLog.Error(srvErr, "UI server exited with error")
 		}
 	}()
+	startWorkflowRunWorker(ctx, mgr.GetClient(), cfg.APINamespace, executionJournal, setupLog)
 	return nil
 }
 

@@ -81,6 +81,7 @@ export function DashboardManager({
   onRefreshQueries,
   onReviewBundle,
   validateDocument,
+  preflightFetcher,
   variableCatalog,
   onClose,
   busy,
@@ -101,6 +102,7 @@ export function DashboardManager({
   onRefreshQueries?: PortableImportProps["onRefreshQueries"];
   onReviewBundle?: PortableImportProps["onReviewBundle"];
   validateDocument?: PortableImportProps["validateDocument"];
+  preflightFetcher?: PortableImportProps["preflightFetcher"];
   onClose: () => void;
 }) {
   const library = useSavedQueryLibrary();
@@ -360,6 +362,7 @@ export function DashboardManager({
       <PortableImportPanel
         providers={providers}
         validateDocument={validateDocument}
+        preflightFetcher={preflightFetcher}
         onBusyChange={setImporting}
         onRefreshQueries={onRefreshQueries}
         onReviewBundle={onReviewBundle}

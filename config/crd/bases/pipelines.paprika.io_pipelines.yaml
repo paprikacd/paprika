@@ -14,44 +14,26 @@ spec:
     singular: pipeline
   scope: Namespaced
   versions:
-  - name: v1alpha1
+  - name: v1
     schema:
       openAPIV3Schema:
-        description: Pipeline represents a CI/CD pipeline.
         properties:
           apiVersion:
-            description: |-
-              APIVersion defines the versioned schema of this representation of an object.
-              Servers should convert recognized schemas to the latest internal value, and
-              may reject unrecognized values.
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
             type: string
           kind:
-            description: |-
-              Kind is a string value representing the REST resource this object represents.
-              Servers may infer this from the endpoint the client submits requests to.
-              Cannot be updated.
-              In CamelCase.
-              More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
             type: string
           metadata:
             type: object
           spec:
-            description: PipelineSpec defines the specification for a pipeline.
             properties:
               artifacts:
                 items:
-                  description: PipelineOutput defines an output artifact of a pipeline.
                   properties:
                     name:
                       type: string
                     path:
                       type: string
                     repositoryRef:
-                      description: |-
-                        RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
-                        Repository (type: oci) in the same namespace whose base URL and
-                        credentials resolve a relative artifact Path.
                       type: string
                     step:
                       type: string
@@ -64,7 +46,6 @@ spec:
                 type: integer
               sources:
                 items:
-                  description: Source defines a source for the pipeline.
                   properties:
                     secretRef:
                       type: string
@@ -80,7 +61,6 @@ spec:
                 type: array
               steps:
                 items:
-                  description: PipelineStep defines a step in a pipeline.
                   properties:
                     depends:
                       items:
@@ -92,18 +72,12 @@ spec:
                       type: string
                     outputs:
                       items:
-                        description: PipelineOutput defines an output artifact of
-                          a pipeline.
                         properties:
                           name:
                             type: string
                           path:
                             type: string
                           repositoryRef:
-                            description: |-
-                              RepositoryRef optionally names a reusable core.paprika.io/v1alpha1
-                              Repository (type: oci) in the same namespace whose base URL and
-                              credentials resolve a relative artifact Path.
                             type: string
                           step:
                             type: string
@@ -128,12 +102,9 @@ spec:
             - steps
             type: object
           status:
-            description: PipelineStatus represents the status of a pipeline.
             properties:
               artifactRefs:
                 items:
-                  description: PipelineArtifactRef records an artifact produced by
-                    a pipeline run.
                   properties:
                     createdAt:
                       format: int64
@@ -145,8 +116,6 @@ spec:
                     name:
                       type: string
                     phase:
-                      description: PipelineArtifactPhase represents the verification
-                        phase of a pipeline artifact.
                       enum:
                       - Pending
                       - Ready
@@ -169,14 +138,9 @@ spec:
                 format: date-time
                 type: string
               observedGeneration:
-                description: ObservedGeneration is the last observed generation of
-                  the spec.
                 format: int64
                 type: integer
               phase:
-                description: |-
-                  PipelinePhase represents the phase of a pipeline.
-                  PipelinePhase represents the phase of a pipeline.
                 enum:
                 - Running
                 - Succeeded
@@ -185,7 +149,6 @@ spec:
                 type: string
               stepStatuses:
                 items:
-                  description: StepStatus represents the status of a pipeline step.
                   properties:
                     completedAt:
                       format: date-time
@@ -195,7 +158,6 @@ spec:
                     name:
                       type: string
                     phase:
-                      description: StepPhase represents the phase of a pipeline step.
                       enum:
                       - Pending
                       - Running
@@ -219,5 +181,343 @@ spec:
         type: object
     served: true
     storage: true
+    subresources:
+      status: {}
+  - name: v1alpha1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              artifacts:
+                items:
+                  properties:
+                    name:
+                      type: string
+                    path:
+                      type: string
+                    repositoryRef:
+                      type: string
+                    step:
+                      type: string
+                  required:
+                  - name
+                  - path
+                  type: object
+                type: array
+              maxParallel:
+                type: integer
+              sources:
+                items:
+                  properties:
+                    secretRef:
+                      type: string
+                    type:
+                      enum:
+                      - git
+                      type: string
+                    url:
+                      type: string
+                  required:
+                  - type
+                  type: object
+                type: array
+              steps:
+                items:
+                  properties:
+                    depends:
+                      items:
+                        type: string
+                      type: array
+                    image:
+                      type: string
+                    name:
+                      type: string
+                    outputs:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          path:
+                            type: string
+                          repositoryRef:
+                            type: string
+                          step:
+                            type: string
+                        required:
+                        - name
+                        - path
+                        type: object
+                      type: array
+                    retry:
+                      type: integer
+                    script:
+                      type: string
+                    timeout:
+                      type: integer
+                  required:
+                  - image
+                  - name
+                  - script
+                  type: object
+                type: array
+            required:
+            - steps
+            type: object
+          status:
+            properties:
+              artifactRefs:
+                items:
+                  properties:
+                    createdAt:
+                      format: int64
+                      type: integer
+                    digest:
+                      type: string
+                    kind:
+                      type: string
+                    name:
+                      type: string
+                    phase:
+                      enum:
+                      - Pending
+                      - Ready
+                      - Failed
+                      type: string
+                    producingStep:
+                      type: string
+                    reference:
+                      type: string
+                    resolvedReference:
+                      type: string
+                  required:
+                  - kind
+                  - name
+                  type: object
+                type: array
+              lastExecutionId:
+                type: string
+              lastExecutionTime:
+                format: date-time
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Running
+                - Succeeded
+                - Failed
+                - Cancelled
+                type: string
+              stepStatuses:
+                items:
+                  properties:
+                    completedAt:
+                      format: date-time
+                      type: string
+                    logRef:
+                      type: string
+                    name:
+                      type: string
+                    phase:
+                      enum:
+                      - Pending
+                      - Running
+                      - Succeeded
+                      - Failed
+                      - Skipped
+                      - Cancelled
+                      type: string
+                    startedAt:
+                      format: date-time
+                      type: string
+                  required:
+                  - name
+                  - phase
+                  type: object
+                type: array
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: false
+    subresources:
+      status: {}
+  - name: v1beta1
+    schema:
+      openAPIV3Schema:
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            properties:
+              artifacts:
+                items:
+                  properties:
+                    name:
+                      type: string
+                    path:
+                      type: string
+                    repositoryRef:
+                      type: string
+                    step:
+                      type: string
+                  required:
+                  - name
+                  - path
+                  type: object
+                type: array
+              maxParallel:
+                type: integer
+              sources:
+                items:
+                  properties:
+                    secretRef:
+                      type: string
+                    type:
+                      enum:
+                      - git
+                      type: string
+                    url:
+                      type: string
+                  required:
+                  - type
+                  type: object
+                type: array
+              steps:
+                items:
+                  properties:
+                    depends:
+                      items:
+                        type: string
+                      type: array
+                    image:
+                      type: string
+                    name:
+                      type: string
+                    outputs:
+                      items:
+                        properties:
+                          name:
+                            type: string
+                          path:
+                            type: string
+                          repositoryRef:
+                            type: string
+                          step:
+                            type: string
+                        required:
+                        - name
+                        - path
+                        type: object
+                      type: array
+                    retry:
+                      type: integer
+                    script:
+                      type: string
+                    timeout:
+                      type: integer
+                  required:
+                  - image
+                  - name
+                  - script
+                  type: object
+                type: array
+            required:
+            - steps
+            type: object
+          status:
+            properties:
+              artifactRefs:
+                items:
+                  properties:
+                    createdAt:
+                      format: int64
+                      type: integer
+                    digest:
+                      type: string
+                    kind:
+                      type: string
+                    name:
+                      type: string
+                    phase:
+                      enum:
+                      - Pending
+                      - Ready
+                      - Failed
+                      type: string
+                    producingStep:
+                      type: string
+                    reference:
+                      type: string
+                    resolvedReference:
+                      type: string
+                  required:
+                  - kind
+                  - name
+                  type: object
+                type: array
+              lastExecutionId:
+                type: string
+              lastExecutionTime:
+                format: date-time
+                type: string
+              observedGeneration:
+                format: int64
+                type: integer
+              phase:
+                enum:
+                - Running
+                - Succeeded
+                - Failed
+                - Cancelled
+                type: string
+              stepStatuses:
+                items:
+                  properties:
+                    completedAt:
+                      format: date-time
+                      type: string
+                    logRef:
+                      type: string
+                    name:
+                      type: string
+                    phase:
+                      enum:
+                      - Pending
+                      - Running
+                      - Succeeded
+                      - Failed
+                      - Skipped
+                      - Cancelled
+                      type: string
+                    startedAt:
+                      format: date-time
+                      type: string
+                  required:
+                  - name
+                  - phase
+                  type: object
+                type: array
+            type: object
+        required:
+        - metadata
+        - spec
+        type: object
+    served: true
+    storage: false
     subresources:
       status: {}

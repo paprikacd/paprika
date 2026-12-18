@@ -7,7 +7,9 @@ package prometheus
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
@@ -121,7 +123,7 @@ func (Prometheus) Query(ctx context.Context, req connector.QueryRequest) (*conne
 		params.Set("timeout", backendTimeout(time.Until(deadline)))
 	}
 
-	data, err := httphelp.GetWithRetryVeto(ctx, cfg.Config, path, params, req.Credentials, prometheusRetryVeto)
+	data, err := getWithLimitFallback(ctx, cfg.Config, path, params, req.Credentials)
 	if err != nil {
 		return queryError(err), nil
 	}
@@ -239,6 +241,31 @@ func backendTimeout(remaining time.Duration) string {
 	seconds := int(math.Ceil(remaining.Seconds())) + backendTimeoutMarginSeconds
 	seconds = min(max(seconds, minBackendTimeoutSeconds), maxBackendTimeoutSeconds)
 	return strconv.Itoa(seconds) + "s"
+}
+
+// getWithLimitFallback executes a Prometheus HTTP API GET and retries once
+// without Prometheus v3's optional limit parameters when a compatible backend
+// (such as Google Managed Prometheus) rejects them with HTTP 400 Bad Request.
+func getWithLimitFallback(ctx context.Context, cfg httphelp.Config, path string, params url.Values, credentials []byte) (json.RawMessage, error) {
+	data, err := httphelp.GetWithRetryVeto(ctx, cfg, path, params, credentials, prometheusRetryVeto)
+	if err == nil {
+		return data, nil
+	}
+	if ctx.Err() != nil || (!params.Has("limit") && !params.Has("limit_per_metric")) {
+		return nil, fmt.Errorf("prometheus GET %s: %w", path, err)
+	}
+	var statusErr *httphelp.StatusError
+	if !errors.As(err, &statusErr) || statusErr.StatusCode != http.StatusBadRequest {
+		return nil, fmt.Errorf("prometheus GET %s: %w", path, err)
+	}
+	fallback := maps.Clone(params)
+	fallback.Del("limit")
+	fallback.Del("limit_per_metric")
+	data, err = httphelp.GetWithRetryVeto(ctx, cfg, path, fallback, credentials, prometheusRetryVeto)
+	if err != nil {
+		return nil, fmt.Errorf("prometheus GET %s without limit: %w", path, err)
+	}
+	return data, nil
 }
 
 // prometheusRetryVeto keeps a 503 whose body reports the backend's own query

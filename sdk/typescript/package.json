@@ -2,8 +2,18 @@
   "name": "@paprika/insights",
   "version": "0.1.0",
   "description": "Write Paprika Insights dashboards as typed TypeScript programs.",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/paprikacd/paprika.git",
+    "directory": "sdk/typescript"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

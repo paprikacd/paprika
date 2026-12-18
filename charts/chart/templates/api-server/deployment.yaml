@@ -20,9 +20,18 @@ metadata:
   name: {{ include "paprika.resourceName" (dict "suffix" "api-server" "context" $) }}
   namespace: {{ .Release.Namespace }}
 spec:
-  {{- with .Values.apiServer.strategy }}
+  {{- if .Values.apiServer.strategy }}
   strategy:
-    {{- toYaml . | nindent 4 }}
+    {{- if eq (toString (.Values.apiServer.strategy.type | default "RollingUpdate")) "Recreate" }}
+    type: Recreate
+    {{- else }}
+    {{- toYaml .Values.apiServer.strategy | nindent 4 }}
+    {{- end }}
+  {{- else if include "paprika.executionJournalPersistent" . }}
+  # The execution journal volume is single-writer (ReadWriteOnce by default):
+  # stop the old pod before the new one attaches it.
+  strategy:
+    type: Recreate
   {{- end }}
   {{- with .Values.revisionHistoryLimit }}
   revisionHistoryLimit: {{ . }}
@@ -65,8 +74,12 @@ spec:
       terminationGracePeriodSeconds: {{ . }}
       {{- end }}
       securityContext:
-        {{- if .Values.apiServer.podSecurityContext }}
-        {{- toYaml .Values.apiServer.podSecurityContext | nindent 8 }}
+        {{- $apiPSC := .Values.apiServer.podSecurityContext | default dict }}
+        {{- if and (include "paprika.executionJournalPersistent" .) (not (hasKey $apiPSC "fsGroup")) }}
+        {{- $apiPSC = merge (dict "fsGroup" 65532) (deepCopy $apiPSC) }}
+        {{- end }}
+        {{- if $apiPSC }}
+        {{- toYaml $apiPSC | nindent 8 }}
         {{- else }}
         {}
         {{- end }}
@@ -113,9 +126,18 @@ spec:
         - --metrics-bind-address={{ .Values.metrics.bindAddress }}
         {{- include "paprika.authArgs" . | nindent 8 }}
         {{- include "paprika.observationStoreArgs" . | nindent 8 }}
-        {{- if .Values.satellite.internalDispatch.enabled }}
+        {{- if include "paprika.apiServerInternalListenerEnabled" . }}
         - --internal-bind-address={{ .Values.satellite.internalDispatch.bindAddress }}
+        {{- end }}
+        {{- if .Values.satellite.internalDispatch.enabled }}
         - --internal-token-file={{ .Values.satellite.internalDispatch.tokenFile }}
+        {{- end }}
+        {{- if include "paprika.executionJournalEnabled" . }}
+        - --execution-journal-dir={{ .Values.executionJournal.dir }}
+        {{- if include "paprika.executionJournalKubernetesStore" . }}
+        - --execution-journal-k8s-configmap={{ include "paprika.executionJournalConfigMapName" . }}
+        {{- end }}
+        - --execution-journal-token-file={{ .Values.executionJournal.tokenFile }}
         {{- end }}
         {{- if .Values.mcp.enabled }}
         - --mcp-enabled=true
@@ -163,6 +185,11 @@ spec:
         - containerPort: 8080
           name: metrics
           protocol: TCP
+        {{- if include "paprika.apiServerInternalListenerEnabled" . }}
+        - containerPort: {{ .Values.satellite.internalDispatch.port }}
+          name: internal
+          protocol: TCP
+        {{- end }}
         readinessProbe:
           httpGet:
             path: /readyz
@@ -187,6 +214,13 @@ spec:
           {{- if .Values.satellite.internalDispatch.enabled }}
           - name: satellite-internal
             mountPath: {{ .Values.satellite.internalDispatch.mountPath }}
+            readOnly: true
+          {{- end }}
+          {{- if include "paprika.executionJournalEnabled" . }}
+          - name: execution-journal
+            mountPath: {{ .Values.executionJournal.dir }}
+          - name: execution-journal-token
+            mountPath: {{ .Values.executionJournal.tokenMountPath }}
             readOnly: true
           {{- end }}
           {{- if .Values.mtls.enabled }}
@@ -252,6 +286,18 @@ spec:
         - name: satellite-internal
           secret:
             secretName: {{ include "paprika.resourceName" (dict "suffix" "satellite-internal" "context" $) }}
+        {{- end }}
+        {{- if include "paprika.executionJournalEnabled" . }}
+        - name: execution-journal
+          {{- if include "paprika.executionJournalPersistent" . }}
+          persistentVolumeClaim:
+            claimName: {{ include "paprika.executionJournalClaimName" . }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: execution-journal-token
+          secret:
+            secretName: {{ include "paprika.executionJournalSecretName" . }}
         {{- end }}
         {{- if .Values.mtls.enabled }}
         - name: mtls-cert

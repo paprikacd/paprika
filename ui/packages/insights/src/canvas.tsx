@@ -42,6 +42,8 @@ import { BaselineContext, type BaselineState } from "./baseline-context";
 import { truncationOf } from "./truncation";
 import { TraceFetcherProvider } from "./trace-fetcher";
 import { AnnotationEventsProvider, useRecordedEvents, type AnnotationEventsRetention, type RetainedAnnotationEvents } from "./annotation-events";
+import { useWorkspaceOperations } from "./workspace-events-context";
+import { mergeRecordedEvents } from "./workspace-events-core";
 import {
   isApplicationLink,
   type Dashboard,
@@ -1251,7 +1253,15 @@ export function DashboardCanvas({
   const dashboardEventsRetention = useMemo(() => memoryFor(memory, `${dashboard.id}:dashboard-events`).annotationRetention, [memory, dashboard.id]);
   const dashboardEventProvider = useMemo(() => dashboard.widgets.find(widget => supportsAnnotationSource(widget.type, widget.pluginId))?.providerId ?? "", [dashboard.widgets]);
   const { paused: readingPaused } = useReadingPause();
-  const dashboardEvents = useRecordedEvents(dashboard.annotationSource, fetcher, dashboardEventProvider, range.start, range.end, active && !readingPaused && !!dashboard.annotationSource && !library.loading && !library.error, dashboardEventsRetention);
+  const workspaceOps = useWorkspaceOperations();
+  const queriedDashboardEvents = useRecordedEvents(dashboard.annotationSource, fetcher, dashboardEventProvider, range.start, range.end, active && !readingPaused && !!dashboard.annotationSource && !library.loading && !library.error, dashboardEventsRetention);
+  const dashboardEvents = useMemo(() => {
+    if (!workspaceOps.activeChartEvents.length) return queriedDashboardEvents;
+    return {
+      ...queriedDashboardEvents,
+      events: mergeRecordedEvents(queriedDashboardEvents.events, workspaceOps.activeChartEvents),
+    };
+  }, [queriedDashboardEvents, workspaceOps.activeChartEvents]);
   const focusMinimum = focus ? Math.max(focus.widget.type === "stat" ? 180 : 360, rowsToPixels(canvasLayout([
     { ...focus.widget, layout: { ...focus.widget.layout, h: 2 } },
   ], mode, width, minimumHeights, layoutHintsOf([focus.widget]))[0].h)) : undefined;

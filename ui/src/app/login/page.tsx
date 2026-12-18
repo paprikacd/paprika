@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { EntryFrame, EntryIdentity, EntryOptionsSkeleton, EntryProgress, relativeSignIn } from "@/components/auth/entry-frame"
-import { authReturnDestination, isConnectionReturn, readAuthReturnTo } from "@/lib/auth-return-to"
+import { authReturnDestination, isConnectionReturn, readAuthReturnTo, safeAuthReturnTo, writeAuthReturnTo } from "@/lib/auth-return-to"
 import { consumeReturnTo, useAuth } from "@/lib/auth-context"
 import { useHydrated } from "@/lib/use-hydrated"
 import {
@@ -52,10 +52,21 @@ export default function LoginPage() {
     void getAuthConfiguration().then(setConfiguration).catch(() => { if (!peekAuthConfiguration()) setConfigError(optionsUnavailable) })
   }, [])
 
+  // Preserve a safe return_to query parameter (e.g. fallback from Go-served consent)
+  // before any login action runs, without overwriting a tab-scoped destination.
+  const queryReturnTo = mounted && window.location.search
+    ? safeAuthReturnTo(new URLSearchParams(window.location.search).get("return_to"))
+    : null
+  useEffect(() => {
+    if (queryReturnTo && !safeAuthReturnTo(readAuthReturnTo())) {
+      writeAuthReturnTo(queryReturnTo)
+    }
+  }, [queryReturnTo])
+
   function continueToWorkspace() {
     if (redirected.current) return
     redirected.current = true
-    const destination = authReturnDestination(consumeReturnTo())
+    const destination = authReturnDestination(consumeReturnTo() ?? queryReturnTo)
     if (destination.startsWith("/dashboard/")) router.replace(destination)
     else window.location.assign(destination) // Go-served MCP consent routes.
   }
@@ -93,7 +104,7 @@ export default function LoginPage() {
 
   const rememberedOIDC = preference?.method === "oidc" && preference.provider === configuration?.oidc.provider
   const accountName = preference?.user.name || preference?.user.email || "your account"
-  const connecting = mounted && isConnectionReturn(readAuthReturnTo())
+  const connecting = mounted && isConnectionReturn(readAuthReturnTo() ?? queryReturnTo)
   const description = connecting ? "Sign in to finish connecting your MCP client to Paprika." : undefined
   const lastSignIn = relativeSignIn(preference?.lastSignInAt)
   const methodLabel = preference?.method === "basic" ? "Password" : preference?.provider === "google" ? "Google" : "Single sign-on"

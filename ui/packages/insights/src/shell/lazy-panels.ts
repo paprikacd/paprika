@@ -26,6 +26,26 @@ export const AIBuilder = lazy(() =>
   import("../ai").then((module) => ({ default: module.AIBuilder })),
 )
 
+export const EventsManagerPanel = lazy(() =>
+  import("../events-manager-panel").then((module) => ({ default: module.EventsManagerPanel })),
+)
+
+export const EventsView = lazy(() =>
+  import("../events-view").then((module) => ({ default: module.EventsView })),
+)
+
+export const AlertingView = lazy(() =>
+  import("../alerting-view").then((module) => ({ default: module.AlertingView })),
+)
+
+export const LogExplorerView = lazy(() =>
+  import("../log-explorer-view").then((module) => ({ default: module.LogExplorerView })),
+)
+
+export const WorkbenchesHub = lazy(() =>
+  import("../workbenches-hub").then((module) => ({ default: module.WorkbenchesHub })),
+)
+
 // The same loaders serve React.lazy and the hover/focus preloads. A failed chunk is reported by its panel's boundary.
 export const loadWidgetEditor = () => import("../widget-editor")
 

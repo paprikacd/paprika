@@ -132,6 +132,14 @@ export function usePlotTooltip(
     setActive(null);
     scene.current?.clear();
   }, [hover]);
+  const dismissHover = useCallback(() => {
+    hover.cancel();
+    setActive((current) => {
+      if (!current || current.pinned) return current;
+      scene.current?.clear();
+      return null;
+    });
+  }, [hover]);
   useEffect(() => {
     // A pinned observation belongs to its exact result/configuration, never a refresh.
     scene.current?.clear();
@@ -547,6 +555,7 @@ export function usePlotTooltip(
     onRender,
     onFocusChange,
     onSelect,
+    dismissHover,
     // Pointer input (move, down) and keyboard input (key down) both arm the tooltip; only the pointer kind marks hover.
     onInteract: (event?: { type?: string }) => {
       armedRevision.current = revision;

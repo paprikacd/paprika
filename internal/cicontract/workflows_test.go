@@ -146,6 +146,7 @@ func testCanonicalCIValidation(t *testing.T) {
 			"make helm-deploy",
 			"make helm-status",
 			"kubectl wait --for=condition=available deployment/paprika-controller-manager -n paprika-system --timeout=120s",
+			"bash hack/test-helm-upgrade-rollback.sh",
 		}},
 	}
 	for _, contract := range contracts {
@@ -1099,6 +1100,24 @@ func assertReleaseArtifactsJob(t *testing.T, workflow workflowFile) {
 	if got := sortedKeys(requireMappingValue(t, artifacts, "outputs", "release.yml artifacts job")); !sameStrings(got, []string{"image_digest_ref", "release_id"}) {
 		t.Errorf("release.yml artifacts outputs = %v, want image_digest_ref and release_id", got)
 	}
+	setupNodeIndex := namedStepIndex(t, artifacts, "Set up Node.js", "release.yml artifacts job")
+	buildUI, buildUIIndex := requireNamedStepAt(t, artifacts, "Build embedded UI static export", "release.yml artifacts job")
+	goreleaserIndex := namedStepIndex(t, artifacts, "Run GoReleaser", "release.yml artifacts job")
+	if !(setupNodeIndex < buildUIIndex && buildUIIndex < goreleaserIndex) {
+		t.Errorf("release.yml artifacts must set up Node.js (%d) and build embedded UI (%d) before GoReleaser (%d)", setupNodeIndex, buildUIIndex, goreleaserIndex)
+	}
+	buildUIScript := scalarString(buildUI["run"])
+	for _, fragment := range []string{
+		`npm ci`, `npm run build`,
+		`internal/api/uistatic_build`,
+		`internal/api/uistatic_build/dashboard/insights/index.html`,
+		`go test -tags=release_ui ./internal/api`,
+		`git status --porcelain`,
+	} {
+		if !containsActiveShellFragment(buildUIScript, fragment) {
+			t.Errorf("release.yml Build embedded UI static export must contain %q", fragment)
+		}
+	}
 	step := requireUsesStep(t, artifacts, "goreleaser/goreleaser-action@", "release.yml artifacts job")
 	if got := scalarString(requireMappingValue(t, step, "with", "release.yml GoReleaser step")["version"]); got != "v2.16.0" {
 		t.Errorf("release.yml GoReleaser version = %q, want v2.16.0", got)
@@ -1197,6 +1216,7 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 	if containsActiveShellFragment(verifyScript, "/releases/latest") || containsActiveShellFragment(verifyScript, "gh release view --json") || containsActiveShellFragment(verifyScript, `ghcr.io/paprikacd/paprika:${VERSION}`) {
 		t.Error("release.yml final verification must query the exact tag, never latest or implicit release state")
 	}
+	assertReleaseDistrolessImageCheck(t, verifyScript)
 	activeLines := strings.Split(activeShellText(verifyScript), "\n")
 	const publish = `| gh api --method PATCH "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" --input -`
 	const payload = `jq -Rs '{body: ., draft: false, make_latest: "true"}' final-body.md \`
@@ -1212,6 +1232,27 @@ func assertReleaseVerifyPublishJob(t *testing.T, workflow workflowFile) {
 		buildx := requireUsesStep(t, job, "docker/setup-buildx-action@", "release.yml "+jobID+" job")
 		if got := scalarString(requireMappingValue(t, buildx, "with", "release.yml buildx step")["version"]); got != "v0.29.1" {
 			t.Errorf("release.yml %s Buildx version = %q, want v0.29.1", jobID, got)
+		}
+	}
+}
+
+func assertReleaseDistrolessImageCheck(t *testing.T, verifyScript string) {
+	t.Helper()
+	if containsActiveShellFragment(verifyScript, "--entrypoint /bin/sh") {
+		t.Error("release.yml final verification must stay distroless-compatible and not require /bin/sh inside the server image")
+	}
+	for _, fragment := range []string{
+		`--entrypoint /insights`,
+		`lint --served-schema-examples`,
+		`docker export "${cid}" | tar -tf -`,
+		`^manager$`,
+		`^insights$`,
+		`^charts/$`,
+		`etc/ssl/certs/ca-certificates\.crt`,
+		`uistatic_build/dashboard/insights/index.html`,
+	} {
+		if !containsActiveShellFragment(verifyScript, fragment) {
+			t.Errorf("release.yml distroless rootfs verification must contain %q", fragment)
 		}
 	}
 }

@@ -10,7 +10,7 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Paprika Observe",
-    "shortDescription": "Telemetry and dashboard authoring",
+    "shortDescription": "Telemetry and dashboards",
     "longDescription": "Discover and query Paprika observability providers, and create or update saved queries and dashboards with explicitly authorized Insights access.",
     "developerName": "Paprika",
     "category": "Developer Tools",
@@ -25,8 +25,7 @@
     "defaultPrompt": [
       "Discover the observability providers and query a dashboard to see all its live signals in one place.",
       "Find metric names, series, and labels before running a bounded metrics query.",
-      "Create a dashboard from a starter template with verified providers and saved queries, then validate and open it in Insights.",
-      "Patch an existing Insights dashboard to add a chart, tune thresholds, and run visual QA."
+      "Create or update an Insights dashboard, verify its live data and review the rendered charts."
     ]
   }
 }

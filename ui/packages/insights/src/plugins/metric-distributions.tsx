@@ -2,7 +2,7 @@
 
 import { NO_DATA } from "../benign-states";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react"
-import { arc, pie } from "d3-shape"
+import { pieLayout, PieShadow, PieSlice } from "../chart-kit/pie"
 import { z } from "zod"
 import { EmptyState, MetricDetails, ObservationTooltip, formatMetric, seriesName, thresholdForValue } from "../chart-renderers"
 import { eventsAt, eventsInRange, useAnnotationEvents } from "../annotation-events"
@@ -82,17 +82,11 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
   const active = owner.active ? { ...owner.active, index: Number(owner.active.key) } : undefined
   const current = active ? positive[active.index] : undefined
   if (!positive.length) return <EmptyState />
-  // Normalizing before summation preserves finite relative shares even when
-  // adding the original values would overflow to Infinity.
-  const largest = positive.reduce((maximum,sample)=>Math.max(maximum,sample.latest!.value!),0)
-  const weight = (value:number) => value / largest
-  const slices = pie<(typeof positive)[number]>().value(sample => weight(sample.latest!.value!)).sort(null)(positive)
   const outerRadius = 78
   const innerRadius = config.donut === false ? 0 : 47
   const centerX = 214
   const centerY = 108
-  const path = arc<(typeof slices)[number]>().innerRadius(innerRadius).outerRadius(outerRadius).padAngle(.024).cornerRadius(3)
-  const total = positive.reduce((sum,sample)=>sum+weight(sample.latest!.value!),0)
+  const { slices, path, total, weight } = pieLayout(positive, sample => sample.latest!.value!, outerRadius, innerRadius)
   const displayNames = compactSeriesLabels(positive.map(sample=>sample.series))
   const sliceColor = (index: number, value: number) =>
     thresholdPaint(thresholdForValue(value, widget.options?.thresholds)) ??
@@ -129,20 +123,11 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
   })()
   return <div className={styles.wrapper} data-pie-callout={useCallout || undefined} data-pie-raise={hoverRaise || undefined}>
     <svg className={styles.treemap} viewBox="0 0 428 216" role="group" aria-label={widget.title} onPointerLeave={() => setHoveredIndex(undefined)}>
-      <defs>
-        <filter id={`${id}-raise`} x="-25%" y="-25%" width="150%" height="150%">
-          <feDropShadow dx="0" dy="4" stdDeviation="4" floodColor="#000000" floodOpacity="0.24" />
-        </filter>
-      </defs>
+      <PieShadow id={`${id}-raise`} />
       {slices.map((slice,index) => {
         const sample = slice.data, formatted = formatMetric(sample.latest!.value!,widget.unit,false,widget.options?.decimals)
         const fill = sliceColor(index, sample.latest!.value!)
         const isRaised = raisedIndex === index
-        const midAngle = (slice.startAngle + slice.endAngle) / 2
-        const theta = midAngle - Math.PI / 2
-        const offset = isRaised && hoverRaise ? 10 : 0
-        const dx = Math.cos(theta) * offset
-        const dy = Math.sin(theta) * offset
         const activate = (anchor: SVGGElement) => {
           if (!interactive) return
           onContextChange?.({ labels:sample.series.labels, value:sample.latest!.value!, series:sample.name, timestamp:sample.latest!.timestamp })
@@ -162,22 +147,8 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
           onKeyDown={event => { if (event.key === "Enter" || event.key === " ") {event.preventDefault();activate(event.currentTarget)} }}
           style={{ cursor: actionable ? "pointer" : undefined }}
         >
-          {/* Visual slice animates outward with pointer-events: none so raising never moves the hit zone away from the pointer */}
-          <path
-            d={slicePath}
-            fill={fill}
-            stroke="var(--widget-background, var(--gamma-bg, #ffffff))"
-            strokeWidth={isRaised ? 2 : 1.2}
-            filter={isRaised && hoverRaise ? `url(#${id}-raise)` : undefined}
-            opacity={raisedIndex !== undefined && !isRaised ? 0.78 : 1}
-            pointerEvents="none"
-            style={{
-              transform: `translate(${dx}px, ${dy}px)`,
-              transition: "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)",
-            }}
-          />
-          {/* Stationary transparent hit-target prevents edge hover flapping */}
-          <path d={slicePath} fill="transparent" data-pie-hit="" />
+          <PieSlice slice={slice} path={slicePath} fill={fill} active={isRaised}
+            dimmed={raisedIndex !== undefined && !isRaised} lift={hoverRaise ? 10 : 0} shadowId={`${id}-raise`} />
         </g>
       })}
       {/* Center total readout for donut mode */}

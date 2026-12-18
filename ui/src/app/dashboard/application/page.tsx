@@ -55,7 +55,12 @@ import { FOCUSED_REFRESH_INTERVAL_MS, useFocusedRefresh } from "@/lib/fleet-refr
 import { STATUS_TONES, type StatusTone } from "@/lib/status-tone"
 import { applicationClient as client, isApplicationNotFound, useApplicationData } from "@/lib/use-application-data"
 import { ApplicationHealth } from "@/components/dashboard/application-health"
-import { ApplicationDashboards, ApplicationMetricsLink } from "@/components/dashboard/application-insights"
+import {
+  ApplicationAlertsLink,
+  ApplicationAlertsSection,
+  ApplicationDashboards,
+  ApplicationMetricsLink,
+} from "@/components/dashboard/application-insights"
 import { ApplicationSLOs } from "@/components/dashboard/application-slos"
 import { ApplicationSyncWindows } from "@/components/dashboard/application-sync-windows"
 import { ApplicationNotifications } from "@/components/dashboard/application-notifications"
@@ -691,6 +696,7 @@ function ApplicationDetail() {
                 Review rollback
               </ActionButton>
             ) : null}
+            <ApplicationAlertsLink namespace={namespace} name={name} />
             <ApplicationMetricsLink namespace={namespace} name={name} />
             <Link
               href={`/dashboard/diff/?namespace=${encodeURIComponent(namespace)}&name=${encodeURIComponent(name)}`}
@@ -839,6 +845,7 @@ function ApplicationDetail() {
 
         {tab === "health" ? (
           <>
+            <ApplicationAlertsSection namespace={namespace} name={name} />
             <ApplicationDashboards namespace={namespace} name={name} unhealthy={healthTone !== "healthy"} />
             <ApplicationHealth
               application={application}

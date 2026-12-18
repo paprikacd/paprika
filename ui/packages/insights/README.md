@@ -49,9 +49,70 @@ go to `dist/dev-check/`.
 | `@paprika/insights-ui/embed` | `InsightsViewer`, `mountInsightsEmbed`, `defineInsightsElement` (`<paprika-insights>`), `INSIGHTS_MFE_MANIFEST`. |
 | `@paprika/insights-ui/testing` | Node-loadable helpers and fixtures for tooling (`ui/e2e`, `hack/`, `demo/`). |
 | `@paprika/insights-ui/trace` | `TraceWaterfall` and `TraceFetcherProvider` alone, for console pages outside the workspace (the Compute pod detail). |
+| `@paprika/insights-ui/charts` | Sampling, gradients, series colours, density ramps, event lookup, time windows and plot coordinates. No React or runtime dependencies. |
+| `@paprika/insights-ui/charts/math` | Pure statistical & financial overlay transforms (SMA, EMA, Bollinger bands, z-score, rate of change, drawdown, rolling correlation, percentile rank, rebased index, spread, ratio, `applyOverlayTransform`, `transformPoints`). No React or runtime dependencies. |
+| `@paprika/insights-ui/charts/metrics` | Truthful series summaries (`summarizeSeries`), asynchronous as-of `alignSeries`, `niceDomain` ticks, and unit-aware `formatMetricValue`. No React or runtime dependencies. |
+| `@paprika/insights-ui/charts/cache` | Bounded LRU + TTL + stale-while-revalidate + in-flight coalescing `createSeriesCache` with hit-rate telemetry. No React or runtime dependencies. |
+| `@paprika/insights-ui/charts/react` | SVG event ticks, linked cursors and local chart zoom. |
+| `@paprika/insights-ui/charts/studio` | Chart Browser controls, authored looks and seeded random styles. |
+| `@paprika/insights-ui/charts/series` | D3 curve factories, `seriesPath`, and `areaPath` for gap-safe observed runs. |
+| `@paprika/insights-ui/charts/pie` | Ordered slices, donut geometry, stationary hit targets and optional lift. |
+| `@paprika/insights-ui/charts/sparkline` | Stat trend geometry, missing observations, area fill and points. |
 
 Repository folders outside `ui/` reach `./testing` through `hack/insights-ui-testing.mjs`, because only `ui/` has the
 workspace symlink in its `node_modules`.
+
+### Charts in another app
+
+Use the entries above directly in the workspace. For a compiled, ready-to-install npm package (ESM `.js` + `.d.ts` + `package.json` + `LICENSE`), run
+`npm run build:charts -- /tmp/chart-kit` (pass `--version X.Y.Z --public` for publishing, then `npm pack` inside the directory). For a raw TypeScript source export instead, run
+`npm run export:charts -- /tmp/kit` here with a new directory. The result is a private source package.
+Copy the Apache 2.0 licence from Paprika with it. Install the directory locally or map the entries you need in your bundler.
+Use a bundler that transpiles TypeScript and JSX in this package. The standalone entries support ES2022 with DOM types. The core needs no runtime dependencies. Use React 18 or 19 for `/react`, `/studio`, `/sparkline` and `/pie`.
+For `/series`, `/sparkline` and `/pie`, install `d3-shape@^3.2.0` and the matching `@types/d3-shape` for TypeScript.
+You can import the core and style controls without installing D3.
+`npm run export:charts -- /tmp/kit --check` verifies the sources against this checkout without changing files.
+
+```tsx
+import { assignSeriesColors, downsamplePoints } from "@paprika/chart-kit"
+import { ChartCursorProvider, EventTicks } from "@paprika/chart-kit/react"
+```
+
+A small host can share the Chart Browser controls and supply its own preview, buttons and state. Give the controls CSS classes from the host theme. Pass `preview` to `StylePresets` to replace its palette chips with thumbnails.
+
+```tsx
+import { STYLE_LOOKS, StyleActions, StylePresets, createSeededRng, randomSeriesStyle, type ChartLook } from "@paprika/chart-kit/studio"
+
+type Appearance = ChartLook["patch"] | ReturnType<typeof randomSeriesStyle>
+
+export function Looks({ apply, reset }: { apply: (look: Appearance) => void; reset: () => void }) {
+  return (
+    <>
+      <StylePresets looks={STYLE_LOOKS} onSelect={look => apply(look.patch)} />
+      <StyleActions
+        onRandomise={() => apply(randomSeriesStyle(createSeededRng(Math.floor(Math.random() * 2 ** 32))))}
+        onReset={reset}
+      />
+    </>
+  )
+}
+```
+
+Keep the metric and query outside appearance state. Copy only the patch fields your chart supports when saving. A patch can include settings for several widget types. Use `seriesPath` once per observed run so a line never bridges missing measurements. For a stat trend, pass millisecond timestamps and numeric or null values to `sparklineLayout`. Render `SparklineMarks` inside an SVG with `viewBox="0 0 240 64"`, a unique gradient ID and an accessible title. For a pie, call `pieLayout` with finite nonnegative values, then render a `PieSlice` in a translated group for each arc. Keep selection and accessible legend buttons in the host.
+
+Assign colours before hiding any series. Sample only the path and inspect the original points at the cursor.
+Wrap related panels in the same provider, using milliseconds since epoch for cursor timestamps and
+ISO dates for event records. Render `EventTicks` inside the plot SVG. Pass an x scale in milliseconds,
+the visible range and the top and bottom of the plot. Set the `--gamma-muted` and
+`--gamma-status-{info,warning,critical}` CSS colours on the host. The inspector owns hit testing and accessible text.
+
+For a named palette on a custom surface, pass its six-digit hex colour and the surface hex to
+`chartMarkColor(colour, surface)`. Use the result for both the mark and its legend. It preserves colours already at 3:1 contrast.
+
+Use `useChartTimeWindow(extent, revision, minimumSpan)` from the React entry to zoom within observations already in memory.
+Pass millisecond bounds and a stable revision such as the report ID. Change the revision to reset the window when the
+data changes. The hook tracks undo and reset locally. It never issues a query. For a pointer selection, pass the drag endpoints,
+plot geometry and current extent to `timeWindowFromPixels` and commit the returned bounds if present.
 
 ### Host bridge
 
@@ -258,3 +319,5 @@ the patch from `../patches`, so keep `patches/` beside `lab/` when moving the fo
 `patches/react-grid-layout+2.3.0.patch` forwards `enableUserSelectHack` through the grid's drag and resize
 config. `ui/`'s postinstall (`--patch-dir packages/insights/patches`) and the lab's (`--patch-dir ../patches`)
 apply it, and installation fails on a mismatch. A standalone copy applies it through its own postinstall. Details and the upgrade rule are in `patches/README.md`.
+
+For bucketed plots, use `bucketEventStarts(events, starts, { from, to, step })`. Times are milliseconds, `from` is inclusive and `to` is exclusive. The returned map uses original bucket indices and preserves event types. Use `EventTicks` with an optional `color(event)` to apply product colors.

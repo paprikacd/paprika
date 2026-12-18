@@ -883,9 +883,33 @@ plan snapshot.
 
 ## Deployment Execution Journal
 
-Enable `--execution-journal-dir=<path>` on the API server to activate Paprika's
-append-oriented durable execution journal (`internal/journal`):
+Enable `executionJournal.enabled=true` in Helm values (or pass
+`--execution-journal-dir=<path>` directly) to activate Paprika's append-oriented
+durable execution journal (`internal/journal`):
 
+- **Monolith mode (`deploymentMode: monolith`)**: `controller-manager` owns the
+  single-writer PVC (`helm.sh/resource-policy: keep`, `strategy: Recreate`) and
+  mounts `--execution-journal-dir=/var/lib/paprika/journal` directly.
+- **Split mode (`deploymentMode: split`)**: a single-replica `api-server`
+  (`apiServer.replicas: 1`) owns the journal store (backed either by a
+  `ReadWriteOnce` PVC or by a gzip-compressed Kubernetes ConfigMap mirror via
+  `executionJournal.persistence.enabled=false` +
+  `executionJournal.kubernetesStore.enabled=true` /
+  `--execution-journal-k8s-configmap=<name>`) and serves an authenticated
+  cluster-internal ingest route (`POST /internal/journal/events` on `:8082`,
+  protected by a dedicated Secret-backed bearer token isolated from satellite
+  dispatch and never exposed via `Ingress`/`HTTPRoute`). `controller-manager`
+  pods (including sharded StatefulSets) forward terminal `Pipeline` runs via
+  `--execution-journal-url` and `--execution-journal-token-file` with atomic
+  server-side `RunNumber` assignment and idempotent retries.
+- **Zero-PVC ConfigMap mirror (`executionJournal.kubernetesStore.enabled=true`)**:
+  mirrors `<dir>/events.jsonl`, `<dir>/gaps.jsonl`, and `<dir>/meta.json` into a
+  single namespace ConfigMap (`events.jsonl.gz`, `gaps.jsonl.gz`, `meta.json`,
+  capped at `768 KiB` compressed safely beneath etcd's `1 MiB` ceiling) using
+  `retry.RetryOnConflict` optimistic updates. On startup, the store hydrates its
+  local working directory (`emptyDir`) from the ConfigMap before loading disk
+  records—preserving durable run history across pod restarts and node
+  rescheduling on clusters without dynamic block-storage volume quotas.
 - **Durable storage & crash recovery**: events append with `fsync` to
   `<dir>/events.jsonl` alongside `<dir>/gaps.jsonl` and `<dir>/meta.json` (up to
   `5000` retained events / `30d` by default, compacting oldest entries forward

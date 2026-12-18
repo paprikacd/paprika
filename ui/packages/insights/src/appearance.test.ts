@@ -1,3 +1,5 @@
+import { chartMarkColor } from "./chart-kit/contrast";
+import { NAMED_PALETTES } from "./series-palette";
 import { describe, expect, it } from "vitest";
 import {
   contrastRatio,
@@ -6,6 +8,16 @@ import {
 } from "./appearance";
 
 describe("widget appearance contrast", () => {
+  it("adapts low-contrast palette marks and keeps readable colours on each surface", () => {
+    for (const paper of ["#ffffff", "#edf0f3", "#262b36", "#18191a", "#808080"]) {
+      for (const hue of Object.values(NAMED_PALETTES).flat()) {
+        const ink = chartMarkColor(hue, paper);
+        expect(contrastRatio(ink, paper)).toBeGreaterThanOrEqual(3);
+        if (contrastRatio(hue, paper) >= 3) expect(ink).toBe(hue);
+      }
+    }
+  });
+
   it("uses WCAG relative luminance for black, white and the Gamma muted token", () => {
     expect(contrastRatio("#000000", "#ffffff")).toBeCloseTo(21);
     expect(contrastRatio("#ffffff", "#000000")).toBeCloseTo(21);

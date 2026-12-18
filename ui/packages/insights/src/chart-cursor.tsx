@@ -1,3 +1,4 @@
+/** @jsxRuntime automatic */
 "use client";
 
 import { createContext, useContext, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -23,8 +24,12 @@ export function createChartCursorStore() {
     clear(source: string) {
       candidates.delete(source);
       if (current?.source !== source) return;
-      const remaining = [...candidates.values()];
-      current = remaining.findLast(candidate => candidate.pinned) ?? remaining.at(-1) ?? null;
+      // Insertion order gives the newest pin priority over newer hover positions.
+      let next: ChartCursor | undefined;
+      for (const candidate of candidates.values()) {
+        if (candidate.pinned || !next?.pinned) next = candidate;
+      }
+      current = next ?? null;
       notify();
     },
   };

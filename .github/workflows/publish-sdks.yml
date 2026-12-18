@@ -1,0 +1,283 @@
+name: Publish SDKs & Terraform Provider
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+concurrency:
+  group: publish-sdks-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  typescript-sdk:
+    name: Package & Publish @paprika/insights
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Verify @paprika/insights SDK tests and generated types
+        working-directory: sdk/typescript
+        run: |
+          set -euo pipefail
+          node --test
+
+      - name: Stage and pack @paprika/insights tarball
+        id: pack
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${REF_NAME#v}"
+          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! "${VERSION}" =~ ${version_pattern} ]]; then
+            printf 'invalid semantic version: %q\n' "${VERSION}" >&2
+            exit 1
+          fi
+          STAGE_DIR="$(mktemp -d)"
+          cp -R sdk/typescript/. "${STAGE_DIR}/"
+          node -e '
+            const fs = require("node:fs");
+            const p = process.argv[1];
+            const ver = process.argv[2];
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.version = ver;
+            delete pkg.private;
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          ' "${STAGE_DIR}/package.json" "${VERSION}"
+          mkdir -p dist/sdk-typescript
+          TARBALL="$(cd "${STAGE_DIR}" && npm pack --pack-destination "${GITHUB_WORKSPACE}/dist/sdk-typescript")"
+          (cd dist/sdk-typescript && sha256sum "${TARBALL}" > SHA256SUMS)
+          printf 'version=%s\n' "${VERSION}" >>"${GITHUB_OUTPUT}"
+          printf 'tarball=dist/sdk-typescript/%s\n' "${TARBALL}" >>"${GITHUB_OUTPUT}"
+          printf 'stage_dir=%s\n' "${STAGE_DIR}" >>"${GITHUB_OUTPUT}"
+
+      - name: Publish @paprika/insights to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          STAGE_DIR: ${{ steps.pack.outputs.stage_dir }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
+            echo "NPM_TOKEN secret is not configured; skipping npm registry publish (tarball artifact uploaded)."
+            exit 0
+          fi
+          cd "${STAGE_DIR}"
+          npm publish --provenance --access public
+
+      - name: Publish @paprikacd/insights to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          STAGE_DIR: ${{ steps.pack.outputs.stage_dir }}
+        run: |
+          set -euo pipefail
+          GHP_STAGE_DIR="$(mktemp -d)"
+          GHP_NPMRC="$(mktemp)"
+          trap 'rm -rf "${GHP_STAGE_DIR}" "${GHP_NPMRC}"' EXIT
+          cp -R "${STAGE_DIR}/." "${GHP_STAGE_DIR}/"
+          node -e '
+            const fs = require("node:fs");
+            const p = process.argv[1];
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.name = "@paprikacd/insights";
+            pkg.publishConfig = { registry: "https://npm.pkg.github.com" };
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          ' "${GHP_STAGE_DIR}/package.json"
+          chmod 600 "${GHP_NPMRC}"
+          printf '%s\n%s\n' \
+            '@paprikacd:registry=https://npm.pkg.github.com' \
+            '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "${GHP_NPMRC}"
+          cd "${GHP_STAGE_DIR}"
+          NPM_CONFIG_USERCONFIG="${GHP_NPMRC}" npm publish --registry https://npm.pkg.github.com
+
+      - name: Upload TypeScript SDK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paprika-insights-sdk-${{ steps.pack.outputs.version }}
+          path: dist/sdk-typescript/
+          retention-days: 30
+
+  chart-kit:
+    name: Package & Publish @paprika/chart-kit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Install UI workspace dependencies
+        working-directory: ui
+        run: |
+          set -euo pipefail
+          npm ci --ignore-scripts
+
+      - name: Verify chart-kit export and build contracts
+        working-directory: ui/packages/insights
+        run: |
+          set -euo pipefail
+          node --test scripts/export-charts.test.mjs scripts/build-charts.test.mjs
+
+      - name: Build and pack @paprika/chart-kit tarball
+        id: pack
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${REF_NAME#v}"
+          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! "${VERSION}" =~ ${version_pattern} ]]; then
+            printf 'invalid semantic version: %q\n' "${VERSION}" >&2
+            exit 1
+          fi
+          STAGE_DIR="$(mktemp -d)"
+          (cd ui/packages/insights && npm run build:charts -- "${STAGE_DIR}" --version "${VERSION}" --public)
+          mkdir -p dist/chart-kit
+          TARBALL="$(cd "${STAGE_DIR}" && npm pack --pack-destination "${GITHUB_WORKSPACE}/dist/chart-kit")"
+          (cd dist/chart-kit && sha256sum "${TARBALL}" > SHA256SUMS)
+          printf 'version=%s\n' "${VERSION}" >>"${GITHUB_OUTPUT}"
+          printf 'tarball=dist/chart-kit/%s\n' "${TARBALL}" >>"${GITHUB_OUTPUT}"
+          printf 'stage_dir=%s\n' "${STAGE_DIR}" >>"${GITHUB_OUTPUT}"
+
+      - name: Publish @paprika/chart-kit to npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          STAGE_DIR: ${{ steps.pack.outputs.stage_dir }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${NODE_AUTH_TOKEN:-}" ]]; then
+            echo "NPM_TOKEN secret is not configured; skipping npm registry publish (tarball artifact uploaded)."
+            exit 0
+          fi
+          cd "${STAGE_DIR}"
+          npm publish --provenance --access public
+
+      - name: Publish @paprikacd/chart-kit to GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.pack.outputs.version }}
+        run: |
+          set -euo pipefail
+          GHP_STAGE_DIR="$(mktemp -d)"
+          GHP_NPMRC="$(mktemp)"
+          trap 'rm -rf "${GHP_STAGE_DIR}" "${GHP_NPMRC}"' EXIT
+          (cd ui/packages/insights && npm run build:charts -- "${GHP_STAGE_DIR}" --name "@paprikacd/chart-kit" --version "${VERSION}" --public)
+          node -e '
+            const fs = require("node:fs");
+            const p = process.argv[1];
+            const pkg = JSON.parse(fs.readFileSync(p, "utf8"));
+            pkg.publishConfig = { registry: "https://npm.pkg.github.com" };
+            fs.writeFileSync(p, JSON.stringify(pkg, null, 2) + "\n");
+          ' "${GHP_STAGE_DIR}/package.json"
+          chmod 600 "${GHP_NPMRC}"
+          printf '%s\n%s\n' \
+            '@paprikacd:registry=https://npm.pkg.github.com' \
+            '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "${GHP_NPMRC}"
+          cd "${GHP_STAGE_DIR}"
+          NPM_CONFIG_USERCONFIG="${GHP_NPMRC}" npm publish --registry https://npm.pkg.github.com
+
+      - name: Upload chart-kit artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paprika-chart-kit-${{ steps.pack.outputs.version }}
+          path: dist/chart-kit/
+          retention-days: 30
+
+  terraform-provider:
+    name: Build & Package terraform-provider-paprika
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: terraform/provider/go.mod
+          cache-dependency-path: terraform/provider/go.sum
+
+      - name: Run Terraform provider tests
+        working-directory: terraform/provider
+        run: |
+          set -euo pipefail
+          go test -race -count=1 ./...
+
+      - name: Cross-compile and package Terraform Registry archives
+        id: build
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${REF_NAME#v}"
+          version_pattern='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+          if [[ ! "${VERSION}" =~ ${version_pattern} ]]; then
+            printf 'invalid semantic version: %q\n' "${VERSION}" >&2
+            exit 1
+          fi
+          OUT_DIR="${GITHUB_WORKSPACE}/dist/terraform-provider"
+          mkdir -p "${OUT_DIR}"
+          TARGETS=(
+            "linux amd64"
+            "linux arm64"
+            "darwin amd64"
+            "darwin arm64"
+            "windows amd64"
+          )
+          for target in "${TARGETS[@]}"; do
+            read -r GOOS GOARCH <<<"${target}"
+            EXT=""
+            if [[ "${GOOS}" == "windows" ]]; then
+              EXT=".exe"
+            fi
+            BIN_NAME="terraform-provider-paprika_v${VERSION}${EXT}"
+            BUILD_DIR="$(mktemp -d)"
+            (
+              cd terraform/provider
+              CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" \
+                go build -trimpath -ldflags "-s -w" -o "${BUILD_DIR}/${BIN_NAME}" .
+            )
+            ARCHIVE="terraform-provider-paprika_${VERSION}_${GOOS}_${GOARCH}.zip"
+            (cd "${BUILD_DIR}" && zip -q "${OUT_DIR}/${ARCHIVE}" "${BIN_NAME}")
+            rm -rf "${BUILD_DIR}"
+          done
+          (cd "${OUT_DIR}" && sha256sum terraform-provider-paprika_"${VERSION}"_*.zip > "terraform-provider-paprika_${VERSION}_SHA256SUMS")
+          printf 'version=%s\n' "${VERSION}" >>"${GITHUB_OUTPUT}"
+
+      - name: Upload Terraform provider archives
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terraform-provider-paprika-${{ steps.build.outputs.version }}
+          path: dist/terraform-provider/
+          retention-days: 30

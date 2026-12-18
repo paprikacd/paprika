@@ -24,4 +24,5 @@ shellcheck .githooks/pre-commit .githooks/pre-push \
   hack/test-prepare-release.sh hack/test-taskfile-contract.sh \
   hack/publish-helm-chart.sh hack/test-publish-helm-chart.sh \
   hack/verify-image-promotion.sh hack/test-verify-image-promotion.sh \
-  hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh
+  hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh \
+  hack/test-helm-upgrade-rollback.sh

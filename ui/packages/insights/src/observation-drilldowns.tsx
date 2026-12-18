@@ -7,6 +7,7 @@ import { useWidgetDrilldown } from "./widget-drilldown";
 import { drilldownContextReason } from "./widget-context";
 import { linkBindings } from "./drilldown";
 import { isApplicationLink } from "./schema";
+import { formatDrilldownContextSummary } from "./embed-drilldown";
 import { GammaButton } from "./gamma/button";
 import styles from "./chart-styles.module.css";
 
@@ -14,9 +15,12 @@ import styles from "./chart-styles.module.css";
 export function ObservationDrilldowns({ widget, context }: { widget: Widget; context: DrilldownContext }) {
   const open = useWidgetDrilldown();
   if (!open || !widget.drilldowns?.length) return null;
+  const contextSummary = formatDrilldownContextSummary(context);
   return (
     <div className={styles.tooltipActions} data-tooltip-drilldowns="">
-      <span className={styles.plotTooltipCaption}>Drill down</span>
+      <span className={styles.plotTooltipCaption}>
+        Drill down{contextSummary ? ` · ${contextSummary}` : ""}
+      </span>
       <div className={styles.tooltipDrilldownList}>
         {widget.drilldowns.map((link) => {
           const reason = drilldownContextReason({ bindings: linkBindings(link) }, context);

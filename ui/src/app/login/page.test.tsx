@@ -51,6 +51,12 @@ describe("entry page", () => {
     render(<LoginPage />)
     expect(screen.getByText("Sign in to finish connecting your MCP client to Paprika.")).toBeVisible()
   })
+  it("adopts a safe return_to query parameter when sessionStorage is empty", async () => {
+    Object.defineProperty(window, "location", { value: { href: "", pathname: "/login/", search: "?return_to=%2Fobserve%2Fconsent%3Frid%3Dopaque", assign: (path: string) => { window.location.href = path } }, configurable: true, writable: true })
+    render(<LoginPage />)
+    expect(screen.getByText("Sign in to finish connecting your MCP client to Paprika.")).toBeVisible()
+    await waitFor(() => expect(sessionStorage.getItem("paprika_return_to")).toBe("/observe/consent?rid=opaque"))
+  })
   it("makes Google primary and hides disabled password login", async () => {
     configuration.get.mockResolvedValue({ ...config, basic: { enabled: false } })
     render(<LoginPage />)

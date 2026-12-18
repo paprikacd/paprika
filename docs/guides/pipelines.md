@@ -209,6 +209,108 @@ reference when constructing the Pipeline, and inspect the resulting
 [Pipeline artifact reconciliation](../../internal/controller/pipelines/pipeline_controller.go)
 is the source of truth for this behaviour.
 
+### Reusable OCI artifact repository refs (`repositoryRef`)
+
+Instead of repeating registry hostnames and credentials across every Pipeline
+output or standalone `Artifact`, set `repositoryRef` to reference a namespaced
+`Repository` (`core.paprika.io/v1alpha1`) with `type: oci`:
+
+```yaml
+apiVersion: core.paprika.io/v1alpha1
+kind: Repository
+metadata:
+  name: team-oci-registry
+  namespace: paprika-system
+spec:
+  type: oci
+  url: oci://ghcr.io/example-org
+  secretRef:
+    name: ghcr-credentials
+---
+apiVersion: pipelines.paprika.io/v1alpha1
+kind: Pipeline
+metadata:
+  name: build-checkout
+  namespace: paprika-system
+spec:
+  steps:
+    - name: publish
+      image: alpine:3.19
+      script: echo "publish image"
+      outputs:
+        - name: app-image
+          repositoryRef: team-oci-registry
+          path: checkout@sha256:<actual-image-digest>
+```
+
+The Pipeline and Artifact controllers resolve the referenced `Repository`'s base
+URL, `insecure` TLS flag, and `secretRef` credentials before verifying the OCI
+artifact. Missing repositories, non-`oci` repository types, or missing
+credential Secrets fail closed with explicit `RepositoryNotFound`,
+`InvalidRepositoryType`, and `RepositorySecretNotFound` status conditions.
+
+In the Fleet Console, selecting a step opens `StepDetailPanel`, which displays
+every artifact produced by that step along with lazy `GetArtifact` download
+links for `configmap://` outputs.
+
+## Pipeline-as-Code YAML Editor & Guarded Apply
+
+Author, validate, and apply `Pipeline` manifests directly from the browser at
+**Delivery → Pipelines → YAML Editor** (`/dashboard/pipelines/editor/`) or from
+the CLI via `paprika pipelines validate` and `paprika pipelines apply`:
+
+- **Starter templates & live cloning**: start from built-in DAG starters or load
+  any existing `Pipeline` CR into canonical YAML (`ValidatePipelineYAML` with
+  `load_pipeline_name`).
+- **Schema & DAG wave preview**: every validation pass checks Kubernetes DNS
+  naming, source declarations, step definitions, artifact schemes /
+  `repositoryRef`, and dependency cycles via `engine.ResolveDAG`, returning the
+  topological execution wave ladder (`Wave 1`, `Wave 2`, ...).
+- **Guarded two-phase apply**: `ApplyPipelineYAML` runs with `confirm=false`
+  first to render a unified diff against any existing Pipeline CR and warn if an
+  existing Pipeline has already entered an execution phase. Applying requires
+  explicit confirmation (`confirm=true` in the UI or `--yes` in the CLI).
+
+```sh
+paprika pipelines validate -f pipeline.yaml
+paprika pipelines apply -f pipeline.yaml --project platform        # dry-run diff
+paprika pipelines apply -f pipeline.yaml --project platform --yes  # persist Pipeline CR
+```
+
+## Live DAG Streaming, Global Controls & Step OTel Metrics
+
+- **Authorized live event streaming**: `StreamPipelineEvents` is an
+  RBAC-enforced, periodically re-authenticated Connect server-streaming RPC that
+  emits the initial Pipeline and step snapshot immediately and streams live
+  phase transitions until completion. The console DAG graph subscribes
+  automatically (falling back to polling on transient disconnects), and CLI
+  users can stream transitions with `paprika pipelines watch NAME [-o json]`.
+- **Global pipeline controls**: the Pipelines list supports server-side
+  `project` filtering, phase filter chips with live counts, namespace and text
+  search, column sorting, and confirmed **Bulk Cancel** for active runs.
+- **Step-level OTel telemetry**: every step records
+  `paprika_pipeline_step_duration_seconds` and
+  `paprika_pipeline_step_executions_total` once on terminal phase transition
+  (`Succeeded`, `Failed`, `Skipped`, `Cancelled`), surfaced in the console as
+  average and slowest step metrics alongside start/finish timestamps.
+
+## Durable Pipeline Run History & Side-by-Side Comparison
+
+When the deployment enables the execution journal (`executionJournal.enabled=true`
+in Helm, `--execution-journal-dir=<path>` in monolith mode, or
+`--execution-journal-url` + `--execution-journal-token-file` in split mode),
+`PipelineReconciler` idempotently records every terminal `Pipeline` execution
+(`CategoryPipelineRun`) into the durable execution journal:
+
+- Inspect historical runs in the console's **Run History & Comparison** board or
+  from the CLI with `paprika pipelines runs [NAME]`.
+- Select any **Baseline (A)** and **Target (B)** run to compare step outcomes
+  and duration deltas side by side, trigger an in-place scoped retry on a failed
+  step, or jump directly to **Clone & re-run** in the YAML editor.
+- Retained run records survive Kubernetes `Pipeline` and `Job` garbage
+  collection. When `--execution-journal-dir` is not configured, `ListPipelineRuns`
+  honestly reports `DATA_STATE_NOT_CONFIGURED`.
+
 If another step needs a build output, explicitly publish it to an appropriate
 store and fetch it in that step, or keep the dependent commands together in
 one script. Authentication and permissions for those tools must be configured

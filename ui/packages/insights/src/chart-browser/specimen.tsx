@@ -119,18 +119,36 @@ export function SpecimenTile({
   )
 }
 
-/** Mounts its children when the placeholder comes near the viewport, and keeps them mounted after that. */
-export function MountWhenNear({ children, className, style }: { children: ReactNode; className?: string; style?: React.CSSProperties }) {
+/**
+ * Mounts its children when active (preferred for tabbed previews so cross-origin iframes and hidden-tab switches never
+ * stall on IntersectionObserver) or when the placeholder comes near the viewport, and keeps them mounted after that.
+ */
+export function MountWhenNear({
+  children,
+  className,
+  style,
+  active,
+}: {
+  children: ReactNode
+  className?: string
+  style?: React.CSSProperties
+  active?: boolean
+}) {
   const holder = useRef<HTMLDivElement>(null)
-  // Without an observer (an old browser or a test), draw at once.
-  const [near, setNear] = useState(() => typeof IntersectionObserver === "undefined")
+  // Without an observer (an old browser or a test), draw at once. When `active` is explicitly supplied, let tab
+  // visibility drive mounting directly instead of waiting on IntersectionObserver (which ignores rootMargin in
+  // cross-origin iframes and can miss display:none -> visible transitions).
+  const [near, setNear] = useState(() => (active !== undefined ? active : typeof IntersectionObserver === "undefined"))
+  if (active && !near) {
+    setNear(true)
+  }
   useEffect(() => {
-    if (near || !holder.current) return
+    if (active !== undefined || near || !holder.current) return
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) setNear(true)
     }, { rootMargin: "400px 0px" })
     observer.observe(holder.current)
     return () => observer.disconnect()
-  }, [near])
+  }, [active, near])
   return <div ref={holder} className={className} style={style}>{near ? children : null}</div>
 }

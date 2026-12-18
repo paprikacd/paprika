@@ -81,6 +81,7 @@ export function DocumentEditor({
   onRefreshQueries,
   onReviewBundle,
   checkDocument,
+  preflightFetcher,
   onFocusWidget,
   readOnly = false,
 }: {
@@ -93,6 +94,8 @@ export function DocumentEditor({
   onReviewBundle?: PortableImportProps["onReviewBundle"];
   /** Dry-run checks for the draft and for imported dashboards. Without it, the Check action is absent and Apply is local. */
   checkDocument?: DocumentValidator;
+  /** Optional bounded sample fetcher enabling runtime target-environment preflight (#232). */
+  preflightFetcher?: PortableImportProps["preflightFetcher"];
   /** Focuses or scrolls to a widget on the canvas, for a finding's "Show widget" action. */
   onFocusWidget?: (widgetId: string) => void;
   /** A managed dashboard's source can be read and copied, not changed: no import, no replace, no edits. */
@@ -337,6 +340,7 @@ export function DocumentEditor({
           onRefreshQueries={onRefreshQueries}
           onReviewBundle={onReviewBundle}
           validateDocument={checkDocument}
+          preflightFetcher={preflightFetcher}
           onBusyChange={setImporting}
         />
       </section>

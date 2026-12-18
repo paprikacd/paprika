@@ -79,6 +79,10 @@
   font-size: 9.5px;
   font-weight: 700;
   pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--gamma-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .slaLine {
@@ -89,7 +93,7 @@
 }
 
 .slaShade {
-  fill: color-mix(in srgb, var(--gamma-danger) 8%, transparent);
+  fill: color-mix(in srgb, var(--gamma-danger) 11%, transparent);
   pointer-events: none;
 }
 
@@ -155,6 +159,22 @@
   font-size: 10.5px;
   font-weight: 600;
   pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--gamma-surface);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+
+.sizeLegend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sizeLegendSvg {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
 }
 
 .crosshair {
@@ -236,6 +256,21 @@
   font-size: 9.8px;
 }
 
+.treeNodeTable {
+  fill: var(--gamma-muted);
+  font-size: 9.2px;
+  font-family: var(--gamma-font-code);
+}
+
+.treeBarTrack {
+  fill: var(--gamma-surface-2);
+  pointer-events: none;
+}
+
+.treeBarFill {
+  pointer-events: none;
+}
+
 /* Streamgraph */
 .streamLayer {
   transition: opacity 160ms ease;
@@ -244,6 +279,17 @@
 
 .streamLayerDimmed {
   opacity: 0.24;
+}
+
+.streamScaleCue {
+  fill: var(--gamma-muted);
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--gamma-surface);
+  stroke-width: 3px;
+  stroke-linejoin: round;
 }
 
 .streamScrubber {

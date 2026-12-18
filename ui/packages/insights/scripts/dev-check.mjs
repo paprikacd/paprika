@@ -99,6 +99,7 @@ try {
 
   await check("Workspace: a dashboard renders its mock-data widgets", async () => {
     await page.goto(URL, { waitUntil: "domcontentloaded", timeout: FIRST_LOAD })
+    await page.getByRole("button", { name: /^Insights \d+/ }).click({ timeout: FIRST_LOAD })
     await canvas.waitFor({ timeout: FIRST_LOAD })
     await page.getByRole("heading", { name: "Service overview" }).waitFor({ timeout: LOAD })
     await canvas.getByText("Traffic over time", { exact: true }).waitFor({ timeout: LOAD })
@@ -136,27 +137,39 @@ try {
 
   for (const [name, pattern] of [["Data sources", /^Data sources \d+/], ["Examples", /^Examples \d+/]]) {
     await check(`${name}: the workspace panel opens with mock content`, async () => {
-      await page.getByRole("button", { name: pattern }).click()
+      // Closing a workspace panel can collapse its sidebar.
+      const navigation = page.getByRole("complementary", { name: "Insights navigation" })
+      if (!(await navigation.isVisible())) await page.getByRole("button", { name: "Toggle sidebar" }).click()
+      await navigation.getByRole("button", { name: pattern }).click()
       const panel = page.getByRole("region", { name: new RegExp(name, "i") }).or(page.getByRole("dialog", { name: new RegExp(name, "i") })).first()
       await panel.waitFor({ timeout: LOAD })
       await page.waitForTimeout(1000)
       assert.match(await panel.innerText(), /\S{3,}/, `${name} is empty`)
       await page.screenshot({ path: join(shots, `${name.toLowerCase().replace(/\s+/g, "-")}.png`) })
       await clean(page, name)
-      await page.keyboard.press("Escape")
+      await panel.getByRole("button", { name: `Close ${name.toLowerCase()}` }).click()
+      await panel.waitFor({ state: "hidden", timeout: LOAD })
     })
   }
 
   await check("Chart Browser: chart types render sample charts", async () => {
-    await page.getByRole("navigation", { name: "Micro-frontend views" }).getByRole("button", { name: "Chart Browser" }).click()
+    await page.getByRole("navigation", { name: "Fleet sections" }).getByRole("button", { name: "Chart Browser" }).click()
     await page.getByRole("heading", { name: "Chart types" }).waitFor({ timeout: LOAD })
     await page.locator("[data-chart-browser] svg[role=img] path").first().waitFor({ timeout: LOAD })
+    const studio = page.getByTestId("chart-style-studio").first()
+    const look = studio.getByRole("button", { name: "Ocean Area" })
+    await look.click()
+    assert.equal(await look.getAttribute("aria-pressed"), "true")
+    await studio.getByRole("button", { name: "Randomise style" }).click()
+    assert.equal(await look.getAttribute("aria-pressed"), "false")
     await page.screenshot({ path: join(shots, "chart-browser.png") })
+    await studio.getByRole("button", { name: "Reset", exact: true }).click()
+    await studio.getByTestId("reset-style").waitFor({ state: "hidden" })
     await clean(page, "chart browser")
   })
 
   await check("Embed Widget: the viewer's widget view renders one mock widget", async () => {
-    await page.getByRole("navigation", { name: "Micro-frontend views" }).getByRole("button", { name: "Embed Widget" }).click()
+    await page.getByRole("navigation", { name: "Fleet sections" }).getByRole("button", { name: "Embed Widget" }).click()
     await canvas.locator("[data-widget-id='traffic'] svg[role=img] path").first().waitFor({ timeout: LOAD })
     assert.equal(await canvas.locator("[data-widget-id]").count(), 1)
     await page.screenshot({ path: join(shots, "embed-widget.png") })
@@ -164,7 +177,7 @@ try {
   })
 
   await check("Integration: the embed mounts in a shadow root with mock widgets", async () => {
-    await page.getByRole("navigation", { name: "Micro-frontend views" }).getByRole("button", { name: "Integration" }).click()
+    await page.getByRole("navigation", { name: "Fleet sections" }).getByRole("button", { name: "Integration" }).click()
     const heading = page.getByRole("heading", { name: "Service overview" })
     await heading.waitFor({ timeout: LOAD })
     assert.ok(await heading.evaluate((element) => element.getRootNode() instanceof ShadowRoot), "the embed is not in a shadow root")
@@ -175,12 +188,12 @@ try {
   })
 
   await check("Scenario: incident-outage changes the charts", async () => {
-    await page.getByRole("navigation", { name: "Micro-frontend views" }).getByRole("button", { name: "Workspace" }).click()
+    await page.getByRole("navigation", { name: "Fleet sections" }).getByRole("button", { name: /^Insights \d+/ }).click()
     const traffic = canvas.locator("[data-widget-id='traffic']")
     await traffic.locator("svg[role=img] path").first().waitFor({ timeout: LOAD })
     await page.waitForTimeout(1500)
     const before = await chartPaths(traffic)
-    await page.getByRole("button", { name: "Mock Engine", exact: true }).click()
+    await page.getByRole("button", { name: "Mock engine", exact: true }).click()
     await page.getByRole("button", { name: /Incident Outage/ }).click()
     await page.getByRole("button", { name: "Close Mock Engine drawer" }).click()
     await page.waitForFunction(

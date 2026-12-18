@@ -29,10 +29,17 @@ import {
   extractStreamgraphData,
   histogramConfig,
   lockTreeConfig,
+  placeScatterLabels,
   scatterQuadrantConfig,
   streamgraphConfig,
 } from "./visx-charts-data"
+import "../lazy-style-boundary.css?visx-charts"
 import styles from "./visx-charts.module.css"
+
+function truncateText(text: string, maxChars: number): string {
+  const limit = Math.max(4, Math.floor(maxChars))
+  return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`
+}
 
 function useElementSize<T extends HTMLElement>(fallback = { width: 560, height: 240 }) {
   const ref = useRef<T>(null)
@@ -337,10 +344,17 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
   }
 
   const { config, data } = parsed
-  const pad = { top: 26, right: 16, bottom: config.xLabel ? 42 : 28, left: 48 }
+  const n = data.bins.length
+  const roughStepX = Math.max(80, size.width - 48 - 16) / Math.max(1, n)
+  const angleXLabels = roughStepX < 52 || data.bins.some((b) => b.label.length * 6.0 > roughStepX - 4)
+  const pad = {
+    top: 34,
+    right: 16,
+    bottom: angleXLabels ? (config.xLabel ? 56 : 42) : (config.xLabel ? 42 : 28),
+    left: 48,
+  }
   const plotW = Math.max(80, size.width - pad.left - pad.right)
   const plotH = Math.max(80, size.height - pad.top - pad.bottom)
-  const n = data.bins.length
   const stepX = plotW / n
   const gapFraction = widget.options?.barGap ?? 0.16
   const barGap = Math.max(1, Math.min(18, stepX * gapFraction))
@@ -364,9 +378,10 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
     p99: slaTextColor,
   }
 
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => ({
-    val: data.maxCount * f,
-    y: pad.top + plotH * (1 - f),
+  const yCeiling = Math.max(1, data.yDomain[1])
+  const yTicks = data.yTicks.map((val) => ({
+    val,
+    y: pad.top + plotH * (1 - val / yCeiling),
   }))
 
   const hasAnyFilter = data.bins.some((b) => isApplied({ labels: recordLabels(b.row), value: b.count, series: b.label }))
@@ -377,7 +392,7 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
         .map((b, i) => {
           if (b.baseline === null) return null
           const cx = pad.left + i * stepX + stepX / 2
-          const cy = pad.top + plotH * (1 - b.baseline / data.maxCount)
+          const cy = pad.top + plotH * (1 - b.baseline / yCeiling)
           return `${cx.toFixed(1)},${cy.toFixed(1)}`
         })
         .filter(Boolean)
@@ -385,7 +400,9 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
     : ""
 
   const slaX = data.slaBinIndex !== null ? pad.left + data.slaBinIndex * stepX : null
-  const labelStride = Math.max(1, Math.ceil((n * 54) / plotW))
+  const labelStride = angleXLabels
+    ? Math.max(1, Math.ceil((n * 22) / plotW))
+    : Math.max(1, Math.ceil((n * 54) / plotW))
   const unit = widget.unit || data.countUnit
   const tipUnit = widget.options?.tooltipShowUnit === false ? "" : unit
   const tipDecimals = widget.options?.tooltipDecimals ?? widget.options?.decimals
@@ -433,18 +450,24 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
                 width={Math.max(0, pad.left + plotW - slaX)}
                 height={plotH}
                 fill={slaColor}
-                fillOpacity={0.08}
+                fillOpacity={0.11}
                 className={styles.slaShade}
               />
               <line
                 x1={slaX}
                 x2={slaX}
-                y1={pad.top - 4}
+                y1={pad.top - 5}
                 y2={pad.top + plotH}
                 stroke={slaColor}
                 className={styles.slaLine}
               />
-              <text x={Math.min(pad.left + plotW - 4, slaX + 5)} y={pad.top + 10} className={styles.quantileBadge} fill={slaTextColor}>
+              <text
+                x={pad.left + plotW - slaX < 76 ? slaX - 5 : slaX + 5}
+                y={pad.top + 12}
+                textAnchor={pad.left + plotW - slaX < 76 ? "end" : "start"}
+                className={styles.quantileBadge}
+                fill={slaTextColor}
+              >
                 {config.slaLabel ?? `SLA ${config.slaThreshold}${data.bucketUnit}`}
               </text>
             </>
@@ -453,7 +476,7 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
           {/* Bars */}
           {data.bins.map((bin, i) => {
             const x = pad.left + i * stepX + barGap / 2
-            const h = Math.max(bin.count > 0 ? 2 : 0, (bin.count / data.maxCount) * plotH)
+            const h = Math.max(bin.count > 0 ? 2 : 0, (bin.count / yCeiling) * plotH)
             const y = pad.top + plotH - h
             const ctx = { labels: recordLabels(bin.row), value: bin.count, series: bin.label }
             const filtered = isApplied(ctx)
@@ -507,14 +530,26 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
                   </text>
                 )}
                 {i % labelStride === 0 && (
-                  <text
-                    x={pad.left + i * stepX + stepX / 2}
-                    y={pad.top + plotH + 15}
-                    textAnchor="middle"
-                    className={styles.axisTick}
-                  >
-                    {bin.label}
-                  </text>
+                  angleXLabels ? (
+                    <text
+                      x={pad.left + i * stepX + stepX / 2 + 2}
+                      y={pad.top + plotH + 12}
+                      textAnchor="end"
+                      transform={`rotate(-28 ${pad.left + i * stepX + stepX / 2 + 2} ${pad.top + plotH + 12})`}
+                      className={styles.axisTick}
+                    >
+                      {bin.label}
+                    </text>
+                  ) : (
+                    <text
+                      x={pad.left + i * stepX + stepX / 2}
+                      y={pad.top + plotH + 15}
+                      textAnchor="middle"
+                      className={styles.axisTick}
+                    >
+                      {bin.label}
+                    </text>
+                  )
                 )}
               </g>
             )
@@ -524,18 +559,28 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
           {baselinePoints && <polyline points={baselinePoints} className={styles.histBaselineLine} />}
 
           {/* Quantile vertical markers */}
-          {data.quantiles.map((q) => {
-            const qx = pad.left + Math.min(n - 0.08, Math.max(0.08, q.fractionalIndex)) * stepX
-            const color = quantileColors[q.label]
-            return (
-              <g key={q.label}>
-                <line x1={qx} x2={qx} y1={pad.top - 6} y2={pad.top + plotH} stroke={color} className={styles.quantileLine} />
-                <text x={qx} y={pad.top - 10} textAnchor="middle" fill={color} className={styles.quantileBadge}>
-                  {q.label}
+          {data.quantiles
+            .reduce<Array<{ label: string; qx: number; color: string; badgeY: number; stagger: boolean }>>((acc, q) => {
+              const qx = pad.left + Math.min(n - 0.08, Math.max(0.08, q.fractionalIndex)) * stepX
+              const prev = acc[acc.length - 1]
+              const stagger = prev && qx - prev.qx < 26 ? !prev.stagger : false
+              acc.push({
+                label: q.label,
+                qx,
+                color: quantileColors[q.label],
+                badgeY: stagger ? pad.top - 22 : pad.top - 10,
+                stagger,
+              })
+              return acc
+            }, [])
+            .map((marker) => (
+              <g key={marker.label}>
+                <line x1={marker.qx} x2={marker.qx} y1={marker.badgeY + 4} y2={pad.top + plotH} stroke={marker.color} className={styles.quantileLine} />
+                <text x={marker.qx} y={marker.badgeY} textAnchor="middle" fill={marker.color} className={styles.quantileBadge}>
+                  {marker.label}
                 </text>
               </g>
-            )
-          })}
+            ))}
 
           {/* Baseline X axis */}
           <line x1={pad.left} x2={pad.left + plotW} y1={pad.top + plotH} y2={pad.top + plotH} className={styles.axisLine} />
@@ -643,7 +688,9 @@ export function BoxPlotChart({ widget, result, embedded, onContextChange }: Widg
   }
 
   const { data } = parsed
-  const pad = { top: 18, right: 16, bottom: 32, left: 50 }
+  const roughStepX = Math.max(80, size.width - 50 - 16) / Math.max(1, data.items.length)
+  const angleXLabels = roughStepX < 92 || data.items.some((item) => item.category.length * 6.1 > roughStepX - 6)
+  const pad = { top: 20, right: 16, bottom: angleXLabels ? 50 : 32, left: 50 }
   const plotW = Math.max(80, size.width - pad.left - pad.right)
   const plotH = Math.max(80, size.height - pad.top - pad.bottom)
   const [domLo, domHi] = data.domain
@@ -791,7 +838,7 @@ export function BoxPlotChart({ widget, result, embedded, onContextChange }: Widg
                 {item.mean !== null && (
                   <polygon
                     points={`${cx},${yOf(item.mean) - 4} ${cx + 4},${yOf(item.mean)} ${cx},${yOf(item.mean) + 4} ${cx - 4},${yOf(item.mean)}`}
-                    fill="var(--gamma-bg)"
+                    fill="var(--gamma-surface)"
                     stroke={baseColor}
                     strokeWidth={strokeW}
                   />
@@ -805,15 +852,27 @@ export function BoxPlotChart({ widget, result, embedded, onContextChange }: Widg
                       cy={yOf(val)}
                       r={3.2}
                       fill={baseColor}
-                      fillOpacity={0.78}
-                      stroke="var(--gamma-bg)"
-                      strokeWidth={1}
+                      fillOpacity={0.88}
+                      stroke="var(--gamma-surface)"
+                      strokeWidth={1.35}
                     />
                   ))}
                 {/* Category label */}
-                <text x={cx} y={pad.top + plotH + 17} textAnchor="middle" className={styles.axisTick}>
-                  {item.category.length > 13 ? `${item.category.slice(0, 12)}…` : item.category}
-                </text>
+                {angleXLabels ? (
+                  <text
+                    x={cx + 3}
+                    y={pad.top + plotH + 13}
+                    textAnchor="end"
+                    transform={`rotate(-24 ${cx + 3} ${pad.top + plotH + 13})`}
+                    className={styles.axisTick}
+                  >
+                    {truncateText(item.category, 18)}
+                  </text>
+                ) : (
+                  <text x={cx} y={pad.top + plotH + 17} textAnchor="middle" className={styles.axisTick}>
+                    {truncateText(item.category, 16)}
+                  </text>
+                )}
               </g>
             )
           })}
@@ -1055,70 +1114,114 @@ export function ScatterQuadrantChart({ widget, result, embedded, onContextChange
           )}
 
           {/* Bubbles (largest behind smallest so small bubbles stay clickable) */}
-          {sortedPoints.map((pt, idx) => {
-            const cx = xOf(pt.nx)
-            const cy = yOf(pt.ny)
-            const color = colorForPoint(pt, idx)
-            const ctx = { labels: recordLabels(pt.row), value: pt.y, series: pt.label }
-            const filtered = isApplied(ctx)
-            const isHover = hoveredId === pt.id
-            const dimmed = (hasAnyFilter && !filtered) || (hoveredId !== null && !isHover)
-            const showText =
-              showLabelsOpt === true
-                ? true
-                : showLabelsOpt === false
-                  ? isHover || filtered
-                  : isHover || filtered || pt.quadrant === "topRight" || data.points.length <= 10
-            const labelOnLeft = cx > pad.left + plotW * 0.72
-            const labelBase = pt.label.length > 18 ? `${pt.label.slice(0, 17)}…` : pt.label
-            const labelWithValue = showValues ? `${labelBase} (${compactTick(pt.y, data.yUnit)})` : labelBase
+          {(() => {
+            const labelInputs = sortedPoints.flatMap((pt) => {
+              const ctx = { labels: recordLabels(pt.row), value: pt.y, series: pt.label }
+              const filtered = isApplied(ctx)
+              const isHover = hoveredId === pt.id
+              const showText =
+                showLabelsOpt === true
+                  ? true
+                  : showLabelsOpt === false
+                    ? isHover || filtered
+                    : isHover || filtered || pt.quadrant === "topRight" || data.points.length <= 10
+              if (!showText) return []
+              const labelBase = truncateText(pt.label, 18)
+              const labelWithValue = showValues ? `${labelBase} (${compactTick(pt.y, data.yUnit)})` : labelBase
+              const priority = (isHover ? 2000 : 0) + (filtered ? 1000 : 0) + (pt.quadrant === "topRight" ? 200 : 0) + pt.radius
+              return [
+                {
+                  id: pt.id,
+                  cx: xOf(pt.nx),
+                  cy: yOf(pt.ny),
+                  radius: isHover ? pt.radius + 1.5 : pt.radius,
+                  text: labelWithValue,
+                  priority,
+                  forceShow: isHover || filtered || showLabelsOpt === true,
+                },
+              ]
+            })
+
+            const labelPlacements = placeScatterLabels(labelInputs, {
+              left: pad.left,
+              top: pad.top,
+              right: pad.left + plotW,
+              bottom: pad.top + plotH,
+              splitX,
+              splitY,
+            })
 
             return (
-              <g
-                key={pt.id}
-                role="button"
-                tabIndex={0}
-                aria-label={`${pt.label}: ${data.xLabel} ${formatMetric(pt.x, data.xUnit, false, 1)}, ${data.yLabel} ${formatMetric(pt.y, data.yUnit, false, 1)}`}
-                data-scatter-point={pt.label}
-                data-filtered={filtered ? "true" : undefined}
-                className={`${styles.bubbleGroup} ${dimmed ? styles.bubbleDimmed : ""}`}
-                onMouseEnter={() => setHoveredId(pt.id)}
-                onFocus={() => setHoveredId(pt.id)}
-                onBlur={() => setHoveredId(null)}
-                onClick={() => onContextChange?.(ctx)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault()
-                    onContextChange?.(ctx)
-                  }
-                }}
-              >
-                {(isHover || filtered) && (
-                  <circle cx={cx} cy={cy} r={pt.radius + 4} fill="none" stroke={color} strokeOpacity={0.45} strokeWidth={2} />
-                )}
-                <circle
-                  cx={cx}
-                  cy={cy}
-                  r={isHover ? pt.radius + 1.5 : pt.radius}
-                  fill={color}
-                  fillOpacity={isHover || filtered ? Math.min(1, bubbleFillOpacity + 0.24) : bubbleFillOpacity}
-                  stroke={filtered ? "var(--gamma-ink)" : color}
-                  strokeWidth={filtered ? bubbleStrokeWidth + 0.6 : bubbleStrokeWidth}
-                  className={styles.bubbleCircle}
-                />
-                {showText && (
-                  <text
-                    x={labelOnLeft ? cx - pt.radius - 5 : cx + pt.radius + 5}
-                    y={cy + 3.5}
-                    textAnchor={labelOnLeft ? "end" : "start"}
-                    className={styles.bubbleLabel}
-                  >
-                    {labelWithValue}
-                  </text>
-                )}
-              </g>
+              <>
+                {sortedPoints.map((pt, idx) => {
+                  const cx = xOf(pt.nx)
+                  const cy = yOf(pt.ny)
+                  const color = colorForPoint(pt, idx)
+                  const ctx = { labels: recordLabels(pt.row), value: pt.y, series: pt.label }
+                  const filtered = isApplied(ctx)
+                  const isHover = hoveredId === pt.id
+                  const dimmed = (hasAnyFilter && !filtered) || (hoveredId !== null && !isHover)
+
+                  return (
+                    <g
+                      key={pt.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`${pt.label}: ${data.xLabel} ${formatMetric(pt.x, data.xUnit, false, 1)}, ${data.yLabel} ${formatMetric(pt.y, data.yUnit, false, 1)}`}
+                      data-scatter-point={pt.label}
+                      data-filtered={filtered ? "true" : undefined}
+                      className={`${styles.bubbleGroup} ${dimmed ? styles.bubbleDimmed : ""}`}
+                      onMouseEnter={() => setHoveredId(pt.id)}
+                      onFocus={() => setHoveredId(pt.id)}
+                      onBlur={() => setHoveredId(null)}
+                      onClick={() => onContextChange?.(ctx)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault()
+                          onContextChange?.(ctx)
+                        }
+                      }}
+                    >
+                      {(isHover || filtered) && (
+                        <circle cx={cx} cy={cy} r={pt.radius + 4} fill="none" stroke={color} strokeOpacity={0.45} strokeWidth={2} />
+                      )}
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r={isHover ? pt.radius + 1.5 : pt.radius}
+                        fill={color}
+                        fillOpacity={isHover || filtered ? Math.min(1, bubbleFillOpacity + 0.24) : bubbleFillOpacity}
+                        stroke={filtered ? "var(--gamma-ink)" : color}
+                        strokeWidth={filtered ? bubbleStrokeWidth + 0.6 : bubbleStrokeWidth}
+                        className={styles.bubbleCircle}
+                      />
+                    </g>
+                  )
+                })}
+
+                {/* Collision-avoided label layer painted above all bubbles */}
+                {sortedPoints.map((pt) => {
+                  const placed = labelPlacements.get(pt.id)
+                  if (!placed || placed.hidden) return null
+                  const ctx = { labels: recordLabels(pt.row), value: pt.y, series: pt.label }
+                  const filtered = isApplied(ctx)
+                  const isHover = hoveredId === pt.id
+                  const dimmed = (hasAnyFilter && !filtered) || (hoveredId !== null && !isHover)
+                  return (
+                    <text
+                      key={`lbl-${pt.id}`}
+                      x={placed.x}
+                      y={placed.y}
+                      textAnchor={placed.textAnchor}
+                      className={`${styles.bubbleLabel} ${dimmed ? styles.bubbleDimmed : ""}`}
+                    >
+                      {placed.text}
+                    </text>
+                  )
+                })}
+              </>
             )
-          })}
+          })()}
 
           {/* Axes & titles */}
           <line x1={pad.left} x2={pad.left + plotW} y1={pad.top + plotH} y2={pad.top + plotH} className={styles.axisLine} />
@@ -1189,7 +1292,23 @@ export function ScatterQuadrantChart({ widget, result, embedded, onContextChange
 
       <div className={styles.footer}>
         <div className={styles.summaryStats}>
-          <span>{data.sizeLabel ? `Bubble size = ${data.sizeLabel}` : "Quadrant scatter"}</span>
+          {data.sizeLabel ? (
+            <span className={styles.sizeLegend}>
+              <svg className={styles.sizeLegendSvg} width="20" height="16" viewBox="0 0 20 16" aria-hidden="true">
+                <circle cx="10" cy="8.5" r="7" fill="var(--gamma-muted)" fillOpacity="0.12" stroke="var(--gamma-muted)" strokeWidth="1" />
+                <circle cx="10" cy="10.5" r="5" fill="var(--gamma-muted)" fillOpacity="0.14" stroke="var(--gamma-muted)" strokeWidth="1" />
+                <circle cx="10" cy="12.5" r="3" fill="var(--gamma-muted)" fillOpacity="0.2" stroke="var(--gamma-muted)" strokeWidth="1" />
+              </svg>
+              <span>
+                Bubble size = {data.sizeLabel}
+                {data.sizeDomain
+                  ? ` (${compactTick(data.sizeDomain[0], data.sizeUnit)}–${compactTick(data.sizeDomain[1], data.sizeUnit)}${data.sizeUnit && data.sizeUnit !== "%" ? ` ${data.sizeUnit}` : ""})`
+                  : ""}
+              </span>
+            </span>
+          ) : (
+            <span>Quadrant scatter</span>
+          )}
           <span>· Split at {compactTick(data.xSplit, data.xUnit)} × {compactTick(data.ySplit, data.yUnit)}</span>
         </div>
         <span>{data.points.length} items</span>
@@ -1236,10 +1355,24 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
   const tooltipView = !embedded ? widget.options?.tooltipView : undefined
   const tipDecimals = widget.options?.tooltipDecimals ?? widget.options?.decimals ?? 1
 
-  const cardW = Math.min(182, Math.max(132, (size.width - 48) / Math.max(2.2, data.maxDepth + 1.35)))
-  const cardH = pipelineStyle === "compact" ? 38 : 48
+  const depthCols = Math.max(1, data.maxDepth + 1)
+  const availCardW = depthCols === 1 ? 250 : Math.floor((size.width - 36 - (depthCols - 1) * 38) / depthCols)
+  const cardW = Math.min(238, Math.max(146, availCardW))
+  let minNormDy = 1
+  for (let i = 0; i < data.nodes.length; i++) {
+    for (let j = i + 1; j < data.nodes.length; j++) {
+      if (data.nodes[i].depth === data.nodes[j].depth) {
+        const dy = Math.abs(data.nodes[i].y - data.nodes[j].y)
+        if (dy > 1e-4 && dy < minNormDy) minNormDy = dy
+      }
+    }
+  }
+  const desiredCardH = pipelineStyle === "compact" ? 40 : 54
+  const maxSafeCardH = minNormDy < 1 ? Math.floor(((size.height - 16) * minNormDy - 8) / (1 + minNormDy)) : desiredCardH
+  const cardH = Math.max(36, Math.min(desiredCardH, maxSafeCardH))
+  const compactCard = pipelineStyle === "compact" || cardH < 48
   const cardRx = pipelineStyle === "compact" ? 16 : pipelineStyle === "flow" ? 10 : 8
-  const pad = { top: 28, right: cardW / 2 + 18, bottom: 26, left: cardW / 2 + 18 }
+  const pad = { top: cardH / 2 + 8, right: cardW / 2 + 14, bottom: cardH / 2 + 8, left: cardW / 2 + 14 }
   const plotW = Math.max(100, size.width - pad.left - pad.right)
   const plotH = Math.max(90, size.height - pad.top - pad.bottom)
 
@@ -1311,7 +1444,16 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
             const filtered = isApplied(ctx)
             const active = hoveredId === node.id || filtered
             const dimmed = highlightIds !== null && !highlightIds.has(node.id)
-            const subParts = [node.mode, node.value !== null ? formatMetric(node.value, unit, false, 1) : null, node.table].filter(Boolean)
+            const subParts = [node.mode, node.value !== null ? formatMetric(node.value, unit, false, 1) : null].filter(Boolean)
+            const compactMetaParts = [...subParts, node.table].filter(Boolean)
+            const titleMaxChars = Math.max(13, Math.floor((cardW - (node.isRoot ? 44 : 18)) / 5.7))
+            const metaMaxChars = Math.max(18, Math.floor((cardW - 18) / 5.1))
+            const tableMaxChars = Math.max(18, Math.floor((cardW - 18) / 5.3))
+            const cardLeft = cx - cardW / 2
+            const cardTop = cy - cardH / 2
+            const hasWaitBar = data.maxValue > 0 && node.value !== null && node.value > 0
+            const barTrackW = Math.max(24, cardW - 18)
+            const barFillW = hasWaitBar ? Math.max(4, barTrackW * Math.min(1, (node.value ?? 0) / data.maxValue)) : 0
 
             return (
               <g
@@ -1335,8 +1477,8 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
               >
                 {pipelineStyle === "flow" && node.isRoot && (
                   <rect
-                    x={cx - cardW / 2 - 3}
-                    y={cy - cardH / 2 - 3}
+                    x={cardLeft - 3}
+                    y={cardTop - 3}
                     width={cardW + 6}
                     height={cardH + 6}
                     rx={cardRx + 2}
@@ -1347,8 +1489,8 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                   />
                 )}
                 <rect
-                  x={cx - cardW / 2}
-                  y={cy - cardH / 2}
+                  x={cardLeft}
+                  y={cardTop}
                   width={cardW}
                   height={cardH}
                   rx={cardRx}
@@ -1357,27 +1499,73 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                 />
                 {/* Left status stripe */}
                 <rect
-                  x={cx - cardW / 2}
-                  y={cy - cardH / 2}
+                  x={cardLeft}
+                  y={cardTop}
                   width={pipelineStyle === "compact" ? 3.5 : 4.5}
                   height={cardH}
                   rx={2}
                   fill={color}
                 />
                 {/* Title */}
-                <text x={cx - cardW / 2 + 12} y={pipelineStyle === "compact" ? cy - 3 : cy - 5} className={styles.treeNodeTitle}>
-                  {node.label.length > 20 ? `${node.label.slice(0, 19)}…` : node.label}
+                <text
+                  x={cardLeft + 10}
+                  y={compactCard ? cy - 5 : cy - 11}
+                  className={styles.treeNodeTitle}
+                >
+                  {truncateText(node.label, titleMaxChars)}
                 </text>
                 {/* Root badge */}
                 {node.isRoot && (
-                  <text x={cx + cardW / 2 - 8} y={pipelineStyle === "compact" ? cy - 3 : cy - 6} textAnchor="end" className={styles.quantileBadge} fill={rootTextColor}>
+                  <text
+                    x={cardLeft + cardW - 7}
+                    y={compactCard ? cy - 5 : cy - 11}
+                    textAnchor="end"
+                    className={styles.quantileBadge}
+                    fill={rootTextColor}
+                  >
                     ROOT
                   </text>
                 )}
-                {/* Sub-metadata */}
-                <text x={cx - cardW / 2 + 12} y={pipelineStyle === "compact" ? cy + 10 : cy + 12} className={styles.treeNodeMeta}>
-                  {subParts.join(" · ").slice(0, 26)}
+                {/* Lock mode & wait duration */}
+                <text
+                  x={cardLeft + 10}
+                  y={compactCard ? cy + 8 : cy + 2}
+                  className={styles.treeNodeMeta}
+                >
+                  {truncateText(
+                    (compactCard ? compactMetaParts : subParts).join(" · "),
+                    metaMaxChars,
+                  )}
                 </text>
+                {/* Table relation on its own crisp row in non-compact modes */}
+                {!compactCard && node.table && (
+                  <text x={cardLeft + 10} y={cy + 14} className={styles.treeNodeTable}>
+                    {truncateText(node.table, tableMaxChars)}
+                  </text>
+                )}
+                {/* Subtle proportional wait-duration progress bar */}
+                {hasWaitBar && (
+                  <>
+                    <rect
+                      x={cardLeft + 10}
+                      y={cardTop + cardH - 5.5}
+                      width={barTrackW}
+                      height={2.5}
+                      rx={1.25}
+                      className={styles.treeBarTrack}
+                    />
+                    <rect
+                      x={cardLeft + 10}
+                      y={cardTop + cardH - 5.5}
+                      width={barFillW}
+                      height={2.5}
+                      rx={1.25}
+                      fill={color}
+                      fillOpacity={0.72}
+                      className={styles.treeBarFill}
+                    />
+                  </>
+                )}
               </g>
             )
           })}
@@ -1622,8 +1810,8 @@ export function StreamgraphChart({ widget, result, embedded, onContextChange }: 
                 d={d}
                 fill={color}
                 fillOpacity={hoveredLayer === layer.key ? Math.min(1, baseFillOpacity + 0.14) : baseFillOpacity}
-                stroke="var(--gamma-bg)"
-                strokeOpacity={0.55}
+                stroke="var(--gamma-surface)"
+                strokeOpacity={0.85}
                 strokeWidth={seamWidth}
                 className={`${styles.streamLayer} ${dimmed ? styles.streamLayerDimmed : ""}`}
                 onMouseEnter={() => setHoveredLayer(layer.key)}
@@ -1631,6 +1819,20 @@ export function StreamgraphChart({ widget, result, embedded, onContextChange }: 
               />
             )
           })}
+
+          {/* Quiet inline volume/scale cue */}
+          {data.peakTotal > 0 && (
+            <text
+              x={pad.left + plotW - 4}
+              y={pad.top + 10}
+              textAnchor="end"
+              className={styles.streamScaleCue}
+            >
+              {data.offset === "expand"
+                ? "100% normalized share"
+                : `Peak ${formatMetric(data.peakTotal, unit, false, widget.options?.decimals ?? 1)} · Avg ${formatMetric(data.avgTotal, unit, false, widget.options?.decimals ?? 1)}`}
+            </text>
+          )}
 
           {/* Scrubber line */}
           {scrubX !== null && (

@@ -2,14 +2,18 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { ApplicationDashboards, ApplicationMetricsLink } from "./application-insights"
+import { ApplicationAlertsLink, ApplicationAlertsSection, ApplicationDashboards, ApplicationMetricsLink } from "./application-insights"
 import { rowsToPixels } from "@paprika/insights-ui/testing"
 import { ApplicationInsightsWidget, FRAME_TIMEOUT_MS, frameHeight } from "./application-insights-widget"
 
-const coverage = vi.hoisted(() => ({ dashboards: undefined as unknown[] | undefined }))
+const coverage = vi.hoisted(() => ({
+  dashboards: undefined as unknown[] | undefined,
+  alerts: undefined as unknown[] | undefined,
+}))
 
 vi.mock("@/lib/insights-coverage", () => ({
   useApplicationDashboards: () => ({ data: coverage.dashboards }),
+  useApplicationAlerts: () => ({ data: coverage.alerts }),
 }))
 
 const checkout = { id: "service-overview", title: "Service overview", variables: { service: "checkout" }, specificity: 0 }
@@ -40,6 +44,7 @@ afterEach(() => {
 describe("application Insights links", () => {
   beforeEach(() => {
     coverage.dashboards = undefined
+    coverage.alerts = undefined
   })
 
   it("renders nothing while loading, on failure or with no covering dashboard", () => {
@@ -68,6 +73,41 @@ describe("application Insights links", () => {
     expect(screen.queryByText(/Check its metrics/)).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Service overview" })).toBeInTheDocument()
     expect(frameOf(container)).toBeNull()
+  })
+
+  it("surfaces correlated firing alerts with direct links to alert detail and dashboard", () => {
+    coverage.alerts = [
+      {
+        id: "checkout-high-5xx",
+        name: "Checkout API High 5xx Error Rate",
+        state: "firing",
+        severity: "critical",
+        enabled: true,
+        operator: ">",
+        threshold: 2,
+        unit: "%",
+        lastValue: 12.4,
+        dashboardId: "checkout-api-overview",
+        dashboardPanelId: "error-ratio",
+        runbookSteps: ["Abort canary rollout"],
+      },
+    ]
+    render(
+      <>
+        <ApplicationAlertsLink namespace="commerce" name="checkout-api" />
+        <ApplicationAlertsSection namespace="commerce" name="checkout-api" />
+      </>,
+    )
+    expect(screen.getByRole("link", { name: "Alerts · 1 firing" }).getAttribute("href")).toMatch(
+      /^\/dashboard\/insights\/?\?panel=alerts&app=commerce%2Fcheckout-api$/,
+    )
+    expect(screen.getByRole("link", { name: "Inspect alert" }).getAttribute("href")).toMatch(
+      /^\/dashboard\/insights\/?\?panel=alerts&app=commerce%2Fcheckout-api&alert=checkout-high-5xx$/,
+    )
+    expect(screen.getByRole("link", { name: "Dashboard #error-ratio" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("dashboard=checkout-api-overview"),
+    )
   })
 
   it("imports no Insights code into the application page", () => {

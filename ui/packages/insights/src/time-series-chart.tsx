@@ -4,7 +4,8 @@
 
 import { NO_DATA } from "./benign-states";
 import { seriesShown } from "./benign-states";
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { areaY } from "@tanstack/charts/area";
 import { crosshair } from "@tanstack/charts/crosshair";
 import { d3Curve } from "@tanstack/charts/d3/shape";
@@ -16,8 +17,11 @@ import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { defineChart } from "@tanstack/charts/scene";
 import { tooltip } from "@tanstack/charts/tooltip";
 import type { ChartLinearGradient } from "@tanstack/charts";
-import { curveMonotoneX, curveStepAfter } from "d3-shape";
+import { seriesCurves } from "./chart-kit/series";
 import { eventsAt, useAnnotationEvents } from "./annotation-events";
+import { findNearestEventHandle, formatEventDuration, layoutEventHandles } from "./chart-event-handles";
+import { inheritGammaTheme } from "./gamma/inherit-theme";
+import { usePortalContainer } from "./platform/portal-container";
 import { WidgetFooterActions } from "./widget-footer";
 import { useChartCursor } from "./chart-cursor";
 import {
@@ -63,6 +67,12 @@ import hatchStyles from "./plot-hatch.module.css";
 import { usePlotTooltip } from "./plot-tooltip";
 import { useBaseline } from "./baseline-context";
 import { InspectorEvents } from "./inspector-events";
+import { ArrowUpRight, BellRing, CalendarClock, Layers, LayoutDashboard } from "lucide-react";
+import { TagBadge } from "./tag-badge";
+import { formatApplicationRef } from "./application-matching";
+import { formatFocusWindowShort, resolveEventTargets } from "./incident-focus";
+import { useWorkspaceOperations } from "./workspace-events-context";
+import type { RecordedEvent } from "./annotation-events";
 import { bandSegments, baselineRunsText, seriesBaselines, type BaselinePoint, type SeriesBaseline } from "./baseline";
 import { comparisonLabel } from "./stat-comparison";
 import type { QueryResult, Widget, WidgetOptions } from "./schema";
@@ -85,8 +95,8 @@ import { useWidgetPresentation } from "./widget-presentation";
 
 const CURVES = {
   linear: undefined,
-  step: d3Curve(curveStepAfter),
-  monotone: d3Curve(curveMonotoneX),
+  step: d3Curve(seriesCurves.step),
+  monotone: d3Curve(seriesCurves.monotone),
 };
 
 /**
@@ -205,6 +215,72 @@ const BreachBands = memo(function BreachBands({ spans, timeDomain, left, width, 
   })}</>;
 });
 
+const EventTooltipHost = memo(function EventTooltipHost({
+  anchorRef,
+  anchorX,
+  anchorY,
+  popoverWidth,
+  children,
+}: {
+  anchorRef: { current: HTMLElement | null };
+  anchorX: number;
+  anchorY: number;
+  popoverWidth: number;
+  children: ReactNode;
+}) {
+  const container = usePortalContainer();
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [coords, setCoords] = useState<{ left: number; top: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current;
+    const host = hostRef.current;
+    if (!anchor || !host) return;
+    const stopTheme = inheritGammaTheme(anchor, host);
+    const updatePosition = () => {
+      const box = anchor.getBoundingClientRect();
+      if (box.width <= 0 || box.height <= 0) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const panelHeight = host.getBoundingClientRect().height || 170;
+      const originX = box.left + anchorX;
+      const originY = box.top + anchorY;
+      const preferredLeft =
+        originX + 14 + popoverWidth <= vw - 12
+          ? originX + 14
+          : Math.max(12, originX - popoverWidth - 14);
+      const left = Math.max(12, Math.min(vw - popoverWidth - 12, preferredLeft));
+      const top = Math.max(12, Math.min(vh - panelHeight - 12, originY));
+      setCoords({ left, top });
+    };
+    updatePosition();
+    window.addEventListener("scroll", updatePosition, true);
+    window.addEventListener("resize", updatePosition);
+    return () => {
+      stopTheme();
+      window.removeEventListener("scroll", updatePosition, true);
+      window.removeEventListener("resize", updatePosition);
+    };
+  }, [anchorRef, anchorX, anchorY, popoverWidth]);
+
+  if (!container) return null;
+  return createPortal(
+    <div
+      ref={hostRef}
+      style={{
+        position: "fixed",
+        left: coords ? coords.left : -9999,
+        top: coords ? coords.top : -9999,
+        zIndex: 1200,
+        pointerEvents: "none",
+      }}
+    >
+      {children}
+    </div>,
+    container,
+  );
+});
+
 export function TimeSeriesChart({
   widget,
   series,
@@ -304,10 +380,16 @@ export function TimeSeriesChart({
   const baselineLabel = baseline ? (baseline.window === "rolling" ? "rolling" : comparisonLabel(baseline.window, baseline.span).replace(/^vs /, "")) : "";
   const runClock = useMemo(() => new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }), [timeZone]);
   const baselinePoints = useMemo(() => new Map(baselines.map(entry => [entry.index, new Map<number, BaselinePoint>(entry.points.map(point => [point.timestamp, point]))] as const)), [baselines]);
+  const eventSpanRef = useRef({ timeSpan: 0, plotWidth: 1 });
   // The pinned observation's extra lines: its band, then the events that cover its time (at most three, critical first).
   const describeBaseline = useCallback((seriesIndex: number, timestamp: number) => {
     const point = baselineOn ? baselinePoints.get(seriesIndex)?.get(timestamp) : undefined;
-    const events = eventsAt(eventData.events, timestamp, (sampleCadence(series[seriesIndex]?.points ?? []) ?? 0) / 2);
+    const baseCadence = sampleCadence(series[seriesIndex]?.points ?? []) ?? 0;
+    const { timeSpan: spanMs, plotWidth: pWidth } = eventSpanRef.current;
+    // Match ~16px on screen so hovering close to any event marker along a series line surfaces that event reliably.
+    const pixelToleranceMs = spanMs > 0 && pWidth > 0 ? (spanMs / pWidth) * 16 : 0;
+    const toleranceMs = Math.max(baseCadence / 2, Math.min(240_000, pixelToleranceMs));
+    const events = eventsAt(eventData.events, timestamp, toleranceMs);
     if (!point && !events.length) return null;
     const range = point ? `${formatMetric(point.lower, widget.unit, false, options.decimals)}–${formatMetric(point.upper, widget.unit, false, options.decimals)}` : "";
     return <>
@@ -476,20 +558,74 @@ export function TimeSeriesChart({
   const plotDomain = yScale.domain;
   // Plot insets: the TanStack margins and every overlay (cursor, bands, events, brush) map time through these bounds.
   const { left: plotLeft, right: plotRight, plotWidth } = horizontalPlotBounds(width, !showAxis ? 6 : options.plotInsetLeft ?? axisLeft, !showAxis ? 6 : options.plotInsetRight ?? 8);
-  const xAt = (time: number) => timeDomain ? temporalPosition(time, timeDomain[0], timeDomain[1], plotLeft, plotLeft + plotWidth) : 0;
+  useEffect(() => {
+    eventSpanRef.current = { timeSpan, plotWidth };
+  }, [timeSpan, plotWidth]);
+  const xAt = useCallback(
+    (time: number) => (timeDomain ? temporalPosition(time, timeDomain[0], timeDomain[1], plotLeft, plotLeft + plotWidth) : 0),
+    [timeDomain, plotLeft, plotWidth],
+  );
   const bandBox = (from: number, to: number) => ({ left: xAt(from), width: Math.max(1.5, xAt(to) - xAt(from)) });
   const cursorX = cursor && !embedded && timeDomain && timeSpan > 0 && cursor.timestamp >= timeDomain[0] && cursor.timestamp <= timeDomain[1]
     ? xAt(cursor.timestamp) : undefined;
-  // Event markers are decorative and never intercept chart pointer input.
   const eventStart = timeStart ?? 0, eventEnd = timeEnd ?? 0;
-  const eventsInView = eventData.events.length > 0 && !embedded && timeStart !== undefined ? eventData.events.filter(event => {
-    const at = Date.parse(event.timestamp);
-    return at <= eventEnd && Date.parse(event.endTimestamp ?? event.timestamp) >= eventStart;
-  }) : [];
-  const visibleEvents = eventsInView.slice(0, 20);
+  const eventsInView = useMemo(
+    () =>
+      eventData.events.length > 0 && !embedded && timeStart !== undefined
+        ? eventData.events.filter((event) => {
+            const at = Date.parse(event.timestamp);
+            return at <= eventEnd && Date.parse(event.endTimestamp ?? event.timestamp) >= eventStart;
+          })
+        : [],
+    [eventData.events, embedded, timeStart, eventStart, eventEnd],
+  );
+  const visibleEvents = useMemo(() => eventsInView.slice(0, 20), [eventsInView]);
+  const eventHandles = useMemo(
+    () =>
+      layoutEventHandles(visibleEvents, {
+        eventStart,
+        eventEnd,
+        plotLeft,
+        plotWidth,
+        chartWidth: width,
+        xAt,
+      }),
+    [visibleEvents, eventStart, eventEnd, plotLeft, plotWidth, width, xAt],
+  );
+  const [hoveredEventKey, setHoveredEventKey] = useState<string | null>(null);
+  const [pinnedEventKey, setPinnedEventKey] = useState<string | null>(null);
+  const [nearbyEventKey, setNearbyEventKey] = useState<string | null>(null);
+  const closeEventTimerRef = useRef<number | null>(null);
+  const clearCloseEventTimer = useCallback(() => {
+    if (closeEventTimerRef.current !== null) {
+      window.clearTimeout(closeEventTimerRef.current);
+      closeEventTimerRef.current = null;
+    }
+  }, []);
+  const scheduleCloseHoveredEvent = useCallback(() => {
+    clearCloseEventTimer();
+    closeEventTimerRef.current = window.setTimeout(() => {
+      setHoveredEventKey(null);
+      closeEventTimerRef.current = null;
+    }, 170);
+  }, [clearCloseEventTimer]);
+  useEffect(() => () => clearCloseEventTimer(), [clearCloseEventTimer]);
+  useEffect(() => {
+    if (!pinnedEventKey) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") setPinnedEventKey(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pinnedEventKey]);
+  const activeEventKey = pinnedEventKey ?? hoveredEventKey;
+  const activeEventHandle = useMemo(
+    () => (activeEventKey ? eventHandles.find((h) => h.key === activeEventKey) ?? null : null),
+    [activeEventKey, eventHandles],
+  );
   // With an axis, a tick on the plot's top edge centres its 10.5 px label (a 13 px line box) there, so the inset holds
   // half of it; a shorter inset cuts the label at the plot frame.
-  const eventTop = !showAxis ? 6 : separateUnit ? 14 : 7;
+  const eventTop = !showAxis ? 6 : Math.max(separateUnit ? 14 : 7, eventHandles.length > 0 ? 13 : 0);
   const eventBottom = !showAxis ? 6 : options.xAxisLabel ? 36 : 21;
   // Drag across the plot to select a time window. The pointer maps onto the displayed domain, so a drag selects what the plot shows.
   const brush = useTimeWindowBrush({
@@ -733,6 +869,36 @@ export function TimeSeriesChart({
     ],
   );
 
+  const activeEventPopover = !embedded && tooltipEnabled && activeEventHandle
+    ? {
+        ev: activeEventHandle.event,
+        severity: activeEventHandle.event.severity ?? "unclassified",
+        duration: formatEventDuration(activeEventHandle.event.timestamp, activeEventHandle.event.endTimestamp),
+        isPinned: pinnedEventKey === activeEventHandle.key,
+        popoverWidth: Math.min(276, Math.max(210, width - 16)),
+        anchorX: activeEventHandle.centerPx,
+        anchorY: eventTop + (activeEventHandle.showFlag ? 27 : activeEventHandle.railRow === 1 ? 26 : 16),
+        nearbyHandles: activeEventHandle.nearbyIndices
+          .map((idx) => eventHandles[idx])
+          .filter((item): item is NonNullable<typeof item> => !!item)
+          .slice(0, 4),
+        categoryLabel:
+          activeEventHandle.event.category === "deployment"
+            ? "Deploy"
+            : activeEventHandle.event.category === "release"
+              ? "Release"
+              : activeEventHandle.event.category === "incident"
+                ? "Incident"
+                : activeEventHandle.event.category === "alert"
+                  ? "Alert"
+                  : activeEventHandle.event.category === "maintenance"
+                    ? "Maint"
+                    : activeEventHandle.event.category === "annotation"
+                      ? "Note"
+                      : "Event",
+      }
+    : null;
+
   return (
     <div className={`${styles.chart}${refinedFor?.state === "pending" ? ` ${styles.refreshHost}` : ""}`} aria-busy={refinedFor?.state === "pending" || undefined} data-series-count={data.length} data-plotted-samples={data.reduce((count, entry) => count + entry.points.length, 0)} data-chart-window-start={zoom?.start} data-chart-window-end={zoom?.end} data-time-domain-start={timeDomain?.[0]} data-time-domain-end={timeDomain?.[1]} data-prior-overlay={previousData.length || undefined}>
       {/* The crop stays on screen while the finer samples load, so the cue says a finer line is on its way. */}
@@ -745,8 +911,55 @@ export function TimeSeriesChart({
         data-chart-updating={updating}
         data-brush-active={brush.active || undefined}
         style={{ touchAction: "pan-y", userSelect: "none", cursor: !embedded && !emptyZoom ? "crosshair" : undefined }}
-        onPointerMoveCapture={(event) => { brush.handlers.onPointerMoveCapture(event); if (tooltipEnabled && !brush.active) plotTooltip.onInteract(); }}
-        onPointerDownCapture={(event) => { brush.handlers.onPointerDownCapture(event); if (tooltipEnabled) plotTooltip.onInteract(); }}
+        onPointerMoveCapture={(event) => {
+          brush.handlers.onPointerMoveCapture(event);
+          const target = event.target as HTMLElement | null;
+          const onEventTarget =
+            !!target?.closest('[data-event-handle="true"]') ||
+            !!target?.closest('[data-event-tooltip="true"]');
+          if (!embedded && tooltipEnabled && !brush.active && eventHandles.length > 0 && ref.current) {
+            if (target?.closest('[data-event-tooltip="true"]')) {
+              clearCloseEventTimer();
+              plotTooltip.dismissHover();
+              return;
+            }
+            const box = ref.current.getBoundingClientRect();
+            if (box.width > 0 && box.height > 0) {
+              const localX = ((event.clientX - box.left) * width) / box.width;
+              const localY = ((event.clientY - box.top) * height) / box.height;
+              const nearest = findNearestEventHandle(localX, eventHandles, 15);
+              setNearbyEventKey(nearest?.key ?? null);
+              const inHandleRail = localY >= Math.max(0, eventTop - 12) && localY <= eventTop + 32;
+              if (nearest && (inHandleRail || onEventTarget)) {
+                if (!pinnedEventKey) {
+                  clearCloseEventTimer();
+                  setHoveredEventKey(nearest.key);
+                }
+                plotTooltip.dismissHover();
+                return;
+              }
+              if (!onEventTarget && hoveredEventKey && !pinnedEventKey) {
+                scheduleCloseHoveredEvent();
+              }
+            }
+          }
+          if (onEventTarget) {
+            plotTooltip.dismissHover();
+            return;
+          }
+          if (tooltipEnabled && !brush.active) plotTooltip.onInteract();
+        }}
+        onPointerLeave={() => {
+          setNearbyEventKey(null);
+          if (!pinnedEventKey) scheduleCloseHoveredEvent();
+        }}
+        onPointerDownCapture={(event) => {
+          const target = event.target as HTMLElement | null;
+          if (target?.closest('[data-event-handle="true"]') || target?.closest('[data-event-tooltip="true"]')) return;
+          if (pinnedEventKey) setPinnedEventKey(null);
+          brush.handlers.onPointerDownCapture(event);
+          if (tooltipEnabled) plotTooltip.onInteract();
+        }}
         onKeyDownCapture={tooltipEnabled ? plotTooltip.onInteract : undefined}
         onFocusCapture={tooltipEnabled ? plotTooltip.onFocus : undefined}
         onBlurCapture={tooltipEnabled ? plotTooltip.onBlur : undefined}
@@ -820,12 +1033,193 @@ export function TimeSeriesChart({
           return <span key={`reference-${index}`} role="img" aria-label={`${reference.label ?? "Reference"}: ${formatMetric(reference.value, widget.unit, false, options.decimals)}`} className={styles.thresholdGuide} data-reference-value={reference.value} data-label-placement={top - eventTop < 16 ? "below" : "above"} style={{ left: plotLeft, right: plotRight, top, borderColor: reference.color ?? "var(--gamma-warning)" }}><span aria-hidden="true" style={alignRight ? { left: "auto", right: 4, color: reference.color ?? undefined } : { color: reference.color ?? undefined }}>{reference.label ?? formatMetric(reference.value, widget.unit, false, options.decimals)}</span></span>;
         })}
         {!embedded && plotDomain[1] > plotDomain[0] && !emptyZoom && options.showZeroLine && plotDomain[0] <= 0 && plotDomain[1] >= 0 && <span aria-hidden="true" className={chartStyles.zeroLine} data-zero-line="" style={{ left: plotLeft, right: plotRight, top: eventTop + (plotDomain[1] / (plotDomain[1] - plotDomain[0])) * Math.max(0, height - eventTop - eventBottom) }} />}
-        {eventEnd > eventStart && visibleEvents.map((event, index) => {
-          const at = Date.parse(event.timestamp), finish = event.endTimestamp ? Date.parse(event.endTimestamp) : at;
-          const position = xAt;
-          return <span key={`${event.timestamp}-${index}`} aria-hidden="true" data-annotation-timestamp={event.timestamp} data-annotation-interval={finish > at ? "true" : undefined} data-severity={event.severity ?? "unclassified"} className={finish > at ? styles.eventRange : styles.eventLine}
-            style={{ left: position(Math.max(at, eventStart)), width: finish > at ? Math.max(0, position(Math.min(finish, eventEnd)) - position(Math.max(at, eventStart))) : undefined, top: eventTop, bottom: eventBottom }} />;
+        {eventEnd > eventStart && eventHandles.map((handle) => {
+          const { event, isRange, leftPx, widthPx, railRow, showFlag, shortLabel } = handle;
+          const isActive = activeEventHandle?.key === handle.key;
+          const isNearby = nearbyEventKey === handle.key;
+          const severity = event.severity ?? "unclassified";
+          const openHandle = () => {
+            clearCloseEventTimer();
+            plotTooltip.dismissHover();
+            setHoveredEventKey(handle.key);
+          };
+          const togglePin = (e: React.MouseEvent) => {
+            e.stopPropagation();
+            clearCloseEventTimer();
+            plotTooltip.dismissHover();
+            setPinnedEventKey((cur) => (cur === handle.key ? null : handle.key));
+          };
+          const handleLabel = `${event.category ? `${event.category}: ` : ""}${event.label} at ${detailTimeFormat.format(new Date(event.timestamp))}`;
+          return (
+            <span
+              key={handle.key}
+              aria-hidden={embedded || !tooltipEnabled ? "true" : undefined}
+              data-annotation-timestamp={event.timestamp}
+              data-annotation-interval={isRange ? "true" : undefined}
+              data-severity={severity}
+              data-event-category={event.category ?? undefined}
+              data-active={isActive ? "true" : undefined}
+              data-nearby={isNearby ? "true" : undefined}
+              className={isRange ? styles.eventRange : styles.eventLine}
+              style={{ left: leftPx, width: widthPx, top: eventTop, bottom: eventBottom }}
+            >
+              {!embedded && tooltipEnabled && (
+                isRange ? (
+                  <button
+                    type="button"
+                    className={styles.eventRangeHandle}
+                    data-event-handle="true"
+                    data-severity={severity}
+                    data-active={isActive ? "true" : undefined}
+                    data-nearby={isNearby ? "true" : undefined}
+                    aria-label={handleLabel}
+                    aria-expanded={isActive}
+                    onPointerEnter={openHandle}
+                    onPointerLeave={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
+                    onFocus={openHandle}
+                    onBlur={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
+                    onPointerDownCapture={(e) => e.stopPropagation()}
+                    onClick={togglePin}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.eventHandle}
+                    data-event-handle="true"
+                    data-rail-row={railRow}
+                    data-severity={severity}
+                    data-active={isActive ? "true" : undefined}
+                    data-nearby={isNearby ? "true" : undefined}
+                    aria-label={handleLabel}
+                    aria-expanded={isActive}
+                    onPointerEnter={openHandle}
+                    onPointerLeave={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
+                    onFocus={openHandle}
+                    onBlur={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
+                    onPointerDownCapture={(e) => e.stopPropagation()}
+                    onClick={togglePin}
+                  >
+                    <span className={styles.eventHandleGem} aria-hidden="true" />
+                  </button>
+                )
+              )}
+              {showFlag && (
+                <button
+                  type="button"
+                  className={styles.eventFlag}
+                  data-event-handle="true"
+                  data-severity={severity}
+                  data-active={isActive ? "true" : undefined}
+                  onPointerEnter={openHandle}
+                  onPointerLeave={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
+                  onPointerDownCapture={(e) => e.stopPropagation()}
+                  onClick={togglePin}
+                >
+                  {shortLabel}
+                </button>
+              )}
+            </span>
+          );
         })}
+        {activeEventPopover && (
+          <EventTooltipHost
+            anchorRef={ref}
+            anchorX={activeEventPopover.anchorX}
+            anchorY={activeEventPopover.anchorY}
+            popoverWidth={activeEventPopover.popoverWidth}
+          >
+            <div
+              role="dialog"
+              aria-label={`Event details: ${activeEventPopover.ev.label}`}
+              data-event-tooltip="true"
+              data-severity={activeEventPopover.severity}
+              className={styles.eventTooltip}
+              style={{ width: activeEventPopover.popoverWidth }}
+              onPointerEnter={() => {
+                clearCloseEventTimer();
+                plotTooltip.dismissHover();
+              }}
+              onPointerLeave={() => { if (!pinnedEventKey) scheduleCloseHoveredEvent(); }}
+              onPointerDownCapture={(e) => e.stopPropagation()}
+            >
+              <div className={styles.eventTooltipHeader}>
+                <span className={styles.eventTooltipBadges}>
+                  <span className={styles.eventTooltipBadge} data-severity={activeEventPopover.severity}>
+                    {activeEventPopover.categoryLabel}
+                  </span>
+                  {activeEventPopover.ev.service && <span className={styles.eventTooltipTag}>{activeEventPopover.ev.service}</span>}
+                  {activeEventPopover.isPinned && <span className={styles.eventTooltipPin}>Pinned</span>}
+                </span>
+                {activeEventPopover.isPinned && (
+                  <button
+                    type="button"
+                    className={styles.eventTooltipClose}
+                    aria-label="Close event details"
+                    onClick={() => {
+                      setPinnedEventKey(null);
+                      setHoveredEventKey(null);
+                    }}
+                  >
+                    ×
+                  </button>
+                )}
+              </div>
+              <p className={styles.eventTooltipTitle}>{activeEventPopover.ev.label}</p>
+              <div className={styles.eventTooltipMeta}>
+                <time dateTime={activeEventPopover.ev.timestamp}>{detailTimeFormat.format(new Date(activeEventPopover.ev.timestamp))}</time>
+                {activeEventPopover.ev.endTimestamp && (
+                  <>
+                    <span>→</span>
+                    <time dateTime={activeEventPopover.ev.endTimestamp}>{detailTimeFormat.format(new Date(activeEventPopover.ev.endTimestamp))}</time>
+                  </>
+                )}
+                {activeEventPopover.duration && <span>· {activeEventPopover.duration}</span>}
+              </div>
+              {activeEventPopover.ev.description && <p className={styles.eventTooltipDesc}>{activeEventPopover.ev.description}</p>}
+              {activeEventPopover.ev.tags && activeEventPopover.ev.tags.length > 0 && (
+                <div className={styles.eventTooltipTags}>
+                  {activeEventPopover.ev.tags.slice(0, 5).map((tag) => (
+                    <TagBadge key={tag} tag={tag} size="xs" />
+                  ))}
+                </div>
+              )}
+              <EventPopoverQuickLinks
+                event={activeEventPopover.ev}
+                timeZone={timeZone}
+                onAction={() => {
+                  setPinnedEventKey(null);
+                  setHoveredEventKey(null);
+                }}
+              />
+              {activeEventPopover.nearbyHandles.length > 0 && (
+                <div className={styles.eventTooltipNearby}>
+                  <span className={styles.eventTooltipNearbyLabel}>
+                    Also nearby ({activeEventPopover.nearbyHandles.length})
+                  </span>
+                  <div className={styles.eventTooltipNearbyList}>
+                    {activeEventPopover.nearbyHandles.map((sibling) => (
+                      <button
+                        key={sibling.key}
+                        type="button"
+                        className={styles.eventTooltipNearbyBtn}
+                        onMouseEnter={() => {
+                          if (!pinnedEventKey) setHoveredEventKey(sibling.key);
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPinnedEventKey(sibling.key);
+                          setHoveredEventKey(sibling.key);
+                        }}
+                      >
+                        {sibling.shortLabel}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </EventTooltipHost>
+        )}
       </div>
       {(options.showLegend !== false || !embedded) && <div className={styles.chartFooter} data-chart-footer data-timeseries-footer role="group" aria-label="Chart legend and controls" tabIndex={previousData.length > 0 ? 0 : undefined}>
       {emptyCurrent && previousData.length > 0 && <span role="status" className={styles.notice}>No current observations in this window; the dashed lines show the preceding period.</span>}
@@ -982,3 +1376,115 @@ export function TimeSeriesChart({
     </div>
   );
 }
+
+function EventPopoverQuickLinks({
+  event,
+  timeZone,
+  onAction,
+}: {
+  event: RecordedEvent;
+  timeZone?: string;
+  onAction: () => void;
+}) {
+  const {
+    dashboards,
+    alertRules,
+    applications,
+    onFocusTimeWindow,
+    onOpenEventDashboard,
+    onOpenApplication,
+    onOpenAlert,
+  } = useWorkspaceOperations();
+
+  const resolved = resolveEventTargets(event, dashboards, alertRules, applications);
+  const primaryDash = resolved.primaryDashboard;
+  const primaryAlert = resolved.relatedAlerts[0];
+  const focusLabel = formatFocusWindowShort(resolved.focusWindow, timeZone);
+
+  const hasAny = Boolean(
+    (onOpenEventDashboard && primaryDash) ||
+      (onFocusTimeWindow && resolved.focusWindow) ||
+      (onOpenAlert && primaryAlert) ||
+      (onOpenApplication && resolved.application),
+  );
+  if (!hasAny) return null;
+
+  return (
+    <div
+      data-event-popover-actions=""
+      style={{
+        display: "flex",
+        flexWrap: "wrap",
+        gap: 5,
+        marginTop: 7,
+        paddingTop: 7,
+        borderTop: "1px solid var(--gamma-border, rgba(128,128,128,0.22))",
+      }}
+    >
+      {onOpenEventDashboard && primaryDash && (
+        <button
+          type="button"
+          className={styles.eventTooltipNearbyBtn}
+          title={`Open ${primaryDash.dashboard.title} focused on ${focusLabel ?? "event window"}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenEventDashboard(event, primaryDash.dashboard.id);
+            onAction();
+          }}
+        >
+          <LayoutDashboard size={11} aria-hidden="true" style={{ display: "inline", marginRight: 4, verticalAlign: "-1px" }} />
+          Focus {primaryDash.dashboard.title}
+          <ArrowUpRight size={10} aria-hidden="true" style={{ display: "inline", marginLeft: 3, verticalAlign: "-1px" }} />
+        </button>
+      )}
+      {onFocusTimeWindow && resolved.focusWindow && (
+        <button
+          type="button"
+          className={styles.eventTooltipNearbyBtn}
+          title={`Zoom chart window to ${focusLabel ?? "event window"}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onFocusTimeWindow(resolved.focusWindow!);
+            onAction();
+          }}
+        >
+          <CalendarClock size={11} aria-hidden="true" style={{ display: "inline", marginRight: 4, verticalAlign: "-1px" }} />
+          Zoom {focusLabel ?? "window"}
+        </button>
+      )}
+      {onOpenAlert && primaryAlert && (
+        <button
+          type="button"
+          className={styles.eventTooltipNearbyBtn}
+          title={`Open alert detail: ${primaryAlert.name}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenAlert(primaryAlert.id, primaryAlert.application ?? resolved.application);
+            onAction();
+          }}
+        >
+          <BellRing size={11} aria-hidden="true" style={{ display: "inline", marginRight: 4, verticalAlign: "-1px" }} />
+          Alert
+          <ArrowUpRight size={10} aria-hidden="true" style={{ display: "inline", marginLeft: 3, verticalAlign: "-1px" }} />
+        </button>
+      )}
+      {onOpenApplication && resolved.application && (
+        <button
+          type="button"
+          className={styles.eventTooltipNearbyBtn}
+          title={`Open application ${formatApplicationRef(resolved.application)}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenApplication(resolved.application!);
+            onAction();
+          }}
+        >
+          <Layers size={11} aria-hidden="true" style={{ display: "inline", marginRight: 4, verticalAlign: "-1px" }} />
+          {resolved.application.name}
+          <ArrowUpRight size={10} aria-hidden="true" style={{ display: "inline", marginLeft: 3, verticalAlign: "-1px" }} />
+        </button>
+      )}
+    </div>
+  );
+}
+

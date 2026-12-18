@@ -1,4 +1,5 @@
-import { Braces, Clock3, Plus, Redo2, RefreshCw, Undo2, X } from "lucide-react"
+import { useState } from "react"
+import { Bookmark, Braces, Check, Clock3, Plus, Redo2, RefreshCw, Share2, Undo2, X } from "lucide-react"
 import { MAX_WIDGETS, type Dashboard } from "../schema"
 import { ariaKeyshortcutsFor, hintFor } from "../shortcuts"
 import { TimeRangeControl, savedRangeLabel } from "../time-range"
@@ -8,7 +9,71 @@ import { GammaSelect } from "../gamma/select"
 import { PhoneVariables, VariableBar } from "../dashboard-variables"
 import { viewTimeDiffers } from "../dashboard-view"
 import { ReadingPauseButton } from "../reading-pause"
+import { useWorkspaceOperations } from "../workspace-events-context"
 import type { Shell } from "./types"
+
+function ToolbarOpsControls({
+  panel,
+  openBuilderPanel,
+  importingBundle,
+}: {
+  panel: Shell["panel"]
+  openBuilderPanel: Shell["openBuilderPanel"]
+  importingBundle: boolean
+}) {
+  const ops = useWorkspaceOperations()
+  const [copied, setCopied] = useState(false)
+  const activeCount = ops?.activeChartEvents.length ?? 0
+  const showEvents = ops?.showChartEvents ?? true
+
+  function copyShareLink() {
+    if (typeof window === "undefined") return
+    const url = window.location.href
+    void navigator.clipboard?.writeText(url).catch(() => undefined)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1800)
+  }
+
+  return (
+    <>
+      <GammaButton
+        data-panel-opener="events-drawer"
+        size="sm"
+        variant="quiet"
+        className={panel === "events-drawer" ? styles.activeTool : undefined}
+        disabled={importingBundle}
+        aria-pressed={panel === "events-drawer"}
+        title={showEvents ? `${activeCount} chart events visible — click to manage chart overlays` : "Chart event overlays hidden — click to manage"}
+        onClick={() => openBuilderPanel(panel === "events-drawer" ? null : "events-drawer")}
+      >
+        <Bookmark size={13} />
+        Events
+        {activeCount > 0 && (
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              fontVariantNumeric: "tabular-nums",
+              opacity: showEvents ? 1 : 0.45,
+            }}
+          >
+            {activeCount}
+          </span>
+        )}
+      </GammaButton>
+      <GammaButton
+        size="sm"
+        variant="quiet"
+        aria-label="Copy shareable dashboard snapshot link"
+        title="Copy shareable link with current time range and variables"
+        onClick={copyShareLink}
+      >
+        {copied ? <Check size={13} /> : <Share2 size={13} />}
+        {copied ? "Copied" : "Share"}
+      </GammaButton>
+    </>
+  )
+}
 
 export function renderDashboardToolbar(
   advanceEnd: Shell["advanceEnd"],
@@ -161,6 +226,13 @@ export function renderDashboardToolbar(
                 { value: "30", label: "30s" },
                 { value: "60", label: "1m" },
               ]}
+            />
+          )}
+          {!phoneShell && (
+            <ToolbarOpsControls
+              panel={panel}
+              openBuilderPanel={openBuilderPanel}
+              importingBundle={importingBundle}
             />
           )}
           {viewDiffers && (

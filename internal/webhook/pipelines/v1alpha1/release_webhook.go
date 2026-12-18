@@ -174,7 +174,7 @@ func (v *ReleaseCustomValidator) resolveProjectName(ctx context.Context, release
 		return name
 	}
 	for _, ref := range release.OwnerReferences {
-		if ref.Kind == "Application" && ref.APIVersion == pipelinesv1alpha1.GroupVersion.String() {
+		if ref.Kind == "Application" && isServedPipelinesAPIVersion(ref.APIVersion) {
 			var app pipelinesv1alpha1.Application
 			if err := v.client.Get(ctx, client.ObjectKey{Name: ref.Name, Namespace: release.Namespace}, &app); err == nil {
 				return app.Spec.Project
@@ -182,4 +182,13 @@ func (v *ReleaseCustomValidator) resolveProjectName(ctx context.Context, release
 		}
 	}
 	return ""
+}
+
+func isServedPipelinesAPIVersion(v string) bool {
+	switch v {
+	case "pipelines.paprika.io/v1alpha1", "pipelines.paprika.io/v1beta1", "pipelines.paprika.io/v1":
+		return true
+	default:
+		return false
+	}
 }

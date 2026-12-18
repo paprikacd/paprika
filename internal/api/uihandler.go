@@ -1,7 +1,6 @@
 package apiserver
 
 import (
-	"embed"
 	"fmt"
 	"io/fs"
 	"net/http"
@@ -42,14 +41,11 @@ func isUIHTMLRequest(sub fs.FS, requestPath string, info fs.FileInfo) bool {
 	return false
 }
 
-//go:embed all:uistatic
-var uiFiles embed.FS
-
 // UIHandler returns an HTTP handler that serves the static UI assets and SPA fallback.
 //
 //nolint:cyclop // request routing has several small branches.
 func UIHandler() (http.Handler, error) {
-	sub, err := fs.Sub(uiFiles, "uistatic")
+	sub, err := uiStaticFS()
 	if err != nil {
 		return nil, fmt.Errorf("open embedded UI files: %w", err)
 	}

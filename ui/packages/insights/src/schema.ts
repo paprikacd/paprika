@@ -901,6 +901,16 @@ export const dashboardSchema = z
         "Use a folder path without empty, dot, or parent segments",
       )
       .optional(),
+    project: z
+      .string()
+      .trim()
+      .min(1)
+      .max(63)
+      .regex(
+        /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/,
+        "Use a lowercase project name of 1-63 letters, digits, or hyphens",
+      )
+      .optional(),
     customTimeRange: customTimeRangeSchema.optional(),
     /** The zone of the calendar axis, observation inspector and window labels. Omitted, they use the viewer's zone. */
     timeZone: timeZoneSchema.optional(),
@@ -1004,7 +1014,7 @@ export interface Provider {
   id: string
   name: string
   managed?: boolean
-  type: "prometheus" | "tempo" | "postgresql" | "shorted" | "uptime" | "pyroscope" | "opencost" | "mock"
+  type: "prometheus" | "tempo" | "postgresql" | "mysql" | "uptime" | "pyroscope" | "opencost" | "loki" | "clickhouse" | "bigquery" | "snowflake" | "elasticsearch" | "mongodb" | "cloudwatch" | "redis" | "kafka" | "datadog" | "influxdb" | "jaeger" | "mock"
   capabilities: DataKind[]
   /** Shared providers only: the last probe's state. Informational; a query is never refused on it. */
   state?: ProviderState

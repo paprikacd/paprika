@@ -603,7 +603,7 @@ export function QueryBuilder({
       </div>
       {language !== "sql" && <p className={styles.hint}>
         Reference {showRunControl ? "dashboard variables" : "query parameters"} as whole values, such as{" "}
-        <code>{language === "json" ? provider?.type === "shorted" ? '"product_code": {{ticker}}' : '"serviceId": {{service}}' : "service={{service}}"}</code>, without surrounding quotes.
+        <code>{language === "json" ? provider?.type === "elasticsearch" ? '"index": {{index}}' : provider?.type === "mongodb" ? '"collection": {{collection}}' : '"serviceId": {{service}}' : "service={{service}}"}</code>, without surrounding quotes.
         {language === "json" && " Choose a read operation and its arguments. Metrics also require an explicit projection; records omit it."}
       </p>}
     </div>

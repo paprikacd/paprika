@@ -108,6 +108,9 @@ export default defineConfig(({ command, mode }) => {
       strictPort: true,
       allowedHosts: process.env.INSIGHTS_DEV_ALLOWED_HOSTS === "true" || devHost === "0.0.0.0" ? true : undefined,
       hmr: process.env.DISABLE_HMR === "true" ? false : undefined,
+      fs: {
+        allow: [here("../../..")],
+      },
     },
   }
 })

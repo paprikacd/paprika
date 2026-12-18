@@ -52,7 +52,7 @@ Browse live interactive specimens, settings, and four-format code snippets (JSON
 - **Authoritative time sync, reading pause, and docked inspection:** Crosshair hover and brushed zoom ranges synchronize to one shared time domain with deterministic series color identity across the browser UI and native Go renderer. Pause live auto-refresh during investigation without altering saved dashboard settings, and dock pinned observations beside the canvas with accessible keyboard navigation.
 - **Source compatibility & binding repair:** In **Explore**, Prometheus queries automatically fetch live `/api/v1/metadata` (for both local and shared Observability Gateway Prometheus providers) to verify units, histogram buckets, bounded-sample cardinality, and chart compatibility before handing off to a panel. Panel binding repair resolves unit mismatches and binding conflicts before saving.
 - **Click-to-filter & drilldowns:** Bind clicks on selectable charts or rows to dashboard variables (`selectionBindings`) or navigate to linked dashboards carrying the selected labels and active time range (`drilldowns`).
-- **Annotations & tooltip widgets:** Overlay releases or incidents across time-based charts with `annotationSource` ([recorded chart events](insights-chart-events.md)) and configure bounded drill-in sub-widgets on hover/pin with `tooltipView`.
+- **Annotations, stored events & webhook push API:** Overlay deployments, incidents, alerts, and maintenance windows across time-based charts with `annotationSource` or push events from CI/CD and alerting pipelines via `POST /api/events/ingest` signed with a shared webhook secret ([Events Push API guide](events-api.md)), and configure bounded drill-in sub-widgets on hover/pin with `tooltipView`.
 - **Application coverage (`covers`):** Attach a dashboard to matching Kubernetes Applications (`namespace`/`name` globs + variable bindings + `summaryWidgetId`) so it appears directly on Application detail pages and via `list_application_dashboards`.
 
 <Figure title="Insights Explore · PromQL Editor & Source Compatibility" badge="Demo Explorer · Explore" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=service-overview" cta="Try Explore in Demo Explorer" caption="Syntax-checked PromQL editor, live series preview, and the Source & Visualization Compatibility inspector showing metric schema, unit metadata, and field roles.">
@@ -146,5 +146,8 @@ On-demand Tempo span waterfalls, safe semantic attributes, TraceQL builder, and 
 </Card>
 <Card eyebrow="Verify" title="Visual verification" href="observe-browser-renderer.md" cta="Read guide">
 Deploy the isolated browser verification worker and inspect rendered viewports alongside `query_dashboard`.
+</Card>
+<Card eyebrow="Ingest" title="Events Push API" href="events-api.md" cta="Read guide">
+Push deployment, incident, and alert markers via HMAC-SHA256 signed webhooks (`POST /api/events/ingest`).
 </Card>
 </CardGrid>

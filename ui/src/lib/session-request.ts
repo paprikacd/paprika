@@ -1,5 +1,10 @@
-import { safeAuthReturnTo, writeAuthReturnTo } from "./auth-return-to"
+import { readAuthReturnTo, safeAuthReturnTo, writeAuthReturnTo } from "./auth-return-to"
 import { clearRejectedSession, ensureValidSession, getSessionSnapshot, recoverUnauthorized } from "./browser-session"
+
+export interface SessionFetchOptions {
+  replaySafe?: boolean
+  redirectOnUnauthorized?: boolean
+}
 
 export function redirectToLogin() {
   if (typeof window === "undefined") return
@@ -10,7 +15,11 @@ export function redirectToLogin() {
   // the session. Navigating the frame would show the login page inside the tile and resume to the bare widget.
   if (window.self !== window.top) return
   const destination = safeAuthReturnTo(window.location.pathname + window.location.search + window.location.hash)
-  writeAuthReturnTo(destination)
+  if (destination) {
+    writeAuthReturnTo(destination)
+  } else if (!safeAuthReturnTo(readAuthReturnTo())) {
+    writeAuthReturnTo(null)
+  }
   if (window.location.pathname !== "/login/") window.location.href = "/login/"
 }
 
@@ -21,7 +30,13 @@ export function sessionIdentity() {
 
 // Only callers that know an operation is read-only may opt into replay. Even a
 // rejected write is left for the user to retry with its original concurrency guard.
-export async function sessionFetch(input: RequestInfo | URL, init: RequestInit = {}, replaySafe = false): Promise<Response> {
+export async function sessionFetch(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  replaySafeOrOptions: boolean | SessionFetchOptions = false,
+): Promise<Response> {
+  const replaySafe = typeof replaySafeOrOptions === "boolean" ? replaySafeOrOptions : Boolean(replaySafeOrOptions.replaySafe)
+  const redirectOnUnauthorized = typeof replaySafeOrOptions === "boolean" ? true : replaySafeOrOptions.redirectOnUnauthorized !== false
   let bearer = await ensureValidSession()
   const principal = sessionIdentity()
   const send = () => {
@@ -40,7 +55,7 @@ export async function sessionFetch(input: RequestInfo | URL, init: RequestInit =
 
   const renewed = await recoverUnauthorized(bearer)
   if (!renewed) {
-    redirectToLogin()
+    if (redirectOnUnauthorized) redirectToLogin()
     return response
   }
   assertIdentity()
@@ -50,7 +65,7 @@ export async function sessionFetch(input: RequestInfo | URL, init: RequestInit =
   assertIdentity()
   if (response.status === 401) {
     clearRejectedSession(bearer)
-    redirectToLogin()
+    if (redirectOnUnauthorized) redirectToLogin()
   }
   return response
 }

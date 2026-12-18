@@ -24,6 +24,9 @@ builds:
   - id: server
     main: ./cmd
     binary: paprika-server
+    flags:
+      - -trimpath
+      - -tags=release_ui
     ldflags:
       - -s -w
       - -X github.com/benebsworth/paprika/internal/version.Version=v{{ .Version }}
@@ -35,10 +38,24 @@ builds:
       - linux
     goarch:
       - amd64
+  - id: insights
+    main: ./cmd/paprika-insights
+    binary: paprika-insights
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
 
 dockers:
   - ids:
       - server
+      - insights
     goos: linux
     goarch: amd64
     image_templates:

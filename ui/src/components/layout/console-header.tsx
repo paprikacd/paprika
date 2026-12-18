@@ -16,6 +16,7 @@ import {
 import { ConsoleCommand } from "@/components/layout/console-command"
 import { SearchField } from "@/components/ui/search-field"
 import { Tooltip } from "@/components/ui/tooltip"
+import { useConnection } from "@/lib/connection-context"
 import type {
   FleetFacetBucket,
   FleetFacetDimension,
@@ -213,11 +214,20 @@ function FreshnessIndicator({ signals }: { signals: ConsoleScopeSignals }) {
     return () => clearInterval(timer)
   }, [])
 
+  const { online, streamStatus } = useConnection()
   const age = refreshedAt ? Math.max(0, Math.round((now - refreshedAt) / 1000)) : null
   const cadence = intervalMs ? `${Math.round(intervalMs / 1000)}s` : null
 
   const detail = [
-    cadence ? `The console polls every ${cadence}.` : "The console polls on demand.",
+    !online
+      ? "Browser is offline; live updates and polling are paused."
+      : streamStatus === "live"
+        ? "Authorized live fleet stream connected."
+        : streamStatus === "reconnecting"
+          ? "Reconnecting live fleet stream; bounded polling remains active."
+          : cadence
+            ? `The console polls every ${cadence}.`
+            : "The console polls on demand.",
     age === null
       ? "No refresh has completed yet."
       : `Last successful refresh ${formatAge(age)} ago.`,
@@ -228,13 +238,32 @@ function FreshnessIndicator({ signals }: { signals: ConsoleScopeSignals }) {
     .filter(Boolean)
     .join(" ")
 
+  const statusLabel = !online
+    ? "offline"
+    : isRefreshing
+      ? "refreshing"
+      : streamStatus === "live"
+        ? "live"
+        : streamStatus === "reconnecting"
+          ? "reconnecting"
+          : age === null
+            ? cadence
+              ? `polling · ${cadence}`
+              : "polling"
+            : `polled ${formatAge(age)} ago`
+
   return (
     <div className="flex items-center gap-3 border-l border-rule px-3.5">
       <span className="inline-flex items-center gap-1.5">
         <span
           className={cn(
-            "size-1.5 bg-primary",
-            isRefreshing && "motion-safe:animate-[var(--animate-blip)]"
+            "size-1.5",
+            !online
+              ? "bg-status-degraded-text"
+              : streamStatus === "live"
+                ? "bg-status-healthy-text"
+                : "bg-primary",
+            (isRefreshing || streamStatus === "live") && "motion-safe:animate-[var(--animate-blip)]"
           )}
           aria-hidden="true"
         />
@@ -243,13 +272,7 @@ function FreshnessIndicator({ signals }: { signals: ConsoleScopeSignals }) {
             tabIndex={0}
             className="font-mono text-meta text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            {isRefreshing
-              ? "refreshing"
-              : age === null
-                ? cadence
-                  ? `polling · ${cadence}`
-                  : "polling"
-                : `polled ${formatAge(age)} ago`}
+            {statusLabel}
           </span>
         </Tooltip>
       </span>

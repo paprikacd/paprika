@@ -17,8 +17,8 @@ export default function IntelligenceMemoryPage() {
 
 function IntelligenceMemoryContent() {
   const query = parseFleetQuery(useSearchParams().toString()).state
-  const namespace = query.namespaces.length === 1 ? query.namespaces[0] : "production"
-  const project = query.projects.length === 1 ? query.projects[0].name : "commerce"
+  const namespace = query.namespaces.length === 1 ? query.namespaces[0] : ""
+  const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
       <IntelligenceWorkspaceHeader title="Incident memory" activeTab="memory" />

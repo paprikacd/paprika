@@ -50,7 +50,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
     let cancelled = false
     async function load() {
       try {
-        const res = await client.getAgentOpsBoard({ namespace, project, incidentCaseId: "INC-284" })
+        const res = await client.getAgentOpsBoard({ namespace, project, incidentCaseId: "" })
         if (!cancelled && res.board) {
           setBoard(res.board)
           setSelectedId(res.board.selectedWorkItemId || res.board.conflicts[0]?.conflictId || res.board.streams[0]?.streamId || "")
@@ -72,7 +72,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         const res = await client.createSamplingWindowComparison({
           namespace,
           project,
-          incidentCaseId: "INC-284",
+          incidentCaseId: board?.incidentCaseId ?? "",
           conflictId: conflict.conflictId,
         })
         if (res.board) {
@@ -80,7 +80,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           setSelectedId(res.createdStream?.streamId || res.board.selectedWorkItemId)
         }
         setStatusNote(
-          `Created bounded sampling-window comparison task ${res.createdStream?.linkedAgentTaskId ?? ""} (Metrics 10:15 vs Traces 10:16:30); cumulative budget ${res.board?.queryBudgetUsed ?? 0}/${res.board?.queryBudgetLimit ?? 0}.`
+          `Created bounded sampling-window comparison task ${res.createdStream?.linkedAgentTaskId ?? ""} (${conflict.leftLabel} vs ${conflict.rightLabel}); cumulative budget ${res.board?.queryBudgetUsed ?? 0}/${res.board?.queryBudgetLimit ?? 0}.`
         )
         setErrorBanner(null)
       } catch (err) {
@@ -89,7 +89,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         setBusyAction(null)
       }
     },
-    [client, namespace, project]
+    [client, namespace, project, board]
   )
 
   const handleSteer = useCallback(
@@ -99,7 +99,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         const res = await client.steerAgentOps({
           namespace,
           project,
-          incidentCaseId: "INC-284",
+          incidentCaseId: board?.incidentCaseId ?? "",
           action,
           streamId,
           extraBudget,
@@ -116,7 +116,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         setBusyAction(null)
       }
     },
-    [client, namespace, project]
+    [client, namespace, project, board]
   )
 
   const selectedStream: SpecialistWorkStream | null = useMemo(
@@ -138,7 +138,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         <BoardHeader
           index="STUDY 12 · AGENT OPERATIONS"
           title="Agents at work — incident supervision"
-          meta={`${board.incidentCaseId} · Query budget ${board.queryBudgetUsed}/${board.queryBudgetLimit}`}
+          meta={`${board.incidentCaseId || "Live fleet"} · Query budget ${board.queryBudgetUsed}/${board.queryBudgetLimit}`}
         />
         <div className="space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -195,6 +195,11 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
             meta={`Graph positions locked · ${board.streams.length} streams`}
           />
           <div className="divide-y divide-rule p-3">
+            {board.streams.length === 0 ? (
+              <p className="p-4 text-xs text-neutral-600">
+                No active specialist agent streams or workflow runs in this scope.
+              </p>
+            ) : null}
             {board.streams.map((st) => {
               const isSelected = selectedId === st.streamId
               return (
@@ -246,7 +251,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         {/* Right: Findings & Explicit Disagreement / Sampling Comparison */}
         <div className="min-w-0 space-y-4">
           <Blueprint>
-            <BoardHeader index="SHARED CASE FINDINGS" title={board.leadingHypothesisSummary} meta="INC-284" />
+            <BoardHeader index="SHARED CASE FINDINGS" title={board.leadingHypothesisSummary} meta={board.incidentCaseId || namespace || "fleet"} />
             <div className="space-y-2 p-3 text-xs">
               <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
                 <div className="border border-rule bg-inset/40 p-2">

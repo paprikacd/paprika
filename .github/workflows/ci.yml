@@ -188,7 +188,8 @@ jobs:
             hack/test-prepare-release.sh hack/test-taskfile-contract.sh \
             hack/publish-helm-chart.sh hack/test-publish-helm-chart.sh \
             hack/verify-image-promotion.sh hack/test-verify-image-promotion.sh \
-            hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh
+            hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh \
+            hack/test-helm-upgrade-rollback.sh
 
   ui:
     name: UI, widget lab, TS SDK & MCP console
@@ -934,6 +935,9 @@ jobs:
 
       - name: Wait for controller-manager
         run: kubectl wait --for=condition=available deployment/paprika-controller-manager -n paprika-system --timeout=120s
+
+      - name: Verify split-plane Helm install, upgrade, and rollback soak
+        run: bash hack/test-helm-upgrade-rollback.sh
 
       - name: Dump cluster diagnostics on failure
         if: ${{ failure() }}

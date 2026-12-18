@@ -42,7 +42,11 @@ func newClustersCmd(
 		Aliases: []string{"cluster"},
 		Short:   "Inspect fleet clusters and bounded capacity scenarios (read-only)",
 	}
-	cmd.AddCommand(clustersCapacityCmd(ctx, clientFn, nsFn, output))
+	cmd.AddCommand(
+		clustersListCmd(ctx, clientFn, nsFn, output),
+		clustersGetCmd(ctx, clientFn, nsFn, output),
+		clustersCapacityCmd(ctx, clientFn, nsFn, output),
+	)
 	return cmd
 }
 

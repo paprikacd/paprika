@@ -1,20 +1,108 @@
 .providerIcon, .sourceIcon {
   display: inline-grid;
   place-items: center;
-  width: 25px;
-  height: 25px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--gamma-radius-small);
   flex: none;
   background: var(--gamma-surface-2);
   color: var(--gamma-muted);
+  border: 1px solid color-mix(in srgb, var(--gamma-border) 80%, transparent);
 }
 .providerIcon[data-provider-type="prometheus"] {
-  color: #b44825;
-  background: #f9ede6;
+  color: #e6522c;
+  background: color-mix(in srgb, #e6522c 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #e6522c 24%, transparent);
+}
+.providerIcon[data-provider-type="postgresql"] {
+  color: #336791;
+  background: color-mix(in srgb, #336791 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #336791 25%, transparent);
+}
+.providerIcon[data-provider-type="mysql"] {
+  color: #00758f;
+  background: color-mix(in srgb, #00758f 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #00758f 24%, transparent);
+}
+.providerIcon[data-provider-type="elasticsearch"] {
+  color: #00bfb3;
+  background: color-mix(in srgb, #00bfb3 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #00bfb3 25%, transparent);
+}
+.providerIcon[data-provider-type="mongodb"] {
+  color: #00a859;
+  background: color-mix(in srgb, #00a859 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #00a859 24%, transparent);
+}
+.providerIcon[data-provider-type="clickhouse"] {
+  color: #d99b00;
+  background: color-mix(in srgb, #ffcc01 16%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #e5a500 30%, transparent);
+}
+.providerIcon[data-provider-type="loki"] {
+  color: #e67e22;
+  background: color-mix(in srgb, #f2994a 13%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #f2994a 26%, transparent);
 }
 .providerIcon[data-provider-type="tempo"] {
-  color: #775093;
-  background: #f2edf7;
+  color: #7e57c2;
+  background: color-mix(in srgb, #7e57c2 12%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #7e57c2 24%, transparent);
+}
+.providerIcon[data-provider-type="pyroscope"] {
+  color: #f97316;
+  background: color-mix(in srgb, #f97316 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #f97316 25%, transparent);
+}
+.providerIcon[data-provider-type="opencost"] {
+  color: #0d9488;
+  background: color-mix(in srgb, #0d9488 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #0d9488 25%, transparent);
+}
+.providerIcon[data-provider-type="bigquery"] {
+  color: #4285f4;
+  background: color-mix(in srgb, #4285f4 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #4285f4 25%, transparent);
+}
+.providerIcon[data-provider-type="snowflake"] {
+  color: #29b5e8;
+  background: color-mix(in srgb, #29b5e8 12%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #29b5e8 26%, transparent);
+}
+.providerIcon[data-provider-type="cloudwatch"] {
+  color: #ff9900;
+  background: color-mix(in srgb, #ff9900 12%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #ff9900 26%, transparent);
+}
+.providerIcon[data-provider-type="redis"] {
+  color: #dc382d;
+  background: color-mix(in srgb, #dc382d 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #dc382d 25%, transparent);
+}
+.providerIcon[data-provider-type="kafka"] {
+  color: var(--gamma-ink);
+  background: color-mix(in srgb, var(--gamma-ink) 7%, var(--gamma-surface));
+  border-color: color-mix(in srgb, var(--gamma-ink) 18%, transparent);
+}
+.providerIcon[data-provider-type="datadog"] {
+  color: #632ca6;
+  background: color-mix(in srgb, #632ca6 12%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #632ca6 25%, transparent);
+}
+.providerIcon[data-provider-type="influxdb"] {
+  color: #22adf6;
+  background: color-mix(in srgb, #22adf6 12%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #22adf6 25%, transparent);
+}
+.providerIcon[data-provider-type="jaeger"] {
+  color: #0284c7;
+  background: color-mix(in srgb, #0284c7 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #0284c7 25%, transparent);
+}
+.providerIcon[data-provider-type="uptime"] {
+  color: #16a34a;
+  background: color-mix(in srgb, #16a34a 11%, var(--gamma-surface));
+  border-color: color-mix(in srgb, #16a34a 25%, transparent);
 }
 .sourceIcon[data-query-source="saved"] {
   color: var(--gamma-accent-text);

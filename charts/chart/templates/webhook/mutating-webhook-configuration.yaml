@@ -18,6 +18,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-pipelines-paprika-io-v1alpha1-application
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mapplication-v1alpha1.kb.io
   rules:
@@ -39,6 +40,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-core-paprika-io-v1alpha1-appproject
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mappproject-v1alpha1.kb.io
   rules:
@@ -60,6 +62,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-pipelines-paprika-io-v1alpha1-pipeline
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mpipeline-v1alpha1.kb.io
   rules:
@@ -81,6 +84,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-policy-paprika-io-v1alpha1-policy
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mpolicy-v1alpha1.kb.io
   rules:
@@ -102,6 +106,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-pipelines-paprika-io-v1alpha1-release
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mrelease-v1alpha1.kb.io
   rules:
@@ -123,6 +128,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-core-paprika-io-v1alpha1-repository
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mrepository-v1alpha1.kb.io
   rules:
@@ -144,6 +150,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-pipelines-paprika-io-v1alpha1-stage
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mstage-v1alpha1.kb.io
   rules:
@@ -165,6 +172,7 @@ webhooks:
       namespace: {{ .Release.Namespace }}
       path: /mutate-pipelines-paprika-io-v1alpha1-template
   failurePolicy: {{ $failurePolicy }}
+  matchPolicy: Equivalent
   timeoutSeconds: {{ $timeoutSeconds }}
   name: mtemplate-v1alpha1.kb.io
   rules:

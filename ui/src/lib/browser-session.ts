@@ -10,6 +10,7 @@ export const LOGIN_PREFERENCE_KEY = "paprika_login_preference"
 const AUTH_CONFIGURATION_KEY = "paprika_auth_configuration"
 const SESSION_STATE_KEY = "paprika_session_state"
 const LOCK_KEY = "paprika_session_lock"
+const SESSION_CHANNEL_NAME = "paprika-browser-session"
 const REFRESH_WINDOW = 60_000
 
 export interface AuthUser { sub: string; email: string; name: string; picture?: string }
@@ -41,6 +42,7 @@ let configurationFlight: Promise<AuthConfiguration> | undefined
 let configuration: AuthConfiguration | undefined
 let retryAfter = 0
 let listening = false
+let channel: BroadcastChannel | null = null
 const listeners = new Set<() => void>()
 // Browsers that deny storage still support an in-memory session for this tab.
 const memory = new Map<string, string>()
@@ -64,6 +66,11 @@ function readState(): SessionState {
 }
 function writeState(state: SessionState) {
   writeBrowserStorage(SESSION_STATE_KEY, JSON.stringify({ ...state, revision: crypto.randomUUID() }))
+  broadcastSessionSync()
+}
+function broadcastSessionSync() {
+  if (!channel) return
+  try { channel.postMessage({ kind: "session-sync" }) } catch { /* Ignore closed or blocked channels. */ }
 }
 function parseToken(token: string | null): Record<string, unknown> | null {
   if (!token) return null
@@ -165,6 +172,12 @@ function listenForStorage() {
   if (typeof window !== "undefined" && !listening) {
     listening = true
     window.addEventListener("storage", syncSessionFromStorage)
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel(SESSION_CHANNEL_NAME)
+        channel.onmessage = () => syncSessionFromStorage()
+      } catch { channel = null }
+    }
   }
 }
 export function syncSessionFromStorage(event?: StorageEvent) {
@@ -308,7 +321,7 @@ export async function ensureValidSession(options: { forceRefresh?: boolean } = {
     const config = await getAuthConfiguration()
     if (!config.session.refreshEnabled || state.refreshAvailable === false) {
       if (remaining > 0) return snapshot.idToken
-      anonymous()
+      if (snapshot.status !== "anonymous" || snapshot.idToken !== null || snapshot.error !== null) anonymous()
       return null
     }
     return await refreshSession()
@@ -371,17 +384,36 @@ export async function logoutSession(options: { keepPending?: boolean } = {}) {
   } finally { if (!options.keepPending) publish({ logoutPending: false }) }
 }
 
-export async function exchangeAuthorizationCode(body: { code: string; codeVerifier: string; redirectUri: string }, provider: "google" | "oidc") {
+export interface AuthorizationExchangeResult {
+  returnTo?: string
+  provider?: "google" | "oidc"
+}
+
+export async function exchangeAuthorizationCode(
+  body: { code: string; codeVerifier?: string; redirectUri: string; state?: string },
+  provider: "google" | "oidc",
+): Promise<AuthorizationExchangeResult> {
   listenForStorage()
   const epoch = snapshot.identityEpoch
   const fence = readState().revision
-  await withSessionLock(async () => {
+  return withSessionLock(async () => {
     if (snapshot.identityEpoch !== epoch || readState().revision !== fence) throw new Error("Sign-in was cancelled because the session changed. Please sign in again.")
-    const response = await fetch("/auth/token", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Paprika-Session": "1" }, body: JSON.stringify(body), signal: AbortSignal.timeout(12_000) })
+    const payload = {
+      code: body.code,
+      codeVerifier: body.codeVerifier ?? "",
+      redirectUri: body.redirectUri,
+      ...(body.state ? { state: body.state } : {}),
+    }
+    const response = await fetch("/auth/token", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Paprika-Session": "1" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(12_000) })
     if (!response.ok) throw new Error("Token exchange failed. Please sign in again.")
-    const data = await response.json() as { idToken: string; sessionRefreshAvailable?: boolean }
+    const data = await response.json() as { idToken: string; sessionRefreshAvailable?: boolean; returnTo?: string; provider?: string }
     if (snapshot.identityEpoch !== epoch || readState().revision !== fence) throw new Error("Sign-in was cancelled because the session changed. Please sign in again.")
-    if (!completeSession(data.idToken, { method: "oidc", provider, sessionRefreshAvailable: data.sessionRefreshAvailable, interactive: true })) throw new Error("Invalid session response. Please sign in again.")
+    const resolvedProvider: "google" | "oidc" = data.provider === "google" ? "google" : provider
+    if (!completeSession(data.idToken, { method: "oidc", provider: resolvedProvider, sessionRefreshAvailable: data.sessionRefreshAvailable, interactive: true })) throw new Error("Invalid session response. Please sign in again.")
+    return {
+      ...(typeof data.returnTo === "string" && data.returnTo ? { returnTo: data.returnTo } : {}),
+      provider: resolvedProvider,
+    }
   })
 }
 
@@ -413,5 +445,6 @@ export async function exchangePasswordForSession(credentials: { username: string
 /** Test isolation: production callers must use logoutSession instead. */
 export function resetBrowserSessionForTests() {
   if (listening) window.removeEventListener("storage", syncSessionFromStorage)
+  if (channel) { try { channel.close() } catch { /* ignore */ } channel = null }
   snapshot = initialSnapshot; hydrated = false; refreshFlight = undefined; configuration = undefined; configurationFlight = undefined; retryAfter = 0; listening = false; memory.clear(); failedWrites.clear(); listeners.clear()
 }

@@ -41,10 +41,15 @@ type Config struct {
 	// to browsers. InsecureDev is exclusively for a loopback development server.
 	Token       string `json:"-"`
 	InsecureDev bool   `json:"-"`
+	// EventsWebhookSecret authenticates external HMAC-SHA256 signed event pushes
+	// to POST /api/events/ingest (loaded from PAPRIKA_EVENTS_WEBHOOK_SECRET).
+	EventsWebhookSecret string `json:"-"`
 	// ResultCacheMiB is the byte budget of the shared result cache. Zero disables it;
 	// the largest accepted budget is MaxResultCacheMiB. It is int32 so Config stays under
 	// the size gocritic reports, and it sits after the bool to share its word.
 	ResultCacheMiB int32 `json:"resultCacheMiB,omitempty"`
+	// Alerting configures live alert rule evaluation and webhook delivery.
+	Alerting *AlertingConfig `json:"alerting,omitempty"`
 }
 
 type Server struct {
@@ -52,17 +57,21 @@ type Server struct {
 	store        *Store
 	providers    *providerRegistry
 	savedQueries *savedQueryStore
+	events       *eventStore
+	alertRules   *alertRuleStore
+	alertEval    *alertEvaluator
 	// ownership holds the record of each dashboard and saved query applied from code. It is written under mutations.
 	ownership *ownershipStore
 	observe   *observeGateway
 	// Serialize persistent mutations across stores so reference checks and the
 	// corresponding deletion/type change observe a consistent snapshot.
-	mutations        sync.Mutex
-	tokenHash        [32]byte
-	insecureDev      bool
-	queries          chan struct{}
-	queryWaiting     chan struct{}
-	queryWaitTimeout time.Duration
+	mutations           sync.Mutex
+	tokenHash           [32]byte
+	eventsWebhookSecret string
+	insecureDev         bool
+	queries             chan struct{}
+	queryWaiting        chan struct{}
+	queryWaitTimeout    time.Duration
 	// dashboardParallelism is how many queries one dashboard read runs at once. A read runs its first query on
 	// its own slot and takes the others from dashboardExtra, a pool all reads share and only ever try without waiting.
 	dashboardParallelism int
@@ -132,7 +141,7 @@ const maxActiveDashboardChecks = 4
 // maxActiveDryRunQueries is the number of dry runs with execute that may run their queries at once.
 const maxActiveDryRunQueries = 4
 
-func NewServer(config Config, store *Store) (*Server, error) {
+func NewServer(config Config, store *Store) (*Server, error) { //nolint:gocritic // hugeParam: value-type Config is the exported constructor API.
 	if err := validateServerConfig(&config, store); err != nil {
 		return nil, err
 	}
@@ -153,6 +162,33 @@ func NewServer(config Config, store *Store) (*Server, error) {
 	if validateErr := validateProviderIDs(registry, observe); validateErr != nil {
 		return nil, validateErr
 	}
+	aux, err := openAuxiliaryStores(store)
+	if err != nil {
+		return nil, err
+	}
+	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: aux.savedQueries, events: aux.events, alertRules: aux.alertRules, alertEval: newAlertEvaluator(config.Alerting), ownership: aux.ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), eventsWebhookSecret: strings.TrimSpace(config.EventsWebhookSecret), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
+	s.bootTag = rand.Text()
+	if err := s.createInstruments(); err != nil {
+		return nil, err
+	}
+	s.results = newResultCache(int(config.ResultCacheMiB)<<20, s.resultMetrics, time.Now)
+	// Only a startup that has succeeded may move documents out of the stores, so the instruments come first.
+	if err := commitStartupQuarantine(store, aux.savedQueries); err != nil {
+		return nil, err
+	}
+	// Baselines are seeded before the saved-query store opens, so their pins are recorded here.
+	store.backfillBaselinePins(s.savedQueryPins)
+	return s, nil
+}
+
+type auxiliaryStores struct {
+	savedQueries *savedQueryStore
+	ownership    *ownershipStore
+	events       *eventStore
+	alertRules   *alertRuleStore
+}
+
+func openAuxiliaryStores(store *Store) (*auxiliaryStores, error) {
 	savedQueries, err := openSavedQueryStore(store.dir)
 	if err != nil {
 		return nil, err
@@ -163,19 +199,20 @@ func NewServer(config Config, store *Store) (*Server, error) {
 		return nil, err
 	}
 	ownership.mirror = store.mirror
-	s := &Server{capacity: capacity, store: store, providers: registry, savedQueries: savedQueries, ownership: ownership, observe: observe, tokenHash: sha256.Sum256([]byte(config.Token)), insecureDev: config.InsecureDev, queries: make(chan struct{}, capacity.QueryConcurrency), queryWaiting: make(chan struct{}, capacity.QueryQueue), queryWaitTimeout: capacity.QueryWait, dashboardParallelism: capacity.DashboardQueryParallelism, dashboardExtra: newDashboardSlotPool(capacity.DashboardQueryParallelism - 1), catalogPhases: make(chan struct{}, capacity.CatalogConcurrency), catalogWaiting: make(chan struct{}, capacity.CatalogQueue), catalogWaitTimeout: capacity.CatalogWait, queryBudget: defaultQueryBudget, checkSlots: make(chan struct{}, maxActiveDashboardChecks), dryRunSlots: make(chan struct{}, maxActiveDryRunQueries), documentBytes: newByteBudget(documentBodyBudget), documentWaiting: make(chan struct{}, 16), documentWaitTimeout: 2 * time.Second}
-	s.bootTag = rand.Text()
-	if err := s.createInstruments(); err != nil {
+	events, err := openEventStore(store.dir)
+	if err != nil {
 		return nil, err
 	}
-	s.results = newResultCache(int(config.ResultCacheMiB)<<20, s.resultMetrics, time.Now)
-	// Only a startup that has succeeded may move documents out of the stores, so the instruments come first.
-	if err := commitStartupQuarantine(store, savedQueries); err != nil {
+	alertRules, err := openAlertRuleStore(store.dir)
+	if err != nil {
 		return nil, err
 	}
-	// Baselines are seeded before the saved-query store opens, so their pins are recorded here.
-	store.backfillBaselinePins(s.savedQueryPins)
-	return s, nil
+	return &auxiliaryStores{
+		savedQueries: savedQueries,
+		ownership:    ownership,
+		events:       events,
+		alertRules:   alertRules,
+	}, nil
 }
 
 // createInstruments creates the Insights metrics instruments.
@@ -246,6 +283,8 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("POST /api/query", s.query)
 	api.HandleFunc("POST /api/query-dashboard", s.queryDashboard)
 	api.HandleFunc("POST /api/related-logs", s.relatedLogs)
+	api.HandleFunc("POST /api/logs/query", s.queryLogs)
+	api.HandleFunc("POST /api/profiles/compare", s.compareProfiles)
 	api.HandleFunc("POST /api/rule-dryrun", s.evaluateRuleDryRun)
 	api.HandleFunc("POST /api/synthetic-journeys/summarize", s.summarizeSyntheticJourneys)
 	api.HandleFunc("POST /api/cost-allocation/evaluate", s.evaluateCostAllocation)
@@ -265,9 +304,21 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("DELETE /api/dashboards/{id}", s.deleteDashboard)
 	api.HandleFunc("DELETE /api/dashboards/{id}/ownership", s.releaseDashboardOwnership)
 	api.HandleFunc("POST /api/dashboards/{id}/variable-options", s.dashboardVariableOptions)
+	api.HandleFunc("GET /api/events", s.listEvents)
+	api.HandleFunc("PUT /api/events/{id}", s.putEvent)
+	api.HandleFunc("DELETE /api/events/{id}", s.deleteEvent)
+	api.HandleFunc("GET /api/alert-rules", s.listAlertRules)
+	api.HandleFunc("GET /api/alert-rules/instances", s.listAlertInstances)
+	api.HandleFunc("POST /api/alert-rules/test", s.testAlertRule)
+	api.HandleFunc("PUT /api/alert-rules/{id}", s.putAlertRule)
+	api.HandleFunc("DELETE /api/alert-rules/{id}", s.deleteAlertRule)
+	api.HandleFunc("POST /api/alert-rules/{id}/evaluate", s.evaluateAlertRule)
+	api.HandleFunc("POST /api/alert-rules/{id}/silence", s.silenceAlertRule)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions", s.listDashboardRevisions)
 	api.HandleFunc("GET /api/dashboards/{id}/revisions/{revision}", s.getDashboardRevision)
 	api.HandleFunc("POST /api/dashboards/{id}/revisions/{revision}/restore", s.restoreDashboardRevision)
+	// External webhook ingestion verifies its own HMAC-SHA256 shared secret instead of the internal proxy bearer token.
+	mux.HandleFunc("POST /api/events/ingest", s.ingestEventsWebhook)
 	mux.Handle("/api/", s.authenticate(s.scopeObserveCatalog(api)))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -625,6 +676,10 @@ func (s *Server) getDashboard(w http.ResponseWriter, r *http.Request) {
 		storeError(w, err)
 		return
 	}
+	if !parseInsightsProjectScope(r).allowsDocument(doc) {
+		writeError(w, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
+		return
+	}
 	setDocumentETag(w, tag)
 	s.setManagedHeadersFor(w, ownershipDashboards, id)
 	if matchesReadETag(r.Header.Get("If-None-Match"), tag) {
@@ -701,9 +756,8 @@ func (s *Server) saveDashboard(r *http.Request, doc json.RawMessage, checks bool
 	// and info are returned in the checks field of a successful save. An overlap
 	// the stored version already has is a warning, so it does not reject the save.
 	current := s.storedDashboard(id)
-	findings := saveReport(id, doc, current, checkwire.MaxIssues, func() map[string]string { return providerTypes })
-	if findings.hasErrors() {
-		writeSchemaFindings(out, findings)
+	findings, ok := checkSaveScopeAndSchema(out, parseInsightsProjectScope(r), id, doc, current, providerTypes)
+	if !ok {
 		return out
 	}
 	record, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, current != nil, req.managed)
@@ -796,16 +850,16 @@ func writeSavedDocument(w http.ResponseWriter, status int, document Dashboard, f
 		return
 	}
 	body := compact.Bytes()
-	out := make([]byte, 0, len(body)+len(report)+len(`,"checks":`)+2)
+	out := make([]byte, 0, len(body)+len(report)+len(`,"checks":`)+1)
 	out = append(out, body[:len(body)-1]...)
 	out = append(out, `,"checks":`...)
 	out = append(out, report...)
-	out = append(out, '}', '\n')
+	out = append(out, '}')
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
-	// The bytes are a compacted, schema-checked document plus the checks report,
-	// and the handler sends nosniff, so this is not an HTML or script response.
-	if _, err := w.Write(out); err != nil {
+	enc := json.NewEncoder(w)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(json.RawMessage(out)); err != nil {
 		slog.Debug("could not write insights document")
 	}
 }
@@ -1026,17 +1080,22 @@ func (s *Server) deleteDashboard(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
 	}
-	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match"), managed).replay(w)
+	s.deleteDashboardLocked(r.PathValue("id"), r.Header.Get("If-Match"), managed, parseInsightsProjectScope(r)).replay(w)
 }
 
 // deleteDashboardLocked deletes under the mutation lock and returns the response
 // unwritten, so the write happens after the lock is released. The ownership guard
 // runs first, and a delete that succeeds clears the record.
-func (s *Server) deleteDashboardLocked(id, ifMatch string, managed managedRequest) *bufferedResponse {
+func (s *Server) deleteDashboardLocked(id, ifMatch string, managed managedRequest, scope insightsProjectScope) *bufferedResponse {
 	out := &bufferedResponse{}
 	s.mutations.Lock()
 	defer s.mutations.Unlock()
-	if _, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, s.storedDashboard(id) != nil, managed); !ok {
+	existing := s.storedDashboard(id)
+	if existing != nil && !scope.allowsDocument(existing) {
+		writeError(out, http.StatusForbidden, "dashboard belongs to a project outside your Insights permissions")
+		return out
+	}
+	if _, ok := s.checkOwnership(out, ownershipDashboards, "dashboard", id, existing != nil, managed); !ok {
 		return out
 	}
 	if err := s.store.Delete(id, ifMatch); err != nil {

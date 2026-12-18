@@ -48,7 +48,7 @@ var validSeriesSelector = regexp.MustCompile(`^(?:[A-Za-z_:][A-Za-z0-9_:]*)?\{[^
 
 //nolint:cyclop // dispatches each supported metadata kind with explicit provider guards
 func (p *providerClient) metadata(ctx context.Context, q *metadataQuery) (MetadataResult, error) {
-	if p.public.Type != "prometheus" && p.public.Type != "tempo" {
+	if p.remote == nil && p.public.Type != "prometheus" && p.public.Type != "tempo" {
 		return MetadataResult{}, errors.New("metric label discovery is unavailable for this provider; use its documented operations or SQL schema")
 	}
 	if q.Selector != "" && p.public.Type != "prometheus" {
@@ -97,13 +97,13 @@ func (p *providerClient) cachedMetadata(key string, now time.Time) (MetadataResu
 
 // fetchMetadata asks the provider for one label's values over the window.
 func (p *providerClient) fetchMetadata(ctx context.Context, q *metadataQuery, start, end int64) (MetadataResult, error) {
-	path, params, err := metadataRequest(p.public.Type, q.Kind, q.Label, q.Metric, q.Selector)
+	path, params, err := p.metadataRequestFor(q)
 	if err != nil {
 		return MetadataResult{}, err
 	}
 	params.Set("start", strconv.FormatInt(start, 10))
 	params.Set("end", strconv.FormatInt(end, 10))
-	body, err := p.fetch(ctx, path, params, 1<<20)
+	body, err := p.fetchPrometheusWithLimitFallback(ctx, path, params, 1<<20, nil)
 	if err != nil {
 		return MetadataResult{}, err
 	}
@@ -112,6 +112,13 @@ func (p *providerClient) fetchMetadata(ctx context.Context, q *metadataQuery, st
 		return MetadataResult{}, err
 	}
 	return normalizeMetadata(values, truncated), nil
+}
+
+func (p *providerClient) metadataRequestFor(q *metadataQuery) (string, url.Values, error) {
+	if p.remote != nil && p.public.Type != "prometheus" && p.public.Type != "tempo" {
+		return gatewayMetadataRequest(q.Kind, q.Label, q.Metric)
+	}
+	return metadataRequest(p.public.Type, q.Kind, q.Label, q.Metric, q.Selector)
 }
 
 func (p *providerClient) cacheMetadata(key string, result MetadataResult, now time.Time) {
@@ -157,25 +164,90 @@ func cloneMetadata(result MetadataResult) MetadataResult {
 	return result
 }
 
-// metricInfo fetches observed metric type, unit, and help from Prometheus /api/v1/metadata.
+// metricInfo fetches observed metric type, unit, and help from Prometheus /api/v1/metadata
+// or a gateway-backed connector serving ExploreMetricMetadata (e.g. GCP Cloud Monitoring).
 func (p *providerClient) metricInfo(ctx context.Context, metricName string) (MetadataResult, error) {
-	if p.public.Type != "prometheus" {
+	if p.remote == nil && p.public.Type != "prometheus" {
 		return MetadataResult{}, errors.New("metric metadata requires a Prometheus provider")
 	}
-	if !validPromMetric.MatchString(metricName) {
+	if p.public.Type == "prometheus" {
+		if !validPromMetric.MatchString(metricName) {
+			return MetadataResult{}, errors.New("select a valid metric name")
+		}
+	} else if !validGatewayMetricName(metricName) {
 		return MetadataResult{}, errors.New("select a valid metric name")
 	}
-	family := prometheusMetricFamily(metricName)
+	family := metricName
+	if p.public.Type == "prometheus" {
+		family = prometheusMetricFamily(metricName)
+	}
 	params := url.Values{"metric": {family}, "limit": {"5"}}
-	body, err := p.fetch(ctx, "/api/v1/metadata", params, 64<<10)
+	body, err := p.fetchPrometheusWithLimitFallback(ctx, "/api/v1/metadata", params, 64<<10, nil)
 	if err != nil {
 		return MetadataResult{}, err
 	}
-	info, err := decodePrometheusMetricInfo(body, metricName, family)
+	info, err := decodeMetricInfo(body, metricName, family, p.public.Type)
 	if err != nil {
 		return MetadataResult{}, err
 	}
 	return MetadataResult{Values: []string{}, MetricInfo: info}, nil
+}
+
+func validGatewayMetricName(name string) bool {
+	trimmed := strings.TrimSpace(name)
+	return trimmed != "" && len(trimmed) <= 256 && !strings.ContainsAny(trimmed, " \t\r\n\x00")
+}
+
+func decodeMetricInfo(body []byte, requestedMetric, family, providerType string) (*PrometheusMetricInfo, error) {
+	if info, err := decodePrometheusMetricInfo(body, requestedMetric, family); err == nil {
+		return info, nil
+	}
+	if providerType == "prometheus" {
+		return nil, errUpstream
+	}
+	return decodeCloudMetricDescriptor(body, requestedMetric)
+}
+
+func decodeCloudMetricDescriptor(body []byte, requestedMetric string) (*PrometheusMetricInfo, error) {
+	var desc struct {
+		Type        string `json:"type"`
+		MetricKind  string `json:"metricKind"`
+		ValueType   string `json:"valueType"`
+		Unit        string `json:"unit"`
+		Description string `json:"description"`
+	}
+	if json.Unmarshal(body, &desc) != nil || (desc.Type == "" && desc.MetricKind == "" && desc.Description == "") {
+		return nil, errUpstream
+	}
+	kind := mapCloudMetricKind(desc.MetricKind)
+	help := truncateMetricString(strings.TrimSpace(desc.Description), 256, true)
+	unit := truncateMetricString(strings.TrimSpace(desc.Unit), 32, false)
+	metric := desc.Type
+	if metric == "" {
+		metric = requestedMetric
+	}
+	return &PrometheusMetricInfo{Metric: metric, Type: kind, Unit: unit, Help: help}, nil
+}
+
+func mapCloudMetricKind(raw string) string {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "cumulative", "delta":
+		return "counter"
+	case "gauge":
+		return "gauge"
+	default:
+		return "unknown"
+	}
+}
+
+func truncateMetricString(s string, maxRunes int, ellipsis bool) string {
+	if runes := []rune(s); len(runes) > maxRunes {
+		if ellipsis {
+			return string(runes[:maxRunes]) + "…"
+		}
+		return string(runes[:maxRunes])
+	}
+	return s
 }
 
 func prometheusMetricFamily(metricName string) string {
@@ -362,8 +434,33 @@ func tempoMetadataPath(kind, label string) (string, error) {
 	}
 }
 
+func gatewayMetadataRequest(kind, label, metricName string) (string, url.Values, error) {
+	params := url.Values{"limit": {strconv.Itoa(maxMetadataValues + 1)}}
+	var path string
+	switch kind {
+	case "metrics":
+		path = "/api/v1/label/__name__/values"
+	case "labels":
+		path = "/api/v1/labels"
+	case "values":
+		if !validTempoTag.MatchString(label) {
+			return "", nil, errors.New("select a valid label name")
+		}
+		path = "/api/v1/label/" + label + "/values"
+	default:
+		return "", nil, errors.New("metadata kind must be metrics, labels, values, series, or metric_metadata")
+	}
+	if metricName != "" {
+		if !validGatewayMetricName(metricName) {
+			return "", nil, errors.New("select a valid metric name")
+		}
+		params.Set("match[]", metricName)
+	}
+	return path, params, nil
+}
+
 func decodeMetadata(body []byte, providerType, kind string) (values []string, truncated bool, err error) {
-	if providerType != "prometheus" {
+	if providerType == "tempo" {
 		return decodeTempoMetadata(body, kind)
 	}
 	var response struct {
@@ -372,10 +469,13 @@ func decodeMetadata(body []byte, providerType, kind string) (values []string, tr
 		Truncated bool     `json:"truncated"`
 		Warnings  []string `json:"warnings"`
 	}
-	if json.Unmarshal(body, &response) != nil || response.Status != "success" {
-		return nil, false, errUpstream
+	if json.Unmarshal(body, &response) == nil && response.Status == "success" {
+		return response.Data, response.Truncated || len(response.Warnings) > 0, nil
 	}
-	return response.Data, response.Truncated || len(response.Warnings) > 0, nil
+	if providerType != "prometheus" {
+		return decodeTempoMetadata(body, kind)
+	}
+	return nil, false, errUpstream
 }
 
 func decodeTempoMetadata(body []byte, kind string) (values []string, truncated bool, err error) {

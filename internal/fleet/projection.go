@@ -431,6 +431,26 @@ func validStageAssociation(stage *pipelinesv1alpha1.Stage, app *pipelinesv1alpha
 	return matches == 1
 }
 
+// matchesOwnerAPIVersion accepts any served pipelines.paprika.io API version
+// (v1alpha1, v1beta1, v1) when the expected version belongs to that group, and
+// requires an exact match for all other groups (so unknown versions such as v2
+// still fail closed).
+func matchesOwnerAPIVersion(got, want string) bool {
+	if got == want {
+		return true
+	}
+	return isServedPipelinesAPIVersion(want) && isServedPipelinesAPIVersion(got)
+}
+
+func isServedPipelinesAPIVersion(v string) bool {
+	switch v {
+	case "pipelines.paprika.io/v1alpha1", "pipelines.paprika.io/v1beta1", "pipelines.paprika.io/v1":
+		return true
+	default:
+		return false
+	}
+}
+
 //nolint:cyclop // exact owner validation intentionally checks every identity component.
 func hasExactControllerOwner(
 	owners []metav1.OwnerReference,
@@ -444,7 +464,7 @@ func hasExactControllerOwner(
 			continue
 		}
 		controllers++
-		if owners[i].APIVersion == apiVersion &&
+		if matchesOwnerAPIVersion(owners[i].APIVersion, apiVersion) &&
 			owners[i].Kind == kind &&
 			owners[i].Name == name &&
 			uid != "" && owners[i].UID != "" && owners[i].UID == uid {

@@ -23,7 +23,8 @@ func TestInsightsProxyAuthenticationAuthorizationAndHeaders(t *testing.T) {
 	calls := 0
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls++
-		if r.URL.Path != "/api/query" || r.Header.Get("Authorization") != "Bearer "+serviceToken || r.Header.Get("Cookie") != "" || r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("X-Injected") != "" {
+		allowedPath := r.URL.Path == "/api/query" || r.URL.Path == "/api/logs/query" || r.URL.Path == "/api/profiles/compare" || r.URL.Path == "/api/alert-rules/test"
+		if !allowedPath || r.Header.Get("Authorization") != "Bearer "+serviceToken || r.Header.Get("Cookie") != "" || r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("X-Injected") != "" {
 			t.Errorf("unexpected proxied request: %s headers=%v", r.URL.Path, r.Header)
 		}
 		_, _ = io.WriteString(w, `{"series":[]}`)
@@ -44,7 +45,12 @@ func TestInsightsProxyAuthenticationAuthorizationAndHeaders(t *testing.T) {
 	}{
 		{"POST", "/api/insights/query", "", 401},
 		{"PUT", "/api/insights/dashboards/demo", token, 403},
+		{"POST", "/api/insights/alert-rules/rule-1/evaluate", token, 403},
+		{"POST", "/api/insights/alert-rules/rule-1/silence", token, 403},
 		{"POST", "/api/insights/query", token, 200},
+		{"POST", "/api/insights/logs/query", token, 200},
+		{"POST", "/api/insights/profiles/compare", token, 200},
+		{"POST", "/api/insights/alert-rules/test", token, 200},
 	} {
 		r := httptest.NewRequestWithContext(context.Background(), tc.method, tc.path, strings.NewReader(`{}`))
 		r.Header.Set("Authorization", "Bearer "+tc.token)
@@ -57,8 +63,8 @@ func TestInsightsProxyAuthenticationAuthorizationAndHeaders(t *testing.T) {
 			t.Errorf("%s %s returned %d: %s", tc.method, tc.path, w.Code, w.Body)
 		}
 	}
-	if calls != 1 {
-		t.Fatalf("unauthorized requests reached service: %d", calls)
+	if calls != 4 {
+		t.Fatalf("unexpected number of proxied requests: %d", calls)
 	}
 }
 
@@ -517,5 +523,79 @@ func TestInsightsConvertTakesReadPermissionOnly(t *testing.T) {
 	}
 	if len(upstreamPaths) != 1 || upstreamPaths[0] != "POST /api/dashboards/convert" {
 		t.Fatalf("upstream saw %v, want only the convert call", upstreamPaths)
+	}
+}
+
+func TestInsightsProxyProjectScopedDashboards(t *testing.T) {
+	const serviceToken = "service-token-with-at-least-32-characters"
+	store, err := insights.OpenStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	service, err := insights.NewServer(insights.Config{Token: serviceToken}, store)
+	if err != nil {
+		t.Fatal(err)
+	}
+	upstream := httptest.NewServer(service.Handler())
+	defer upstream.Close()
+
+	cfg := auth.Config{
+		Enabled:     true,
+		TokenSecret: []byte("browser-token-signing-secret"),
+		RBACRules: []auth.RBACRule{
+			{Subjects: []string{"admin"}, Actions: []string{"read", "write"}, Resources: []string{"insights"}, Namespaces: []string{"*"}},
+			{Subjects: []string{"payments-dev"}, Actions: []string{"read", "write"}, Resources: []string{"insights"}, Namespaces: []string{"*"}, Projects: []string{"payments"}},
+		},
+	}
+	h, err := NewInsightsProxy(context.Background(), cfg, upstream.URL, serviceToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	adminTok, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: "admin", Secret: cfg.TokenSecret, Audience: auth.ConsoleAPIAudience})
+	if err != nil {
+		t.Fatal(err)
+	}
+	payTok, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: "payments-dev", Secret: cfg.TokenSecret, Audience: auth.ConsoleAPIAudience})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	call := func(method, path, tok, body string, spoofHeader bool) *httptest.ResponseRecorder {
+		r := httptest.NewRequestWithContext(context.Background(), method, path, strings.NewReader(body))
+		r.Header.Set("Authorization", "Bearer "+tok)
+		r.Header.Set("Content-Type", "application/json")
+		if spoofHeader {
+			r.Header.Set(insights.InsightsProjectsHeader, "*")
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+
+	payDoc := `{"schemaVersion":1,"id":"pay-1","title":"Payments","project":"payments","timeRange":"1h","refreshInterval":0,"widgets":[]}`
+	billDoc := `{"schemaVersion":1,"id":"bill-1","title":"Billing","project":"billing","timeRange":"1h","refreshInterval":0,"widgets":[]}`
+	if w := call("PUT", "/api/insights/dashboards/pay-1", adminTok, payDoc, false); w.Code != 200 {
+		t.Fatalf("admin seed pay-1: %d %s", w.Code, w.Body)
+	}
+	if w := call("PUT", "/api/insights/dashboards/bill-1", adminTok, billDoc, false); w.Code != 200 {
+		t.Fatalf("admin seed bill-1: %d %s", w.Code, w.Body)
+	}
+
+	// Project-scoped caller cannot spoof X-Paprika-Insights-Projects: * to access billing or instance-wide providers.
+	if w := call("GET", "/api/insights/providers", payTok, "", true); w.Code != 403 {
+		t.Fatalf("expected 403 on global /providers, got %d %s", w.Code, w.Body)
+	}
+	if w := call("GET", "/api/insights/dashboards/bill-1", payTok, "", true); w.Code != 403 {
+		t.Fatalf("expected 403 on billing dashboard even with spoofed header, got %d %s", w.Code, w.Body)
+	}
+	if w := call("GET", "/api/insights/dashboards/pay-1", payTok, "", true); w.Code != 200 {
+		t.Fatalf("expected 200 on payments dashboard, got %d %s", w.Code, w.Body)
+	}
+	w := call("GET", "/api/insights/dashboards", payTok, "", true)
+	if w.Code != 200 {
+		t.Fatalf("expected 200 on payments list, got %d %s", w.Code, w.Body)
+	}
+	if strings.Contains(w.Body.String(), "bill-1") || !strings.Contains(w.Body.String(), "pay-1") {
+		t.Fatalf("scoped list leaked wrong dashboards: %s", w.Body.String())
 	}
 }

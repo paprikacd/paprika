@@ -503,3 +503,80 @@ func TestQueryRetryFollowsErrorType(t *testing.T) {
 		})
 	}
 }
+
+func TestQueryRetriesWithoutLimitOnBadRequest(t *testing.T) {
+	t.Parallel()
+
+	t.Run("range query falls back without limit", func(t *testing.T) {
+		t.Parallel()
+		var seenLimits []bool
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			seenLimits = append(seenLimits, r.URL.Query().Has("limit"))
+			w.Header().Set("Content-Type", "application/json")
+			if r.URL.Query().Has("limit") {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"status":"error","errorType":"bad_data","error":"Unknown name \"limit\""}`)
+				return
+			}
+			fmt.Fprint(w, `{"status":"success","data":{"resultType":"matrix","result":[]}}`)
+		}))
+		t.Cleanup(server.Close)
+
+		start := time.Unix(1_700_000_000, 0)
+		res, err := New().Query(context.Background(), connector.QueryRequest{
+			Signal: connector.SignalMetrics,
+			Query:  "up",
+			Range:  connector.TimeRange{Start: start, End: start.Add(time.Hour)},
+			Config: endpointConfig(t, server.URL),
+		})
+		require.NoError(t, err)
+		require.Equal(t, connector.StateOK, res.State)
+		require.Equal(t, []bool{true, false}, seenLimits)
+	})
+
+	t.Run("instant query falls back without limit", func(t *testing.T) {
+		t.Parallel()
+		var seenLimits []bool
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			seenLimits = append(seenLimits, r.URL.Query().Has("limit"))
+			w.Header().Set("Content-Type", "application/json")
+			if r.URL.Query().Has("limit") {
+				w.WriteHeader(http.StatusBadRequest)
+				fmt.Fprint(w, `{"status":"error","errorType":"bad_data","error":"Unknown name \"limit\""}`)
+				return
+			}
+			fmt.Fprint(w, `{"status":"success","data":{"resultType":"vector","result":[]}}`)
+		}))
+		t.Cleanup(server.Close)
+
+		res, err := New().Query(context.Background(), connector.QueryRequest{
+			Signal: connector.SignalMetrics,
+			Query:  "up",
+			Config: endpointConfig(t, server.URL),
+		})
+		require.NoError(t, err)
+		require.Equal(t, connector.StateOK, res.State)
+		require.Equal(t, []bool{true, false}, seenLimits)
+	})
+
+	t.Run("persistent bad request still fails after single retry", func(t *testing.T) {
+		t.Parallel()
+		var calls atomic.Int32
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			calls.Add(1)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprint(w, `{"status":"error","errorType":"bad_data","error":"parse error"}`)
+		}))
+		t.Cleanup(server.Close)
+
+		res, err := New().Query(context.Background(), connector.QueryRequest{
+			Signal: connector.SignalMetrics,
+			Query:  "up(",
+			Config: endpointConfig(t, server.URL),
+		})
+		require.NoError(t, err)
+		require.Equal(t, connector.StateError, res.State)
+		require.Equal(t, int32(2), calls.Load())
+	})
+}

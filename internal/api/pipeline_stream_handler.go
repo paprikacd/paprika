@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"connectrpc.com/connect"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
@@ -177,6 +178,21 @@ func (s *PaprikaServer) sendInitialPipelineSnapshot(pipeline *pipelinesv1alpha1.
 	return nil
 }
 
+func (s *PaprikaServer) sendPipelineBrokerEvent(
+	raw *events.Event,
+	namespace, name string,
+	sink pipelineEventSink,
+) (bool, error) {
+	ev, terminal, ok := convertBrokerPipelineEvent(raw, namespace, name, s.now().UnixMilli())
+	if !ok {
+		return false, nil
+	}
+	if err := sink.Send(ev); err != nil {
+		return false, fmt.Errorf("send live pipeline event: %w", err)
+	}
+	return terminal, nil
+}
+
 func (s *PaprikaServer) forwardPipelineBrokerEvents(
 	ctx context.Context,
 	namespace, name string,
@@ -189,23 +205,29 @@ func (s *PaprikaServer) forwardPipelineBrokerEvents(
 	}
 	defer s.broker.Unsubscribe(ctx, topic, ch)
 
+	ticker := time.NewTicker(s.resolveHeartbeatInterval(0))
+	defer ticker.Stop()
+
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
+		case <-ticker.C:
+			if err := sink.Send(&paprikav1.PipelineEvent{
+				PipelineName:      name,
+				PipelineNamespace: namespace,
+				TimestampUnixMs:   s.now().UnixMilli(),
+				Heartbeat:         true,
+			}); err != nil {
+				return fmt.Errorf("send pipeline heartbeat: %w", err)
+			}
 		case raw, ok := <-ch:
 			if !ok {
 				return nil
 			}
-			ev, terminal, ok := convertBrokerPipelineEvent(raw, namespace, name, s.now().UnixMilli())
-			if !ok {
-				continue
-			}
-			if err := sink.Send(ev); err != nil {
-				return fmt.Errorf("send live pipeline event: %w", err)
-			}
-			if terminal {
-				return nil
+			terminal, err := s.sendPipelineBrokerEvent(raw, namespace, name, sink)
+			if err != nil || terminal {
+				return err
 			}
 		}
 	}

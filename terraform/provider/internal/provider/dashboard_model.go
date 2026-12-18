@@ -37,7 +37,7 @@ const (
 // test reads the schema and fails when a key of it is missing here, or when a key here is not in the schema.
 var (
 	documentTopKeys = []string{
-		"schemaVersion", "id", "title", "description", "folder", "customTimeRange", "timeZone", "covers",
+		"schemaVersion", "id", "title", "description", "folder", "project", "customTimeRange", "timeZone", "covers",
 		"traceCapture", "annotationSource", "variables", "timeRange", "refreshInterval", "widgets",
 	}
 	documentWidgetKeys = []string{
@@ -52,6 +52,7 @@ var (
 		"title":        "title",
 		"description":  "description",
 		"folder":       "folder",
+		"project":      "project",
 		"time_range":   "timeRange",
 		"time_zone":    "timeZone",
 	}
@@ -111,6 +112,7 @@ func typedSchemaAttributes() map[string]schema.Attribute {
 		"title":             schema.StringAttribute{Optional: true, Description: "The dashboard's title."},
 		"description":       schema.StringAttribute{Optional: true, Description: "The dashboard's description."},
 		"folder":            schema.StringAttribute{Optional: true, Description: "The folder the dashboard is listed in."},
+		"project":           schema.StringAttribute{Optional: true, Description: "The Paprika project that owns and scopes access to this dashboard."},
 		"time_range":        schema.StringAttribute{Optional: true, Description: "The default time range, such as 6h."},
 		"time_zone":         schema.StringAttribute{Optional: true, Description: "The IANA time zone."},
 		"refresh_interval":  schema.Int64Attribute{Optional: true, Description: "The refresh interval in seconds."},

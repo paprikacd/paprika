@@ -5,12 +5,14 @@ import { DashboardTimeZoneProvider } from "../dashboard-time-zone"
 import { DashboardWindowProvider } from "../dashboard-window"
 import type { QueryResult, RecordFrame, Widget } from "../schema"
 import {
+  computeNiceTicks,
   extractBoxPlotData,
   extractHistogramData,
   extractLockTreeData,
   extractScatterQuadrantData,
   extractStreamgraphData,
   parseOutliers,
+  placeScatterLabels,
 } from "./visx-charts-data"
 import {
   BoxPlotChart,
@@ -224,6 +226,101 @@ describe("visx-charts-data pure extractors", () => {
     expect(data.yMin).toBeLessThan(0)
     expect(data.yMax).toBeGreaterThan(0)
     expect(data.totals).toEqual([8, 13, 10])
+    expect(data.peakTotal).toBe(13)
+    expect(data.avgTotal).toBeCloseTo(31 / 3, 5)
+  })
+
+  it("computes clean human axis ticks instead of raw quarter fractions", () => {
+    expect(computeNiceTicks(0, 350, 4)).toEqual({
+      domain: [0, 400],
+      ticks: [0, 100, 200, 300, 400],
+    })
+    expect(computeNiceTicks(0, 6200, 4)).toEqual({
+      domain: [0, 8000],
+      ticks: [0, 2000, 4000, 6000, 8000],
+    })
+    expect(computeNiceTicks(0, 100, 4)).toEqual({
+      domain: [0, 100],
+      ticks: [0, 25, 50, 75, 100],
+    })
+    const flat = computeNiceTicks(5, 5, 4)
+    expect(flat.domain[1]).toBeGreaterThan(flat.domain[0])
+    expect(flat.ticks.every(Number.isFinite)).toBe(true)
+  })
+
+  it("places clustered scatter labels without overlapping bounding boxes", () => {
+    const placed = placeScatterLabels(
+      [
+        { id: "a", cx: 220, cy: 110, radius: 16, text: "orders", priority: 300 },
+        { id: "b", cx: 235, cy: 114, radius: 12, text: "ledger_entries", priority: 200 },
+        { id: "c", cx: 228, cy: 128, radius: 10, text: "webhooks_outbox", priority: 150 },
+        { id: "d", cx: 380, cy: 120, radius: 11, text: "payments", priority: 120 },
+      ],
+      { left: 54, top: 22, right: 540, bottom: 220, splitX: 280, splitY: 120 },
+    )
+
+    const visible = [...placed.values()].filter((p) => !p.hidden)
+    expect(visible.length).toBeGreaterThanOrEqual(3)
+    for (let i = 0; i < visible.length; i++) {
+      for (let j = i + 1; j < visible.length; j++) {
+        const a = visible[i].box
+        const b = visible[j].box
+        const overlaps = !(a.x2 <= b.x1 || b.x2 <= a.x1 || a.y2 <= b.y1 || b.y2 <= a.y1)
+        expect(overlaps).toBe(false)
+      }
+    }
+  })
+
+  it("exposes histogram nice ticks, scatter sizeDomain, and lock-tree maxValue", () => {
+    const hist = extractHistogramData(
+      {
+        columns: [
+          { key: "bucket", label: "Bucket", type: "string" },
+          { key: "count", label: "Count", type: "number" },
+        ],
+        rows: [
+          ["0-10", 6200],
+          ["10-50", 1400],
+        ],
+      },
+      { bucket: "bucket", count: "count" },
+    )
+    expect(hist.yDomain).toEqual([0, 8000])
+    expect(hist.yTicks).toEqual([0, 2000, 4000, 6000, 8000])
+
+    const scatter = extractScatterQuadrantData(
+      {
+        columns: [
+          { key: "name", label: "Name", type: "string" },
+          { key: "x", label: "X", type: "number" },
+          { key: "y", label: "Y", type: "number" },
+          { key: "sz", label: "Size", type: "number", unit: "ms" },
+        ],
+        rows: [
+          ["orders", 10, 20, 12],
+          ["events", 80, 90, 480],
+        ],
+      },
+      { label: "name", x: "x", y: "y", size: "sz" },
+    )
+    expect(scatter.sizeDomain).toEqual([12, 480])
+
+    const tree = extractLockTreeData(
+      {
+        columns: [
+          { key: "id", label: "ID", type: "string" },
+          { key: "parent", label: "Parent", type: "string" },
+          { key: "label", label: "Label", type: "string" },
+          { key: "wait_ms", label: "Wait", type: "number", unit: "ms" },
+        ],
+        rows: [
+          ["1", "", "PID 1", 52000],
+          ["2", "1", "PID 2", 18000],
+        ],
+      },
+      { id: "id", parent: "parent", label: "label", value: "wait_ms" },
+    )
+    expect(tree.maxValue).toBe(52000)
   })
 })
 

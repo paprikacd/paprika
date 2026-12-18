@@ -11,7 +11,7 @@ import {
 
 export { AUTH_TOKEN_KEY, AUTH_USER_KEY, type AuthUser } from "@/lib/browser-session"
 
-interface LoginOptions { switchAccount?: boolean; loginHint?: string }
+interface LoginOptions { switchAccount?: boolean; loginHint?: string; returnTo?: string }
 interface AuthContextValue {
   user: AuthUser | null
   idToken: string | null
@@ -52,10 +52,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [session.status, session.revision])
 
   const login = useCallback(async (options?: LoginOptions) => {
+    const current = window.location.pathname + window.location.search + (window.location.hash ?? "")
+    const onEntryRoute = ["/login", "/"].includes(window.location.pathname.replace(/\/+$/, "") || "/")
+    const explicitReturn = options?.returnTo !== undefined ? safeAuthReturnTo(options.returnTo) : null
+    const desiredReturnTo = explicitReturn ?? (onEntryRoute ? safeAuthReturnTo(readAuthReturnTo()) : safeAuthReturnTo(current))
+    if (desiredReturnTo) writeAuthReturnTo(desiredReturnTo)
+    else if (onEntryRoute) writeAuthReturnTo(null)
+
     const config = await getAuthConfiguration()
     if (!config.oidc.enabled) throw new Error("Single sign-on is not available on this console.")
     if (options?.switchAccount) {
-      const destination = safeAuthReturnTo(readAuthReturnTo())
+      const destination = desiredReturnTo ?? safeAuthReturnTo(readAuthReturnTo())
       try { await logoutSession() } finally { writeAuthReturnTo(destination) }
     }
     const redirectURI = `${window.location.origin}/auth/callback`
@@ -63,6 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const hint = options?.loginHint ?? readLoginPreference()?.user.email
     if (hint && !options?.switchAccount) query.set("login_hint", hint)
     if (options?.switchAccount) query.set("switchAccount", "true")
+    if (desiredReturnTo) query.set("return_to", desiredReturnTo)
     const res = await fetch(`/auth/login?${query}`, { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(12_000) })
     if (!res.ok) throw new Error("Couldn’t start sign-in. Please try again.")
     const body = await res.json() as { url: string; codeVerifier: string; state: string }
@@ -71,10 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       sessionStorage.setItem("paprika_expected_state", body.state)
       sessionStorage.setItem("paprika_redirect_uri", redirectURI)
       sessionStorage.setItem("paprika_login_provider", config.oidc.provider)
-    } catch { throw new Error("Your browser is blocking the temporary storage needed for sign-in. Allow site storage and try again.") }
-    const current = window.location.pathname + window.location.search + (window.location.hash ?? "")
-    if (!["/login", "/"].includes(window.location.pathname.replace(/\/+$/, "") || "/")) {
-      writeAuthReturnTo(safeAuthReturnTo(current))
+    } catch {
+      if (!config.session.refreshEnabled) {
+        throw new Error("Your browser is blocking the temporary storage needed for sign-in. Allow site storage and try again.")
+      }
+    }
+    if (desiredReturnTo) {
+      writeAuthReturnTo(desiredReturnTo)
     } else if (!safeAuthReturnTo(readAuthReturnTo())) {
       writeAuthReturnTo(null)
     }

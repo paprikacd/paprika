@@ -11,8 +11,13 @@
   border-radius: var(--gamma-radius-panel);
   font: 12px/1.6 var(--gamma-font-ui);
 }
+.dialog[data-compare="true"] {
+  width: min(1060px, calc(100vw - 24px));
+}
 .dialog::backdrop { background: color-mix(in srgb, var(--gamma-ink) 32%, transparent); }
-.header { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.header { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.headerActions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.modeSwitch { display: inline-flex; gap: 4px; padding: 2px; border: 1px solid var(--gamma-border); border-radius: var(--gamma-radius-control); background: var(--gamma-surface); }
 .header > div { min-width: 0; }
 .eyebrow { font-size: 10px; color: var(--gamma-muted); }
 .header h2 { margin: 3px 0 0; font: 600 15px/1.5 var(--gamma-font-code); overflow-wrap: anywhere; }

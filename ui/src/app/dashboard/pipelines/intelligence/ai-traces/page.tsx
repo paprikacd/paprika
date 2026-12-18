@@ -17,8 +17,8 @@ export default function IntelligenceAITracesPage() {
 
 function IntelligenceAITracesContent() {
   const query = parseFleetQuery(useSearchParams().toString()).state
-  const namespace = query.namespaces.length === 1 ? query.namespaces[0] : "production"
-  const project = query.projects.length === 1 ? query.projects[0].name : "ai-apps"
+  const namespace = query.namespaces.length === 1 ? query.namespaces[0] : ""
+  const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
       <IntelligenceWorkspaceHeader title="AI workload tracing" activeTab="ai-traces" />

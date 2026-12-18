@@ -65,14 +65,24 @@ import (
 
 	"golang.org/x/crypto/bcrypt"
 
+	clustersv1 "github.com/benebsworth/paprika/api/clusters/v1"
 	clustersv1alpha1 "github.com/benebsworth/paprika/api/clusters/v1alpha1"
+	clustersv1beta1 "github.com/benebsworth/paprika/api/clusters/v1beta1"
+	corev1api "github.com/benebsworth/paprika/api/core/v1"
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
+	corev1beta1 "github.com/benebsworth/paprika/api/core/v1beta1"
 	featureflagsv1alpha1 "github.com/benebsworth/paprika/api/featureflags/v1alpha1"
+	observabilityv1 "github.com/benebsworth/paprika/api/observability/v1"
 	observabilityv1alpha1 "github.com/benebsworth/paprika/api/observability/v1alpha1"
+	observabilityv1beta1 "github.com/benebsworth/paprika/api/observability/v1beta1"
+	pipelinesv1 "github.com/benebsworth/paprika/api/pipelines/v1"
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	pipelinesv1beta1 "github.com/benebsworth/paprika/api/pipelines/v1beta1"
 	policyv1alpha1 "github.com/benebsworth/paprika/api/policy/v1alpha1"
 	providersv1alpha1 "github.com/benebsworth/paprika/api/providers/v1alpha1"
+	rolloutsv1 "github.com/benebsworth/paprika/api/rollouts/v1"
 	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
+	rolloutsv1beta1 "github.com/benebsworth/paprika/api/rollouts/v1beta1"
 	sandboxesv1alpha1 "github.com/benebsworth/paprika/api/sandboxes/v1alpha1"
 	agentserver "github.com/benebsworth/paprika/internal/agent/server"
 	apiserver "github.com/benebsworth/paprika/internal/api"
@@ -99,6 +109,7 @@ import (
 	"github.com/benebsworth/paprika/internal/sharding"
 	buildinfo "github.com/benebsworth/paprika/internal/version"
 	webhookreceiver "github.com/benebsworth/paprika/internal/webhook/receiver"
+	"github.com/benebsworth/paprika/internal/workflows"
 )
 
 const (
@@ -133,13 +144,23 @@ func newScheme() *runtime.Scheme {
 	utilruntime.Must(clientgoscheme.AddToScheme(scheme))
 
 	utilruntime.Must(pipelinesv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(pipelinesv1beta1.AddToScheme(scheme))
+	utilruntime.Must(pipelinesv1.AddToScheme(scheme))
 	utilruntime.Must(featureflagsv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(clustersv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(clustersv1beta1.AddToScheme(scheme))
+	utilruntime.Must(clustersv1.AddToScheme(scheme))
 	utilruntime.Must(corev1alpha1.AddToScheme(scheme))
+	utilruntime.Must(corev1beta1.AddToScheme(scheme))
+	utilruntime.Must(corev1api.AddToScheme(scheme))
 	utilruntime.Must(policyv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(providersv1alpha1.AddToScheme(scheme))
 	utilruntime.Must(rolloutsv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(rolloutsv1beta1.AddToScheme(scheme))
+	utilruntime.Must(rolloutsv1.AddToScheme(scheme))
 	utilruntime.Must(observabilityv1alpha1.AddToScheme(scheme))
+	utilruntime.Must(observabilityv1beta1.AddToScheme(scheme))
+	utilruntime.Must(observabilityv1.AddToScheme(scheme))
 	utilruntime.Must(sandboxesv1alpha1.AddToScheme(scheme))
 	// +kubebuilder:scaffold:scheme
 	return scheme
@@ -207,6 +228,9 @@ type cliConfig struct {
 	APIMaxConns                   int           `mapstructure:"api-max-conns"`
 	APILogStreamLimit             int           `mapstructure:"api-log-stream-limit"`
 	ExecutionJournalDir           string        `mapstructure:"execution-journal-dir"`
+	ExecutionJournalK8sConfigMap  string        `mapstructure:"execution-journal-k8s-configmap"`
+	ExecutionJournalURL           string        `mapstructure:"execution-journal-url"`
+	ExecutionJournalTokenFile     string        `mapstructure:"execution-journal-token-file"`
 	ObsQueryConcurrency           int           `mapstructure:"observability-query-concurrency"`
 	ObsQueryProviderConcurrency   int           `mapstructure:"observability-query-provider-concurrency"`
 	ObsQueryQueue                 int           `mapstructure:"observability-query-queue"`
@@ -461,7 +485,57 @@ func validateDispatchConfig(cfg *cliConfig) error {
 	if err := validateCoordinatorConfig(cfg); err != nil {
 		return err
 	}
+	if err := validateExecutionJournalConfig(cfg); err != nil {
+		return err
+	}
 	return validateControllerTuning(cfg)
+}
+
+func validateExecutionJournalConfig(cfg *cliConfig) error {
+	dir := strings.TrimSpace(cfg.ExecutionJournalDir)
+	cmName := strings.TrimSpace(cfg.ExecutionJournalK8sConfigMap)
+	remoteURL := strings.TrimSpace(cfg.ExecutionJournalURL)
+	tokenFile := strings.TrimSpace(cfg.ExecutionJournalTokenFile)
+	if dir != "" && remoteURL != "" {
+		return errors.New("--execution-journal-dir and --execution-journal-url are mutually exclusive")
+	}
+	if cmName != "" {
+		if dir == "" {
+			return errors.New("--execution-journal-k8s-configmap requires --execution-journal-dir")
+		}
+		if remoteURL != "" {
+			return errors.New("--execution-journal-k8s-configmap and --execution-journal-url are mutually exclusive")
+		}
+	}
+	if remoteURL != "" {
+		if cfg.Mode != "operator" {
+			return errors.New("--execution-journal-url is only supported in 'operator' mode")
+		}
+		if tokenFile == "" {
+			return errors.New("--execution-journal-url requires --execution-journal-token-file")
+		}
+	}
+	return nil
+}
+
+func openLocalExecutionJournal(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface) (*journal.Store, error) {
+	dir := strings.TrimSpace(cfg.ExecutionJournalDir)
+	if dir == "" {
+		return nil, nil
+	}
+	opts := journal.StoreOptions{Dir: dir, BootstrapContext: ctx}
+	if cmName := strings.TrimSpace(cfg.ExecutionJournalK8sConfigMap); cmName != "" {
+		mirror, err := journal.NewKubeConfigMapMirror(k8sClient, cfg.OperatorNamespace, cmName)
+		if err != nil {
+			return nil, fmt.Errorf("configure execution journal ConfigMap mirror: %w", err)
+		}
+		opts.Mirror = mirror
+	}
+	store, err := journal.Open(opts)
+	if err != nil {
+		return nil, fmt.Errorf("open execution journal store: %w", err)
+	}
+	return store, nil
 }
 
 func (cfg *cliConfig) cacheConfig() cache.Config {
@@ -855,6 +929,12 @@ func registerRepoServerFlags(fs *pflag.FlagSet) {
 		"How often the observability gateway probes registered providers and writes reachability status onto their CRs (0 disables status writes)")
 	fs.String("execution-journal-dir", "",
 		"Directory for durable append-oriented deployment execution journal storage (empty disables durable journal recording).")
+	fs.String("execution-journal-k8s-configmap", "",
+		"Optional Kubernetes ConfigMap name in --operator-namespace mirroring --execution-journal-dir across pod restarts without requiring a PVC.")
+	fs.String("execution-journal-url", "",
+		"Internal base URL of the API server's execution journal ingest listener, used in split mode by operator controllers. Mutually exclusive with --execution-journal-dir.")
+	fs.String("execution-journal-token-file", "",
+		"Path to the bearer token protecting the internal execution journal ingest endpoint (required with --execution-journal-url; optional dedicated token on the API server internal listener).")
 }
 
 // registerObservabilityCapacityFlags sizes the observability gateway's query
@@ -1029,7 +1109,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	}
 	defer broker.Close()
 
-	bundle, err := buildConnectHandler(clients.client, clients.k8sClient, clients.restConfig, broker, clients.fleetReader, clients.authCfg, clients.authzReader, clients.interceptor, cfg, setupLog)
+	bundle, err := buildConnectHandler(apiCtx, clients.client, clients.k8sClient, clients.restConfig, broker, clients.fleetReader, clients.authCfg, clients.authzReader, clients.interceptor, cfg, setupLog)
 	if err != nil {
 		return err
 	}
@@ -1064,7 +1144,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 
 	startMetricsServer(apiCtx, cfg.MetricsAddr, setupLog)
 	startPprofServer(apiCtx, cfg.PprofAddr, setupLog)
-	if err := startInternalDispatchServer(apiCtx, cfg, hub, setupLog); err != nil {
+	if err := startInternalDispatchServer(apiCtx, cfg, hub, bundle.executionJournal, setupLog); err != nil {
 		return err
 	}
 
@@ -1072,6 +1152,7 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	// authentication warning that operator mode logs for its console.
 	warnConsoleAuthDisabled(setupLog, cfg.UIAddr, clients.authCfg.Enabled)
 	if clients.cacheBundle == nil {
+		startWorkflowRunWorker(apiCtx, clients.client, cfg.APINamespace, bundle.executionJournal, setupLog)
 		return startAPIServer(apiCtx, wrappedHandler, cfg.UIAddr, cfg.APIMaxConns, setupLog)
 	}
 	return runFleetCacheLifecycle(
@@ -1081,29 +1162,46 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 		cfg.CacheSyncTimeout,
 		func(ctx context.Context) error {
 			setupLog.Info("API informer cache and fleet index ready")
+			startWorkflowRunWorker(ctx, clients.client, cfg.APINamespace, bundle.executionJournal, setupLog)
 			return startAPIServer(ctx, wrappedHandler, cfg.UIAddr, cfg.APIMaxConns, setupLog)
 		},
 	)
 }
 
+// startWorkflowRunWorker starts the bounded background WorkflowPlatform run
+// worker that leases persisted workflow runs, expires due timer waits, opens
+// human-review waits for approval-gated/side-effect steps, and executes safe
+// read-only diagnostic steps.
+func startWorkflowRunWorker(ctx context.Context, apiClient client.Client, namespace string, executionJournal *journal.Store, setupLog logr.Logger) {
+	worker, err := workflows.NewRunWorker(&workflows.WorkerConfig{
+		Client:    apiClient,
+		Namespace: namespace,
+		Journal:   executionJournal,
+	})
+	if err != nil {
+		setupLog.Error(err, "Workflow run worker disabled; failed to initialize")
+		return
+	}
+	go worker.Run(ctx)
+	setupLog.Info("Workflow run worker started", "namespace", namespace)
+}
+
 // startInternalDispatchServer serves the component-to-component routes when the
 // operator asked for them. An address without a token is refused at startup: a
 // listener that came up without one would be reachable by anything in the
-// cluster and would push manifests into satellites.
-func startInternalDispatchServer(ctx context.Context, cfg *cliConfig, hub *satellitecontrol.Hub, setupLog logr.Logger) error {
+// cluster and would push manifests into satellites or inject execution journal
+// records.
+func startInternalDispatchServer(ctx context.Context, cfg *cliConfig, hub *satellitecontrol.Hub, executionJournal *journal.Store, setupLog logr.Logger) error {
 	if cfg.InternalBindAddr == "" {
 		return nil
 	}
-	token, err := readComponentToken(cfg.InternalTokenFile)
+	handler, err := buildInternalDispatchHandler(cfg, hub, executionJournal)
 	if err != nil {
 		return err
 	}
-	if token == "" {
-		return errors.New("--internal-bind-address requires --internal-token-file")
-	}
 	srv := &http.Server{
 		Addr:              cfg.InternalBindAddr,
-		Handler:           satellitecontrol.NewInternalHandler(hub, token),
+		Handler:           handler,
 		ReadHeaderTimeout: defaultReadHeaderTimeout,
 	}
 	go func() {
@@ -1112,6 +1210,32 @@ func startInternalDispatchServer(ctx context.Context, cfg *cliConfig, hub *satel
 		}
 	}()
 	return nil
+}
+
+func buildInternalDispatchHandler(cfg *cliConfig, hub *satellitecontrol.Hub, executionJournal *journal.Store) (http.Handler, error) {
+	internalToken, err := readComponentToken(strings.TrimSpace(cfg.InternalTokenFile))
+	if err != nil {
+		return nil, err
+	}
+	journalToken, err := readComponentToken(strings.TrimSpace(cfg.ExecutionJournalTokenFile))
+	if err != nil {
+		return nil, err
+	}
+	if journalToken == "" && executionJournal != nil {
+		journalToken = internalToken
+	}
+	if internalToken == "" && journalToken == "" {
+		return nil, errors.New("--internal-bind-address requires --internal-token-file or --execution-journal-token-file")
+	}
+
+	mux := http.NewServeMux()
+	if hub != nil && internalToken != "" {
+		mux.Handle(satellitecontrol.InternalDispatchPrefix, satellitecontrol.NewInternalHandler(hub, internalToken))
+	}
+	if journalToken != "" {
+		mux.Handle(journal.InternalIngestPrefix, journal.NewInternalHandler(executionJournal, journalToken))
+	}
+	return mux, nil
 }
 
 // buildAPIExtraMuxHandlers assembles the registrars mounted onto the shared
@@ -1292,11 +1416,12 @@ func buildAPIClients(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 type connectBundle struct {
 	server                *apiserver.PaprikaServer
 	connectHandler        http.Handler
+	executionJournal      *journal.Store
 	workflowRegistrar     func(*http.ServeMux)
 	intelligenceRegistrar func(*http.ServeMux)
 }
 
-func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface, restConfig *rest.Config, broker *events.Broker, fleetReader fleet.Reader, authCfg auth.Config, authzReader client.Reader, authInterceptor connect.Interceptor, cfg *cliConfig, setupLog logr.Logger) (*connectBundle, error) {
+func buildConnectHandler(ctx context.Context, apiClient client.Client, k8sClient kubernetes.Interface, restConfig *rest.Config, broker *events.Broker, fleetReader fleet.Reader, authCfg auth.Config, authzReader client.Reader, authInterceptor connect.Interceptor, cfg *cliConfig, setupLog logr.Logger) (*connectBundle, error) {
 	resolver := governance.NewProjectResolver(apiClient)
 	projectValidator := governance.NewProjectValidator(resolver, governance.NewClusterResolver(apiClient), nil)
 	policyEvaluator := governance.NewPolicyEvaluator(apiClient)
@@ -1316,11 +1441,11 @@ func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface
 		apiserver.WithObservabilityGateway(cfg.ObservabilityGatewayAddr, authCfg.TokenSecret, cfg.MCPPublicURL),
 		apiserver.WithLogStreamLimit(cfg.APILogStreamLimit),
 	)
-	if strings.TrimSpace(cfg.ExecutionJournalDir) != "" {
-		journalStore, jErr := journal.Open(journal.StoreOptions{Dir: strings.TrimSpace(cfg.ExecutionJournalDir)})
-		if jErr != nil {
-			return nil, fmt.Errorf("open execution journal store: %w", jErr)
-		}
+	journalStore, jErr := openLocalExecutionJournal(ctx, cfg, k8sClient)
+	if jErr != nil {
+		return nil, jErr
+	}
+	if journalStore != nil {
 		opts = append(opts, apiserver.WithExecutionJournal(journalStore))
 	}
 	paprikaServer := apiserver.NewPaprikaServer(apiClient, broker, opts...)
@@ -1339,6 +1464,7 @@ func buildConnectHandler(apiClient client.Client, k8sClient kubernetes.Interface
 	return &connectBundle{
 		server:                paprikaServer,
 		connectHandler:        connectHandler,
+		executionJournal:      journalStore,
 		workflowRegistrar:     apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...),
 		intelligenceRegistrar: apiserver.IntelligenceMuxRegistrar(paprikaServer, connectOpts...),
 	}, nil

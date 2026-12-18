@@ -55,7 +55,26 @@ const WEB_COMPONENT_SNIPPET = `// The prebuilt bundle registers <paprika-insight
   }
 </script>`
 
-type SnippetTab = "console" | "imperative" | "webcomponent"
+const EVENTS_WEBHOOK_SNIPPET = `# Push deployment, incident, or alert events directly onto Paprika charts.
+# Server config: set PAPRIKA_EVENTS_WEBHOOK_SECRET (32-byte random hex).
+# Signature: HMAC-SHA256(secret, "<unix_ts>.<raw_json_body>") with ±5m replay window.
+
+TS="$(date +%s)"
+BODY='{"title":"Deploy checkout v2.19.0","category":"deployment","severity":"info","service":"checkout","tags":["deploy","prod"]}'
+SIG="sha256=$(printf '%s.%s' "$TS" "$BODY" | openssl dgst -sha256 -hmac "$PAPRIKA_EVENTS_WEBHOOK_SECRET" | awk '{print $2}')"
+
+curl --fail --silent --show-error -X POST "https://paprika.example.com/api/events/ingest" \\
+  -H "Content-Type: application/json" \\
+  -H "X-Paprika-Timestamp: \${TS}" \\
+  -H "X-Paprika-Signature-256: \${SIG}" \\
+  -H "X-Paprika-Delivery: deploy-checkout-v2.19.0" \\
+  --data "$BODY"
+
+# Batch range events (up to 50 per request):
+# { "events": [{ "title": "DB failover", "category": "incident", "severity": "critical",
+#   "timestamp": "2026-12-14T18:10:00Z", "endTimestamp": "2026-12-14T18:22:00Z" }] }`
+
+type SnippetTab = "console" | "imperative" | "webcomponent" | "eventsWebhook"
 
 /**
  * The bundle carries one compiled sheet. The dev server instead injects each CSS module into the page's <head> as it
@@ -114,7 +133,13 @@ export function IntegrationGuideView({ engine, remountEpoch }: IntegrationGuideV
   }, [remountEpoch])
 
   const snippetCode =
-    activeSnippet === "console" ? CONSOLE_SNIPPET : activeSnippet === "imperative" ? IMPERATIVE_MOUNT_SNIPPET : WEB_COMPONENT_SNIPPET
+    activeSnippet === "console"
+      ? CONSOLE_SNIPPET
+      : activeSnippet === "imperative"
+        ? IMPERATIVE_MOUNT_SNIPPET
+        : activeSnippet === "webcomponent"
+          ? WEB_COMPONENT_SNIPPET
+          : EVENTS_WEBHOOK_SNIPPET
 
   const handleCopySnippet = async () => {
     try {
@@ -243,6 +268,7 @@ export function IntegrationGuideView({ engine, remountEpoch }: IntegrationGuideV
                   { id: "console", label: "Console (Next.js)" },
                   { id: "imperative", label: "mountInsightsEmbed()" },
                   { id: "webcomponent", label: "Web Component <paprika-insights>" },
+                  { id: "eventsWebhook", label: "Push Events API (Webhook)" },
                 ] as const
               ).map((t) => (
                 <button

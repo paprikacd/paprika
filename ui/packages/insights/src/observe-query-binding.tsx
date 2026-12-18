@@ -9,9 +9,13 @@ export function ObserveQueryBinding({ provider, kind }: { provider?: Provider; k
     <Network size={14} aria-hidden="true" />
     <div>
       <div className={styles.bindingTitle}><strong>Paprika Observe</strong><code>POST /observe/api/query</code></div>
-      <p>{provider.type === "postgresql"
+      <p>{provider.type === "postgresql" || provider.type === "mysql" || provider.type === "clickhouse" || provider.type === "bigquery" || provider.type === "snowflake"
         ? "Write read-only SQL with separately bound parameters. Filter time in SQL; a metric projection selects numeric and timestamp columns."
-        : provider.type === "shorted" || provider.type === "uptime"
+        : provider.type === "elasticsearch"
+        ? "Provide a read-only Elasticsearch DSL JSON query (index, query, aggs). Results are normalized into typed records."
+        : provider.type === "mongodb"
+        ? "Provide a read-only MongoDB aggregation pipeline or find filter in JSON. Document fields project into typed table columns."
+        : provider.type === "uptime"
         ? "Choose a JSON read operation. Source period arguments control history; the dashboard time picker does not rewrite them."
         : provider.type === "pyroscope"
         ? "Write a Pyroscope profile selector (such as process_cpu:cpu:nanoseconds:cpu:nanoseconds{service_name=\"checkout\"}). Time range bounds are attached automatically."

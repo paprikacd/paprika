@@ -22,6 +22,7 @@ interface FolderNode {
 export function dashboardTree(
   dashboards: Dashboard[],
   search = "",
+  projectFilter = "",
 ): FolderNode {
   const root: FolderNode = {
     name: "Dashboards",
@@ -30,8 +31,9 @@ export function dashboardTree(
     dashboards: [],
   };
   for (const dashboard of dashboards) {
+    if (projectFilter && (dashboard.project ?? "") !== projectFilter) continue;
     if (
-      !`${dashboard.title} ${dashboard.folder ?? ""}`
+      !`${dashboard.title} ${dashboard.folder ?? ""} ${dashboard.project ?? ""}`
         .toLowerCase()
         .includes(search.toLowerCase())
     )
@@ -77,9 +79,22 @@ export function DashboardTree({
   onOpen: (dashboard: Dashboard) => void;
   onMove: (id: string, folder?: string) => void;
 }) {
+  const projects = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          dashboards
+            .map((dashboard) => dashboard.project)
+            .filter((project): project is string => Boolean(project)),
+        ),
+      ).sort((a, b) => a.localeCompare(b)),
+    [dashboards],
+  );
+  const [projectFilter, setProjectFilter] = useState("");
+  const effectiveProject = projects.includes(projectFilter) ? projectFilter : "";
   const root = useMemo(
-    () => dashboardTree(dashboards, search),
-    [dashboards, search],
+    () => dashboardTree(dashboards, search, effectiveProject),
+    [dashboards, search, effectiveProject],
   );
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [drop, setDrop] = useState<string>();
@@ -165,6 +180,21 @@ export function DashboardTree({
             >
               <LayoutDashboard size={12} />
               <span>{dashboard.title}</span>
+              {dashboard.project && (
+                <span
+                  title={`Project: ${dashboard.project}`}
+                  style={{
+                    fontSize: "0.7rem",
+                    padding: "0 5px",
+                    borderRadius: 4,
+                    border: "1px solid var(--gamma-border)",
+                    color: "var(--gamma-muted)",
+                    marginLeft: "auto",
+                  }}
+                >
+                  {dashboard.project}
+                </span>
+              )}
               {managed?.[dashboard.id] && (
                 <span role="img" aria-label={`Managed by ${managerName(managed[dashboard.id].manager)}`} title={`Managed by ${managerName(managed[dashboard.id].manager)}`}>
                   <Lock size={12} aria-hidden="true" />
@@ -208,6 +238,31 @@ export function DashboardTree({
         if (event.key === "Escape") cancelDrag();
       }}
     >
+      {projects.length > 0 && (
+        <div style={{ padding: "0 4px 6px" }}>
+          <select
+            aria-label="Filter dashboards by project"
+            value={effectiveProject}
+            onChange={(event) => setProjectFilter(event.target.value)}
+            style={{
+              width: "100%",
+              fontSize: "0.78rem",
+              padding: "4px 6px",
+              borderRadius: 6,
+              border: "1px solid var(--gamma-border)",
+              background: "var(--gamma-surface)",
+              color: "var(--gamma-ink)",
+            }}
+          >
+            <option value="">All projects ({projects.length})</option>
+            {projects.map((project) => (
+              <option key={project} value={project}>
+                Project: {project}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {!!dashboards.length && (
         <div
           className={styles.rootDrop}

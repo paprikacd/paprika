@@ -15,6 +15,7 @@ import {
   type RuleEvaluationState,
   type RuleNoDataPolicy,
 } from "./rule-dryrun";
+import "./lazy-style-boundary.css?rule-dryrun-view";
 import styles from "./rule-dryrun-view.module.css";
 
 export interface RuleDryRunViewProps {

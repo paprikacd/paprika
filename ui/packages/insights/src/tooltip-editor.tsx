@@ -452,7 +452,7 @@ export function TooltipEditor({
                 {language === "sql" ? (
                   <>Keep SQL fixed with <code>$1</code> and put mapped values in its parameter array.</>
                 ) : language === "json" ? (
-                  <>Put mapped values in operation arguments, such as <code>{sourceProvider?.type === "shorted" ? '"product_code": {{ticker}}' : '"serviceId": {{service}}'}</code>.</>
+                  <>Put mapped values in operation arguments, such as <code>{sourceProvider?.type === "elasticsearch" ? '"index": {{index}}' : sourceProvider?.type === "mongodb" ? '"collection": {{collection}}' : '"serviceId": {{service}}'}</code>.</>
                 ) : kind === "metrics" ? (
                   <>
                     Label matcher: <code>{"service={{service}}"}</code>. Numeric

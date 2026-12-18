@@ -4,7 +4,16 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { InsightsClient } from "./client";
 import { DashboardCanvas } from "./canvas";
 import { readDashboardLink, serialiseDashboardView, viewedDashboard } from "./dashboard-view";
-import { interpolateQuery, resolveDashboardVariables, resolveLinkView, type DashboardNavigation, type VariableValues } from "./drilldown";
+import {
+  interpolateQuery,
+  resolveApplicationLink,
+  resolveDashboardVariables,
+  resolveLinkView,
+  type DashboardNavigation,
+  type DrilldownContext,
+  type VariableValues,
+} from "./drilldown";
+import { ensureEmbeddedWidgetDrilldowns, resolveContextualDrilldown } from "./embed-drilldown";
 import type { EmbedRequest } from "./embed-request";
 import { useInsightsTheme } from "./insights-theme";
 import { HostLink, hostLinksNavigate, useHostBridge, type InsightsHostBridge } from "./platform/host-bridge";
@@ -12,8 +21,10 @@ import { assertProviderQueryTemplate } from "./provider-query-template";
 import { createQueryScheduler, createResolvedQueryFetcher } from "./query";
 import { SavedQueryLibraryProvider } from "./saved-query-context";
 import { resolveSavedQueryReference } from "./saved-queries";
-import type { Dashboard, Provider, QueryRequest, SavedQueryEntry } from "./schema";
-import { alignedDashboardEnd } from "./time-range";
+import { isApplicationLink, type Dashboard, type Provider, type QueryRequest, type SavedQueryEntry, type WidgetLink } from "./schema";
+import { alignedDashboardEnd, dashboardRange } from "./time-range";
+import { WorkspaceOperationsProvider } from "./workspace-events-context";
+import { resolveApplicationsForDashboard, type ApplicationRef } from "./application-matching";
 import gammaTheme from "./gamma/gamma-theme.module.css";
 import styles from "./insights.module.css";
 
@@ -37,7 +48,15 @@ function readView(bridge: InsightsHostBridge): { view: DashboardNavigation; reje
  * dashboard, variables, time range and refresh, keeps auto refresh, and offers no editing, drilldowns or selections.
  * Its one link opens the whole dashboard in the top window, or, embedded, goes to the host's onNavigate.
  */
-export function EmbedView({ client, embed }: { client: InsightsClient; embed: EmbedRequest }) {
+export function EmbedView({
+  client,
+  embed,
+  enableDrilldowns = false,
+}: {
+  client: InsightsClient;
+  embed: EmbedRequest;
+  enableDrilldowns?: boolean;
+}) {
   const bridge = useHostBridge();
   const [link] = useState(() => readView(bridge));
   const view = "view" in link ? link.view : undefined;
@@ -117,8 +136,88 @@ export function EmbedView({ client, embed }: { client: InsightsClient; embed: Em
     }
   }, [view, shown, bridge]);
   const widget = loaded?.dashboard.widgets.find((item) => item.id === embed.widgetId);
-  const tile = useMemo(() => widget && { ...widget, drilldowns: undefined, selectionBindings: undefined }, [widget]);
+  const tile = useMemo(() => {
+    if (!widget) return undefined;
+    if (!enableDrilldowns || !loaded) {
+      return { ...widget, drilldowns: undefined, selectionBindings: undefined };
+    }
+    return {
+      ...widget,
+      drilldowns: ensureEmbeddedWidgetDrilldowns(widget, loaded.dashboard),
+      selectionBindings: undefined,
+    };
+  }, [widget, enableDrilldowns, loaded]);
   const board = useMemo<Dashboard | undefined>(() => shown && tile && { ...shown.dashboard, widgets: [tile] }, [shown, tile]);
+
+  const activeEnd = shown ? alignedDashboardEnd(shown.dashboard, end) : end;
+  const activeRange = useMemo(
+    () => (shown ? dashboardRange(shown.dashboard, activeEnd) : undefined),
+    [shown, activeEnd],
+  );
+
+  const handleDrilldown = useMemo(() => {
+    if (!enableDrilldowns || !loaded || !shown) return undefined;
+    return async (link: WidgetLink, context: DrilldownContext) => {
+      if (isApplicationLink(link)) {
+        try {
+          const ref = resolveApplicationLink(link, context);
+          bridge.onEvent?.({ type: "open-application", payload: { ...ref }, timestamp: Date.now() });
+        } catch {
+          // Ignore unresolvable application links inside embedded preview
+        }
+        return;
+      }
+      try {
+        const target =
+          link.dashboardId === loaded.dashboard.id
+            ? loaded.dashboard
+            : (await client.get(link.dashboardId)).dashboard;
+        const next = resolveContextualDrilldown(link, context, target, shown.values, activeRange);
+        const href = serialiseDashboardView(next, { bridge });
+        if (bridge.onNavigate) {
+          bridge.onNavigate(href);
+          bridge.onEvent?.({ type: "navigate", payload: { href }, timestamp: Date.now() });
+        } else if (typeof window !== "undefined") {
+          window.location.assign(href);
+        }
+      } catch {
+        // Fallback: open the parent dashboard scoped to current variables
+        if (fullHref && bridge.onNavigate) {
+          bridge.onNavigate(fullHref);
+        }
+      }
+    };
+  }, [enableDrilldowns, loaded, shown, client, activeRange, bridge, fullHref]);
+  const [seededApps, setSeededApps] = useState<readonly ApplicationRef[]>([]);
+  useEffect(() => {
+    if (!shown) return;
+    let active = true;
+    void import("./application-unification").then((mod) => {
+      if (active) setSeededApps(mod.createSeededPaprikaApplications());
+    });
+    return () => {
+      active = false;
+    };
+  }, [shown]);
+  const coveredApplications = useMemo(() => {
+    if (!shown || seededApps.length === 0) return undefined;
+    const matched = resolveApplicationsForDashboard(shown.dashboard, seededApps, shown.values);
+    const nameVar = Object.entries(shown.dashboard.covers?.variables ?? {}).find(
+      ([, target]) => target === "name",
+    )?.[0];
+    const activeVal = nameVar ? shown.values[nameVar] : undefined;
+    const activeName =
+      typeof activeVal === "string"
+        ? activeVal
+        : Array.isArray(activeVal)
+          ? activeVal[0]
+          : undefined;
+    if (activeName) {
+      const exact = matched.filter((app) => app.name.toLowerCase() === activeName.toLowerCase());
+      if (exact.length > 0) return exact;
+    }
+    return matched;
+  }, [shown, seededApps]);
 
   let notice = "";
   if ("error" in link) notice = link.error;
@@ -141,19 +240,22 @@ export function EmbedView({ client, embed }: { client: InsightsClient; embed: Em
         ) : !board || !tile || !fetcher || !loaded || !shown ? (
           <p role="status" className="m-auto text-note" style={{ color: "var(--gamma-muted)" }}>Loading widget…</p>
         ) : (
-          <SavedQueryLibraryProvider queries={loaded.queries} variables={shown.dashboard.variables ?? []} values={shown.values}>
-            <DashboardCanvas
-              dashboard={board}
-              providers={loaded.providers}
-              fetcher={fetcher}
-              end={alignedDashboardEnd(shown.dashboard, end)}
-              editing={false}
-              onSelect={NO_OP}
-              onLayout={NO_OP}
-              variables={shown.values}
-              focus={{ widget: tile, render: keepPreview }}
-            />
-          </SavedQueryLibraryProvider>
+          <WorkspaceOperationsProvider client={client} dashboardId={board.id} coveredApplications={coveredApplications}>
+            <SavedQueryLibraryProvider queries={loaded.queries} variables={shown.dashboard.variables ?? []} values={shown.values}>
+              <DashboardCanvas
+                dashboard={board}
+                providers={loaded.providers}
+                fetcher={fetcher}
+                end={activeEnd}
+                editing={false}
+                onSelect={NO_OP}
+                onLayout={NO_OP}
+                onDrilldown={handleDrilldown}
+                variables={shown.values}
+                focus={{ widget: tile, render: keepPreview }}
+              />
+            </SavedQueryLibraryProvider>
+          </WorkspaceOperationsProvider>
         )}
       </main>
       {fullHref && hostLinksNavigate(bridge) ? (

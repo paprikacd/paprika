@@ -40,7 +40,16 @@
     "./mock": "./src/mock/index.ts",
     "./embed": "./src/embed/index.ts",
     "./testing": "./src/testing.ts",
-    "./trace": "./src/trace.ts"
+    "./trace": "./src/trace.ts",
+    "./charts": "./src/chart-kit/public.ts",
+    "./charts/math": "./src/chart-kit/math.ts",
+    "./charts/metrics": "./src/chart-kit/metrics.ts",
+    "./charts/cache": "./src/chart-kit/cache.ts",
+    "./charts/react": "./src/chart-kit/react.ts",
+    "./charts/studio": "./src/chart-kit/studio.tsx",
+    "./charts/series": "./src/chart-kit/series.ts",
+    "./charts/sparkline": "./src/chart-kit/sparkline.tsx",
+    "./charts/pie": "./src/chart-kit/pie.tsx"
   },
   "scripts": {
     "test": "vitest run",
@@ -48,6 +57,8 @@
     "test:watch": "vitest --project unit",
     "test:contract": "vitest run --project contract",
     "schema:generate": "UPDATE_INSIGHTS_CONTRACT=1 vitest run --project contract src/schema-artifacts.contract.test.ts src/widget-plugin-configs.contract.test.ts src/contract-differential.contract.test.ts",
+    "export:charts": "node scripts/export-charts.mjs",
+    "build:charts": "node scripts/build-charts.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint --max-warnings 0 .",
     "boundary": "node scripts/check-boundary.mjs",

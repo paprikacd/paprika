@@ -16,6 +16,8 @@ Insights write permission. These document-authoring tools do not grant provider
 configuration or fleet delivery writes.
 See the [observability gateway guide](guides/observability-gateway.md).
 
+For pushing operational deployment, incident, alert, and maintenance markers onto Insights charts from CI/CD pipelines or webhooks, use the HMAC-SHA256 signed `POST /api/events/ingest` endpoint (authenticated with `PAPRIKA_EVENTS_WEBHOOK_SECRET`) or the authenticated `/api/events` CRUD endpoints. See the [Events Push API guide](guides/events-api.md).
+
 ## Direct Connect JSON requests
 
 Unary RPCs are available at

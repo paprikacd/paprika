@@ -261,3 +261,57 @@ spec:
 	require.Error(t, err)
 	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }
+
+func TestValidatePipelineYAML_AcceptsServedAPIVersionsAndRejectsUnknown(t *testing.T) {
+	srv, _ := newPipelineYAMLTestServer(t, nil)
+
+	for _, version := range []string{"pipelines.paprika.io/v1alpha1", "pipelines.paprika.io/v1beta1", "pipelines.paprika.io/v1"} {
+		manifest := "apiVersion: " + version + `
+kind: Pipeline
+metadata:
+  name: multi-ver-pipe
+  namespace: prod
+spec:
+  steps:
+    - name: run
+      image: alpine:3.20
+      script: echo ok
+`
+		resp, err := srv.ValidatePipelineYAML(t.Context(), connect.NewRequest(&paprikav1.ValidatePipelineYAMLRequest{
+			Namespace: "prod",
+			Yaml:      manifest,
+		}))
+		require.NoError(t, err)
+		assert.True(t, resp.Msg.Valid, "expected %s to be accepted", version)
+		assert.Empty(t, resp.Msg.Issues, "expected no validation issues for %s", version)
+	}
+
+	unknownManifest := `
+apiVersion: pipelines.paprika.io/v2
+kind: Pipeline
+metadata:
+  name: multi-ver-pipe
+  namespace: prod
+spec:
+  steps:
+    - name: run
+      image: alpine:3.20
+      script: echo ok
+`
+	resp, err := srv.ValidatePipelineYAML(t.Context(), connect.NewRequest(&paprikav1.ValidatePipelineYAMLRequest{
+		Namespace: "prod",
+		Yaml:      unknownManifest,
+	}))
+	require.NoError(t, err)
+	assert.False(t, resp.Msg.Valid)
+	require.NotEmpty(t, resp.Msg.Issues)
+	assert.Equal(t, "apiVersion", resp.Msg.Issues[0].Field)
+}
+
+func TestHasPipelineOwnerRef_ServedVersions(t *testing.T) {
+	for _, version := range []string{"pipelines.paprika.io/v1alpha1", "pipelines.paprika.io/v1beta1", "pipelines.paprika.io/v1"} {
+		refs := []metav1.OwnerReference{{APIVersion: version, Kind: "Pipeline", Name: "build"}}
+		assert.True(t, hasPipelineOwnerRef(refs, "build"), "expected %s owner ref to match", version)
+	}
+	assert.False(t, hasPipelineOwnerRef([]metav1.OwnerReference{{APIVersion: "pipelines.paprika.io/v2", Kind: "Pipeline", Name: "build"}}, "build"))
+}

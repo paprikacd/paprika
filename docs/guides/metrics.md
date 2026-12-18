@@ -66,6 +66,25 @@ copy that scrape configuration to a release using secure metrics.
 | `paprika_application_reconcile_duration_seconds` | Histogram | `application`, `namespace` | Application reconciliation duration |
 | `paprika_release_phase_total` | Counter | `release`, `namespace`, `phase` | Release phase transitions |
 | `paprika_pipeline_phase_total` | Counter | `pipeline`, `namespace`, `phase` | Pipeline phase transitions |
+| `paprika_pipeline_step_executions_total` | Counter | `pipeline`, `namespace`, `step`, `phase` | Terminal pipeline step executions (`Succeeded`, `Failed`, `Skipped`, `Cancelled`), recorded once per step transition |
+| `paprika_pipeline_step_duration_seconds` | Histogram | `pipeline`, `namespace`, `step`, `phase` | Wall-clock duration of completed pipeline steps (`paprika.pipeline.step.duration`, unit `s`) |
+
+Useful pipeline step queries:
+
+```promql
+# p95 pipeline step duration over the last 6 hours by pipeline and step
+histogram_quantile(
+  0.95,
+  sum by (le, pipeline, step) (
+    rate(paprika_pipeline_step_duration_seconds_bucket[6h])
+  )
+)
+
+# Failed pipeline steps per pipeline over the last 24 hours
+sum by (namespace, pipeline, step) (
+  increase(paprika_pipeline_step_executions_total{phase="Failed"}[24h])
+)
+```
 
 ### Drift and Sync
 

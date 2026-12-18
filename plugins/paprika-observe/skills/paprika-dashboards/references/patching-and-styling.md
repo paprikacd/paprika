@@ -16,7 +16,7 @@
   "etag": "\"v7\"",
   "message": "Promote p95 latency, add error budget SLO card, drop legacy pie",
   "patch": {
-    "timeRange": { "preset": "6h" }
+    "timeRange": "6h"
   },
   "widget_edits": [
     {
@@ -27,7 +27,12 @@
         "options": {
           "display": "line",
           "curve": "monotone",
-          "referenceLines": [{ "value": 250, "label": "p95 target", "status": "warning" }]
+          "referenceLines": [{ "value": 250, "label": "p95 target" }],
+          "thresholds": [
+            { "value": 0, "status": "ok" },
+            { "value": 250, "status": "warning", "label": "Target" },
+            { "value": 500, "status": "critical", "label": "Breach" }
+          ]
         }
       }
     },
@@ -40,12 +45,14 @@
         "pluginId": "slo-summary",
         "dataKind": "metrics",
         "providerId": "prom-prod",
+        "query": "sum(rate(http_requests_total{service=\"checkout\"}[5m]))",
+        "unit": "%",
         "layout": { "x": 8, "y": 2, "w": 4, "h": 4 },
         "config": {
           "objective": 99.9,
           "period": "30d",
           "total": "http_requests_total{service=\"checkout\"}",
-          "bad": "http_requests_total{service=\"checkout\",status=~\"5..\"}",
+          "bad": "http_requests_total{service=\"checkout\",code=~\"5..\"}",
           "burnAlerts": "multiwindow"
         }
       }
@@ -86,11 +93,12 @@ Thresholds must be sorted strictly ascending by `value`. Include a floor `ok` ba
   "showSparkline": true,
   "sparklinePlacement": "side",
   "showStatBar": false,
-  "statTone": "surface",
-  "compare": { "offset": "24h", "direction": "lower-is-better" },
+  "statTone": "subtle-fill",
+  "compare": { "window": "1d", "good": "down" },
   "decimals": 2
 }
 ```
+`compare.window` accepts `"previous"`, `"1d"`, or `"7d"`; optional `compare.good` is `"up"` or `"down"`. Omit `statIcon` arrows when `compare` is set (the delta chip already encodes direction).
 
 ### `record-table` with `cellStyles` and `rank`
 
@@ -158,13 +166,13 @@ Thresholds must be sorted strictly ascending by `value`. Include a floor `ok` ba
 - `covers`: attach a dashboard to Kubernetes applications so `list_application_dashboards` and the Paprika console surface it directly on the application page:
 
 ```json
-"covers": [
-  {
-    "match": { "namespace": "prod", "name": "checkout*" },
-    "variables": { "service": "{{application.name}}" },
-    "summaryWidgetId": "service-error-ratio"
-  }
-]
+"covers": {
+  "applications": [
+    { "namespace": "prod", "name": "checkout-api" }
+  ],
+  "variables": { "service": "name", "namespace": "namespace" },
+  "summaryWidget": "service-error-ratio"
+}
 ```
 
 ## 3. Dashboards as Code (YAML `rows` + MCP tools)
@@ -174,8 +182,8 @@ Instead of hand-calculating `x`/`y` grid coordinates, author dashboards in conci
 ```yaml
 id: checkout-overview
 title: Checkout overview
-timeRange:
-  preset: 6h
+timeRange: 6h
+refreshInterval: 30
 variables:
   - name: service
     label: Service

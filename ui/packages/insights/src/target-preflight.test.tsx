@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { DashboardManager } from "./dashboard-manager";
+import { serializeDashboardBundle } from "./workspace-transfer";
 import type { Dashboard, Provider, QueryResult, SavedQuery } from "./schema";
 import {
   extractPreflightTargets,
@@ -292,5 +294,66 @@ describe("TargetPreflightPanel UI (#232 / F17)", () => {
     );
     expect(screen.getByText(/Preflight receipt invalidated/i)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Create draft" })).toBeDisabled();
+  });
+
+  it("forwards preflightFetcher through DashboardManager into PortableImportPanel (#232 runtime wiring)", async () => {
+    const fetcher = vi.fn<PreflightSampleFetcher>().mockResolvedValue({
+      series: [{ name: "up", labels: { __name__: "up" }, points: [{ timestamp: 1700000000, value: 1 }] }],
+    });
+    const bundleJson = serializeDashboardBundle(
+      {
+        dashboards: [
+          {
+            schemaVersion: 1,
+            id: "incoming-preflight-board",
+            title: "Incoming Preflight Board",
+            timeRange: "1h",
+            refreshInterval: 0,
+            widgets: [
+              {
+                id: "w-up",
+                title: "Service Up",
+                type: "timeseries",
+                providerId: "prom-target",
+                query: "up",
+                unit: "",
+                layout: { x: 0, y: 0, w: 6, h: 4 },
+              },
+            ],
+          },
+        ],
+        savedQueries: [],
+      },
+      "json",
+    );
+
+    render(
+      <DashboardManager
+        dashboard={F17_DASHBOARD}
+        dashboards={[F17_DASHBOARD]}
+        providers={PROVIDERS}
+        busy={false}
+        onApply={vi.fn()}
+        onDetailsChange={vi.fn()}
+        onDetailsEnd={vi.fn()}
+        onDuplicate={vi.fn()}
+        onDelete={vi.fn().mockResolvedValue(undefined)}
+        onImportBundle={vi.fn().mockResolvedValue({ dashboards: [], savedQueries: [] })}
+        preflightFetcher={fetcher}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const textarea = screen.getByLabelText("Library import source");
+    fireEvent.change(textarea, { target: { value: bundleJson } });
+    fireEvent.click(screen.getByRole("button", { name: /Review import/i }));
+
+    const disclosureBtn = await screen.findByText(/Target preflight for Incoming Preflight Board/i);
+    fireEvent.click(disclosureBtn);
+    const runBtn = await screen.findByRole("button", { name: "Run bounded preflight" });
+    fireEvent.click(runBtn);
+
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(fetcher.mock.calls[0]![0].maxSeries).toBe(PREFLIGHT_MAX_SERIES);
   });
 });

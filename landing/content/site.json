@@ -77,6 +77,44 @@
       }
     },
     {
+      "slug": "v1-ga-readiness",
+      "title": "Paprika v1.0.0 GA readiness assessment",
+      "description": "Review Paprika's 23-CRD API stability matrix, Connect-RPC wire contracts, split-plane execution journal architecture, Helm hygiene, and exit criteria for v1.0.0 GA.",
+      "section": "Start",
+      "source": "docs/guides/v1-ga-readiness.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "CRD stability matrix, wire-contract hashes, split-plane persistence, and immutable supply-chain gates required for v1.0.0 GA.",
+        "caption": "Every v1.0.0 GA exit gate distinguishes verified CI guarantees from remaining pre-GA architecture work."
+      }
+    },
+    {
+      "slug": "crd-migration",
+      "title": "CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)",
+      "description": "Upgrade live clusters across Paprika's 16-CRD v1 GA graduation, migrate etcd stored versions, update GitOps manifests safely, and review changes since v0.7.0.",
+      "section": "Operate",
+      "source": "docs/guides/crd-migration.md",
+      "image": {
+        "src": "article-images/promotion.png",
+        "width": 1200,
+        "height": 720,
+        "mobile": {
+          "src": "article-images/promotion-mobile.png",
+          "width": 600,
+          "height": 1090
+        },
+        "alt": "Tri-version v1alpha1, v1beta1, and v1 CRDs preserve lossless conversion across Helm upgrades, etcd storage migration, and rollbacks.",
+        "caption": "All 16 graduated core CRDs serve v1alpha1, v1beta1, and v1 simultaneously with structurally verified lossless conversion."
+      }
+    },
+    {
       "slug": "pipelines",
       "title": "Run Kubernetes delivery pipelines",
       "description": "Configure container steps, dependencies, concurrency, retries and declared artifacts in Paprika Pipelines backed by Kubernetes Jobs.",
@@ -116,8 +154,8 @@
     },
     {
       "slug": "canary",
-      "title": "Configure canary deployments",
-      "description": "Set canary steps and intervals, connect traffic routing, inspect rollout progress, and configure analysis for Kubernetes releases.",
+      "title": "Configure Canary and Blue-Green deployments",
+      "description": "Set Canary steps and analysis gates, or run Blue-Green preview services with fail-closed pre-promotion analysis and instant warm switchback.",
       "section": "Deliver",
       "source": "docs/guides/canary.md",
       "image": {
@@ -707,6 +745,81 @@
         "src": "editorial/visual-testing-observability-dashboards.svg",
         "alt": "Desktop and phone dashboard screens show validation of KPI cards, tooltips, missing data and responsive layout.",
         "caption": "Data verification and actual browser inspection are separate acceptance checks for every dashboard."
+      }
+    },
+    {
+      "slug": "paprika-v070-argo-parity-live-pipelines-bluegreen",
+      "title": "Paprika v0.7.0: Argo CD console parity, live DAG pipelines, YAML editor, and Blue-Green fast switchback",
+      "description": "Inside Paprika v0.7.0: diff-ignore rules, SyncWave hook timelines, audited scale_workload, live StreamPipelineEvents DAGs, Pipeline-as-Code YAML editor, durable run comparison, and Blue-Green fast switchback.",
+      "category": "Delivery",
+      "date": "2026-12-15T00:00:00Z",
+      "source": "landing/content/blog/paprika-v070-argo-parity-live-pipelines-bluegreen.md",
+      "image": {
+        "src": "article-images/pipeline-running.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/pipeline-running-mobile.png",
+          "width": 600,
+          "height": 880
+        },
+        "alt": "Paprika v0.7.0 combines Argo CD fleet console parity, live streaming DAG pipelines, Pipeline-as-Code YAML editing, and Blue-Green fast switchback.",
+        "caption": "Four major tracks in v0.7.0 unify day-two GitOps controls, live DAG execution, durable run comparison, and atomic Blue-Green cutover."
+      },
+      "cover": {
+        "src": "editorial/paprika-v070-release.svg",
+        "alt": "Four engineering pillars of Paprika v0.7.0: Console Parity, Live DAG & OTel, YAML Editor & History, and Blue-Green Fast Switchback.",
+        "caption": "Paprika v0.7.0 pairs Argo CD fleet console parity with live DAG pipelines, guarded YAML editing, and fail-closed Blue-Green switchback."
+      }
+    },
+    {
+      "slug": "paprika-v090-v1beta1-crds-configmap-journal",
+      "title": "Paprika v0.9.0: 16 core CRDs graduate to v1beta1, ConfigMap execution journal store, and v1.0.0 GA readiness",
+      "description": "Inside Paprika v0.9.0: graduating 16 core CRDs across 5 API groups to v1beta1 with lossless dual-version serving, adding the PVC-free ConfigMap execution journal store, and publishing the CRD migration runbook.",
+      "category": "Delivery",
+      "date": "2026-12-15T06:00:00Z",
+      "source": "landing/content/blog/paprika-v090-v1beta1-crds-configmap-journal.md",
+      "image": {
+        "src": "article-images/promotion.png",
+        "width": 1200,
+        "height": 720,
+        "mobile": {
+          "src": "article-images/promotion-mobile.png",
+          "width": 600,
+          "height": 1090
+        },
+        "alt": "Paprika v0.9.0 graduates 16 core CRDs to v1beta1 with lossless dual-version conversion and adds PVC-free ConfigMap journal storage.",
+        "caption": "All 16 core CRDs now serve v1alpha1 and v1beta1 simultaneously alongside PVC-free ConfigMap journal persistence."
+      },
+      "cover": {
+        "src": "editorial/paprika-v090-release.svg",
+        "alt": "Architecture overview of Paprika v0.9.0: 16 core CRDs graduated to v1beta1 with dual-version v1alpha1 serving, admission webhook matchPolicy Equivalent, PVC-free KubeConfigMapMirror journal store, and GA gates 1 through 6.",
+        "caption": "Paprika v0.9.0 completes all six pre-v1.0.0 GA gates with 16 graduated v1beta1 CRDs, ConfigMap journal persistence, and live Kind dual-version soak tests."
+      }
+    },
+    {
+      "slug": "paprika-v080-split-plane-journal-upgrade-soak-cli",
+      "title": "Paprika v0.8.0: Split-plane durable execution journal, Kind upgrade & rollback soak gate, and CLI parity",
+      "description": "Inside Paprika v0.8.0: split-plane execution journal ingest over :8082, automated Kind Helm upgrade & rollback soak CI gate, Pipelines and Blue-Green CLI parity, and Insights F14/F17 runtime panels.",
+      "category": "Delivery",
+      "date": "2026-12-15T04:00:00Z",
+      "source": "landing/content/blog/paprika-v080-split-plane-journal-upgrade-soak-cli.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "Paprika v0.8.0 pairs split-plane durable execution journal recording with automated Kind Helm upgrade and rollback verification and CLI parity.",
+        "caption": "Durable split-plane execution journals, Kind upgrade/rollback soak gates, and CLI parity close two key v1.0.0 GA gates in v0.8.0."
+      },
+      "cover": {
+        "src": "editorial/paprika-v080-release.svg",
+        "alt": "Four pillars of Paprika v0.8.0: Split-Plane Execution Journal over port 8082, Kind Helm Upgrade & Rollback Soak Gate, Pipelines & Rollouts CLI Parity, and Insights F14/F17 with GA Readiness.",
+        "caption": "Paprika v0.8.0 ships split-plane journal durability, automated Kind upgrade/rollback soaks, full CLI parity, and Insights F14/F17 wiring."
       }
     },
     {

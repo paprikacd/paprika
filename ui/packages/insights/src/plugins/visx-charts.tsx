@@ -7,7 +7,7 @@ import {
   lockTreeConfig,
   scatterQuadrantConfig,
   streamgraphConfig,
-} from "./visx-charts-data"
+} from "./visx-charts-schema"
 
 const loadView = () => import("./visx-charts-view")
 const DistributionHistogram = lazy(() => loadView().then((m) => ({ default: m.DistributionHistogram })))

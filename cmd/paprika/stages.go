@@ -29,7 +29,6 @@ import (
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
 
-//nolint:dupl // boilerplate list subcommand
 func newStagesCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "stages",

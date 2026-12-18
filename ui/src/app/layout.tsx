@@ -4,6 +4,7 @@ import "./globals.css"
 import { Nav } from "@/components/layout/nav"
 import { AuthProvider } from "@/lib/auth-context"
 import { ConnectionProvider } from "@/lib/connection-context"
+import { FleetStreamBridge } from "@/lib/fleet-stream-bridge"
 import { QueryProvider } from "@/lib/query-provider"
 
 const barlow = Barlow({
@@ -42,6 +43,7 @@ export default function RootLayout({
         <AuthProvider>
           <ConnectionProvider>
             <QueryProvider>
+              <FleetStreamBridge />
               <Nav />
               <div className="flex-1">{children}</div>
             </QueryProvider>

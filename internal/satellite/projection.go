@@ -495,8 +495,12 @@ func compactDynamicObject(typed *unstructured.Unstructured) *unstructured.Unstru
 		return compactNodeMetrics(typed)
 	}
 	o, _ := projectObject(typed)
+	apiVersion := typed.GetAPIVersion()
+	if apiVersion == "" {
+		apiVersion = "pipelines.paprika.io/v1"
+	}
 	return &unstructured.Unstructured{Object: map[string]any{
-		"apiVersion": "pipelines.paprika.io/v1alpha1",
+		"apiVersion": apiVersion,
 		"kind":       "Application",
 		"metadata": map[string]any{
 			"name": o.name, "namespace": o.namespace, "uid": string(o.uid),

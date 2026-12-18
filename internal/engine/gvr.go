@@ -27,8 +27,11 @@ var knownGVRs = map[string]schema.GroupVersionResource{
 	"DaemonSet":                {Group: "apps", Version: "v1", Resource: "daemonsets"},
 	"ReplicaSet":               {Group: "apps", Version: "v1", Resource: "replicasets"},
 	"HorizontalPodAutoscaler":  {Group: "autoscaling", Version: "v2", Resource: "horizontalpodautoscalers"},
+	"PodDisruptionBudget":      {Group: "policy", Version: "v1", Resource: "poddisruptionbudgets"},
 	"NetworkPolicy":            {Group: "networking.k8s.io", Version: "v1", Resource: "networkpolicies"},
 	"IngressClass":             {Group: "networking.k8s.io", Version: "v1", Resource: "ingressclasses"},
+	"Gateway":                  {Group: "gateway.networking.k8s.io", Version: "v1", Resource: "gateways"},
+	"HTTPRoute":                {Group: "gateway.networking.k8s.io", Version: "v1", Resource: "httproutes"},
 	"StorageClass":             {Group: "storage.k8s.io", Version: "v1", Resource: "storageclasses"},
 	"CustomResourceDefinition": {Group: "apiextensions.k8s.io", Version: "v1", Resource: "customresourcedefinitions"},
 }

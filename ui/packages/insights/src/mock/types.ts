@@ -35,6 +35,10 @@ export interface MockEngineConfig {
   faultRate: number
   catalogMode: MockCatalogMode
   includeUnsupportedProvider: boolean
+  /** Includes a degraded shared provider (state: "Error") that fails queries to test degraded-source UX. */
+  includeDegradedProvider: boolean
+  /** Optional provider IDs toggled off in the Mock Workbench to test missing/disabled sources. */
+  disabledProviderIds: string[]
   overrides: MockQueryOverride[]
 }
 
@@ -44,6 +48,8 @@ export interface MockTraceEntry {
   operation:
     | "query"
     | "metadata"
+    | "relatedLogs"
+    | "workbench"
     | "list"
     | "get"
     | "save"
@@ -109,5 +115,7 @@ export const DEFAULT_MOCK_CONFIG: MockEngineConfig = {
   faultRate: 0.35,
   catalogMode: "healthy",
   includeUnsupportedProvider: false,
+  includeDegradedProvider: true,
+  disabledProviderIds: [],
   overrides: [],
 }

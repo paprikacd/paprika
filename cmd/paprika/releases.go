@@ -29,7 +29,6 @@ import (
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
 
-//nolint:dupl // boilerplate list subcommand
 func newReleasesCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "releases",
@@ -54,6 +53,74 @@ func newReleasesCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServi
 		},
 	})
 
+	cmd.AddCommand(getReleaseCmd(ctx, clientFn, nsFn, output))
+	cmd.AddCommand(rollbackReleaseCmd(ctx, clientFn, nsFn, output))
+
+	return cmd
+}
+
+func getReleaseCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
+	return &cobra.Command{
+		Use:   "get NAME",
+		Short: "Inspect a single release",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := clientFn()
+			if err != nil {
+				return fmt.Errorf("create client: %w", err)
+			}
+			res, err := client.ListReleases(ctx, connect.NewRequest(&paprikav1.ListReleasesRequest{
+				Namespace: stringPtr(nsFn()),
+			}))
+			if err != nil {
+				return fmt.Errorf("get release: %w", friendlyError(err))
+			}
+			for _, rel := range res.Msg.GetReleases() {
+				if rel.GetName() == args[0] {
+					if *output == outputJSON || *output == outputYAML {
+						return writeProtoOutput(cmd.OutOrStdout(), *output, rel)
+					}
+					return writeReleases(cmd.OutOrStdout(), *output, []*paprikav1.Release{rel})
+				}
+			}
+			return fmt.Errorf("release %q not found", args[0])
+		},
+	}
+}
+
+func rollbackReleaseCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error), nsFn func() string, output *string) *cobra.Command {
+	var restoreName string
+	cmd := &cobra.Command{
+		Use:   "rollback NAME",
+		Short: "Roll back a release to a previous snapshot",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			client, err := clientFn()
+			if err != nil {
+				return fmt.Errorf("create client: %w", err)
+			}
+			req := &paprikav1.RollbackReleaseRequest{
+				Namespace: nsFn(),
+				Name:      args[0],
+			}
+			if restoreName != "" {
+				req.RestoreReleaseName = &restoreName
+			}
+			res, err := client.RollbackRelease(ctx, connect.NewRequest(req))
+			if err != nil {
+				return fmt.Errorf("rollback release: %w", friendlyError(err))
+			}
+			if *output == outputJSON || *output == outputYAML {
+				return writeProtoOutput(cmd.OutOrStdout(), *output, res.Msg)
+			}
+			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "Rolled back release %s (restore=%s snapshot=%s)\n",
+				args[0], res.Msg.GetRestoreReleaseName(), res.Msg.GetSnapshotName()); err != nil {
+				return fmt.Errorf("write rollback result: %w", err)
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&restoreName, "restore", "", "Optional target prior release name to restore")
 	return cmd
 }
 

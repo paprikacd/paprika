@@ -256,6 +256,40 @@ func (s *Server) resolveProvider(r *http.Request, id string) (*providerClient, e
 	return nil, ErrNotFound
 }
 
+// resolveMetadataProvider resolves a provider for bounded schema/label exploration.
+// In addition to Insights-queryable providers, it allows authorized gateway-listed
+// connectors (such as Loki, CloudWatch, CloudTrail, X-Ray, GCP, and Vultr) to
+// bridge /api/providers/{id}/metadata through the gateway's /observe/api/explore.
+func (s *Server) resolveMetadataProvider(r *http.Request, id string) (*providerClient, error) {
+	if p, err := s.resolveProvider(r, id); err == nil || !errors.Is(err, ErrNotFound) || !s.isSharedProviderID(id) {
+		return p, err
+	}
+	token, err := delegatedObserveToken(r)
+	if err != nil {
+		return nil, err
+	}
+	listing, err := s.observe.providers(r.Context(), token)
+	if err != nil {
+		return nil, err
+	}
+	for _, u := range listing.unsupported {
+		if observeProviderID(u.Name) == id {
+			provider := Provider{
+				ID:          id,
+				Name:        u.Name,
+				Type:        u.Type,
+				Source:      "observability",
+				ProviderRef: u.Name,
+				Transport:   "mcp",
+			}
+			return &providerClient{public: provider, metadataCache: make(map[string]metadataCacheEntry), remote: &observeProvider{
+				gateway: s.observe, token: token, reference: u.Name, scope: listing.scope,
+			}}, nil
+		}
+	}
+	return nil, ErrNotFound
+}
+
 // providers lists the caller's shared catalog over REST. Within one request the
 // outcome, success or failure, is memoized, so a dashboard lists its catalog
 // once. A request without a scope lists without memoizing.

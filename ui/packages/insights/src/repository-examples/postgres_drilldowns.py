@@ -717,7 +717,7 @@ def postgres_sessions_board(h):
             h.widget('pgsess-wait-stream', 'Wait-Event Workload Streamgraph', 'paprika_example_pg_wait_events', (6, 2, 6, 6), unit='sessions', decimals=1,
                      plugin='streamgraph', config={'offset': 'silhouette', 'maxSeries': 6},
                      description='Organic centered stream showing how CPU, Lock:tuple, IO:Read, and WALWrite share surges over time. Drag horizontally across the stream to zoom the dashboard time window.',
-                     options={'palette': 'ember'}),
+                     options={'palette': 'paprika'}),
             h.widget('pgsess-states', 'Session States Over Time (pg_stat_activity)', 'paprika_example_pgsess_states', (0, 8, 6, 5), unit='sessions',
                      plugin='stacked-timeseries', config=h.STACKED,
                      options={'palette': 'ocean', 'curve': 'monotone', 'gridStyle': 'dashed', 'fillOpacity': .22, 'legendStats': True}),

@@ -30,7 +30,7 @@ setup guide before running commands against a server.
 |---------|-------------|-------|
 | **Application CRD** | Top-level resource that models a deployable application, its source, stages, sync policy, and health checks. | [Getting Started](getting-started.md) |
 | **Template Sources** | Render manifests from Helm charts, Git repositories, S3 objects, OCI artifacts, or inline bundles. | [Getting Started](getting-started.md), [API Reference](api.md) |
-| **Pipelines** | CI-style workflows defined as Kubernetes Jobs with steps, dependencies, artifacts, and retries. | [Pipeline Guide](guides/pipelines.md) |
+| **Pipelines** | CI-style DAG workflows backed by Kubernetes Jobs with live `StreamPipelineEvents` streaming, Pipeline-as-Code YAML editor & wave preview, durable run history comparison, reusable OCI `repositoryRef` artifacts, step-level OTel metrics, and snapshot-bound step retries. | [Pipeline Guide](guides/pipelines.md) |
 | **Stages** | Environment definitions (dev, staging, production) with ring numbers, cluster refs, canary config, and gates. | [Getting Started](getting-started.md), [Canary Guide](guides/canary.md) |
 | **Releases** | Promotion lifecycle through stages with verification and rollback support. | [Getting Started](getting-started.md) |
 
@@ -39,6 +39,7 @@ setup guide before running commands against a server.
 | Feature | Description | Guide |
 |---------|-------------|-------|
 | **Canary** | Weighted traffic shifting with configurable steps, intervals, and automated analysis. | [Canary Guide](guides/canary.md) |
+| **Blue-Green Preview & Switchback** | Revision-pinned Active and Preview Services, fail-closed pre-promotion analysis gating `autoPromotionSeconds`, warm `PreviousActiveRS` standby, fast switchback, and the `BlueGreenPreviewBoard` UI. | [Canary & Blue-Green Guide](guides/canary.md#blue-green-deployments-preview-service--fast-switchback) |
 | **Environment promotion** | Select a completed upstream release's pinned revision, verify the upstream environment, and retain separate target settings and approval for each Application. | [Promotion Guide](guides/environment-promotion.md) |
 | **Multi-cluster** | Automatically onboard remote state through outbound satellites, merge shared app placements, and deploy through Stage-level cluster connections. | [Multi-cluster Guide](guides/multi-cluster.md) |
 | **Gates** | Automated smoke-test and duration gates plus manual approval gates. | [Gates Guide](guides/gates.md) |
@@ -52,11 +53,11 @@ setup guide before running commands against a server.
 | **Drift Detection** | Label-selector diff engine comparing desired manifests against live state with API-group-aware resource keys and Kubernetes-default omission. | [Drift and Prune](guides/drift-and-prune.md) |
 | **Pruning** | Opt-in garbage collection of stale resources after apply, with prune protection annotations and cluster-scoped kind allowlists. | [Drift and Prune](guides/drift-and-prune.md) |
 | **Prune Preview** | `status.prunableResources` lists what would be pruned before enabling prune. | [Drift and Prune](guides/drift-and-prune.md) |
-| **Sync Waves** | `paprika.io/sync-wave` (or Argo CD's `argocd.argoproj.io/sync-wave`) orders sync-phase resources into waves; each wave is health-gated before the next applies, bounded by `hookTimeoutSeconds`. | [Operations](guides/operations.md) |
+| **Sync Waves & Hook Timeline** | `paprika.io/sync-wave` (or Argo CD's `argocd.argoproj.io/sync-wave`) orders sync-phase resources and hooks (`PreSync → Sync waves → PostSync → SyncFail`); each wave is health-gated before the next applies and visualized in `HookTimeline`. | [Operations](guides/operations.md) |
 | **Server-Side Validate** | `syncOptions.serverSideValidate` dry-run applies the rendered manifests through admission before workload mutation. A successful preflight does not make later multi-resource apply atomic. | [Operations](guides/operations.md) |
 | **Selective Sync** | `SyncResources` re-applies only named resources of the current release, with dry-run selector validation and selective prune. | [Operations](guides/operations.md) |
-| **ApplicationSet Rolling Sync** | `strategy.type: RollingSync` rolls template changes across generated apps in labeled, health-gated batches with `maxUpdate` budgets; `status.rollingSync` exposes the active step, pending apps, and the blocking app. | [Operations](guides/operations.md) |
-| **Resource Patching** | `ApplyResourcePatch` patches app-managed resources with mandatory dry-run preview + unified diff; `restart_workload` MCP tool wraps it for rolling restarts. `IgnoreDriftedField` manages scoped ignore-difference rules. | [Operations](guides/operations.md) |
+| **ApplicationSet Rolling Sync & Notifications** | `strategy.type: RollingSync` rolls template changes across generated apps in labeled, health-gated batches with `maxUpdate` budgets (`ApplicationSetRollingSyncBoard`), while `ApplicationNotificationsBoard` surfaces redacted webhook subscriptions and recent delivery outcomes. | [Operations](guides/operations.md) |
+| **Resource Patching & Diff-Ignore Rules** | `ApplyResourcePatch` powers Restart, Scale, Pause, and Resume (`ResourceActionsMenu`, `restart_workload`, and `scale_workload` MCP tools) with mandatory server-side dry-run diff previews; `IgnoreDriftedField` manages explained ignore-difference rules with one-click removal. | [Operations](guides/operations.md) |
 
 ## Observability
 
@@ -64,7 +65,7 @@ setup guide before running commands against a server.
 |---------|-------------|-------|
 | **Drift Metrics** | `paprika_out_of_sync` and `paprika_prunable` gauges updated on every diff evaluation. | [Metrics and Alerting](guides/metrics.md) |
 | **Prune Metrics** | `paprika_prune_total` counter per application and kind. | [Metrics and Alerting](guides/metrics.md) |
-| **OTel Metrics** | Render, git, auth, SSE, and event metrics via OpenTelemetry with Prometheus export. | [Metrics and Alerting](guides/metrics.md) |
+| **OTel Metrics** | Render, pipeline step (`paprika_pipeline_step_duration_seconds`, `paprika_pipeline_step_executions_total`), git, auth, SSE, and event metrics via OpenTelemetry with Prometheus export. | [Metrics and Alerting](guides/metrics.md) |
 | **Observability Gateway** | Second MCP surface at `/observe/mcp` for querying logs, metrics, traces, profiles, costs, and typed records through pluggable `ObservabilityProvider` connectors (Prometheus, Loki, Tempo, OTLP, Pyroscope, OpenCost, AWS, GCP, Vultr Monitoring, read-only PostgreSQL, Uptime, mock), with its own `paprika:observe` scope and token audience. | [Observability Gateway](guides/observability-gateway.md), [Pyroscope](guides/pyroscope-provider.md), [OpenCost](guides/opencost-provider.md) |
 | **Insights dashboards** | Built-in workspace with **36 chart types** (6 built-ins + 30 plugins, including the pod memory request ledger), saved queries, dynamic/multi variables, click-to-filter drilldowns, `slo-summary` burn-window populations and coverage, trace waterfalls, semantic revision diff & restore-as-draft, reading pause, docked inspector, 4 first-party starters, and `<paprika-insights>` embedding. | [Insights Dashboards](guides/insights.md), [Examples](guides/dashboard-repository-examples.md) |
 | **Insights investigation workbenches** | Read-only correlated Loki trace-to-log inspection, live Pyroscope differential profiling, OpenCost bounded-interval unit-cost ledgers, historical alert rule dry-runs, synthetic journey monitoring, live Prometheus metadata source compatibility, binding repair, evidence coverage, and portable bundle preflight. | [Insights Workbenches](guides/insights-workbenches.md) |

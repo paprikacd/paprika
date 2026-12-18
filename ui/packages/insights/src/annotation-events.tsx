@@ -7,7 +7,21 @@ import { queryIdentity, type QueryFetcher } from "./query"
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step"
 
 type AnnotationSource = NonNullable<Widget["annotationSource"]>
-export type RecordedEvent = { timestamp: string; endTimestamp?: string; label: string; severity?: "info" | "warning" | "critical" }
+export type RecordedEvent = {
+  id?: string
+  timestamp: string
+  endTimestamp?: string
+  label: string
+  severity?: "info" | "warning" | "critical"
+  category?: "deployment" | "incident" | "alert" | "release" | "maintenance" | "annotation"
+  description?: string
+  service?: string
+  dashboardId?: string
+  application?: { namespace: string; name: string }
+  alertRuleId?: string
+  tags?: string[]
+  source?: "manual" | "alert" | "deploy" | "system" | "webhook"
+}
 type AnnotationState = { events: RecordedEvent[]; error?: string; omitted?: number; truncated?: boolean; loading?: boolean }
 export interface RetainedAnnotationEvents { key: string; revision: QueryFetcher; value: AnnotationState }
 export interface AnnotationEventsRetention {
