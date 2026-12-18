@@ -86,7 +86,15 @@ jobs:
               printf 'Chart %s is already published with identical contents; skipping push.\n' "${CHART_VERSION}"
               exit 0
             fi
-            printf '::error::Chart version %s already exists in GHCR with different contents; refusing to overwrite an immutable version. Bump charts/chart/Chart.yaml or cut a vX.Y.Z release.\n' "${CHART_VERSION}" >&2
+            # release.yml publishes the chart at each vX.Y.Z tag without editing Chart.yaml, so
+            # on master Chart.yaml names a version that is already published and every chart
+            # change differs from it. A push never overwrites it: the change ships with the next
+            # tagged release. Only an explicitly requested version (repository_dispatch) fails.
+            if [ "${EVENT_NAME}" = "push" ]; then
+              printf '::warning::Chart version %s already exists in GHCR with different contents; not overwriting it. These chart changes ship with the next vX.Y.Z release, or dispatch publish-helm with an unpublished version.\n' "${CHART_VERSION}"
+              exit 0
+            fi
+            printf '::error::Chart version %s already exists in GHCR with different contents; refusing to overwrite an immutable version. Request an unpublished version.\n' "${CHART_VERSION}" >&2
             exit 1
           elif ! grep -Eiq '(not found|manifest unknown)' "${pull_error}"; then
             cat "${pull_error}" >&2

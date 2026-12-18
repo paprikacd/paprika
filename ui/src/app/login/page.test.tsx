@@ -131,4 +131,16 @@ describe("entry page", () => {
     expect(auth.retry).toHaveBeenCalledOnce()
     expect(navigation.router.replace).not.toHaveBeenCalled()
   })
+  it("opens the dashboard directly when the server reports authentication is disabled", async () => {
+    configuration.get.mockResolvedValue({ authRequired: false, oidc: { enabled: false, provider: "oidc", label: "Single sign-on" }, basic: { enabled: false }, session: { refreshEnabled: false } })
+    render(<LoginPage />)
+    await waitFor(() => expect(navigation.router.replace).toHaveBeenCalledWith("/dashboard/"))
+    expect(screen.queryByText(/Interactive sign-in is not enabled/i)).not.toBeInTheDocument()
+  })
+  it("reports interactive sign-in disabled when auth is required but neither OIDC nor basic auth is enabled", async () => {
+    configuration.get.mockResolvedValue({ authRequired: true, oidc: { enabled: false, provider: "oidc", label: "Single sign-on" }, basic: { enabled: false }, session: { refreshEnabled: false } })
+    render(<LoginPage />)
+    expect(await screen.findByText(/Interactive sign-in is not enabled/i)).toBeVisible()
+    expect(navigation.router.replace).not.toHaveBeenCalled()
+  })
 })

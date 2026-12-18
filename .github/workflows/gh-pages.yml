@@ -41,9 +41,12 @@ on:
   repository_dispatch:
     types: [publish-pages]
 
+# Publishes (master pushes, dispatch) share one group and are never cancelled. Pull
+# requests only verify, so each PR gets its own group and a newer push cancels its
+# older run, instead of queueing behind, or cancelling, other PRs and publishes.
 concurrency:
-  group: publish-pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-verify-{0}', github.ref) || 'publish-pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: write

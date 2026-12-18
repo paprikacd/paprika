@@ -102,12 +102,12 @@ func initialAppTelemetryProfiles(ts string) map[string]*AppTelemetryProfile {
 			Healthy: true, LastUpdatedAt: ts,
 		},
 		{
-			Namespace: "commerce", Name: "cart-service", Project: "commerce", DashboardID: "checkout-api-overview",
+			Namespace: "commerce", Name: "cart-service", Project: "commerce", DashboardID: "cart-service-overview",
 			BaseRPS: 310, ErrorRatePct: 0.18, P99LatencyMs: 38, CPUCores: 0.64, MemoryMiB: 512,
 			StableImage: "ghcr.io/acme/cart-service:v2.6.0", Healthy: true, LastUpdatedAt: ts,
 		},
 		{
-			Namespace: "commerce", Name: "inventory-worker", Project: "commerce", DashboardID: "checkout-api-overview",
+			Namespace: "commerce", Name: "inventory-worker", Project: "commerce", DashboardID: "inventory-worker-overview",
 			BaseRPS: 95, ErrorRatePct: 0.08, P99LatencyMs: 62, CPUCores: 0.48, MemoryMiB: 420,
 			StableImage: "ghcr.io/acme/inventory-worker:v1.9.4", Healthy: true, LastUpdatedAt: ts,
 		},

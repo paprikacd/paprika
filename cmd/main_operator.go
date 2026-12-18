@@ -75,6 +75,7 @@ import (
 	"github.com/benebsworth/paprika/internal/ratelimit"
 	"github.com/benebsworth/paprika/internal/satellitecontrol"
 	"github.com/benebsworth/paprika/internal/sharding"
+	"github.com/benebsworth/paprika/internal/stream"
 	webhookreceiver "github.com/benebsworth/paprika/internal/webhook/receiver"
 )
 
@@ -96,6 +97,7 @@ type operatorDependencies struct {
 	fleetReader         fleet.Reader
 	executionJournal    *journal.Store
 	pipelineRunRecorder journal.PipelineRunRecorder
+	streamEngine        *stream.Engine
 	// satelliteTasks is what the release controller dispatches through: the
 	// local hub in a single-process deployment, or a dispatcher pointed at the
 	// API server's internal listener when the links live in another pod.
@@ -300,13 +302,14 @@ func runOperatorMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 		return err
 	}
 	deps.satelliteTasks = satelliteTasks
+	deps.streamEngine = startRuntimeStreamEngine(opCtx, mgr.GetConfig(), setupLog)
 
 	if err = setupOperatorControllers(opCtx, mgr, gov.k8sClient, cfg.OperatorNamespace, deps, gov.projectValidator, gov.policyEvaluator, gov.rateLimiter, cfg.tuning(), cfg.EnableWebhooks, gov.capacityProviders); err != nil {
 		return fmt.Errorf("setup operator controllers: %w", err)
 	}
 
 	if operatorConsoleEnabled(cfg.UIAddr) {
-		if err := startOperatorUIServer(opCtx, mgr, cfg, gov.k8sClient, gov.authCfg, gov.projectValidator, gov.policyEvaluator, gov.authz, deps.broker, deps.fleetReader, deps.executionJournal, cfg.AuditLogEnabled, gov.capacityProviders, deps.satelliteHub, setupLog); err != nil {
+		if err := startOperatorUIServer(opCtx, mgr, cfg, gov.k8sClient, gov.authCfg, gov.projectValidator, gov.policyEvaluator, gov.authz, deps.broker, deps.fleetReader, deps.executionJournal, cfg.AuditLogEnabled, gov.capacityProviders, deps.satelliteHub, deps.streamEngine, setupLog); err != nil {
 			return fmt.Errorf("start UI server: %w", err)
 		}
 	} else {
@@ -654,9 +657,9 @@ func isLoopbackListenAddr(addr string) bool {
 	return ip != nil && ip.IsLoopback()
 }
 
-func startOperatorUIServer(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, executionJournal *journal.Store, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, setupLog logr.Logger) error {
+func startOperatorUIServer(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, executionJournal *journal.Store, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, streamEngine *stream.Engine, setupLog logr.Logger) error {
 	warnConsoleAuthDisabled(setupLog, cfg.UIAddr, authCfg.Enabled)
-	uiServer, err := buildOperatorUI(ctx, mgr, cfg, k8sClient, authCfg, projectValidator, policyEvaluator, authz, broker, fleetReader, executionJournal, auditEnabled, capacityRegistry, satelliteHub, setupLog)
+	uiServer, err := buildOperatorUI(ctx, mgr, cfg, k8sClient, authCfg, projectValidator, policyEvaluator, authz, broker, fleetReader, executionJournal, auditEnabled, capacityRegistry, satelliteHub, streamEngine, setupLog)
 	if err != nil {
 		return fmt.Errorf("build operator UI server: %w", err)
 	}
@@ -691,13 +694,17 @@ func buildInlineWebhookServer(c client.Client, addr, secret string) *http.Server
 	}
 }
 
-func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, executionJournal *journal.Store, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, setupLog logr.Logger) (*http.Server, error) {
+func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config, projectValidator *governance.ProjectValidator, policyEvaluator *governance.PolicyEvaluator, authz auth.Authorizer, broker *events.Broker, fleetReader fleet.Reader, executionJournal *journal.Store, auditEnabled bool, capacityRegistry *dataprovider.Registry, satelliteHub *satellitecontrol.Hub, streamEngine *stream.Engine, setupLog logr.Logger) (*http.Server, error) {
 	authInterceptor, err := auth.Interceptor(ctx, authCfg, mgr.GetCache())
 	if err != nil {
 		return nil, fmt.Errorf("failed to build auth interceptor: %w", err)
 	}
 
+	if streamEngine == nil {
+		streamEngine = startRuntimeStreamEngine(ctx, mgr.GetConfig(), setupLog)
+	}
 	opts := buildOperatorAPIServerOptions(mgr, cfg, k8sClient, authCfg, projectValidator, policyEvaluator, authz, fleetReader, executionJournal, auditEnabled, capacityRegistry)
+	opts = append(opts, apiserver.WithStreamEngine(streamEngine))
 	paprikaServer := apiserver.NewPaprikaServer(mgr.GetClient(), broker, opts...)
 
 	otelInterceptor, err := otelconnect.NewInterceptor()
@@ -728,7 +735,7 @@ func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sC
 	if err != nil {
 		return nil, err
 	}
-	authHandlers = append(authHandlers, satelliteRegistrar, apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...), apiserver.IntelligenceMuxRegistrar(paprikaServer, connectOpts...))
+	authHandlers = append(authHandlers, satelliteRegistrar, apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...), apiserver.IntelligenceMuxRegistrar(paprikaServer, connectOpts...), apiserver.StreamMuxRegistrar(paprikaServer, connectOpts...))
 	uiMux := buildOperatorUIMux(connectHandler, uiHandler, fleetReader, setupLog, authHandlers...)
 
 	return httpx.WithH2C(&http.Server{

@@ -17,11 +17,13 @@ import (
 	"os/signal"
 	"path"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
 
 	"connectrpc.com/connect"
+	"github.com/NYTimes/gziphandler"
 	"github.com/go-logr/logr"
 
 	apiserver "github.com/benebsworth/paprika/internal/api"
@@ -32,12 +34,14 @@ import (
 	"github.com/benebsworth/paprika/internal/httpx"
 	"github.com/benebsworth/paprika/internal/insights"
 	"github.com/benebsworth/paprika/internal/journal"
+	"github.com/benebsworth/paprika/internal/stream"
 	"github.com/benebsworth/paprika/internal/workflows"
 )
 
 const (
 	localInsightsServiceToken = "paprika-local-dev-insights-service-token-64bytes-minimum-padding" //nolint:gosec // Local-only loopback token.
 	localAlertsWebhookSecret  = "paprika-local-dev-alert-webhook-hmac-secret-key"                  //nolint:gosec // Local-only loopback HMAC key.
+	localCacheEpochCookie     = "paprika_local_cache_epoch"
 	maxConnectMsgBytes        = 10 * 1024 * 1024
 )
 
@@ -120,11 +124,16 @@ func runLocalEnv(ctx context.Context, cfg localConfig) error {
 		return err
 	}
 
-	// 6. Wire HTTP mux and serve on cfg.listen.
+	// 6. Boot real-time activity-driven Stream engine (protobuf K8s + CRD metadata + telemetry).
+	streamEng := startLocalStreamEngine(ctx, cluster, telemetrySrv.url, insightsURL, simState)
+	simulator.SetStreamEngine(streamEng)
+
+	// 7. Wire HTTP mux and live FleetEvent broker on cfg.listen.
 	broker := events.NewBroker(logr.Discard())
 	defer broker.Close()
+	simulator.SetBroker(broker)
 
-	mux, err := buildLocalHTTPMux(ctx, listenURL, cluster, broker, fleetIndex, jStore, simulator, insightsURL, assetsDir)
+	mux, err := buildLocalHTTPMux(ctx, listenURL, cluster, broker, fleetIndex, jStore, streamEng, simulator, insightsURL, assetsDir)
 	if err != nil {
 		return err
 	}
@@ -223,6 +232,7 @@ func buildLocalHTTPMux(
 	broker *events.Broker,
 	fleetIndex *fleet.Index,
 	jStore *journal.Store,
+	streamEng *stream.Engine,
 	simulator *localSimulator,
 	insightsURL, assetsDir string,
 ) (*http.ServeMux, error) {
@@ -234,10 +244,13 @@ func buildLocalHTTPMux(
 		apiserver.WithDynamicClient(cluster.dynClient),
 		apiserver.WithRESTMapper(cluster.restMapper),
 		apiserver.WithExecutionJournal(jStore),
+		apiserver.WithStreamEngine(streamEng),
+		apiserver.WithLogStreamLimit(64),
 		apiserver.WithControlPlaneNamespace("paprika-system"),
 	)
+	streamBudget := newLocalHTTP1StreamBudget()
 	connectOpts := []connect.HandlerOption{
-		connect.WithInterceptors(apiserver.K8sErrorInterceptor()),
+		connect.WithInterceptors(apiserver.K8sErrorInterceptor(), streamBudget),
 		connect.WithReadMaxBytes(maxConnectMsgBytes),
 	}
 
@@ -246,6 +259,7 @@ func buildLocalHTTPMux(
 	mux.Handle(apiPath, apiHandler)
 	apiserver.WorkflowPlatformMuxRegistrar(paprikaSrv, connectOpts...)(mux)
 	apiserver.IntelligenceMuxRegistrar(paprikaSrv, connectOpts...)(mux)
+	apiserver.StreamMuxRegistrar(paprikaSrv, connectOpts...)(mux)
 
 	insightsProxy, err := buildLocalInsightsProxy(insightsURL)
 	if err != nil {
@@ -254,7 +268,11 @@ func buildLocalHTTPMux(
 	mux.Handle("/api/insights", insightsProxy)
 	mux.Handle("/api/insights/", insightsProxy)
 
-	if mcpErr := registerLocalMCP(ctx, mux, listenURL, insightsURL, cluster.ctrlClient, apiHandler); mcpErr != nil {
+	mcpBackend := http.NewServeMux()
+	mcpBackend.Handle(apiPath, apiHandler)
+	apiserver.StreamMuxRegistrar(paprikaSrv, connectOpts...)(mcpBackend)
+
+	if mcpErr := registerLocalMCP(ctx, mux, listenURL, insightsURL, cluster.ctrlClient, mcpBackend); mcpErr != nil {
 		return nil, fmt.Errorf("register local MCP servers: %w", mcpErr)
 	}
 
@@ -293,9 +311,10 @@ func serveLocalHTTP(
 		return fmt.Errorf("listen %s: %w", listenAddr, err)
 	}
 
+	bootEpoch := strconv.FormatInt(time.Now().UnixNano(), 36)
 	httpSrv := httpx.WithH2C(&http.Server{
 		Addr:              listenAddr,
-		Handler:           mux,
+		Handler:           withLocalHTTP1Marker(withLocalCacheEpoch(bootEpoch, mux)),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	})
@@ -407,40 +426,140 @@ func newInjectedStaticUIHandler(assetsDir string) (http.Handler, error) {
 	assets := os.DirFS(abs)
 	const widgetTag = `<script src="/_local-lab/widget.js" defer></script>`
 
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return gziphandler.GzipHandler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			http.Error(w, http.StatusText(http.StatusMethodNotAllowed), http.StatusMethodNotAllowed)
 			return
 		}
-		cleaned := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
-		if cleaned == "." {
-			cleaned = ""
+		cleaned := cleanLocalRequestPath(r.URL.Path)
+		// Local-dev runs with interactive auth disabled; redirect root and /login
+		// directly into the dashboard so operators never hit the login dead-end.
+		if isLocalEntryRedirectPath(cleaned) {
+			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+			http.Redirect(w, r, safeLocalReturnTo(r.URL.Query().Get("return_to")), http.StatusFound) //nolint:gosec // safeLocalReturnTo restricts redirect targets to same-origin /dashboard/ paths.
+			return
 		}
 		assetPath, ok := resolveUIExportAsset(assets, cleaned)
 		if !ok {
-			http.NotFound(w, r)
+			serveLocalNotFound(w, r, assets, widgetTag)
 			return
 		}
 		if strings.HasSuffix(assetPath, ".html") {
-			data, readErr := fs.ReadFile(assets, assetPath)
-			if readErr != nil {
+			if !serveInjectedHTML(w, r, assets, assetPath, widgetTag, http.StatusOK) {
 				http.NotFound(w, r)
-				return
-			}
-			injected := injectLocalLabScript(data, widgetTag)
-			w.Header().Set("Content-Type", "text/html; charset=utf-8")
-			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
-			w.WriteHeader(http.StatusOK)
-			if r.Method != http.MethodHead {
-				if _, wErr := w.Write(injected); wErr != nil { //nolint:gosec // Serves static local-dev UI HTML with trusted local widget tag.
-					slog.Debug("write injected html failed", "error", wErr)
-				}
 			}
 			return
 		}
-		w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		w.Header().Set("Cache-Control", staticAssetCacheControl(assetPath))
 		http.ServeFileFS(w, r, assets, assetPath) //nolint:gosec // assetPath is validated against os.DirFS via resolveUIExportAsset.
-	}), nil
+	})), nil
+}
+
+func cleanLocalRequestPath(rawPath string) string {
+	cleaned := strings.TrimPrefix(path.Clean("/"+rawPath), "/")
+	if cleaned == "." {
+		return ""
+	}
+	return cleaned
+}
+
+func isLocalEntryRedirectPath(cleaned string) bool {
+	return cleaned == "" || cleaned == "index.html" || cleaned == "login" || cleaned == "login/index.html"
+}
+
+func safeLocalReturnTo(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if !strings.HasPrefix(trimmed, "/dashboard/") || strings.HasPrefix(trimmed, "//") || strings.ContainsAny(trimmed, "\\\r\n") {
+		return "/dashboard/"
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil || u.Scheme != "" || u.Host != "" || !strings.HasPrefix(path.Clean(u.Path), "/dashboard") {
+		return "/dashboard/"
+	}
+	return trimmed
+}
+
+const localHeadCacheGuardTag = `<script data-paprika-local-rsc-guard>(function(){var f=window.fetch;if(typeof f==="function"){window.fetch=function(i,n){try{var u=new URL(typeof i==="string"?i:i instanceof URL?i.href:i&&i.url||"",location.href);if(u.origin===location.origin&&u.pathname.endsWith(".txt")){var o=Object.assign({},n||{},{cache:"reload"});return f.call(this,i,o)}}catch(e){}return f.apply(this,arguments)}}function recover(){try{var k="paprika_local_chunk_reload",now=Date.now(),prev=Number(sessionStorage.getItem(k)||"0");if(now-prev<10000)return;sessionStorage.setItem(k,String(now));location.reload()}catch(e){}}window.addEventListener("error",function(e){var t=e&&e.target,m=e&&e.message||"";if((t&&t.tagName==="SCRIPT"&&String(t.src||"").indexOf("/_next/static/")!==-1)||/ChunkLoadError|Failed to load chunk|Loading chunk/i.test(m))recover()},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason,m=typeof r==="string"?r:(r&&r.message)||"";if(/ChunkLoadError|Failed to load chunk|Loading chunk/i.test(m))recover()})})()</script>`
+
+// withLocalCacheEpoch sends Clear-Site-Data: "cache" once per server boot ONLY
+// when a returning browser presents an outdated boot-epoch cookie, avoiding a
+// ~2s Chromium disk-cache purge stall on fresh cookieless sessions and subresources.
+func withLocalCacheEpoch(bootEpoch string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isLocalDocumentCacheCheckPath(r) {
+			c, err := r.Cookie(localCacheEpochCookie)
+			if err == nil && c.Value != bootEpoch {
+				w.Header().Set("Clear-Site-Data", `"cache"`)
+			}
+			if err != nil || c.Value != bootEpoch {
+				http.SetCookie(w, &http.Cookie{ //nolint:gosec // Loopback HTTP cache-epoch marker; Secure cannot be set on plaintext http://127.0.0.1.
+					Name:     localCacheEpochCookie,
+					Value:    bootEpoch,
+					Path:     "/",
+					HttpOnly: true,
+					SameSite: http.SameSiteLaxMode,
+				})
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isLocalDocumentCacheCheckPath(r *http.Request) bool {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	p := r.URL.Path
+	if strings.HasPrefix(p, "/_next/static/") ||
+		strings.HasPrefix(p, "/brand/") ||
+		strings.HasPrefix(p, "/_local-lab/") ||
+		strings.HasPrefix(p, "/api/") ||
+		strings.HasPrefix(p, "/auth/") ||
+		strings.HasPrefix(p, "/paprika.") {
+		return false
+	}
+	return true
+}
+
+func serveInjectedHTML(w http.ResponseWriter, r *http.Request, assets fs.FS, assetPath, widgetTag string, status int) bool {
+	data, err := fs.ReadFile(assets, assetPath)
+	if err != nil {
+		return false
+	}
+	injected := injectLocalHTMLShims(data, localHeadCacheGuardTag, widgetTag)
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+	w.WriteHeader(status)
+	if r.Method != http.MethodHead {
+		if _, wErr := w.Write(injected); wErr != nil { //nolint:gosec // Serves static local-dev HTML with trusted local widget tag.
+			slog.Debug("write injected html failed", "asset", assetPath, "error", wErr)
+		}
+	}
+	return true
+}
+
+func serveLocalNotFound(w http.ResponseWriter, r *http.Request, assets fs.FS, widgetTag string) {
+	if strings.HasPrefix(cleanLocalRequestPath(r.URL.Path), "_next/static/") {
+		w.Header().Set("Clear-Site-Data", `"cache"`)
+		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		slog.Warn("local-dev missing static chunk; requesting browser cache clear", "path", r.URL.Path)
+		http.NotFound(w, r)
+		return
+	}
+	if isRegularExportFile(assets, "404.html") && serveInjectedHTML(w, r, assets, "404.html", widgetTag, http.StatusNotFound) {
+		return
+	}
+	http.NotFound(w, r)
+}
+
+func staticAssetCacheControl(assetPath string) string {
+	if strings.HasPrefix(assetPath, "_next/static/") {
+		return "public, max-age=31536000, immutable"
+	}
+	// Next.js RSC route payloads (__next.*.txt, index.txt) and unversioned
+	// assets change on every rebuild; never mark them immutable or client-side
+	// <Link> navigation stalls on stale chunk references.
+	return "no-cache, no-store, must-revalidate"
 }
 
 func resolveUIExportAsset(assets fs.FS, requestPath string) (string, bool) {
@@ -456,7 +575,6 @@ func resolveUIExportAsset(assets fs.FS, requestPath string) (string, bool) {
 				return candidate, true
 			}
 		}
-		return "index.html", true
 	}
 	return "", false
 }
@@ -464,6 +582,24 @@ func resolveUIExportAsset(assets fs.FS, requestPath string) (string, bool) {
 func isRegularExportFile(assets fs.FS, name string) bool {
 	info, err := fs.Stat(assets, name)
 	return err == nil && info.Mode().IsRegular()
+}
+
+func injectLocalHTMLShims(html []byte, headTag, bodyTag string) []byte {
+	withHead := injectLocalHeadScript(html, headTag)
+	return injectLocalLabScript(withHead, bodyTag)
+}
+
+func injectLocalHeadScript(html []byte, scriptTag string) []byte {
+	idx := bytes.Index(html, []byte("<head>"))
+	if idx < 0 {
+		return html
+	}
+	pos := idx + len("<head>")
+	out := make([]byte, 0, len(html)+len(scriptTag))
+	out = append(out, html[:pos]...)
+	out = append(out, []byte(scriptTag)...)
+	out = append(out, html[pos:]...)
+	return out
 }
 
 func injectLocalLabScript(html []byte, scriptTag string) []byte {
@@ -502,6 +638,7 @@ func printStartupBanner(listenURL, kubeconfig, telemetryURL, insightsURL string)
 🌶️  PAPRIKA LOCAL MOCK K8S + TELEMETRY + ROLLOUT + MCP LAB IS READY
 ========================================================================
   Console URL:      %s/dashboard/
+  Live Stream:      %s/dashboard/stream/
   Tracing RCA Demo: %s/dashboard/insights/?dashboard=tracing-alert-correlation
   Alerts Console:   %s/dashboard/insights/?panel=alerts
   Events & Correl.: %s/dashboard/insights/?panel=events
@@ -523,5 +660,5 @@ func printStartupBanner(listenURL, kubeconfig, telemetryURL, insightsURL string)
   Internal Svc:     telemetry=%s  insights=%s
   Floating Drawer:  Click "🌶️ Local Lab" (bottom-right) to trigger rollouts & scenarios!
 ========================================================================
-`, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, kubeconfig, kubeconfig, kubeconfig, telemetryURL, insightsURL)
+`, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, listenURL, kubeconfig, kubeconfig, kubeconfig, telemetryURL, insightsURL)
 }

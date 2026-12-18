@@ -82,6 +82,13 @@ const DESTINATIONS: readonly Destination[] = [
     href: "/dashboard/clusters/",
   },
   {
+    id: "destination:stream",
+    label: "Stream",
+    group: "Go to",
+    description: "Real-time K8s, log, metric and trace stream with anomaly detection",
+    href: "/dashboard/stream/",
+  },
+  {
     id: "destination:insights",
     label: "Insights",
     group: "Go to",

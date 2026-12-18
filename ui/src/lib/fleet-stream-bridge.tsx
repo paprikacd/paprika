@@ -8,12 +8,30 @@ import { useEffect, useRef } from "react"
 import { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import type { FleetEvent } from "@/gen/paprika/v1/api_pb"
 import { useConnection } from "@/lib/connection-context"
-import { createResilientStream } from "@/lib/resilient-stream"
+import { createResilientStream, type StreamStatus } from "@/lib/resilient-stream"
 import { createTransport } from "@/lib/transport"
 
 const INVALIDATION_DEBOUNCE_MS = 250
 const FLEET_HEARTBEAT_SECONDS = 20
 const FLEET_WATCHDOG_MS = 55_000
+const FLEET_STREAM_LOCK_NAME = "paprika-fleet-stream-leader"
+const FLEET_STREAM_CHANNEL_NAME = "paprika-fleet-stream-v1"
+
+type FleetBroadcastMessage =
+  | { type: "hello" }
+  | { type: "status"; status: StreamStatus }
+  | { type: "event"; payload: string; seq: string }
+  | { type: "resync" }
+  | { type: "identity-reset" }
+
+function postFleetMessage(channel: BroadcastChannel | null, msg: FleetBroadcastMessage) {
+  if (!channel) return
+  try {
+    channel.postMessage(msg)
+  } catch {
+    // Ignore closed or restricted BroadcastChannel instances.
+  }
+}
 
 export function formatFleetEventForNotifications(ev: FleetEvent): string {
   let payload: Record<string, unknown> = {
@@ -73,7 +91,7 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
 
     let client: ReturnType<typeof createPromiseClient<typeof PaprikaService>> | null = null
     try {
-      client = createPromiseClient(PaprikaService, createTransport())
+      client = createPromiseClient(PaprikaService, createTransport({ useBinaryFormat: true }))
     } catch {
       return
     }
@@ -95,42 +113,164 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
       }, INVALIDATION_DEBOUNCE_MS)
     }
 
-    const handle = createResilientStream<FleetEvent>({
-      reconnectOnEOF: true,
-      heartbeatTimeoutMs: FLEET_WATCHDOG_MS,
-      open: ({ signal }) =>
-        activeClient.streamFleetEvents(
-          {
-            afterSequence: cursorRef.current,
-            heartbeatIntervalSeconds: FLEET_HEARTBEAT_SECONDS,
-          },
-          { signal },
-        ),
-      isHeartbeat: (ev) => {
-        if (ev.sequence > cursorRef.current) {
-          cursorRef.current = ev.sequence
-        }
-        if (ev.resyncRequired) {
-          scheduleInvalidation(true)
-        }
-        return ev.heartbeat
-      },
-      onMessage: (ev) => {
-        pushStreamEvent(formatFleetEventForNotifications(ev), ev.sequence)
-        scheduleInvalidation(false)
-      },
-      onStatusChange: (nextStatus) => {
-        setStreamStatus(nextStatus)
-      },
-      onIdentityReset: () => {
-        cursorRef.current = BigInt(0)
-        clearStreamEvents()
-      },
-    })
+    const startDirectStream = (channel: BroadcastChannel | null, onStatusMirror?: (s: StreamStatus) => void) => {
+      const handle = createResilientStream<FleetEvent>({
+        reconnectOnEOF: true,
+        // When a single leader tab multiplexes events over BroadcastChannel,
+        // keep the single shared stream alive so follower tabs stay live too;
+        // without cross-tab sharing, pause hidden tabs to preserve sockets.
+        pauseWhenHidden: channel === null,
+        heartbeatTimeoutMs: FLEET_WATCHDOG_MS,
+        open: ({ signal }) =>
+          activeClient.streamFleetEvents(
+            {
+              afterSequence: cursorRef.current,
+              heartbeatIntervalSeconds: FLEET_HEARTBEAT_SECONDS,
+            },
+            { signal },
+          ),
+        isHeartbeat: (ev) => {
+          if (ev.sequence > cursorRef.current) {
+            cursorRef.current = ev.sequence
+          }
+          if (ev.resyncRequired) {
+            scheduleInvalidation(true)
+            postFleetMessage(channel, { type: "resync" })
+          }
+          return ev.heartbeat
+        },
+        onMessage: (ev) => {
+          const formatted = formatFleetEventForNotifications(ev)
+          pushStreamEvent(formatted, ev.sequence)
+          scheduleInvalidation(false)
+          postFleetMessage(channel, {
+            type: "event",
+            payload: formatted,
+            seq: ev.sequence.toString(),
+          })
+        },
+        onStatusChange: (nextStatus) => {
+          setStreamStatus(nextStatus)
+          onStatusMirror?.(nextStatus)
+          postFleetMessage(channel, { type: "status", status: nextStatus })
+        },
+        onIdentityReset: () => {
+          cursorRef.current = BigInt(0)
+          clearStreamEvents()
+          postFleetMessage(channel, { type: "identity-reset" })
+        },
+      })
+      handle.start()
+      return handle
+    }
 
-    handle.start()
+    const canMultiplex =
+      typeof BroadcastChannel !== "undefined" &&
+      typeof navigator !== "undefined" &&
+      typeof navigator.locks?.request === "function"
+
+    let disposed = false
+    let activeHandle: ReturnType<typeof createResilientStream<FleetEvent>> | null = null
+    let channel: BroadcastChannel | null = null
+    let releaseLeader: (() => void) | null = null
+    const lockAbort = new AbortController()
+
+    if (!canMultiplex) {
+      activeHandle = startDirectStream(null)
+    } else {
+      try {
+        channel = new BroadcastChannel(FLEET_STREAM_CHANNEL_NAME)
+      } catch {
+        channel = null
+      }
+      if (!channel) {
+        activeHandle = startDirectStream(null)
+      } else {
+        let isLeader = false
+        let leaderStatus: StreamStatus = "connecting"
+
+        channel.onmessage = (event: MessageEvent<FleetBroadcastMessage>) => {
+          if (disposed || !event.data || typeof event.data !== "object") return
+          const msg = event.data
+          if (msg.type === "hello") {
+            if (isLeader) {
+              postFleetMessage(channel, { type: "status", status: leaderStatus })
+            }
+            return
+          }
+          if (isLeader) return
+          switch (msg.type) {
+            case "status":
+              setStreamStatus(msg.status)
+              break
+            case "event": {
+              const seq = BigInt(msg.seq)
+              if (seq > cursorRef.current) cursorRef.current = seq
+              pushStreamEvent(msg.payload, seq)
+              scheduleInvalidation(false)
+              break
+            }
+            case "resync":
+              scheduleInvalidation(true)
+              break
+            case "identity-reset":
+              cursorRef.current = BigInt(0)
+              clearStreamEvents()
+              break
+          }
+        }
+
+        // Ask any active leader for its current status immediately so follower
+        // tabs display live status without opening a second HTTP/1.1 socket.
+        postFleetMessage(channel, { type: "hello" })
+
+        void navigator.locks
+          .request(
+            FLEET_STREAM_LOCK_NAME,
+            { signal: lockAbort.signal },
+            () =>
+              new Promise<void>((resolve) => {
+                if (disposed) {
+                  resolve()
+                  return
+                }
+                isLeader = true
+                releaseLeader = () => {
+                  isLeader = false
+                  activeHandle?.stop()
+                  activeHandle = null
+                  resolve()
+                }
+                activeHandle = startDirectStream(channel, (s) => {
+                  leaderStatus = s
+                })
+              }),
+          )
+          .catch(() => {
+            // Expected AbortError when a follower tab unmounts before acquiring leadership.
+          })
+      }
+    }
+
     return () => {
-      handle.stop()
+      disposed = true
+      lockAbort.abort()
+      if (releaseLeader) {
+        const release = releaseLeader
+        releaseLeader = null
+        release()
+      } else {
+        activeHandle?.stop()
+        activeHandle = null
+      }
+      if (channel) {
+        try {
+          channel.close()
+        } catch {
+          // Ignore already-closed channel.
+        }
+        channel = null
+      }
       setStreamStatus("idle")
       if (invalidateTimerRef.current !== null) {
         clearTimeout(invalidateTimerRef.current)

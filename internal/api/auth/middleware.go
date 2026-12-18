@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	"github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1/intelligencev1connect"
+	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
 	"github.com/benebsworth/paprika/internal/metrics"
@@ -156,6 +157,7 @@ var handlerAuthorizedStreams = map[string]bool{
 	v1connect.PaprikaServiceStreamResourceLogsProcedure:   true,
 	v1connect.PaprikaServiceStreamPipelineEventsProcedure: true,
 	v1connect.PaprikaServiceStreamFleetEventsProcedure:    true,
+	streamv1connect.StreamServiceWatchStreamProcedure:     true,
 }
 
 // authenticate runs the configured authenticators and records the same
@@ -511,6 +513,22 @@ var explicitProcedureClassifications = map[string]procedureClassification{
 	intelligencev1connect.IntelligenceServiceCompileMissionDashboardProcedure:             {ActionRead, ResourcePipelines},
 	intelligencev1connect.IntelligenceServiceGetResilienceRiskWorkspaceProcedure:          {ActionRead, ResourcePipelines},
 	intelligencev1connect.IntelligenceServiceGetAIWorkloadTraceFixtureProcedure:           {ActionRead, ResourcePipelines},
+	streamv1connect.StreamServiceWatchStreamProcedure:                                     {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceGetStreamSnapshotProcedure:                               {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceSetStreamFocusProcedure:                                  {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceAcknowledgeAnomalyProcedure:                              {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceListIncidentCapsulesProcedure:                            {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceGetIncidentCapsuleProcedure:                              {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceTriggerFlightCaptureProcedure:                            {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceSetCapsulePinProcedure:                                   {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceGetRolloutGuardianProcedure:                              {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceStartRolloutGuardProcedure:                               {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceOverrideWaveBreakerProcedure:                             {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceListRecordingTriggersProcedure:                           {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceUpsertRecordingTriggerProcedure:                          {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceDeleteRecordingTriggerProcedure:                          {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceTestRecordingTriggerProcedure:                            {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceGetRecordingTriggerSchemaProcedure:                       {ActionRead, ResourceApplications},
 }
 
 func classify(procedure string) (Action, Resource) {

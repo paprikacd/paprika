@@ -15,6 +15,7 @@ import {
   LogOut,
   Map,
   Menu,
+  Radio,
   Rocket,
   Server,
   Workflow,
@@ -48,6 +49,7 @@ const navigationSections: NavigationSection[] = [
       { label: "Workloads", href: "/dashboard/workloads/", icon: Cpu },
       { label: "Compute", href: "/dashboard/compute/", icon: Server },
       { label: "Fleet map", href: "/dashboard/map/", icon: Map },
+      { label: "Stream", href: "/dashboard/stream/", icon: Radio },
       { label: "Insights", href: "/dashboard/insights/", icon: ChartNoAxesCombined },
     ],
   },
@@ -340,6 +342,7 @@ function SidebarItem({
   return (
     <Link
       href={item.href}
+      prefetch={false}
       aria-current={active ? "page" : undefined}
       onClick={onNavigate}
       className={cn(

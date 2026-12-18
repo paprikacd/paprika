@@ -30,6 +30,7 @@ import (
 	"net/http/pprof"
 	"os"
 	"reflect"
+	"strconv"
 	"strings"
 	"time"
 
@@ -89,6 +90,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/api/events"
 	"github.com/benebsworth/paprika/internal/api/mcp"
+	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/audit"
 	"github.com/benebsworth/paprika/internal/cache"
@@ -107,6 +109,7 @@ import (
 	reposerverclient "github.com/benebsworth/paprika/internal/reposerverclient"
 	"github.com/benebsworth/paprika/internal/satellitecontrol"
 	"github.com/benebsworth/paprika/internal/sharding"
+	"github.com/benebsworth/paprika/internal/stream"
 	buildinfo "github.com/benebsworth/paprika/internal/version"
 	webhookreceiver "github.com/benebsworth/paprika/internal/webhook/receiver"
 	"github.com/benebsworth/paprika/internal/workflows"
@@ -1120,12 +1123,15 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	// public route, so this process is the only one that can answer "is this
 	// cluster's link up".
 	hub := newInstrumentedHub()
-	extraMuxHandlers, mcpCache, err := buildAPIExtraMuxHandlers(apiCtx, cfg, connectHandler, clients, setupLog, hub, observationStore)
+	mcpBackend := http.NewServeMux()
+	mcpBackend.Handle("/", connectHandler)
+	bundle.streamRegistrar(mcpBackend)
+	extraMuxHandlers, mcpCache, err := buildAPIExtraMuxHandlers(apiCtx, cfg, mcpBackend, clients, setupLog, hub, observationStore)
 	defer closeMCPCacheIfPresent(mcpCache, setupLog)
 	if err != nil {
 		return err
 	}
-	extraMuxHandlers = append(extraMuxHandlers, bundle.workflowRegistrar, bundle.intelligenceRegistrar)
+	extraMuxHandlers = append(extraMuxHandlers, bundle.workflowRegistrar, bundle.intelligenceRegistrar, bundle.streamRegistrar)
 
 	ready := fleetReadyChecker(clients.fleetReader)
 	mux, muxErr := buildAPIMux(connectHandler, paprikaServer.Broker(), setupLog, ready, extraMuxHandlers...)
@@ -1419,6 +1425,7 @@ type connectBundle struct {
 	executionJournal      *journal.Store
 	workflowRegistrar     func(*http.ServeMux)
 	intelligenceRegistrar func(*http.ServeMux)
+	streamRegistrar       func(*http.ServeMux)
 }
 
 func buildConnectHandler(ctx context.Context, apiClient client.Client, k8sClient kubernetes.Interface, restConfig *rest.Config, broker *events.Broker, fleetReader fleet.Reader, authCfg auth.Config, authzReader client.Reader, authInterceptor connect.Interceptor, cfg *cliConfig, setupLog logr.Logger) (*connectBundle, error) {
@@ -1448,6 +1455,8 @@ func buildConnectHandler(ctx context.Context, apiClient client.Client, k8sClient
 	if journalStore != nil {
 		opts = append(opts, apiserver.WithExecutionJournal(journalStore))
 	}
+	streamEngine := startRuntimeStreamEngine(ctx, restConfig, setupLog)
+	opts = append(opts, apiserver.WithStreamEngine(streamEngine))
 	paprikaServer := apiserver.NewPaprikaServer(apiClient, broker, opts...)
 
 	otelInterceptor, err := otelconnect.NewInterceptor()
@@ -1467,7 +1476,58 @@ func buildConnectHandler(ctx context.Context, apiClient client.Client, k8sClient
 		executionJournal:      journalStore,
 		workflowRegistrar:     apiserver.WorkflowPlatformMuxRegistrar(paprikaServer, connectOpts...),
 		intelligenceRegistrar: apiserver.IntelligenceMuxRegistrar(paprikaServer, connectOpts...),
+		streamRegistrar:       apiserver.StreamMuxRegistrar(paprikaServer, connectOpts...),
 	}, nil
+}
+
+// startRuntimeStreamEngine boots Paprika's activity-driven real-time stream
+// engine backed by Kubernetes protobuf built-in watchers, protobuf
+// PartialObjectMetadata CRD watchers, dynamic pod log tailing, and optional
+// Insights alert polling.
+func applyStreamCaptureEnv(cfg *stream.FlightRecorderConfig) {
+	if captureDir := strings.TrimSpace(os.Getenv("PAPRIKA_STREAM_CAPTURE_DIR")); captureDir != "" {
+		cfg.Dir = captureDir
+	}
+	if rawMB := strings.TrimSpace(os.Getenv("PAPRIKA_STREAM_CAPTURE_MAX_MB")); rawMB != "" {
+		if mb, err := strconv.ParseInt(rawMB, 10, 64); err == nil && mb > 0 {
+			cfg.MaxDiskBytes = mb << 20
+		}
+	}
+	if rawMax := strings.TrimSpace(os.Getenv("PAPRIKA_STREAM_CAPTURE_MAX_CAPSULES")); rawMax != "" {
+		if n, err := strconv.Atoi(rawMax); err == nil && n > 0 {
+			cfg.MaxCapsules = n
+		}
+	}
+}
+
+func startRuntimeStreamEngine(ctx context.Context, restConfig *rest.Config, setupLog logr.Logger) *stream.Engine {
+	streamCfg := stream.DefaultConfig()
+	applyStreamCaptureEnv(&streamCfg.FlightRecorder)
+	eng := stream.NewEngine(&streamCfg)
+	go func() {
+		<-ctx.Done()
+		eng.Close()
+	}()
+	if restConfig != nil {
+		streamer := stream.NewK8sStreamer(eng)
+		if err := streamer.AttachCluster(ctx, &stream.ClusterSource{
+			Name:       "in-cluster",
+			RestConfig: restConfig,
+		}); err != nil {
+			setupLog.Error(err, "Failed to attach in-cluster protobuf/CRD streamer")
+		} else {
+			go streamer.RunLogTailer(ctx)
+		}
+	}
+	if insightsURL := strings.TrimSpace(os.Getenv("PAPRIKA_INSIGHTS_URL")); insightsURL != "" {
+		poller := stream.NewTelemetryPoller(eng, &stream.TelemetryPollerConfig{
+			InsightsURL:   insightsURL,
+			InsightsToken: os.Getenv("PAPRIKA_INSIGHTS_TOKEN"),
+			ClusterName:   "in-cluster",
+		})
+		go poller.Run(ctx)
+	}
+	return eng
 }
 
 // buildCapacityRegistry registers the capacity providers this build ships.
@@ -1697,10 +1757,12 @@ func buildMCPHandlers(
 	// PaprikaServer chain that serves console requests — over an in-memory
 	// RoundTripper rather than a network call. See the package doc for why:
 	// this is what keeps MCP from needing its own, second authorization path.
-	mcpClient := v1connect.NewPaprikaServiceClient(
-		&http.Client{Transport: mcp.NewInProcessTransport(connectHandler)},
-		"http://mcp-in-process",
-	)
+	inProcHTTP := &http.Client{Transport: mcp.NewInProcessTransport(connectHandler)}
+	mcpClient := v1connect.NewPaprikaServiceClient(inProcHTTP, "http://mcp-in-process")
+	streamClient := streamv1connect.NewStreamServiceClient(inProcHTTP, "http://mcp-in-process")
+	if regErr := mcp.RegisterStreamTools(registry, streamClient); regErr != nil {
+		return nil, fmt.Errorf("mcp: register stream tools: %w", regErr)
+	}
 
 	var auditor audit.Auditor = audit.NoopAuditor{}
 	if cfg.AuditLogEnabled {

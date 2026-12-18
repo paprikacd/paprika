@@ -15,6 +15,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
+	_ "github.com/benebsworth/paprika/internal/api/paprika/stream/v1"
+	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/httpx"
@@ -192,31 +194,33 @@ func (c *fakeStreamConn) ResponseHeader() http.Header { return http.Header{} }
 func (c *fakeStreamConn) ResponseTrailer() http.Header { return http.Header{} }
 
 // TestStreamingProceduresAreListedOrDenied enumerates every streaming method in
-// the paprika.v1 package from the global protobuf registry. A procedure outside
-// handlerAuthorizedStreams must be denied through the real interceptor, after
-// authentication and before any message is read. A procedure in the list must
-// reach its handler.
+// the paprika.v1 and paprika.stream.v1 packages from the global protobuf registry.
+// A procedure outside handlerAuthorizedStreams must be denied through the real
+// interceptor, after authentication and before any message is read. A procedure
+// in the list must reach its handler.
 func TestStreamingProceduresAreListedOrDenied(t *testing.T) {
 	t.Parallel()
 	interceptor, err := Interceptor(t.Context(), streamTestAuthConfig(), nil)
 	require.NoError(t, err)
 	token := streamTestToken(t, "alice", 0)
 
-	// Every generated file in the package registers itself in the global
+	// Every generated file in the packages registers itself in the global
 	// registry, so a new streaming method is found without a hand-kept list.
 	var procedures []string
-	protoregistry.GlobalFiles.RangeFilesByPackage(protoreflect.FullName("paprika.v1"), func(fd protoreflect.FileDescriptor) bool {
-		for si := range fd.Services().Len() {
-			svc := fd.Services().Get(si)
-			for mi := range svc.Methods().Len() {
-				method := svc.Methods().Get(mi)
-				if method.IsStreamingServer() || method.IsStreamingClient() {
-					procedures = append(procedures, "/"+string(svc.FullName())+"/"+string(method.Name()))
+	for _, pkg := range []protoreflect.FullName{"paprika.v1", "paprika.stream.v1"} {
+		protoregistry.GlobalFiles.RangeFilesByPackage(pkg, func(fd protoreflect.FileDescriptor) bool {
+			for si := range fd.Services().Len() {
+				svc := fd.Services().Get(si)
+				for mi := range svc.Methods().Len() {
+					method := svc.Methods().Get(mi)
+					if method.IsStreamingServer() || method.IsStreamingClient() {
+						procedures = append(procedures, "/"+string(svc.FullName())+"/"+string(method.Name()))
+					}
 				}
 			}
-		}
-		return true
-	})
+			return true
+		})
+	}
 	require.NotEmpty(t, procedures, "the registry must list the streaming procedures")
 
 	for _, procedure := range procedures {
@@ -254,6 +258,7 @@ func TestStreamingProceduresAreListedOrDenied(t *testing.T) {
 			"handler-authorized procedure %s is not a streaming method in the generated descriptors", procedure)
 	}
 	require.True(t, handlerAuthorizedStreams[v1connect.PaprikaServiceStreamResourceLogsProcedure])
+	require.True(t, handlerAuthorizedStreams[streamv1connect.StreamServiceWatchStreamProcedure])
 }
 
 // authRoundTripper sets an Authorization header only when one is given, so a
@@ -379,6 +384,10 @@ func TestStreamResourceLogsActionIsRead(t *testing.T) {
 	action, resource := ActionFor(v1connect.PaprikaServiceStreamResourceLogsProcedure)
 	require.Equal(t, ActionRead, action)
 	require.Equal(t, ResourceApplications, resource)
+
+	streamAction, streamResource := ActionFor(streamv1connect.StreamServiceWatchStreamProcedure)
+	require.Equal(t, ActionRead, streamAction)
+	require.Equal(t, ResourceApplications, streamResource)
 }
 
 func TestStreamAuth_AuthDisabledStreamsWork(t *testing.T) {

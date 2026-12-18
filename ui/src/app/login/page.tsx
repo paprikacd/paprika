@@ -70,8 +70,9 @@ export default function LoginPage() {
     if (destination.startsWith("/dashboard/")) router.replace(destination)
     else window.location.assign(destination) // Go-served MCP consent routes.
   }
+  const authDisabled = fetchedConfiguration?.authRequired === false
   useEffect(() => {
-    if (status === "authenticated" && user) continueToWorkspace()
+    if ((status === "authenticated" && user) || authDisabled) continueToWorkspace()
   })
 
   async function beginLogin(switchAccount = false) {
@@ -115,7 +116,7 @@ export default function LoginPage() {
   if (!mounted) {
     phase = "static"
     body = <EntryOptionsSkeleton />
-  } else if (status === "authenticated" && user) {
+  } else if ((status === "authenticated" && user) || authDisabled) {
     phase = "opening"
     body = <EntryProgress message={connecting ? "Returning to your connection request…" : "Opening your workspace…"} identity={user} />
   } else if (busy === "oidc") {
@@ -147,7 +148,7 @@ export default function LoginPage() {
         <div className="space-y-1"><label htmlFor="password" className="text-note text-muted-foreground">Password</label><input id="password" type="password" required autoFocus={preference?.method === "basic"} value={password} onChange={(event) => setPassword(event.target.value)} className="h-10 w-full border border-rule bg-card px-3 text-console outline-none focus-visible:outline-2 focus-visible:outline-ring" autoComplete="current-password" /></div>
         <button type="submit" disabled={!!busy} className={primaryButton}>{busy === "basic" ? "Signing in…" : "Sign in"}</button>
       </form>}
-      {configuration && !configuration.oidc.enabled && !configuration.basic.enabled && <p className="text-note text-muted-foreground">Interactive sign-in is not enabled for this console. Contact your administrator.</p>}
+      {configuration && configuration.authRequired !== false && !configuration.oidc.enabled && !configuration.basic.enabled && <p className="text-note text-muted-foreground">Interactive sign-in is not enabled for this console. Contact your administrator.</p>}
       {preference && <div className="border-t border-rule-soft pt-3 text-center"><button type="button" disabled={!!busy} className={textButton} onClick={forgetLoginPreference}>Forget this account</button></div>}
     </div>
   }

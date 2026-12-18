@@ -214,9 +214,10 @@ export function createResilientStream<T>(options: ResilientStreamOptions<T>): Re
 
     armWatchdog(gen)
 
+    let reader: AsyncIterator<T> | null = null
     try {
       const iterable = options.open({ signal: controller.signal, reason })
-      const reader = iterable[Symbol.asyncIterator]()
+      reader = iterable[Symbol.asyncIterator]()
       while (started && gen === generation) {
         const { value, done } = await reader.next()
         if (done) break
@@ -264,8 +265,14 @@ export function createResilientStream<T>(options: ResilientStreamOptions<T>): Re
         emitStatus("unsupported", msg)
         return
       }
-      if (code === Code.ResourceExhausted || code === Code.PermissionDenied) {
+      if (code === Code.PermissionDenied) {
         emitStatus("failed", msg)
+        return
+      }
+      if (code === Code.ResourceExhausted) {
+        // Stream slot limits can be transiently full while an old tab or reload
+        // finishes closing; back off and retry instead of stranding the view.
+        scheduleReconnect(gen, msg)
         return
       }
       const failedNearOpen = Date.now() - openedAt < OPEN_FAILURE_WINDOW_MS
@@ -298,6 +305,13 @@ export function createResilientStream<T>(options: ResilientStreamOptions<T>): Re
       }
 
       scheduleReconnect(gen, msg)
+    } finally {
+      // Explicitly close the async iterator / underlying ReadableStream reader
+      // on abort, tab hide, reconnect, or unmount so browser streams never leak.
+      if (reader && typeof reader.return === "function") {
+        void Promise.resolve(reader.return()).catch(() => {})
+      }
+      reader = null
     }
   }
 
@@ -366,6 +380,13 @@ export function createResilientStream<T>(options: ResilientStreamOptions<T>): Re
     }
   }
 
+  const handlePageHide = () => {
+    if (!started) return
+    generation++
+    clearTimers()
+    abortActive("pagehide")
+  }
+
   const attachListeners = () => {
     if (listenersAttached) return
     listenersAttached = true
@@ -373,6 +394,7 @@ export function createResilientStream<T>(options: ResilientStreamOptions<T>): Re
     if (typeof window !== "undefined") {
       window.addEventListener("online", handleOnline)
       window.addEventListener("offline", handleOffline)
+      window.addEventListener("pagehide", handlePageHide)
     }
     if (typeof document !== "undefined") {
       document.addEventListener("visibilitychange", handleVisibility)
@@ -387,6 +409,7 @@ export function createResilientStream<T>(options: ResilientStreamOptions<T>): Re
     if (typeof window !== "undefined") {
       window.removeEventListener("online", handleOnline)
       window.removeEventListener("offline", handleOffline)
+      window.removeEventListener("pagehide", handlePageHide)
     }
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", handleVisibility)

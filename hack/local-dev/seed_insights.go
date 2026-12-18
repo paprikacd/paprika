@@ -47,6 +47,8 @@ func seedInsightsWorkspace(ctx context.Context, insightsURL, token string) error
 		"payments-pod-restarts",
 		"payments-p99-latency",
 		"edge-gateway-errors",
+		"inventory-worker-latency",
+		"control-plane-p99-latency",
 	} {
 		if err := insightsReq(ctx, cli, http.MethodPost, insightsURL+"/api/alert-rules/"+ruleID+"/evaluate", token, []byte(`{}`)); err != nil {
 			slog.Warn("initial alert evaluation returned error", "rule", ruleID, "error", err)
@@ -175,6 +177,24 @@ func buildSeededDashboards(recordsProviderID string) []map[string]any {
 			"search",
 			"search-indexer",
 			"Catalog indexing throughput, error ratio, latency, and stateful shard memory usage.",
+		),
+		serviceDashboardDoc(
+			"cart-service-overview",
+			"Cart Service — Cache Routing & Error Guard",
+			"Commerce",
+			"commerce",
+			"commerce",
+			"cart-service",
+			"Live cart checkout throughput, 5xx error ratio, p99 latency, and adaptive cache routing traces.",
+		),
+		serviceDashboardDoc(
+			"inventory-worker-overview",
+			"Inventory Worker — Reservation Throughput & Latency",
+			"Commerce",
+			"commerce",
+			"commerce",
+			"inventory-worker",
+			"Asynchronous stock reservation processing rate, error ratio, p99 latency, and distributed traces.",
 		),
 		fleetGoldenSignalsDoc(),
 	}
@@ -379,6 +399,7 @@ func buildSeededAlertRules() []insights.AlertRule {
 	all = append(all, tracingCorrelationAlertRules()...)
 	all = append(all, searchAndCartAlertRules()...)
 	all = append(all, fleetAlertRules()...)
+	all = append(all, workerAndControlPlaneAlertRules()...)
 	return all
 }
 
@@ -527,7 +548,7 @@ func searchAndCartAlertRules() []insights.AlertRule {
 			Enabled:          true,
 			State:            "normal",
 			Application:      &insights.AlertApplicationRef{Namespace: "commerce", Name: "cart-service"},
-			DashboardID:      "checkout-api-overview",
+			DashboardID:      "cart-service-overview",
 			DashboardPanelID: "error-ratio",
 			Service:          "cart-service",
 			Owner:            "commerce-sre",
@@ -612,6 +633,59 @@ func fleetAlertRules() []insights.AlertRule {
 			Owner:            "platform-infra",
 			Tags:             []string{"edge", "ingress"},
 			Labels:           map[string]string{"service": "edge-gateway", "namespace": "platform"},
+		},
+	}
+}
+
+func workerAndControlPlaneAlertRules() []insights.AlertRule {
+	return []insights.AlertRule{
+		{
+			ID:               "inventory-worker-latency",
+			Name:             "Inventory Worker Reservation p99 Latency",
+			Description:      "Fires when inventory-worker p99 reservation latency exceeds 200ms.",
+			ProviderID:       "prometheus-local",
+			Query:            `1000 * histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service="inventory-worker",namespace="commerce"}[5m])))`,
+			Kind:             "metrics",
+			Operator:         ">",
+			Threshold:        200,
+			Unit:             "ms",
+			ForMinutes:       0,
+			Severity:         "warning",
+			Channels:         []string{"webhook"},
+			EmitChartEvents:  true,
+			Enabled:          true,
+			State:            "normal",
+			Application:      &insights.AlertApplicationRef{Namespace: "commerce", Name: "inventory-worker"},
+			DashboardID:      "inventory-worker-overview",
+			DashboardPanelID: "latency",
+			Service:          "inventory-worker",
+			Owner:            "commerce-sre",
+			Tags:             []string{"latency", "inventory"},
+			Labels:           map[string]string{"service": "inventory-worker", "namespace": "commerce"},
+		},
+		{
+			ID:               "control-plane-p99-latency",
+			Name:             "Paprika Control Plane API p99 Latency",
+			Description:      "Fires when paprika-control-plane API p99 latency exceeds 150ms.",
+			ProviderID:       "prometheus-local",
+			Query:            `1000 * histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{service="paprika-control-plane",namespace="platform"}[5m])))`,
+			Kind:             "metrics",
+			Operator:         ">",
+			Threshold:        150,
+			Unit:             "ms",
+			ForMinutes:       0,
+			Severity:         "warning",
+			Channels:         []string{"webhook"},
+			EmitChartEvents:  true,
+			Enabled:          true,
+			State:            "normal",
+			Application:      &insights.AlertApplicationRef{Namespace: "platform", Name: "paprika-control-plane"},
+			DashboardID:      "fleet-golden-signals",
+			DashboardPanelID: "fleet-errors",
+			Service:          "paprika-control-plane",
+			Owner:            "platform-infra",
+			Tags:             []string{"control-plane", "slo"},
+			Labels:           map[string]string{"service": "paprika-control-plane", "namespace": "platform"},
 		},
 	}
 }

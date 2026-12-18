@@ -47,6 +47,7 @@ import (
 	"github.com/benebsworth/paprika/internal/journal"
 	"github.com/benebsworth/paprika/internal/kube"
 	paprikametrics "github.com/benebsworth/paprika/internal/metrics"
+	"github.com/benebsworth/paprika/internal/stream"
 )
 
 // ServerOption configures a PaprikaServer via functional options.
@@ -119,6 +120,12 @@ func WithExecutionJournal(store *journal.Store) ServerOption {
 	return func(s *PaprikaServer) { s.executionJournal = store }
 }
 
+// WithStreamEngine attaches the real-time activity-driven telemetry, Kubernetes
+// protobuf/CRD, and anomaly-correlation stream Engine powering StreamService.
+func WithStreamEngine(eng *stream.Engine) ServerOption {
+	return func(s *PaprikaServer) { s.streamEngine = eng }
+}
+
 // WithControlPlaneNamespace sets the namespace this control plane runs in,
 // which is the only namespace permitted to host a Global-scoped
 // DataProviderBinding. Leave it unset and no Global binding is honoured at
@@ -186,15 +193,20 @@ type PaprikaServer struct {
 	followRecheckInterval time.Duration
 
 	// logStreams counts the open StreamResourceLogs calls of each principal
-	// subject. fleetStreams counts open StreamFleetEvents calls separately so
-	// dashboard subscriptions do not starve pod log tails.
+	// subject. fleetStreams counts open StreamFleetEvents calls and watchStreams
+	// counts open StreamService.WatchStream calls separately so dashboard tabs,
+	// live Stream console views, and pod log tails never starve one another.
 	logStreams     logStreamSlots
 	fleetStreams   logStreamSlots
+	watchStreams   logStreamSlots
 	logStreamLimit int
 
 	// streamHeartbeatInterval overrides the default keepalive heartbeat cadence
 	// for streaming RPCs in tests. Zero uses the request/default cadence (20s).
 	streamHeartbeatInterval time.Duration
+
+	streamEngine     *stream.Engine
+	streamEngineOnce sync.Once
 }
 
 // NewPaprikaServer creates a new PaprikaServer with the given Kubernetes client.

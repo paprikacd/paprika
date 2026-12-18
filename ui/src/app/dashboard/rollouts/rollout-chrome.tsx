@@ -21,13 +21,30 @@ export function useNow(intervalMs = 30_000): number {
   const snapshot = useRef(0)
   const subscribe = useCallback(
     (onChange: () => void) => {
-      snapshot.current = Date.now()
-      onChange()
-      const timer = window.setInterval(() => {
+      const tick = () => {
+        if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+          return
+        }
         snapshot.current = Date.now()
         onChange()
-      }, intervalMs)
-      return () => window.clearInterval(timer)
+      }
+      tick()
+      const timer = window.setInterval(tick, intervalMs)
+      const handleVisibility = () => {
+        if (typeof document !== "undefined" && document.visibilityState === "visible") {
+          snapshot.current = Date.now()
+          onChange()
+        }
+      }
+      if (typeof document !== "undefined") {
+        document.addEventListener("visibilitychange", handleVisibility)
+      }
+      return () => {
+        window.clearInterval(timer)
+        if (typeof document !== "undefined") {
+          document.removeEventListener("visibilitychange", handleVisibility)
+        }
+      }
     },
     [intervalMs],
   )

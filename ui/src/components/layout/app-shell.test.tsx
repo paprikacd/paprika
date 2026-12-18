@@ -55,6 +55,7 @@ describe("AppShell navigation", () => {
       ["Workloads", "/dashboard/workloads/"],
       ["Compute", "/dashboard/compute/"],
       ["Fleet map", "/dashboard/map/"],
+      ["Stream", "/dashboard/stream/"],
       ["Insights", "/dashboard/insights/"],
       ["Pipelines", "/dashboard/pipelines/"],
       ["Rollouts", "/dashboard/rollouts/"],

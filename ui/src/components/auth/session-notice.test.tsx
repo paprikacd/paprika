@@ -46,4 +46,15 @@ describe("dashboard session recovery", () => {
     render(<SessionNotice />)
     expect(screen.getByRole("alert")).toHaveTextContent("Connection interrupted")
   })
+  it("omits sign-in again when the console runs without authentication", () => {
+    localStorage.setItem("paprika_auth_configuration", JSON.stringify({
+      authRequired: false,
+      oidc: { enabled: false, provider: "oidc", label: "Single sign-on" },
+      basic: { enabled: false },
+      session: { refreshEnabled: false },
+    }))
+    render(<SessionNotice />)
+    expect(screen.getByRole("button", { name: "Retry connection" })).toBeVisible()
+    expect(screen.queryByRole("button", { name: "Sign in again" })).not.toBeInTheDocument()
+  })
 })

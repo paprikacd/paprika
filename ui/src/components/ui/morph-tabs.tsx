@@ -55,17 +55,34 @@ export function MorphTabList<T extends string>({
     ready: false,
   })
 
+  const tabKey = tabs.map((t) => `${t.id}:${t.label}`).join("|")
+  const activeIndexRef = useRef(activeIndex)
+
+  useEffect(() => {
+    activeIndexRef.current = activeIndex
+    const active = tabRefs.current[activeIndex]
+    if (!active) return
+    const nextLeft = active.offsetLeft
+    const nextWidth = active.offsetWidth
+    setIndicator((prev) =>
+      prev.ready && prev.left === nextLeft && prev.width === nextWidth
+        ? prev
+        : { left: nextLeft, width: nextWidth, ready: true },
+    )
+  }, [activeIndex, tabKey])
+
   useEffect(() => {
     const measure = () => {
-      const active = tabRefs.current[activeIndex]
+      const active = tabRefs.current[activeIndexRef.current]
       if (!active) return
-      setIndicator({
-        left: active.offsetLeft,
-        width: active.offsetWidth,
-        ready: true,
-      })
+      const nextLeft = active.offsetLeft
+      const nextWidth = active.offsetWidth
+      setIndicator((prev) =>
+        prev.ready && prev.left === nextLeft && prev.width === nextWidth
+          ? prev
+          : { left: nextLeft, width: nextWidth, ready: true },
+      )
     }
-    measure()
     const list = listRef.current
     if (!list || typeof ResizeObserver === "undefined") {
       window.addEventListener("resize", measure)
@@ -74,7 +91,7 @@ export function MorphTabList<T extends string>({
     const observer = new ResizeObserver(measure)
     observer.observe(list)
     return () => observer.disconnect()
-  }, [activeIndex, tabs])
+  }, [])
 
   const activate = (index: number) => {
     const next = tabs[index]

@@ -97,6 +97,15 @@ type ClusterClientManager interface {
 	GetRestConfig(ctx context.Context, secretName, namespace string) (*rest.Config, error)
 }
 
+// RolloutStreamGuardian is the optional closed-loop streaming canary judge
+// (backed by internal/stream.Engine) that auto-pins active rollouts for live
+// pod log tailing + 5s telemetry and returns sub-second canary-vs-stable verdicts.
+type RolloutStreamGuardian interface {
+	EnsureRolloutWatch(cluster, namespace, rolloutName, application, stableSelector, canarySelector, revision string)
+	EvaluateRolloutVerdict(cluster, namespace, rolloutName string) (verdict, reason, capsuleID string)
+	CompleteRolloutWatch(cluster, namespace, rolloutName string)
+}
+
 type RolloutReconciler struct {
 	Client        client.Client
 	Scheme        *runtime.Scheme
@@ -106,12 +115,13 @@ type RolloutReconciler struct {
 	// TargetClient and TargetDynamic are the per-reconcile copies pointing at
 	// the rollout's own cluster. They stay unset on the shared reconciler so two
 	// concurrent rollouts cannot see each other's connections.
-	TargetClient  client.Client
-	TargetDynamic dynamic.Interface
-	Analyzer      *analysis.CELAnalyzer
-	EventRecorder record.EventRecorder
-	EventBroker   *events.Broker
-	Clock         clock.Clock
+	TargetClient   client.Client
+	TargetDynamic  dynamic.Interface
+	Analyzer       *analysis.CELAnalyzer
+	EventRecorder  record.EventRecorder
+	EventBroker    *events.Broker
+	StreamGuardian RolloutStreamGuardian
+	Clock          clock.Clock
 }
 
 // +kubebuilder:rbac:groups=rollouts.paprika.io,resources=rollouts,verbs=get;list;watch;create;update;patch;delete
@@ -196,6 +206,9 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 	}
 
 	if !ro.DeletionTimestamp.IsZero() {
+		if r.StreamGuardian != nil {
+			r.StreamGuardian.CompleteRolloutWatch(rolloutClusterName(&ro), ro.Namespace, ro.Name)
+		}
 		return r.handleDeletion(ctx, &ro)
 	}
 
@@ -259,6 +272,7 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 	}
 
 	r.reconcileTrafficAndAnalysis(ctx, &ro, result, prePromoGate, ranPrePromo, log)
+	r.applyStreamGuardian(&ro, result, log)
 
 	r.updateStatusFromResult(&ro, result, prevStepIdx)
 
@@ -295,6 +309,72 @@ func (r *RolloutReconciler) reconcileTrafficAndAnalysis(
 		if err := r.runAnalysis(ctx, ro, result); err != nil {
 			log.Error(err, "Analysis failed")
 		}
+	}
+}
+
+func rolloutClusterName(ro *rolloutsv1alpha1.Rollout) string {
+	if ro.Spec.Cluster != nil && ro.Spec.Cluster.Name != "" {
+		return ro.Spec.Cluster.Name
+	}
+	return "in-cluster"
+}
+
+func (r *RolloutReconciler) applyStreamGuardian(ro *rolloutsv1alpha1.Rollout, result *core.SyncResult, log logr.Logger) {
+	if r.StreamGuardian == nil || ro == nil || result == nil {
+		return
+	}
+	cluster := rolloutClusterName(ro)
+	if isTerminalRolloutAction(result.Action) {
+		r.StreamGuardian.CompleteRolloutWatch(cluster, ro.Namespace, ro.Name)
+		return
+	}
+	appName := ro.Name
+	if ro.Spec.Target.Name != "" {
+		appName = ro.Spec.Target.Name
+	}
+	r.StreamGuardian.EnsureRolloutWatch(cluster, ro.Namespace, ro.Name, appName, ro.Status.StableRS, ro.Status.CanaryRS, ro.Status.CurrentPodHash)
+	verdict, reason, capsuleID := r.StreamGuardian.EvaluateRolloutVerdict(cluster, ro.Namespace, ro.Name)
+	r.enforceStreamGuardianVerdict(ro, result, verdict, reason, capsuleID, log)
+}
+
+func isTerminalRolloutAction(action core.Action) bool {
+	return action == core.ActionComplete || action == core.ActionAbort || action == core.ActionRollback
+}
+
+func (r *RolloutReconciler) enforceStreamGuardianVerdict(ro *rolloutsv1alpha1.Rollout, result *core.SyncResult, verdict, reason, capsuleID string, log logr.Logger) {
+	if verdict != "rollback" && verdict != "hold" {
+		return
+	}
+	msg := formatGuardianMessage(verdict, reason, capsuleID)
+	if verdict == "rollback" {
+		log.Info("Streaming Rollout Guardian triggered abort", "rollout", ro.Name, "namespace", ro.Namespace, "capsule", capsuleID, "reason", reason)
+		ro.Status.Abort = true
+		result.Action = core.ActionAbort
+		r.recordGuardianCondition(ro, "StreamingGuardAbort", msg)
+		return
+	}
+	log.Info("Streaming Rollout Guardian holding rollout", "rollout", ro.Name, "namespace", ro.Namespace, "capsule", capsuleID, "reason", reason)
+	if result.Action == core.ActionStep || result.Action == core.ActionPromote {
+		result.Action = core.ActionPause
+	}
+	r.recordGuardianCondition(ro, "StreamingGuardHold", msg)
+}
+
+func formatGuardianMessage(verdict, reason, capsuleID string) string {
+	prefix := "Streaming Rollout Guardian holding progression: "
+	if verdict == "rollback" {
+		prefix = "Streaming Rollout Guardian triggered abort: "
+	}
+	if capsuleID != "" {
+		return prefix + reason + " (capsule=" + capsuleID + ")"
+	}
+	return prefix + reason
+}
+
+func (r *RolloutReconciler) recordGuardianCondition(ro *rolloutsv1alpha1.Rollout, condReason, msg string) {
+	setCondition(ro, progressingCondition, metav1.ConditionFalse, condReason, msg)
+	if r.EventRecorder != nil {
+		r.EventRecorder.Event(ro, corev1.EventTypeWarning, condReason, msg)
 	}
 }
 

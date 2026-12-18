@@ -206,6 +206,11 @@ func (r *ApplicationReconciler) verifyPromotionGates(ctx context.Context, app *p
 	if candidate.Phase == "AwaitingApproval" {
 		return nil
 	}
+	if r.WaveBreaker != nil {
+		if blocked, reason, breakerID := r.WaveBreaker.ShouldBlockPromotion("", app.Namespace, app.Name, ""); blocked {
+			return promotionBlocked("WaveCircuitBreakerTripped", fmt.Sprintf("Multi-cluster wave circuit-breaker %s halted promotion: %s", breakerID, reason))
+		}
+	}
 	if candidate.VerificationStartedAt == nil {
 		candidate.VerificationStartedAt = ptrToPromotionTime(r.currentTime())
 	}

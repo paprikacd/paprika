@@ -404,14 +404,27 @@ func TestBrowserSessionConfigurationAndBounds(t *testing.T) {
 		response := httptest.NewRecorder()
 		PublicConfigHandler(Config{Enabled: true, TokenSecret: []byte("secret")}, authenticator)(response, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/auth/config", http.NoBody))
 		var config struct {
-			Basic   struct{ Enabled bool }
-			Session struct{ RefreshEnabled bool }
+			AuthRequired bool `json:"authRequired"`
+			Basic        struct{ Enabled bool }
+			Session      struct{ RefreshEnabled bool }
 		}
 		require.NoError(t, json.Unmarshal(response.Body.Bytes(), &config))
+		assert.True(t, config.AuthRequired)
 		assert.False(t, config.Basic.Enabled)
 		assert.Equal(t, enabled, config.Session.RefreshEnabled)
 		assert.NotContains(t, response.Body.String(), "secret")
 	}
+	disabledRec := httptest.NewRecorder()
+	PublicConfigHandler(Config{Enabled: false}, nil)(disabledRec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/auth/config", http.NoBody))
+	var disabledCfg struct {
+		AuthRequired bool `json:"authRequired"`
+		OIDC         struct{ Enabled bool }
+		Basic        struct{ Enabled bool }
+	}
+	require.NoError(t, json.Unmarshal(disabledRec.Body.Bytes(), &disabledCfg))
+	assert.False(t, disabledCfg.AuthRequired)
+	assert.False(t, disabledCfg.OIDC.Enabled)
+	assert.False(t, disabledCfg.Basic.Enabled)
 	for _, handler := range []http.HandlerFunc{authenticator.RefreshHandler(), authenticator.LogoutHandler()} {
 		response := browserRequest(t, handler, "/auth/refresh", strings.Repeat("x", 1025), nil)
 		assert.Equal(t, 400, response.Code)
