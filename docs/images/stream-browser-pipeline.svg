@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="540" viewBox="0 0 1200 540" role="img" aria-labelledby="t3 d3">
+<title id="t3">Browser streaming acceleration: Web Worker, native gzip decompression, and fixed-DOM slot pool</title>
+<desc id="d3">Comparison diagram contrasting naive main-thread JSON streaming against Paprika Stream's ConnectRPC gzip transport, dedicated Web Worker with native C++ DecompressionStream gzip decoding and 10,000-record ring buffer, and RecyclerView-style fixed-DOM slot-pooled virtualizer keeping mounted rows at or below 22 and p95 frame time at 9.2 milliseconds.</desc>
+<defs>
+ <pattern id="dots3" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="0.9" fill="#1d2d3d" fill-opacity="0.10"/></pattern>
+ <marker id="arr-m3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#94a3b8"/></marker>
+ <marker id="arr-s3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#416180"/></marker>
+ <marker id="arr-c3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#bf4520"/></marker>
+ <marker id="arr-t3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#0f766e"/></marker>
+</defs>
+
+<rect width="1200" height="540" fill="#f2f2f3"/>
+<rect width="1200" height="540" fill="url(#dots3)"/>
+
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="36" y="34" font-size="12" font-weight="700" letter-spacing="2.4" fill="#416180">PAPRIKA STREAM · BROWSER ACCELERATION</text>
+ <text x="36" y="64" font-size="25" font-weight="700" fill="#1d2d3d">Zero-jank 60fps streaming: Web Worker + native gzip + fixed-DOM slot pool</text>
+ <text x="36" y="88" font-size="14" fill="#52677b">Offloading decompression, protobuf decoding, and ring-buffer filtering keeps the React main thread strictly bound to visible rows.</text>
+</g>
+
+<!-- Top Track: Naive Approach (Muted) -->
+<rect x="36" y="112" width="1128" height="122" rx="6" fill="#ffffff" fill-opacity="0.72" stroke="#cbd5e1" stroke-dasharray="5,4"/>
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="56" y="135" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#64748b">TYPICAL MAIN-THREAD STREAMING (BEFORE)</text>
+
+ <rect x="56" y="148" width="232" height="70" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+ <text x="72" y="172" font-size="14" font-weight="700" fill="#475569">Raw JSON / SSE Stream</text>
+ <text x="72" y="194" font-size="12" fill="#64748b">1,672.2 KB cold snapshot + bursts</text>
+
+ <path d="M288 183 H338" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr-m3)"/>
+
+ <rect x="342" y="148" width="278" height="70" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+ <text x="358" y="172" font-size="14" font-weight="700" fill="#475569">Main-Thread JSON.parse + Filter</text>
+ <text x="358" y="194" font-size="12" fill="#64748b">Competes directly with scroll &amp; paint</text>
+
+ <path d="M620 183 H670" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr-m3)"/>
+
+ <rect x="674" y="148" width="236" height="70" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+ <text x="690" y="172" font-size="14" font-weight="700" fill="#475569">Mount/Unmount DOM Churn</text>
+ <text x="690" y="194" font-size="12" fill="#64748b">Hundreds of React reconciles/sec</text>
+
+ <path d="M910 183 H954" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#arr-m3)"/>
+
+ <rect x="958" y="148" width="186" height="70" rx="4" fill="#fef2f2" stroke="#fca5a5"/>
+ <text x="974" y="172" font-size="14" font-weight="700" fill="#991b1b">Dropped Frames</text>
+ <text x="974" y="194" font-size="12" fill="#b91c1c">GC pauses &amp; heap bloat</text>
+</g>
+
+<!-- Bottom Track: Paprika Accelerated Pipeline -->
+<rect x="36" y="254" width="1128" height="178" rx="6" fill="#ffffff" stroke="#416180" stroke-width="1.5"/>
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="56" y="278" font-size="11" font-weight="700" letter-spacing="1.6" fill="#1d2d3d">PAPRIKA STREAM ACCELERATED PIPELINE (AFTER)</text>
+
+ <!-- Step 1: Server Gzip -->
+ <rect x="56" y="294" width="218" height="118" rx="4" fill="#e7f0f8" stroke="#416180" stroke-width="1.5"/>
+ <text x="72" y="316" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#416180">1 · SERVER WIRE</text>
+ <text x="72" y="340" font-size="15.5" font-weight="700" fill="#1d2d3d">ConnectRPC Gzip</text>
+ <text x="72" y="362" font-size="12" fill="#52677b">Binary protobuf frames</text>
+ <text x="72" y="381" font-size="12" fill="#52677b">WithCompressMinBytes(512)</text>
+ <text x="72" y="401" font-size="12" font-weight="700" fill="#0f766e">42.4 KB wire (39.4× smaller)</text>
+
+ <path d="M274 353 H324" fill="none" stroke="#bf4520" stroke-width="2" marker-end="url(#arr-c3)"/>
+ <text x="299" y="342" text-anchor="middle" font-size="10.5" font-weight="700" fill="#bf4520">gzip</text>
+
+ <!-- Step 2: Dedicated Web Worker (FOCAL CORAL) -->
+ <rect x="328" y="294" width="332" height="118" rx="4" fill="#ffffff" stroke="#bf4520" stroke-width="2.2"/>
+ <rect x="328" y="294" width="6" height="118" rx="2" fill="#bf4520"/>
+ <text x="346" y="316" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#bf4520">2 · OFF-MAIN-THREAD WORKER</text>
+ <text x="346" y="340" font-size="16" font-weight="700" fill="#1d2d3d">stream-feed.worker.ts</text>
+ <text x="346" y="362" font-size="12" fill="#52677b">Native C++ DecompressionStream("gzip")</text>
+ <text x="346" y="381" font-size="12" fill="#52677b">10,000-record ring buffer + off-thread DSL filter</text>
+ <text x="346" y="401" font-size="12" font-weight="700" fill="#bf4520">0 ms main-thread parse or filter work</text>
+
+ <path d="M660 353 H726" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-t3)"/>
+ <text x="693" y="341" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">~22 rows</text>
+ <text x="693" y="368" text-anchor="middle" font-size="10" fill="#52677b">viewport only</text>
+
+ <!-- Step 3: Slot-Pooled Fixed-DOM Virtualizer (EMERALD) -->
+ <rect x="730" y="294" width="234" height="118" rx="4" fill="#1d2d3d" stroke="#0f766e" stroke-width="2"/>
+ <text x="746" y="316" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#91d3bf">3 · MAIN THREAD RENDER</text>
+ <text x="746" y="340" font-size="15.5" font-weight="700" fill="#ffffff">Slot-Pooled Virtualizer</text>
+ <text x="746" y="362" font-size="12" fill="#c7dceb">RecyclerView-style free-list</text>
+ <text x="746" y="381" font-size="12" fill="#c7dceb">Recycles existing row DOM</text>
+ <text x="746" y="401" font-size="12" font-weight="700" fill="#91d3bf">Mounted rows capped &lt;= 22</text>
+
+ <path d="M964 353 H996" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-t3)"/>
+
+ <!-- Step 4: Verified Chromium Result -->
+ <rect x="1000" y="294" width="144" height="118" rx="4" fill="#ecfdf5" stroke="#0f766e" stroke-width="1.5"/>
+ <text x="1014" y="316" font-size="10.5" font-weight="700" letter-spacing="1" fill="#0f766e">VERIFIED RESULT</text>
+ <text x="1014" y="344" font-size="22" font-weight="700" fill="#065f46">9.2 ms</text>
+ <text x="1014" y="363" font-size="11.5" fill="#047857">p95 frame (60fps)</text>
+ <text x="1014" y="384" font-size="12" font-weight="700" fill="#065f46">8.80 MB heap</text>
+ <text x="1014" y="401" font-size="11" fill="#047857">0 dropped frames</text>
+</g>
+
+<!-- Bottom measured comparison strip -->
+<rect x="36" y="452" width="1128" height="62" rx="6" fill="#1d2d3d"/>
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="58" y="476" font-size="11" font-weight="700" letter-spacing="1.4" fill="#9cc4e0">WIRE COMPRESSION</text>
+ <text x="58" y="497" font-size="14" font-weight="700" fill="#ffffff">1,672.2 KB → <tspan fill="#91d3bf">42.4 KB (39.4×)</tspan></text>
+
+ <text x="362" y="476" font-size="11" font-weight="700" letter-spacing="1.4" fill="#9cc4e0">MOUNTED DOM ROWS</text>
+ <text x="362" y="497" font-size="14" font-weight="700" fill="#ffffff">Fixed ceiling: <tspan fill="#91d3bf">22 rows max</tspan></text>
+
+ <text x="646" y="476" font-size="11" font-weight="700" letter-spacing="1.4" fill="#9cc4e0">SCROLL &amp; BURST P95</text>
+ <text x="646" y="497" font-size="14" font-weight="700" fill="#ffffff"><tspan fill="#91d3bf">9.2 ms</tspan> (0 dropped frames)</text>
+
+ <text x="920" y="476" font-size="11" font-weight="700" letter-spacing="1.4" fill="#9cc4e0">POST-GC JS HEAP</text>
+ <text x="920" y="497" font-size="14" font-weight="700" fill="#ffffff"><tspan fill="#91d3bf">8.80 MB</tspan> (10k ring off-thread)</text>
+</g>
+</svg>

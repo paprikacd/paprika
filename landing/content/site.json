@@ -1121,6 +1121,31 @@
         "alt": "Four-quadrant rollout triage diagram covering scheduling quotas, image pulls, crash loops, and PDB deadlocks.",
         "caption": "Isolate scheduling, image, crash, and disruption-budget causes before forcing a rollout."
       }
+    },
+    {
+      "slug": "real-time-kubernetes-stream-flight-recorder-cel-crds",
+      "title": "Paprika Stream: Activity-Driven Multi-Cluster Streaming, Black-Box Flight Recorder & Live CRD Triggers",
+      "description": "How Paprika Stream watches 100 Kubernetes clusters and CRDs over protobuf, captures black-box incident capsules with CEL triggers, and streams at 60fps.",
+      "category": "Architecture",
+      "date": "2026-12-18T02:00:00Z",
+      "source": "landing/content/blog/real-time-kubernetes-stream-flight-recorder-cel-crds.md",
+      "image": {
+        "src": "article-images/stream-engine.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/stream-engine-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Three-stage diagram showing protobuf Kubernetes ingestion and attention scoring, CEL triggers recording pre/post horizon capsules into a persistent disk-gzip LRU, and Rollout Guardian with a 60fps Web Worker console and MCP tools.",
+        "caption": "Paprika Stream watches built-in protobuf resources and on-demand CRD metadata inside a bounded horizon, promoting full objects only when entities heat up or CEL triggers match."
+      },
+      "cover": {
+        "src": "editorial/real-time-kubernetes-stream-flight-recorder-cel-crds.svg",
+        "alt": "Technical architecture artwork showing 100 Kubernetes clusters streaming protobuf built-ins and on-demand CRD metadata into Paprika's Activity Horizon, feeding the Black-Box Flight Recorder, CEL CRD triggers, Rollout Guardian, and a 60fps Web Worker console.",
+        "caption": "Activity-driven multi-cluster streaming turns noisy cluster feeds into bounded forensic capsules, live CRD triggers, and real-time rollout safety."
+      }
     }
   ],
   "comparisons": [
