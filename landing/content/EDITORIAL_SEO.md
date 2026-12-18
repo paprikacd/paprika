@@ -17,6 +17,7 @@ publication timestamps, canonical URLs, sitemap entries and RSS items.
 | Trace-to-log correlation, live Pyroscope profiling & OpenCost FinOps | `truthful-investigation-workbenches-logs-profiles-and-costs` | Investigation workbenches guide, Pyroscope provider, OpenCost provider |
 | Dashboards as code for humans & AI agents | `dashboards-as-code-and-ai-coauthoring` | Dashboards as code guide, Explore metadata compatibility, exact-ETag co-authoring |
 | Truthful SLO burn populations, memory request ledgers & alert dry-runs | `slo-burn-populations-memory-ledgers-and-rule-dryrun` | Data coverage guide, workbenches guide, Kubernetes widgets |
+| Real-time multi-cluster Kubernetes streaming, Flight Recorder & CEL CRD triggers | `real-time-kubernetes-stream-flight-recorder-cel-crds` | Stream Engine architecture spec, 100-cluster protobuf/CRD scaling, Flight Recorder capsules, Rollout Guardian, Fleet MCP stream tools |
 
 All of the above are *educational intents*, not claims about search volume,
 ranking position or customers. No keyword research or Search Console access is

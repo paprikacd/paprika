@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="540" viewBox="0 0 1200 540" role="img" aria-labelledby="t2 d2">
+<title id="t2">Black-Box Flight Recorder and CEL trigger capture timeline</title>
+<desc id="d2">Timeline diagram showing how Paprika's Black-Box Flight Recorder buffers pre-incident telemetry before T0, evaluates incoming records through an O(1) fast-path index and compiled CEL rule engine at T0, captures post-incident pod logs and K8s snapshots, and seals compressed capsules into a pin-aware persistent disk LRU.</desc>
+<defs>
+ <pattern id="dots2" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="0.9" fill="#1d2d3d" fill-opacity="0.10"/></pattern>
+ <marker id="arr-s2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#416180"/></marker>
+ <marker id="arr-c2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#bf4520"/></marker>
+ <marker id="arr-t2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#0f766e"/></marker>
+</defs>
+
+<rect width="1200" height="540" fill="#f2f2f3"/>
+<rect width="1200" height="540" fill="url(#dots2)"/>
+
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="36" y="34" font-size="12" font-weight="700" letter-spacing="2.4" fill="#416180">PAPRIKA STREAM · BLACK-BOX FLIGHT RECORDER</text>
+ <text x="36" y="64" font-size="25" font-weight="700" fill="#1d2d3d">Time-travel incident capture with CEL triggers &amp; persistent disk LRU</text>
+ <text x="36" y="88" font-size="14" fill="#52677b">Pre-incident context is frozen retroactively from the horizon ring at T0, enriched post-trigger, and compressed into bounded disk capsules.</text>
+</g>
+
+<!-- Phase background bands -->
+<rect x="36" y="114" width="446" height="202" rx="6" fill="#e7f0f8" fill-opacity="0.72" stroke="#b8c7d4" stroke-width="1"/>
+<rect x="494" y="114" width="174" height="202" rx="6" fill="#bf4520" fill-opacity="0.08" stroke="#bf4520" stroke-width="1.8"/>
+<rect x="680" y="114" width="290" height="202" rx="6" fill="#ffffff" stroke="#b8c7d4" stroke-width="1"/>
+<rect x="982" y="114" width="182" height="202" rx="6" fill="#0f766e" fill-opacity="0.08" stroke="#0f766e" stroke-width="1.8"/>
+
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="52" y="136" font-size="11" font-weight="700" letter-spacing="1.4" fill="#416180">PRE-WINDOW (T0 - 120s → T0)</text>
+ <text x="510" y="136" font-size="11" font-weight="700" letter-spacing="1.4" fill="#bf4520">T0 · TRIGGER GATE</text>
+ <text x="696" y="136" font-size="11" font-weight="700" letter-spacing="1.4" fill="#416180">POST-WINDOW (T0 → T0 + 60s)</text>
+ <text x="998" y="136" font-size="11" font-weight="700" letter-spacing="1.4" fill="#0f766e">SEALED CAPSULE</text>
+</g>
+
+<!-- Main horizontal timeline axis -->
+<line x1="60" y1="242" x2="964" y2="242" stroke="#416180" stroke-width="2.5" marker-end="url(#arr-s2)"/>
+<line x1="581" y1="226" x2="581" y2="262" stroke="#bf4520" stroke-width="2" stroke-dasharray="4,3"/>
+
+<!-- Pre-window plotted events -->
+<g font-family="Arial, Helvetica, sans-serif">
+ <!-- Event 1 -->
+ <circle cx="118" cy="242" r="6" fill="#416180"/>
+ <line x1="118" y1="236" x2="118" y2="212" stroke="#416180" stroke-width="1.2"/>
+ <rect x="52" y="154" width="132" height="58" rx="4" fill="#ffffff" stroke="#b8c7d4"/>
+ <text x="62" y="172" font-size="10.5" font-weight="700" fill="#416180">T - 95s · ROLLOUT</text>
+ <text x="62" y="190" font-size="12" font-weight="700" fill="#1d2d3d">v2.15.0-rc2 25%</text>
+ <text x="62" y="205" font-size="11" fill="#52677b">Canary step started</text>
+
+ <!-- Event 2 -->
+ <circle cx="268" cy="242" r="6" fill="#416180"/>
+ <line x1="268" y1="236" x2="268" y2="212" stroke="#416180" stroke-width="1.2"/>
+ <rect x="200" y="154" width="136" height="58" rx="4" fill="#ffffff" stroke="#b8c7d4"/>
+ <text x="210" y="172" font-size="10.5" font-weight="700" fill="#416180">T - 40s · CRD META</text>
+ <text x="210" y="190" font-size="12" font-weight="700" fill="#1d2d3d">Certificate warn</text>
+ <text x="210" y="205" font-size="11" fill="#52677b">ACME retry pending</text>
+
+ <!-- Event 3 -->
+ <circle cx="412" cy="242" r="6" fill="#d97706"/>
+ <line x1="412" y1="236" x2="412" y2="212" stroke="#d97706" stroke-width="1.2"/>
+ <rect x="348" y="154" width="126" height="58" rx="4" fill="#ffffff" stroke="#d97706"/>
+ <text x="358" y="172" font-size="10.5" font-weight="700" fill="#b45309">T - 12s · TRACE</text>
+ <text x="358" y="190" font-size="12" font-weight="700" fill="#1d2d3d">pgxpool 640ms</text>
+ <text x="358" y="205" font-size="11" fill="#52677b">Latency spike 7.8×</text>
+
+ <!-- Ring buffer note below axis -->
+ <text x="260" y="276" text-anchor="middle" font-size="12" font-weight="700" fill="#1d2d3d">Continuous zero-overhead ring buffer</text>
+ <text x="260" y="294" text-anchor="middle" font-size="11.5" fill="#52677b">Retroactively copied into capsule when T0 fires</text>
+
+ <!-- T0 focal marker -->
+ <circle cx="581" cy="242" r="9" fill="#bf4520" stroke="#ffffff" stroke-width="2.5"/>
+ <rect x="506" y="154" width="150" height="72" rx="4" fill="#bf4520"/>
+ <text x="518" y="174" font-size="10.5" font-weight="700" letter-spacing="1" fill="#fde8e0">CEL / ANOMALY FIRES</text>
+ <text x="518" y="194" font-size="13.5" font-weight="700" fill="#ffffff">Trigger Matched</text>
+ <text x="518" y="213" font-size="11" fill="#fde8e0">0.07 ms / 1,000 recs</text>
+ <text x="581" y="282" text-anchor="middle" font-size="11.5" font-weight="700" fill="#bf4520">Cooldown guarded</text>
+ <text x="581" y="298" text-anchor="middle" font-size="11" fill="#52677b">Deduplicates storms</text>
+
+ <!-- Post-window actions -->
+ <circle cx="754" cy="242" r="6" fill="#416180"/>
+ <line x1="754" y1="236" x2="754" y2="212" stroke="#416180" stroke-width="1.2"/>
+ <rect x="692" y="154" width="128" height="58" rx="4" fill="#f8fafc" stroke="#b8c7d4"/>
+ <text x="702" y="172" font-size="10.5" font-weight="700" fill="#416180">T + 5s · LOGS</text>
+ <text x="702" y="190" font-size="12" font-weight="700" fill="#1d2d3d">Tail canary pods</text>
+ <text x="702" y="205" font-size="11" fill="#52677b">Attach live stderr</text>
+
+ <circle cx="894" cy="242" r="6" fill="#416180"/>
+ <line x1="894" y1="236" x2="894" y2="212" stroke="#416180" stroke-width="1.2"/>
+ <rect x="832" y="154" width="128" height="58" rx="4" fill="#f8fafc" stroke="#b8c7d4"/>
+ <text x="842" y="172" font-size="10.5" font-weight="700" fill="#416180">T + 25s · ENRICH</text>
+ <text x="842" y="190" font-size="12" font-weight="700" fill="#1d2d3d">K8s YAML snap</text>
+ <text x="842" y="205" font-size="11" fill="#52677b">Rollout + Pod + CRD</text>
+
+ <text x="825" y="276" text-anchor="middle" font-size="12" font-weight="700" fill="#1d2d3d">Targeted evidence capture</text>
+ <text x="825" y="294" text-anchor="middle" font-size="11.5" fill="#52677b">Includes suspect ranking &amp; root-cause clues</text>
+
+ <!-- Sealed Capsule Card -->
+ <rect x="996" y="154" width="154" height="146" rx="4" fill="#1d2d3d" stroke="#0f766e" stroke-width="1.5"/>
+ <text x="1010" y="176" font-size="10.5" font-weight="700" letter-spacing="1.2" fill="#91d3bf">GZIP DISK CAPSULE</text>
+ <text x="1010" y="202" font-size="16" font-weight="700" fill="#ffffff">tq7wqm-5</text>
+ <text x="1010" y="224" font-size="12" fill="#c7dceb">75 pre + 24 post recs</text>
+ <text x="1010" y="244" font-size="12" fill="#91d3bf">9.3× gzip (~1.8–12 KiB)</text>
+ <text x="1010" y="264" font-size="11.5" fill="#c7dceb">Suspect: Certificate 85%</text>
+ <text x="1010" y="286" font-size="11" font-weight="700" fill="#e8b86d">Queryable via UI + MCP</text>
+</g>
+
+<!-- Lower Dual Mechanism Cards: Fast-Path Gate & Persistent Disk LRU -->
+<g font-family="Arial, Helvetica, sans-serif">
+ <!-- Left card: Fast-path CEL evaluation -->
+ <rect x="36" y="340" width="554" height="170" rx="6" fill="#ffffff" stroke="#b8c7d4" stroke-width="1.3"/>
+ <text x="56" y="366" font-size="11" font-weight="700" letter-spacing="1.5" fill="#416180">TWO-STAGE CEL TRIGGER EVALUATION (TRIGGER_FASTPATH.GO)</text>
+ <line x1="56" y1="376" x2="570" y2="376" stroke="#e2e8f0"/>
+
+ <rect x="56" y="392" width="224" height="96" rx="4" fill="#e7f0f8" stroke="#9eb8cf"/>
+ <text x="70" y="414" font-size="11" font-weight="700" fill="#416180">STAGE 1 · ZERO-ALLOC FAST PATH</text>
+ <text x="70" y="436" font-size="14" font-weight="700" fill="#1d2d3d">Pre-indexed Key Filter</text>
+ <text x="70" y="456" font-size="12" fill="#52677b">Rejects 99%+ via Kind, APIVersion,</text>
+ <text x="70" y="473" font-size="12" fill="#52677b">Signal, Cluster, and min Severity</text>
+
+ <path d="M280 440 H322" fill="none" stroke="#bf4520" stroke-width="2" marker-end="url(#arr-c2)"/>
+
+ <rect x="326" y="392" width="244" height="96" rx="4" fill="#ffffff" stroke="#bf4520" stroke-width="1.5"/>
+ <text x="340" y="414" font-size="11" font-weight="700" fill="#bf4520">STAGE 2 · COMPILED CEL AST</text>
+ <text x="340" y="436" font-size="14" font-weight="700" fill="#1d2d3d">Deep CRD Field Predicates</text>
+ <text x="338" y="456" font-size="10.5" font-family="Courier New, monospace" fill="#1d2d3d">status.conditions.exists(c,</text>
+ <text x="338" y="473" font-size="10.5" font-family="Courier New, monospace" fill="#1d2d3d"> c.type=="Ready" &amp;&amp; c.status!="True")</text>
+
+ <!-- Right card: Persistent Disk LRU -->
+ <rect x="610" y="340" width="554" height="170" rx="6" fill="#ffffff" stroke="#b8c7d4" stroke-width="1.3"/>
+ <text x="630" y="366" font-size="11" font-weight="700" letter-spacing="1.5" fill="#0f766e">BOUNDED PERSISTENT DISK LRU (PERSISTENT_LRU.GO)</text>
+ <line x1="630" y1="376" x2="1144" y2="376" stroke="#e2e8f0"/>
+
+ <!-- Visual LRU slots -->
+ <rect x="630" y="392" width="112" height="58" rx="4" fill="#1d2d3d" stroke="#0f766e" stroke-width="1.5"/>
+ <text x="686" y="414" text-anchor="middle" font-size="10.5" font-weight="700" fill="#91d3bf">PINNED (KEEP)</text>
+ <text x="686" y="434" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">Never evicted</text>
+
+ <rect x="754" y="392" width="112" height="58" rx="4" fill="#e7f0f8" stroke="#416180"/>
+ <text x="810" y="414" text-anchor="middle" font-size="10.5" font-weight="700" fill="#416180">RECENT SEALED</text>
+ <text x="810" y="434" text-anchor="middle" font-size="12" font-weight="700" fill="#1d2d3d">Hot forensic</text>
+
+ <rect x="878" y="392" width="112" height="58" rx="4" fill="#f8fafc" stroke="#b8c7d4"/>
+ <text x="934" y="414" text-anchor="middle" font-size="10.5" font-weight="700" fill="#52677b">AGING UNPINNED</text>
+ <text x="934" y="434" text-anchor="middle" font-size="12" fill="#52677b">Next to evict</text>
+
+ <path d="M990 421 H1024" fill="none" stroke="#bf4520" stroke-width="1.8" stroke-dasharray="4,3" marker-end="url(#arr-c2)"/>
+
+ <rect x="1028" y="392" width="116" height="58" rx="4" fill="#fef2f2" stroke="#bf4520" stroke-dasharray="4,3"/>
+ <text x="1086" y="414" text-anchor="middle" font-size="10.5" font-weight="700" fill="#bf4520">AUTO-EVICTED</text>
+ <text x="1086" y="434" text-anchor="middle" font-size="11.5" fill="#7f1d1d">Reclaims bytes</text>
+
+ <text x="630" y="476" font-size="12" fill="#52677b">Configured via <tspan font-family="Courier New, monospace" fill="#1d2d3d">PAPRIKA_STREAM_CAPTURE_MAX_MB</tspan> &amp; <tspan font-family="Courier New, monospace" fill="#1d2d3d">MAX_CAPSULES</tspan>.</text>
+ <text x="630" y="496" font-size="12" fill="#0f766e">Crash-safe atomic writes · survives restarts · verified leak-free in soak tests.</text>
+</g>
+</svg>

@@ -80,6 +80,12 @@ const figures = [
       { label: 'Sign in', icon: 'shield', lines: ['Native OAuth flow', 'Review requested access', 'Keep credentials private'] },
       { label: 'Verify access', icon: 'query', lines: ['/mcp: fleet tools', '/observe/mcp: telemetry', 'Discover authorized tools'] },
     ], note: ['Fleet and Observe use distinct token audiences and permissions.', 'Installing a plugin does not grant access to a server.'] },
+  { id: 'stream-engine', title: 'Stream activity and record incidents', subtitle: 'Watch built-in protobuf resources and on-demand CRDs inside a bounded horizon.',
+    cards: [
+      { label: 'Ingest & score', icon: 'cluster', lines: ['Protobuf K8s informers', 'On-demand CRD metadata', 'Score hot entities 0-100'] },
+      { label: 'Trigger & record', icon: 'metric', lines: ['CEL rules + OpenAPI v3', 'Pre/post horizon ring', 'Persistent disk-gzip LRU'] },
+      { label: 'Guard & inspect', icon: 'shield', lines: ['Canary vs stable diff', 'Fleet wave breakers', '60fps Worker UI + MCP'] },
+    ], note: ['Metadata watches avoid full CRD JSON until an entity heats up or a trigger matches.', 'Inspect sealed capsules alongside live workload health and drift.'] },
 ];
 
 function renderFigure(figure, mobile) {

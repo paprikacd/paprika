@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Paprika Stream: multi-cluster protobuf streaming, Flight Recorder, and CEL CRD triggers</title>
+<desc id="art-desc">Architecture illustration showing 100 Kubernetes clusters streaming built-in protobuf resources and on-demand CRD metadata into Paprika's Activity Horizon, feeding the Black-Box Flight Recorder, CEL CRD triggers, Streaming Rollout Guardian, and a 60fps Web Worker console.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1c3348"/><stop offset="1" stop-color="#102233"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#9bbbed" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">09 / STREAM ENGINE</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+
+ <!-- Left column: Sources -->
+ <text x="64" y="160" font-size="13" letter-spacing="3" fill="#a1c1d7">FLEET &amp; SIGNAL INGEST</text>
+
+ <rect x="64" y="178" width="268" height="162" fill="#1b344a" stroke="#8bb4ce" stroke-width="2"/>
+ <circle cx="88" cy="206" r="5" fill="#91d3bf"/>
+ <text x="102" y="211" font-size="12" font-weight="700" letter-spacing="2" fill="#9cc4e0">100 CLUSTERS · HTTP/2</text>
+ <path d="M64 226H332" stroke="#5b7f9a"/>
+ <text x="84" y="258" font-size="20" font-weight="700" fill="#eef6fc">Kubernetes Protobuf</text>
+ <text x="84" y="284" font-size="13" fill="#c0d7e8">Built-in informers (Pods, Events, Nodes)</text>
+ <text x="84" y="306" font-size="13" fill="#c0d7e8">PartialObjectMetadata CRD watches</text>
+ <text x="84" y="328" font-size="13" fill="#91d3bf">On-demand full-object promotion</text>
+
+ <rect x="64" y="366" width="268" height="148" fill="#182e42" stroke="#6e93ad" stroke-width="1.5"/>
+ <circle cx="88" cy="394" r="5" fill="#e8b86d"/>
+ <text x="102" y="399" font-size="12" font-weight="700" letter-spacing="2" fill="#9cc4e0">TELEMETRY &amp; ROLLOUTS</text>
+ <path d="M64 414H332" stroke="#53758f"/>
+ <text x="84" y="446" font-size="19" font-weight="700" fill="#eef6fc">Unified Signal Bus</text>
+ <text x="84" y="472" font-size="13" fill="#b7d2e5">Dynamic pod log tailing on hot targets</text>
+ <text x="84" y="494" font-size="13" fill="#b7d2e5">Prometheus · Tempo · Alerts · Canaries</text>
+
+ <!-- Connectors Left -> Center -->
+ <path d="M332 259H380V340H408" fill="none" stroke="#8bb4ce" stroke-width="2.2"/>
+ <path d="M332 440H380V340" fill="none" stroke="#8bb4ce" stroke-width="2.2"/>
+ <path d="M398 331l11 9-11 9" fill="none" stroke="#a4c8e0" stroke-width="2.2"/>
+
+ <!-- Center column: Activity Horizon Core -->
+ <text x="412" y="160" font-size="13" letter-spacing="3" fill="#e8b86d">CORE GO STREAM ENGINE</text>
+ <rect x="412" y="178" width="356" height="336" fill="#203b53" stroke="#e8b86d" stroke-width="2.2"/>
+ <path d="M412 224H768" stroke="#6d92ad"/>
+ <text x="434" y="207" font-size="14" font-weight="700" letter-spacing="2" fill="#f3d49b">ACTIVITY HORIZON &amp; GOVERNOR</text>
+
+ <rect x="434" y="244" width="312" height="72" fill="#172d40" stroke="#769cb8" stroke-width="1.4"/>
+ <text x="452" y="272" font-size="15" font-weight="700" fill="#eef6fc">Attention Tracker &amp; Query DSL</text>
+ <text x="452" y="296" font-size="13" fill="#b7d2e5">Scores hot entities · crd:/api_version:/group:</text>
+
+ <rect x="434" y="330" width="312" height="72" fill="#172d40" stroke="#91d3bf" stroke-width="1.4"/>
+ <text x="452" y="358" font-size="15" font-weight="700" fill="#91d3bf">CEL Fast-Path &amp; OpenAPI v3</text>
+ <text x="452" y="382" font-size="13" fill="#d8ebf8">Live CRD schema discovery · 0.07 ms dry-run</text>
+
+ <rect x="434" y="416" width="312" height="76" fill="#172d40" stroke="#769cb8" stroke-width="1.4"/>
+ <text x="452" y="444" font-size="15" font-weight="700" fill="#eef6fc">Sharded LRU &amp; Adaptive Shedding</text>
+ <text x="452" y="468" font-size="13" fill="#b7d2e5">24-worker coalesced CRD cache · lock-free paths</text>
+
+ <!-- Connectors Center -> Right -->
+ <path d="M768 238H832" fill="none" stroke="#8bb4ce" stroke-width="2.2"/>
+ <path d="M768 346H832" fill="none" stroke="#8bb4ce" stroke-width="2.2"/>
+ <path d="M768 456H832" fill="none" stroke="#8bb4ce" stroke-width="2.2"/>
+ <path d="M821 229l11 9-11 9M821 337l11 9-11 9M821 447l11 9-11 9" fill="none" stroke="#a4c8e0" stroke-width="2.2"/>
+
+ <!-- Right column: Outputs -->
+ <text x="838" y="160" font-size="13" letter-spacing="3" fill="#a1c1d7">FORENSICS, SAFETY &amp; UI</text>
+
+ <rect x="838" y="178" width="298" height="104" fill="#172c40" stroke="#91d3bf" stroke-width="1.8"/>
+ <text x="858" y="208" font-size="12" font-weight="700" letter-spacing="2" fill="#91d3bf">BLACK-BOX FLIGHT RECORDER</text>
+ <text x="858" y="236" font-size="18" font-weight="700" fill="#eef6fc">Persistent LRU Capsules</text>
+ <text x="858" y="262" font-size="13" fill="#b7d2e5">Pre/post telemetry frozen · gzip 9.3x · pin-safe</text>
+
+ <rect x="838" y="294" width="298" height="104" fill="#172c40" stroke="#e58f73" stroke-width="1.8"/>
+ <text x="858" y="324" font-size="12" font-weight="700" letter-spacing="2" fill="#f0a891">ROLLOUT GUARDIAN</text>
+ <text x="858" y="352" font-size="18" font-weight="700" fill="#eef6fc">Contagion &amp; Wave Breakers</text>
+ <text x="858" y="378" font-size="13" fill="#b7d2e5">Canary-vs-stable diff · auto-halt bad waves</text>
+
+ <rect x="838" y="410" width="298" height="104" fill="#172c40" stroke="#8bb4ce" stroke-width="1.8"/>
+ <text x="858" y="440" font-size="12" font-weight="700" letter-spacing="2" fill="#9cc4e0">60FPS CONSOLE + MCP</text>
+ <text x="858" y="468" font-size="18" font-weight="700" fill="#eef6fc">Worker · Gzip · Slot Pool</text>
+ <text x="858" y="494" font-size="12.5" fill="#b7d2e5">39.4x gzip wire · &lt;=22 rows · 7 MCP tools</text>
+
+ <!-- Bottom summary strip -->
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="558">1,700 INFORMERS · 60-106MS</text>
+  <text x="394" y="558">335X LESS CRD JSON</text>
+  <text x="676" y="558">CEL CRD WATCHING</text>
+  <text x="936" y="558">39.4X GZIP STREAM</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">STREAMING / FLIGHT RECORDER / CEL CRD TRIGGERS / ROLLOUT GUARDIAN</text>
+ <path d="M990 628H1136" stroke="#9bbbed" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>
