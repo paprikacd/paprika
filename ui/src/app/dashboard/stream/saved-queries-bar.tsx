@@ -9,6 +9,7 @@ import {
   Pin,
   Radio,
   Sparkles,
+  Terminal,
   Trash2,
   X,
 } from "lucide-react"
@@ -95,6 +96,10 @@ export function buildMCPTailSnippet(q: SavedStreamQuery): string {
   )
 }
 
+export function buildCLITailCommand(q: SavedStreamQuery): string {
+  return `paprika stream tail --saved ${q.id} --follow`
+}
+
 function summarizeSavedFilter(q: SavedStreamQuery): string {
   const f = q.filter
   if (!f) return "all stream signals"
@@ -147,7 +152,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
   const [watchBackground, setWatchBackground] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [librarySearch, setLibrarySearch] = useState("")
-  const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const pinnedQueries = useMemo(() => queries.filter((q) => q.pinned), [queries])
   const filteredLibrary = useMemo(() => {
@@ -184,15 +189,14 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
     setEditorOpen(true)
   }
 
-  const handleCopyMCP = (q: SavedStreamQuery) => {
-    const text = buildMCPTailSnippet(q)
+  const handleCopySnippet = (key: string, text: string) => {
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(text).catch(() => {})
     }
-    setCopiedId(q.id)
+    setCopiedKey(key)
     if (typeof window !== "undefined") {
       window.setTimeout(() => {
-        setCopiedId((cur) => (cur === q.id ? null : cur))
+        setCopiedKey((cur) => (cur === key ? null : cur))
       }, 1800)
     }
   }
@@ -504,11 +508,11 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                     <div className="flex flex-none flex-wrap items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => handleCopyMCP(q)}
+                        onClick={() => handleCopySnippet(`mcp:${q.id}`, buildMCPTailSnippet(q))}
                         title="Copy MCP tail_stream JSON call for this saved_query_id"
                         className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-neutral-700 hover:border-steel-700 hover:text-foreground"
                       >
-                        {copiedId === q.id ? (
+                        {copiedKey === `mcp:${q.id}` ? (
                           <>
                             <Check className="size-3 text-emerald-700" />
                             Copied MCP
@@ -517,6 +521,25 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                           <>
                             <Copy className="size-3" />
                             MCP tail
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleCopySnippet(`cli:${q.id}`, buildCLITailCommand(q))}
+                        title={`Copy CLI command: ${buildCLITailCommand(q)}`}
+                        className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-neutral-700 hover:border-steel-700 hover:text-foreground"
+                      >
+                        {copiedKey === `cli:${q.id}` ? (
+                          <>
+                            <Check className="size-3 text-emerald-700" />
+                            Copied CLI
+                          </>
+                        ) : (
+                          <>
+                            <Terminal className="size-3" />
+                            CLI tail
                           </>
                         )}
                       </button>

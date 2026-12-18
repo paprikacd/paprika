@@ -1693,8 +1693,9 @@ describe("StreamView", () => {
     expect(await screen.findByText(/Certificate commerce\/checkout-edge-tls renewal pending/)).toBeInTheDocument()
     expect(screen.queryByText(/OOMKilled: container checkout exceeded 512Mi limit/)).not.toBeInTheDocument()
     expect(screen.getByLabelText("Minimum severity")).toHaveValue(String(StreamSeverity.WARNING))
+    expect(window.location.search).toContain("view=cert-manager-crds")
 
-    // 2. Open "Saved views" library, copy MCP tail snippet, and delete saved query cleanly
+    // 2. Open "Saved views" library, copy MCP & CLI tail snippets, and delete saved query cleanly
     await user.click(screen.getByRole("button", { name: /Saved views \(1\)/ }))
     const library = screen.getByLabelText("Saved stream views library")
     expect(within(library).getByText("cert-manager-crds")).toBeInTheDocument()
@@ -1703,8 +1704,12 @@ describe("StreamView", () => {
     await user.click(within(library).getByRole("button", { name: "MCP tail" }))
     expect(await within(library).findByText("Copied MCP")).toBeInTheDocument()
 
+    await user.click(within(library).getByRole("button", { name: "CLI tail" }))
+    expect(await within(library).findByText("Copied CLI")).toBeInTheDocument()
+
     await user.click(within(library).getByRole("button", { name: "Delete saved view Cert-Manager CRDs" }))
     await waitFor(() => expect(deleteSavedQuery).toHaveBeenCalledWith({ queryId: "cert-manager-crds" }))
+    await waitFor(() => expect(window.location.search).not.toContain("view=cert-manager-crds"))
 
     // 3. Save a new reusable filter view from the toolbar
     await user.click(screen.getByRole("button", { name: "Save current stream filter" }))

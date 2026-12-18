@@ -137,6 +137,25 @@ function parseInitialTab(raw: string | null): StreamWorkspaceTab {
   return "stream"
 }
 
+function syncSavedViewURLParam(viewId: string | null) {
+  if (typeof window === "undefined" || typeof window.history?.replaceState !== "function") return
+  try {
+    const url = new URL(window.location.href)
+    if (viewId) {
+      url.searchParams.set("view", viewId)
+    } else {
+      url.searchParams.delete("view")
+    }
+    window.history.replaceState(
+      window.history.state,
+      "",
+      `${url.pathname}${url.search}${url.hash}`,
+    )
+  } catch {
+    // Ignore non-hierarchical test URLs.
+  }
+}
+
 export function StreamView({ client }: { client?: StreamClient } = {}) {
   const hasCustomClient = client !== undefined
   const effectiveClient = useMemo(() => client ?? getStreamClient(), [client])
@@ -354,6 +373,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
     (q: SavedStreamQuery) => {
       const f = q.filter
       setActiveSavedQueryId(q.id)
+      syncSavedViewURLParam(q.id)
       setClusterFilter(f?.clusters[0] ?? "")
       setNamespaceFilter(f?.namespaces[0] ?? "")
       setKindFilter(savedQueryToKindValue(q))
@@ -375,6 +395,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
 
   const handleClearActiveSavedQuery = useCallback(() => {
     setActiveSavedQueryId(null)
+    syncSavedViewURLParam(null)
     setClusterFilter("")
     setNamespaceFilter("")
     setKindFilter("")
@@ -394,7 +415,13 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
     async (queryId: string) => {
       const ok = await deleteSavedQuery(queryId)
       if (ok) {
-        setActiveSavedQueryId((cur) => (cur === queryId ? null : cur))
+        setActiveSavedQueryId((cur) => {
+          if (cur === queryId) {
+            syncSavedViewURLParam(null)
+            return null
+          }
+          return cur
+        })
       }
       return ok
     },

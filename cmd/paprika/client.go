@@ -26,11 +26,15 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1/intelligencev1connect"
+	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
 )
 
-var apiHTTPClient = &http.Client{Timeout: 30 * time.Second}
+var (
+	apiHTTPClient    = &http.Client{Timeout: 30 * time.Second}
+	streamHTTPClient = &http.Client{Timeout: 45 * time.Second}
+)
 
 func authInterceptorsForConfig(cfg *Config) []connect.Interceptor {
 	interceptors := []connect.Interceptor{}
@@ -70,6 +74,17 @@ func newIntelligenceClient(cfg *Config) (intelligencev1connect.IntelligenceServi
 	}
 	return intelligencev1connect.NewIntelligenceServiceClient(
 		apiHTTPClient,
+		cfg.Server,
+		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),
+	), nil
+}
+
+func newStreamClient(cfg *Config) (streamv1connect.StreamServiceClient, error) {
+	if cfg.Server == "" {
+		return nil, errors.New("server URL is not configured; run 'paprika config init' or use --server")
+	}
+	return streamv1connect.NewStreamServiceClient(
+		streamHTTPClient,
 		cfg.Server,
 		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),
 	), nil

@@ -28,6 +28,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1/intelligencev1connect"
+	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
@@ -112,6 +113,13 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 		}
 		return newIntelligenceClient(cfg)
 	}
+	streamClientFn := func() (streamv1connect.StreamServiceClient, error) {
+		cfg, err := loadMergedConfig()
+		if err != nil {
+			return nil, fmt.Errorf("load config: %w", err)
+		}
+		return newStreamClient(cfg)
+	}
 	nsFn := func() string {
 		cfg, err := loadMergedConfig()
 		if err != nil {
@@ -120,43 +128,59 @@ triggers syncs, approves gates, and renders templates against the Paprika API.`,
 		return cfg.Namespace
 	}
 
-	root.AddCommand(newApplyCmd(ctx, getenv))
-	root.AddCommand(newConfigCmd())
-	root.AddCommand(newLoginCmd(ctx))
-	root.AddCommand(newStatusCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newHealthCmd(ctx, clientFn, &globalOutput))
-	root.AddCommand(newVersionCmd(ctx, clientFn))
-	root.AddCommand(newAppsCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newAppSetsCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newClustersCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newObservabilityCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newWorkloadsCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newPlansCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newActionsCmd(ctx, clientFn, nsFn, &globalOutput))
+	registerRootCommands(ctx, root, getenv, clientFn, wfClientFn, intelClientFn, streamClientFn, nsFn)
+	return root
+}
+
+func registerRootCommands(
+	ctx context.Context,
+	root *cobra.Command,
+	getenv func(string) string,
+	clientFn func() (v1connect.PaprikaServiceClient, error),
+	wfClientFn func() (workflowsv1connect.WorkflowPlatformServiceClient, error),
+	intelClientFn func() (intelligencev1connect.IntelligenceServiceClient, error),
+	streamClientFn func() (streamv1connect.StreamServiceClient, error),
+	nsFn func() string,
+) {
 	runsCmd := newRunsCmd(ctx, clientFn, nsFn, &globalOutput)
 	attachRunInspectorSubcommands(ctx, runsCmd, wfClientFn, nsFn, &globalOutput)
-	root.AddCommand(runsCmd)
-	root.AddCommand(newAgentsCmd(ctx, wfClientFn, nsFn, &globalOutput))
-	root.AddCommand(newWorkflowsCmd(ctx, wfClientFn, nsFn, &globalOutput))
-	root.AddCommand(newEffectsCmd(ctx, wfClientFn, nsFn, &globalOutput))
-	root.AddCommand(newIntelligenceCmd(ctx, intelClientFn, nsFn, &globalOutput))
-	root.AddCommand(newSandboxesCmd(ctx, &globalOutput))
-	root.AddCommand(newPipelinesCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newReleasesCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newRolloutsCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newStagesCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newGatesCmd(ctx, clientFn, nsFn, &globalOutput))
-	root.AddCommand(newRenderCmd(ctx, clientFn, &globalOutput))
-	root.AddCommand(newResolveCmd(ctx, clientFn, &globalOutput))
-	root.AddCommand(newInsightsCmd(ctx, func() (*insightsREST, error) {
-		cfg, err := loadMergedConfig()
-		if err != nil {
-			return nil, fmt.Errorf("load config: %w", err)
-		}
-		return newInsightsREST(cfg)
-	}))
 
-	return root
+	root.AddCommand(
+		newApplyCmd(ctx, getenv),
+		newConfigCmd(),
+		newLoginCmd(ctx),
+		newStatusCmd(ctx, clientFn, nsFn, &globalOutput),
+		newHealthCmd(ctx, clientFn, &globalOutput),
+		newVersionCmd(ctx, clientFn),
+		newAppsCmd(ctx, clientFn, nsFn, &globalOutput),
+		newAppSetsCmd(ctx, clientFn, nsFn, &globalOutput),
+		newClustersCmd(ctx, clientFn, nsFn, &globalOutput),
+		newObservabilityCmd(ctx, clientFn, nsFn, &globalOutput),
+		newWorkloadsCmd(ctx, clientFn, nsFn, &globalOutput),
+		newPlansCmd(ctx, clientFn, nsFn, &globalOutput),
+		newActionsCmd(ctx, clientFn, nsFn, &globalOutput),
+		runsCmd,
+		newAgentsCmd(ctx, wfClientFn, nsFn, &globalOutput),
+		newWorkflowsCmd(ctx, wfClientFn, nsFn, &globalOutput),
+		newEffectsCmd(ctx, wfClientFn, nsFn, &globalOutput),
+		newIntelligenceCmd(ctx, intelClientFn, nsFn, &globalOutput),
+		newStreamCmd(ctx, streamClientFn, &globalOutput),
+		newSandboxesCmd(ctx, &globalOutput),
+		newPipelinesCmd(ctx, clientFn, nsFn, &globalOutput),
+		newReleasesCmd(ctx, clientFn, nsFn, &globalOutput),
+		newRolloutsCmd(ctx, clientFn, nsFn, &globalOutput),
+		newStagesCmd(ctx, clientFn, nsFn, &globalOutput),
+		newGatesCmd(ctx, clientFn, nsFn, &globalOutput),
+		newRenderCmd(ctx, clientFn, &globalOutput),
+		newResolveCmd(ctx, clientFn, &globalOutput),
+		newInsightsCmd(ctx, func() (*insightsREST, error) {
+			cfg, err := loadMergedConfig()
+			if err != nil {
+				return nil, fmt.Errorf("load config: %w", err)
+			}
+			return newInsightsREST(cfg)
+		}),
+	)
 }
 
 func newVersionCmd(ctx context.Context, clientFn func() (v1connect.PaprikaServiceClient, error)) *cobra.Command {
