@@ -81,6 +81,18 @@ const (
 	// StreamServiceGetRecordingTriggerSchemaProcedure is the fully-qualified name of the
 	// StreamService's GetRecordingTriggerSchema RPC.
 	StreamServiceGetRecordingTriggerSchemaProcedure = "/paprika.stream.v1.StreamService/GetRecordingTriggerSchema"
+	// StreamServiceListSavedQueriesProcedure is the fully-qualified name of the StreamService's
+	// ListSavedQueries RPC.
+	StreamServiceListSavedQueriesProcedure = "/paprika.stream.v1.StreamService/ListSavedQueries"
+	// StreamServiceUpsertSavedQueryProcedure is the fully-qualified name of the StreamService's
+	// UpsertSavedQuery RPC.
+	StreamServiceUpsertSavedQueryProcedure = "/paprika.stream.v1.StreamService/UpsertSavedQuery"
+	// StreamServiceDeleteSavedQueryProcedure is the fully-qualified name of the StreamService's
+	// DeleteSavedQuery RPC.
+	StreamServiceDeleteSavedQueryProcedure = "/paprika.stream.v1.StreamService/DeleteSavedQuery"
+	// StreamServiceTailStreamProcedure is the fully-qualified name of the StreamService's TailStream
+	// RPC.
+	StreamServiceTailStreamProcedure = "/paprika.stream.v1.StreamService/TailStream"
 )
 
 // StreamServiceClient is a client for the paprika.stream.v1.StreamService service.
@@ -136,6 +148,19 @@ type StreamServiceClient interface {
 	// fields & enum values), built-in Kubernetes kinds, telemetry signals, and
 	// live observed runtime values for CEL rule construction and autocomplete.
 	GetRecordingTriggerSchema(context.Context, *connect.Request[v1.GetRecordingTriggerSchemaRequest]) (*connect.Response[v1.GetRecordingTriggerSchemaResponse], error)
+	// ListSavedQueries returns reusable named stream filters/views persisted on
+	// the control plane for console operators, CLI users, and MCP agents.
+	ListSavedQueries(context.Context, *connect.Request[v1.ListSavedQueriesRequest]) (*connect.Response[v1.ListSavedQueriesResponse], error)
+	// UpsertSavedQuery validates and persists a reusable named stream filter/view.
+	// Queries with watch_background=true keep their referenced CRDs warm via
+	// lightweight PartialObjectMetadata watches on matching clusters.
+	UpsertSavedQuery(context.Context, *connect.Request[v1.UpsertSavedQueryRequest]) (*connect.Response[v1.UpsertSavedQueryResponse], error)
+	// DeleteSavedQuery removes a reusable saved stream query by ID.
+	DeleteSavedQuery(context.Context, *connect.Request[v1.DeleteSavedQueryRequest]) (*connect.Response[v1.DeleteSavedQueryResponse], error)
+	// TailStream performs a bounded, cursor-resumable live stream read (supporting
+	// saved_query_id and inline filter overrides) suitable for MCP agents, CLI
+	// tailers, and stateless HTTP clients.
+	TailStream(context.Context, *connect.Request[v1.TailStreamRequest]) (*connect.Response[v1.TailStreamResponse], error)
 }
 
 // NewStreamServiceClient constructs a client for the paprika.stream.v1.StreamService service. By
@@ -245,6 +270,30 @@ func NewStreamServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(streamServiceMethods.ByName("GetRecordingTriggerSchema")),
 			connect.WithClientOptions(opts...),
 		),
+		listSavedQueries: connect.NewClient[v1.ListSavedQueriesRequest, v1.ListSavedQueriesResponse](
+			httpClient,
+			baseURL+StreamServiceListSavedQueriesProcedure,
+			connect.WithSchema(streamServiceMethods.ByName("ListSavedQueries")),
+			connect.WithClientOptions(opts...),
+		),
+		upsertSavedQuery: connect.NewClient[v1.UpsertSavedQueryRequest, v1.UpsertSavedQueryResponse](
+			httpClient,
+			baseURL+StreamServiceUpsertSavedQueryProcedure,
+			connect.WithSchema(streamServiceMethods.ByName("UpsertSavedQuery")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteSavedQuery: connect.NewClient[v1.DeleteSavedQueryRequest, v1.DeleteSavedQueryResponse](
+			httpClient,
+			baseURL+StreamServiceDeleteSavedQueryProcedure,
+			connect.WithSchema(streamServiceMethods.ByName("DeleteSavedQuery")),
+			connect.WithClientOptions(opts...),
+		),
+		tailStream: connect.NewClient[v1.TailStreamRequest, v1.TailStreamResponse](
+			httpClient,
+			baseURL+StreamServiceTailStreamProcedure,
+			connect.WithSchema(streamServiceMethods.ByName("TailStream")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -266,6 +315,10 @@ type streamServiceClient struct {
 	deleteRecordingTrigger    *connect.Client[v1.DeleteRecordingTriggerRequest, v1.DeleteRecordingTriggerResponse]
 	testRecordingTrigger      *connect.Client[v1.TestRecordingTriggerRequest, v1.TestRecordingTriggerResponse]
 	getRecordingTriggerSchema *connect.Client[v1.GetRecordingTriggerSchemaRequest, v1.GetRecordingTriggerSchemaResponse]
+	listSavedQueries          *connect.Client[v1.ListSavedQueriesRequest, v1.ListSavedQueriesResponse]
+	upsertSavedQuery          *connect.Client[v1.UpsertSavedQueryRequest, v1.UpsertSavedQueryResponse]
+	deleteSavedQuery          *connect.Client[v1.DeleteSavedQueryRequest, v1.DeleteSavedQueryResponse]
+	tailStream                *connect.Client[v1.TailStreamRequest, v1.TailStreamResponse]
 }
 
 // WatchStream calls paprika.stream.v1.StreamService.WatchStream.
@@ -348,6 +401,26 @@ func (c *streamServiceClient) GetRecordingTriggerSchema(ctx context.Context, req
 	return c.getRecordingTriggerSchema.CallUnary(ctx, req)
 }
 
+// ListSavedQueries calls paprika.stream.v1.StreamService.ListSavedQueries.
+func (c *streamServiceClient) ListSavedQueries(ctx context.Context, req *connect.Request[v1.ListSavedQueriesRequest]) (*connect.Response[v1.ListSavedQueriesResponse], error) {
+	return c.listSavedQueries.CallUnary(ctx, req)
+}
+
+// UpsertSavedQuery calls paprika.stream.v1.StreamService.UpsertSavedQuery.
+func (c *streamServiceClient) UpsertSavedQuery(ctx context.Context, req *connect.Request[v1.UpsertSavedQueryRequest]) (*connect.Response[v1.UpsertSavedQueryResponse], error) {
+	return c.upsertSavedQuery.CallUnary(ctx, req)
+}
+
+// DeleteSavedQuery calls paprika.stream.v1.StreamService.DeleteSavedQuery.
+func (c *streamServiceClient) DeleteSavedQuery(ctx context.Context, req *connect.Request[v1.DeleteSavedQueryRequest]) (*connect.Response[v1.DeleteSavedQueryResponse], error) {
+	return c.deleteSavedQuery.CallUnary(ctx, req)
+}
+
+// TailStream calls paprika.stream.v1.StreamService.TailStream.
+func (c *streamServiceClient) TailStream(ctx context.Context, req *connect.Request[v1.TailStreamRequest]) (*connect.Response[v1.TailStreamResponse], error) {
+	return c.tailStream.CallUnary(ctx, req)
+}
+
 // StreamServiceHandler is an implementation of the paprika.stream.v1.StreamService service.
 type StreamServiceHandler interface {
 	// WatchStream opens an authorized, cursor-resumable, backpressure-aware server
@@ -401,6 +474,19 @@ type StreamServiceHandler interface {
 	// fields & enum values), built-in Kubernetes kinds, telemetry signals, and
 	// live observed runtime values for CEL rule construction and autocomplete.
 	GetRecordingTriggerSchema(context.Context, *connect.Request[v1.GetRecordingTriggerSchemaRequest]) (*connect.Response[v1.GetRecordingTriggerSchemaResponse], error)
+	// ListSavedQueries returns reusable named stream filters/views persisted on
+	// the control plane for console operators, CLI users, and MCP agents.
+	ListSavedQueries(context.Context, *connect.Request[v1.ListSavedQueriesRequest]) (*connect.Response[v1.ListSavedQueriesResponse], error)
+	// UpsertSavedQuery validates and persists a reusable named stream filter/view.
+	// Queries with watch_background=true keep their referenced CRDs warm via
+	// lightweight PartialObjectMetadata watches on matching clusters.
+	UpsertSavedQuery(context.Context, *connect.Request[v1.UpsertSavedQueryRequest]) (*connect.Response[v1.UpsertSavedQueryResponse], error)
+	// DeleteSavedQuery removes a reusable saved stream query by ID.
+	DeleteSavedQuery(context.Context, *connect.Request[v1.DeleteSavedQueryRequest]) (*connect.Response[v1.DeleteSavedQueryResponse], error)
+	// TailStream performs a bounded, cursor-resumable live stream read (supporting
+	// saved_query_id and inline filter overrides) suitable for MCP agents, CLI
+	// tailers, and stateless HTTP clients.
+	TailStream(context.Context, *connect.Request[v1.TailStreamRequest]) (*connect.Response[v1.TailStreamResponse], error)
 }
 
 // NewStreamServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -506,6 +592,30 @@ func NewStreamServiceHandler(svc StreamServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(streamServiceMethods.ByName("GetRecordingTriggerSchema")),
 		connect.WithHandlerOptions(opts...),
 	)
+	streamServiceListSavedQueriesHandler := connect.NewUnaryHandler(
+		StreamServiceListSavedQueriesProcedure,
+		svc.ListSavedQueries,
+		connect.WithSchema(streamServiceMethods.ByName("ListSavedQueries")),
+		connect.WithHandlerOptions(opts...),
+	)
+	streamServiceUpsertSavedQueryHandler := connect.NewUnaryHandler(
+		StreamServiceUpsertSavedQueryProcedure,
+		svc.UpsertSavedQuery,
+		connect.WithSchema(streamServiceMethods.ByName("UpsertSavedQuery")),
+		connect.WithHandlerOptions(opts...),
+	)
+	streamServiceDeleteSavedQueryHandler := connect.NewUnaryHandler(
+		StreamServiceDeleteSavedQueryProcedure,
+		svc.DeleteSavedQuery,
+		connect.WithSchema(streamServiceMethods.ByName("DeleteSavedQuery")),
+		connect.WithHandlerOptions(opts...),
+	)
+	streamServiceTailStreamHandler := connect.NewUnaryHandler(
+		StreamServiceTailStreamProcedure,
+		svc.TailStream,
+		connect.WithSchema(streamServiceMethods.ByName("TailStream")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.stream.v1.StreamService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case StreamServiceWatchStreamProcedure:
@@ -540,6 +650,14 @@ func NewStreamServiceHandler(svc StreamServiceHandler, opts ...connect.HandlerOp
 			streamServiceTestRecordingTriggerHandler.ServeHTTP(w, r)
 		case StreamServiceGetRecordingTriggerSchemaProcedure:
 			streamServiceGetRecordingTriggerSchemaHandler.ServeHTTP(w, r)
+		case StreamServiceListSavedQueriesProcedure:
+			streamServiceListSavedQueriesHandler.ServeHTTP(w, r)
+		case StreamServiceUpsertSavedQueryProcedure:
+			streamServiceUpsertSavedQueryHandler.ServeHTTP(w, r)
+		case StreamServiceDeleteSavedQueryProcedure:
+			streamServiceDeleteSavedQueryHandler.ServeHTTP(w, r)
+		case StreamServiceTailStreamProcedure:
+			streamServiceTailStreamHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -611,4 +729,20 @@ func (UnimplementedStreamServiceHandler) TestRecordingTrigger(context.Context, *
 
 func (UnimplementedStreamServiceHandler) GetRecordingTriggerSchema(context.Context, *connect.Request[v1.GetRecordingTriggerSchemaRequest]) (*connect.Response[v1.GetRecordingTriggerSchemaResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.stream.v1.StreamService.GetRecordingTriggerSchema is not implemented"))
+}
+
+func (UnimplementedStreamServiceHandler) ListSavedQueries(context.Context, *connect.Request[v1.ListSavedQueriesRequest]) (*connect.Response[v1.ListSavedQueriesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.stream.v1.StreamService.ListSavedQueries is not implemented"))
+}
+
+func (UnimplementedStreamServiceHandler) UpsertSavedQuery(context.Context, *connect.Request[v1.UpsertSavedQueryRequest]) (*connect.Response[v1.UpsertSavedQueryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.stream.v1.StreamService.UpsertSavedQuery is not implemented"))
+}
+
+func (UnimplementedStreamServiceHandler) DeleteSavedQuery(context.Context, *connect.Request[v1.DeleteSavedQueryRequest]) (*connect.Response[v1.DeleteSavedQueryResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.stream.v1.StreamService.DeleteSavedQuery is not implemented"))
+}
+
+func (UnimplementedStreamServiceHandler) TailStream(context.Context, *connect.Request[v1.TailStreamRequest]) (*connect.Response[v1.TailStreamResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.stream.v1.StreamService.TailStream is not implemented"))
 }

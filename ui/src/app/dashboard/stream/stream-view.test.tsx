@@ -18,6 +18,7 @@ import {
   ContagionAlert,
   ContagionClusterHit,
   DeleteRecordingTriggerResponse,
+  DeleteSavedQueryResponse,
   DrilldownKind,
   DrilldownLink,
   FlightRecorderStats,
@@ -36,9 +37,11 @@ import {
   RolloutGuardStatus,
   RolloutSignalDelta,
   RolloutVerdict,
+  SavedStreamQuery,
   SetCapsulePinResponse,
   SetStreamFocusResponse,
   StreamEntity,
+  StreamFilter,
   StreamHandshake,
   StreamRecord,
   StreamRecordBatch,
@@ -52,6 +55,7 @@ import {
   TriggerSchemaRuntimeValues,
   TriggerSchemaType,
   UpsertRecordingTriggerResponse,
+  UpsertSavedQueryResponse,
   type WatchStreamRequest,
   WatchStreamResponse,
   WaveBreaker,
@@ -1606,5 +1610,122 @@ describe("StreamView", () => {
         'kind == "Certificate" && api_version == "cert-manager.io/v1" && severity_level >= 2',
       ),
     )
+  })
+
+  it("applies, saves, promotes, and deletes reusable saved stream queries", async () => {
+    const user = userEvent.setup()
+
+    const seededView = new SavedStreamQuery({
+      id: "cert-manager-crds",
+      name: "Cert-Manager CRDs",
+      description: "Watch cert-manager.io/v1 Certificate CRDs across clusters",
+      tags: ["crd", "tls"],
+      pinned: true,
+      watchBackground: true,
+      hotWindowSeconds: 900,
+      useCount: 4n,
+      filter: new StreamFilter({
+        kinds: ["Certificate"],
+        apiVersions: ["cert-manager.io/v1"],
+        minSeverity: StreamSeverity.WARNING,
+      }),
+    })
+
+    const upsertSavedQuery = vi.fn().mockImplementation(async (req) => {
+      const q = req.query
+      return new UpsertSavedQueryResponse({
+        query: new SavedStreamQuery({
+          id: q?.id || "checkout-errors",
+          name: q?.name || "",
+          description: q?.description || "",
+          tags: q?.tags ?? [],
+          pinned: Boolean(q?.pinned),
+          watchBackground: Boolean(q?.watchBackground),
+          hotWindowSeconds: q?.hotWindowSeconds ?? 300,
+          filter: q?.filter,
+        }),
+      })
+    })
+    const deleteSavedQuery = vi.fn().mockResolvedValue(new DeleteSavedQueryResponse({ deleted: true }))
+    const setStreamFocus = vi.fn().mockResolvedValue(new SetStreamFocusResponse())
+
+    client = {
+      ...client,
+      setStreamFocus,
+      upsertSavedQuery,
+      deleteSavedQuery,
+    }
+
+    const hs = makeFixtureHandshake()
+    if (hs.payload.case === "handshake") {
+      hs.payload.value.savedQueries = [seededView]
+      hs.payload.value.snapshotRecords = [
+        ...hs.payload.value.snapshotRecords,
+        new StreamRecord({
+          sequence: 90n,
+          id: "rec-cert-saved-1",
+          timestampMs: BigInt(Date.now()),
+          signal: StreamSignalKind.K8S_RESOURCE,
+          severity: StreamSeverity.WARNING,
+          entity: new StreamEntity({
+            cluster: "prod-eu",
+            namespace: "commerce",
+            application: "checkout-api",
+            kind: "Certificate",
+            apiVersion: "cert-manager.io/v1",
+            name: "checkout-edge-tls",
+          }),
+          summary: "Certificate commerce/checkout-edge-tls renewal pending",
+        }),
+      ]
+    }
+
+    render(<StreamView client={client} />)
+    await act(async () => {
+      pushable.push(hs)
+    })
+
+    // 1. Pinned saved view renders in the Views bar and applies CRD + severity filters on click
+    const viewsBar = screen.getByRole("group", { name: "Saved stream views" })
+    const certViewBtn = within(viewsBar).getByRole("button", { name: /Cert-Manager CRDs/ })
+    await user.click(certViewBtn)
+
+    expect(await screen.findByText(/Certificate commerce\/checkout-edge-tls renewal pending/)).toBeInTheDocument()
+    expect(screen.queryByText(/OOMKilled: container checkout exceeded 512Mi limit/)).not.toBeInTheDocument()
+    expect(screen.getByLabelText("Minimum severity")).toHaveValue(String(StreamSeverity.WARNING))
+
+    // 2. Open "Saved views" library, copy MCP tail snippet, and delete saved query cleanly
+    await user.click(screen.getByRole("button", { name: /Saved views \(1\)/ }))
+    const library = screen.getByLabelText("Saved stream views library")
+    expect(within(library).getByText("cert-manager-crds")).toBeInTheDocument()
+    expect(within(library).getByText("background CRD watch")).toBeInTheDocument()
+
+    await user.click(within(library).getByRole("button", { name: "MCP tail" }))
+    expect(await within(library).findByText("Copied MCP")).toBeInTheDocument()
+
+    await user.click(within(library).getByRole("button", { name: "Delete saved view Cert-Manager CRDs" }))
+    await waitFor(() => expect(deleteSavedQuery).toHaveBeenCalledWith({ queryId: "cert-manager-crds" }))
+
+    // 3. Save a new reusable filter view from the toolbar
+    await user.click(screen.getByRole("button", { name: "Save current stream filter" }))
+    const form = screen.getByLabelText("Save stream filter form")
+    await user.clear(within(form).getByLabelText("Saved view name"))
+    await user.type(within(form).getByLabelText("Saved view name"), "Checkout Errors")
+    await user.clear(within(form).getByLabelText("Saved view tags"))
+    await user.type(within(form).getByLabelText("Saved view tags"), "canary, commerce")
+    await user.click(within(form).getByRole("button", { name: "Save view" }))
+
+    await waitFor(() =>
+      expect(upsertSavedQuery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: expect.objectContaining({
+            name: "Checkout Errors",
+            tags: ["canary", "commerce"],
+            pinned: true,
+          }),
+        }),
+      ),
+    )
+    expect(await within(viewsBar).findByRole("button", { name: /Checkout Errors/ })).toBeInTheDocument()
   })
 })

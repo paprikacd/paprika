@@ -348,6 +348,8 @@ export const StreamFilter = /*@__PURE__*/ proto3.makeMessageType(
     { no: 11, name: "label_selector", kind: "map", K: 9 /* ScalarType.STRING */, V: {kind: "scalar", T: 9 /* ScalarType.STRING */} },
     { no: 12, name: "exclude_namespaces", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 13, name: "cel_expression", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 14, name: "api_versions", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 15, name: "api_groups", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
   ],
 );
 
@@ -362,6 +364,7 @@ export const WatchStreamRequest = /*@__PURE__*/ proto3.makeMessageType(
     { no: 3, name: "heartbeat_interval_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
     { no: 4, name: "include_snapshot", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
     { no: 5, name: "snapshot_limit", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 6, name: "saved_query_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 
@@ -384,6 +387,7 @@ export const StreamHandshake = /*@__PURE__*/ proto3.makeMessageType(
     { no: 11, name: "rollout_guards", kind: "message", T: RolloutGuardStatus, repeated: true },
     { no: 12, name: "wave_breakers", kind: "message", T: WaveBreaker, repeated: true },
     { no: 13, name: "recording_triggers", kind: "message", T: RecordingTriggerRule, repeated: true },
+    { no: 14, name: "saved_queries", kind: "message", T: SavedStreamQuery, repeated: true },
   ],
 );
 
@@ -423,6 +427,7 @@ export const FocusTelemetryUpdate = /*@__PURE__*/ proto3.makeMessageType(
     { no: 6, name: "rollout_guards", kind: "message", T: RolloutGuardStatus, repeated: true },
     { no: 7, name: "wave_breakers", kind: "message", T: WaveBreaker, repeated: true },
     { no: 8, name: "recording_triggers", kind: "message", T: RecordingTriggerRule, repeated: true },
+    { no: 9, name: "saved_queries", kind: "message", T: SavedStreamQuery, repeated: true },
   ],
 );
 
@@ -460,6 +465,7 @@ export const GetStreamSnapshotRequest = /*@__PURE__*/ proto3.makeMessageType(
   () => [
     { no: 1, name: "filter", kind: "message", T: StreamFilter },
     { no: 2, name: "limit", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 3, name: "saved_query_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 
@@ -475,6 +481,7 @@ export const GetStreamSnapshotResponse = /*@__PURE__*/ proto3.makeMessageType(
     { no: 4, name: "focus_targets", kind: "message", T: FocusTarget, repeated: true },
     { no: 5, name: "anomalies", kind: "message", T: AnomalyEvent, repeated: true },
     { no: 6, name: "records", kind: "message", T: StreamRecord, repeated: true },
+    { no: 7, name: "saved_query", kind: "message", T: SavedStreamQuery },
   ],
 );
 
@@ -1176,6 +1183,124 @@ export const GetRecordingTriggerSchemaResponse = /*@__PURE__*/ proto3.makeMessag
     { no: 1, name: "types", kind: "message", T: TriggerSchemaType, repeated: true },
     { no: 2, name: "runtime_values", kind: "message", T: TriggerSchemaRuntimeValues },
     { no: 3, name: "refreshed_at_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.SavedStreamQuery
+ */
+export const SavedStreamQuery = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.SavedStreamQuery",
+  () => [
+    { no: 1, name: "id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "name", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "description", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "tags", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 5, name: "pinned", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "watch_background", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 7, name: "filter", kind: "message", T: StreamFilter },
+    { no: 8, name: "hot_window_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 9, name: "created_by", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "created_at_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 11, name: "updated_at_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "last_used_at_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "use_count", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.ListSavedQueriesRequest
+ */
+export const ListSavedQueriesRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.ListSavedQueriesRequest",
+  () => [
+    { no: 1, name: "tag", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "pinned_only", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 3, name: "search", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.ListSavedQueriesResponse
+ */
+export const ListSavedQueriesResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.ListSavedQueriesResponse",
+  () => [
+    { no: 1, name: "queries", kind: "message", T: SavedStreamQuery, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.UpsertSavedQueryRequest
+ */
+export const UpsertSavedQueryRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.UpsertSavedQueryRequest",
+  () => [
+    { no: 1, name: "query", kind: "message", T: SavedStreamQuery },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.UpsertSavedQueryResponse
+ */
+export const UpsertSavedQueryResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.UpsertSavedQueryResponse",
+  () => [
+    { no: 1, name: "query", kind: "message", T: SavedStreamQuery },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.DeleteSavedQueryRequest
+ */
+export const DeleteSavedQueryRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.DeleteSavedQueryRequest",
+  () => [
+    { no: 1, name: "query_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.DeleteSavedQueryResponse
+ */
+export const DeleteSavedQueryResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.DeleteSavedQueryResponse",
+  () => [
+    { no: 1, name: "deleted", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.TailStreamRequest
+ */
+export const TailStreamRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.TailStreamRequest",
+  () => [
+    { no: 1, name: "saved_query_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "filter", kind: "message", T: StreamFilter },
+    { no: 3, name: "after_sequence", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "wait_seconds", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 5, name: "max_records", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
+    { no: 6, name: "include_snapshot", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.stream.v1.TailStreamResponse
+ */
+export const TailStreamResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.stream.v1.TailStreamResponse",
+  () => [
+    { no: 1, name: "records", kind: "message", T: StreamRecord, repeated: true },
+    { no: 2, name: "anomalies", kind: "message", T: AnomalyEvent, repeated: true },
+    { no: 3, name: "next_sequence", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 4, name: "oldest_sequence", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 5, name: "resync_required", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "waited_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 7, name: "dropped_count", kind: "scalar", T: 4 /* ScalarType.UINT64 */ },
+    { no: 8, name: "saved_query", kind: "message", T: SavedStreamQuery },
+    { no: 9, name: "effective_query", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "horizon", kind: "message", T: HorizonStats },
   ],
 );
 

@@ -80,20 +80,21 @@ func hashQueryCacheKey(k queryCacheKey) uint64 {
 }
 
 type Engine struct {
-	cfg        Config
-	horizon    *Horizon
-	attention  *AttentionController
-	detector   *Detector
-	subs       *SubscriptionManager
-	governor   *AdmissionGovernor
-	contagion  *ContagionTracker
-	recorder   *FlightRecorder
-	triggers   *TriggerEngine
-	schema     *SchemaCatalog
-	breakers   *WaveBreakerManager
-	guardian   *RolloutGuardian
-	queryCache *ShardedLRU[queryCacheKey, *CompiledQuery]
-	inst       *Instrumentation
+	cfg          Config
+	horizon      *Horizon
+	attention    *AttentionController
+	detector     *Detector
+	subs         *SubscriptionManager
+	governor     *AdmissionGovernor
+	contagion    *ContagionTracker
+	recorder     *FlightRecorder
+	triggers     *TriggerEngine
+	savedQueries *SavedQueryStore
+	schema       *SchemaCatalog
+	breakers     *WaveBreakerManager
+	guardian     *RolloutGuardian
+	queryCache   *ShardedLRU[queryCacheKey, *CompiledQuery]
+	inst         *Instrumentation
 
 	watcherMu        sync.Mutex // serializes rare read-modify-write watcher stats updates
 	watcherStats     atomic.Pointer[WatcherStats]
@@ -181,6 +182,7 @@ func NewEngine(cfg *Config) *Engine {
 		})
 	}
 	eng.triggers = NewTriggerEngine(c.FlightRecorder.Dir, horizon, eng.recorder, c.Now)
+	eng.savedQueries = NewSavedQueryStore(c.FlightRecorder.Dir, c.Now)
 	eng.schema = NewSchemaCatalog(horizon, c.Now)
 
 	if !c.DisableMetrics {
@@ -219,6 +221,9 @@ func (e *Engine) FlightRecorder() *FlightRecorder { return e.recorder }
 
 // RecordingTriggers returns the CEL-based recording trigger rule engine.
 func (e *Engine) RecordingTriggers() *TriggerEngine { return e.triggers }
+
+// SavedQueries returns the persistent store of reusable named stream filters/views.
+func (e *Engine) SavedQueries() *SavedQueryStore { return e.savedQueries }
 
 // SchemaCatalog returns the live cluster CRD / K8s type / telemetry schema
 // catalog powering the CEL rule constructor and autocomplete engine.

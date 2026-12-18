@@ -15,6 +15,7 @@ import {
   type IncidentCapsuleSummary,
   type RecordingTriggerRule,
   type RolloutGuardStatus,
+  type SavedStreamQuery,
   type StreamRecord,
   type TestRecordingTriggerResponse,
   type TriggerSchemaField,
@@ -245,6 +246,26 @@ function sameWaveBreaker(a: WaveBreaker, b: WaveBreaker): boolean {
   )
 }
 
+function sameSavedQuery(a: SavedStreamQuery, b: SavedStreamQuery): boolean {
+  return (
+    a.id === b.id &&
+    a.name === b.name &&
+    a.pinned === b.pinned &&
+    a.watchBackground === b.watchBackground &&
+    a.updatedAtMs === b.updatedAtMs &&
+    a.useCount === b.useCount &&
+    a.lastUsedAtMs === b.lastUsedAtMs
+  )
+}
+
+function sortSavedQueries(list: readonly SavedStreamQuery[]): SavedStreamQuery[] {
+  return [...list].sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+    if (a.useCount !== b.useCount) return a.useCount > b.useCount ? -1 : 1
+    return a.name.localeCompare(b.name)
+  })
+}
+
 function sameHorizonSummary(a: HorizonStats | null, b: HorizonStats): boolean {
   if (a === b) return true
   if (!a) return false
@@ -387,6 +408,7 @@ export interface StreamFeedState {
   rolloutGuards: RolloutGuardStatus[]
   waveBreakers: WaveBreaker[]
   recordingTriggers: RecordingTriggerRule[]
+  savedQueries: SavedStreamQuery[]
   triggerSchema: GetRecordingTriggerSchemaResponse | null
   loadingTriggerSchema: boolean
   loadingKindSchema: string | null
@@ -437,6 +459,23 @@ export interface StreamFeedState {
     sealImmediately?: boolean
   }) => Promise<RecordingTriggerRule | null>
   deleteRecordingTrigger: (triggerId: string) => Promise<boolean>
+  upsertSavedQuery: (input: {
+    id?: string
+    name: string
+    description?: string
+    tags?: string[]
+    pinned?: boolean
+    watchBackground?: boolean
+    hotWindowSeconds?: number
+    cluster?: string
+    namespace?: string
+    kind?: string
+    apiVersion?: string
+    signal?: StreamServerFilter["signal"]
+    minSeverity?: StreamSeverity
+    search?: string
+  }) => Promise<SavedStreamQuery | null>
+  deleteSavedQuery: (queryId: string) => Promise<boolean>
   testRecordingTrigger: (req: {
     expression: string
     cluster?: string
@@ -496,6 +535,7 @@ export function useStreamFeed(
   const [rolloutGuards, setRolloutGuards] = useState<RolloutGuardStatus[]>([])
   const [waveBreakers, setWaveBreakers] = useState<WaveBreaker[]>([])
   const [recordingTriggers, setRecordingTriggers] = useState<RecordingTriggerRule[]>([])
+  const [savedQueries, setSavedQueries] = useState<SavedStreamQuery[]>([])
   const [triggerSchema, setTriggerSchema] = useState<GetRecordingTriggerSchemaResponse | null>(null)
   const [loadingTriggerSchema, setLoadingTriggerSchema] = useState(false)
   const [loadingKindSchema, setLoadingKindSchema] = useState<string | null>(null)
@@ -673,6 +713,7 @@ export function useStreamFeed(
           setRolloutGuards(hs.rolloutGuards)
           setWaveBreakers(hs.waveBreakers)
           setRecordingTriggers(hs.recordingTriggers)
+          setSavedQueries(hs.savedQueries)
           cancelLiveFlush()
           const shouldReplaceSnapshot = replaceSnapshotOnHandshakeRef.current || hs.resyncRequired
           replaceSnapshotOnHandshakeRef.current = false
@@ -754,6 +795,11 @@ export function useStreamFeed(
               sameListBy(prev, tel.recordingTriggers, sameRecordingTrigger) ? prev : tel.recordingTriggers,
             )
           }
+          if (tel.savedQueries.length > 0 || tel.recorderStats) {
+            setSavedQueries((prev) =>
+              sameListBy(prev, tel.savedQueries, sameSavedQuery) ? prev : tel.savedQueries,
+            )
+          }
           break
         }
         case "heartbeat": {
@@ -791,6 +837,7 @@ export function useStreamFeed(
     if (patch.rolloutGuards !== undefined) setRolloutGuards(patch.rolloutGuards)
     if (patch.waveBreakers !== undefined) setWaveBreakers(patch.waveBreakers)
     if (patch.recordingTriggers !== undefined) setRecordingTriggers(patch.recordingTriggers)
+    if (patch.savedQueries !== undefined) setSavedQueries(patch.savedQueries)
     if (patch.observedClusters !== undefined) setObservedClusters(patch.observedClusters)
     if (patch.observedNamespaces !== undefined) setObservedNamespaces(patch.observedNamespaces)
     if (patch.observedKinds !== undefined) setObservedKinds(patch.observedKinds)
@@ -1119,6 +1166,7 @@ export function useStreamFeed(
         setContagions([])
         setCapsules([])
         setRecordingTriggers([])
+        setSavedQueries([])
         setTriggerSchema(null)
         setActiveCapsule(null)
       },
@@ -1480,6 +1528,90 @@ export function useStreamFeed(
     [client, postToWorker],
   )
 
+  const upsertSavedQuery = useCallback(
+    async (input: {
+      id?: string
+      name: string
+      description?: string
+      tags?: string[]
+      pinned?: boolean
+      watchBackground?: boolean
+      hotWindowSeconds?: number
+      cluster?: string
+      namespace?: string
+      kind?: string
+      apiVersion?: string
+      signal?: StreamServerFilter["signal"]
+      minSeverity?: StreamSeverity
+      search?: string
+    }) => {
+      if (!client.upsertSavedQuery) return null
+      setBusyAction(input.id ? `saved-query:save:${input.id}` : "saved-query:save:new")
+      setActionError(null)
+      try {
+        const parsedKind = parseKindFilterValue(input.kind ?? "")
+        const apiVersion = (input.apiVersion ?? parsedKind.apiVersion ?? "").trim()
+        const signals = input.signal ? signalFilterToProtoSignals(input.signal) : []
+        const resp = await client.upsertSavedQuery({
+          query: {
+            id: input.id ?? "",
+            name: input.name,
+            description: input.description ?? "",
+            tags: input.tags ?? [],
+            pinned: Boolean(input.pinned),
+            watchBackground: Boolean(input.watchBackground),
+            hotWindowSeconds: input.hotWindowSeconds ?? 0,
+            filter: {
+              clusters: input.cluster ? [input.cluster] : [],
+              namespaces: input.namespace ? [input.namespace] : [],
+              kinds: parsedKind.kind ? [parsedKind.kind] : [],
+              apiVersions: apiVersion ? [apiVersion] : [],
+              signals,
+              minSeverity: input.minSeverity ?? StreamSeverity.UNSPECIFIED,
+              search: (input.search ?? "").trim(),
+            },
+          },
+        })
+        if (resp.query) {
+          const saved = resp.query
+          setSavedQueries((prev) => sortSavedQueries([...prev.filter((q) => q.id !== saved.id), saved]))
+          postToWorker({ type: "upsert-saved-query", query: saved })
+          return saved
+        }
+        return null
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to save stream query"
+        setActionError(message)
+        throw err
+      } finally {
+        setBusyAction(null)
+      }
+    },
+    [client, postToWorker],
+  )
+
+  const deleteSavedQuery = useCallback(
+    async (queryId: string) => {
+      if (!client.deleteSavedQuery) return false
+      setBusyAction(`saved-query:delete:${queryId}`)
+      setActionError(null)
+      try {
+        const resp = await client.deleteSavedQuery({ queryId })
+        if (resp.deleted) {
+          setSavedQueries((prev) => prev.filter((q) => q.id !== queryId))
+          postToWorker({ type: "remove-saved-query", queryId })
+        }
+        return resp.deleted
+      } catch (err) {
+        setActionError(err instanceof Error ? err.message : "Failed to delete saved stream query")
+        return false
+      } finally {
+        setBusyAction(null)
+      }
+    },
+    [client, postToWorker],
+  )
+
   const testRecordingTrigger = useCallback(
     async (req: {
       expression: string
@@ -1703,6 +1835,7 @@ export function useStreamFeed(
     rolloutGuards,
     waveBreakers,
     recordingTriggers,
+    savedQueries,
     triggerSchema,
     loadingTriggerSchema,
     loadingKindSchema,
@@ -1727,6 +1860,8 @@ export function useStreamFeed(
     overrideWaveBreaker,
     upsertRecordingTrigger,
     deleteRecordingTrigger,
+    upsertSavedQuery,
+    deleteSavedQuery,
     testRecordingTrigger,
     loadTriggerSchema,
     loadKindSchema,

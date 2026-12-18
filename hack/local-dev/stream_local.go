@@ -115,6 +115,7 @@ func startLocalStreamEngine(
 	go poller.Run(ctx)
 
 	seedLocalRecordingTriggers(eng)
+	seedLocalSavedQueries(eng)
 	seedLocalStreamActivity(eng)
 	go runLocalStreamPulse(ctx, eng, simState)
 	return eng
@@ -186,6 +187,76 @@ func seedLocalRecordingTriggers(eng *stream.Engine) {
 	for i := range defaults {
 		if _, err := eng.RecordingTriggers().Upsert(&defaults[i]); err != nil {
 			slog.Warn("failed to seed local CEL recording trigger", "id", defaults[i].ID, "error", err)
+		}
+	}
+}
+
+func seedLocalSavedQueries(eng *stream.Engine) {
+	if len(eng.SavedQueries().List()) > 0 {
+		return
+	}
+	defaults := []stream.SavedStreamQuery{
+		{
+			ID:          "canary-5xx-regressions",
+			Name:        "Canary 5xx regressions",
+			Description: "Follow commerce/checkout-api warnings and errors across logs, rollouts, traces, and alerts.",
+			Tags:        []string{"canary", "commerce", "slo"},
+			Pinned:      true,
+			Filter: stream.SavedQueryFilter{
+				Namespaces:   []string{"commerce"},
+				Applications: []string{"checkout-api"},
+				MinSeverity:  stream.SeverityWarning,
+				Search:       "ns:commerce app:checkout-api",
+			},
+			HotWindowSeconds: 300,
+			CreatedBy:        "local-dev",
+		},
+		{
+			ID:              "cert-manager-crds",
+			Name:            "Cert-Manager CRDs",
+			Description:     "Watch cert-manager.io/v1 Certificate CRDs across clusters with background PartialObjectMetadata informers kept warm.",
+			Tags:            []string{"crd", "tls", "cert-manager"},
+			Pinned:          true,
+			WatchBackground: true,
+			Filter: stream.SavedQueryFilter{
+				Kinds:       []string{"Certificate"},
+				APIVersions: []string{"cert-manager.io/v1"},
+				MinSeverity: stream.SeverityWarning,
+			},
+			HotWindowSeconds: 900,
+			CreatedBy:        "local-dev",
+		},
+		{
+			ID:          "pod-oom-and-crashes",
+			Name:        "Pod OOM & crashes",
+			Description: "Track container OOMKilled and CrashLoopBackOff events fleet-wide while excluding kube-system noise.",
+			Tags:        []string{"k8s", "oom", "reliability"},
+			Pinned:      true,
+			Filter: stream.SavedQueryFilter{
+				ExcludeNamespaces: []string{"kube-system"},
+				MinSeverity:       stream.SeverityWarning,
+				Search:            "-ns:kube-system OOMKilled",
+			},
+			HotWindowSeconds: 900,
+			CreatedBy:        "local-dev",
+		},
+		{
+			ID:          "fleet-critical-anomalies",
+			Name:        "Fleet critical anomalies",
+			Description: "High-signal view of critical anomalies, alerts, and rollout halts across all attached clusters.",
+			Tags:        []string{"fleet", "incident"},
+			Pinned:      false,
+			Filter: stream.SavedQueryFilter{
+				Signals:     []string{string(stream.SignalAnomaly), string(stream.SignalAlert), string(stream.SignalRollout)},
+				MinSeverity: stream.SeverityError,
+			},
+			HotWindowSeconds: 1800,
+			CreatedBy:        "local-dev",
+		},
+	}
+	for i := range defaults {
+		if _, err := eng.SavedQueries().Upsert(&defaults[i]); err != nil {
+			slog.Warn("failed to seed local saved stream query", "id", defaults[i].ID, "error", err)
 		}
 	}
 }
