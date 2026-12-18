@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" role="img" aria-labelledby="t1 d1">
+<title id="t1">Two-tier Kubernetes protobuf and activity-gated CRD streaming architecture</title>
+<desc id="d1">Architecture diagram showing 100 Kubernetes clusters connected via shared HTTP/2 transports streaming always-on built-in protobuf informers and on-demand PartialObjectMetadata CRD watches into Paprika's Attention Tracker, 24-worker coalescing LRU promotion pool, Bounded Query Horizon, CEL triggers, Flight Recorder, and gzip ConnectRPC/MCP consumers.</desc>
+<defs>
+ <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="0.9" fill="#1d2d3d" fill-opacity="0.10"/></pattern>
+ <marker id="arr-steel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#416180"/></marker>
+ <marker id="arr-coral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#bf4520"/></marker>
+ <marker id="arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1.5L8.5 5L1 8.5Z" fill="#0f766e"/></marker>
+</defs>
+
+<!-- Background -->
+<rect width="1200" height="640" fill="#f2f2f3"/>
+<rect width="1200" height="640" fill="url(#dots)"/>
+
+<!-- Header -->
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="36" y="34" font-size="12" font-weight="700" letter-spacing="2.4" fill="#416180">PAPRIKA STREAM · ARCHITECTURE</text>
+ <text x="36" y="64" font-size="25" font-weight="700" fill="#1d2d3d">Two-tier protobuf + activity-gated CRD streaming across 100 clusters</text>
+ <text x="36" y="88" font-size="14" fill="#52677b">Built-ins stream over Kubernetes protobuf; CRDs stay on lightweight metadata watches until Attention or CEL triggers promote hot objects.</text>
+</g>
+
+<!-- 3 Flat Zones (drawn behind connectors and nodes) -->
+<!-- Zone 1: Clusters -->
+<rect x="36" y="112" width="318" height="398" rx="8" fill="#1d2d3d" fill-opacity="0.025" stroke="#1d2d3d" stroke-opacity="0.14" stroke-width="1"/>
+<rect x="52" y="104" width="234" height="16" rx="2" fill="#f2f2f3"/>
+<text x="58" y="116" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#52677b">100 K8S CLUSTERS · SHARED HTTP/2</text>
+
+<!-- Zone 2: Core Engine -->
+<rect x="394" y="112" width="424" height="398" rx="8" fill="#1d2d3d" fill-opacity="0.025" stroke="#1d2d3d" stroke-opacity="0.14" stroke-width="1"/>
+<rect x="410" y="104" width="256" height="16" rx="2" fill="#f2f2f3"/>
+<text x="416" y="116" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#52677b">CORE GO STREAM ENGINE (INTERNAL/STREAM)</text>
+
+<!-- Zone 3: Enforcement & Consumers -->
+<rect x="858" y="112" width="306" height="398" rx="8" fill="#1d2d3d" fill-opacity="0.025" stroke="#1d2d3d" stroke-opacity="0.14" stroke-width="1"/>
+<rect x="874" y="104" width="218" height="16" rx="2" fill="#f2f2f3"/>
+<text x="880" y="116" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#52677b">TRIGGERS, CAPSULES &amp; CLIENTS</text>
+
+<!-- Orthogonal Connectors (drawn behind nodes) -->
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <!-- Built-in Informers -> Bounded Horizon (direct fast path) -->
+ <path d="M332 206 H374 Q382 206 382 214 V392 Q382 400 390 400 H416" stroke="#416180" stroke-width="1.8" marker-end="url(#arr-steel)"/>
+ <!-- Built-in Informers -> Attention Tracker -->
+ <path d="M332 184 H416" stroke="#416180" stroke-width="1.8" marker-end="url(#arr-steel)"/>
+ <!-- On-Demand CRD Meta -> Attention Tracker -->
+ <path d="M332 326 H364 Q372 326 372 318 V226 Q372 218 380 218 H416" stroke="#416180" stroke-width="1.6" marker-end="url(#arr-steel)"/>
+ <!-- Attention Tracker -> 24-Worker Coalescing Pool (FOCAL CORAL) -->
+ <path d="M606 238 V266" stroke="#bf4520" stroke-width="2" marker-end="url(#arr-coral)"/>
+ <!-- 24-Worker Pool -> Bounded Horizon -->
+ <path d="M606 352 V378" stroke="#416180" stroke-width="1.8" marker-end="url(#arr-steel)"/>
+ <!-- 24-Worker Pool -> K8s Dynamic GET (dashed return to cluster API) -->
+ <path d="M418 320 H360 Q352 320 352 328 V440 Q352 448 344 448 H334" stroke="#bf4520" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arr-coral)"/>
+ <!-- Bounded Horizon -> CEL & Flight Recorder (TEAL) -->
+ <path d="M796 410 H830 Q838 410 838 402 V218 Q838 210 846 210 H878" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-teal)"/>
+ <!-- Bounded Horizon -> Rollout Guardian -->
+ <path d="M796 428 H838 Q846 428 846 420 V332 Q846 324 854 324 H878" stroke="#416180" stroke-width="1.6" marker-end="url(#arr-steel)"/>
+ <!-- Bounded Horizon -> StreamService Gzip & MCP -->
+ <path d="M796 446 H878" stroke="#416180" stroke-width="1.8" marker-end="url(#arr-steel)"/>
+ <!-- Dynamic CRD watch feedback loop (dashed teal bottom arc from StreamService/CEL back to Cluster CRD tier) -->
+ <path d="M1011 486 V496 Q1011 504 1003 504 H195 Q187 504 187 496 V488" stroke="#0f766e" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#arr-teal)"/>
+</g>
+
+<!-- Connector annotations -->
+<g font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700">
+ <rect x="400" y="494" width="424" height="18" rx="3" fill="#f2f2f3"/>
+ <text x="612" y="507" text-anchor="middle" fill="#0f766e">On-demand &amp; cluster-scoped CRD watch sync (Subscription / CEL trigger)</text>
+ <rect x="618" y="244" width="144" height="16" rx="2" fill="#f2f2f3"/>
+ <text x="622" y="256" fill="#bf4520">Promote hot CRDs only</text>
+</g>
+
+<!-- Nodes -->
+<g font-family="Arial, Helvetica, sans-serif">
+ <!-- Node 1A: Tier 1 Built-ins -->
+ <rect x="56" y="142" width="276" height="114" rx="4" fill="#ffffff" stroke="#b8c7d4" stroke-width="1.5"/>
+ <rect x="56" y="142" width="6" height="114" rx="2" fill="#416180"/>
+ <text x="74" y="164" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#416180">TIER 1 · ALWAYS-ON PROTOBUF</text>
+ <text x="74" y="188" font-size="16" font-weight="700" fill="#1d2d3d">Core K8s SharedInformers</text>
+ <text x="74" y="211" font-size="12.5" fill="#52677b">Pod · Event · Deployment · Node · Service</text>
+ <text x="74" y="232" font-size="12" fill="#416180">application/vnd.kubernetes.protobuf</text>
+ <text x="74" y="248" font-size="11.5" fill="#52677b">WatchList bookmarks (sendInitialEvents=true)</text>
+
+ <!-- Node 1B: Tier 1.5 CRD Metadata -->
+ <rect x="56" y="278" width="276" height="114" rx="4" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+ <rect x="56" y="278" width="6" height="114" rx="2" fill="#0f766e"/>
+ <text x="74" y="300" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#0f766e">TIER 1.5 · METADATA-ONLY PROTOBUF</text>
+ <text x="74" y="324" font-size="16" font-weight="700" fill="#1d2d3d">PartialObjectMetadata CRDs</text>
+ <text x="74" y="347" font-size="12.5" fill="#52677b">Certificate · HTTPRoute · Rollout · CNPG…</text>
+ <text x="74" y="368" font-size="12" fill="#0f766e">Metadata headers only — zero spec bloat</text>
+ <text x="74" y="384" font-size="11.5" fill="#52677b">SchemaCatalog resolves exact Kind@apiVersion</text>
+
+ <!-- Node 1C: Dynamic JSON GET (Tier 2 source) -->
+ <rect x="56" y="414" width="276" height="72" rx="4" fill="#e7f0f8" stroke="#9eb8cf" stroke-width="1.2"/>
+ <text x="74" y="436" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#416180">TIER 2 · TARGETED DYNAMIC GET</text>
+ <text x="74" y="458" font-size="14" font-weight="700" fill="#1d2d3d">Full CRD JSON + OpenAPI v3</text>
+ <text x="74" y="476" font-size="12" fill="#52677b">Fetched only on hot/degraded entities (335x less)</text>
+
+ <!-- Node 2A: Attention Tracker & Governor (FOCAL CORAL) -->
+ <rect x="418" y="142" width="378" height="96" rx="4" fill="#ffffff" stroke="#bf4520" stroke-width="2"/>
+ <rect x="418" y="142" width="6" height="96" rx="2" fill="#bf4520"/>
+ <text x="436" y="164" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#bf4520">FOCAL CONTROL · ACTIVITY-DRIVEN</text>
+ <text x="436" y="188" font-size="16.5" font-weight="700" fill="#1d2d3d">Attention Tracker &amp; Adaptive Governor</text>
+ <text x="436" y="210" font-size="12.5" fill="#52677b">Scores anomalies, restarts, and rollouts per entity (0–100)</text>
+ <text x="436" y="228" font-size="12" fill="#bf4520">Sheds cold noise under pressure · tails HOT pods only</text>
+
+ <!-- Node 2B: Coalescing Promotion Pool + Sharded LRU -->
+ <rect x="418" y="268" width="378" height="84" rx="4" fill="#ffffff" stroke="#b8c7d4" stroke-width="1.5"/>
+ <text x="436" y="290" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#416180">BOUNDED PROMOTION · LOCK-FREE</text>
+ <text x="436" y="313" font-size="16" font-weight="700" fill="#1d2d3d">24-Worker Coalescing Pool + 16-Shard LRU</text>
+ <text x="436" y="336" font-size="12.5" fill="#52677b">Singleflight dedupe · 4,096-entry cache · zero informer blocking</text>
+
+ <!-- Node 2C: Bounded Query Horizon -->
+ <rect x="418" y="380" width="378" height="106" rx="4" fill="#1d2d3d" stroke="#1d2d3d" stroke-width="1.5"/>
+ <text x="436" y="402" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#9cc4e0">BOUNDED MEMORY RING · O(1) FACETS</text>
+ <text x="436" y="426" font-size="16.5" font-weight="700" fill="#ffffff">Query Horizon &amp; 16-Shard Change Ledger</text>
+ <text x="436" y="449" font-size="12.5" fill="#c7dceb">Hot 5m / Warm 30m memory budget · out-of-lock normalization</text>
+ <text x="436" y="470" font-size="12" fill="#91d3bf">DSL: cluster: ns: kind: api_version: group: crd: severity&gt;=</text>
+
+ <!-- Node 3A: CEL Triggers & Flight Recorder -->
+ <rect x="880" y="142" width="262" height="122" rx="4" fill="#ffffff" stroke="#0f766e" stroke-width="1.8"/>
+ <rect x="880" y="142" width="6" height="122" rx="2" fill="#0f766e"/>
+ <text x="898" y="164" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#0f766e">FORENSICS &amp; RULES</text>
+ <text x="898" y="188" font-size="16" font-weight="700" fill="#1d2d3d">CEL Triggers &amp; Recorder</text>
+ <text x="898" y="211" font-size="12.5" fill="#52677b">Fast-path index + CEL AST rules</text>
+ <text x="898" y="231" font-size="12.5" fill="#52677b">Persistent disk-gzip LRU capsules</text>
+ <text x="898" y="250" font-size="11.5" fill="#0f766e">Watches trigger CRDs on target clusters</text>
+
+ <!-- Node 3B: Rollout Guardian & Wave Breakers -->
+ <rect x="880" y="282" width="262" height="84" rx="4" fill="#ffffff" stroke="#b8c7d4" stroke-width="1.5"/>
+ <text x="898" y="304" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#416180">ROLLOUT SAFETY</text>
+ <text x="898" y="327" font-size="15.5" font-weight="700" fill="#1d2d3d">Guardian &amp; Wave Breakers</text>
+ <text x="898" y="349" font-size="12" fill="#52677b">Canary-vs-stable diff · auto-halt waves</text>
+
+ <!-- Node 3C: StreamService Gzip & MCP -->
+ <rect x="880" y="384" width="262" height="102" rx="4" fill="#ffffff" stroke="#416180" stroke-width="1.5"/>
+ <text x="898" y="406" font-size="10.5" font-weight="700" letter-spacing="1.4" fill="#416180">API &amp; AGENT SURFACES</text>
+ <text x="898" y="430" font-size="16" font-weight="700" fill="#1d2d3d">StreamService + Fleet MCP</text>
+ <text x="898" y="452" font-size="12" fill="#52677b">ConnectRPC gzip (512B threshold)</text>
+ <text x="898" y="471" font-size="12" fill="#416180">7 MCP tools · Web Worker console</text>
+</g>
+
+<!-- Measured 100-cluster pprof evidence strip -->
+<rect x="36" y="532" width="1128" height="82" rx="6" fill="#ffffff" stroke="#b8c7d4" stroke-width="1.2"/>
+<g font-family="Arial, Helvetica, sans-serif">
+ <text x="56" y="554" font-size="10.5" font-weight="700" letter-spacing="1.6" fill="#416180">VERIFIED IN-PROCESS HTTP/2 TLS EMULATOR BENCHMARK · 100 CLUSTERS × 10 CRDS (1,700 REAL CLIENT-GO SHAREDINFORMERS)</text>
+ <line x1="56" y1="564" x2="1144" y2="564" stroke="#e2e8f0"/>
+
+ <text x="56" y="586" font-size="11.5" font-weight="700" fill="#52677b">ATTACH 100 CLUSTERS</text>
+ <text x="56" y="605" font-size="14" font-weight="700" fill="#1d2d3d">10.3s → <tspan fill="#0f766e">60–106ms (97–172×)</tspan></text>
+
+ <text x="342" y="586" font-size="11.5" font-weight="700" fill="#52677b">DYNAMIC CRD JSON</text>
+ <text x="342" y="605" font-size="14" font-weight="700" fill="#1d2d3d">105.3 MiB → <tspan fill="#0f766e">313.9 KiB (335×)</tspan></text>
+
+ <text x="646" y="586" font-size="11.5" font-weight="700" fill="#52677b">PPROF CPU SAMPLES</text>
+ <text x="646" y="605" font-size="14" font-weight="700" fill="#1d2d3d">37.68s → <tspan fill="#0f766e">1.67s (22.6×)</tspan></text>
+
+ <text x="908" y="586" font-size="11.5" font-weight="700" fill="#52677b">PPROF ALLOC SPACE</text>
+ <text x="908" y="605" font-size="14" font-weight="700" fill="#1d2d3d">6.18 GB → <tspan fill="#0f766e">323 MB (19.1×)</tspan></text>
+</g>
+</svg>
