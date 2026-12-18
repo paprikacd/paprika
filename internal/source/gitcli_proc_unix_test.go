@@ -5,6 +5,8 @@ package source
 import (
 	"context"
 	"errors"
+	"io"
+	"os"
 	"sync"
 	"syscall"
 	"testing"
@@ -61,5 +63,37 @@ func assertProcessGroupGone(t *testing.T, pgid int) {
 			t.Fatalf("process group %d still has processes: %v", pgid, err)
 		}
 		time.Sleep(50 * time.Millisecond)
+	}
+}
+
+// A reader that refuses git's output while git is still running gets its own
+// error back. Killing git for it must not turn the refusal into "signal:
+// killed", which Resolve would also take for an unreadable mirror and answer
+// by rebuilding it.
+func TestExecGit_ReaderErrorSurvivesKillingARunningGit(t *testing.T) {
+	_, work, _ := chartFixture(t)
+	// Nothing is ever written to stdin, so cat-file --batch waits for input
+	// and is still running when the reader gives up.
+	stdin, hold, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = hold.Close()
+		_ = stdin.Close()
+	})
+	refused := errors.New("refused by the reader")
+	_, err = execGit(context.Background(), gitRun{
+		dir:    work,
+		args:   []string{"cat-file", "--batch"},
+		stdin:  stdin,
+		stdout: func(io.Reader) error { return refused },
+	})
+	if !errors.Is(err, refused) {
+		t.Fatalf("err = %v, want the reader's error", err)
+	}
+	var cmdErr *gitCommandError
+	if errors.As(err, &cmdErr) {
+		t.Fatalf("err = %v, reported as a failed git command", err)
 	}
 }

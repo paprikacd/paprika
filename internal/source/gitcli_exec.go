@@ -95,12 +95,23 @@ func finishGit(ctx context.Context, cmd *exec.Cmd, op string, streamErr error, s
 	switch {
 	case ctx.Err() != nil:
 		return fmt.Errorf("git %s: %w", op, ctx.Err())
+	case streamErr != nil && stoppedBySignal(waitErr):
+		// The reader refused the output and git was killed for it while it
+		// was still running: the cause is the reader's error, not the kill.
+		return fmt.Errorf("git %s: read output: %w", op, streamErr)
 	case waitErr != nil:
 		return &gitCommandError{op: op, err: waitErr, stderr: redactGitText(stderr.String(), cred)}
 	case streamErr != nil:
 		return fmt.Errorf("git %s: read output: %w", op, streamErr)
 	}
 	return nil
+}
+
+// stoppedBySignal reports whether git ended on a signal instead of exiting
+// with a status of its own.
+func stoppedBySignal(err error) bool {
+	var exit *exec.ExitError
+	return errors.As(err, &exit) && exit.ExitCode() == -1
 }
 
 // killAndReap kills anything the git process leading group pgid started that

@@ -234,12 +234,21 @@ func assertFixtureAuthConfig(t *testing.T, handler http.Handler) {
 	if response.Code != http.StatusOK || response.Header().Get("Cache-Control") != "no-store" {
 		t.Fatalf("GET /auth/config status/cache = %d/%q", response.Code, response.Header().Get("Cache-Control"))
 	}
-	var config map[string]map[string]interface{}
+	// The response mixes per-method sections with scalar flags such as
+	// authRequired, so each section is decoded as its own object.
+	var config map[string]json.RawMessage
 	if err := json.Unmarshal(response.Body.Bytes(), &config); err != nil {
 		t.Fatalf("decode auth configuration: %v", err)
 	}
-	if config["oidc"]["enabled"] != false || config["basic"]["enabled"] != false || config["session"]["refreshEnabled"] != false {
-		t.Fatalf("auth-disabled fixture advertised login methods: %v", config)
+	section := func(name string) map[string]interface{} {
+		var fields map[string]interface{}
+		if err := json.Unmarshal(config[name], &fields); err != nil {
+			t.Fatalf("decode auth configuration section %q: %v", name, err)
+		}
+		return fields
+	}
+	if section("oidc")["enabled"] != false || section("basic")["enabled"] != false || section("session")["refreshEnabled"] != false {
+		t.Fatalf("auth-disabled fixture advertised login methods: %s", response.Body.String())
 	}
 }
 
