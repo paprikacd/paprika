@@ -56,9 +56,8 @@ searching the code.
 
 Labels come from the attribute keys recorded with each instrument; `—` means none.
 
-Five definitions have no recording call in `internal/` or `cmd/`: `paprika_sync_total`,
-`paprika_sync_last_timestamp_seconds`, `paprika_source_resolve_total`,
-`paprika_source_resolve_errors_total` and `paprika_release_duration_seconds`. They are
+Three definitions have no recording call in `internal/` or `cmd/`: `paprika_sync_total`,
+`paprika_sync_last_timestamp_seconds` and `paprika_release_duration_seconds`. They are
 marked **Never recorded** in the table. Do not build a dashboard on them until a recording
 call exists.
 
@@ -128,6 +127,9 @@ is in the block below the table.
 | `paprika_insights_result_cache_lookups_total` | `paprika_insights_result_cache_lookups` | Counter | `outcome`, `kind`, `reason` | Result cache decisions: `outcome` is `hit`, `joined`, `miss` or `bypass`; `reason` names a bypass or an unkept miss | — | — |
 | `paprika_insights_revision_write_failures_total` | `paprika_insights_revision_write_failures` | Counter | — | Dashboard history writes that failed; the save itself was kept | — | — |
 | `paprika_insights_store_quarantined_total` | `paprika_insights_store_quarantined` | Counter | `kind` | Stored dashboards and saved queries moved to quarantine at startup because they failed validation | — | — |
+| `paprika_manifest_cache_errors_total` | `paprika.manifest_cache.errors` | Counter | `type`, `operation` | Number of manifest cache errors | — | — |
+| `paprika_manifest_cache_hits_total` | `paprika.manifest_cache.hits` | Counter | `type` | Number of manifest cache hits | — | — |
+| `paprika_manifest_cache_misses_total` | `paprika.manifest_cache.misses` | Counter | `type` | Number of manifest cache misses | — | — |
 | `paprika_mcp_tool_calls_total` | `paprika.mcp.tool.calls` | Counter | `tool`, `outcome` | Number of MCP tool calls by tool and outcome | — | — |
 | `paprika_mcp_tool_duration_milliseconds` | `paprika.mcp.tool.duration` | Histogram | `tool`, `outcome` | Duration of MCP tool invocations by tool and outcome | — | — |
 | `paprika_mcp_tool_response_bytes` | `paprika.mcp.tool.response_bytes` | Histogram | `tool` | Serialized size of MCP tool results by tool | — | — |
@@ -143,6 +145,7 @@ is in the block below the table.
 | `paprika_release_duration_seconds` | `paprika_release_duration_seconds` | Histogram | `release`, `namespace`, `target_stage` | Duration of release reconciliation in seconds **Never recorded:** no recording call in `internal/` or `cmd/`. | — | — |
 | `paprika_release_phase_total` | `paprika_release_phase_total` | Counter | `release`, `namespace`, `phase` | Number of release phase transitions | — | — |
 | `paprika_release_transitions_total` | `paprika.release.transitions` | Counter | `from`, `to` | Number of release phase transitions | — | — |
+| `paprika_release_watchdog_stalled_total` | `paprika.release.watchdog.stalled` | Counter | `phase`, `namespace` | Number of release watchdog stalled detections | — | — |
 | `paprika_releases_active_ratio` | `paprika.releases.active` | Gauge | — | Number of active (non-terminal) releases | — | — |
 | `paprika_releases_by_phase_ratio` | `paprika.releases.by_phase` | Gauge | `phase` | Number of releases by phase | — | — |
 | `paprika_releases_stuck` | `paprika.releases.stuck` | Gauge | — | Number of active releases older than the stuck-release threshold | 0; `metrics.md` query flags above 0 | `paprika_releases_stuck > 0` |
@@ -176,8 +179,9 @@ is in the block below the table.
 | `paprika_slo_state_ratio` | `paprika.slo.state` | Gauge | `namespace`, `application`, `check`, `state` | Current SLO analysis state, represented by its bounded state label | — | — |
 | `paprika_slo_target_ratio` | `paprika.slo.target.ratio` | Gauge | `namespace`, `application`, `check` | Configured availability target | — | — |
 | `paprika_slo_window_coverage_ratio` | `paprika.slo.window.coverage.ratio` | Gauge | `namespace`, `application`, `check` | Observed fraction of the entire configured rolling window | — | — |
-| `paprika_source_resolve_errors_total` | `paprika.source.resolve.errors` | Counter | — | Number of source resolution errors **Never recorded:** no recording call in `internal/` or `cmd/`. | — | — |
-| `paprika_source_resolve_total` | `paprika.source.resolve.total` | Counter | — | Number of source resolution operations **Never recorded:** no recording call in `internal/` or `cmd/`. | — | — |
+| `paprika_source_resolve_duration_milliseconds` | `paprika.source.resolve.duration` | Histogram | `type`, `backend` | Duration of source resolution operations | — | — |
+| `paprika_source_resolve_errors_total` | `paprika.source.resolve.errors` | Counter | `type`, `backend` | Number of source resolution errors | — | — |
+| `paprika_source_resolve_total` | `paprika.source.resolve.total` | Counter | `type`, `backend` | Number of source resolution operations | — | — |
 | `paprika_sse_connections` | `paprika.sse.connections` | Gauge | — | Number of active SSE connections | — | — |
 | `paprika_stream_anomalies_surfaced_total` | `paprika.stream.anomalies.surfaced` | Counter | `detector`, `severity` | Anomaly events surfaced or escalated by the online stream detector | — | — |
 | `paprika_stream_cache_hit_ratio` | `paprika.stream.cache.hit` | Gauge | `cache` | Hit ratio of stream sharded LRU caches | — | — |

@@ -146,6 +146,21 @@ var (
 
 	SourceResolveErrors = mustCounter(meter, "paprika.source.resolve.errors",
 		"Number of source resolution errors")
+
+	SourceResolveDuration = mustHistogram(meter, "paprika.source.resolve.duration", "ms",
+		"Duration of source resolution operations", metric.WithExplicitBucketBoundaries(msBuckets...))
+)
+
+// Manifest cache metrics
+var (
+	ManifestCacheHits = mustCounter(meter, "paprika.manifest_cache.hits",
+		"Number of manifest cache hits")
+
+	ManifestCacheMisses = mustCounter(meter, "paprika.manifest_cache.misses",
+		"Number of manifest cache misses")
+
+	ManifestCacheErrors = mustCounter(meter, "paprika.manifest_cache.errors",
+		"Number of manifest cache errors")
 )
 
 // MCP metrics
@@ -175,6 +190,9 @@ var (
 var (
 	ReleaseTransitions = mustCounter(meter, "paprika.release.transitions",
 		"Number of release phase transitions")
+
+	ReleaseWatchdogStalled = mustCounter(meter, "paprika.release.watchdog.stalled",
+		"Number of release watchdog stalled detections")
 
 	ActiveApplications = mustGauge(meter, "paprika.applications.active", "1",
 		"Number of active applications")

@@ -27,9 +27,9 @@ The release controller owns release-local progress diagnostics. The application 
 
 Each non-terminal release gets a `Progressing` condition:
 
-- `False/Stalled` when the current phase has exceeded a phase-specific threshold without a meaningful condition transition.
-- `True/WithinBudget` when the phase is still within budget.
-- `True/Terminal` when a terminal phase is reached.
+- `False/WatchdogStalled` when the current phase has exceeded a phase-specific threshold without a meaningful condition transition.
+- `True/WithinProgressBudget` when the phase is still within budget.
+- `True/TerminalPhase` when a terminal phase is reached.
 
 The first implementation only records conditions and metrics; it does not auto-fail or rollback. That keeps behaviour safe while making stuck states obvious.
 
@@ -84,4 +84,3 @@ Operational validation covers:
 - targeted Go tests for changed packages
 - deployment to `paprika-e2e`
 - live application health checks
-
