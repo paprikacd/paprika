@@ -32,8 +32,9 @@ import (
 )
 
 var (
-	apiHTTPClient    = &http.Client{Timeout: 30 * time.Second}
-	streamHTTPClient = &http.Client{Timeout: 45 * time.Second}
+	apiHTTPClient         = &http.Client{Timeout: 30 * time.Second}
+	streamHTTPClient      = &http.Client{Timeout: 45 * time.Second}
+	streamWatchHTTPClient = &http.Client{Timeout: 0}
 )
 
 func authInterceptorsForConfig(cfg *Config) []connect.Interceptor {
@@ -85,6 +86,17 @@ func newStreamClient(cfg *Config) (streamv1connect.StreamServiceClient, error) {
 	}
 	return streamv1connect.NewStreamServiceClient(
 		streamHTTPClient,
+		cfg.Server,
+		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),
+	), nil
+}
+
+func newStreamWatchClient(cfg *Config) (streamv1connect.StreamServiceClient, error) {
+	if cfg.Server == "" {
+		return nil, errors.New("server URL is not configured; run 'paprika config init' or use --server")
+	}
+	return streamv1connect.NewStreamServiceClient(
+		streamWatchHTTPClient,
 		cfg.Server,
 		connect.WithInterceptors(authInterceptorsForConfig(cfg)...),
 	), nil

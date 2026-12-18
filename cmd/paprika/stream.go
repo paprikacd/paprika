@@ -204,14 +204,16 @@ func parseStreamSeverityFlag(raw string) (streamv1.StreamSeverity, error) {
 func newStreamCmd(
 	ctx context.Context,
 	clientFn func() (streamv1connect.StreamServiceClient, error),
+	watchClientFn func() (streamv1connect.StreamServiceClient, error),
 	output *string,
 ) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "stream",
 		Aliases: []string{"streams"},
-		Short:   "Tail live fleet telemetry, query the stream horizon, and manage saved stream views",
+		Short:   "Tail live fleet telemetry, open the interactive Stream TUI, and manage saved views",
 	}
 	cmd.AddCommand(
+		streamUICmd(ctx, clientFn, watchClientFn),
 		streamTailCmd(ctx, clientFn, output),
 		streamQueryCmd(ctx, clientFn, output),
 		streamViewsCmd(ctx, clientFn, output),

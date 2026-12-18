@@ -83,9 +83,12 @@ func runStreamCLI(t *testing.T, client streamv1connect.StreamServiceClient, outp
 	t.Helper()
 	var stdout, stderr bytes.Buffer
 	outFmt := output
-	cmd := newStreamCmd(context.Background(), func() (streamv1connect.StreamServiceClient, error) {
-		return client, nil
-	}, &outFmt)
+	cmd := newStreamCmd(
+		context.Background(),
+		func() (streamv1connect.StreamServiceClient, error) { return client, nil },
+		func() (streamv1connect.StreamServiceClient, error) { return client, nil },
+		&outFmt,
+	)
 	cmd.SetOut(&stdout)
 	cmd.SetErr(&stderr)
 	cmd.SetArgs(args)
