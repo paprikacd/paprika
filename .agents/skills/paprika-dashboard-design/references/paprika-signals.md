@@ -179,6 +179,26 @@ is in the block below the table.
 | `paprika_source_resolve_errors_total` | `paprika.source.resolve.errors` | Counter | — | Number of source resolution errors **Never recorded:** no recording call in `internal/` or `cmd/`. | — | — |
 | `paprika_source_resolve_total` | `paprika.source.resolve.total` | Counter | — | Number of source resolution operations **Never recorded:** no recording call in `internal/` or `cmd/`. | — | — |
 | `paprika_sse_connections` | `paprika.sse.connections` | Gauge | — | Number of active SSE connections | — | — |
+| `paprika_stream_anomalies_surfaced_total` | `paprika.stream.anomalies.surfaced` | Counter | `detector`, `severity` | Anomaly events surfaced or escalated by the online stream detector | — | — |
+| `paprika_stream_cache_hit_ratio` | `paprika.stream.cache.hit` | Gauge | `cache` | Hit ratio of stream sharded LRU caches | — | — |
+| `paprika_stream_capsules_evicted_total` | `paprika.stream.capsules.evicted` | Counter | `reason` | Flight Recorder incident capsules evicted from the persistent LRU store by reason | — | — |
+| `paprika_stream_capsules_stored` | `paprika.stream.capsules.stored` | Gauge | `state` | Flight Recorder incident capsules currently stored or capturing | — | — |
+| `paprika_stream_cpu_usage_seconds` | `paprika.stream.cpu.usage` | Gauge | `scope` | Cumulative CPU seconds spent in stream processing, process user CPU, and GC | — | — |
+| `paprika_stream_crd_promotions_total` | `paprika.stream.crd.promotions` | Counter | `outcome` | Tier-2 full CRD JSON promotion lookups by outcome | — | — |
+| `paprika_stream_disk_usage_bytes` | `paprika.stream.disk.usage` | Gauge | — | Disk bytes used by optional stream spill or checkpoint storage | — | — |
+| `paprika_stream_horizon_memory_bytes` | `paprika.stream.horizon.memory` | Gauge | `component` | Memory footprint of the stream horizon, LRU caches, and process heap | — | — |
+| `paprika_stream_horizon_pressure_ratio` | `paprika.stream.horizon.pressure` | Gauge | — | Stream query horizon memory/record budget pressure ratio | — | — |
+| `paprika_stream_horizon_records` | `paprika.stream.horizon.records` | Gauge | — | Current number of buffered records in the stream query horizon | — | — |
+| `paprika_stream_ingest_duration_seconds` | `paprika.stream.ingest.duration` | Histogram | — | End-to-end processing latency of a single stream record ingest | — | — |
+| `paprika_stream_k8s_ingress_filtered_total` | `paprika.stream.k8s.ingress.filtered` | Counter | `reason` | Routine Normal Kubernetes events filtered at informer ingress by the Query Horizon | — | — |
+| `paprika_stream_query_duration_seconds` | `paprika.stream.query.duration` | Histogram | `op` | Query Horizon snapshot and replay execution latency | — | — |
+| `paprika_stream_records_ingested_total` | `paprika.stream.records.ingested` | Counter | `signal`, `wire`, `severity` | Total signal records ingested into the Paprika stream horizon | — | — |
+| `paprika_stream_records_shed_total` | `paprika.stream.records.shed` | Counter | `reason`, `severity` | Signal records adaptively shed or duplicate-coalesced by the fleet admission governor | — | — |
+| `paprika_stream_rollout_verdicts_total` | `paprika.stream.rollout.verdicts` | Counter | `verdict` | Streaming Rollout Guardian canary verdicts issued by verdict outcome | — | — |
+| `paprika_stream_subscriber_drops_total` | `paprika.stream.subscriber.drops` | Counter | — | Records dropped due to slow stream subscribers | — | — |
+| `paprika_stream_subscriptions_active` | `paprika.stream.subscriptions.active` | Gauge | — | Current number of active stream subscriptions | — | — |
+| `paprika_stream_watchers_active` | `paprika.stream.watchers.active` | Gauge | `kind` | Active Kubernetes protobuf, CRD metadata, CRD full, and pod log tail watchers | — | — |
+| `paprika_stream_wave_breakers_active` | `paprika.stream.wave.breakers.active` | Gauge | — | Currently tripped multi-cluster promotion wave circuit breakers | — | — |
 | `paprika_sync_duration_seconds` | `paprika.sync.duration` | Histogram | `app` | Duration of sync operations | — | — |
 | `paprika_sync_errors_total` | `paprika.sync.errors` | Counter | `app` | Number of sync errors | — | `increase(paprika_sync_errors_total[5m]) > 0` |
 | `paprika_sync_last_timestamp_seconds` | `paprika.sync.last_timestamp` | Gauge | — | Unix timestamp of the last successful sync **Never recorded:** no recording call in `internal/` or `cmd/`. | — | — |

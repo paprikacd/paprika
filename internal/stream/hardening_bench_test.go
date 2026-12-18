@@ -1,0 +1,654 @@
+package stream
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/metric/metricdata"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	appsv1 "k8s.io/api/apps/v1"
+	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
+	dynamicfake "k8s.io/client-go/dynamic/fake"
+	k8stesting "k8s.io/client-go/testing"
+)
+
+func TestShardedLRU_BoundsTTLEvictionAndConcurrency(t *testing.T) {
+	t.Parallel()
+	var clockMu sync.Mutex
+	now := time.Date(2026, 12, 17, 6, 0, 0, 0, time.UTC)
+	getNow := func() time.Time {
+		clockMu.Lock()
+		defer clockMu.Unlock()
+		return now
+	}
+
+	var evictedCount atomic.Int64
+	lru := NewShardedLRU[string, string](LRUOptions[string, string]{
+		Shards:     1, // single shard for deterministic LRU eviction order check
+		MaxEntries: 3,
+		MaxBytes:   4096,
+		TTL:        30 * time.Second,
+		Now:        getNow,
+		OnEvict:    func(_, _ string) { evictedCount.Add(1) },
+	})
+
+	lru.Put("a", "alpha", 32)
+	lru.Put("b", "beta", 32)
+	lru.Put("c", "gamma", 32)
+
+	// Touch "a" so "b" becomes LRU.
+	got, ok := lru.Get("a")
+	require.True(t, ok)
+	require.Equal(t, "alpha", got)
+
+	// Adding "d" must evict "b", keeping "a", "c", "d".
+	lru.Put("d", "delta", 32)
+	_, ok = lru.Get("b")
+	require.False(t, ok, "LRU key 'b' must have been evicted")
+	_, ok = lru.Get("a")
+	require.True(t, ok, "MRU key 'a' must remain cached")
+	require.Equal(t, int64(1), evictedCount.Load())
+
+	// Advance past TTL -> entries lazily expire.
+	clockMu.Lock()
+	now = now.Add(45 * time.Second)
+	clockMu.Unlock()
+	_, ok = lru.Get("a")
+	require.False(t, ok, "expired entry must miss")
+	require.GreaterOrEqual(t, lru.Stats().Expirations, uint64(1))
+
+	// Byte-bounded eviction check.
+	byteLRU := NewShardedLRU[string, string](LRUOptions[string, string]{
+		Shards:     1,
+		MaxEntries: 100,
+		MaxBytes:   1024,
+	})
+	for i := range 20 {
+		byteLRU.Put(fmt.Sprintf("k-%d", i), "payload", 256)
+	}
+	bStats := byteLRU.Stats()
+	require.LessOrEqual(t, bStats.Bytes, int64(1024))
+	require.Greater(t, bStats.Evictions, uint64(0))
+
+	// 16-goroutine concurrent sharded stress test under -race.
+	sharded := NewShardedLRU[string, int](LRUOptions[string, int]{
+		Shards:     16,
+		MaxEntries: 256,
+		MaxBytes:   256 << 10,
+	})
+	var wg sync.WaitGroup
+	for g := range 16 {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			for i := range 200 {
+				key := fmt.Sprintf("key-%d-%d", id%4, i%40)
+				sharded.Put(key, i, 64)
+				_, _ = sharded.Get(key)
+			}
+		}(g)
+	}
+	wg.Wait()
+	st := sharded.Stats()
+	require.Greater(t, st.HitRatio, 0.5)
+	require.LessOrEqual(t, st.Entries, int64(256))
+	sharded.Purge()
+	require.Equal(t, int64(0), sharded.Stats().Entries)
+	require.Equal(t, int64(0), sharded.Stats().Bytes)
+}
+
+func TestInformerObjectTrimmingAndCRDCacheSingleflight(t *testing.T) {
+	t.Parallel()
+
+	// 1. Verify aggressive Pod, Deployment, and Node object trimming saves memory
+	// while retaining essential status, node placement, and container names.
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:          "checkout-api-0",
+			Namespace:     "commerce",
+			ManagedFields: []metav1.ManagedFieldsEntry{{Manager: "kubectl"}},
+			Annotations:   map[string]string{lastAppliedConfigAnnotation: `{"huge":true}`, "keep": "yes"},
+		},
+		Spec: corev1.PodSpec{
+			NodeName: "node-a",
+			Volumes:  []corev1.Volume{{Name: "secret-vol"}},
+			Containers: []corev1.Container{{
+				Name:  "checkout",
+				Image: "ghcr.io/paprika/checkout:v2",
+				Env:   []corev1.EnvVar{{Name: "BIG_CONFIG", Value: "123456"}},
+			}},
+		},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning},
+	}
+	out, err := stripBloatedMetadata(pod)
+	require.NoError(t, err)
+	trimmedPod, ok := out.(*corev1.Pod)
+	require.True(t, ok)
+	require.Nil(t, trimmedPod.ManagedFields)
+	require.NotContains(t, trimmedPod.Annotations, lastAppliedConfigAnnotation)
+	require.Equal(t, "yes", trimmedPod.Annotations["keep"])
+	require.Equal(t, "node-a", trimmedPod.Spec.NodeName)
+	require.Empty(t, trimmedPod.Spec.Volumes)
+	require.Len(t, trimmedPod.Spec.Containers, 1)
+	require.Equal(t, "checkout", trimmedPod.Spec.Containers[0].Name)
+	require.Empty(t, trimmedPod.Spec.Containers[0].Env)
+
+	dep := &appsv1.Deployment{
+		ObjectMeta: metav1.ObjectMeta{Name: "web", Namespace: "prod"},
+		Spec: appsv1.DeploymentSpec{
+			Template: corev1.PodTemplateSpec{
+				Spec: corev1.PodSpec{Containers: []corev1.Container{{Name: "web"}}},
+			},
+		},
+	}
+	_, err = stripBloatedMetadata(dep)
+	require.NoError(t, err)
+	require.Empty(t, dep.Spec.Template.Spec.Containers)
+
+	node := &corev1.Node{
+		ObjectMeta: metav1.ObjectMeta{Name: "worker-1"},
+		Status: corev1.NodeStatus{
+			Images: []corev1.ContainerImage{{Names: []string{"img-1", "img-2"}}},
+		},
+	}
+	_, err = stripBloatedMetadata(node)
+	require.NoError(t, err)
+	require.Empty(t, node.Status.Images)
+
+	// 2. Verify CRD Tier-2 promotion cache + singleflight deduplication.
+	eng := NewEngine(&Config{DisableMetrics: true})
+	defer eng.Close()
+	streamer := NewK8sStreamer(eng)
+
+	appGVR := schema.GroupVersionResource{Group: "pipelines.paprika.io", Version: "v1", Resource: "applications"}
+	dynScheme := runtime.NewScheme()
+	dynClient := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(dynScheme, map[schema.GroupVersionResource]string{
+		appGVR: "ApplicationList",
+	}, &unstructured.Unstructured{
+		Object: map[string]any{
+			"apiVersion": "pipelines.paprika.io/v1",
+			"kind":       "Application",
+			"metadata": map[string]any{
+				"name":            "checkout-api",
+				"namespace":       "commerce",
+				"resourceVersion": "777",
+			},
+			"status": map[string]any{"phase": "Degraded", "health": "Degraded"},
+		},
+	})
+
+	var getCalls atomic.Int32
+	dynClient.PrependReactor("get", "applications", func(_ k8stesting.Action) (bool, runtime.Object, error) {
+		getCalls.Add(1)
+		time.Sleep(30 * time.Millisecond) // widen window so concurrent callers hit singleflight
+		return false, nil, nil
+	})
+
+	runner := &clusterRunner{
+		source: ClusterSource{Name: "prod-eu", Dynamic: dynClient},
+	}
+	entity := EntityKey{Cluster: "prod-eu", Namespace: "commerce", Application: "checkout-api", Kind: "Application", Name: "checkout-api"}
+
+	// Launch 12 simultaneous Tier-2 promotions for the exact same (entity, rv=777).
+	var wg sync.WaitGroup
+	for range 12 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			rec, promoted := streamer.promoteCRDFullRead(context.Background(), runner, appGVR, &entity, "777")
+			require.True(t, promoted)
+			require.Equal(t, WireCRDFullJSON, rec.WireEncoding)
+		}()
+	}
+	wg.Wait()
+	require.Equal(t, int32(1), getCalls.Load(), "singleflight must coalesce 12 concurrent Tier-2 CRD gets into 1 API call")
+
+	// Subsequent call at same RV must be served straight from ShardedLRU CRDCache.
+	rec, ok := streamer.promoteCRDFullRead(context.Background(), runner, appGVR, &entity, "777")
+	require.True(t, ok)
+	require.Equal(t, WireCRDFullJSON, rec.WireEncoding)
+	require.Equal(t, int32(1), getCalls.Load(), "CRDCache hit must not call K8s API")
+	require.GreaterOrEqual(t, streamer.CRDCache().Stats().Hits, uint64(1))
+}
+
+func TestHorizon_IterAndUniqueStringInterning(t *testing.T) {
+	t.Parallel()
+	h := NewHorizon(nil)
+	for i := range 10 {
+		h.Append(&Record{
+			Signal: SignalLog, Severity: SeverityInfo,
+			Entity:  EntityKey{Cluster: "prod-us", Namespace: "commerce", Application: "checkout-api", Kind: "Pod", Name: fmt.Sprintf("pod-%d", i)},
+			Source:  "k8s/pod-logs",
+			Summary: fmt.Sprintf("line %d", i),
+			Labels:  map[string]string{"env": "prod"},
+		})
+	}
+
+	// Range-over-func iterator with early break.
+	var seen []uint64
+	for rec := range h.Iter(CompileFilter(&Filter{Search: "cluster:prod-us ns:commerce"})) {
+		seen = append(seen, rec.Sequence)
+		if len(seen) == 4 {
+			break
+		}
+	}
+	require.Equal(t, []uint64{1, 2, 3, 4}, seen)
+}
+
+func TestInstrumentation_OTelMetricsAndTracingExport(t *testing.T) {
+	// Not parallel because it swaps global OTel tracer provider temporarily to verify span capture.
+	spanRecorder := tracetest.NewSpanRecorder()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spanRecorder))
+	prevTP := otel.GetTracerProvider()
+	prevTracer := streamTracer
+	otel.SetTracerProvider(tp)
+	streamTracer = tp.Tracer(streamTracerName)
+	defer func() {
+		streamTracer = prevTracer
+		otel.SetTracerProvider(prevTP)
+		_ = tp.Shutdown(context.Background())
+	}()
+
+	reader := sdkmetric.NewManualReader()
+	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader))
+	defer func() { _ = mp.Shutdown(context.Background()) }()
+
+	spillDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(spillDir, "checkpoint.bin"), make([]byte, 4096), 0o600))
+
+	eng := NewEngine(&Config{
+		Meter:        mp.Meter("paprika"),
+		DiskSpillDir: spillDir,
+	})
+	defer eng.Close()
+
+	// Exercise ingest, anomaly surfacing (span + counter), K8s ingress filtering, and query cache hits.
+	eng.Ingest(&Record{
+		Signal: SignalK8sEvent, Severity: SeverityCritical,
+		Entity:       EntityKey{Cluster: "prod-us", Namespace: "commerce", Application: "checkout-api", Kind: "Pod", Name: "checkout-0"},
+		Source:       "k8s/events",
+		WireEncoding: WireK8sProtobuf,
+		Summary:      "[OOMKilled] container checkout killed (exit code 137)",
+		Labels:       map[string]string{"reason": "OOMKilled"},
+	})
+	_ = eng.ShouldAdmitK8sEvent(&EntityKey{Cluster: "prod-us", Namespace: "batch", Kind: "Pod", Name: "job-0"}, "Scheduled", SeverityInfo)
+	// Trigger at least one governor duplicate-coalesced shed so paprika.stream.records.shed exports.
+	for range 10 {
+		eng.Ingest(&Record{
+			Signal: SignalLog, Severity: SeverityInfo,
+			Entity:      EntityKey{Cluster: "prod-us", Namespace: "batch", Application: "cron-worker"},
+			Summary:     "repetitive heartbeat log",
+			Fingerprint: "cron-heartbeat",
+		})
+	}
+
+	// Two identical DSL snapshots exercise ShardedLRU query cache miss -> hit.
+	_ = eng.Snapshot(&Filter{Search: "cluster:prod-us"}, 20)
+	_ = eng.Snapshot(&Filter{Search: "cluster:prod-us"}, 20)
+
+	var rm metricdata.ResourceMetrics
+	require.NoError(t, reader.Collect(context.Background(), &rm))
+
+	metricNames := make(map[string]bool)
+	var diskGaugeVal int64
+	for _, sm := range rm.ScopeMetrics {
+		for _, m := range sm.Metrics {
+			metricNames[m.Name] = true
+			if m.Name == "paprika.stream.disk.usage" {
+				if g, ok := m.Data.(metricdata.Gauge[int64]); ok && len(g.DataPoints) > 0 {
+					diskGaugeVal = g.DataPoints[0].Value
+				}
+			}
+		}
+	}
+
+	expectedMetrics := []string{
+		"paprika.stream.records.ingested",
+		"paprika.stream.records.shed",
+		"paprika.stream.ingest.duration",
+		"paprika.stream.query.duration",
+		"paprika.stream.anomalies.surfaced",
+		"paprika.stream.k8s.ingress.filtered",
+		"paprika.stream.horizon.memory",
+		"paprika.stream.horizon.records",
+		"paprika.stream.horizon.pressure",
+		"paprika.stream.cpu.usage",
+		"paprika.stream.disk.usage",
+		"paprika.stream.cache.hit",
+		"paprika.stream.subscriptions.active",
+		"paprika.stream.watchers.active",
+	}
+	for _, name := range expectedMetrics {
+		require.True(t, metricNames[name], "expected OTel metric %s to be exported", name)
+	}
+	require.GreaterOrEqual(t, diskGaugeVal, int64(4096), "disk usage gauge must report spill directory footprint")
+
+	// Verify DebugSnapshot and ResourceProfile fields.
+	dbg := eng.DebugSnapshot()
+	require.Greater(t, dbg.Resources.HeapInuseBytes, int64(0))
+	require.Greater(t, dbg.Resources.Goroutines, int64(0))
+	require.GreaterOrEqual(t, dbg.Resources.DiskBytes, int64(4096))
+	require.GreaterOrEqual(t, dbg.QueryCache.Hits, uint64(1))
+
+	// Verify OTel tracing span recorded for anomaly surfacing.
+	spans := spanRecorder.Ended()
+	var sawAnomalySpan bool
+	for _, sp := range spans {
+		if sp.Name() == "stream.detector.surface_anomaly" {
+			sawAnomalySpan = true
+		}
+	}
+	require.True(t, sawAnomalySpan, "expected stream.detector.surface_anomaly tracing span")
+}
+
+func BenchmarkShardedLRU_ParallelGetPut(b *testing.B) {
+	lru := NewShardedLRU[string, int](LRUOptions[string, int]{
+		Shards:     16,
+		MaxEntries: 4096,
+		MaxBytes:   4 << 20,
+	})
+	keys := make([]string, 256)
+	for i := range keys {
+		keys[i] = fmt.Sprintf("prod-eu/commerce/checkout-api-%d", i)
+		lru.Put(keys[i], i, 64)
+	}
+	b.ResetTimer()
+	b.RunParallel(func(pb *testing.PB) {
+		i := 0
+		for pb.Next() {
+			k := keys[i&255]
+			if i%5 == 0 {
+				lru.Put(k, i, 64)
+			} else {
+				_, _ = lru.Get(k)
+			}
+			i++
+		}
+	})
+}
+
+func BenchmarkHorizon_Append(b *testing.B) {
+	h := NewHorizon(&Config{MaxBytes: 32 << 20, MaxRecords: 8192})
+	rec := Record{
+		Signal:       SignalLog,
+		Severity:     SeverityInfo,
+		Entity:       EntityKey{Cluster: "prod-us-east", Namespace: "commerce", Application: "checkout-api", Kind: "Pod", Name: "checkout-0"},
+		Source:       "k8s/pod-logs",
+		WireEncoding: WireTelemetry,
+		Summary:      "GET /v1/checkout 200 OK (14ms)",
+		Labels:       map[string]string{"env": "prod", "tier": "api"},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		h.Append(&rec)
+	}
+}
+
+func BenchmarkHorizon_CompiledQuerySnapshot(b *testing.B) {
+	h := NewHorizon(&Config{MaxBytes: 32 << 20, MaxRecords: 4096})
+	for i := range 2000 {
+		h.Append(&Record{
+			Signal:   SignalK8sEvent,
+			Severity: SeverityWarning,
+			Entity: EntityKey{
+				Cluster:     fmt.Sprintf("cluster-%d", i%3),
+				Namespace:   fmt.Sprintf("ns-%d", i%5),
+				Application: fmt.Sprintf("app-%d", i%8),
+				Kind:        "Pod",
+				Name:        fmt.Sprintf("pod-%d", i),
+			},
+			Summary: "Readiness probe failed",
+			Labels:  map[string]string{"reason": "Unhealthy"},
+		})
+	}
+	q := CompileFilter(&Filter{Search: "cluster:cluster-1 ns:ns-2 kind:Pod reason:Unhealthy"})
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		_, _, _ = h.Query(q, 50)
+	}
+}
+
+func BenchmarkEngine_IngestFanOut16Subscribers(b *testing.B) {
+	eng := NewEngine(&Config{
+		DisableMetrics:   true,
+		SubscriberBuffer: 1024,
+		Governor:         GovernorConfig{Disabled: true}, // measure raw fan-out throughput without governor shedding
+	})
+	defer eng.Close()
+
+	subs := make([]*Subscription, 16)
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range subs {
+		subs[i] = eng.Subscribe(&Filter{
+			Search: fmt.Sprintf("cluster:cluster-%d", i%4),
+		}, 0, false, 10)
+		wg.Add(1)
+		go func(s *Subscription) {
+			defer wg.Done()
+			for {
+				select {
+				case _, ok := <-s.Records:
+					if !ok {
+						return
+					}
+				case <-stop:
+					return
+				}
+			}
+		}(subs[i])
+	}
+	defer func() {
+		close(stop)
+		for _, s := range subs {
+			s.Close()
+		}
+		wg.Wait()
+	}()
+
+	rec := Record{
+		Signal:       SignalLog,
+		Severity:     SeverityInfo,
+		Entity:       EntityKey{Cluster: "cluster-1", Namespace: "commerce", Application: "checkout-api", Kind: "Pod", Name: "checkout-0"},
+		Source:       "k8s/pod-logs",
+		WireEncoding: WireTelemetry,
+		Summary:      "request completed",
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		eng.Ingest(&rec)
+	}
+}
+
+func BenchmarkShouldAdmitK8sEvent_LockFree(b *testing.B) {
+	eng := NewEngine(&Config{DisableMetrics: true})
+	defer eng.Close()
+	sub := eng.Subscribe(&Filter{Search: "cluster:prod-eu ns:payments"}, 0, false, 5)
+	defer sub.Close()
+
+	coldEntity := EntityKey{Cluster: "prod-us", Namespace: "kube-system", Kind: "Pod", Name: "agent-0"}
+	b.ReportAllocs()
+	b.ResetTimer()
+	b.RunParallel(func(pb *testing.PB) {
+		for pb.Next() {
+			_ = eng.ShouldAdmitK8sEvent(&coldEntity, "Scheduled", SeverityInfo)
+		}
+	})
+}
+
+func TestInformerTrimming_MeasuredFootprintReduction(t *testing.T) {
+	t.Parallel()
+
+	bigJSON := `{"apiVersion":"v1","kind":"Pod","metadata":{"name":"checkout-api-6d8f9c-x9p2","annotations":{"blob":"` + strings.Repeat("x", 2048) + `"}}}`
+	envs := make([]corev1.EnvVar, 20)
+	for i := range envs {
+		envs[i] = corev1.EnvVar{Name: fmt.Sprintf("APP_CONFIG_KEY_%d", i), Value: strings.Repeat("v", 128)}
+	}
+	vols := make([]corev1.Volume, 8)
+	for i := range vols {
+		vols[i] = corev1.Volume{Name: fmt.Sprintf("vol-%d", i)}
+	}
+	pod := &corev1.Pod{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:      "checkout-api-6d8f9c-x9p2",
+			Namespace: "commerce",
+			Labels:    map[string]string{"app": "checkout-api", "tier": "backend"},
+			ManagedFields: []metav1.ManagedFieldsEntry{
+				{Manager: "kube-controller-manager", Operation: metav1.ManagedFieldsOperationUpdate, FieldsV1: &metav1.FieldsV1{Raw: []byte(`{"f:spec":{"f:containers":{}},"f:status":{"f:conditions":{}}}`)}},
+				{Manager: "kubelet", Operation: metav1.ManagedFieldsOperationUpdate, FieldsV1: &metav1.FieldsV1{Raw: []byte(`{"f:status":{"f:containerStatuses":{},"f:podIP":{}}}`)}},
+			},
+			Annotations: map[string]string{lastAppliedConfigAnnotation: bigJSON, "paprika.io/app": "checkout-api"},
+		},
+		Spec: corev1.PodSpec{
+			NodeName: "worker-eu-1a",
+			Volumes:  vols,
+			Containers: []corev1.Container{
+				{Name: "checkout-api", Image: "ghcr.io/paprika/checkout:v2.4.1", Env: envs},
+				{Name: "envoy-proxy", Image: "docker.io/envoyproxy/envoy:v1.31", Env: envs[:6]},
+			},
+		},
+		Status: corev1.PodStatus{Phase: corev1.PodRunning, PodIP: "10.244.2.41"},
+	}
+
+	rawPod, err := json.Marshal(pod)
+	require.NoError(t, err)
+	_, err = stripBloatedMetadata(pod)
+	require.NoError(t, err)
+	trimmedPod, err := json.Marshal(pod)
+	require.NoError(t, err)
+
+	images := make([]corev1.ContainerImage, 80)
+	for i := range images {
+		images[i] = corev1.ContainerImage{
+			Names:     []string{fmt.Sprintf("ghcr.io/paprikacd/service-%d@sha256:%064x", i, i), fmt.Sprintf("ghcr.io/paprikacd/service-%d:v1.%d.0", i, i)},
+			SizeBytes: 180 << 20,
+		}
+	}
+	node := &corev1.Node{
+		ObjectMeta: metav1.ObjectMeta{
+			Name:        "worker-eu-1a",
+			Annotations: map[string]string{lastAppliedConfigAnnotation: bigJSON},
+			ManagedFields: []metav1.ManagedFieldsEntry{
+				{Manager: "kubelet", FieldsV1: &metav1.FieldsV1{Raw: []byte(`{"f:status":{"f:images":"` + strings.Repeat("a", 1024) + `"}}`)}},
+			},
+		},
+		Status: corev1.NodeStatus{
+			Images: images,
+			Conditions: []corev1.NodeCondition{
+				{Type: corev1.NodeReady, Status: corev1.ConditionTrue},
+			},
+		},
+	}
+	rawNode, err := json.Marshal(node)
+	require.NoError(t, err)
+	_, err = stripBloatedMetadata(node)
+	require.NoError(t, err)
+	trimmedNode, err := json.Marshal(node)
+	require.NoError(t, err)
+
+	podSavedPct := (1.0 - float64(len(trimmedPod))/float64(len(rawPod))) * 100
+	nodeSavedPct := (1.0 - float64(len(trimmedNode))/float64(len(rawNode))) * 100
+	t.Logf("Informer trimming savings: Pod %d B -> %d B (%.1f%% smaller), Node %d B -> %d B (%.1f%% smaller)",
+		len(rawPod), len(trimmedPod), podSavedPct, len(rawNode), len(trimmedNode), nodeSavedPct)
+
+	require.Greater(t, podSavedPct, 75.0, "Pod informer trimming must cut serialized footprint by >75%%")
+	require.Greater(t, nodeSavedPct, 90.0, "Node informer trimming must cut serialized footprint by >90%%")
+}
+
+func BenchmarkShardedLRU_ParallelGetPut32(b *testing.B) {
+	lru := NewShardedLRU[string, int](LRUOptions[string, int]{
+		Shards:     32,
+		MaxEntries: 4096,
+		MaxBytes:   4 << 20,
+	})
+	keys := make([]string, 256)
+	for i := range keys {
+		keys[i] = fmt.Sprintf("prod-eu/commerce/checkout-api-%d", i)
+		lru.Put(keys[i], i, 64)
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	b.RunParallel(func(pb *testing.PB) {
+		i := 0
+		for pb.Next() {
+			k := keys[i&255]
+			if i%5 == 0 {
+				lru.Put(k, i, 64)
+			} else {
+				_, _ = lru.Get(k)
+			}
+			i++
+		}
+	})
+}
+
+func BenchmarkQueryCache_ColdVsHotDSL(b *testing.B) {
+	eng := NewEngine(&Config{DisableMetrics: true})
+	defer eng.Close()
+	dsl := &Filter{Search: "cluster:prod-eu ns:commerce severity>=warning kind:Pod reason:OOMKilled,Unhealthy -ns:kube-system"}
+
+	b.Run("ColdCompile", func(b *testing.B) {
+		b.ReportAllocs()
+		for range b.N {
+			_ = CompileFilter(dsl)
+		}
+	})
+	// Prime LRU cache once.
+	_ = eng.CompileFilter(dsl)
+	b.Run("HotCached", func(b *testing.B) {
+		b.ReportAllocs()
+		for range b.N {
+			_ = eng.CompileFilter(dsl)
+		}
+	})
+}
+
+func BenchmarkHorizon_IterEarlyBreak(b *testing.B) {
+	h := NewHorizon(&Config{MaxBytes: 32 << 20, MaxRecords: 4096})
+	for i := range 2000 {
+		h.Append(&Record{
+			Signal:   SignalK8sEvent,
+			Severity: SeverityWarning,
+			Entity: EntityKey{
+				Cluster:     fmt.Sprintf("cluster-%d", i%3),
+				Namespace:   fmt.Sprintf("ns-%d", i%5),
+				Application: fmt.Sprintf("app-%d", i%8),
+				Kind:        "Pod",
+				Name:        fmt.Sprintf("pod-%d", i),
+			},
+			Summary: "Readiness probe failed",
+			Labels:  map[string]string{"reason": "Unhealthy"},
+		})
+	}
+	q := CompileFilter(&Filter{Search: "cluster:cluster-1 ns:ns-2 kind:Pod reason:Unhealthy"})
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		seen := 0
+		for range h.Iter(q) {
+			seen++
+			if seen == 10 {
+				break
+			}
+		}
+	}
+}

@@ -1,0 +1,821 @@
+syntax = "proto3";
+
+package paprika.stream.v1;
+
+option go_package = "github.com/benebsworth/paprika/internal/api/paprika/stream/v1;streamv1";
+
+// StreamService serves Paprika's real-time activity-driven telemetry, Kubernetes
+// event/resource, log, metric, trace, and automatic anomaly-correlation stream.
+service StreamService {
+  // WatchStream opens an authorized, cursor-resumable, backpressure-aware server
+  // stream delivering initial snapshots, batched signal records, surfaced anomaly
+  // events, and live attention/query-horizon telemetry frames.
+  rpc WatchStream(WatchStreamRequest) returns (stream WatchStreamResponse);
+
+  // GetStreamSnapshot returns a point-in-time read of active anomalies, recent
+  // horizon records, attention focus targets, and memory/watcher telemetry.
+  rpc GetStreamSnapshot(GetStreamSnapshotRequest) returns (GetStreamSnapshotResponse);
+
+  // SetStreamFocus pins or unpins a cluster, namespace, or application in the
+  // Attention Controller or tunes the active hot horizon window so watchers and
+  // pod log tailers dynamically follow operator focus.
+  rpc SetStreamFocus(SetStreamFocusRequest) returns (SetStreamFocusResponse);
+
+  // AcknowledgeAnomaly marks a surfaced anomaly event as acknowledged or resolved.
+  rpc AcknowledgeAnomaly(AcknowledgeAnomalyRequest) returns (AcknowledgeAnomalyResponse);
+
+  // ListIncidentCapsules lists captured Black-Box Flight Recorder incident
+  // capsules from the persistent LRU metadata index alongside active cross-cluster
+  // contagion alerts and persistent disk utilization telemetry.
+  rpc ListIncidentCapsules(ListIncidentCapsulesRequest) returns (ListIncidentCapsulesResponse);
+
+  // GetIncidentCapsule retrieves a complete Flight Recorder incident capsule
+  // (pre/post-trigger timeline, suspect changes, causal edges, novel log
+  // templates, and live K8s resource snapshots) and promotes it to MRU.
+  rpc GetIncidentCapsule(GetIncidentCapsuleRequest) returns (GetIncidentCapsuleResponse);
+
+  // TriggerFlightCapture opens (or extends) a lossless Black-Box Flight Recorder
+  // capture on demand for any cluster/namespace/application scope.
+  rpc TriggerFlightCapture(TriggerFlightCaptureRequest) returns (TriggerFlightCaptureResponse);
+
+  // SetCapsulePin pins or unpins a stored incident capsule to protect it from
+  // continuous persistent LRU disk eviction.
+  rpc SetCapsulePin(SetCapsulePinRequest) returns (SetCapsulePinResponse);
+
+  // GetRolloutGuardian returns live canary-vs-baseline streaming rollout
+  // verdicts alongside multi-cluster promotion wave circuit-breakers.
+  rpc GetRolloutGuardian(GetRolloutGuardianRequest) returns (GetRolloutGuardianResponse);
+
+  // StartRolloutGuard starts or refreshes a live canary-vs-baseline streaming
+  // guard for a workload and auto-pins its telemetry/log tailers.
+  rpc StartRolloutGuard(StartRolloutGuardRequest) returns (StartRolloutGuardResponse);
+
+  // OverrideWaveBreaker explicitly trips or resets/clears a multi-cluster
+  // promotion wave circuit-breaker with an auditable operator reason.
+  rpc OverrideWaveBreaker(OverrideWaveBreakerRequest) returns (OverrideWaveBreakerResponse);
+
+  // ListRecordingTriggers returns all configured CEL-based Flight Recorder
+  // recording trigger rules alongside live hit counts and last capsule IDs.
+  rpc ListRecordingTriggers(ListRecordingTriggersRequest) returns (ListRecordingTriggersResponse);
+
+  // UpsertRecordingTrigger validates, compiles, and saves a CEL recording
+  // trigger rule that automatically starts Flight Recorder captures on match.
+  rpc UpsertRecordingTrigger(UpsertRecordingTriggerRequest) returns (UpsertRecordingTriggerResponse);
+
+  // DeleteRecordingTrigger removes a CEL recording trigger rule by ID.
+  rpc DeleteRecordingTrigger(DeleteRecordingTriggerRequest) returns (DeleteRecordingTriggerResponse);
+
+  // TestRecordingTrigger compiles a candidate CEL expression and dry-run
+  // evaluates it against recent Query Horizon records without opening captures.
+  rpc TestRecordingTrigger(TestRecordingTriggerRequest) returns (TestRecordingTriggerResponse);
+
+  // GetRecordingTriggerSchema returns discovered cluster CRDs (with OpenAPI v3
+  // fields & enum values), built-in Kubernetes kinds, telemetry signals, and
+  // live observed runtime values for CEL rule construction and autocomplete.
+  rpc GetRecordingTriggerSchema(GetRecordingTriggerSchemaRequest) returns (GetRecordingTriggerSchemaResponse);
+}
+
+enum StreamSignalKind {
+  STREAM_SIGNAL_KIND_UNSPECIFIED = 0;
+  STREAM_SIGNAL_KIND_K8S_EVENT = 1;
+  STREAM_SIGNAL_KIND_K8S_RESOURCE = 2;
+  STREAM_SIGNAL_KIND_LOG = 3;
+  STREAM_SIGNAL_KIND_METRIC = 4;
+  STREAM_SIGNAL_KIND_TRACE = 5;
+  STREAM_SIGNAL_KIND_ALERT = 6;
+  STREAM_SIGNAL_KIND_ROLLOUT = 7;
+  STREAM_SIGNAL_KIND_ANOMALY = 8;
+}
+
+enum StreamSeverity {
+  STREAM_SEVERITY_UNSPECIFIED = 0;
+  STREAM_SEVERITY_INFO = 1;
+  STREAM_SEVERITY_WARNING = 2;
+  STREAM_SEVERITY_ERROR = 3;
+  STREAM_SEVERITY_CRITICAL = 4;
+}
+
+enum StreamWireEncoding {
+  STREAM_WIRE_ENCODING_UNSPECIFIED = 0;
+  // Built-in Kubernetes core/apps/batch/networking objects streamed over
+  // application/vnd.kubernetes.protobuf.
+  STREAM_WIRE_ENCODING_K8S_PROTOBUF = 1;
+  // CRD objects watched cheaply via meta.k8s.io/v1 PartialObjectMetadata over
+  // protobuf so apiserver serialization and informer memory stay minimal.
+  STREAM_WIRE_ENCODING_CRD_METADATA_PROTOBUF = 2;
+  // Targeted full CRD JSON inspection promoted only when the entity enters the
+  // hot/pinned attention tier or changes generation.
+  STREAM_WIRE_ENCODING_CRD_FULL_JSON = 3;
+  // Prometheus, Tempo, Loki, or Insights telemetry sources.
+  STREAM_WIRE_ENCODING_TELEMETRY = 4;
+  // Derived in-process anomaly or correlated event record.
+  STREAM_WIRE_ENCODING_DERIVED = 5;
+}
+
+enum FocusTier {
+  FOCUS_TIER_UNSPECIFIED = 0;
+  FOCUS_TIER_COOL = 1;
+  FOCUS_TIER_WARM = 2;
+  FOCUS_TIER_HOT = 3;
+  FOCUS_TIER_PINNED = 4;
+}
+
+enum AnomalyStatus {
+  ANOMALY_STATUS_UNSPECIFIED = 0;
+  ANOMALY_STATUS_ACTIVE = 1;
+  ANOMALY_STATUS_ESCALATING = 2;
+  ANOMALY_STATUS_MITIGATING = 3;
+  ANOMALY_STATUS_ACKNOWLEDGED = 4;
+  ANOMALY_STATUS_RESOLVED = 5;
+}
+
+enum DrilldownKind {
+  DRILLDOWN_KIND_UNSPECIFIED = 0;
+  DRILLDOWN_KIND_DASHBOARD = 1;
+  DRILLDOWN_KIND_APPLICATION = 2;
+  DRILLDOWN_KIND_LOGS = 3;
+  DRILLDOWN_KIND_ALERTS = 4;
+  DRILLDOWN_KIND_EVENTS = 5;
+  DRILLDOWN_KIND_ROLLOUT = 6;
+  DRILLDOWN_KIND_CLUSTER = 7;
+  DRILLDOWN_KIND_TRACE = 8;
+}
+
+message StreamEntity {
+  string cluster = 1;
+  string namespace = 2;
+  string application = 3;
+  string kind = 4;
+  string name = 5;
+  string pod = 6;
+  string container = 7;
+  string api_version = 8;
+}
+
+message MetricReading {
+  string metric_name = 1;
+  double value = 2;
+  double baseline_mean = 3;
+  double z_score = 4;
+  string unit = 5;
+}
+
+message StreamRecord {
+  uint64 sequence = 1;
+  string id = 2;
+  int64 timestamp_ms = 3;
+  StreamSignalKind signal = 4;
+  StreamSeverity severity = 5;
+  StreamEntity entity = 6;
+  string source = 7;
+  StreamWireEncoding wire_encoding = 8;
+  string summary = 9;
+  string body = 10;
+  map<string, string> labels = 11;
+  MetricReading metric = 12;
+  string trace_id = 13;
+  double span_duration_ms = 14;
+  string resource_version = 15;
+  uint32 coalesced_count = 16;
+  string anomaly_id = 17;
+}
+
+message AnomalyEvidence {
+  int64 timestamp_ms = 1;
+  StreamSignalKind signal = 2;
+  StreamSeverity severity = 3;
+  string summary = 4;
+  string detail = 5;
+  string source = 6;
+  string trace_id = 7;
+}
+
+message DrilldownLink {
+  DrilldownKind kind = 1;
+  string label = 2;
+  string href = 3;
+  string target_id = 4;
+}
+
+message AnomalyEvent {
+  string id = 1;
+  uint64 sequence = 2;
+  string fingerprint = 3;
+  string title = 4;
+  string summary = 5;
+  string detector = 6;
+  StreamSeverity severity = 7;
+  double confidence = 8;
+  AnomalyStatus status = 9;
+  int64 first_seen_ms = 10;
+  int64 last_seen_ms = 11;
+  uint32 occurrence_count = 12;
+  StreamEntity entity = 13;
+  repeated StreamSignalKind affected_signals = 14;
+  repeated AnomalyEvidence evidence = 15;
+  map<string, string> metadata = 16;
+  repeated DrilldownLink drilldowns = 17;
+  string causality_hint = 18;
+}
+
+message FocusTarget {
+  string key = 1;
+  string cluster = 2;
+  string namespace = 3;
+  string application = 4;
+  double score = 5;
+  FocusTier tier = 6;
+  bool pinned = 7;
+  int32 active_log_tails = 8;
+  bool crd_full_promoted = 9;
+  int32 anomaly_count = 10;
+  int64 last_activity_ms = 11;
+  string top_reason = 12;
+}
+
+message HorizonStats {
+  int64 max_bytes = 1;
+  int64 used_bytes = 2;
+  int32 max_records = 3;
+  int32 buffered_records = 4;
+  int32 hot_window_seconds = 5;
+  int32 warm_window_seconds = 6;
+  uint64 oldest_sequence = 7;
+  uint64 latest_sequence = 8;
+  int64 oldest_timestamp_ms = 9;
+  uint64 evicted_count = 10;
+  uint64 coalesced_count = 11;
+  uint64 dropped_count = 12;
+  double ingest_rate_per_sec = 13;
+  int32 hot_entities = 14;
+  int32 warm_entities = 15;
+  int32 active_log_tails = 16;
+  int32 max_log_tails = 17;
+  int32 protobuf_watchers = 18;
+  int32 crd_metadata_watchers = 19;
+  int32 crd_full_promotions = 20;
+  int32 active_anomalies = 21;
+  double memory_pressure_ratio = 22;
+  int32 active_subscriptions = 23;
+  uint64 filtered_ingress_count = 24;
+  repeated string observed_clusters = 25;
+  repeated string observed_namespaces = 26;
+  repeated string observed_kinds = 27;
+  int64 heap_inuse_bytes = 28;
+  int64 cache_bytes = 29;
+  int64 disk_bytes = 30;
+  double cpu_utilization_pct = 31;
+  double stream_cpu_seconds = 32;
+  double cache_hit_ratio = 33;
+  int64 goroutines = 34;
+  uint64 gc_cycles = 35;
+}
+
+message StreamFilter {
+  repeated string clusters = 1;
+  repeated string namespaces = 2;
+  repeated string applications = 3;
+  repeated StreamSignalKind signals = 4;
+  StreamSeverity min_severity = 5;
+  string search = 6;
+  int32 window_seconds = 7;
+  repeated string kinds = 8;
+  repeated string reasons = 9;
+  repeated StreamWireEncoding wire_encodings = 10;
+  map<string, string> label_selector = 11;
+  repeated string exclude_namespaces = 12;
+  // Optional boolean CEL expression evaluated on records alongside horizon filters.
+  string cel_expression = 13;
+}
+
+message WatchStreamRequest {
+  uint64 after_sequence = 1;
+  StreamFilter filter = 2;
+  int32 heartbeat_interval_seconds = 3;
+  bool include_snapshot = 4;
+  int32 snapshot_limit = 5;
+}
+
+message StreamHandshake {
+  uint64 current_sequence = 1;
+  uint64 oldest_sequence = 2;
+  bool resync_required = 3;
+  HorizonStats horizon = 4;
+  repeated FocusTarget focus_targets = 5;
+  repeated AnomalyEvent anomalies = 6;
+  repeated StreamRecord snapshot_records = 7;
+  FlightRecorderStats recorder_stats = 8;
+  repeated ContagionAlert contagions = 9;
+  repeated IncidentCapsuleSummary capsules = 10;
+  repeated RolloutGuardStatus rollout_guards = 11;
+  repeated WaveBreaker wave_breakers = 12;
+  repeated RecordingTriggerRule recording_triggers = 13;
+}
+
+message StreamRecordBatch {
+  repeated StreamRecord records = 1;
+  uint64 latest_sequence = 2;
+  uint32 coalesced_in_batch = 3;
+}
+
+message AnomalyEventUpdate {
+  AnomalyEvent event = 1;
+}
+
+message FocusTelemetryUpdate {
+  HorizonStats horizon = 1;
+  repeated FocusTarget focus_targets = 2;
+  FlightRecorderStats recorder_stats = 3;
+  repeated ContagionAlert contagions = 4;
+  repeated IncidentCapsuleSummary capsules = 5;
+  repeated RolloutGuardStatus rollout_guards = 6;
+  repeated WaveBreaker wave_breakers = 7;
+  repeated RecordingTriggerRule recording_triggers = 8;
+}
+
+message StreamHeartbeat {
+  uint64 sequence = 1;
+  int64 timestamp_ms = 2;
+  bool resync_required = 3;
+}
+
+message WatchStreamResponse {
+  oneof payload {
+    StreamHandshake handshake = 1;
+    StreamRecordBatch batch = 2;
+    AnomalyEventUpdate anomaly = 3;
+    FocusTelemetryUpdate telemetry = 4;
+    StreamHeartbeat heartbeat = 5;
+  }
+}
+
+message GetStreamSnapshotRequest {
+  StreamFilter filter = 1;
+  int32 limit = 2;
+}
+
+message GetStreamSnapshotResponse {
+  uint64 current_sequence = 1;
+  uint64 oldest_sequence = 2;
+  HorizonStats horizon = 3;
+  repeated FocusTarget focus_targets = 4;
+  repeated AnomalyEvent anomalies = 5;
+  repeated StreamRecord records = 6;
+}
+
+message SetStreamFocusRequest {
+  string cluster = 1;
+  string namespace = 2;
+  string application = 3;
+  bool pinned = 4;
+  // Optional non-zero value tunes the hot query horizon window (seconds),
+  // clamped within the engine's configured [min, max] horizon bounds.
+  int32 hot_window_seconds = 5;
+}
+
+message SetStreamFocusResponse {
+  HorizonStats horizon = 1;
+  repeated FocusTarget focus_targets = 2;
+}
+
+message AcknowledgeAnomalyRequest {
+  string anomaly_id = 1;
+  bool resolve = 2;
+}
+
+message AcknowledgeAnomalyResponse {
+  AnomalyEvent event = 1;
+}
+
+enum CapsuleStatus {
+  CAPSULE_STATUS_UNSPECIFIED = 0;
+  CAPSULE_STATUS_CAPTURING = 1;
+  CAPSULE_STATUS_SEALED = 2;
+}
+
+enum CaptureTriggerKind {
+  CAPTURE_TRIGGER_KIND_UNSPECIFIED = 0;
+  CAPTURE_TRIGGER_KIND_ANOMALY = 1;
+  CAPTURE_TRIGGER_KIND_APP_FAILURE = 2;
+  CAPTURE_TRIGGER_KIND_MANUAL = 3;
+  CAPTURE_TRIGGER_KIND_CONTAGION = 4;
+  CAPTURE_TRIGGER_KIND_CEL_RULE = 5;
+}
+
+message SuspectChange {
+  int64 timestamp_ms = 1;
+  string kind = 2;
+  string summary = 3;
+  StreamEntity entity = 4;
+  string revision = 5;
+  double confidence = 6;
+  double lead_seconds = 7;
+  map<string, string> labels = 8;
+}
+
+message CausalEdge {
+  string from_stage = 1;
+  string to_stage = 2;
+  int64 timestamp_ms = 3;
+  string relation = 4;
+  string description = 5;
+  double confidence = 6;
+}
+
+message NovelLogSignature {
+  string hash = 1;
+  string template = 2;
+  string sample = 3;
+  uint32 count = 4;
+  int64 first_seen_ms = 5;
+  int64 last_seen_ms = 6;
+}
+
+message ResourceSnapshot {
+  int64 captured_at_ms = 1;
+  string cluster = 2;
+  string namespace = 3;
+  string kind = 4;
+  string name = 5;
+  string phase = 6;
+  string health = 7;
+  string summary = 8;
+  map<string, string> details = 9;
+}
+
+message ContagionClusterHit {
+  string cluster = 1;
+  int64 first_seen_ms = 2;
+  int64 last_seen_ms = 3;
+  uint32 occurrences = 4;
+  repeated string namespaces = 5;
+  repeated string apps = 6;
+}
+
+message ContagionAlert {
+  string id = 1;
+  string signature = 2;
+  string detector = 3;
+  StreamSeverity severity = 4;
+  string title = 5;
+  string sample_summary = 6;
+  repeated ContagionClusterHit affected_clusters = 7;
+  double spread_velocity_per_min = 8;
+  uint32 total_occurrences = 9;
+  repeated string capsule_ids = 10;
+  int64 first_seen_ms = 11;
+  int64 last_seen_ms = 12;
+}
+
+message PersistentStoreStats {
+  bool persistent = 1;
+  int32 stored_capsules = 2;
+  int32 pinned_capsules = 3;
+  int32 max_capsules = 4;
+  int64 used_disk_bytes = 5;
+  int64 max_disk_bytes = 6;
+  int64 uncompressed_bytes = 7;
+  double compression_ratio = 8;
+  uint64 evicted_count = 9;
+  uint64 evicted_bytes = 10;
+  uint64 expired_count = 11;
+  uint64 hot_cache_hits = 12;
+  uint64 hot_cache_misses = 13;
+  uint64 disk_reads = 14;
+  uint64 disk_writes = 15;
+}
+
+message FlightRecorderStats {
+  bool enabled = 1;
+  int32 active_captures = 2;
+  uint64 total_triggered = 3;
+  uint64 total_sealed = 4;
+  int32 active_contagions = 5;
+  PersistentStoreStats store = 6;
+}
+
+message IncidentCapsuleSummary {
+  string id = 1;
+  CapsuleStatus status = 2;
+  CaptureTriggerKind trigger_kind = 3;
+  string trigger_reason = 4;
+  string anomaly_id = 5;
+  string contagion_id = 6;
+  string title = 7;
+  StreamSeverity severity = 8;
+  StreamEntity entity = 9;
+  int64 triggered_at_ms = 10;
+  int64 window_start_ms = 11;
+  int64 window_end_ms = 12;
+  int64 sealed_at_ms = 13;
+  int64 last_accessed_at_ms = 14;
+  bool pinned = 15;
+  int32 record_count = 16;
+  int32 pre_trigger_count = 17;
+  int32 post_trigger_count = 18;
+  repeated StreamSignalKind affected_signals = 19;
+  repeated string trace_ids = 20;
+  repeated SuspectChange suspect_changes = 21;
+  int64 compressed_bytes = 22;
+  int64 uncompressed_bytes = 23;
+  string brief = 24;
+  string trigger_rule_id = 25;
+}
+
+message IncidentCapsule {
+  IncidentCapsuleSummary summary = 1;
+  AnomalyEvent anomaly = 2;
+  repeated StreamRecord records = 3;
+  repeated CausalEdge causal_edges = 4;
+  repeated NovelLogSignature novel_log_templates = 5;
+  repeated ResourceSnapshot resource_snapshots = 6;
+  repeated DrilldownLink drilldowns = 7;
+}
+
+message ListIncidentCapsulesRequest {
+  StreamFilter filter = 1;
+  int32 limit = 2;
+}
+
+message ListIncidentCapsulesResponse {
+  repeated IncidentCapsuleSummary capsules = 1;
+  repeated ContagionAlert contagions = 2;
+  FlightRecorderStats stats = 3;
+}
+
+message GetIncidentCapsuleRequest {
+  string capsule_id = 1;
+}
+
+message GetIncidentCapsuleResponse {
+  IncidentCapsule capsule = 1;
+}
+
+message TriggerFlightCaptureRequest {
+  string cluster = 1;
+  string namespace = 2;
+  string application = 3;
+  string reason = 4;
+  StreamSeverity severity = 5;
+  int32 pre_window_seconds = 6;
+  int32 post_window_seconds = 7;
+  bool seal_immediately = 8;
+}
+
+message TriggerFlightCaptureResponse {
+  IncidentCapsuleSummary capsule = 1;
+  FlightRecorderStats stats = 2;
+}
+
+message SetCapsulePinRequest {
+  string capsule_id = 1;
+  bool pinned = 2;
+}
+
+message SetCapsulePinResponse {
+  IncidentCapsuleSummary capsule = 1;
+  FlightRecorderStats stats = 2;
+}
+
+enum RolloutVerdict {
+  ROLLOUT_VERDICT_UNSPECIFIED = 0;
+  ROLLOUT_VERDICT_HEALTHY = 1;
+  ROLLOUT_VERDICT_HOLD = 2;
+  ROLLOUT_VERDICT_ROLLBACK = 3;
+}
+
+enum WaveBreakerState {
+  WAVE_BREAKER_STATE_UNSPECIFIED = 0;
+  WAVE_BREAKER_STATE_TRIPPED = 1;
+  WAVE_BREAKER_STATE_OVERRIDDEN = 2;
+}
+
+message RolloutSignalDelta {
+  uint32 canary_log_errors = 1;
+  uint32 stable_log_errors = 2;
+  repeated NovelLogSignature novel_canary_log_templates = 3;
+  uint32 canary_k8s_failures = 4;
+  uint32 stable_k8s_failures = 5;
+  uint32 canary_trace_errors = 6;
+  uint32 stable_trace_errors = 7;
+  double canary_trace_latency_ms = 8;
+  double stable_trace_latency_ms = 9;
+  double canary_metric_max_z = 10;
+  double stable_metric_max_z = 11;
+}
+
+message RolloutGuardStatus {
+  string id = 1;
+  string cluster = 2;
+  string namespace = 3;
+  string rollout_name = 4;
+  string application = 5;
+  string canary_revision = 6;
+  int32 canary_weight = 7;
+  RolloutVerdict verdict = 8;
+  double score = 9;
+  repeated string reasons = 10;
+  RolloutSignalDelta delta = 11;
+  string capsule_id = 12;
+  string wave_breaker_id = 13;
+  int64 started_at_ms = 14;
+  int64 updated_at_ms = 15;
+  int64 expires_at_ms = 16;
+  bool active = 17;
+}
+
+message WaveBreaker {
+  string id = 1;
+  string scope_key = 2;
+  string namespace = 3;
+  string application = 4;
+  string pipeline = 5;
+  WaveBreakerState state = 6;
+  string trigger_source = 7;
+  string reason = 8;
+  string contagion_id = 9;
+  string rollout_id = 10;
+  string capsule_id = 11;
+  repeated string affected_clusters = 12;
+  repeated string protected_clusters = 13;
+  double spread_velocity_per_min = 14;
+  int64 tripped_at_ms = 15;
+  int64 updated_at_ms = 16;
+  int64 reset_at_ms = 17;
+  string reset_by = 18;
+  string reset_reason = 19;
+}
+
+message GetRolloutGuardianRequest {
+  StreamFilter filter = 1;
+}
+
+message GetRolloutGuardianResponse {
+  repeated RolloutGuardStatus rollout_guards = 1;
+  repeated WaveBreaker wave_breakers = 2;
+}
+
+message StartRolloutGuardRequest {
+  string cluster = 1;
+  string namespace = 2;
+  string rollout_name = 3;
+  string application = 4;
+  string canary_revision = 5;
+  string canary_selector = 6;
+  string stable_selector = 7;
+  int32 canary_weight = 8;
+  int32 ttl_seconds = 9;
+}
+
+message StartRolloutGuardResponse {
+  RolloutGuardStatus guard = 1;
+}
+
+message OverrideWaveBreakerRequest {
+  string breaker_id = 1;
+  // When true, trips a manual wave breaker for namespace/application/pipeline;
+  // when false, resets/clears breaker_id so promotion waves may resume.
+  bool trip = 2;
+  string namespace = 3;
+  string application = 4;
+  string pipeline = 5;
+  string reason = 6;
+}
+
+message OverrideWaveBreakerResponse {
+  WaveBreaker breaker = 1;
+}
+
+message RecordingTriggerRule {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string expression = 4;
+  bool enabled = 5;
+  string cluster = 6;
+  string namespace = 7;
+  string application = 8;
+  StreamSeverity severity = 9;
+  int32 pre_window_seconds = 10;
+  int32 post_window_seconds = 11;
+  int32 cooldown_seconds = 12;
+  bool seal_immediately = 13;
+  int64 created_at_ms = 14;
+  int64 updated_at_ms = 15;
+  int64 last_triggered_at_ms = 16;
+  string last_capsule_id = 17;
+  uint64 hit_count = 18;
+  string last_error = 19;
+}
+
+message ListRecordingTriggersRequest {
+  string cluster = 1;
+  string namespace = 2;
+  string application = 3;
+}
+
+message ListRecordingTriggersResponse {
+  repeated RecordingTriggerRule triggers = 1;
+}
+
+message UpsertRecordingTriggerRequest {
+  RecordingTriggerRule trigger = 1;
+}
+
+message UpsertRecordingTriggerResponse {
+  RecordingTriggerRule trigger = 1;
+}
+
+message DeleteRecordingTriggerRequest {
+  string trigger_id = 1;
+}
+
+message DeleteRecordingTriggerResponse {
+  bool deleted = 1;
+}
+
+message TestRecordingTriggerRequest {
+  string expression = 1;
+  string cluster = 2;
+  string namespace = 3;
+  string application = 4;
+  int32 limit = 5;
+}
+
+message ResolvedTriggerKind {
+  string kind = 1;
+  string api_version = 2;
+  string resource = 3;
+  string category = 4;
+  bool found_in_cluster = 5;
+  bool dynamic_watch = 6;
+}
+
+message TestRecordingTriggerResponse {
+  bool valid = 1;
+  string error = 2;
+  int32 evaluated_count = 3;
+  int32 matched_count = 4;
+  int64 eval_duration_micros = 5;
+  repeated StreamRecord matched_records = 6;
+  repeated string fast_path_guards = 7;
+  repeated string referenced_kinds = 8;
+  repeated string warnings = 9;
+  repeated ResolvedTriggerKind resolved_resources = 10;
+}
+
+message TriggerSchemaField {
+  string path = 1;
+  string cel_expr = 2;
+  string value_type = 3;
+  string description = 4;
+  repeated string enum_values = 5;
+  repeated string example_values = 6;
+  bool requires_has_check = 7;
+  string source = 8;
+  string array_item_type = 9;
+  bool preserve_unknown = 10;
+}
+
+message TriggerSchemaType {
+  string id = 1;
+  string kind = 2;
+  string api_version = 3;
+  string group = 4;
+  string version = 5;
+  string resource = 6;
+  string category = 7;
+  string description = 8;
+  repeated string clusters = 9;
+  bool namespaced = 10;
+  string signal_hint = 11;
+  repeated TriggerSchemaField fields = 12;
+  int32 field_count = 13;
+}
+
+message TriggerSchemaRuntimeValues {
+  repeated string clusters = 1;
+  repeated string namespaces = 2;
+  repeated string applications = 3;
+  repeated string metric_names = 4;
+  repeated string reasons = 5;
+  repeated string label_keys = 6;
+  repeated string sources = 7;
+  repeated string kinds = 8;
+  repeated string annotation_keys = 9;
+}
+
+message GetRecordingTriggerSchemaRequest {
+  bool refresh = 1;
+  string kind = 2;
+  string category = 3;
+  string search = 4;
+  string field_search = 5;
+  bool omit_fields = 6;
+}
+
+message GetRecordingTriggerSchemaResponse {
+  repeated TriggerSchemaType types = 1;
+  TriggerSchemaRuntimeValues runtime_values = 2;
+  int64 refreshed_at_ms = 3;
+}

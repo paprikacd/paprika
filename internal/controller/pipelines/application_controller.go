@@ -255,6 +255,13 @@ func withProjectLabels(app *paprikav1.Application, labels map[string]string) map
 	return labels
 }
 
+// WavePromotionGate is an optional closed-loop multi-cluster wave circuit-breaker
+// (backed by internal/stream.Engine) that halts upstream-to-downstream promotion
+// waves when cross-cluster contagion or a Rollout Guardian rollback is active.
+type WavePromotionGate interface {
+	ShouldBlockPromotion(cluster, namespace, application, pipeline string) (blocked bool, reason, breakerID string)
+}
+
 // ApplicationReconciler reconciles Application resources.
 //
 //nolint:gocritic // typeDefFirst: free helpers intentionally precede the type.
@@ -276,6 +283,7 @@ type ApplicationReconciler struct {
 	ProjectValidator    *governance.ProjectValidator
 	EventBroker         *events.Broker
 	SyncWindowEvaluator syncwindow.Evaluator
+	WaveBreaker         WavePromotionGate
 	Clock               clock.Clock
 	// Helm migration reads must observe the baseline patch immediately, before
 	// the informer cache receives its update.

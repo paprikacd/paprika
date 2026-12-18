@@ -310,7 +310,8 @@ func PublicConfigHandler(cfg Config, authenticator *OIDCAuthenticator) http.Hand
 			provider, label = "google", "Google"
 		}
 		response := struct {
-			OIDC struct {
+			AuthRequired bool `json:"authRequired"`
+			OIDC         struct {
 				Enabled  bool   `json:"enabled"`
 				Provider string `json:"provider"`
 				Label    string `json:"label"`
@@ -322,6 +323,7 @@ func PublicConfigHandler(cfg Config, authenticator *OIDCAuthenticator) http.Hand
 				RefreshEnabled bool `json:"refreshEnabled"`
 			} `json:"session"`
 		}{}
+		response.AuthRequired = cfg.Enabled
 		response.OIDC.Enabled = cfg.Enabled && authenticator != nil
 		response.OIDC.Provider, response.OIDC.Label = provider, label
 		response.Basic.Enabled = cfg.Enabled && cfg.BasicAuth != nil && len(cfg.TokenSecret) > 0

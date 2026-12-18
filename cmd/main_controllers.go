@@ -60,6 +60,7 @@ import (
 	"github.com/benebsworth/paprika/internal/ratelimit"
 	reposerverclient "github.com/benebsworth/paprika/internal/reposerverclient"
 	"github.com/benebsworth/paprika/internal/sharding"
+	"github.com/benebsworth/paprika/internal/stream"
 	"github.com/benebsworth/paprika/internal/syncwindow"
 	"github.com/benebsworth/paprika/internal/traffic"
 	webhookclustersv1alpha1 "github.com/benebsworth/paprika/internal/webhook/clusters/v1alpha1"
@@ -185,13 +186,13 @@ func setupPipelineControllers(ctx context.Context, mgr ctrl.Manager, k8sClient k
 			return setupReleaseController(ctx, mgr, k8sClient, operatorNamespace, deps.cache, deps.shardFilter, rateLimiter, projectValidator, policyEvaluator, deps.broker, deps.repoServerAddr, tuning.releaseMaxConcurrent, deps.satelliteTasks)
 		}},
 		{"rollout", func() error {
-			return setupRolloutController(ctx, mgr, k8sClient, operatorNamespace, deps.shardFilter, rateLimiter, projectValidator, policyEvaluator, deps.broker)
+			return setupRolloutController(ctx, mgr, k8sClient, operatorNamespace, deps.shardFilter, rateLimiter, projectValidator, policyEvaluator, deps.broker, deps.streamEngine)
 		}},
 		{"template", func() error { return setupTemplateController(mgr, deps.shardFilter) }},
 		{"applicationset", func() error { return setupApplicationSetController(mgr, deps.shardFilter) }},
 		{"artifact", func() error { return setupArtifactController(mgr, deps.shardFilter) }},
 		{"application", func() error {
-			return setupApplicationController(ctx, mgr, k8sClient, operatorNamespace, deps.cache, deps.shardFilter, rateLimiter, projectValidator, deps.broker, deps.repoServerAddr, tuning)
+			return setupApplicationController(ctx, mgr, k8sClient, operatorNamespace, deps.cache, deps.shardFilter, rateLimiter, projectValidator, deps.broker, deps.repoServerAddr, deps.streamEngine, tuning)
 		}},
 	}
 
@@ -346,7 +347,7 @@ func setupReleaseController(ctx context.Context, mgr ctrl.Manager, k8sClient kub
 	return nil
 }
 
-func setupRolloutController(ctx context.Context, mgr ctrl.Manager, k8sClient kubernetes.Interface, _ string, shardFilter *sharding.Filter, _ *ratelimit.ControllerRateLimit, _ *governance.ProjectValidator, _ *governance.PolicyEvaluator, broker *events.Broker) error {
+func setupRolloutController(ctx context.Context, mgr ctrl.Manager, k8sClient kubernetes.Interface, _ string, shardFilter *sharding.Filter, _ *ratelimit.ControllerRateLimit, _ *governance.ProjectValidator, _ *governance.PolicyEvaluator, broker *events.Broker, streamEngine *stream.Engine) error {
 	_ = shardFilter // rollouts inherit the namespace of their parent Release; sharding is applied there.
 	dynamicClient, err := newDynamicClientForManager(mgr)
 	if err != nil {
@@ -354,7 +355,7 @@ func setupRolloutController(ctx context.Context, mgr ctrl.Manager, k8sClient kub
 	}
 	clusterMgr := controller.NewClusterConnectionPoolWithContext(ctx, mgr.GetClient(), mgr.GetConfig())
 	clusterMgr.Clock = clock.Real{}
-	if err := (&rolloutscontroller.RolloutReconciler{
+	rec := &rolloutscontroller.RolloutReconciler{
 		Scheme:        mgr.GetScheme(),
 		ClusterMgr:    clusterMgr,
 		DynamicClient: dynamicClient,
@@ -362,7 +363,11 @@ func setupRolloutController(ctx context.Context, mgr ctrl.Manager, k8sClient kub
 		EventRecorder: newLegacyEventRecorder(mgr.GetEventRecorder("rollout-controller")),
 		EventBroker:   broker,
 		Clock:         clock.Real{},
-	}).SetupWithManager(mgr); err != nil {
+	}
+	if streamEngine != nil {
+		rec.StreamGuardian = streamEngine
+	}
+	if err := rec.SetupWithManager(mgr); err != nil {
 		return fmt.Errorf("setting up rollout controller: %w", err)
 	}
 	return nil
@@ -412,7 +417,7 @@ func setupAnalysisRunController(mgr ctrl.Manager, k8sClient kubernetes.Interface
 	return nil
 }
 
-func setupApplicationController(ctx context.Context, mgr ctrl.Manager, k8sClient kubernetes.Interface, operatorNamespace string, cacheClient manifestCache, shardFilter *sharding.Filter, rateLimiter *ratelimit.ControllerRateLimit, projectValidator *governance.ProjectValidator, broker *events.Broker, repoServerAddr string, tuning controllerTuning) error {
+func setupApplicationController(ctx context.Context, mgr ctrl.Manager, k8sClient kubernetes.Interface, operatorNamespace string, cacheClient manifestCache, shardFilter *sharding.Filter, rateLimiter *ratelimit.ControllerRateLimit, projectValidator *governance.ProjectValidator, broker *events.Broker, repoServerAddr string, streamEngine *stream.Engine, tuning controllerTuning) error {
 	dynClient, err := newDynamicClientForManager(mgr)
 	if err != nil {
 		return fmt.Errorf("create dynamic client for application controller: %w", err)
@@ -458,6 +463,9 @@ func setupApplicationController(ctx context.Context, mgr ctrl.Manager, k8sClient
 	appRec.ProjectValidator = projectValidator
 	appRec.EventBroker = broker
 	appRec.SyncWindowEvaluator = syncwindow.NewEvaluator()
+	if streamEngine != nil {
+		appRec.WaveBreaker = streamEngine
+	}
 	appRec.Clock = clock.Real{}
 	appRec.MaxConcurrentWorkers = tuning.appMaxConcurrent
 	appRec.TransientRequeue = tuning.appTransientRequeue
