@@ -9,6 +9,8 @@ import type {
   AcknowledgeAnomalyResponse,
   DeleteRecordingTriggerRequest,
   DeleteRecordingTriggerResponse,
+  DeleteSavedQueryRequest,
+  DeleteSavedQueryResponse,
   GetIncidentCapsuleRequest,
   GetIncidentCapsuleResponse,
   GetRecordingTriggerSchemaRequest,
@@ -21,6 +23,8 @@ import type {
   ListIncidentCapsulesResponse,
   ListRecordingTriggersRequest,
   ListRecordingTriggersResponse,
+  ListSavedQueriesRequest,
+  ListSavedQueriesResponse,
   OverrideWaveBreakerRequest,
   OverrideWaveBreakerResponse,
   SetCapsulePinRequest,
@@ -29,12 +33,16 @@ import type {
   SetStreamFocusResponse,
   StartRolloutGuardRequest,
   StartRolloutGuardResponse,
+  TailStreamRequest,
+  TailStreamResponse,
   TestRecordingTriggerRequest,
   TestRecordingTriggerResponse,
   TriggerFlightCaptureRequest,
   TriggerFlightCaptureResponse,
   UpsertRecordingTriggerRequest,
   UpsertRecordingTriggerResponse,
+  UpsertSavedQueryRequest,
+  UpsertSavedQueryResponse,
   WatchStreamRequest,
   WatchStreamResponse,
 } from "@/gen/paprika/stream/v1/stream_pb"
@@ -105,6 +113,22 @@ export interface StreamClient {
     request: PartialMessage<GetRecordingTriggerSchemaRequest>,
     options?: CallOptions,
   ) => Promise<GetRecordingTriggerSchemaResponse>
+  listSavedQueries?: (
+    request: PartialMessage<ListSavedQueriesRequest>,
+    options?: CallOptions,
+  ) => Promise<ListSavedQueriesResponse>
+  upsertSavedQuery?: (
+    request: PartialMessage<UpsertSavedQueryRequest>,
+    options?: CallOptions,
+  ) => Promise<UpsertSavedQueryResponse>
+  deleteSavedQuery?: (
+    request: PartialMessage<DeleteSavedQueryRequest>,
+    options?: CallOptions,
+  ) => Promise<DeleteSavedQueryResponse>
+  tailStream?: (
+    request: PartialMessage<TailStreamRequest>,
+    options?: CallOptions,
+  ) => Promise<TailStreamResponse>
 }
 
 let cachedClient: StreamClient | null = null
@@ -132,6 +156,10 @@ export function getStreamClient(): StreamClient {
       deleteRecordingTrigger: (req, opts) => raw.deleteRecordingTrigger(req, opts),
       testRecordingTrigger: (req, opts) => raw.testRecordingTrigger(req, opts),
       getRecordingTriggerSchema: (req, opts) => raw.getRecordingTriggerSchema(req, opts),
+      listSavedQueries: (req, opts) => raw.listSavedQueries(req, opts),
+      upsertSavedQuery: (req, opts) => raw.upsertSavedQuery(req, opts),
+      deleteSavedQuery: (req, opts) => raw.deleteSavedQuery(req, opts),
+      tailStream: (req, opts) => raw.tailStream(req, opts),
     }
   }
   return cachedClient

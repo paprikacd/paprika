@@ -3,7 +3,7 @@
 /* eslint-disable */
 // @ts-nocheck
 
-import { AcknowledgeAnomalyRequest, AcknowledgeAnomalyResponse, DeleteRecordingTriggerRequest, DeleteRecordingTriggerResponse, GetIncidentCapsuleRequest, GetIncidentCapsuleResponse, GetRecordingTriggerSchemaRequest, GetRecordingTriggerSchemaResponse, GetRolloutGuardianRequest, GetRolloutGuardianResponse, GetStreamSnapshotRequest, GetStreamSnapshotResponse, ListIncidentCapsulesRequest, ListIncidentCapsulesResponse, ListRecordingTriggersRequest, ListRecordingTriggersResponse, OverrideWaveBreakerRequest, OverrideWaveBreakerResponse, SetCapsulePinRequest, SetCapsulePinResponse, SetStreamFocusRequest, SetStreamFocusResponse, StartRolloutGuardRequest, StartRolloutGuardResponse, TestRecordingTriggerRequest, TestRecordingTriggerResponse, TriggerFlightCaptureRequest, TriggerFlightCaptureResponse, UpsertRecordingTriggerRequest, UpsertRecordingTriggerResponse, WatchStreamRequest, WatchStreamResponse } from "./stream_pb.js";
+import { AcknowledgeAnomalyRequest, AcknowledgeAnomalyResponse, DeleteRecordingTriggerRequest, DeleteRecordingTriggerResponse, DeleteSavedQueryRequest, DeleteSavedQueryResponse, GetIncidentCapsuleRequest, GetIncidentCapsuleResponse, GetRecordingTriggerSchemaRequest, GetRecordingTriggerSchemaResponse, GetRolloutGuardianRequest, GetRolloutGuardianResponse, GetStreamSnapshotRequest, GetStreamSnapshotResponse, ListIncidentCapsulesRequest, ListIncidentCapsulesResponse, ListRecordingTriggersRequest, ListRecordingTriggersResponse, ListSavedQueriesRequest, ListSavedQueriesResponse, OverrideWaveBreakerRequest, OverrideWaveBreakerResponse, SetCapsulePinRequest, SetCapsulePinResponse, SetStreamFocusRequest, SetStreamFocusResponse, StartRolloutGuardRequest, StartRolloutGuardResponse, TailStreamRequest, TailStreamResponse, TestRecordingTriggerRequest, TestRecordingTriggerResponse, TriggerFlightCaptureRequest, TriggerFlightCaptureResponse, UpsertRecordingTriggerRequest, UpsertRecordingTriggerResponse, UpsertSavedQueryRequest, UpsertSavedQueryResponse, WatchStreamRequest, WatchStreamResponse } from "./stream_pb.js";
 import { MethodKind } from "@bufbuild/protobuf";
 
 /**
@@ -208,6 +208,55 @@ export const StreamService = {
       name: "GetRecordingTriggerSchema",
       I: GetRecordingTriggerSchemaRequest,
       O: GetRecordingTriggerSchemaResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * ListSavedQueries returns reusable named stream filters/views persisted on
+     * the control plane for console operators, CLI users, and MCP agents.
+     *
+     * @generated from rpc paprika.stream.v1.StreamService.ListSavedQueries
+     */
+    listSavedQueries: {
+      name: "ListSavedQueries",
+      I: ListSavedQueriesRequest,
+      O: ListSavedQueriesResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * UpsertSavedQuery validates and persists a reusable named stream filter/view.
+     * Queries with watch_background=true keep their referenced CRDs warm via
+     * lightweight PartialObjectMetadata watches on matching clusters.
+     *
+     * @generated from rpc paprika.stream.v1.StreamService.UpsertSavedQuery
+     */
+    upsertSavedQuery: {
+      name: "UpsertSavedQuery",
+      I: UpsertSavedQueryRequest,
+      O: UpsertSavedQueryResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * DeleteSavedQuery removes a reusable saved stream query by ID.
+     *
+     * @generated from rpc paprika.stream.v1.StreamService.DeleteSavedQuery
+     */
+    deleteSavedQuery: {
+      name: "DeleteSavedQuery",
+      I: DeleteSavedQueryRequest,
+      O: DeleteSavedQueryResponse,
+      kind: MethodKind.Unary,
+    },
+    /**
+     * TailStream performs a bounded, cursor-resumable live stream read (supporting
+     * saved_query_id and inline filter overrides) suitable for MCP agents, CLI
+     * tailers, and stateless HTTP clients.
+     *
+     * @generated from rpc paprika.stream.v1.StreamService.TailStream
+     */
+    tailStream: {
+      name: "TailStream",
+      I: TailStreamRequest,
+      O: TailStreamResponse,
       kind: MethodKind.Unary,
     },
   }

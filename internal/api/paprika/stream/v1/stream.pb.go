@@ -1748,7 +1748,9 @@ type StreamFilter struct {
 	LabelSelector     map[string]string      `protobuf:"bytes,11,rep,name=label_selector,json=labelSelector,proto3" json:"label_selector,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	ExcludeNamespaces []string               `protobuf:"bytes,12,rep,name=exclude_namespaces,json=excludeNamespaces,proto3" json:"exclude_namespaces,omitempty"`
 	// Optional boolean CEL expression evaluated on records alongside horizon filters.
-	CelExpression string `protobuf:"bytes,13,opt,name=cel_expression,json=celExpression,proto3" json:"cel_expression,omitempty"`
+	CelExpression string   `protobuf:"bytes,13,opt,name=cel_expression,json=celExpression,proto3" json:"cel_expression,omitempty"`
+	ApiVersions   []string `protobuf:"bytes,14,rep,name=api_versions,json=apiVersions,proto3" json:"api_versions,omitempty"`
+	ApiGroups     []string `protobuf:"bytes,15,rep,name=api_groups,json=apiGroups,proto3" json:"api_groups,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1874,6 +1876,20 @@ func (x *StreamFilter) GetCelExpression() string {
 	return ""
 }
 
+func (x *StreamFilter) GetApiVersions() []string {
+	if x != nil {
+		return x.ApiVersions
+	}
+	return nil
+}
+
+func (x *StreamFilter) GetApiGroups() []string {
+	if x != nil {
+		return x.ApiGroups
+	}
+	return nil
+}
+
 type WatchStreamRequest struct {
 	state                    protoimpl.MessageState `protogen:"open.v1"`
 	AfterSequence            uint64                 `protobuf:"varint,1,opt,name=after_sequence,json=afterSequence,proto3" json:"after_sequence,omitempty"`
@@ -1881,6 +1897,7 @@ type WatchStreamRequest struct {
 	HeartbeatIntervalSeconds int32                  `protobuf:"varint,3,opt,name=heartbeat_interval_seconds,json=heartbeatIntervalSeconds,proto3" json:"heartbeat_interval_seconds,omitempty"`
 	IncludeSnapshot          bool                   `protobuf:"varint,4,opt,name=include_snapshot,json=includeSnapshot,proto3" json:"include_snapshot,omitempty"`
 	SnapshotLimit            int32                  `protobuf:"varint,5,opt,name=snapshot_limit,json=snapshotLimit,proto3" json:"snapshot_limit,omitempty"`
+	SavedQueryId             string                 `protobuf:"bytes,6,opt,name=saved_query_id,json=savedQueryId,proto3" json:"saved_query_id,omitempty"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -1950,6 +1967,13 @@ func (x *WatchStreamRequest) GetSnapshotLimit() int32 {
 	return 0
 }
 
+func (x *WatchStreamRequest) GetSavedQueryId() string {
+	if x != nil {
+		return x.SavedQueryId
+	}
+	return ""
+}
+
 type StreamHandshake struct {
 	state             protoimpl.MessageState    `protogen:"open.v1"`
 	CurrentSequence   uint64                    `protobuf:"varint,1,opt,name=current_sequence,json=currentSequence,proto3" json:"current_sequence,omitempty"`
@@ -1965,6 +1989,7 @@ type StreamHandshake struct {
 	RolloutGuards     []*RolloutGuardStatus     `protobuf:"bytes,11,rep,name=rollout_guards,json=rolloutGuards,proto3" json:"rollout_guards,omitempty"`
 	WaveBreakers      []*WaveBreaker            `protobuf:"bytes,12,rep,name=wave_breakers,json=waveBreakers,proto3" json:"wave_breakers,omitempty"`
 	RecordingTriggers []*RecordingTriggerRule   `protobuf:"bytes,13,rep,name=recording_triggers,json=recordingTriggers,proto3" json:"recording_triggers,omitempty"`
+	SavedQueries      []*SavedStreamQuery       `protobuf:"bytes,14,rep,name=saved_queries,json=savedQueries,proto3" json:"saved_queries,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -2090,6 +2115,13 @@ func (x *StreamHandshake) GetRecordingTriggers() []*RecordingTriggerRule {
 	return nil
 }
 
+func (x *StreamHandshake) GetSavedQueries() []*SavedStreamQuery {
+	if x != nil {
+		return x.SavedQueries
+	}
+	return nil
+}
+
 type StreamRecordBatch struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	Records          []*StreamRecord        `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
@@ -2204,6 +2236,7 @@ type FocusTelemetryUpdate struct {
 	RolloutGuards     []*RolloutGuardStatus     `protobuf:"bytes,6,rep,name=rollout_guards,json=rolloutGuards,proto3" json:"rollout_guards,omitempty"`
 	WaveBreakers      []*WaveBreaker            `protobuf:"bytes,7,rep,name=wave_breakers,json=waveBreakers,proto3" json:"wave_breakers,omitempty"`
 	RecordingTriggers []*RecordingTriggerRule   `protobuf:"bytes,8,rep,name=recording_triggers,json=recordingTriggers,proto3" json:"recording_triggers,omitempty"`
+	SavedQueries      []*SavedStreamQuery       `protobuf:"bytes,9,rep,name=saved_queries,json=savedQueries,proto3" json:"saved_queries,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -2290,6 +2323,13 @@ func (x *FocusTelemetryUpdate) GetWaveBreakers() []*WaveBreaker {
 func (x *FocusTelemetryUpdate) GetRecordingTriggers() []*RecordingTriggerRule {
 	if x != nil {
 		return x.RecordingTriggers
+	}
+	return nil
+}
+
+func (x *FocusTelemetryUpdate) GetSavedQueries() []*SavedStreamQuery {
+	if x != nil {
+		return x.SavedQueries
 	}
 	return nil
 }
@@ -2488,6 +2528,7 @@ type GetStreamSnapshotRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Filter        *StreamFilter          `protobuf:"bytes,1,opt,name=filter,proto3" json:"filter,omitempty"`
 	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	SavedQueryId  string                 `protobuf:"bytes,3,opt,name=saved_query_id,json=savedQueryId,proto3" json:"saved_query_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2536,6 +2577,13 @@ func (x *GetStreamSnapshotRequest) GetLimit() int32 {
 	return 0
 }
 
+func (x *GetStreamSnapshotRequest) GetSavedQueryId() string {
+	if x != nil {
+		return x.SavedQueryId
+	}
+	return ""
+}
+
 type GetStreamSnapshotResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	CurrentSequence uint64                 `protobuf:"varint,1,opt,name=current_sequence,json=currentSequence,proto3" json:"current_sequence,omitempty"`
@@ -2544,6 +2592,7 @@ type GetStreamSnapshotResponse struct {
 	FocusTargets    []*FocusTarget         `protobuf:"bytes,4,rep,name=focus_targets,json=focusTargets,proto3" json:"focus_targets,omitempty"`
 	Anomalies       []*AnomalyEvent        `protobuf:"bytes,5,rep,name=anomalies,proto3" json:"anomalies,omitempty"`
 	Records         []*StreamRecord        `protobuf:"bytes,6,rep,name=records,proto3" json:"records,omitempty"`
+	SavedQuery      *SavedStreamQuery      `protobuf:"bytes,7,opt,name=saved_query,json=savedQuery,proto3" json:"saved_query,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -2616,6 +2665,13 @@ func (x *GetStreamSnapshotResponse) GetAnomalies() []*AnomalyEvent {
 func (x *GetStreamSnapshotResponse) GetRecords() []*StreamRecord {
 	if x != nil {
 		return x.Records
+	}
+	return nil
+}
+
+func (x *GetStreamSnapshotResponse) GetSavedQuery() *SavedStreamQuery {
+	if x != nil {
+		return x.SavedQuery
 	}
 	return nil
 }
@@ -6576,6 +6632,626 @@ func (x *GetRecordingTriggerSchemaResponse) GetRefreshedAtMs() int64 {
 	return 0
 }
 
+type SavedStreamQuery struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name             string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Description      string                 `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
+	Tags             []string               `protobuf:"bytes,4,rep,name=tags,proto3" json:"tags,omitempty"`
+	Pinned           bool                   `protobuf:"varint,5,opt,name=pinned,proto3" json:"pinned,omitempty"`
+	WatchBackground  bool                   `protobuf:"varint,6,opt,name=watch_background,json=watchBackground,proto3" json:"watch_background,omitempty"`
+	Filter           *StreamFilter          `protobuf:"bytes,7,opt,name=filter,proto3" json:"filter,omitempty"`
+	HotWindowSeconds int32                  `protobuf:"varint,8,opt,name=hot_window_seconds,json=hotWindowSeconds,proto3" json:"hot_window_seconds,omitempty"`
+	CreatedBy        string                 `protobuf:"bytes,9,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	CreatedAtMs      int64                  `protobuf:"varint,10,opt,name=created_at_ms,json=createdAtMs,proto3" json:"created_at_ms,omitempty"`
+	UpdatedAtMs      int64                  `protobuf:"varint,11,opt,name=updated_at_ms,json=updatedAtMs,proto3" json:"updated_at_ms,omitempty"`
+	LastUsedAtMs     int64                  `protobuf:"varint,12,opt,name=last_used_at_ms,json=lastUsedAtMs,proto3" json:"last_used_at_ms,omitempty"`
+	UseCount         uint64                 `protobuf:"varint,13,opt,name=use_count,json=useCount,proto3" json:"use_count,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *SavedStreamQuery) Reset() {
+	*x = SavedStreamQuery{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[64]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SavedStreamQuery) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SavedStreamQuery) ProtoMessage() {}
+
+func (x *SavedStreamQuery) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[64]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SavedStreamQuery.ProtoReflect.Descriptor instead.
+func (*SavedStreamQuery) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{64}
+}
+
+func (x *SavedStreamQuery) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SavedStreamQuery) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *SavedStreamQuery) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *SavedStreamQuery) GetTags() []string {
+	if x != nil {
+		return x.Tags
+	}
+	return nil
+}
+
+func (x *SavedStreamQuery) GetPinned() bool {
+	if x != nil {
+		return x.Pinned
+	}
+	return false
+}
+
+func (x *SavedStreamQuery) GetWatchBackground() bool {
+	if x != nil {
+		return x.WatchBackground
+	}
+	return false
+}
+
+func (x *SavedStreamQuery) GetFilter() *StreamFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+func (x *SavedStreamQuery) GetHotWindowSeconds() int32 {
+	if x != nil {
+		return x.HotWindowSeconds
+	}
+	return 0
+}
+
+func (x *SavedStreamQuery) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *SavedStreamQuery) GetCreatedAtMs() int64 {
+	if x != nil {
+		return x.CreatedAtMs
+	}
+	return 0
+}
+
+func (x *SavedStreamQuery) GetUpdatedAtMs() int64 {
+	if x != nil {
+		return x.UpdatedAtMs
+	}
+	return 0
+}
+
+func (x *SavedStreamQuery) GetLastUsedAtMs() int64 {
+	if x != nil {
+		return x.LastUsedAtMs
+	}
+	return 0
+}
+
+func (x *SavedStreamQuery) GetUseCount() uint64 {
+	if x != nil {
+		return x.UseCount
+	}
+	return 0
+}
+
+type ListSavedQueriesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Tag           string                 `protobuf:"bytes,1,opt,name=tag,proto3" json:"tag,omitempty"`
+	PinnedOnly    bool                   `protobuf:"varint,2,opt,name=pinned_only,json=pinnedOnly,proto3" json:"pinned_only,omitempty"`
+	Search        string                 `protobuf:"bytes,3,opt,name=search,proto3" json:"search,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSavedQueriesRequest) Reset() {
+	*x = ListSavedQueriesRequest{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSavedQueriesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSavedQueriesRequest) ProtoMessage() {}
+
+func (x *ListSavedQueriesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSavedQueriesRequest.ProtoReflect.Descriptor instead.
+func (*ListSavedQueriesRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *ListSavedQueriesRequest) GetTag() string {
+	if x != nil {
+		return x.Tag
+	}
+	return ""
+}
+
+func (x *ListSavedQueriesRequest) GetPinnedOnly() bool {
+	if x != nil {
+		return x.PinnedOnly
+	}
+	return false
+}
+
+func (x *ListSavedQueriesRequest) GetSearch() string {
+	if x != nil {
+		return x.Search
+	}
+	return ""
+}
+
+type ListSavedQueriesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Queries       []*SavedStreamQuery    `protobuf:"bytes,1,rep,name=queries,proto3" json:"queries,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListSavedQueriesResponse) Reset() {
+	*x = ListSavedQueriesResponse{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListSavedQueriesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListSavedQueriesResponse) ProtoMessage() {}
+
+func (x *ListSavedQueriesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListSavedQueriesResponse.ProtoReflect.Descriptor instead.
+func (*ListSavedQueriesResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *ListSavedQueriesResponse) GetQueries() []*SavedStreamQuery {
+	if x != nil {
+		return x.Queries
+	}
+	return nil
+}
+
+type UpsertSavedQueryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         *SavedStreamQuery      `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertSavedQueryRequest) Reset() {
+	*x = UpsertSavedQueryRequest{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertSavedQueryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertSavedQueryRequest) ProtoMessage() {}
+
+func (x *UpsertSavedQueryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertSavedQueryRequest.ProtoReflect.Descriptor instead.
+func (*UpsertSavedQueryRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *UpsertSavedQueryRequest) GetQuery() *SavedStreamQuery {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+type UpsertSavedQueryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         *SavedStreamQuery      `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpsertSavedQueryResponse) Reset() {
+	*x = UpsertSavedQueryResponse{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[68]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpsertSavedQueryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpsertSavedQueryResponse) ProtoMessage() {}
+
+func (x *UpsertSavedQueryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[68]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpsertSavedQueryResponse.ProtoReflect.Descriptor instead.
+func (*UpsertSavedQueryResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{68}
+}
+
+func (x *UpsertSavedQueryResponse) GetQuery() *SavedStreamQuery {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+type DeleteSavedQueryRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	QueryId       string                 `protobuf:"bytes,1,opt,name=query_id,json=queryId,proto3" json:"query_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSavedQueryRequest) Reset() {
+	*x = DeleteSavedQueryRequest{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[69]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSavedQueryRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSavedQueryRequest) ProtoMessage() {}
+
+func (x *DeleteSavedQueryRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[69]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSavedQueryRequest.ProtoReflect.Descriptor instead.
+func (*DeleteSavedQueryRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{69}
+}
+
+func (x *DeleteSavedQueryRequest) GetQueryId() string {
+	if x != nil {
+		return x.QueryId
+	}
+	return ""
+}
+
+type DeleteSavedQueryResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Deleted       bool                   `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteSavedQueryResponse) Reset() {
+	*x = DeleteSavedQueryResponse{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[70]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteSavedQueryResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteSavedQueryResponse) ProtoMessage() {}
+
+func (x *DeleteSavedQueryResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[70]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteSavedQueryResponse.ProtoReflect.Descriptor instead.
+func (*DeleteSavedQueryResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{70}
+}
+
+func (x *DeleteSavedQueryResponse) GetDeleted() bool {
+	if x != nil {
+		return x.Deleted
+	}
+	return false
+}
+
+type TailStreamRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SavedQueryId    string                 `protobuf:"bytes,1,opt,name=saved_query_id,json=savedQueryId,proto3" json:"saved_query_id,omitempty"`
+	Filter          *StreamFilter          `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
+	AfterSequence   uint64                 `protobuf:"varint,3,opt,name=after_sequence,json=afterSequence,proto3" json:"after_sequence,omitempty"`
+	WaitSeconds     int32                  `protobuf:"varint,4,opt,name=wait_seconds,json=waitSeconds,proto3" json:"wait_seconds,omitempty"`
+	MaxRecords      int32                  `protobuf:"varint,5,opt,name=max_records,json=maxRecords,proto3" json:"max_records,omitempty"`
+	IncludeSnapshot bool                   `protobuf:"varint,6,opt,name=include_snapshot,json=includeSnapshot,proto3" json:"include_snapshot,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *TailStreamRequest) Reset() {
+	*x = TailStreamRequest{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[71]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TailStreamRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TailStreamRequest) ProtoMessage() {}
+
+func (x *TailStreamRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[71]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TailStreamRequest.ProtoReflect.Descriptor instead.
+func (*TailStreamRequest) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{71}
+}
+
+func (x *TailStreamRequest) GetSavedQueryId() string {
+	if x != nil {
+		return x.SavedQueryId
+	}
+	return ""
+}
+
+func (x *TailStreamRequest) GetFilter() *StreamFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+func (x *TailStreamRequest) GetAfterSequence() uint64 {
+	if x != nil {
+		return x.AfterSequence
+	}
+	return 0
+}
+
+func (x *TailStreamRequest) GetWaitSeconds() int32 {
+	if x != nil {
+		return x.WaitSeconds
+	}
+	return 0
+}
+
+func (x *TailStreamRequest) GetMaxRecords() int32 {
+	if x != nil {
+		return x.MaxRecords
+	}
+	return 0
+}
+
+func (x *TailStreamRequest) GetIncludeSnapshot() bool {
+	if x != nil {
+		return x.IncludeSnapshot
+	}
+	return false
+}
+
+type TailStreamResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Records        []*StreamRecord        `protobuf:"bytes,1,rep,name=records,proto3" json:"records,omitempty"`
+	Anomalies      []*AnomalyEvent        `protobuf:"bytes,2,rep,name=anomalies,proto3" json:"anomalies,omitempty"`
+	NextSequence   uint64                 `protobuf:"varint,3,opt,name=next_sequence,json=nextSequence,proto3" json:"next_sequence,omitempty"`
+	OldestSequence uint64                 `protobuf:"varint,4,opt,name=oldest_sequence,json=oldestSequence,proto3" json:"oldest_sequence,omitempty"`
+	ResyncRequired bool                   `protobuf:"varint,5,opt,name=resync_required,json=resyncRequired,proto3" json:"resync_required,omitempty"`
+	WaitedMs       int64                  `protobuf:"varint,6,opt,name=waited_ms,json=waitedMs,proto3" json:"waited_ms,omitempty"`
+	DroppedCount   uint64                 `protobuf:"varint,7,opt,name=dropped_count,json=droppedCount,proto3" json:"dropped_count,omitempty"`
+	SavedQuery     *SavedStreamQuery      `protobuf:"bytes,8,opt,name=saved_query,json=savedQuery,proto3" json:"saved_query,omitempty"`
+	EffectiveQuery string                 `protobuf:"bytes,9,opt,name=effective_query,json=effectiveQuery,proto3" json:"effective_query,omitempty"`
+	Horizon        *HorizonStats          `protobuf:"bytes,10,opt,name=horizon,proto3" json:"horizon,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *TailStreamResponse) Reset() {
+	*x = TailStreamResponse{}
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[72]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TailStreamResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TailStreamResponse) ProtoMessage() {}
+
+func (x *TailStreamResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_stream_v1_stream_proto_msgTypes[72]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TailStreamResponse.ProtoReflect.Descriptor instead.
+func (*TailStreamResponse) Descriptor() ([]byte, []int) {
+	return file_paprika_stream_v1_stream_proto_rawDescGZIP(), []int{72}
+}
+
+func (x *TailStreamResponse) GetRecords() []*StreamRecord {
+	if x != nil {
+		return x.Records
+	}
+	return nil
+}
+
+func (x *TailStreamResponse) GetAnomalies() []*AnomalyEvent {
+	if x != nil {
+		return x.Anomalies
+	}
+	return nil
+}
+
+func (x *TailStreamResponse) GetNextSequence() uint64 {
+	if x != nil {
+		return x.NextSequence
+	}
+	return 0
+}
+
+func (x *TailStreamResponse) GetOldestSequence() uint64 {
+	if x != nil {
+		return x.OldestSequence
+	}
+	return 0
+}
+
+func (x *TailStreamResponse) GetResyncRequired() bool {
+	if x != nil {
+		return x.ResyncRequired
+	}
+	return false
+}
+
+func (x *TailStreamResponse) GetWaitedMs() int64 {
+	if x != nil {
+		return x.WaitedMs
+	}
+	return 0
+}
+
+func (x *TailStreamResponse) GetDroppedCount() uint64 {
+	if x != nil {
+		return x.DroppedCount
+	}
+	return 0
+}
+
+func (x *TailStreamResponse) GetSavedQuery() *SavedStreamQuery {
+	if x != nil {
+		return x.SavedQuery
+	}
+	return nil
+}
+
+func (x *TailStreamResponse) GetEffectiveQuery() string {
+	if x != nil {
+		return x.EffectiveQuery
+	}
+	return ""
+}
+
+func (x *TailStreamResponse) GetHorizon() *HorizonStats {
+	if x != nil {
+		return x.Horizon
+	}
+	return nil
+}
+
 var File_paprika_stream_v1_stream_proto protoreflect.FileDescriptor
 
 const file_paprika_stream_v1_stream_proto_rawDesc = "" +
@@ -6719,7 +7395,7 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	"\n" +
 	"goroutines\x18\" \x01(\x03R\n" +
 	"goroutines\x12\x1b\n" +
-	"\tgc_cycles\x18# \x01(\x04R\bgcCycles\"\xa3\x05\n" +
+	"\tgc_cycles\x18# \x01(\x04R\bgcCycles\"\xe5\x05\n" +
 	"\fStreamFilter\x12\x1a\n" +
 	"\bclusters\x18\x01 \x03(\tR\bclusters\x12\x1e\n" +
 	"\n" +
@@ -6736,16 +7412,20 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	" \x03(\x0e2%.paprika.stream.v1.StreamWireEncodingR\rwireEncodings\x12Y\n" +
 	"\x0elabel_selector\x18\v \x03(\v22.paprika.stream.v1.StreamFilter.LabelSelectorEntryR\rlabelSelector\x12-\n" +
 	"\x12exclude_namespaces\x18\f \x03(\tR\x11excludeNamespaces\x12%\n" +
-	"\x0ecel_expression\x18\r \x01(\tR\rcelExpression\x1a@\n" +
+	"\x0ecel_expression\x18\r \x01(\tR\rcelExpression\x12!\n" +
+	"\fapi_versions\x18\x0e \x03(\tR\vapiVersions\x12\x1d\n" +
+	"\n" +
+	"api_groups\x18\x0f \x03(\tR\tapiGroups\x1a@\n" +
 	"\x12LabelSelectorEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x84\x02\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xaa\x02\n" +
 	"\x12WatchStreamRequest\x12%\n" +
 	"\x0eafter_sequence\x18\x01 \x01(\x04R\rafterSequence\x127\n" +
 	"\x06filter\x18\x02 \x01(\v2\x1f.paprika.stream.v1.StreamFilterR\x06filter\x12<\n" +
 	"\x1aheartbeat_interval_seconds\x18\x03 \x01(\x05R\x18heartbeatIntervalSeconds\x12)\n" +
 	"\x10include_snapshot\x18\x04 \x01(\bR\x0fincludeSnapshot\x12%\n" +
-	"\x0esnapshot_limit\x18\x05 \x01(\x05R\rsnapshotLimit\"\xdd\x06\n" +
+	"\x0esnapshot_limit\x18\x05 \x01(\x05R\rsnapshotLimit\x12$\n" +
+	"\x0esaved_query_id\x18\x06 \x01(\tR\fsavedQueryId\"\xa7\a\n" +
 	"\x0fStreamHandshake\x12)\n" +
 	"\x10current_sequence\x18\x01 \x01(\x04R\x0fcurrentSequence\x12'\n" +
 	"\x0foldest_sequence\x18\x02 \x01(\x04R\x0eoldestSequence\x12'\n" +
@@ -6762,13 +7442,14 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	" \x03(\v2).paprika.stream.v1.IncidentCapsuleSummaryR\bcapsules\x12L\n" +
 	"\x0erollout_guards\x18\v \x03(\v2%.paprika.stream.v1.RolloutGuardStatusR\rrolloutGuards\x12C\n" +
 	"\rwave_breakers\x18\f \x03(\v2\x1e.paprika.stream.v1.WaveBreakerR\fwaveBreakers\x12V\n" +
-	"\x12recording_triggers\x18\r \x03(\v2'.paprika.stream.v1.RecordingTriggerRuleR\x11recordingTriggers\"\xa5\x01\n" +
+	"\x12recording_triggers\x18\r \x03(\v2'.paprika.stream.v1.RecordingTriggerRuleR\x11recordingTriggers\x12H\n" +
+	"\rsaved_queries\x18\x0e \x03(\v2#.paprika.stream.v1.SavedStreamQueryR\fsavedQueries\"\xa5\x01\n" +
 	"\x11StreamRecordBatch\x129\n" +
 	"\arecords\x18\x01 \x03(\v2\x1f.paprika.stream.v1.StreamRecordR\arecords\x12'\n" +
 	"\x0flatest_sequence\x18\x02 \x01(\x04R\x0elatestSequence\x12,\n" +
 	"\x12coalesced_in_batch\x18\x03 \x01(\rR\x10coalescedInBatch\"K\n" +
 	"\x12AnomalyEventUpdate\x125\n" +
-	"\x05event\x18\x01 \x01(\v2\x1f.paprika.stream.v1.AnomalyEventR\x05event\"\xda\x04\n" +
+	"\x05event\x18\x01 \x01(\v2\x1f.paprika.stream.v1.AnomalyEventR\x05event\"\xa4\x05\n" +
 	"\x14FocusTelemetryUpdate\x129\n" +
 	"\ahorizon\x18\x01 \x01(\v2\x1f.paprika.stream.v1.HorizonStatsR\ahorizon\x12C\n" +
 	"\rfocus_targets\x18\x02 \x03(\v2\x1e.paprika.stream.v1.FocusTargetR\ffocusTargets\x12M\n" +
@@ -6779,7 +7460,8 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	"\bcapsules\x18\x05 \x03(\v2).paprika.stream.v1.IncidentCapsuleSummaryR\bcapsules\x12L\n" +
 	"\x0erollout_guards\x18\x06 \x03(\v2%.paprika.stream.v1.RolloutGuardStatusR\rrolloutGuards\x12C\n" +
 	"\rwave_breakers\x18\a \x03(\v2\x1e.paprika.stream.v1.WaveBreakerR\fwaveBreakers\x12V\n" +
-	"\x12recording_triggers\x18\b \x03(\v2'.paprika.stream.v1.RecordingTriggerRuleR\x11recordingTriggers\"y\n" +
+	"\x12recording_triggers\x18\b \x03(\v2'.paprika.stream.v1.RecordingTriggerRuleR\x11recordingTriggers\x12H\n" +
+	"\rsaved_queries\x18\t \x03(\v2#.paprika.stream.v1.SavedStreamQueryR\fsavedQueries\"y\n" +
 	"\x0fStreamHeartbeat\x12\x1a\n" +
 	"\bsequence\x18\x01 \x01(\x04R\bsequence\x12!\n" +
 	"\ftimestamp_ms\x18\x02 \x01(\x03R\vtimestampMs\x12'\n" +
@@ -6790,17 +7472,20 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	"\aanomaly\x18\x03 \x01(\v2%.paprika.stream.v1.AnomalyEventUpdateH\x00R\aanomaly\x12G\n" +
 	"\ttelemetry\x18\x04 \x01(\v2'.paprika.stream.v1.FocusTelemetryUpdateH\x00R\ttelemetry\x12B\n" +
 	"\theartbeat\x18\x05 \x01(\v2\".paprika.stream.v1.StreamHeartbeatH\x00R\theartbeatB\t\n" +
-	"\apayload\"i\n" +
+	"\apayload\"\x8f\x01\n" +
 	"\x18GetStreamSnapshotRequest\x127\n" +
 	"\x06filter\x18\x01 \x01(\v2\x1f.paprika.stream.v1.StreamFilterR\x06filter\x12\x14\n" +
-	"\x05limit\x18\x02 \x01(\x05R\x05limit\"\xe9\x02\n" +
+	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12$\n" +
+	"\x0esaved_query_id\x18\x03 \x01(\tR\fsavedQueryId\"\xaf\x03\n" +
 	"\x19GetStreamSnapshotResponse\x12)\n" +
 	"\x10current_sequence\x18\x01 \x01(\x04R\x0fcurrentSequence\x12'\n" +
 	"\x0foldest_sequence\x18\x02 \x01(\x04R\x0eoldestSequence\x129\n" +
 	"\ahorizon\x18\x03 \x01(\v2\x1f.paprika.stream.v1.HorizonStatsR\ahorizon\x12C\n" +
 	"\rfocus_targets\x18\x04 \x03(\v2\x1e.paprika.stream.v1.FocusTargetR\ffocusTargets\x12=\n" +
 	"\tanomalies\x18\x05 \x03(\v2\x1f.paprika.stream.v1.AnomalyEventR\tanomalies\x129\n" +
-	"\arecords\x18\x06 \x03(\v2\x1f.paprika.stream.v1.StreamRecordR\arecords\"\xb7\x01\n" +
+	"\arecords\x18\x06 \x03(\v2\x1f.paprika.stream.v1.StreamRecordR\arecords\x12D\n" +
+	"\vsaved_query\x18\a \x01(\v2#.paprika.stream.v1.SavedStreamQueryR\n" +
+	"savedQuery\"\xb7\x01\n" +
 	"\x15SetStreamFocusRequest\x12\x18\n" +
 	"\acluster\x18\x01 \x01(\tR\acluster\x12\x1c\n" +
 	"\tnamespace\x18\x02 \x01(\tR\tnamespace\x12 \n" +
@@ -7197,7 +7882,59 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	"!GetRecordingTriggerSchemaResponse\x12:\n" +
 	"\x05types\x18\x01 \x03(\v2$.paprika.stream.v1.TriggerSchemaTypeR\x05types\x12T\n" +
 	"\x0eruntime_values\x18\x02 \x01(\v2-.paprika.stream.v1.TriggerSchemaRuntimeValuesR\rruntimeValues\x12&\n" +
-	"\x0frefreshed_at_ms\x18\x03 \x01(\x03R\rrefreshedAtMs*\xb4\x02\n" +
+	"\x0frefreshed_at_ms\x18\x03 \x01(\x03R\rrefreshedAtMs\"\xc1\x03\n" +
+	"\x10SavedStreamQuery\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x03 \x01(\tR\vdescription\x12\x12\n" +
+	"\x04tags\x18\x04 \x03(\tR\x04tags\x12\x16\n" +
+	"\x06pinned\x18\x05 \x01(\bR\x06pinned\x12)\n" +
+	"\x10watch_background\x18\x06 \x01(\bR\x0fwatchBackground\x127\n" +
+	"\x06filter\x18\a \x01(\v2\x1f.paprika.stream.v1.StreamFilterR\x06filter\x12,\n" +
+	"\x12hot_window_seconds\x18\b \x01(\x05R\x10hotWindowSeconds\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\t \x01(\tR\tcreatedBy\x12\"\n" +
+	"\rcreated_at_ms\x18\n" +
+	" \x01(\x03R\vcreatedAtMs\x12\"\n" +
+	"\rupdated_at_ms\x18\v \x01(\x03R\vupdatedAtMs\x12%\n" +
+	"\x0flast_used_at_ms\x18\f \x01(\x03R\flastUsedAtMs\x12\x1b\n" +
+	"\tuse_count\x18\r \x01(\x04R\buseCount\"d\n" +
+	"\x17ListSavedQueriesRequest\x12\x10\n" +
+	"\x03tag\x18\x01 \x01(\tR\x03tag\x12\x1f\n" +
+	"\vpinned_only\x18\x02 \x01(\bR\n" +
+	"pinnedOnly\x12\x16\n" +
+	"\x06search\x18\x03 \x01(\tR\x06search\"Y\n" +
+	"\x18ListSavedQueriesResponse\x12=\n" +
+	"\aqueries\x18\x01 \x03(\v2#.paprika.stream.v1.SavedStreamQueryR\aqueries\"T\n" +
+	"\x17UpsertSavedQueryRequest\x129\n" +
+	"\x05query\x18\x01 \x01(\v2#.paprika.stream.v1.SavedStreamQueryR\x05query\"U\n" +
+	"\x18UpsertSavedQueryResponse\x129\n" +
+	"\x05query\x18\x01 \x01(\v2#.paprika.stream.v1.SavedStreamQueryR\x05query\"4\n" +
+	"\x17DeleteSavedQueryRequest\x12\x19\n" +
+	"\bquery_id\x18\x01 \x01(\tR\aqueryId\"4\n" +
+	"\x18DeleteSavedQueryResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\bR\adeleted\"\x88\x02\n" +
+	"\x11TailStreamRequest\x12$\n" +
+	"\x0esaved_query_id\x18\x01 \x01(\tR\fsavedQueryId\x127\n" +
+	"\x06filter\x18\x02 \x01(\v2\x1f.paprika.stream.v1.StreamFilterR\x06filter\x12%\n" +
+	"\x0eafter_sequence\x18\x03 \x01(\x04R\rafterSequence\x12!\n" +
+	"\fwait_seconds\x18\x04 \x01(\x05R\vwaitSeconds\x12\x1f\n" +
+	"\vmax_records\x18\x05 \x01(\x05R\n" +
+	"maxRecords\x12)\n" +
+	"\x10include_snapshot\x18\x06 \x01(\bR\x0fincludeSnapshot\"\xf1\x03\n" +
+	"\x12TailStreamResponse\x129\n" +
+	"\arecords\x18\x01 \x03(\v2\x1f.paprika.stream.v1.StreamRecordR\arecords\x12=\n" +
+	"\tanomalies\x18\x02 \x03(\v2\x1f.paprika.stream.v1.AnomalyEventR\tanomalies\x12#\n" +
+	"\rnext_sequence\x18\x03 \x01(\x04R\fnextSequence\x12'\n" +
+	"\x0foldest_sequence\x18\x04 \x01(\x04R\x0eoldestSequence\x12'\n" +
+	"\x0fresync_required\x18\x05 \x01(\bR\x0eresyncRequired\x12\x1b\n" +
+	"\twaited_ms\x18\x06 \x01(\x03R\bwaitedMs\x12#\n" +
+	"\rdropped_count\x18\a \x01(\x04R\fdroppedCount\x12D\n" +
+	"\vsaved_query\x18\b \x01(\v2#.paprika.stream.v1.SavedStreamQueryR\n" +
+	"savedQuery\x12'\n" +
+	"\x0feffective_query\x18\t \x01(\tR\x0eeffectiveQuery\x129\n" +
+	"\ahorizon\x18\n" +
+	" \x01(\v2\x1f.paprika.stream.v1.HorizonStatsR\ahorizon*\xb4\x02\n" +
 	"\x10StreamSignalKind\x12\"\n" +
 	"\x1eSTREAM_SIGNAL_KIND_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cSTREAM_SIGNAL_KIND_K8S_EVENT\x10\x01\x12#\n" +
@@ -7263,7 +8000,7 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	"\x10WaveBreakerState\x12\"\n" +
 	"\x1eWAVE_BREAKER_STATE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aWAVE_BREAKER_STATE_TRIPPED\x10\x01\x12!\n" +
-	"\x1dWAVE_BREAKER_STATE_OVERRIDDEN\x10\x022\xd7\x0e\n" +
+	"\x1dWAVE_BREAKER_STATE_OVERRIDDEN\x10\x022\xf9\x11\n" +
 	"\rStreamService\x12^\n" +
 	"\vWatchStream\x12%.paprika.stream.v1.WatchStreamRequest\x1a&.paprika.stream.v1.WatchStreamResponse0\x01\x12n\n" +
 	"\x11GetStreamSnapshot\x12+.paprika.stream.v1.GetStreamSnapshotRequest\x1a,.paprika.stream.v1.GetStreamSnapshotResponse\x12e\n" +
@@ -7280,7 +8017,12 @@ const file_paprika_stream_v1_stream_proto_rawDesc = "" +
 	"\x16UpsertRecordingTrigger\x120.paprika.stream.v1.UpsertRecordingTriggerRequest\x1a1.paprika.stream.v1.UpsertRecordingTriggerResponse\x12}\n" +
 	"\x16DeleteRecordingTrigger\x120.paprika.stream.v1.DeleteRecordingTriggerRequest\x1a1.paprika.stream.v1.DeleteRecordingTriggerResponse\x12w\n" +
 	"\x14TestRecordingTrigger\x12..paprika.stream.v1.TestRecordingTriggerRequest\x1a/.paprika.stream.v1.TestRecordingTriggerResponse\x12\x86\x01\n" +
-	"\x19GetRecordingTriggerSchema\x123.paprika.stream.v1.GetRecordingTriggerSchemaRequest\x1a4.paprika.stream.v1.GetRecordingTriggerSchemaResponseBHZFgithub.com/benebsworth/paprika/internal/api/paprika/stream/v1;streamv1b\x06proto3"
+	"\x19GetRecordingTriggerSchema\x123.paprika.stream.v1.GetRecordingTriggerSchemaRequest\x1a4.paprika.stream.v1.GetRecordingTriggerSchemaResponse\x12k\n" +
+	"\x10ListSavedQueries\x12*.paprika.stream.v1.ListSavedQueriesRequest\x1a+.paprika.stream.v1.ListSavedQueriesResponse\x12k\n" +
+	"\x10UpsertSavedQuery\x12*.paprika.stream.v1.UpsertSavedQueryRequest\x1a+.paprika.stream.v1.UpsertSavedQueryResponse\x12k\n" +
+	"\x10DeleteSavedQuery\x12*.paprika.stream.v1.DeleteSavedQueryRequest\x1a+.paprika.stream.v1.DeleteSavedQueryResponse\x12Y\n" +
+	"\n" +
+	"TailStream\x12$.paprika.stream.v1.TailStreamRequest\x1a%.paprika.stream.v1.TailStreamResponseBHZFgithub.com/benebsworth/paprika/internal/api/paprika/stream/v1;streamv1b\x06proto3"
 
 var (
 	file_paprika_stream_v1_stream_proto_rawDescOnce sync.Once
@@ -7295,7 +8037,7 @@ func file_paprika_stream_v1_stream_proto_rawDescGZIP() []byte {
 }
 
 var file_paprika_stream_v1_stream_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_paprika_stream_v1_stream_proto_msgTypes = make([]protoimpl.MessageInfo, 69)
+var file_paprika_stream_v1_stream_proto_msgTypes = make([]protoimpl.MessageInfo, 78)
 var file_paprika_stream_v1_stream_proto_goTypes = []any{
 	(StreamSignalKind)(0),                     // 0: paprika.stream.v1.StreamSignalKind
 	(StreamSeverity)(0),                       // 1: paprika.stream.v1.StreamSeverity
@@ -7371,18 +8113,27 @@ var file_paprika_stream_v1_stream_proto_goTypes = []any{
 	(*TriggerSchemaRuntimeValues)(nil),        // 71: paprika.stream.v1.TriggerSchemaRuntimeValues
 	(*GetRecordingTriggerSchemaRequest)(nil),  // 72: paprika.stream.v1.GetRecordingTriggerSchemaRequest
 	(*GetRecordingTriggerSchemaResponse)(nil), // 73: paprika.stream.v1.GetRecordingTriggerSchemaResponse
-	nil, // 74: paprika.stream.v1.StreamRecord.LabelsEntry
-	nil, // 75: paprika.stream.v1.AnomalyEvent.MetadataEntry
-	nil, // 76: paprika.stream.v1.StreamFilter.LabelSelectorEntry
-	nil, // 77: paprika.stream.v1.SuspectChange.LabelsEntry
-	nil, // 78: paprika.stream.v1.ResourceSnapshot.DetailsEntry
+	(*SavedStreamQuery)(nil),                  // 74: paprika.stream.v1.SavedStreamQuery
+	(*ListSavedQueriesRequest)(nil),           // 75: paprika.stream.v1.ListSavedQueriesRequest
+	(*ListSavedQueriesResponse)(nil),          // 76: paprika.stream.v1.ListSavedQueriesResponse
+	(*UpsertSavedQueryRequest)(nil),           // 77: paprika.stream.v1.UpsertSavedQueryRequest
+	(*UpsertSavedQueryResponse)(nil),          // 78: paprika.stream.v1.UpsertSavedQueryResponse
+	(*DeleteSavedQueryRequest)(nil),           // 79: paprika.stream.v1.DeleteSavedQueryRequest
+	(*DeleteSavedQueryResponse)(nil),          // 80: paprika.stream.v1.DeleteSavedQueryResponse
+	(*TailStreamRequest)(nil),                 // 81: paprika.stream.v1.TailStreamRequest
+	(*TailStreamResponse)(nil),                // 82: paprika.stream.v1.TailStreamResponse
+	nil,                                       // 83: paprika.stream.v1.StreamRecord.LabelsEntry
+	nil,                                       // 84: paprika.stream.v1.AnomalyEvent.MetadataEntry
+	nil,                                       // 85: paprika.stream.v1.StreamFilter.LabelSelectorEntry
+	nil,                                       // 86: paprika.stream.v1.SuspectChange.LabelsEntry
+	nil,                                       // 87: paprika.stream.v1.ResourceSnapshot.DetailsEntry
 }
 var file_paprika_stream_v1_stream_proto_depIdxs = []int32{
 	0,   // 0: paprika.stream.v1.StreamRecord.signal:type_name -> paprika.stream.v1.StreamSignalKind
 	1,   // 1: paprika.stream.v1.StreamRecord.severity:type_name -> paprika.stream.v1.StreamSeverity
 	10,  // 2: paprika.stream.v1.StreamRecord.entity:type_name -> paprika.stream.v1.StreamEntity
 	2,   // 3: paprika.stream.v1.StreamRecord.wire_encoding:type_name -> paprika.stream.v1.StreamWireEncoding
-	74,  // 4: paprika.stream.v1.StreamRecord.labels:type_name -> paprika.stream.v1.StreamRecord.LabelsEntry
+	83,  // 4: paprika.stream.v1.StreamRecord.labels:type_name -> paprika.stream.v1.StreamRecord.LabelsEntry
 	11,  // 5: paprika.stream.v1.StreamRecord.metric:type_name -> paprika.stream.v1.MetricReading
 	0,   // 6: paprika.stream.v1.AnomalyEvidence.signal:type_name -> paprika.stream.v1.StreamSignalKind
 	1,   // 7: paprika.stream.v1.AnomalyEvidence.severity:type_name -> paprika.stream.v1.StreamSeverity
@@ -7392,13 +8143,13 @@ var file_paprika_stream_v1_stream_proto_depIdxs = []int32{
 	10,  // 11: paprika.stream.v1.AnomalyEvent.entity:type_name -> paprika.stream.v1.StreamEntity
 	0,   // 12: paprika.stream.v1.AnomalyEvent.affected_signals:type_name -> paprika.stream.v1.StreamSignalKind
 	13,  // 13: paprika.stream.v1.AnomalyEvent.evidence:type_name -> paprika.stream.v1.AnomalyEvidence
-	75,  // 14: paprika.stream.v1.AnomalyEvent.metadata:type_name -> paprika.stream.v1.AnomalyEvent.MetadataEntry
+	84,  // 14: paprika.stream.v1.AnomalyEvent.metadata:type_name -> paprika.stream.v1.AnomalyEvent.MetadataEntry
 	14,  // 15: paprika.stream.v1.AnomalyEvent.drilldowns:type_name -> paprika.stream.v1.DrilldownLink
 	3,   // 16: paprika.stream.v1.FocusTarget.tier:type_name -> paprika.stream.v1.FocusTier
 	0,   // 17: paprika.stream.v1.StreamFilter.signals:type_name -> paprika.stream.v1.StreamSignalKind
 	1,   // 18: paprika.stream.v1.StreamFilter.min_severity:type_name -> paprika.stream.v1.StreamSeverity
 	2,   // 19: paprika.stream.v1.StreamFilter.wire_encodings:type_name -> paprika.stream.v1.StreamWireEncoding
-	76,  // 20: paprika.stream.v1.StreamFilter.label_selector:type_name -> paprika.stream.v1.StreamFilter.LabelSelectorEntry
+	85,  // 20: paprika.stream.v1.StreamFilter.label_selector:type_name -> paprika.stream.v1.StreamFilter.LabelSelectorEntry
 	18,  // 21: paprika.stream.v1.WatchStreamRequest.filter:type_name -> paprika.stream.v1.StreamFilter
 	17,  // 22: paprika.stream.v1.StreamHandshake.horizon:type_name -> paprika.stream.v1.HorizonStats
 	16,  // 23: paprika.stream.v1.StreamHandshake.focus_targets:type_name -> paprika.stream.v1.FocusTarget
@@ -7410,113 +8161,133 @@ var file_paprika_stream_v1_stream_proto_depIdxs = []int32{
 	51,  // 29: paprika.stream.v1.StreamHandshake.rollout_guards:type_name -> paprika.stream.v1.RolloutGuardStatus
 	52,  // 30: paprika.stream.v1.StreamHandshake.wave_breakers:type_name -> paprika.stream.v1.WaveBreaker
 	59,  // 31: paprika.stream.v1.StreamHandshake.recording_triggers:type_name -> paprika.stream.v1.RecordingTriggerRule
-	12,  // 32: paprika.stream.v1.StreamRecordBatch.records:type_name -> paprika.stream.v1.StreamRecord
-	15,  // 33: paprika.stream.v1.AnomalyEventUpdate.event:type_name -> paprika.stream.v1.AnomalyEvent
-	17,  // 34: paprika.stream.v1.FocusTelemetryUpdate.horizon:type_name -> paprika.stream.v1.HorizonStats
-	16,  // 35: paprika.stream.v1.FocusTelemetryUpdate.focus_targets:type_name -> paprika.stream.v1.FocusTarget
-	39,  // 36: paprika.stream.v1.FocusTelemetryUpdate.recorder_stats:type_name -> paprika.stream.v1.FlightRecorderStats
-	37,  // 37: paprika.stream.v1.FocusTelemetryUpdate.contagions:type_name -> paprika.stream.v1.ContagionAlert
-	40,  // 38: paprika.stream.v1.FocusTelemetryUpdate.capsules:type_name -> paprika.stream.v1.IncidentCapsuleSummary
-	51,  // 39: paprika.stream.v1.FocusTelemetryUpdate.rollout_guards:type_name -> paprika.stream.v1.RolloutGuardStatus
-	52,  // 40: paprika.stream.v1.FocusTelemetryUpdate.wave_breakers:type_name -> paprika.stream.v1.WaveBreaker
-	59,  // 41: paprika.stream.v1.FocusTelemetryUpdate.recording_triggers:type_name -> paprika.stream.v1.RecordingTriggerRule
-	20,  // 42: paprika.stream.v1.WatchStreamResponse.handshake:type_name -> paprika.stream.v1.StreamHandshake
-	21,  // 43: paprika.stream.v1.WatchStreamResponse.batch:type_name -> paprika.stream.v1.StreamRecordBatch
-	22,  // 44: paprika.stream.v1.WatchStreamResponse.anomaly:type_name -> paprika.stream.v1.AnomalyEventUpdate
-	23,  // 45: paprika.stream.v1.WatchStreamResponse.telemetry:type_name -> paprika.stream.v1.FocusTelemetryUpdate
-	24,  // 46: paprika.stream.v1.WatchStreamResponse.heartbeat:type_name -> paprika.stream.v1.StreamHeartbeat
-	18,  // 47: paprika.stream.v1.GetStreamSnapshotRequest.filter:type_name -> paprika.stream.v1.StreamFilter
-	17,  // 48: paprika.stream.v1.GetStreamSnapshotResponse.horizon:type_name -> paprika.stream.v1.HorizonStats
-	16,  // 49: paprika.stream.v1.GetStreamSnapshotResponse.focus_targets:type_name -> paprika.stream.v1.FocusTarget
-	15,  // 50: paprika.stream.v1.GetStreamSnapshotResponse.anomalies:type_name -> paprika.stream.v1.AnomalyEvent
-	12,  // 51: paprika.stream.v1.GetStreamSnapshotResponse.records:type_name -> paprika.stream.v1.StreamRecord
-	17,  // 52: paprika.stream.v1.SetStreamFocusResponse.horizon:type_name -> paprika.stream.v1.HorizonStats
-	16,  // 53: paprika.stream.v1.SetStreamFocusResponse.focus_targets:type_name -> paprika.stream.v1.FocusTarget
-	15,  // 54: paprika.stream.v1.AcknowledgeAnomalyResponse.event:type_name -> paprika.stream.v1.AnomalyEvent
-	10,  // 55: paprika.stream.v1.SuspectChange.entity:type_name -> paprika.stream.v1.StreamEntity
-	77,  // 56: paprika.stream.v1.SuspectChange.labels:type_name -> paprika.stream.v1.SuspectChange.LabelsEntry
-	78,  // 57: paprika.stream.v1.ResourceSnapshot.details:type_name -> paprika.stream.v1.ResourceSnapshot.DetailsEntry
-	1,   // 58: paprika.stream.v1.ContagionAlert.severity:type_name -> paprika.stream.v1.StreamSeverity
-	36,  // 59: paprika.stream.v1.ContagionAlert.affected_clusters:type_name -> paprika.stream.v1.ContagionClusterHit
-	38,  // 60: paprika.stream.v1.FlightRecorderStats.store:type_name -> paprika.stream.v1.PersistentStoreStats
-	6,   // 61: paprika.stream.v1.IncidentCapsuleSummary.status:type_name -> paprika.stream.v1.CapsuleStatus
-	7,   // 62: paprika.stream.v1.IncidentCapsuleSummary.trigger_kind:type_name -> paprika.stream.v1.CaptureTriggerKind
-	1,   // 63: paprika.stream.v1.IncidentCapsuleSummary.severity:type_name -> paprika.stream.v1.StreamSeverity
-	10,  // 64: paprika.stream.v1.IncidentCapsuleSummary.entity:type_name -> paprika.stream.v1.StreamEntity
-	0,   // 65: paprika.stream.v1.IncidentCapsuleSummary.affected_signals:type_name -> paprika.stream.v1.StreamSignalKind
-	32,  // 66: paprika.stream.v1.IncidentCapsuleSummary.suspect_changes:type_name -> paprika.stream.v1.SuspectChange
-	40,  // 67: paprika.stream.v1.IncidentCapsule.summary:type_name -> paprika.stream.v1.IncidentCapsuleSummary
-	15,  // 68: paprika.stream.v1.IncidentCapsule.anomaly:type_name -> paprika.stream.v1.AnomalyEvent
-	12,  // 69: paprika.stream.v1.IncidentCapsule.records:type_name -> paprika.stream.v1.StreamRecord
-	33,  // 70: paprika.stream.v1.IncidentCapsule.causal_edges:type_name -> paprika.stream.v1.CausalEdge
-	34,  // 71: paprika.stream.v1.IncidentCapsule.novel_log_templates:type_name -> paprika.stream.v1.NovelLogSignature
-	35,  // 72: paprika.stream.v1.IncidentCapsule.resource_snapshots:type_name -> paprika.stream.v1.ResourceSnapshot
-	14,  // 73: paprika.stream.v1.IncidentCapsule.drilldowns:type_name -> paprika.stream.v1.DrilldownLink
-	18,  // 74: paprika.stream.v1.ListIncidentCapsulesRequest.filter:type_name -> paprika.stream.v1.StreamFilter
-	40,  // 75: paprika.stream.v1.ListIncidentCapsulesResponse.capsules:type_name -> paprika.stream.v1.IncidentCapsuleSummary
-	37,  // 76: paprika.stream.v1.ListIncidentCapsulesResponse.contagions:type_name -> paprika.stream.v1.ContagionAlert
-	39,  // 77: paprika.stream.v1.ListIncidentCapsulesResponse.stats:type_name -> paprika.stream.v1.FlightRecorderStats
-	41,  // 78: paprika.stream.v1.GetIncidentCapsuleResponse.capsule:type_name -> paprika.stream.v1.IncidentCapsule
-	1,   // 79: paprika.stream.v1.TriggerFlightCaptureRequest.severity:type_name -> paprika.stream.v1.StreamSeverity
-	40,  // 80: paprika.stream.v1.TriggerFlightCaptureResponse.capsule:type_name -> paprika.stream.v1.IncidentCapsuleSummary
-	39,  // 81: paprika.stream.v1.TriggerFlightCaptureResponse.stats:type_name -> paprika.stream.v1.FlightRecorderStats
-	40,  // 82: paprika.stream.v1.SetCapsulePinResponse.capsule:type_name -> paprika.stream.v1.IncidentCapsuleSummary
-	39,  // 83: paprika.stream.v1.SetCapsulePinResponse.stats:type_name -> paprika.stream.v1.FlightRecorderStats
-	34,  // 84: paprika.stream.v1.RolloutSignalDelta.novel_canary_log_templates:type_name -> paprika.stream.v1.NovelLogSignature
-	8,   // 85: paprika.stream.v1.RolloutGuardStatus.verdict:type_name -> paprika.stream.v1.RolloutVerdict
-	50,  // 86: paprika.stream.v1.RolloutGuardStatus.delta:type_name -> paprika.stream.v1.RolloutSignalDelta
-	9,   // 87: paprika.stream.v1.WaveBreaker.state:type_name -> paprika.stream.v1.WaveBreakerState
-	18,  // 88: paprika.stream.v1.GetRolloutGuardianRequest.filter:type_name -> paprika.stream.v1.StreamFilter
-	51,  // 89: paprika.stream.v1.GetRolloutGuardianResponse.rollout_guards:type_name -> paprika.stream.v1.RolloutGuardStatus
-	52,  // 90: paprika.stream.v1.GetRolloutGuardianResponse.wave_breakers:type_name -> paprika.stream.v1.WaveBreaker
-	51,  // 91: paprika.stream.v1.StartRolloutGuardResponse.guard:type_name -> paprika.stream.v1.RolloutGuardStatus
-	52,  // 92: paprika.stream.v1.OverrideWaveBreakerResponse.breaker:type_name -> paprika.stream.v1.WaveBreaker
-	1,   // 93: paprika.stream.v1.RecordingTriggerRule.severity:type_name -> paprika.stream.v1.StreamSeverity
-	59,  // 94: paprika.stream.v1.ListRecordingTriggersResponse.triggers:type_name -> paprika.stream.v1.RecordingTriggerRule
-	59,  // 95: paprika.stream.v1.UpsertRecordingTriggerRequest.trigger:type_name -> paprika.stream.v1.RecordingTriggerRule
-	59,  // 96: paprika.stream.v1.UpsertRecordingTriggerResponse.trigger:type_name -> paprika.stream.v1.RecordingTriggerRule
-	12,  // 97: paprika.stream.v1.TestRecordingTriggerResponse.matched_records:type_name -> paprika.stream.v1.StreamRecord
-	67,  // 98: paprika.stream.v1.TestRecordingTriggerResponse.resolved_resources:type_name -> paprika.stream.v1.ResolvedTriggerKind
-	69,  // 99: paprika.stream.v1.TriggerSchemaType.fields:type_name -> paprika.stream.v1.TriggerSchemaField
-	70,  // 100: paprika.stream.v1.GetRecordingTriggerSchemaResponse.types:type_name -> paprika.stream.v1.TriggerSchemaType
-	71,  // 101: paprika.stream.v1.GetRecordingTriggerSchemaResponse.runtime_values:type_name -> paprika.stream.v1.TriggerSchemaRuntimeValues
-	19,  // 102: paprika.stream.v1.StreamService.WatchStream:input_type -> paprika.stream.v1.WatchStreamRequest
-	26,  // 103: paprika.stream.v1.StreamService.GetStreamSnapshot:input_type -> paprika.stream.v1.GetStreamSnapshotRequest
-	28,  // 104: paprika.stream.v1.StreamService.SetStreamFocus:input_type -> paprika.stream.v1.SetStreamFocusRequest
-	30,  // 105: paprika.stream.v1.StreamService.AcknowledgeAnomaly:input_type -> paprika.stream.v1.AcknowledgeAnomalyRequest
-	42,  // 106: paprika.stream.v1.StreamService.ListIncidentCapsules:input_type -> paprika.stream.v1.ListIncidentCapsulesRequest
-	44,  // 107: paprika.stream.v1.StreamService.GetIncidentCapsule:input_type -> paprika.stream.v1.GetIncidentCapsuleRequest
-	46,  // 108: paprika.stream.v1.StreamService.TriggerFlightCapture:input_type -> paprika.stream.v1.TriggerFlightCaptureRequest
-	48,  // 109: paprika.stream.v1.StreamService.SetCapsulePin:input_type -> paprika.stream.v1.SetCapsulePinRequest
-	53,  // 110: paprika.stream.v1.StreamService.GetRolloutGuardian:input_type -> paprika.stream.v1.GetRolloutGuardianRequest
-	55,  // 111: paprika.stream.v1.StreamService.StartRolloutGuard:input_type -> paprika.stream.v1.StartRolloutGuardRequest
-	57,  // 112: paprika.stream.v1.StreamService.OverrideWaveBreaker:input_type -> paprika.stream.v1.OverrideWaveBreakerRequest
-	60,  // 113: paprika.stream.v1.StreamService.ListRecordingTriggers:input_type -> paprika.stream.v1.ListRecordingTriggersRequest
-	62,  // 114: paprika.stream.v1.StreamService.UpsertRecordingTrigger:input_type -> paprika.stream.v1.UpsertRecordingTriggerRequest
-	64,  // 115: paprika.stream.v1.StreamService.DeleteRecordingTrigger:input_type -> paprika.stream.v1.DeleteRecordingTriggerRequest
-	66,  // 116: paprika.stream.v1.StreamService.TestRecordingTrigger:input_type -> paprika.stream.v1.TestRecordingTriggerRequest
-	72,  // 117: paprika.stream.v1.StreamService.GetRecordingTriggerSchema:input_type -> paprika.stream.v1.GetRecordingTriggerSchemaRequest
-	25,  // 118: paprika.stream.v1.StreamService.WatchStream:output_type -> paprika.stream.v1.WatchStreamResponse
-	27,  // 119: paprika.stream.v1.StreamService.GetStreamSnapshot:output_type -> paprika.stream.v1.GetStreamSnapshotResponse
-	29,  // 120: paprika.stream.v1.StreamService.SetStreamFocus:output_type -> paprika.stream.v1.SetStreamFocusResponse
-	31,  // 121: paprika.stream.v1.StreamService.AcknowledgeAnomaly:output_type -> paprika.stream.v1.AcknowledgeAnomalyResponse
-	43,  // 122: paprika.stream.v1.StreamService.ListIncidentCapsules:output_type -> paprika.stream.v1.ListIncidentCapsulesResponse
-	45,  // 123: paprika.stream.v1.StreamService.GetIncidentCapsule:output_type -> paprika.stream.v1.GetIncidentCapsuleResponse
-	47,  // 124: paprika.stream.v1.StreamService.TriggerFlightCapture:output_type -> paprika.stream.v1.TriggerFlightCaptureResponse
-	49,  // 125: paprika.stream.v1.StreamService.SetCapsulePin:output_type -> paprika.stream.v1.SetCapsulePinResponse
-	54,  // 126: paprika.stream.v1.StreamService.GetRolloutGuardian:output_type -> paprika.stream.v1.GetRolloutGuardianResponse
-	56,  // 127: paprika.stream.v1.StreamService.StartRolloutGuard:output_type -> paprika.stream.v1.StartRolloutGuardResponse
-	58,  // 128: paprika.stream.v1.StreamService.OverrideWaveBreaker:output_type -> paprika.stream.v1.OverrideWaveBreakerResponse
-	61,  // 129: paprika.stream.v1.StreamService.ListRecordingTriggers:output_type -> paprika.stream.v1.ListRecordingTriggersResponse
-	63,  // 130: paprika.stream.v1.StreamService.UpsertRecordingTrigger:output_type -> paprika.stream.v1.UpsertRecordingTriggerResponse
-	65,  // 131: paprika.stream.v1.StreamService.DeleteRecordingTrigger:output_type -> paprika.stream.v1.DeleteRecordingTriggerResponse
-	68,  // 132: paprika.stream.v1.StreamService.TestRecordingTrigger:output_type -> paprika.stream.v1.TestRecordingTriggerResponse
-	73,  // 133: paprika.stream.v1.StreamService.GetRecordingTriggerSchema:output_type -> paprika.stream.v1.GetRecordingTriggerSchemaResponse
-	118, // [118:134] is the sub-list for method output_type
-	102, // [102:118] is the sub-list for method input_type
-	102, // [102:102] is the sub-list for extension type_name
-	102, // [102:102] is the sub-list for extension extendee
-	0,   // [0:102] is the sub-list for field type_name
+	74,  // 32: paprika.stream.v1.StreamHandshake.saved_queries:type_name -> paprika.stream.v1.SavedStreamQuery
+	12,  // 33: paprika.stream.v1.StreamRecordBatch.records:type_name -> paprika.stream.v1.StreamRecord
+	15,  // 34: paprika.stream.v1.AnomalyEventUpdate.event:type_name -> paprika.stream.v1.AnomalyEvent
+	17,  // 35: paprika.stream.v1.FocusTelemetryUpdate.horizon:type_name -> paprika.stream.v1.HorizonStats
+	16,  // 36: paprika.stream.v1.FocusTelemetryUpdate.focus_targets:type_name -> paprika.stream.v1.FocusTarget
+	39,  // 37: paprika.stream.v1.FocusTelemetryUpdate.recorder_stats:type_name -> paprika.stream.v1.FlightRecorderStats
+	37,  // 38: paprika.stream.v1.FocusTelemetryUpdate.contagions:type_name -> paprika.stream.v1.ContagionAlert
+	40,  // 39: paprika.stream.v1.FocusTelemetryUpdate.capsules:type_name -> paprika.stream.v1.IncidentCapsuleSummary
+	51,  // 40: paprika.stream.v1.FocusTelemetryUpdate.rollout_guards:type_name -> paprika.stream.v1.RolloutGuardStatus
+	52,  // 41: paprika.stream.v1.FocusTelemetryUpdate.wave_breakers:type_name -> paprika.stream.v1.WaveBreaker
+	59,  // 42: paprika.stream.v1.FocusTelemetryUpdate.recording_triggers:type_name -> paprika.stream.v1.RecordingTriggerRule
+	74,  // 43: paprika.stream.v1.FocusTelemetryUpdate.saved_queries:type_name -> paprika.stream.v1.SavedStreamQuery
+	20,  // 44: paprika.stream.v1.WatchStreamResponse.handshake:type_name -> paprika.stream.v1.StreamHandshake
+	21,  // 45: paprika.stream.v1.WatchStreamResponse.batch:type_name -> paprika.stream.v1.StreamRecordBatch
+	22,  // 46: paprika.stream.v1.WatchStreamResponse.anomaly:type_name -> paprika.stream.v1.AnomalyEventUpdate
+	23,  // 47: paprika.stream.v1.WatchStreamResponse.telemetry:type_name -> paprika.stream.v1.FocusTelemetryUpdate
+	24,  // 48: paprika.stream.v1.WatchStreamResponse.heartbeat:type_name -> paprika.stream.v1.StreamHeartbeat
+	18,  // 49: paprika.stream.v1.GetStreamSnapshotRequest.filter:type_name -> paprika.stream.v1.StreamFilter
+	17,  // 50: paprika.stream.v1.GetStreamSnapshotResponse.horizon:type_name -> paprika.stream.v1.HorizonStats
+	16,  // 51: paprika.stream.v1.GetStreamSnapshotResponse.focus_targets:type_name -> paprika.stream.v1.FocusTarget
+	15,  // 52: paprika.stream.v1.GetStreamSnapshotResponse.anomalies:type_name -> paprika.stream.v1.AnomalyEvent
+	12,  // 53: paprika.stream.v1.GetStreamSnapshotResponse.records:type_name -> paprika.stream.v1.StreamRecord
+	74,  // 54: paprika.stream.v1.GetStreamSnapshotResponse.saved_query:type_name -> paprika.stream.v1.SavedStreamQuery
+	17,  // 55: paprika.stream.v1.SetStreamFocusResponse.horizon:type_name -> paprika.stream.v1.HorizonStats
+	16,  // 56: paprika.stream.v1.SetStreamFocusResponse.focus_targets:type_name -> paprika.stream.v1.FocusTarget
+	15,  // 57: paprika.stream.v1.AcknowledgeAnomalyResponse.event:type_name -> paprika.stream.v1.AnomalyEvent
+	10,  // 58: paprika.stream.v1.SuspectChange.entity:type_name -> paprika.stream.v1.StreamEntity
+	86,  // 59: paprika.stream.v1.SuspectChange.labels:type_name -> paprika.stream.v1.SuspectChange.LabelsEntry
+	87,  // 60: paprika.stream.v1.ResourceSnapshot.details:type_name -> paprika.stream.v1.ResourceSnapshot.DetailsEntry
+	1,   // 61: paprika.stream.v1.ContagionAlert.severity:type_name -> paprika.stream.v1.StreamSeverity
+	36,  // 62: paprika.stream.v1.ContagionAlert.affected_clusters:type_name -> paprika.stream.v1.ContagionClusterHit
+	38,  // 63: paprika.stream.v1.FlightRecorderStats.store:type_name -> paprika.stream.v1.PersistentStoreStats
+	6,   // 64: paprika.stream.v1.IncidentCapsuleSummary.status:type_name -> paprika.stream.v1.CapsuleStatus
+	7,   // 65: paprika.stream.v1.IncidentCapsuleSummary.trigger_kind:type_name -> paprika.stream.v1.CaptureTriggerKind
+	1,   // 66: paprika.stream.v1.IncidentCapsuleSummary.severity:type_name -> paprika.stream.v1.StreamSeverity
+	10,  // 67: paprika.stream.v1.IncidentCapsuleSummary.entity:type_name -> paprika.stream.v1.StreamEntity
+	0,   // 68: paprika.stream.v1.IncidentCapsuleSummary.affected_signals:type_name -> paprika.stream.v1.StreamSignalKind
+	32,  // 69: paprika.stream.v1.IncidentCapsuleSummary.suspect_changes:type_name -> paprika.stream.v1.SuspectChange
+	40,  // 70: paprika.stream.v1.IncidentCapsule.summary:type_name -> paprika.stream.v1.IncidentCapsuleSummary
+	15,  // 71: paprika.stream.v1.IncidentCapsule.anomaly:type_name -> paprika.stream.v1.AnomalyEvent
+	12,  // 72: paprika.stream.v1.IncidentCapsule.records:type_name -> paprika.stream.v1.StreamRecord
+	33,  // 73: paprika.stream.v1.IncidentCapsule.causal_edges:type_name -> paprika.stream.v1.CausalEdge
+	34,  // 74: paprika.stream.v1.IncidentCapsule.novel_log_templates:type_name -> paprika.stream.v1.NovelLogSignature
+	35,  // 75: paprika.stream.v1.IncidentCapsule.resource_snapshots:type_name -> paprika.stream.v1.ResourceSnapshot
+	14,  // 76: paprika.stream.v1.IncidentCapsule.drilldowns:type_name -> paprika.stream.v1.DrilldownLink
+	18,  // 77: paprika.stream.v1.ListIncidentCapsulesRequest.filter:type_name -> paprika.stream.v1.StreamFilter
+	40,  // 78: paprika.stream.v1.ListIncidentCapsulesResponse.capsules:type_name -> paprika.stream.v1.IncidentCapsuleSummary
+	37,  // 79: paprika.stream.v1.ListIncidentCapsulesResponse.contagions:type_name -> paprika.stream.v1.ContagionAlert
+	39,  // 80: paprika.stream.v1.ListIncidentCapsulesResponse.stats:type_name -> paprika.stream.v1.FlightRecorderStats
+	41,  // 81: paprika.stream.v1.GetIncidentCapsuleResponse.capsule:type_name -> paprika.stream.v1.IncidentCapsule
+	1,   // 82: paprika.stream.v1.TriggerFlightCaptureRequest.severity:type_name -> paprika.stream.v1.StreamSeverity
+	40,  // 83: paprika.stream.v1.TriggerFlightCaptureResponse.capsule:type_name -> paprika.stream.v1.IncidentCapsuleSummary
+	39,  // 84: paprika.stream.v1.TriggerFlightCaptureResponse.stats:type_name -> paprika.stream.v1.FlightRecorderStats
+	40,  // 85: paprika.stream.v1.SetCapsulePinResponse.capsule:type_name -> paprika.stream.v1.IncidentCapsuleSummary
+	39,  // 86: paprika.stream.v1.SetCapsulePinResponse.stats:type_name -> paprika.stream.v1.FlightRecorderStats
+	34,  // 87: paprika.stream.v1.RolloutSignalDelta.novel_canary_log_templates:type_name -> paprika.stream.v1.NovelLogSignature
+	8,   // 88: paprika.stream.v1.RolloutGuardStatus.verdict:type_name -> paprika.stream.v1.RolloutVerdict
+	50,  // 89: paprika.stream.v1.RolloutGuardStatus.delta:type_name -> paprika.stream.v1.RolloutSignalDelta
+	9,   // 90: paprika.stream.v1.WaveBreaker.state:type_name -> paprika.stream.v1.WaveBreakerState
+	18,  // 91: paprika.stream.v1.GetRolloutGuardianRequest.filter:type_name -> paprika.stream.v1.StreamFilter
+	51,  // 92: paprika.stream.v1.GetRolloutGuardianResponse.rollout_guards:type_name -> paprika.stream.v1.RolloutGuardStatus
+	52,  // 93: paprika.stream.v1.GetRolloutGuardianResponse.wave_breakers:type_name -> paprika.stream.v1.WaveBreaker
+	51,  // 94: paprika.stream.v1.StartRolloutGuardResponse.guard:type_name -> paprika.stream.v1.RolloutGuardStatus
+	52,  // 95: paprika.stream.v1.OverrideWaveBreakerResponse.breaker:type_name -> paprika.stream.v1.WaveBreaker
+	1,   // 96: paprika.stream.v1.RecordingTriggerRule.severity:type_name -> paprika.stream.v1.StreamSeverity
+	59,  // 97: paprika.stream.v1.ListRecordingTriggersResponse.triggers:type_name -> paprika.stream.v1.RecordingTriggerRule
+	59,  // 98: paprika.stream.v1.UpsertRecordingTriggerRequest.trigger:type_name -> paprika.stream.v1.RecordingTriggerRule
+	59,  // 99: paprika.stream.v1.UpsertRecordingTriggerResponse.trigger:type_name -> paprika.stream.v1.RecordingTriggerRule
+	12,  // 100: paprika.stream.v1.TestRecordingTriggerResponse.matched_records:type_name -> paprika.stream.v1.StreamRecord
+	67,  // 101: paprika.stream.v1.TestRecordingTriggerResponse.resolved_resources:type_name -> paprika.stream.v1.ResolvedTriggerKind
+	69,  // 102: paprika.stream.v1.TriggerSchemaType.fields:type_name -> paprika.stream.v1.TriggerSchemaField
+	70,  // 103: paprika.stream.v1.GetRecordingTriggerSchemaResponse.types:type_name -> paprika.stream.v1.TriggerSchemaType
+	71,  // 104: paprika.stream.v1.GetRecordingTriggerSchemaResponse.runtime_values:type_name -> paprika.stream.v1.TriggerSchemaRuntimeValues
+	18,  // 105: paprika.stream.v1.SavedStreamQuery.filter:type_name -> paprika.stream.v1.StreamFilter
+	74,  // 106: paprika.stream.v1.ListSavedQueriesResponse.queries:type_name -> paprika.stream.v1.SavedStreamQuery
+	74,  // 107: paprika.stream.v1.UpsertSavedQueryRequest.query:type_name -> paprika.stream.v1.SavedStreamQuery
+	74,  // 108: paprika.stream.v1.UpsertSavedQueryResponse.query:type_name -> paprika.stream.v1.SavedStreamQuery
+	18,  // 109: paprika.stream.v1.TailStreamRequest.filter:type_name -> paprika.stream.v1.StreamFilter
+	12,  // 110: paprika.stream.v1.TailStreamResponse.records:type_name -> paprika.stream.v1.StreamRecord
+	15,  // 111: paprika.stream.v1.TailStreamResponse.anomalies:type_name -> paprika.stream.v1.AnomalyEvent
+	74,  // 112: paprika.stream.v1.TailStreamResponse.saved_query:type_name -> paprika.stream.v1.SavedStreamQuery
+	17,  // 113: paprika.stream.v1.TailStreamResponse.horizon:type_name -> paprika.stream.v1.HorizonStats
+	19,  // 114: paprika.stream.v1.StreamService.WatchStream:input_type -> paprika.stream.v1.WatchStreamRequest
+	26,  // 115: paprika.stream.v1.StreamService.GetStreamSnapshot:input_type -> paprika.stream.v1.GetStreamSnapshotRequest
+	28,  // 116: paprika.stream.v1.StreamService.SetStreamFocus:input_type -> paprika.stream.v1.SetStreamFocusRequest
+	30,  // 117: paprika.stream.v1.StreamService.AcknowledgeAnomaly:input_type -> paprika.stream.v1.AcknowledgeAnomalyRequest
+	42,  // 118: paprika.stream.v1.StreamService.ListIncidentCapsules:input_type -> paprika.stream.v1.ListIncidentCapsulesRequest
+	44,  // 119: paprika.stream.v1.StreamService.GetIncidentCapsule:input_type -> paprika.stream.v1.GetIncidentCapsuleRequest
+	46,  // 120: paprika.stream.v1.StreamService.TriggerFlightCapture:input_type -> paprika.stream.v1.TriggerFlightCaptureRequest
+	48,  // 121: paprika.stream.v1.StreamService.SetCapsulePin:input_type -> paprika.stream.v1.SetCapsulePinRequest
+	53,  // 122: paprika.stream.v1.StreamService.GetRolloutGuardian:input_type -> paprika.stream.v1.GetRolloutGuardianRequest
+	55,  // 123: paprika.stream.v1.StreamService.StartRolloutGuard:input_type -> paprika.stream.v1.StartRolloutGuardRequest
+	57,  // 124: paprika.stream.v1.StreamService.OverrideWaveBreaker:input_type -> paprika.stream.v1.OverrideWaveBreakerRequest
+	60,  // 125: paprika.stream.v1.StreamService.ListRecordingTriggers:input_type -> paprika.stream.v1.ListRecordingTriggersRequest
+	62,  // 126: paprika.stream.v1.StreamService.UpsertRecordingTrigger:input_type -> paprika.stream.v1.UpsertRecordingTriggerRequest
+	64,  // 127: paprika.stream.v1.StreamService.DeleteRecordingTrigger:input_type -> paprika.stream.v1.DeleteRecordingTriggerRequest
+	66,  // 128: paprika.stream.v1.StreamService.TestRecordingTrigger:input_type -> paprika.stream.v1.TestRecordingTriggerRequest
+	72,  // 129: paprika.stream.v1.StreamService.GetRecordingTriggerSchema:input_type -> paprika.stream.v1.GetRecordingTriggerSchemaRequest
+	75,  // 130: paprika.stream.v1.StreamService.ListSavedQueries:input_type -> paprika.stream.v1.ListSavedQueriesRequest
+	77,  // 131: paprika.stream.v1.StreamService.UpsertSavedQuery:input_type -> paprika.stream.v1.UpsertSavedQueryRequest
+	79,  // 132: paprika.stream.v1.StreamService.DeleteSavedQuery:input_type -> paprika.stream.v1.DeleteSavedQueryRequest
+	81,  // 133: paprika.stream.v1.StreamService.TailStream:input_type -> paprika.stream.v1.TailStreamRequest
+	25,  // 134: paprika.stream.v1.StreamService.WatchStream:output_type -> paprika.stream.v1.WatchStreamResponse
+	27,  // 135: paprika.stream.v1.StreamService.GetStreamSnapshot:output_type -> paprika.stream.v1.GetStreamSnapshotResponse
+	29,  // 136: paprika.stream.v1.StreamService.SetStreamFocus:output_type -> paprika.stream.v1.SetStreamFocusResponse
+	31,  // 137: paprika.stream.v1.StreamService.AcknowledgeAnomaly:output_type -> paprika.stream.v1.AcknowledgeAnomalyResponse
+	43,  // 138: paprika.stream.v1.StreamService.ListIncidentCapsules:output_type -> paprika.stream.v1.ListIncidentCapsulesResponse
+	45,  // 139: paprika.stream.v1.StreamService.GetIncidentCapsule:output_type -> paprika.stream.v1.GetIncidentCapsuleResponse
+	47,  // 140: paprika.stream.v1.StreamService.TriggerFlightCapture:output_type -> paprika.stream.v1.TriggerFlightCaptureResponse
+	49,  // 141: paprika.stream.v1.StreamService.SetCapsulePin:output_type -> paprika.stream.v1.SetCapsulePinResponse
+	54,  // 142: paprika.stream.v1.StreamService.GetRolloutGuardian:output_type -> paprika.stream.v1.GetRolloutGuardianResponse
+	56,  // 143: paprika.stream.v1.StreamService.StartRolloutGuard:output_type -> paprika.stream.v1.StartRolloutGuardResponse
+	58,  // 144: paprika.stream.v1.StreamService.OverrideWaveBreaker:output_type -> paprika.stream.v1.OverrideWaveBreakerResponse
+	61,  // 145: paprika.stream.v1.StreamService.ListRecordingTriggers:output_type -> paprika.stream.v1.ListRecordingTriggersResponse
+	63,  // 146: paprika.stream.v1.StreamService.UpsertRecordingTrigger:output_type -> paprika.stream.v1.UpsertRecordingTriggerResponse
+	65,  // 147: paprika.stream.v1.StreamService.DeleteRecordingTrigger:output_type -> paprika.stream.v1.DeleteRecordingTriggerResponse
+	68,  // 148: paprika.stream.v1.StreamService.TestRecordingTrigger:output_type -> paprika.stream.v1.TestRecordingTriggerResponse
+	73,  // 149: paprika.stream.v1.StreamService.GetRecordingTriggerSchema:output_type -> paprika.stream.v1.GetRecordingTriggerSchemaResponse
+	76,  // 150: paprika.stream.v1.StreamService.ListSavedQueries:output_type -> paprika.stream.v1.ListSavedQueriesResponse
+	78,  // 151: paprika.stream.v1.StreamService.UpsertSavedQuery:output_type -> paprika.stream.v1.UpsertSavedQueryResponse
+	80,  // 152: paprika.stream.v1.StreamService.DeleteSavedQuery:output_type -> paprika.stream.v1.DeleteSavedQueryResponse
+	82,  // 153: paprika.stream.v1.StreamService.TailStream:output_type -> paprika.stream.v1.TailStreamResponse
+	134, // [134:154] is the sub-list for method output_type
+	114, // [114:134] is the sub-list for method input_type
+	114, // [114:114] is the sub-list for extension type_name
+	114, // [114:114] is the sub-list for extension extendee
+	0,   // [0:114] is the sub-list for field type_name
 }
 
 func init() { file_paprika_stream_v1_stream_proto_init() }
@@ -7537,7 +8308,7 @@ func file_paprika_stream_v1_stream_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_paprika_stream_v1_stream_proto_rawDesc), len(file_paprika_stream_v1_stream_proto_rawDesc)),
 			NumEnums:      10,
-			NumMessages:   69,
+			NumMessages:   78,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

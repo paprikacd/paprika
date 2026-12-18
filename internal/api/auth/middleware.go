@@ -529,6 +529,10 @@ var explicitProcedureClassifications = map[string]procedureClassification{
 	streamv1connect.StreamServiceDeleteRecordingTriggerProcedure:                          {ActionWrite, ResourceApplications},
 	streamv1connect.StreamServiceTestRecordingTriggerProcedure:                            {ActionRead, ResourceApplications},
 	streamv1connect.StreamServiceGetRecordingTriggerSchemaProcedure:                       {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceListSavedQueriesProcedure:                                {ActionRead, ResourceApplications},
+	streamv1connect.StreamServiceUpsertSavedQueryProcedure:                                {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceDeleteSavedQueryProcedure:                                {ActionWrite, ResourceApplications},
+	streamv1connect.StreamServiceTailStreamProcedure:                                      {ActionRead, ResourceApplications},
 }
 
 func classify(procedure string) (Action, Resource) {

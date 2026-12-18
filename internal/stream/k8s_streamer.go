@@ -246,6 +246,7 @@ type K8sStreamer struct {
 	crdGroup      singleflight.Group
 	triggerCRDs   atomic.Pointer[scopedCRDWatchSet]
 	subCRDs       atomic.Pointer[scopedCRDWatchSet]
+	savedCRDs     atomic.Pointer[scopedCRDWatchSet]
 	lastPromoByCl atomic.Pointer[map[string]map[string]bool]
 	lastWildPromo atomic.Pointer[map[string]bool]
 
@@ -281,8 +282,10 @@ func NewK8sStreamer(engine *Engine) *K8sStreamer {
 	}
 	ks.triggerCRDs.Store(newScopedCRDWatchSet())
 	ks.subCRDs.Store(newScopedCRDWatchSet())
+	ks.savedCRDs.Store(newScopedCRDWatchSet())
 	engine.FlightRecorder().SetEnricher(ks.enrichCapsuleEntity)
 	engine.RecordingTriggers().SetOnChange(ks.syncTriggerCRDWatches)
+	engine.SavedQueries().SetOnChange(ks.syncSavedQueryCRDWatches)
 	engine.Subscriptions().AddDemandCallback(ks.observeSubscriptionDemand)
 	return ks
 }
@@ -362,6 +365,7 @@ func (s *K8sStreamer) registerRunner(attachCtx context.Context, runner *clusterR
 	// Attach any trigger- or subscription-requested CRDs strictly to this newly
 	// attached cluster without O(N²) full-fleet discovery or promotion scans.
 	s.syncTriggerCRDWatchesForRunner(attachCtx, runner, s.engine.RecordingTriggers().List())
+	s.syncSavedQueryCRDWatchesForRunner(attachCtx, runner, s.engine.SavedQueries().List())
 	demand := s.engine.Subscriptions().Demand()
 	s.syncSubCRDWatchesForRunner(attachCtx, runner, &demand)
 	s.publishWatcherCountersFast()
@@ -827,9 +831,51 @@ func (s *K8sStreamer) isTriggerWatchedOnCluster(cluster string, gvr schema.Group
 	return false
 }
 
+func (s *K8sStreamer) syncSavedQueryCRDWatches(queries []SavedStreamQuery) {
+	if s.closed.Load() {
+		return
+	}
+	targets := ExtractSavedQueryCRDTargets(queries)
+	nextSet := newScopedCRDWatchSet()
+	if len(targets) == 0 {
+		s.savedCRDs.Store(nextSet)
+		return
+	}
+	resolveCtx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	for _, target := range targets {
+		s.addSubscriptionTargetToSet(resolveCtx, target, nextSet)
+	}
+	s.savedCRDs.Store(nextSet)
+	if !nextSet.empty() {
+		s.attachScopedCRDsToClusters(nextSet)
+	}
+}
+
+func (s *K8sStreamer) syncSavedQueryCRDWatchesForRunner(ctx context.Context, runner *clusterRunner, queries []SavedStreamQuery) {
+	if runner == nil || runner.metaFactory == nil || len(queries) == 0 {
+		return
+	}
+	targets := ExtractSavedQueryCRDTargets(queries)
+	if len(targets) == 0 {
+		return
+	}
+	resolveCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	next := cloneScopedWatchSet(s.savedCRDs.Load())
+	gvrs, changed := s.resolveRunnerSubGVRs(resolveCtx, runner.source.Name, targets, next)
+	if changed {
+		s.savedCRDs.Store(next)
+	}
+	s.attachAndStartRunnerCRDs(runner, gvrs)
+}
+
 func (s *K8sStreamer) isSubscriptionWatchedOnCluster(cluster string, gvr schema.GroupVersionResource) bool {
-	if ptr := s.subCRDs.Load(); ptr != nil {
-		return ptr.matchesCluster(cluster, gvr)
+	if ptr := s.subCRDs.Load(); ptr != nil && ptr.matchesCluster(cluster, gvr) {
+		return true
+	}
+	if ptr := s.savedCRDs.Load(); ptr != nil && ptr.matchesCluster(cluster, gvr) {
+		return true
 	}
 	return false
 }

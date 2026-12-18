@@ -19,6 +19,8 @@ func protoFilterToStream(pf *streamv1.StreamFilter) stream.Filter {
 	f.ExcludeNamespaces = sliceToSet(pf.GetExcludeNamespaces())
 	f.Applications = sliceToSet(pf.GetApplications())
 	f.Kinds = sliceToSet(pf.GetKinds())
+	f.APIVersions = sliceToSet(pf.GetApiVersions())
+	f.APIGroups = sliceToSet(pf.GetApiGroups())
 	f.Reasons = sliceToSet(pf.GetReasons())
 	if len(pf.GetSignals()) > 0 {
 		f.Signals = make(map[string]bool, len(pf.GetSignals()))
@@ -797,4 +799,76 @@ func streamResolvedKindsToProto(in []stream.ResolvedKindStatus) []*streamv1.Reso
 		})
 	}
 	return out
+}
+
+func savedQueryFilterToProto(f *stream.SavedQueryFilter) *streamv1.StreamFilter {
+	if f == nil {
+		return nil
+	}
+	out := &streamv1.StreamFilter{
+		Clusters:          append([]string(nil), f.Clusters...),
+		Namespaces:        append([]string(nil), f.Namespaces...),
+		ExcludeNamespaces: append([]string(nil), f.ExcludeNamespaces...),
+		Applications:      append([]string(nil), f.Applications...),
+		Kinds:             append([]string(nil), f.Kinds...),
+		ApiVersions:       append([]string(nil), f.APIVersions...),
+		ApiGroups:         append([]string(nil), f.APIGroups...),
+		Reasons:           append([]string(nil), f.Reasons...),
+		MinSeverity:       streamSeverityToProto(f.MinSeverity),
+		Search:            f.Search,
+		WindowSeconds:     f.WindowSeconds,
+	}
+	if len(f.LabelSelector) > 0 {
+		out.LabelSelector = maps.Clone(f.LabelSelector)
+	}
+	for _, sig := range f.Signals {
+		if ps := streamSignalToProto(stream.SignalKind(sig)); ps != streamv1.StreamSignalKind_STREAM_SIGNAL_KIND_UNSPECIFIED {
+			out.Signals = append(out.Signals, ps)
+		}
+	}
+	for _, w := range f.WireEncodings {
+		if pw := streamWireToProto(stream.WireEncoding(w)); pw != streamv1.StreamWireEncoding_STREAM_WIRE_ENCODING_UNSPECIFIED {
+			out.WireEncodings = append(out.WireEncodings, pw)
+		}
+	}
+	return out
+}
+
+func streamSavedQueryToProto(q *stream.SavedStreamQuery) *streamv1.SavedStreamQuery {
+	if q == nil {
+		return nil
+	}
+	return &streamv1.SavedStreamQuery{
+		Id:               q.ID,
+		Name:             q.Name,
+		Description:      q.Description,
+		Tags:             append([]string(nil), q.Tags...),
+		Pinned:           q.Pinned,
+		WatchBackground:  q.WatchBackground,
+		Filter:           savedQueryFilterToProto(&q.Filter),
+		HotWindowSeconds: q.HotWindowSeconds,
+		CreatedBy:        q.CreatedBy,
+		CreatedAtMs:      streamTimeMs(q.CreatedAt),
+		UpdatedAtMs:      streamTimeMs(q.UpdatedAt),
+		LastUsedAtMs:     streamTimeMs(q.LastUsedAt),
+		UseCount:         q.UseCount,
+	}
+}
+
+func protoToSavedQuery(pq *streamv1.SavedStreamQuery) stream.SavedStreamQuery {
+	if pq == nil {
+		return stream.SavedStreamQuery{}
+	}
+	f := protoFilterToStream(pq.GetFilter())
+	return stream.SavedStreamQuery{
+		ID:               strings.TrimSpace(pq.GetId()),
+		Name:             strings.TrimSpace(pq.GetName()),
+		Description:      strings.TrimSpace(pq.GetDescription()),
+		Tags:             append([]string(nil), pq.GetTags()...),
+		Pinned:           pq.GetPinned(),
+		WatchBackground:  pq.GetWatchBackground(),
+		Filter:           stream.SavedQueryFilterFromFilter(&f),
+		HotWindowSeconds: pq.GetHotWindowSeconds(),
+		CreatedBy:        strings.TrimSpace(pq.GetCreatedBy()),
+	}
 }

@@ -51,6 +51,7 @@ test("serves the compiled shell with exact links that all resolve", async ({ pag
     ["Workloads", "/dashboard/workloads/"],
     ["Compute", "/dashboard/compute/"],
     ["Fleet map", "/dashboard/map/"],
+    ["Stream", "/dashboard/stream/"],
     ["Insights", "/dashboard/insights/"],
     ["Pipelines", "/dashboard/pipelines/"],
     ["Rollouts", "/dashboard/rollouts/"],
