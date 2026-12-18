@@ -13,6 +13,7 @@ import (
 	apiserver "github.com/benebsworth/paprika/internal/api"
 	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/api/mcp"
+	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/audit"
 	"github.com/benebsworth/paprika/internal/cache"
@@ -93,10 +94,12 @@ func registerLocalFleetMCP(
 	if regErr := mcp.RegisterWriteTools(registry); regErr != nil {
 		return fmt.Errorf("register fleet MCP write tools: %w", regErr)
 	}
-	mcpClient := v1connect.NewPaprikaServiceClient(
-		&http.Client{Transport: mcp.NewInProcessTransport(connectHandler)},
-		"http://mcp-in-process",
-	)
+	inProcHTTP := &http.Client{Transport: mcp.NewInProcessTransport(connectHandler)}
+	mcpClient := v1connect.NewPaprikaServiceClient(inProcHTTP, "http://mcp-in-process")
+	streamClient := streamv1connect.NewStreamServiceClient(inProcHTTP, "http://mcp-in-process")
+	if regErr := mcp.RegisterStreamTools(registry, streamClient); regErr != nil {
+		return fmt.Errorf("register fleet MCP stream tools: %w", regErr)
+	}
 	srv, err := mcp.NewServer(mcp.ServerConfig{
 		Registry:                     registry,
 		Authenticator:                fleetAuth,
@@ -191,23 +194,64 @@ func registerLocalObserveMCP(
 	wrapObserve := func(h http.Handler) http.Handler {
 		return withLocalDevBearer(secret, mcp.ObservabilityTokenAudience, publicURL, observeScopes, h)
 	}
+	wrapObserveAPI := func(h http.Handler) http.Handler {
+		return withLocalDevBearerFallback(observeAuth, secret, mcp.ObservabilityTokenAudience, publicURL, observeScopes, h)
+	}
 
 	mux.Handle(localObservePrefix+"/mcp", wrapObserve(srv.Handler()))
 	srv.RegisterOAuthRoutes(mux)
 	mux.Handle(localObservePrefix+"/consent", observabilitygateway.ConsentHandler(localObservePrefix))
 
 	gatewayAPI := observabilitygateway.RequireObserveScope(observeAuth, publicURL, localObservePrefix)
-	mux.Handle("GET "+localObservePrefix+"/api/usage", wrapObserve(gatewayAPI(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	mux.Handle("GET "+localObservePrefix+"/api/usage", wrapObserveAPI(gatewayAPI(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(usage.Snapshot()) //nolint:errcheck // best-effort JSON response
 	}))))
-	mux.Handle("GET "+localObservePrefix+"/api/catalog", wrapObserve(gatewayAPI(observabilitygateway.CatalogHandler())))
-	mux.Handle("GET "+localObservePrefix+"/api/catalog/{type}", wrapObserve(gatewayAPI(observabilitygateway.CatalogTypeHandler())))
-	mux.Handle("POST "+localObservePrefix+"/api/validate", wrapObserve(gatewayAPI(observabilitygateway.ValidateHandler())))
-	mux.Handle("GET "+localObservePrefix+"/api/providers", wrapObserve(gatewayAPI(observabilitygateway.DashboardProvidersHandler(backend, usage))))
-	mux.Handle("POST "+localObservePrefix+"/api/query", wrapObserve(gatewayAPI(observabilitygateway.DashboardQueryHandler(backend, usage))))
-	mux.Handle("POST "+localObservePrefix+"/api/explore", wrapObserve(gatewayAPI(observabilitygateway.DashboardExploreHandler(backend, usage))))
+	mux.Handle("GET "+localObservePrefix+"/api/catalog", wrapObserveAPI(gatewayAPI(observabilitygateway.CatalogHandler())))
+	mux.Handle("GET "+localObservePrefix+"/api/catalog/{type}", wrapObserveAPI(gatewayAPI(observabilitygateway.CatalogTypeHandler())))
+	mux.Handle("POST "+localObservePrefix+"/api/validate", wrapObserveAPI(gatewayAPI(observabilitygateway.ValidateHandler())))
+	mux.Handle("GET "+localObservePrefix+"/api/providers", wrapObserveAPI(gatewayAPI(observabilitygateway.DashboardProvidersHandler(backend, usage))))
+	mux.Handle("POST "+localObservePrefix+"/api/query", wrapObserveAPI(gatewayAPI(observabilitygateway.DashboardQueryHandler(backend, usage))))
+	mux.Handle("POST "+localObservePrefix+"/api/explore", wrapObserveAPI(gatewayAPI(observabilitygateway.DashboardExploreHandler(backend, usage))))
 	return nil
+}
+
+// withLocalDevBearerFallback guarantees browser requests to local-dev /observe/api/*
+// never bounce to /login/ because of a stale console JWT left in localStorage.
+func withLocalDevBearerFallback(authenticator auth.Authenticator, secret []byte, audience, issuer, scope string, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		needsMint := strings.TrimSpace(r.Header.Get("Authorization")) == ""
+		if !needsMint {
+			if _, err := authenticator.Authenticate(auth.WithRequest(r.Context(), r)); err != nil {
+				needsMint = true
+			}
+		}
+		if needsMint {
+			r = attachLocalDevBearer(r, secret, audience, issuer, scope)
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func attachLocalDevBearer(r *http.Request, secret []byte, audience, issuer, scope string) *http.Request {
+	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
+		Subject:  "local-operator",
+		Email:    "local-operator@paprika.local",
+		Name:     "Local Operator",
+		Groups:   []string{"paprika-admins"},
+		Audience: audience,
+		Issuer:   issuer,
+		Scope:    scope,
+		TTL:      5 * time.Minute,
+		Secret:   secret,
+	})
+	if err != nil {
+		return r
+	}
+	clone := r.Clone(r.Context())
+	clone.Header = r.Header.Clone()
+	clone.Header.Set("Authorization", "Bearer "+token)
+	return clone
 }
 
 // withLocalDevBearer attaches a valid locally signed HMAC bearer JWT when no
@@ -216,23 +260,7 @@ func registerLocalObserveMCP(
 func withLocalDevBearer(secret []byte, audience, issuer, scope string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.TrimSpace(r.Header.Get("Authorization")) == "" {
-			token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-				Subject:  "local-operator",
-				Email:    "local-operator@paprika.local",
-				Name:     "Local Operator",
-				Groups:   []string{"paprika-admins"},
-				Audience: audience,
-				Issuer:   issuer,
-				Scope:    scope,
-				TTL:      5 * time.Minute,
-				Secret:   secret,
-			})
-			if err == nil {
-				clone := r.Clone(r.Context())
-				clone.Header = r.Header.Clone()
-				clone.Header.Set("Authorization", "Bearer "+token)
-				r = clone
-			}
+			r = attachLocalDevBearer(r, secret, audience, issuer, scope)
 		}
 		next.ServeHTTP(w, r)
 	})

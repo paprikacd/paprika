@@ -131,6 +131,8 @@ func tracingAlertCorrelationDoc(recordsProviderID string) map[string]any {
 			"applications": []map[string]any{
 				{"namespace": "commerce", "name": "checkout-api"},
 				{"namespace": "search", "name": "search-indexer"},
+				{"namespace": "payments", "name": "payments-ledger"},
+				{"namespace": "platform", "name": "edge-gateway"},
 			},
 			"variables":     map[string]string{"service": "name", "namespace": "namespace"},
 			"summaryWidget": "span-error-rate-stat",

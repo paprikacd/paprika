@@ -19,8 +19,10 @@ import (
 
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
+	"github.com/benebsworth/paprika/internal/api/events"
 	"github.com/benebsworth/paprika/internal/fleet"
 	"github.com/benebsworth/paprika/internal/journal"
+	"github.com/benebsworth/paprika/internal/stream"
 )
 
 type localSimulator struct {
@@ -30,6 +32,8 @@ type localSimulator struct {
 	fleetIndex   *fleet.Index
 	journal      *journal.Store
 	sim          *SimState
+	streamEng    *stream.Engine
+	broker       *events.Broker
 	insightsURL  string
 	insightsTok  string
 	httpClient   *http.Client
@@ -40,6 +44,23 @@ type localSimulator struct {
 	lastAutoStep map[string]time.Time
 	lastRefresh  time.Time
 	eventCounter int
+}
+
+// SetStreamEngine links the live Stream Engine so Local Lab scenario mutations,
+// rollout triggers, and recoveries immediately propagate into Rollout Guardian,
+// Flight Recorder, and Wave Circuit-Breakers alongside Insights alerts.
+func (s *localSimulator) SetStreamEngine(eng *stream.Engine) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.streamEng = eng
+}
+
+// SetBroker attaches the live FleetEvent broker so simulated rollouts, syncs,
+// and Local Lab scenarios push real-time updates to StreamFleetEvents subscribers.
+func (s *localSimulator) SetBroker(b *events.Broker) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.broker = b
 }
 
 func newLocalSimulator(
@@ -400,6 +421,10 @@ func (s *localSimulator) applyRolloutAbortLocked(ctx context.Context, ro *rollou
 	s.emitK8sEventLocked(ctx, ro.Namespace, "Application", appName, corev1.EventTypeNormal, "TrafficRestoredToStable", "Traffic drained off canary; error rate returning to 0.16% baseline")
 	s.recordJournal(ro.Namespace, appName, ro.Labels["paprika.io/project"], journal.CategoryRollback, "rollout_abort", "Rollout aborted and rolled back to stable", journal.StatusPassed, ro.Status.Message)
 	s.emitInsightsChartEvent(ctx, "Rollout aborted & rolled back: "+appName, ro.Status.Message, "deployment", "warning", appName, "")
+	if s.streamEng != nil {
+		s.streamEng.CompleteRolloutWatch("local-k8s", ro.Namespace, appName)
+	}
+	s.evaluateAppAlertRules(ctx, appName)
 	return nil
 }
 
@@ -569,6 +594,37 @@ func (s *localSimulator) emitK8sEventLocked(ctx context.Context, ns, kind, name,
 	if err := s.client.Create(ctx, ev); err != nil {
 		slog.Debug("emit simulated k8s event failed", "reason", reason, "error", err)
 	}
+	s.publishFleetEventLocked(ctx, ns, kind, name, evtType, reason, message)
+}
+
+func (s *localSimulator) publishFleetEventLocked(ctx context.Context, ns, kind, name, evtType, reason, message string) {
+	if s.broker == nil {
+		return
+	}
+	evType := events.TypeApplication
+	if strings.EqualFold(kind, "Rollout") {
+		evType = events.TypeRollout
+	}
+	phase := "Healthy"
+	if strings.EqualFold(evtType, corev1.EventTypeWarning) {
+		phase = "Degraded"
+	}
+	payload, err := json.Marshal(events.EventPayload{
+		ResourceType: kind,
+		Namespace:    ns,
+		Name:         name,
+		Phase:        phase,
+		Reason:       reason,
+		Message:      message,
+	})
+	if err != nil {
+		return
+	}
+	s.broker.Publish(ctx, events.TopicDashboard, &events.Event{
+		Type:      evType,
+		Payload:   payload,
+		Timestamp: time.Now().UTC(),
+	})
 }
 
 func (s *localSimulator) recordJournal(ns, app, project string, cat journal.EventCategory, op, title string, st journal.EventStatus, detail string) {
@@ -772,6 +828,16 @@ func (s *localSimulator) triggerRolloutLocked(ctx context.Context, ns, appName, 
 	s.emitK8sEventLocked(ctx, ns, "Rollout", roName, evtType, "RolloutTriggered", ro.Status.Message)
 	s.recordJournal(ns, appName, ro.Labels["paprika.io/project"], journal.CategoryRolloutGate, "trigger_rollout", "Triggered rollout "+version, statusForBool(!failing), ro.Status.Message)
 	s.emitInsightsChartEvent(ctx, fmt.Sprintf("Rollout %s triggered (%s)", version, appName), ro.Status.Message, "deployment", severityForBool(!failing), appName, "")
+	if s.streamEng != nil {
+		s.streamEng.EnsureRolloutWatch("local-k8s", ns, roName, appName, "stable", "canary", version)
+		if failing {
+			_, _ = s.streamEng.NotifyApplicationHealth(
+				&stream.EntityKey{Cluster: "local-k8s", Namespace: ns, Application: appName, Kind: "Rollout", Name: roName},
+				"Degraded", "Degraded", "CanaryRegression", ro.Status.Message,
+			)
+		}
+	}
+	s.evaluateAppAlertRules(ctx, appName)
 	return nil
 }
 
@@ -868,6 +934,13 @@ func (s *localSimulator) injectOOMCrashLoopLocked(ctx context.Context, ns, appNa
 	s.emitK8sEventLocked(ctx, ns, "Application", appName, corev1.EventTypeWarning, "CrashLoopBackOff", "Pod restart storm detected on "+appName+" (7 restarts)")
 	s.recordJournal(ns, appName, "payments", journal.CategoryHealth, "oom_crashloop", "OOMKilled pod restart storm injected", journal.StatusFailed, "RSS hit 1Gi container limit; Payments Ledger Pod Restart Storm alert triggered")
 	s.emitInsightsChartEvent(ctx, "OOMKill CrashLoop on "+appName, "Container killed by cgroup OOM (1020Mi/1Gi); 7 restarts", "incident", "critical", appName, "")
+	if s.streamEng != nil {
+		_, _ = s.streamEng.NotifyApplicationHealth(
+			&stream.EntityKey{Cluster: "local-k8s", Namespace: ns, Application: appName, Kind: "Pod", Name: appName + "-7f8c9b4d5-c3m7", Pod: appName + "-7f8c9b4d5-c3m7"},
+			"Degraded", "Degraded", "OOMKilled", "RSS 1020Mi exceeded 1Gi limit; 7 restarts in 5m",
+		)
+	}
+	s.evaluateAppAlertRules(ctx, appName)
 	return nil
 }
 
@@ -883,6 +956,13 @@ func (s *localSimulator) injectDBLatencyLocked(ctx context.Context, ns, appName 
 	s.emitK8sEventLocked(ctx, ns, "Application", appName, corev1.EventTypeWarning, "HealthCheckSlow", "HTTP /deepcheck latency reached 820ms (SLO budget 250ms)")
 	s.recordJournal(ns, appName, "commerce", journal.CategoryHealth, "db_latency", "Downstream DB latency spike detected", journal.StatusFailed, "p99 latency rose to 820ms across checkout-api")
 	s.emitInsightsChartEvent(ctx, "DB latency spike on "+appName, "postgres-primary connection contention raised p99 to 820ms", "incident", "warning", appName, "")
+	if s.streamEng != nil {
+		_, _ = s.streamEng.NotifyApplicationHealth(
+			&stream.EntityKey{Cluster: "local-k8s", Namespace: ns, Application: appName, Kind: "Application", Name: appName},
+			"Degraded", "Degraded", "DBLatencySpike", "postgres-primary connection contention raised p99 to 820ms",
+		)
+	}
+	s.evaluateAppAlertRules(ctx, appName)
 	return nil
 }
 
@@ -916,7 +996,53 @@ func (s *localSimulator) recoverAllLocked(ctx context.Context) error {
 	}
 	s.emitK8sEventLocked(ctx, "commerce", "Application", "checkout-api", corev1.EventTypeNormal, "Recovered", "All fleet services recovered to healthy baseline; firing alerts resolving")
 	s.emitInsightsChartEvent(ctx, "Fleet recovered to healthy baseline", "All injected incidents cleared; firing alerts resolving to normal", "deployment", "info", "checkout-api", "checkout-api-overview")
+	s.syncStreamRecovery(ctx)
 	return nil
+}
+
+func (s *localSimulator) syncStreamRecovery(ctx context.Context) {
+	if s.streamEng != nil {
+		guards := s.streamEng.RolloutGuardian().Active()
+		for i := range guards {
+			g := &guards[i]
+			s.streamEng.CompleteRolloutWatch(g.Cluster, g.Namespace, g.Application)
+		}
+		breakers := s.streamEng.WaveBreakers().List()
+		for i := range breakers {
+			wb := &breakers[i]
+			if wb.State == stream.WaveBreakerTripped {
+				_, _ = s.streamEng.WaveBreakers().Reset(wb.ID, "local-lab", "Fleet recovered to healthy baseline")
+			}
+		}
+	}
+	s.evaluateAppAlertRules(ctx, "")
+}
+
+func (s *localSimulator) evaluateAppAlertRules(ctx context.Context, appName string) {
+	if s.insightsURL == "" {
+		return
+	}
+	rulesByApp := map[string][]string{
+		"checkout-api":          {"checkout-high-5xx", "checkout-p99-latency", "checkout-pod-restarts", "checkout-trace-db-span-errors", "checkout-trace-tail-latency"},
+		"payments-ledger":       {"payments-pod-restarts", "payments-p99-latency"},
+		"search-indexer":        {"search-shard-latency", "search-shard-trace-fanout"},
+		"edge-gateway":          {"edge-gateway-errors"},
+		"inventory-worker":      {"inventory-worker-latency"},
+		"paprika-control-plane": {"control-plane-p99-latency"},
+	}
+	var targets []string
+	if appName != "" {
+		targets = rulesByApp[appName]
+	} else {
+		for _, ids := range rulesByApp {
+			targets = append(targets, ids...)
+		}
+	}
+	for _, ruleID := range targets {
+		if err := insightsReq(ctx, s.httpClient, http.MethodPost, s.insightsURL+"/api/alert-rules/"+ruleID+"/evaluate", s.insightsTok, []byte(`{}`)); err != nil {
+			slog.Debug("local simulator alert evaluation skipped", "rule", ruleID, "error", err)
+		}
+	}
 }
 
 func (s *localSimulator) handleEmitEvent(w http.ResponseWriter, r *http.Request) {
