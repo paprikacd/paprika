@@ -464,10 +464,10 @@ helm-history: ## Show Helm release history.
 helm-rollback: ## Rollback to previous Helm release.
 	$(HELM) rollback $(HELM_RELEASE) --namespace $(HELM_NAMESPACE)
 
-##@ Omega Cluster (Vultr VKE with GitHub Actions OIDC)
+##@ Omega HA Cluster (Vultr VKE with GitHub Actions OIDC)
 
 OMEGA_TERRAFORM_DIR ?= terraform
-OMEGA_KUBECONFIG ?= $(OMEGA_TERRAFORM_DIR)/omega.kubeconfig
+OMEGA_KUBECONFIG ?= $(OMEGA_TERRAFORM_DIR)/omega-ha.kubeconfig
 
 .PHONY: omega-apply
 omega-apply: ## Provision or update the omega VKE cluster via Terraform.
@@ -483,14 +483,21 @@ omega-plan: ## Show Terraform plan for the omega cluster.
 	 terraform -chdir=$(OMEGA_TERRAFORM_DIR) plan
 
 .PHONY: omega-nodes
-omega-nodes: ## List cluster nodes (admin kubeconfig, no auth required).
-	KUBECONFIG=$(OMEGA_KUBECONFIG) kubectl get nodes -o wide
+omega-nodes: ## List omega-ha nodes with the selected kubeconfig.
+	kubectl --kubeconfig="$(OMEGA_KUBECONFIG)" get nodes -o wide
 
 .PHONY: omega-ci-vars
 omega-ci-vars: ## Sync non-secret VKE endpoint/CA/OIDC audience into GitHub Actions variables.
-	@endpoint=$$(terraform -chdir=$(OMEGA_TERRAFORM_DIR) output -raw cluster_endpoint); \
-	audience=$$(terraform -chdir=$(OMEGA_TERRAFORM_DIR) output -raw github_actions_oidc_audience); \
-	ca=$$(kubectl config view --kubeconfig=$(OMEGA_KUBECONFIG) --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}'); \
+	@set -eu; \
+	endpoint=$$(kubectl --kubeconfig="$(OMEGA_KUBECONFIG)" config view --minify -o jsonpath='{.clusters[0].cluster.server}'); \
+	ca=$$(kubectl --kubeconfig="$(OMEGA_KUBECONFIG)" config view --minify --raw -o jsonpath='{.clusters[0].cluster.certificate-authority-data}'); \
+	state_dir=$$(cd "$(OMEGA_TERRAFORM_DIR)" && pwd); \
+	output_dir=$$(mktemp -d); \
+	trap 'rmdir "$$output_dir"' 0; \
+	audience=$$(terraform -chdir="$$output_dir" output -no-color -state="$$state_dir/terraform.tfstate" -raw github_actions_oidc_audience); \
+	if [ -z "$$endpoint" ] || [ -z "$$ca" ] || [ -z "$$audience" ]; then \
+	  printf '%s\n' 'Missing the VKE endpoint, CA, or OIDC audience.' >&2; exit 1; \
+	fi; \
 	gh variable set VKE_CLUSTER_ENDPOINT --body "$$endpoint"; \
 	gh variable set VKE_CLUSTER_CA_B64 --body "$$ca"; \
 	gh variable set VKE_K8S_OIDC_AUDIENCE --body "$$audience"; \
