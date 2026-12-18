@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
+### ✨ Features
+
+- 🌊 **Activity-Driven Multi-Cluster Stream Engine & 100-Cluster Informer Scaling** (`2035b42d`):
+  - Added core Go `internal/stream` engine with Kubernetes protobuf built-in informers, lightweight protobuf `PartialObjectMetadata` CRD watchers with 24-worker coalescing promotion and 16-shard LRU caching, adaptive memory/throughput governor, dynamic pod log tailing, and OTel Prometheus `paprika_stream_*` metrics.
+  - Added structured Query Horizon DSL (`api_version:`, `group:`, `crd:` with `Kind@apiVersion` and `group/ver/Kind` support), incremental O(1) facets, and dynamic subscription- & trigger-scoped CRD watching verified across an authentic HTTP/2 TLS 100-cluster × 10-CRD (1,700 `client-go` SharedInformer) emulator and `pprof` benchmark suite.
+- 📼 **Black-Box Flight Recorder, CEL CRD Recording Triggers & Rollout Guardian** (`2035b42d`):
+  - Added persistent disk-backed LRU incident capsule recording (`internal/stream/flight_recorder.go`, `persistent_lru.go`), compiled CEL trigger rules with fast-path pre-filtering and live Kubernetes Discovery / OpenAPI v3 CRD schema catalog, Streaming Rollout Guardian wired into `internal/controller/rollouts`, Fleet Contagion Radar, and multi-cluster Wave Circuit-Breakers.
+  - Added gzip-compressed `paprika.stream.v1.StreamService` ConnectRPC API (`internal/api/stream_handler.go`) and Fleet MCP stream/trigger tools (`internal/api/mcp/tools_stream.go`).
+- ⚡ **Worker-Gzip Virtualized Stream Console & Visual CEL CRD Rule Builder** (`064017dc`):
+  - Added `/dashboard/stream` powered by a dedicated Web Worker, native `DecompressionStream("gzip")` protobuf frame transport, 10,000-record off-thread ring buffer, and slot-pooled fixed-DOM virtualizer (`<= 22` mounted rows, 60fps).
+  - Added visual + cursor-aware autocomplete CEL CRD rule builder backed by discovered cluster OpenAPI v3 schemas, grouped CRD/Kind stream filter dropdown, 1-click **"Watch CRD"** trigger flow, and `"watching <Kind> (<apiVersion>)"` trigger badges.
+- 🧪 **Multi-Cluster Local-Dev Stream Lab & Deep Correlation** (`5c48433e`):
+  - Extended `hack/local-dev` with mock multi-cluster CRD streams (`Certificate`, `HTTPRoute`, `ScaledObject`, `ExternalSecret`), discovered CRD schemas, seeded triggers, and end-to-end anomaly → app → alerts → dashboard correlation.
+
+### 🐛 Bug Fixes
+
+- 📦 **Release UI Embedding & Prometheus Query Compatibility** (`cba3754c`, `#527`):
+  - Built and embedded the static UI and `/insights` assets in release binaries/images (`-tags embedui`) and added automatic Prometheus fallback when upstreams reject the optional `limit` query parameter.
+
 ## [1.0.1] - 2026-12-16
 
 ### 🐛 Bug Fixes
@@ -284,7 +305,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Prevented cluster status writers from overwriting each other (`c37a10ac`).
 
-[Unreleased]: https://github.com/paprikacd/paprika/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/paprikacd/paprika/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/paprikacd/paprika/compare/v1.0.1...v1.1.0
 [1.0.0]: https://github.com/paprikacd/paprika/compare/v0.9.0...v1.0.0
 [0.9.0]: https://github.com/paprikacd/paprika/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/paprikacd/paprika/compare/v0.7.0...v0.8.0
