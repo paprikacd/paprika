@@ -337,10 +337,11 @@ func uniqueKey(d *json.Decoder, seen map[string]bool) error {
 		return errors.New("invalid JSON document")
 	}
 	name, ok := key.(string)
-	if !ok || seen[name] {
+	folded := strings.ToLower(name)
+	if !ok || seen[folded] {
 		return errors.New("duplicate JSON property")
 	}
-	seen[name] = true
+	seen[folded] = true
 	return nil
 }
 

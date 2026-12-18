@@ -97,7 +97,7 @@ widgets:
 | `description` | Optional, at most 500 characters. |
 | `timeRange` | `15m`, `30m`, `1h`, `6h`, `24h`, `7d` or `30d`. |
 | `refreshInterval` | `0`, `15`, `30`, or `60` seconds. `0` disables automatic refresh. |
-| `widgets` | At most 48, with unique identifiers. |
+| `widgets` | At most 64, with unique identifiers. |
 | `folder` | Optional slash-separated path up to 160 characters, e.g. `Production/Payments`. |
 | `customTimeRange` | Optional `{from,to}` ISO dates with timezones; increasing, at most 31 days; overrides the preset. |
 | `timeZone` | Optional IANA zone for the calendar axis, observation inspector and window labels; omitted, the viewer's zone applies. |

@@ -209,7 +209,7 @@ values to preserve gaps. Tempo search metadata does not supply a complete trace
 status, so it is `unknown`, never assumed healthy. Empty arrays can be omitted.
 
 PUT accepts the version-1 dashboard document shared with the frontend. Limits:
-48 widgets; 256 KiB per document; 100 dashboards and 32 MiB of stored documents.
+64 widgets; 256 KiB per document; 100 dashboards and 32 MiB of stored documents.
 Widget IDs are unique; layouts stay within a 12-column grid. Use `If-Match` with
 the GET ETag for optimistic updates/deletes, or `If-None-Match: *` for creation.
 A stale edit returns 412. Clients that omit preconditions choose last-write-wins.
@@ -455,7 +455,7 @@ reading holds neither. A request that finds them all taken gets `429` with
 releases its slot before its queries run and holds one of four dry-run query slots
 instead, so a slow provider never refuses a checked save. A full pool gets the same
 `429`. The schema check runs on a bounded part of a document: a widgets array longer
-than 48 gets its count error and shape checks on its first 48 widgets only, the
+than 64 gets its count error and shape checks on its first 64 widgets only, the
 variables array and widget drilldowns are read up to one past their limits, and the
 report counts every finding it makes.
 

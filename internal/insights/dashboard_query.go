@@ -594,8 +594,8 @@ func validateDashboardQuerySelections(fields map[string]json.RawMessage, widgetI
 	if _, present := fields["widget_ids"]; !present {
 		return nil
 	}
-	if len(widgetIDs) < 1 || len(widgetIDs) > 48 {
-		return errors.New("widget_ids must select between 1 and 48 unique widgets")
+	if len(widgetIDs) < 1 || len(widgetIDs) > maxDashboardWidgets {
+		return fmt.Errorf("widget_ids must select between 1 and %d unique widgets", maxDashboardWidgets)
 	}
 	seen := make(map[string]bool, len(widgetIDs))
 	for _, id := range widgetIDs {
@@ -662,7 +662,7 @@ func selectDashboardQueryWidgets(widgets []dashboardReadWidget, widgetIDs []stri
 			delete(wanted, widget.ID)
 		}
 	}
-	if len(wanted) > 0 || len(selected) > 48 {
+	if len(wanted) > 0 || len(selected) > maxDashboardWidgets {
 		return nil, errDashboardQuerySelection
 	}
 	return selected, nil

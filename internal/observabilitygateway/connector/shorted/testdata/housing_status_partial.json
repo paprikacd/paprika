@@ -1,0 +1,43 @@
+{
+  "generated_at": "2026-12-05T04:03:02Z",
+  "complete": false,
+  "sources": [
+    {
+      "name": "brandbrain_rigs",
+      "status": "unconfigured",
+      "detail": "RAW_PARTIAL_RIG_DETAIL must not be projected"
+    },
+    {
+      "name": "brandbrain_queue",
+      "status": "degraded",
+      "detail": "RAW_PARTIAL_QUEUE_DETAIL must not be projected"
+    },
+    {
+      "name": "shorted_db",
+      "status": "degraded",
+      "detail": "Part of the Shorted catalog or ingest view is unavailable; affected fields are null."
+    },
+    {
+      "name": "house_price_collector_schedules",
+      "status": "unknown",
+      "detail": "RAW_PARTIAL_SCHEDULE_DETAIL must not be projected"
+    }
+  ],
+  "notes": [
+    "RAW_PARTIAL_NOTE: unavailable sections are not empty and must not become zero"
+  ],
+  "rigs": null,
+  "coverage": null,
+  "ingest": {
+    "dispatch_open": null,
+    "dispatch_expiring_within_24h": null,
+    "dispatch_expired": null,
+    "receipts_last_1h": null,
+    "receipts_last_24h": [],
+    "quarantine_last_24h": null,
+    "latest_accepted_receipt_at": null,
+    "finalize_watermark": "2026-12-05T02:03:02Z",
+    "finalize_updated_at": null
+  },
+  "schedules": null
+}

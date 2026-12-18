@@ -114,7 +114,7 @@ export function useTileActions(
     const source = dashboard.widgets.find((widget) => widget.id === widgetId)
     if (!source) return
     if (dashboard.widgets.length >= MAX_WIDGETS) {
-      setError("A dashboard supports up to 48 widgets.")
+      setError(`A dashboard supports up to ${MAX_WIDGETS} widgets.`)
       return
     }
     const copyId = `widget-${crypto.randomUUID()}`

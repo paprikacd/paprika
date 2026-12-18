@@ -66,23 +66,18 @@ a stat's stale judgement predates the time-series `freshness`. Only the time-ser
 
 The exception is the cap. The per-widget `attention`, the top-level `attention` and
 `omitted` are new, and no step of the omission ladder drops them, so they are never
-released to make room. At 48 widgets they add about 1.2 KB: 960 bytes of per-widget
-attention, 201 of top-level attention and 21 of `omitted`. The first two figures are
-measured on a colour-only time-series dashboard. The 960 bytes of per-widget attention
-is about 20 bytes per widget, and a dashboard has at most 48 widgets, so the attention
-growth is bounded by about 1.2 KB. For that dashboard, 7fe8ccca encodes probe (b) to
-130,687 bytes, with no attention, `sample` or `omitted` fields. This branch encodes it
-to 131,868 bytes after the sample step, a net difference of 1,181 bytes.
+released to make room. Per-widget attention is about 20 bytes per widget; at the
+64-widget limit, 201 bytes of top-level attention and 21 bytes of `omitted` put the
+combined attention overhead at roughly 1.5 KiB. The measured 64-widget fixtures below
+keep those fields within the cap.
 
 Decision: the cap is 130 KiB (133,120 bytes), up from 128 KiB, in both
 `DashboardQueryResponseBytes` and the gateway's `dashboardQueryResponseBytes`, which must
-stay equal. The 2 KiB increase covers the 1.2 KB attention bound above. By that
-arithmetic a result that fit the 128 KiB cap on 7fe8ccca still fits. Probe (b) is the
-one measured 7fe8ccca check, and both review probes return 200 within the cap. Per-widget
-attention stays, because it is the summary agents read. The alternative, dropping
-per-widget attention to fit the 128 KiB cap, was rejected. The reviewed dashboards under
-this decision are in Omitted detail below, and the never-dropped facts are listed there
-too.
+stay equal. Per-widget attention stays, because it is the summary agents read. The
+alternative, dropping per-widget attention to fit the 128 KiB cap, was rejected. The
+64-widget measurements below are encoded fixture sizes from the test suite, not provider
+latency or production performance claims. The reviewed dashboards under this decision
+are in Omitted detail below, and the never-dropped facts are listed there too.
 
 ### Stat comparisons
 
@@ -253,25 +248,26 @@ per-widget `attention`, and the first-contract `freshness` of a stat. A stale
 are computed before any step and never change.
 
 A selection whose never-dropped facts still exceed the cap after every step is refused
-with 413. The reviewed dashboards below each have 48 widgets, three series per widget and
-nine raw kube-state labels per series. Both fit the 130 KiB cap after the ladder, and
-the ladder runs only the steps that remove something:
+with 413. The current boundary measurements below each have 64 widgets and two series
+per widget. The status-banded fixture also has nine raw kube-state labels per series.
+Both fit the 130 KiB cap, and the ladder runs only the steps that remove something:
 
 - status bands on time series, stat, heatmap, status-grid, threshold-gauge and
-  status-history widgets: 162,583 bytes before any step; all four steps run
-  (`breachIntervals`, `breaches`, `bandSeries`, `sample`), and it encodes to 131,910
-  bytes, 1,210 bytes under the cap;
-- colour-only time series judged stale by cadence: 137,319 bytes before any step; these
-  widgets have no breach or band objects, so only `sample` runs, and it encodes to
-  131,868 bytes, 1,252 bytes under the cap.
+  status-history widgets: three steps run (`breachIntervals`, `breaches`, `bandSeries`),
+  and the measured result remains under the cap;
+- colour-only time series judged stale by cadence: no optional detail needs omission,
+  and the measured result remains under the cap.
+
+The tests log each run's encoded byte count; execution metadata can change its length by
+a few bytes, so these are measurements, not fixed-size or latency guarantees.
 
 Both keep every flagged widget's per-widget `attention` and the top-level `attention`;
 the probe tests check that the flagged widgets match the top-level counts. The pathological
-case is the same 48-widget, nine-label dashboard with `max_series` 8: its never-dropped
-signals and labels still exceed the cap after every step (322,187 bytes after the ladder),
-so it is refused with 413. The HTTP response says `dashboard result exceeds 130 KiB even
-without optional detail`. An MCP caller sees `resource_exhausted` with its fixed
-message. To recover, narrow the selection, the series or the history points.
+case is the same 64-widget, nine-label shape with `max_series` 8: its never-dropped
+signals and labels still exceed the cap after every step, so it is refused with 413.
+The HTTP response says `dashboard result exceeds 130 KiB even without optional detail`.
+An MCP caller sees `resource_exhausted` with its fixed message. To recover, narrow the
+selection, the series or the history points.
 
 Every metric widget reports `sample` unless the result cap removes it (see Omitted
 detail): the age of its latest valid returned sample relative to the range end, and
@@ -391,7 +387,7 @@ numeric fields. Use structured content for the authoritative included examples.
 |---|---|
 | Arguments | 32 KiB; unknown fields rejected |
 | Variables | Declared names only; at most 20 string overrides. An override outside declared options is applied and listed in `warnings`. A sourced variable's override is not checked against its fallback options; an empty one is listed |
-| Widgets | All by default, or 1–48 unique existing widget IDs |
+| Widgets | All by default, or 1–64 unique existing widget IDs |
 | Time | Both RFC3339 bounds or neither; maximum 31 days |
 | Default range | Saved custom range, otherwise saved rolling range |
 | Step | Same as UI, the shared policy in `ui/packages/insights/src/query-step.ts` and `internal/querystep`: the ladder rung nearest `rangeSeconds / 300` on a log scale, moved up while the range would hold more than 450 points, then raised to the provider's `minStepSeconds` (a Prometheus provider defaults to 15 s). A widget's step follows its own provider; `range.stepSeconds` is the coarsest, and a signal carries its own `stepSeconds` only when it differs. A `slo-summary` widget uses its own step, which spans the range (`sloStepSeconds`) |

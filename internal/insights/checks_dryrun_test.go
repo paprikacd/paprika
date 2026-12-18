@@ -52,11 +52,23 @@ func TestDryRunReportsWhatASaveReports(t *testing.T) {
 	}
 }
 
+func TestDashboardSchemaAcceptsCombinedShortedWidgetCount(t *testing.T) {
+	widgets := make([]string, 0, 53)
+	for i := range 53 {
+		widgets = append(widgets, widgetJSON(fmt.Sprintf("w%02d", i), "", ""))
+	}
+	findings := schemaFindings("demo", documentWithWidgets("demo", widgets...))
+	if len(findings) != 0 {
+		t.Fatalf("53 preserved master and housing widgets must fit the dashboard schema: %v", findings)
+	}
+}
+
 // A count failure is document-level, so it leads the issue list even when many
 // widgets also fail. The save's error string is still the first validation message.
 func TestDocumentLevelFindingLeadsTheIssueList(t *testing.T) {
-	widgets := make([]string, 0, 60)
-	for i := range 60 {
+	widgetCount := maxDashboardWidgets + 12
+	widgets := make([]string, 0, widgetCount)
+	for i := range widgetCount {
 		extra := ""
 		if i < 40 {
 			extra = `"unknownField":true`
