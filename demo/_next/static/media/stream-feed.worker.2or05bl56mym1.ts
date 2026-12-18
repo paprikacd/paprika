@@ -11,6 +11,7 @@ import {
   type IncidentCapsuleSummary,
   type RecordingTriggerRule,
   type RolloutGuardStatus,
+  type SavedStreamQuery,
   type StreamRecord,
   type WatchStreamResponse,
   type WaveBreaker,
@@ -226,6 +227,15 @@ const sameRecordingTrigger = (a: RecordingTriggerRule, b: RecordingTriggerRule) 
   a.lastError === b.lastError &&
   a.expression === b.expression
 
+const sameSavedQuery = (a: SavedStreamQuery, b: SavedStreamQuery) =>
+  a.id === b.id &&
+  a.name === b.name &&
+  a.pinned === b.pinned &&
+  a.watchBackground === b.watchBackground &&
+  a.updatedAtMs === b.updatedAtMs &&
+  a.useCount === b.useCount &&
+  a.lastUsedAtMs === b.lastUsedAtMs
+
 function sameHorizonSummary(a: HorizonStats | null, b: HorizonStats): boolean {
   if (a === b) return true
   if (!a) return false
@@ -303,6 +313,7 @@ class StreamWorkerEngine {
   private rolloutGuards: RolloutGuardStatus[] = []
   private waveBreakers: WaveBreaker[] = []
   private recordingTriggers: RecordingTriggerRule[] = []
+  private savedQueries: SavedStreamQuery[] = []
   private observedClusters: string[] = []
   private observedNamespaces: string[] = []
   private observedKinds: string[] = []
@@ -453,6 +464,24 @@ class StreamWorkerEngine {
         post({ type: "patch", patch: { recordingTriggers: this.recordingTriggers } })
         break
 
+      case "upsert-saved-query": {
+        const next = this.savedQueries.filter((q) => q.id !== msg.query.id)
+        next.push(msg.query)
+        next.sort((a, b) => {
+          if (a.pinned !== b.pinned) return a.pinned ? -1 : 1
+          if (a.useCount !== b.useCount) return a.useCount > b.useCount ? -1 : 1
+          return a.name.localeCompare(b.name)
+        })
+        this.savedQueries = next
+        post({ type: "patch", patch: { savedQueries: this.savedQueries } })
+        break
+      }
+
+      case "remove-saved-query":
+        this.savedQueries = this.savedQueries.filter((q) => q.id !== msg.queryId)
+        post({ type: "patch", patch: { savedQueries: this.savedQueries } })
+        break
+
       case "patch-capsule-pin":
         this.capsules = this.capsules.map((c) => {
           if (c.id !== msg.capsuleId) return c
@@ -493,6 +522,7 @@ class StreamWorkerEngine {
     this.rolloutGuards = []
     this.waveBreakers = []
     this.recordingTriggers = []
+    this.savedQueries = []
     this.resyncRequired = false
     this.replaceSnapshotOnNextHandshake = true
     post({
@@ -508,6 +538,7 @@ class StreamWorkerEngine {
         rolloutGuards: [],
         waveBreakers: [],
         recordingTriggers: [],
+        savedQueries: [],
         lastSequence: 0n,
         queuedCount: 0,
         resyncRequired: false,
@@ -707,6 +738,9 @@ class StreamWorkerEngine {
         this.recordingTriggers = hs.recordingTriggers
         patch.recordingTriggers = hs.recordingTriggers
 
+        this.savedQueries = hs.savedQueries
+        patch.savedQueries = hs.savedQueries
+
         this.clearFlushTimer()
         this.liveBurst = []
 
@@ -843,6 +877,14 @@ class StreamWorkerEngine {
         ) {
           this.recordingTriggers = tel.recordingTriggers
           patch.recordingTriggers = tel.recordingTriggers
+          hasChanges = true
+        }
+        if (
+          (tel.savedQueries.length > 0 || tel.recorderStats) &&
+          !sameListBy(this.savedQueries, tel.savedQueries, sameSavedQuery)
+        ) {
+          this.savedQueries = tel.savedQueries
+          patch.savedQueries = tel.savedQueries
           hasChanges = true
         }
 
