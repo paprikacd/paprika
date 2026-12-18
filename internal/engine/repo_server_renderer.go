@@ -8,9 +8,12 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
 	"sigs.k8s.io/controller-runtime/pkg/log"
 
 	paprikav1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	"github.com/benebsworth/paprika/internal/metrics"
 	"github.com/benebsworth/paprika/internal/source"
 )
 
@@ -147,26 +150,45 @@ func (r *RepoServerRenderer) RenderAll(ctx context.Context, templates []paprikav
 }
 
 // ResolveSource delegates to the repo server if enabled, otherwise to the local renderer.
-func (r *RepoServerRenderer) ResolveSource(ctx context.Context, tmpl *paprikav1.Template) (*source.ResolveResult, error) {
-	if r.repoServerEnabled() {
-		callCtx, cancel := r.callContext(ctx)
-		result, err := r.client.ResolveSource(callCtx, tmpl)
-		cancel()
-		if err == nil {
-			return result, nil
+func (r *RepoServerRenderer) ResolveSource(ctx context.Context, tmpl *paprikav1.Template) (result *source.ResolveResult, err error) {
+	start := time.Now()
+	backend := "none"
+	defer func() {
+		attrs := metric.WithAttributes(
+			attribute.String("type", tmpl.Spec.Type),
+			attribute.String("backend", backend),
+		)
+		metrics.SourceResolveTotal.Add(ctx, 1, attrs)
+		metrics.SourceResolveDuration.Record(ctx, time.Since(start).Milliseconds(), attrs)
+		if err != nil {
+			metrics.SourceResolveErrors.Add(ctx, 1, attrs)
 		}
-		if timeoutErr := r.timeoutError("resolve source", tmpl, err); timeoutErr != nil {
+	}()
+
+	if r.repoServerEnabled() {
+		backend = "repo-server"
+		callCtx, cancel := r.callContext(ctx)
+		resolved, resolveErr := r.client.ResolveSource(callCtx, tmpl)
+		cancel()
+		if resolveErr == nil {
+			return resolved, nil
+		}
+		if timeoutErr := r.timeoutError("resolve source", tmpl, resolveErr); timeoutErr != nil {
 			return nil, timeoutErr
 		}
-		logRepoServerFallback(ctx, err, "Repo server source resolve failed; falling back to local renderer",
+		logRepoServerFallback(ctx, resolveErr, "Repo server source resolve failed; falling back to local renderer",
 			"namespace", tmpl.Namespace, "name", tmpl.Name, "type", tmpl.Spec.Type)
+		backend = "repo-server-fallback"
 	}
 	if r.local != nil {
-		result, err := r.local.ResolveSource(ctx, tmpl)
-		if err != nil {
-			return nil, fmt.Errorf("local resolve source: %w", err)
+		if backend == "none" {
+			backend = "local"
 		}
-		return result, nil
+		resolved, resolveErr := r.local.ResolveSource(ctx, tmpl)
+		if resolveErr != nil {
+			return nil, fmt.Errorf("local resolve source: %w", resolveErr)
+		}
+		return resolved, nil
 	}
 	return nil, errors.New("no renderer available")
 }

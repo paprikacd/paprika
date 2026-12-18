@@ -318,16 +318,26 @@ func (r *ReleaseReconciler) reconcileReleasePhase(ctx context.Context, req ctrl.
 		return r.handleFailedRollback(ctx, release, result)
 	}
 
+	progressChanged, progressStalled := r.refreshReleaseProgressCondition(ctx, release)
+	if progressChanged {
+		if err := r.patchReleaseStatus(ctx, release, release.Status.Phase); err != nil {
+			*result = resultError
+			return ctrl.Result{}, fmt.Errorf("failed to update release progress condition: %w", err)
+		}
+	}
+
 	if r.isReleaseTerminal(release) {
 		return ctrl.Result{}, nil
 	}
 
 	if release.Status.Phase == paprikav1.ReleasePending {
-		return r.handlePendingPhase(ctx, release, result)
+		res, err := r.handlePendingPhase(ctx, release, result)
+		return releaseResultWithWatchdogRequeue(res, progressStalled), err
 	}
 
 	if release.Status.Phase == paprikav1.ReleaseAwaitingApproval {
-		return r.handleAwaitingApprovalPhase(ctx, release, result)
+		res, err := r.handleAwaitingApprovalPhase(ctx, release, result)
+		return releaseResultWithWatchdogRequeue(res, progressStalled), err
 	}
 
 	if err := r.checkConcurrentRelease(ctx, release); err != nil {
@@ -336,22 +346,26 @@ func (r *ReleaseReconciler) reconcileReleasePhase(ctx context.Context, req ctrl.
 	}
 
 	if release.Status.Phase == "" {
-		return r.initiateRelease(ctx, release, req.Namespace, result)
+		res, err := r.initiateRelease(ctx, release, req.Namespace, result)
+		return releaseResultWithWatchdogRequeue(res, progressStalled), err
 	}
 
 	if release.Status.Phase == paprikav1.ReleasePromoting {
-		return r.handlePromotingPhase(ctx, release, result)
+		res, err := r.handlePromotingPhase(ctx, release, result)
+		return releaseResultWithWatchdogRequeue(res, progressStalled), err
 	}
 
 	if release.Status.Phase == paprikav1.ReleaseCanarying {
-		return r.reconcileCanary(ctx, release, start, result)
+		res, err := r.reconcileCanary(ctx, release, start, result)
+		return releaseResultWithWatchdogRequeue(res, progressStalled), err
 	}
 
 	if release.Status.Phase == paprikav1.ReleaseVerifying {
-		return r.handleVerifyingPhase(ctx, release, result)
+		res, err := r.handleVerifyingPhase(ctx, release, result)
+		return releaseResultWithWatchdogRequeue(res, progressStalled), err
 	}
 
-	return ctrl.Result{}, nil
+	return releaseResultWithWatchdogRequeue(ctrl.Result{}, progressStalled), nil
 }
 
 func (r *ReleaseReconciler) getRelease(ctx context.Context, req ctrl.Request) (paprikav1.Release, error) {
@@ -454,6 +468,7 @@ func (r *ReleaseReconciler) handleResyncAnnotation(ctx context.Context, release 
 		for _, condition := range []string{"Failed", "VerificationFailed", "CanaryFailed", "CanaryPromotionFailed", "CanaryAnalysis", "RolledBack"} {
 			meta.RemoveStatusCondition(&release.Status.Conditions, condition)
 		}
+		setReleaseProgressCondition(release, metav1.ConditionTrue, releaseResyncReason, "release was reset for resync")
 		if err := r.patchReleaseStatus(ctx, release, oldPhase); err != nil {
 			*result = resultError
 			return ctrl.Result{}, true, fmt.Errorf("resetting release phase to pending: %w", err)

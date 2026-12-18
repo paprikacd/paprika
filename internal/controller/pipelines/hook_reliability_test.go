@@ -160,7 +160,11 @@ func TestResyncStartsFreshHookAttemptOnlyForTerminalRelease(t *testing.T) {
 			} else {
 				require.Equal(t, paprikav1.ReleasePending, stored.Status.Phase)
 				require.Empty(t, stored.Status.HookStatuses)
-				require.Empty(t, stored.Status.Conditions)
+				// The failure conditions are gone; what remains is the watchdog's resync
+				// marker, which restarts the progress clock for the new attempt.
+				require.Len(t, stored.Status.Conditions, 1)
+				require.Equal(t, releaseProgressingCondition, stored.Status.Conditions[0].Type)
+				require.Equal(t, releaseResyncReason, stored.Status.Conditions[0].Reason)
 				require.EqualValues(t, 3, stored.Status.HookAttempt, "a fresh hook run is a new attempt")
 			}
 		})

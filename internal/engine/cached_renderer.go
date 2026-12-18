@@ -8,8 +8,12 @@ import (
 	"fmt"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/metric"
+
 	paprika "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	"github.com/benebsworth/paprika/internal/cache"
+	"github.com/benebsworth/paprika/internal/metrics"
 	"github.com/benebsworth/paprika/internal/source"
 )
 
@@ -50,14 +54,21 @@ func (r *CachedTemplateRenderer) Render(ctx context.Context, tmpl *paprika.Templ
 		return nil, err
 	}
 	key := cache.ManifestKey(tmpl.Spec.Type, manifestSourceURL(&tmpl.Spec), identity, params)
+	attrs := metric.WithAttributes(attribute.String("type", tmpl.Spec.Type))
 
 	cached, err := r.cache.Get(ctx, key)
 	if err != nil {
+		metrics.ManifestCacheErrors.Add(ctx, 1, metric.WithAttributes(
+			attribute.String("type", tmpl.Spec.Type),
+			attribute.String("operation", "get"),
+		))
 		return nil, fmt.Errorf("manifest cache get: %w", err)
 	}
 	if len(cached) > 0 {
+		metrics.ManifestCacheHits.Add(ctx, 1, attrs)
 		return cached, nil
 	}
+	metrics.ManifestCacheMisses.Add(ctx, 1, attrs)
 
 	rendered, err := r.inner.Render(ctx, tmpl, params)
 	if err != nil {
@@ -65,6 +76,10 @@ func (r *CachedTemplateRenderer) Render(ctx context.Context, tmpl *paprika.Templ
 	}
 
 	if err := r.cache.Set(ctx, key, rendered, r.ttl); err != nil {
+		metrics.ManifestCacheErrors.Add(ctx, 1, metric.WithAttributes(
+			attribute.String("type", tmpl.Spec.Type),
+			attribute.String("operation", "set"),
+		))
 		return nil, fmt.Errorf("manifest cache set: %w", err)
 	}
 
