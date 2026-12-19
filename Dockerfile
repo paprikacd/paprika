@@ -83,9 +83,17 @@ ENTRYPOINT ["/manager"]
 # repo-server and manager can perform blobless partial clones
 # (internal/source/gitcli.go). Without git (as in the distroless target and
 # Dockerfile.goreleaser), Paprika falls back cleanly to in-process go-git.
-FROM alpine:3.24 AS runtime
+# The digest is the newest alpine:3.24 index. The base image ships busybox
+# 1.37.0-r31. "apk upgrade" installs the fixed packages from the 3.24
+# repository. Busybox 1.37.0-r35 fixes CVE-2026-38753, CVE-2026-38754,
+# CVE-2026-38755 and CVE-2026-124747. The floor also changes this layer, so a
+# cached layer with an older busybox cannot ship. If the repository does not
+# have the fixed package, the build fails.
+FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf AS runtime
 WORKDIR /
-RUN apk upgrade --no-cache && apk add --no-cache ca-certificates "git~2.54" && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache ca-certificates "git~2.54" \
+      "busybox>=1.37.0-r35" "busybox-binsh>=1.37.0-r35" "ssl_client>=1.37.0-r35" && \
     addgroup -S -g 65532 nonroot && \
     adduser -S -D -H -u 65532 -G nonroot nonroot
 COPY --from=builder /workspace/manager .
