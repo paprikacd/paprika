@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -41,9 +42,11 @@ const (
 	kubeKindSavedQueries      = "saved-queries"
 	kubeKindOwnership         = "ownership"
 	kubeKindProviders         = "providers"
+	kubeKindAlertRules        = "alert-rules"
 
-	kubeDashboardKey = "dashboard.json"
-	kubeRevisionsKey = "revisions.tar.gz"
+	kubeDashboardKey  = "dashboard.json"
+	kubeRevisionsKey  = "revisions.tar.gz"
+	kubeAlertRulesKey = "rules.json"
 
 	kubeSavedQueryShards         = 16
 	kubeMaxPrefixLen             = 32
@@ -68,10 +71,12 @@ type ObjectMirror interface {
 	DeleteOwnership(kind, id string) error
 	PutProvider(id string, doc []byte) error
 	DeleteProvider(id string) error
+	PutAlertRules(doc []byte) error
 }
 
 // KubeMirror persists Insights dashboards, revisions, saved queries, ownership
-// records, and managed providers as Kubernetes ConfigMaps in a single namespace.
+// records, managed providers, and alert rules as Kubernetes ConfigMaps in a
+// single namespace.
 type KubeMirror struct {
 	client    kubernetes.Interface
 	namespace string
@@ -129,6 +134,7 @@ type bootstrapState struct {
 	savedQueries map[string]bool
 	ownership    map[string]bool
 	providers    map[string]bool
+	alertRules   bool
 }
 
 func newBootstrapState() *bootstrapState {
@@ -161,6 +167,7 @@ func (m *KubeMirror) Bootstrap(ctx context.Context, dataDir string) error {
 		"hydratedDashboards", len(state.dashboards),
 		"hydratedSavedQueries", len(state.savedQueries),
 		"hydratedRevisions", len(state.revisions),
+		"hydratedAlertRules", state.alertRules,
 		"seededObjects", seeded)
 	return nil
 }
@@ -173,6 +180,7 @@ func ensureMirrorDirs(dataDir string) error {
 		filepath.Join(dataDir, "providers"),
 		filepath.Join(dataDir, "ownership", ownershipDashboards),
 		filepath.Join(dataDir, "ownership", ownershipSavedQueries),
+		filepath.Join(dataDir, "alert-rules"),
 	}
 	for _, dir := range dirs {
 		if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -217,9 +225,32 @@ func (m *KubeMirror) hydrateConfigMap(dataDir string, cm *corev1.ConfigMap, stat
 		return hydrateOwnershipCM(dataDir, cm, state)
 	case kubeKindProviders:
 		return hydrateFlatJSONMap(filepath.Join(dataDir, "providers"), cm.Data, state.providers)
+	case kubeKindAlertRules:
+		return hydrateAlertRulesCM(dataDir, cm, state)
 	default:
 		return nil
 	}
+}
+
+func hydrateAlertRulesCM(dataDir string, cm *corev1.ConfigMap, state *bootstrapState) error {
+	raw, ok := cm.Data[kubeAlertRulesKey]
+	if !ok || strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	var list []AlertRule
+	if err := json.Unmarshal([]byte(raw), &list); err != nil {
+		slog.Warn("skipping corrupt alert rules ConfigMap", "configmap", cm.Name, "error", err)
+		return nil
+	}
+	dir := filepath.Join(dataDir, "alert-rules")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return fmt.Errorf("create alert rules directory: %w", err)
+	}
+	if err := writeAtomicEventFile(dir, filepath.Join(dir, kubeAlertRulesKey), []byte(raw)); err != nil {
+		return fmt.Errorf("hydrate alert rules: %w", err)
+	}
+	state.alertRules = true
+	return nil
 }
 
 func hydrateDashboardCM(dataDir string, cm *corev1.ConfigMap, state *bootstrapState) error {
@@ -318,7 +349,9 @@ func (m *KubeMirror) seedMissingLocal(ctx context.Context, dataDir string, state
 	if err != nil {
 		return seeded, err
 	}
-	return seeded + n, nil
+	seeded += n
+	n, err = m.seedAlertRules(ctx, dataDir, state.alertRules)
+	return seeded + n, err
 }
 
 func (m *KubeMirror) seedDashboards(ctx context.Context, dataDir string, hydrated map[string]bool) (int, error) {
@@ -583,6 +616,26 @@ func (m *KubeMirror) DeleteOwnership(kind, id string) error {
 	return m.deleteMapEntry(ctx, m.ownershipCMName(), ownershipCMKey(kind, id))
 }
 
+func (m *KubeMirror) seedAlertRules(ctx context.Context, dataDir string, hydrated bool) (int, error) {
+	if hydrated {
+		return 0, nil
+	}
+	raw, err := os.ReadFile(filepath.Join(dataDir, "alert-rules", kubeAlertRulesKey)) //nolint:gosec // Fixed path below the operator-configured store directory.
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("read local alert rules for seeding: %w", err)
+	}
+	if strings.TrimSpace(string(raw)) == "" {
+		return 0, nil
+	}
+	if err := m.putAlertRulesCtx(ctx, raw); err != nil {
+		return 0, err
+	}
+	return 1, nil
+}
+
 // PutProvider upserts one managed provider into the providers ConfigMap.
 func (m *KubeMirror) PutProvider(id string, doc []byte) error {
 	ctx, cancel := m.opContext()
@@ -597,6 +650,20 @@ func (m *KubeMirror) DeleteProvider(id string) error {
 	ctx, cancel := m.opContext()
 	defer cancel()
 	return m.deleteMapEntry(ctx, m.providersCMName(), id+".json")
+}
+
+// PutAlertRules replaces the alert rules document in its ConfigMap so rules
+// and their latest evaluation state survive an Insights pod restart.
+func (m *KubeMirror) PutAlertRules(doc []byte) error {
+	ctx, cancel := m.opContext()
+	defer cancel()
+	return m.putAlertRulesCtx(ctx, doc)
+}
+
+func (m *KubeMirror) putAlertRulesCtx(ctx context.Context, doc []byte) error {
+	return m.upsertFullConfigMap(ctx, m.alertRulesCMName(), m.baseLabels(kubeKindAlertRules), nil, map[string]string{
+		kubeAlertRulesKey: string(doc),
+	}, nil)
 }
 
 func (m *KubeMirror) upsertFullConfigMap(
@@ -729,6 +796,10 @@ func (m *KubeMirror) ownershipCMName() string {
 
 func (m *KubeMirror) providersCMName() string {
 	return m.prefix + "-providers"
+}
+
+func (m *KubeMirror) alertRulesCMName() string {
+	return m.prefix + "-alert-rules"
 }
 
 func ownershipCMKey(kind, id string) string {

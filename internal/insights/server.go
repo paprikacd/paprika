@@ -207,6 +207,7 @@ func openAuxiliaryStores(store *Store) (*auxiliaryStores, error) {
 	if err != nil {
 		return nil, err
 	}
+	alertRules.mirror = store.mirror
 	return &auxiliaryStores{
 		savedQueries: savedQueries,
 		ownership:    ownership,

@@ -83,6 +83,22 @@ func TestKubeMirrorRoundTripAcrossPodRestart(t *testing.T) {
 		URL:  "http://prometheus.monitoring.svc.cluster.local:9090",
 	}, "", "*")
 	require.NoError(t, err)
+	alertRule := AlertRule{
+		ID:              "deephost-production-build-failed",
+		Name:            "DeepHost production build failed",
+		ProviderID:      "deephost-prometheus",
+		Query:           `sum(increase(deephost_build_terminal_total{phase="failed",environment="production",automated="true"}[1h]))`,
+		Kind:            "metrics",
+		Operator:        ">",
+		Threshold:       0,
+		ForMinutes:      1,
+		Severity:        "warning",
+		Channels:        []string{},
+		EmitChartEvents: true,
+		Enabled:         true,
+		State:           "normal",
+	}
+	require.NoError(t, srv1.alertRules.upsert(&alertRule))
 
 	// Verify ConfigMaps exist in Kubernetes with expected labels.
 	cms, err := client.CoreV1().ConfigMaps("paprika-e2e").List(ctx, metav1.ListOptions{
@@ -124,12 +140,20 @@ func TestKubeMirrorRoundTripAcrossPodRestart(t *testing.T) {
 
 	_, ok = srv2.providers.get("managed-prom")
 	require.True(t, ok)
+	gotRule, ok := srv2.alertRules.get("deephost-production-build-failed")
+	require.True(t, ok)
+	require.Equal(t, alertRule.Name, gotRule.Name)
+	require.Equal(t, alertRule.Query, gotRule.Query)
+	require.True(t, gotRule.Enabled)
 
 	// Deletes propagate to Kubernetes and stay deleted after a third restart.
 	require.NoError(t, store2.Delete("shorted-web-tier", etag2))
 	require.NoError(t, srv2.savedQueries.remove("cache-hit-rate", sqEtag))
 	require.NoError(t, srv2.ownership.clear(ownershipDashboards, "shorted-web-tier"))
 	require.NoError(t, srv2.providers.remove("managed-prom", ""))
+	removed, err := srv2.alertRules.remove("deephost-production-build-failed")
+	require.NoError(t, err)
+	require.True(t, removed)
 
 	dir3 := t.TempDir()
 	store3, err := OpenStoreWithMirror(ctx, dir3, mirror2)
@@ -140,6 +164,8 @@ func TestKubeMirrorRoundTripAcrossPodRestart(t *testing.T) {
 	require.Empty(t, srv3.savedQueries.list(""))
 	require.Empty(t, srv3.ownership.all(ownershipDashboards))
 	require.Empty(t, srv3.providers.list())
+	_, ok = srv3.alertRules.get("deephost-production-build-failed")
+	require.False(t, ok)
 }
 
 func TestKubeMirrorSeedsPreExistingLocalData(t *testing.T) {
@@ -157,6 +183,11 @@ func TestKubeMirrorSeedsPreExistingLocalData(t *testing.T) {
 	require.NoError(t, err)
 	_, err = localSrv.savedQueries.put("sq-1", testSavedQueryJSON("sq-1", "p1", "up"), "", "*")
 	require.NoError(t, err)
+	require.NoError(t, localSrv.alertRules.upsert(&AlertRule{
+		ID: "local-alert", Name: "Local alert", ProviderID: "deephost-prometheus",
+		Query: "up", Kind: "metrics", Operator: ">", Threshold: 0,
+		Severity: "warning", Channels: []string{}, Enabled: true, State: "normal",
+	}))
 
 	// Upgrade to K8s mirroring: Bootstrap seeds existing local files up to ConfigMaps.
 	client := fake.NewClientset()
@@ -182,6 +213,8 @@ func TestKubeMirrorSeedsPreExistingLocalData(t *testing.T) {
 
 	_, _, err = freshSrv.savedQueries.get("sq-1")
 	require.NoError(t, err)
+	_, ok := freshSrv.alertRules.get("local-alert")
+	require.True(t, ok)
 }
 
 func TestKubeMirrorFailsClosedWhenAPIRefusesWrites(t *testing.T) {

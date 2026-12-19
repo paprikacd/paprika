@@ -109,10 +109,11 @@ type AlertRule struct {
 }
 
 type alertRuleStore struct {
-	mu    sync.RWMutex
-	dir   string
-	path  string
-	rules map[string]AlertRule
+	mu     sync.RWMutex
+	dir    string
+	path   string
+	rules  map[string]AlertRule
+	mirror ObjectMirror
 }
 
 func openAlertRuleStore(dataDir string) (*alertRuleStore, error) {
@@ -163,8 +164,16 @@ func (s *alertRuleStore) upsert(rule *AlertRule) error {
 	if _, exists := s.rules[rule.ID]; !exists && len(s.rules) >= maxStoredAlertRules {
 		return fmt.Errorf("alert rule limit reached (max %d)", maxStoredAlertRules)
 	}
-	s.rules[rule.ID] = *rule
-	return s.persistLocked()
+	next := make(map[string]AlertRule, len(s.rules)+1)
+	for id := range s.rules {
+		next[id] = s.rules[id]
+	}
+	next[rule.ID] = *rule
+	if err := s.persistRules(next); err != nil {
+		return err
+	}
+	s.rules = next
+	return nil
 }
 
 func (s *alertRuleStore) remove(id string) (bool, error) {
@@ -173,19 +182,33 @@ func (s *alertRuleStore) remove(id string) (bool, error) {
 	if _, ok := s.rules[id]; !ok {
 		return false, nil
 	}
-	delete(s.rules, id)
-	return true, s.persistLocked()
+	next := make(map[string]AlertRule, len(s.rules)-1)
+	for existingID := range s.rules {
+		if existingID != id {
+			next[existingID] = s.rules[existingID]
+		}
+	}
+	if err := s.persistRules(next); err != nil {
+		return false, err
+	}
+	s.rules = next
+	return true, nil
 }
 
-func (s *alertRuleStore) persistLocked() error {
-	all := make([]AlertRule, 0, len(s.rules))
-	for id := range s.rules {
-		all = append(all, s.rules[id])
+func (s *alertRuleStore) persistRules(rules map[string]AlertRule) error {
+	all := make([]AlertRule, 0, len(rules))
+	for id := range rules {
+		all = append(all, rules[id])
 	}
 	sort.Slice(all, func(i, j int) bool { return all[i].ID < all[j].ID })
 	data, err := json.MarshalIndent(all, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode alert rules: %w", err)
+	}
+	if s.mirror != nil {
+		if err := s.mirror.PutAlertRules(data); err != nil {
+			return fmt.Errorf("mirror alert rules: %w", err)
+		}
 	}
 	return writeAtomicEventFile(s.dir, s.path, data)
 }

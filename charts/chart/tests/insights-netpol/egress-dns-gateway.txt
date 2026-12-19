@@ -13,3 +13,10 @@
               app.kubernetes.io/component: observability-gateway
       ports:
         - { protocol: TCP, port: 8090 }
+    - ports:
+      - port: 9090
+        protocol: TCP
+      to:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: deephost

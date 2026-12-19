@@ -661,8 +661,11 @@ for the switch and its rules.
 The file store uses fsync plus atomic rename on a persistent volume and serves
 one writer. Helm uses one replica and `Recreate`; do not increase replica count
 or share its data directory across processes. Back up the PVC. Disabling
-persistence uses ephemeral storage and loses dashboards, saved queries, and managed providers
-on pod replacement.
+persistence uses ephemeral storage and loses dashboards, saved queries, managed
+providers, and alert rules on pod replacement. With `kubernetesStore.enabled`,
+dashboards, revisions, saved queries, ownership records, managed providers, and
+alert rules (including their latest evaluation state) are mirrored to ConfigMaps
+and hydrated on startup.
 
 `/metrics` exposes OTel query counters and latency histograms through the existing
 controller-runtime registry. Standard OTEL environment configuration is supported.

@@ -12,8 +12,16 @@ insights:
     enabled: false
   kubernetesStore:
     enabled: true
-  # Providers are discovered from the existing authorized Observe gateway.
-  providers: []
+  # Providers are discovered from the existing authorized Observe gateway for
+  # interactive dashboards and Explore. The Insights alert evaluator runs on a
+  # schedule with no delegated caller token, so its scheduled rules resolve
+  # provisioned local providers; DeepHost Prometheus is provisioned here for
+  # DeepHost platform alerts.
+  providers:
+    - id: deephost-prometheus
+      name: DeepHost Prometheus
+      type: prometheus
+      url: http://deephost-prometheus.deephost.svc.cluster.local:9090
   # Limits who can reach Insights on the shared cluster. Only the Insights policy
   # is rendered, and only the api-server and observability-gateway can reach it.
   # The other components keep networkPolicy.enabled (false here). Every Omega
@@ -22,6 +30,14 @@ insights:
   # See internal/insights/README.md "Network policy".
   networkPolicy:
     enabled: true
-    # Empty list: DNS and the observability-gateway only. Any managed provider needs an
-    # egress entry here before it is added.
-    egress: []
+    # Scheduled alert rules evaluate the provisioned DeepHost Prometheus
+    # provider directly, so Insights needs a narrow egress to that service.
+    # Other managed providers need an egress entry here before they are added.
+    egress:
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: deephost
+        ports:
+          - protocol: TCP
+            port: 9090
