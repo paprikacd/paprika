@@ -25,8 +25,8 @@ jobs:
   test-e2e:
     permissions:
       contents: read
-    name: Run on Ubuntu
-    runs-on: ubuntu-latest
+    name: Run on Cuttlefish Linux amd64
+    runs-on: [self-hosted, cuttlefish, linux, X64, isolated]
     timeout-minutes: 60
     env:
       GOTOOLCHAIN: auto
@@ -79,7 +79,9 @@ jobs:
           curl --fail --location --retry 5 --retry-all-errors \
             --output "${kind_binary}" "${kind_url}"
           printf '%s  %s\n' "${KIND_SHA256}" "${kind_binary}" | sha256sum --check -
-          sudo install -m 0755 "${kind_binary}" /usr/local/bin/kind
+          install -d -m 0700 "$RUNNER_TEMP/kind-bin"
+          install -m 0755 "${kind_binary}" "$RUNNER_TEMP/kind-bin/kind"
+          echo "$RUNNER_TEMP/kind-bin" >> "$GITHUB_PATH"
 
       - name: Create dedicated management and promotion target clusters
         run: |

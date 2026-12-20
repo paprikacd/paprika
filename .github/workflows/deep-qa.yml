@@ -38,7 +38,7 @@ jobs:
 
   insights-deep-qa:
     name: Insights visual, layout & performance regression
-    runs-on: [self-hosted, cuttlefish, linux]
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 45
     env:
       GOTOOLCHAIN: auto

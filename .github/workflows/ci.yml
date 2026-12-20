@@ -799,8 +799,13 @@ jobs:
 
   application-records:
     name: Application records integration
-    # Hosted: PostgreSQL service containers require a Linux Docker server.
-    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       !github.event.pull_request.head.repo.fork &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+    # The service container must use this job’s private Docker server.
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -890,8 +895,13 @@ jobs:
 
   cluster-integration:
     name: Kind and Helm integration
-    # Hosted: installs kind-linux-amd64 with sudo and runs Docker-backed Kind.
-    runs-on: ubuntu-latest
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       !github.event.pull_request.head.repo.fork &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
+    # Kind uses an amd64 binary and its own disposable Docker environment.
+    runs-on: [self-hosted, cuttlefish, linux, X64, isolated]
     timeout-minutes: 15
     env:
       IMG: controller:latest
@@ -928,7 +938,9 @@ jobs:
           curl --fail --location --retry 5 --retry-all-errors \
             --output "${kind_binary}" "${kind_url}"
           printf '%s  %s\n' "${KIND_SHA256}" "${kind_binary}" | sha256sum --check -
-          sudo install -m 0755 "${kind_binary}" /usr/local/bin/kind
+          install -d -m 0700 "$RUNNER_TEMP/kind-bin"
+          install -m 0755 "${kind_binary}" "$RUNNER_TEMP/kind-bin/kind"
+          echo "$RUNNER_TEMP/kind-bin" >> "$GITHUB_PATH"
 
       - name: Create kind cluster
         run: kind create cluster --name paprika-ci-integration
