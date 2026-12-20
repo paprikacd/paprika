@@ -12,16 +12,15 @@ concurrency:
 permissions:
   contents: read
 
-# Portable jobs run on a Cuttlefish self-hosted runner when the repository
-# variable CUTTLEFISH_RUNS_ON holds a JSON runs-on value (for example
-# ["self-hosted","cuttlefish"]); unset, they stay on ubuntu-latest. Fork pull
-# requests always use GitHub-hosted runners. Jobs that need linux/amd64,
-# kind, Docker service containers, or registry/cluster credentials stay hosted.
-# See docs/guides/cuttlefish-ci.md.
+# These portable checks require disposable, non-publishing Cuttlefish workers.
+# Enforce repository and workflow access in the runner group before activation.
+# The integration and publishing jobs below still await dedicated pools.
 jobs:
   go-test:
     name: Go race tests (core)
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -62,7 +61,9 @@ jobs:
 
   go-test-insights:
     name: Go race tests (Insights & gateway)
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -95,7 +96,9 @@ jobs:
 
   go-test-envtest:
     name: Go race tests (envtest)
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -137,7 +140,9 @@ jobs:
 
   go-lint:
     name: Go and shell lint
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -193,7 +198,9 @@ jobs:
 
   ui:
     name: UI, widget lab, TS SDK & MCP console
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -287,7 +294,9 @@ jobs:
 
   ui-insights:
     name: Insights UI package (shard 1/2 & build)
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -319,7 +328,9 @@ jobs:
 
   ui-insights-2:
     name: Insights UI package (shard 2/2 & lint)
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -347,7 +358,9 @@ jobs:
 
   generated:
     name: Generated code drift
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -426,7 +439,9 @@ jobs:
 
   contracts:
     name: Helm, Terraform, release & distribution contracts
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -564,7 +579,9 @@ jobs:
 
   fleet-ui-smoke:
     name: Fleet console & session browser smoke
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -661,7 +678,9 @@ jobs:
 
   insights-ui-smoke:
     name: Insights MCP & dashboard browser smoke
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"') }}
+    if: >-
+      (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto

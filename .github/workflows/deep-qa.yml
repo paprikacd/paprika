@@ -16,7 +16,7 @@ permissions:
 jobs:
   fleet-scale:
     name: Controlled fleet scale gate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, cuttlefish, linux, isolated]
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -38,7 +38,7 @@ jobs:
 
   insights-deep-qa:
     name: Insights visual, layout & performance regression
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 45
     env:
       GOTOOLCHAIN: auto
