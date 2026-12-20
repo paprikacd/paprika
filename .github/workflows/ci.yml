@@ -986,8 +986,10 @@ jobs:
 
   publish:
     name: Publish image
-    # Hosted: pushes a linux/amd64 image with packages: write.
-    runs-on: ubuntu-latest
+    # Use the restricted Cuttlefish publisher for linux/amd64 images.
+    runs-on:
+      group: cuttlefish-release
+      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
     timeout-minutes: 30
     outputs:
       digest: ${{ steps.build-push.outputs.digest }}

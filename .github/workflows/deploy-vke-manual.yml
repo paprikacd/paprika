@@ -14,7 +14,9 @@ permissions:
 jobs:
   resolve-image:
     name: Resolve requested image
-    runs-on: ubuntu-latest
+    runs-on:
+      group: cuttlefish-operations
+      labels: [self-hosted, cuttlefish, linux, X64, isolated]
     timeout-minutes: 5
     permissions:
       contents: read

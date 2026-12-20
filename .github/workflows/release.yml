@@ -14,7 +14,9 @@ jobs:
   # are an accepted trust boundary; runtime minimum versions are checked below.
   preflight:
     name: Guard exact release and chart tags
-    runs-on: ubuntu-24.04
+    runs-on:
+      group: cuttlefish-release
+      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -105,7 +107,9 @@ jobs:
 
   artifacts:
     name: Build draft release artifacts
-    runs-on: ubuntu-24.04
+    runs-on:
+      group: cuttlefish-release
+      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
     timeout-minutes: 30
     needs: preflight
     outputs:
@@ -221,7 +225,9 @@ jobs:
 
   helm:
     name: Publish or reuse exact Helm chart
-    runs-on: ubuntu-24.04
+    runs-on:
+      group: cuttlefish-release
+      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
     timeout-minutes: 20
     needs:
       - preflight
@@ -332,7 +338,9 @@ jobs:
 
   verify-publish:
     name: Verify exact release and publish
-    runs-on: ubuntu-24.04
+    runs-on:
+      group: cuttlefish-release
+      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
     timeout-minutes: 20
     needs:
       - artifacts

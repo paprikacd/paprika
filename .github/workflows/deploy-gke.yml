@@ -13,7 +13,9 @@ permissions:
 jobs:
   deploy:
     name: Deploy operator to GKE dev
-    runs-on: ubuntu-latest
+    runs-on:
+      group: cuttlefish-operations
+      labels: [self-hosted, cuttlefish, linux, X64, isolated]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto

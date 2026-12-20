@@ -13,7 +13,9 @@ permissions:
 jobs:
   deploy:
     name: Deploy API server to Cloud Run
-    runs-on: ubuntu-latest
+    runs-on:
+      group: cuttlefish-operations
+      labels: [self-hosted, cuttlefish, linux, X64, isolated]
     timeout-minutes: 15
     env:
       IMAGE_REFERENCE: ${{ github.event.client_payload.image_ref }}
