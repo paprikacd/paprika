@@ -209,8 +209,12 @@ func testCanonicalCICuttlefishRouting(t *testing.T) {
 	allJobs := append(append([]string{}, portable...), "application-records", "cluster-integration", "publish")
 	for _, jobID := range allJobs {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
-		if got := stringList(job["runs-on"]); !sameStrings(got, wantRunsOn) {
-			t.Errorf("ci.yml job %q runs-on = %v, want %v (Cuttlefish-only self-hosted Linux)", jobID, got, wantRunsOn)
+		expected := wantRunsOn
+		if jobID == "cluster-integration" {
+			expected = []string{"self-hosted", "cuttlefish", "paprika-kind-micropod"}
+		}
+		if got := stringList(job["runs-on"]); !sameStrings(got, expected) {
+			t.Errorf("ci.yml job %q runs-on = %v, want %v (Cuttlefish-only self-hosted)", jobID, got, expected)
 		}
 		if jobID != "publish" {
 			cond := scalarString(job["if"])
