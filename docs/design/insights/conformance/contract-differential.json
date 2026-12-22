@@ -961,6 +961,494 @@
    }
   },
   {
+   "name": "starter/paprika-stream",
+   "valid": true,
+   "plugins": [
+    {
+     "widget": "ingest-by-signal",
+     "pluginId": "stacked-timeseries",
+     "valid": true
+    },
+    {
+     "widget": "cache-hit-ratios",
+     "pluginId": "threshold-gauge",
+     "valid": true
+    }
+   ],
+   "document": {
+    "schemaVersion": 1,
+    "id": "paprika-stream",
+    "title": "Paprika Stream engine",
+    "description": "Real-time health of the Paprika Stream engine: query horizon budget pressure and memory footprint, signal ingest vs admission-governor shedding, Kubernetes protobuf and CRD watchers, sharded LRU cache hit ratios, online anomaly detection, Black-Box Flight Recorder capsule storage, Streaming Rollout Guardian verdicts, and tripped fleet wave circuit-breakers.",
+    "timeRange": "6h",
+    "refreshInterval": 30,
+    "widgets": [
+     {
+      "id": "horizon-pressure",
+      "title": "Horizon pressure",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "100 * max(paprika_stream_horizon_pressure_ratio)",
+      "unit": "%",
+      "description": "Peak share of the Query Horizon memory or record budget in use. Above 70% the admission governor sheds cool Info traffic; above 88% it sheds cool Warnings.",
+      "options": {
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "min": 0,
+       "max": 100,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 70,
+         "status": "warning"
+        },
+        {
+         "value": 88,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "records-ingested-rate",
+      "title": "Ingest throughput",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "sum(rate(paprika_stream_records_ingested_total[5m]))",
+      "unit": "rec/s",
+      "description": "Total Kubernetes, log, metric, trace, alert and rollout records admitted into the Query Horizon per second.",
+      "options": {
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 3,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "active-wave-breakers",
+      "title": "Tripped wave breakers",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "max(paprika_stream_wave_breakers_active)",
+      "unit": "",
+      "description": "Multi-cluster promotion wave circuit-breakers currently holding back downstream fleet waves.",
+      "options": {
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 1,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 6,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "subscriber-drops",
+      "title": "Subscriber drops",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "sum(rate(paprika_stream_subscriber_drops_total[5m]))",
+      "unit": "rec/s",
+      "description": "Frames dropped because a live stream consumer fell behind its channel buffer.",
+      "options": {
+       "decimals": 2,
+       "showSparkline": true,
+       "sparklinePlacement": "side",
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "ok"
+        },
+        {
+         "value": 0.01,
+         "status": "warning"
+        },
+        {
+         "value": 1,
+         "status": "critical"
+        }
+       ]
+      },
+      "layout": {
+       "x": 9,
+       "y": 0,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "ingest-by-signal",
+      "title": "Admitted records by signal",
+      "type": "plugin",
+      "pluginId": "stacked-timeseries",
+      "dataKind": "metrics",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (signal) (rate(paprika_stream_records_ingested_total[5m]))",
+      "unit": "rec/s",
+      "description": "Five-minute rate of admitted stream records stacked by signal domain (k8s, logs, metrics, traces, alerts, rollouts, anomalies).",
+      "config": {
+       "display": "area",
+       "maxSeries": 8,
+       "maxPoints": 120,
+       "legendDisplay": "compact",
+       "legendPosition": "bottom"
+      },
+      "options": {
+       "decimals": 1,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 2,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "governor-shed-by-reason",
+      "title": "Admission governor shedding",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (reason) (rate(paprika_stream_records_shed_total[5m]))",
+      "unit": "rec/s",
+      "description": "Records adaptively shed or duplicate-coalesced by the fleet admission governor, grouped by reason.",
+      "options": {
+       "decimals": 2,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 2,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "horizon-memory",
+      "title": "Horizon & cache memory",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "max by (component) (paprika_stream_horizon_memory_bytes)",
+      "unit": "bytes",
+      "description": "Memory held by the Query Horizon ring, sharded LRU caches, and Go heap in use.",
+      "options": {
+       "decimals": 1,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 6,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "ingest-latency-p95",
+      "title": "Stream ingest p95 latency",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "1000 * histogram_quantile(0.95, sum by (le) (rate(paprika_stream_ingest_duration_seconds_bucket[5m])))",
+      "unit": "ms",
+      "description": "95th percentile end-to-end processing time per record through admission, anomaly detection, horizon append, and fan-out.",
+      "options": {
+       "decimals": 2,
+       "min": 0,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 6,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "cache-hit-ratios",
+      "title": "Sharded LRU cache hit ratios",
+      "type": "plugin",
+      "pluginId": "threshold-gauge",
+      "dataKind": "metrics",
+      "providerId": "metrics-provider-id",
+      "query": "100 * avg by (cache) (paprika_stream_cache_hit_ratio)",
+      "unit": "%",
+      "description": "Hit ratio across the query, CRD Tier-2 promotion, and detector sharded LRU caches.",
+      "config": {
+       "display": "segmented",
+       "orientation": "horizontal",
+       "segments": 20,
+       "showThresholds": true,
+       "showStatus": true,
+       "seriesMode": "all",
+       "maxSeries": 6
+      },
+      "options": {
+       "min": 0,
+       "max": 100,
+       "decimals": 1,
+       "thresholds": [
+        {
+         "value": 0,
+         "status": "critical"
+        },
+        {
+         "value": 60,
+         "status": "warning"
+        },
+        {
+         "value": 80,
+         "status": "ok"
+        }
+       ]
+      },
+      "layout": {
+       "x": 0,
+       "y": 10,
+       "w": 4,
+       "h": 4
+      }
+     },
+     {
+      "id": "active-watchers",
+      "title": "Active fleet watchers",
+      "type": "bar",
+      "providerId": "metrics-provider-id",
+      "query": "max by (kind) (paprika_stream_watchers_active)",
+      "unit": "",
+      "description": "Live Kubernetes protobuf informers, Tier-1 CRD metadata watches, Tier-2 CRD promotions, and dynamic pod log tails.",
+      "options": {
+       "decimals": 0,
+       "min": 0,
+       "showValues": true
+      },
+      "layout": {
+       "x": 4,
+       "y": 10,
+       "w": 4,
+       "h": 4
+      }
+     },
+     {
+      "id": "crd-promotions",
+      "title": "Tier-2 CRD promotions",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (outcome) (rate(paprika_stream_crd_promotions_total[5m]))",
+      "unit": "/s",
+      "description": "Activity-gated full CRD GET promotions split by cache_hit, fetch, and error.",
+      "options": {
+       "decimals": 2,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 8,
+       "y": 10,
+       "w": 4,
+       "h": 4
+      }
+     },
+     {
+      "id": "anomalies-surfaced",
+      "title": "Anomalies surfaced by severity",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "60 * sum by (severity) (rate(paprika_stream_anomalies_surfaced_total[5m]))",
+      "unit": "/m",
+      "description": "Online anomalies surfaced or escalated per minute across K8s, metric z-score, log burst, and trace tail detectors.",
+      "options": {
+       "decimals": 2,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 14,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "rollout-guardian-verdicts",
+      "title": "Rollout Guardian verdicts",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "60 * sum by (verdict) (rate(paprika_stream_rollout_verdicts_total[5m]))",
+      "unit": "/m",
+      "description": "Canary-vs-stable differential verdicts issued by the Streaming Rollout Guardian (healthy, hold, rollback).",
+      "options": {
+       "decimals": 2,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 14,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "query-latency-p95",
+      "title": "Horizon query p95 latency",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "1000 * histogram_quantile(0.95, sum by (le, op) (rate(paprika_stream_query_duration_seconds_bucket[5m])))",
+      "unit": "ms",
+      "description": "95th percentile execution time of Query Horizon snapshot and cursor replay reads.",
+      "options": {
+       "decimals": 2,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 0,
+       "y": 18,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "k8s-ingress-filtered",
+      "title": "Routine K8s events suppressed",
+      "type": "timeseries",
+      "providerId": "metrics-provider-id",
+      "query": "sum by (reason) (rate(paprika_stream_k8s_ingress_filtered_total[5m]))",
+      "unit": "/s",
+      "description": "Routine Normal Kubernetes events dropped at informer ingress before entering the Query Horizon.",
+      "options": {
+       "decimals": 1,
+       "min": 0,
+       "showLegend": true,
+       "showGrid": true
+      },
+      "layout": {
+       "x": 6,
+       "y": 18,
+       "w": 6,
+       "h": 4
+      }
+     },
+     {
+      "id": "horizon-records",
+      "title": "Buffered records",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "max(paprika_stream_horizon_records)",
+      "unit": "",
+      "description": "Current records held inside the bounded Query Horizon ring.",
+      "options": {
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 0,
+       "y": 22,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "capsules-stored",
+      "title": "Flight capsules stored",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "sum(paprika_stream_capsules_stored)",
+      "unit": "",
+      "description": "Black-Box Flight Recorder incident capsules currently capturing, sealed, or pinned.",
+      "options": {
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 3,
+       "y": 22,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "flight-recorder-disk",
+      "title": "Flight Recorder disk",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "max(paprika_stream_disk_usage_bytes)",
+      "unit": "bytes",
+      "description": "Persistent disk LRU bytes occupied by gzip-compressed incident capsules.",
+      "options": {
+       "decimals": 1,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 6,
+       "y": 22,
+       "w": 3,
+       "h": 2
+      }
+     },
+     {
+      "id": "active-subscriptions",
+      "title": "Active subscriptions",
+      "type": "stat",
+      "providerId": "metrics-provider-id",
+      "query": "max(paprika_stream_subscriptions_active)",
+      "unit": "",
+      "description": "Live browser, CLI/TUI, and MCP stream subscribers attached to the engine.",
+      "options": {
+       "decimals": 0,
+       "showSparkline": true,
+       "sparklinePlacement": "side"
+      },
+      "layout": {
+       "x": 9,
+       "y": 22,
+       "w": 3,
+       "h": 2
+      }
+     }
+    ]
+   }
+  },
+  {
    "name": "starter/service-overview",
    "valid": true,
    "plugins": [],
@@ -14600,12 +15088,12 @@
      {
       "id": "pgsess-lock-tree",
       "title": "Live Blocking Lock Chain (pg_blocking_pids)",
-      "description": "Traces root blockers on the left to cascading waiting sessions on the right. Hover any node to spotlight its ancestor/descendant chain; click a session to filter by table.",
+      "description": "Traces root blockers on the left to cascading waiting sessions on the right. Hover any node to spotlight its ancestor/descendant chain; click a session to filter active sessions by table.",
       "type": "plugin",
       "pluginId": "lock-tree",
       "dataKind": "records",
       "providerId": "example-records",
-      "query": "{\"fixture\":\"paprika_example_pgsess_lock_tree\",\"filters\":{\"table_name\":{{table}}}}",
+      "query": "{\"fixture\":\"paprika_example_pgsess_lock_tree\"}",
       "unit": "ms",
       "config": {
        "id": "id",
@@ -14735,7 +15223,7 @@
      {
       "id": "pgsess-lock-matrix",
       "title": "Table × Lock-Mode Contention Heatmap (ms)",
-      "description": "Click any cell to filter the lock tree and active sessions table to that relation.",
+      "description": "Click any cell to filter the active sessions table to that relation.",
       "type": "plugin",
       "pluginId": "record-matrix",
       "dataKind": "records",

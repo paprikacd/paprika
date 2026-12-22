@@ -353,4 +353,38 @@ describe("saved snapshots on the canvas", () => {
     expect(view.container.querySelector("[data-breach-summary]")!.textContent).toBe(words);
     later.resolve(values);
   });
+
+  it("does not claim 'Loading the latest.' on a restored tile paused off-screen", async () => {
+    const backend = memorySnapshotBackend();
+    const dashboard = dashboardOf([timeseries()]);
+    await savedBy(backend, T0, dashboard, 3600, async () => series());
+
+    // Simulate an IntersectionObserver reporting this tile off-screen so no query runs.
+    class OffscreenObserver {
+      callback: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) { this.callback = callback; }
+      observe(target: Element) {
+        this.callback([{ isIntersecting: false, target } as IntersectionObserverEntry], this as unknown as IntersectionObserver);
+      }
+      disconnect() {}
+      unobserve() {}
+      takeRecords() { return []; }
+      root = null;
+      rootMargin = "";
+      thresholds = [];
+    }
+    vi.stubGlobal("IntersectionObserver", OffscreenObserver);
+
+    const second = await reload(backend, T0 + 10 * MINUTE);
+    await second.preload(dashboard.id);
+    const fetcher = fetcherFor(async () => series([9, 8, 7, 6]));
+    const view = render(<DashboardCanvas dashboard={dashboard} active providers={providers} fetcher={fetcher} end={3600} editing={false} onSelect={vi.fn()} onLayout={vi.fn()} snapshots={second} />);
+    const tile = tileOf(view.container, "requests");
+    expect(tile.getAttribute("data-stale")).toBe("true");
+    const label = tile.querySelector("time")!;
+    expect(label.getAttribute("title")).toMatch(/Waiting until visible to refresh\./);
+    expect(label.getAttribute("title")).not.toMatch(/Loading the latest\./);
+    expect(fetcher).not.toHaveBeenCalled();
+    second.dispose();
+  });
 });

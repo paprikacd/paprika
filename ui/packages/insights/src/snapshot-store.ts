@@ -147,8 +147,35 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
   /** The size and age of every saved record of this principal, once the prune has read the index. Kept current by every write and removal. */
   const sizes = new Map<string, { dashboardId: string; widgetId: string; asOf: number; bytes: number }>()
   let indexLoaded = false
+  let reconciling: Promise<void> | undefined
   /** Fails closed: a record without a finite, in-range asOf counts as expired. A record from the future, saved under a fast clock, is expired too. */
   const expired = (asOf: number) => !(now() - asOf <= SNAPSHOT_MAX_AGE_MS) || asOf > now() + SNAPSHOT_MAX_FUTURE_MS
+
+  /** Re-syncs the in-memory size index from the backend after any failed write or removal so accounting never drifts. */
+  function reconcileIndex(): void {
+    if (disposed || reconciling) return
+    reconciling = (async () => {
+      const entries = await quiet(() => backend.index())
+      if (!entries || disposed) return
+      const fresh = new Map<string, { dashboardId: string; widgetId: string; asOf: number; bytes: number }>()
+      for (const entry of entries) {
+        if (!validKey(entry.key) || entry.key[0] !== principal) continue
+        if (!finite(entry.asOf) || !finite(entry.bytes) || entry.bytes < 0) continue
+        if (expired(entry.asOf)) continue
+        fresh.set(keyOf(entry.key[1], entry.key[2]), {
+          dashboardId: entry.key[1],
+          widgetId: entry.key[2],
+          asOf: entry.asOf,
+          bytes: entry.bytes,
+        })
+      }
+      sizes.clear()
+      for (const [k, v] of fresh) sizes.set(k, v)
+      indexLoaded = true
+    })().finally(() => {
+      reconciling = undefined
+    })
+  }
 
   /** Removes invalid rows, other principals' records, records past the maximum age, then the oldest until the total fits. */
   async function prune(): Promise<void> {
@@ -190,13 +217,27 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     const others = [...sizes].filter(([other]) => other !== k).sort((a, b) => a[1].asOf - b[1].asOf)
     let total = others.reduce((sum, [, entry]) => sum + entry.bytes, 0) + bytes
     const doomed: SnapshotKey[] = []
+    const evicted: [string, { dashboardId: string; widgetId: string; asOf: number; bytes: number }][] = []
     for (const [other, entry] of others) {
       if (total <= SNAPSHOT_MAX_TOTAL_BYTES) break
       doomed.push([principal, entry.dashboardId, entry.widgetId])
+      evicted.push([other, entry])
       sizes.delete(other)
       total -= entry.bytes
     }
-    if (doomed.length > 0) void quiet(() => backend.remove(doomed))
+    if (doomed.length > 0) {
+      void quiet(async () => {
+        try {
+          await backend.remove(doomed)
+        } catch (error) {
+          for (const [other, entry] of evicted) {
+            if (!sizes.has(other)) sizes.set(other, entry)
+          }
+          reconcileIndex()
+          throw error
+        }
+      })
+    }
   }
 
   function write(k: string) {
@@ -207,21 +248,37 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
     // A result that cannot be measured is treated like one too large: nothing new is written, and any older copy goes.
     let bytes = Number.POSITIVE_INFINITY
     try { bytes = JSON.stringify(record.result).length } catch { /* Not serialisable: not saved. */ }
+    const prevSize = sizes.get(k)
     if (bytes > SNAPSHOT_MAX_ENTRY_BYTES) {
       sizes.delete(k)
-      void quiet(() => backend.remove([[principal, record.dashboardId, record.widgetId]]))
+      void quiet(async () => {
+        try {
+          await backend.remove([[principal, record.dashboardId, record.widgetId]])
+        } catch (error) {
+          if (prevSize && !sizes.has(k)) sizes.set(k, prevSize)
+          reconcileIndex()
+          throw error
+        }
+      })
       return
     }
     makeRoom(k, bytes)
-    sizes.set(k, { dashboardId: record.dashboardId, widgetId: record.widgetId, asOf: record.asOf, bytes })
+    const nextSize = { dashboardId: record.dashboardId, widgetId: record.widgetId, asOf: record.asOf, bytes }
+    sizes.set(k, nextSize)
     void quiet(async () => {
       try {
         await backend.put({ ...record, bytes })
       } catch (error) {
+        // Restore size accounting on any backend write failure so the in-memory budget stays aligned with storage.
+        if (sizes.get(k) === nextSize) {
+          if (prevSize) sizes.set(k, prevSize)
+          else sizes.delete(k)
+        }
         // A result that cannot be copied into storage is not saved, and is not kept for this page either.
         if (error instanceof Error && error.name === "DataCloneError") {
-          sizes.delete(k)
           if (held.get(k) === record) held.delete(k)
+        } else {
+          reconcileIndex()
         }
         throw error
       }
@@ -326,12 +383,15 @@ export function createWidgetSnapshots(options: { backend: SnapshotBackend; princ
 
       const mark = JSON.stringify(widgetId === undefined ? [dashboardId] : [dashboardId, widgetId])
       forgotten.set(mark, (forgotten.get(mark) ?? 0) + 1)
-      const removal: Promise<void> = widgetId !== undefined
-        ? quiet(() => backend.remove([[principal, dashboardId, widgetId]])).then(() => undefined)
-        : quiet(() => backend.load(principal, dashboardId)).then(rows => {
+      const removal: Promise<void> = (widgetId !== undefined
+        ? backend.remove([[principal, dashboardId, widgetId]])
+        : backend.load(principal, dashboardId).then(rows => {
           if (!rows || rows.length === 0) return undefined
-          return quiet(() => backend.remove(rows.map((row): SnapshotKey => [row.principal, row.dashboardId, row.widgetId]))).then(() => undefined)
+          return backend.remove(rows.map((row): SnapshotKey => [row.principal, row.dashboardId, row.widgetId]))
         })
+      ).catch(() => {
+        reconcileIndex()
+      })
       const settled = removal.then(() => release(mark))
       const chained = (removing.get(dashboardId) ?? Promise.resolve()).then(() => settled)
       removing.set(dashboardId, chained)

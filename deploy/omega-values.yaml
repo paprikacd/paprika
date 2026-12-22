@@ -65,6 +65,15 @@ manager:
           key: token-secret
 
 apiServer:
+  # Embedded static UI + in-process Stream Engine (32 MiB Query Horizon, LRU caches,
+  # and client-go protobuf informers) exceed test-values' 192Mi cap on Omega.
+  resources:
+    requests:
+      cpu: 25m
+      memory: 192Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
   extraEnv:
     - name: PAPRIKA_AUTH_TOKEN_SECRET
       valueFrom:

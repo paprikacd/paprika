@@ -64,7 +64,7 @@ Every non-trivial chart family splits cleanly into three layers so registration 
 - Honor reduced motion (`prefers-reduced-motion` and `[data-motion="reduced"]` copied by `inheritGammaTheme`).
 
 ### Keep first-view and embed bundles lean
-- Check first-view budgets with `cd ui && npm run build && npm run check:insights-budget` (limits in `ui/scripts/check-insights-budget.mjs`: `jsRaw <= 2,832,000`, `jsGzip <= 830,300`, `cssRaw <= 289,000`, `cssGzip <= 44,900`).
+- Check first-view budgets with `cd ui && npm run build && npm run check:insights-budget` (limits in `ui/scripts/check-insights-budget.mjs`: `jsRaw <= 3,176,000`, `jsGzip <= 908,500`, `cssRaw <= 326,000`, `cssGzip <= 50,800`).
 - Never import editors, Build with AI, or dashboard history from renderers or `src/embed/viewer.tsx` (`src/embed/viewer.test.tsx` guards the embed module graph).
 - Never add heavy synchronous work on initial mount; defer non-critical discovery/secondary tooltips until user hover/interaction.
 

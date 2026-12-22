@@ -89,7 +89,7 @@ Two switches turn the store off, and every request then passes straight through:
 
 ## Known limits and follow-ups
 
-Recorded on 2026-11-30, when the cache first shipped (#374).
+Recorded on 2026-11-30 when the cache first shipped (#374), updated on 2026-12-22 after hardening:
 
 - **Two requests where there was one.** When a window's end is past its last grid time, a metric query sends a tail and
   a head. With every request held to 2 s whatever its size, the 24h board settled in 10.1 s against 6.8 s with the store
@@ -103,13 +103,17 @@ Recorded on 2026-11-30, when the cache first shipped (#374).
 - **No warm-up on hover.** The design's warm-up, which loads a dashboard's queries when its link is hovered, is not
   built. A dashboard not yet opened in this browser gets no head start.
 - **No snapshots without an identity.** Anonymous deployments, including the local gallery, save nothing.
-- **The age label is an overlay.** While a load runs it can cover the end of a long title, or the "Details" control of a
-  compact tile.
 - **Age is judged at three moments, not on a timer:** when a result is first shown, when the request changes and when a
   load starts. A load that hangs on a board refreshing every 60 s can show data up to about 90 s old without the label.
-- **The label's sentence** says "Loading the latest." for a restored tile that is paused off-screen, where no load is
-  running.
-- **Size accounting can drift.** After a failed write or removal, the in-memory index can disagree with the database
-  until the next load: a record is dropped early, or the total passes 32 MB.
-- **`snapshot-idb.ts` has no unit test.** The unit test environment has no IndexedDB;
-  `ui/e2e/insights-series-cache.e2e.mjs` covers it in a browser.
+
+**Resolved in dashboard hardening (2026-12-22):**
+
+- **Age label overlap:** Stale regular tiles now reserve right padding on `h3` so long titles truncate cleanly before
+  the `as of` label; compact record titles place the label inline beside `"Details"` so neither control is occluded.
+- **Off-screen / paused copy:** Restored tiles paused off-screen now read *"Waiting until visible to refresh."* (and
+  paused tiles read *"Refresh paused."*) rather than claiming *"Loading the latest."* when no query is running.
+- **Size-accounting drift:** Failed `put` or `remove` operations now roll back optimistic `sizes` mutations and
+  reconcile against `backend.index()`, keeping the 32 MB budget aligned with IndexedDB.
+- **`snapshot-idb.ts` unit coverage:** `ui/packages/insights/src/snapshot-idb.test.ts` now unit-tests schema upgrade,
+  dual-store transactions, key-range loads, version-change/close/blocked handling, and sign-out revocation alongside
+  `ui/e2e/insights-series-cache.e2e.mjs`.

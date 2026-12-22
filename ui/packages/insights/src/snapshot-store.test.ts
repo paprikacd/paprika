@@ -423,4 +423,81 @@ describe("widget snapshots", () => {
     expect((await backend.index()).map(entry => entry.key.join("/")).sort()).toEqual(["p/board/w"])
     store.dispose()
   })
+
+  it("rolls back size accounting and reconciles when a write fails so later records are not evicted early", async () => {
+    const now = 1_000_000
+    const backend = memorySnapshotBackend()
+    const sixteenMb = 16 * 1024 * 1024
+    // Start with 31.5 MB stored across two older entries; 0.5 MB headroom remains.
+    await backend.put(row("older", now - 2000, sixteenMb))
+    await backend.put(row("newer", now - 1000, 15.5 * 1024 * 1024))
+
+    const realPut = backend.put
+    let failNextPut = true
+    backend.put = async rec => {
+      if (failNextPut) {
+        failNextPut = false
+        throw new Error("QuotaExceededError")
+      }
+      return realPut(rec)
+    }
+
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => now })
+    await settle()
+    await settle()
+
+    // Offer a 400 KB record whose put fails: size accounting must roll back so the next 400 KB write still fits without evicting "older".
+    const chunk: QueryResult = { series: [{ name: "x".repeat(400_000), labels: {}, points: [] }] }
+    store.offer("board", "failed", { ...shown(now), result: chunk })
+    await settle()
+    await settle()
+
+    store.offer("board", "ok", { ...shown(now + 100), result: chunk })
+    await settle()
+    await settle()
+
+    const left = (await backend.index()).map(entry => entry.key[2]).sort()
+    expect(left).toEqual(["newer", "ok", "older"])
+    store.dispose()
+  })
+
+  it("reconciles size accounting when an eviction removal fails so the budget stays enforced on the next write", async () => {
+    const now = 1_000_000
+    const backend = memorySnapshotBackend()
+    const elevenMb = 11 * 1024 * 1024
+    await backend.put(row("oldest", now - 3000, elevenMb))
+    await backend.put(row("middle", now - 2000, elevenMb))
+    await backend.put(row("newer", now - 1000, 9.5 * 1024 * 1024))
+
+    const realRemove = backend.remove
+    let failFirstRemove = true
+    backend.remove = async keys => {
+      if (failFirstRemove) {
+        failFirstRemove = false
+        throw new Error("AbortError")
+      }
+      return realRemove(keys)
+    }
+
+    const store = createWidgetSnapshots({ backend, principal: "p", now: () => now })
+    await settle()
+    await settle()
+
+    // First write tries to evict "oldest", remove fails, so sizes reconciles with "oldest" still present.
+    const big: QueryResult = { series: [{ name: "y".repeat(800_000), labels: {}, points: [] }] }
+    store.offer("board", "w1", { ...shown(now), result: big })
+    await settle()
+    await settle()
+    await settle()
+
+    // Next write sees the reconciled index and succeeds in evicting "oldest", keeping total <= 32 MB.
+    store.offer("board", "w2", { ...shown(now + 100), result: big })
+    await settle()
+    await settle()
+
+    const left = await backend.index()
+    expect(left.map(entry => entry.key[2]).sort()).toEqual(["middle", "newer", "w1", "w2"])
+    expect(left.reduce((sum, entry) => sum + entry.bytes, 0)).toBeLessThanOrEqual(SNAPSHOT_MAX_TOTAL_BYTES)
+    store.dispose()
+  })
 })

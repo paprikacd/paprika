@@ -30,7 +30,7 @@ func insightsDiscoveryTools(c *InsightsAuthoringClient) []mcp.Tool {
 		{
 			Name:        "list_starters",
 			Title:       "List Insights starter templates",
-			Description: "List first-party Insights starter dashboard templates (such as service-overview, slo-burn-rate, namespace-capacity, and paprika-control-plane) with their summaries and assumed metrics. Read-only; use get_starter to fetch a starter bundle to adapt with your own providerId and metric names.",
+			Description: "List first-party Insights starter dashboard templates (such as service-overview, slo-burn-rate, namespace-capacity, paprika-control-plane, and paprika-stream) with their summaries and assumed metrics. Read-only; use get_starter to fetch a starter bundle to adapt with your own providerId and metric names.",
 			Scope:       mcp.ScopeObserve,
 			InputSchema: json.RawMessage(`{"type":"object","properties":{},"additionalProperties":false}`),
 			Invoke: func(ctx context.Context, _ v1connect.PaprikaServiceClient, raw json.RawMessage) (any, error) {

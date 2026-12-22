@@ -101,6 +101,7 @@ import (
 	"github.com/benebsworth/paprika/internal/httpx"
 	"github.com/benebsworth/paprika/internal/journal"
 	"github.com/benebsworth/paprika/internal/kube"
+	"github.com/benebsworth/paprika/internal/memlimit"
 	"github.com/benebsworth/paprika/internal/metrics"
 	"github.com/benebsworth/paprika/internal/mtls"
 	"github.com/benebsworth/paprika/internal/observability"
@@ -386,6 +387,7 @@ func newManagerCommand(start func(context.Context, *cliConfig) error) (*cobra.Co
 func startManager(ctx context.Context, cfg *cliConfig) error {
 	ctrl.SetLogger(zap.New(zap.UseFlagOptions(&cfg.ZapOptions)))
 	setupLog := ctrl.Log.WithName("setup")
+	memlimit.Apply(setupLog.Info)
 	setupLog.Info("starting paprika", "version", buildinfo.Version,
 		"commit", buildinfo.Commit, "built", buildinfo.Date, "mode", cfg.Mode)
 	scheme := newScheme()

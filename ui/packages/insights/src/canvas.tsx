@@ -619,7 +619,12 @@ const Tile = memo(function Tile({
   const sampleTimeFormat = useMemo(() => new Intl.DateTimeFormat("en", { ...fullDateTimeOptions, timeZone }), [timeZone]);
   // The "as of" label reads a 24-hour clock in the dashboard's zone; the full time is in its title.
   const staleClock = useMemo(() => new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone }), [timeZone]);
-  const staleSentence = asOf !== undefined ? `Showing data from ${sampleTimeFormat.format(new Date(asOf))}. Loading the latest.` : "";
+  const staleStatus = readingPaused
+    ? "Refresh paused."
+    : loading || (active && (engaged || prefetching) && canQuery)
+      ? "Loading the latest."
+      : "Waiting until visible to refresh.";
+  const staleSentence = asOf !== undefined ? `Showing data from ${sampleTimeFormat.format(new Date(asOf))}. ${staleStatus}` : "";
   const needsContext = links.some((link) =>
     linkBindings(link).some((binding) => binding.source !== "constant"),
   );
@@ -834,7 +839,7 @@ const Tile = memo(function Tile({
           </span>
         )}
         {StatIcon && <span className={styles.statIcon} aria-hidden="true"><StatIcon size={14} /></span>}
-        <div className={`${styles.tileTitle}${compactRecordDescription ? ` ${recordStyles.compactRecordTitle}` : ""}`}>
+        <div className={`${styles.tileTitle}${compactRecordDescription ? ` ${recordStyles.compactRecordTitle}` : ""}`} data-compact-record-title={compactRecordDescription || undefined}>
           <h3 style={{ color: textColor }} title={editing && widget.type === "stat" ? widget.title : undefined}>{widget.title}</h3>
           {widget.description && (compactRecordDescription ? (
             <details className={recordStyles.compactRecordDescription}>

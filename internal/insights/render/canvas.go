@@ -501,6 +501,132 @@ func (c *Canvas) FillPolygon(pts []Pt, col color.NRGBA) {
 	})
 }
 
+// StrokePolygon strokes the closed outline of a polygon ring.
+func (c *Canvas) StrokePolygon(pts []Pt, strokeW float64, col color.NRGBA) {
+	if len(pts) < 3 || strokeW <= 0 || col.A == 0 {
+		return
+	}
+	c.drawn++
+	if c.svg {
+		var d strings.Builder
+		fmt.Fprintf(&d, "M %.2f %.2f", pts[0].X, pts[0].Y)
+		for i := 1; i < len(pts); i++ {
+			fmt.Fprintf(&d, " L %.2f %.2f", pts[i].X, pts[i].Y)
+		}
+		d.WriteString(" Z")
+		fmt.Fprintf(&c.svgOut, `<path d="%s" fill="none" stroke="%s" stroke-width="%.2f" stroke-linejoin="round"/>`,
+			d.String(), SVGColor(col), strokeW)
+		return
+	}
+	closed := make([]Pt, len(pts)+1)
+	copy(closed, pts)
+	closed[len(pts)] = pts[0]
+	c.strokeSolidPolylinePNG(closed, strokeW, col)
+}
+
+// FillMultiPolygon renders a batch of closed polygon rings in one anti-aliased
+// fill pass (with optional coastline/border stroke), ideal for geographic land outlines.
+func (c *Canvas) FillMultiPolygon(polys [][]Pt, fill, stroke color.NRGBA, strokeW float64) {
+	if len(polys) == 0 || (fill.A == 0 && (stroke.A == 0 || strokeW <= 0)) {
+		return
+	}
+	if c.svg {
+		var d strings.Builder
+		wrote := 0
+		for _, ring := range polys {
+			if len(ring) < 3 {
+				continue
+			}
+			if wrote > 0 {
+				d.WriteByte(' ')
+			}
+			fmt.Fprintf(&d, "M%.1f,%.1f", ring[0].X, ring[0].Y)
+			for i := 1; i < len(ring); i++ {
+				fmt.Fprintf(&d, "L%.1f,%.1f", ring[i].X, ring[i].Y)
+			}
+			d.WriteByte('Z')
+			wrote++
+		}
+		if wrote == 0 {
+			return
+		}
+		c.drawn++
+		fillAttr := "none"
+		if fill.A > 0 {
+			fillAttr = SVGColor(fill)
+		}
+		if stroke.A > 0 && strokeW > 0 {
+			fmt.Fprintf(&c.svgOut, `<path d="%s" fill="%s" fill-rule="evenodd" stroke="%s" stroke-width="%.2f" stroke-linejoin="round"/>`,
+				d.String(), fillAttr, SVGColor(stroke), strokeW)
+		} else {
+			fmt.Fprintf(&c.svgOut, `<path d="%s" fill="%s" fill-rule="evenodd"/>`, d.String(), fillAttr)
+		}
+		return
+	}
+
+	minX, minY := math.Inf(1), math.Inf(1)
+	maxX, maxY := math.Inf(-1), math.Inf(-1)
+	valid := 0
+	for _, ring := range polys {
+		if len(ring) < 3 {
+			continue
+		}
+		valid++
+		for _, p := range ring {
+			minX = min(minX, p.X)
+			minY = min(minY, p.Y)
+			maxX = max(maxX, p.X)
+			maxY = max(maxY, p.Y)
+		}
+	}
+	if valid == 0 {
+		return
+	}
+	c.drawn++
+	if fill.A > 0 {
+		c.rasterizePath(minX-1, minY-1, maxX+1, maxY+1, fill, func(ras *vector.Rasterizer, ox, oy float32) {
+			for _, ring := range polys {
+				if len(ring) < 3 {
+					continue
+				}
+				ras.MoveTo(float32(ring[0].X*c.scale)-ox, float32(ring[0].Y*c.scale)-oy)
+				for i := 1; i < len(ring); i++ {
+					ras.LineTo(float32(ring[i].X*c.scale)-ox, float32(ring[i].Y*c.scale)-oy)
+				}
+				ras.ClosePath()
+			}
+		})
+	}
+	if stroke.A > 0 && strokeW > 0 {
+		pad := strokeW + 2
+		half := (strokeW * c.scale) / 2
+		c.rasterizePath(minX-pad, minY-pad, maxX+pad, maxY+pad, stroke, func(ras *vector.Rasterizer, ox, oy float32) {
+			for _, ring := range polys {
+				n := len(ring)
+				if n < 3 {
+					continue
+				}
+				for i := 0; i < n; i++ {
+					a, b := ring[i], ring[(i+1)%n]
+					x0, y0 := a.X*c.scale-float64(ox), a.Y*c.scale-float64(oy)
+					x1, y1 := b.X*c.scale-float64(ox), b.Y*c.scale-float64(oy)
+					dx, dy := x1-x0, y1-y0
+					dist := math.Hypot(dx, dy)
+					if dist < 1e-4 {
+						continue
+					}
+					nx, ny := -dy/dist*half, dx/dist*half
+					ras.MoveTo(float32(x0+nx), float32(y0+ny))
+					ras.LineTo(float32(x1+nx), float32(y1+ny))
+					ras.LineTo(float32(x1-nx), float32(y1-ny))
+					ras.LineTo(float32(x0-nx), float32(y0-ny))
+					ras.ClosePath()
+				}
+			}
+		})
+	}
+}
+
 // FillAreaGradient fills a closed polygon with a vertical linear gradient from topY to bottomY.
 func (c *Canvas) FillAreaGradient(pts []Pt, topY, bottomY float64, topCol, bottomCol color.NRGBA) {
 	if len(pts) < 3 || (topCol.A == 0 && bottomCol.A == 0) {

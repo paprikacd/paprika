@@ -132,10 +132,10 @@ func init() {
 		Paint:               drawBoxPlotWidget,
 	})
 	registerChart(ChartSpec{
-		ID: "connection-map", DataKind: "records", Fidelity: FidelitySummary,
-		SupportedOptions:    []string{"decimals", "palette", "colorRamp", "mapStyle", "mapRegion", "mapShowLabels"},
-		SupportedConfigKeys: []string{"label", "latitude", "longitude", "value", "status", "maxPoints"},
-		Paint:               drawGeoOrConnectionSummaryWidget,
+		ID: "connection-map", DataKind: "records", Fidelity: FidelityFull,
+		SupportedOptions:    []string{"decimals", "palette", "colorRamp", "thresholds", "showLegend", "mapStyle", "mapRegion", "mapShowLabels"},
+		SupportedConfigKeys: []string{"latitude", "longitude", "label", "value", "status", "showLocations", "maxPoints", "display", "showGrid", "showCoordinates"},
+		Paint:               drawConnectionMapWidget,
 	})
 	registerChart(ChartSpec{
 		ID: "directional-traffic", DataKind: "metrics", Fidelity: FidelityFull,
@@ -150,10 +150,10 @@ func init() {
 		Paint:               drawHeatmapWidget,
 	})
 	registerChart(ChartSpec{
-		ID: "geo-heatmap", DataKind: "records", Fidelity: FidelitySummary,
+		ID: "geo-heatmap", DataKind: "records", Fidelity: FidelityFull,
 		SupportedOptions:    []string{"decimals", "colorRamp", "palette", "mapStyle", "mapRegion", "mapShowLabels"},
-		SupportedConfigKeys: []string{"label", "latitude", "longitude", "value", "maxRecords", "mode"},
-		Paint:               drawGeoOrConnectionSummaryWidget,
+		SupportedConfigKeys: []string{"mode", "latitude", "longitude", "label", "value", "aggregation", "radius", "gridColumns", "maxRecords"},
+		Paint:               drawGeoHeatmapWidget,
 	})
 	registerChart(ChartSpec{
 		ID: "histogram", DataKind: "records", Fidelity: FidelityFull,

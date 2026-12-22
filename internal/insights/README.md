@@ -586,6 +586,13 @@ minutes, as in [metrics.md](../../docs/guides/metrics.md). The remaining panels
 show reconcile lag, reconcile throughput by outcome, and the applications and
 releases in each phase as current state.
 
+`paprika-stream` tracks the real-time Paprika Stream engine: Query Horizon
+budget pressure and memory footprint, admitted records vs admission-governor
+shedding, ingest and query p95 latency, sharded LRU cache hit ratios, active
+Kubernetes/CRD/log watchers, Tier-2 CRD promotions, online anomalies, Rollout
+Guardian canary verdicts, Flight Recorder capsule storage, and tripped fleet
+wave circuit-breakers.
+
 ## Dashboard extensions
 
 Dashboard documents support optional `folder` paths (160 characters, nonempty

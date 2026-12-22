@@ -16084,12 +16084,12 @@
             {
               "id": "pgsess-lock-tree",
               "title": "Live Blocking Lock Chain (pg_blocking_pids)",
-              "description": "Traces root blockers on the left to cascading waiting sessions on the right. Hover any node to spotlight its ancestor/descendant chain; click a session to filter by table.",
+              "description": "Traces root blockers on the left to cascading waiting sessions on the right. Hover any node to spotlight its ancestor/descendant chain; click a session to filter active sessions by table.",
               "type": "plugin",
               "pluginId": "lock-tree",
               "dataKind": "records",
               "providerId": "example-records",
-              "query": "{\"fixture\":\"paprika_example_pgsess_lock_tree\",\"filters\":{\"table_name\":{{table}}}}",
+              "query": "{\"fixture\":\"paprika_example_pgsess_lock_tree\"}",
               "unit": "ms",
               "config": {
                 "id": "id",
@@ -16219,7 +16219,7 @@
             {
               "id": "pgsess-lock-matrix",
               "title": "Table × Lock-Mode Contention Heatmap (ms)",
-              "description": "Click any cell to filter the lock tree and active sessions table to that relation.",
+              "description": "Click any cell to filter the active sessions table to that relation.",
               "type": "plugin",
               "pluginId": "record-matrix",
               "dataKind": "records",

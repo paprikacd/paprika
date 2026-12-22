@@ -104,8 +104,8 @@ func TestRegistryCoversEveryBuiltInWidgetTypeAndPlugin(t *testing.T) {
 
 	for _, spec := range AllChartSpecs() {
 		require.NotNil(t, spec.Paint, "chart %q has nil Paint function", spec.ID)
-		require.Contains(t, []RenderFidelity{FidelityFull, FidelitySummary}, spec.Fidelity,
-			"chart %q must declare explicit fidelity", spec.ID)
+		require.Equal(t, FidelityFull, spec.Fidelity,
+			"all 36 built-in charts must implement FidelityFull native painters; %q reported %q", spec.ID, spec.Fidelity)
 	}
 }
 
@@ -365,7 +365,41 @@ func fixtureForChartSpec(spec ChartSpec) Widget {
 			Columns:  []RecordColumn{{Key: "day", Type: "string"}, {Key: "mins", Type: "number"}, {Key: "severity", Type: "string"}},
 			Rows:     [][]any{{"Mon", 0.0, "ok"}, {"Tue", 12.0, "warning"}, {"Wed", 0.0, "ok"}, {"Thu", 45.0, "critical"}, {"Fri", 0.0, "ok"}, {"Sat", 5.0, "warning"}, {"Sun", 0.0, "ok"}},
 		}}
-	case "record-table", "records-bar", "records-line", "record-treemap", "geo-heatmap", "connection-map":
+	case "connection-map":
+		w.Config = map[string]any{"label": "location", "latitude": "latitude", "longitude": "longitude", "value": "requests", "status": "status", "showGrid": true, "showCoordinates": true}
+		w.Options.MapStyle = "editorial"
+		w.Data = WidgetData{State: "ready", Records: &RecordTable{
+			Returned: 5,
+			Columns: []RecordColumn{
+				{Key: "location", Type: "string"}, {Key: "latitude", Type: "number"}, {Key: "longitude", Type: "number"},
+				{Key: "requests", Type: "number"}, {Key: "status", Type: "string"},
+			},
+			Rows: [][]any{
+				{"Sydney", -33.86, 151.21, 420.0, "ok"},
+				{"Frankfurt", 50.11, 8.68, 310.0, "warning"},
+				{"Virginia", 38.90, -77.04, 510.0, "ok"},
+				{"Tokyo", 35.68, 139.69, 285.0, "ok"},
+				{"Sao Paulo", -23.55, -46.63, 145.0, "critical"},
+			},
+		}}
+	case "geo-heatmap":
+		w.Config = map[string]any{"mode": "map", "label": "site", "latitude": "latitude", "longitude": "longitude", "value": "latency_ms", "aggregation": "mean", "radius": 18}
+		w.Options.ColorRamp = "thermal"
+		w.Data = WidgetData{State: "ready", Records: &RecordTable{
+			Returned: 6,
+			Columns: []RecordColumn{
+				{Key: "site", Type: "string"}, {Key: "latitude", Type: "number"}, {Key: "longitude", Type: "number"}, {Key: "latency_ms", Type: "number"},
+			},
+			Rows: [][]any{
+				{"syd-1", -33.86, 151.21, 18.0},
+				{"syd-2", -33.90, 151.18, 22.0},
+				{"fra-1", 50.11, 8.68, 42.0},
+				{"iad-1", 38.90, -77.04, 31.0},
+				{"nrt-1", 35.68, 139.69, 55.0},
+				{"gru-1", -23.55, -46.63, 88.0},
+			},
+		}}
+	case "record-table", "records-bar", "records-line", "record-treemap":
 		w.Data = WidgetData{State: "ready", Records: &RecordTable{
 			Returned: 4,
 			Columns:  []RecordColumn{{Key: "name", Type: "string"}, {Key: "value", Type: "number"}, {Key: "status", Type: "string"}},

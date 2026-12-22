@@ -36,7 +36,7 @@ IDs here are placeholders; run the steps in order. For full chart-family selecti
    `list_application_dashboards`; to list all dashboards, call `list_dashboards`.
 
 2. **Start from a starter when one fits.** Call `list_starters` to inspect first-party starters
-   (`service-overview`, `slo-burn-rate`, `tracing-alert-correlation`, `namespace-capacity`, `paprika-control-plane`) and
+   (`service-overview`, `slo-burn-rate`, `tracing-alert-correlation`, `namespace-capacity`, `paprika-control-plane`, `paprika-stream`) and
    `get_starter` to fetch a bundle to adapt with your own `providerId` and metric names. Before
    authoring or patching, read `get_insights_schema` with `kind` set to `dashboard`, `widget`,
    `saved_query`, or `plugin` (which documents all 30 built-in widget plugins, their config schemas, and live rich-widget examples) and consult [rich-chart-recipes.md](../paprika-dashboards/references/rich-chart-recipes.md) for demoset-grade multi-signal layouts.

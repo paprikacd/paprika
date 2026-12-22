@@ -84,8 +84,8 @@ Inspect the generated `dark-2x-desktop.png`, `light-2x-desktop.png`, `styling-sh
 
 Every registered `ChartSpec` declares an explicit `Fidelity` tier reported in `StructuredContent.widgets[].fidelity`:
 
-- **`full`**: Dedicated native painter honoring the chart's layout, series/record semantics, options, and schema config keys (34 of 36 types).
-- **`summary`**: Stylized coordinate/radar/graticule projection or regional summary for interactive geographic maps (`geo-heatmap`, `connection-map`), where full cartographic pan/zoom belongs to the browser engine.
+- **`full`**: Dedicated native painter honoring the chart's layout, series/record semantics, options, and schema config keys (**36 of 36** built-in types, including `geo-heatmap` and `connection-map` over the embedded Natural Earth 1:110m world land outline and all 15 regional viewports).
+- **`summary`**: Reserved for structured visual summaries when a future custom/experimental painter intentionally omits full geometry.
 - **`fallback`**: Any third-party/custom plugin outside the 36 built-in types.
 
 Native renders ALWAYS report `"source": "native"` and `"visualStatus": "not_run"` — they never claim DOM visual QA passed without running the browser probe.
