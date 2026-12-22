@@ -13,6 +13,8 @@ permissions:
   contents: read
 
 env:
+  GOMAXPROCS: "4"
+  GOMEMLIMIT: "10GiB"
   NPM_CONFIG_AUDIT: "false"
   NPM_CONFIG_FUND: "false"
   NPM_CONFIG_PREFER_OFFLINE: "true"
