@@ -61,7 +61,9 @@ done
 case "$parallel" in
   '' | *[!0-9]*) ci_die "--parallel must be a whole number from 1 to 8" ;;
 esac
-[ "$parallel" -ge 1 ] && [ "$parallel" -le 8 ] || ci_die "--parallel must be from 1 to 8"
+if [ "$parallel" -lt 1 ] || [ "$parallel" -gt 8 ]; then
+  ci_die "--parallel must be from 1 to 8"
+fi
 
 # Validate retention before starting work or moving any existing evidence.
 keep_previous_runs="${PAPRIKA_CI_KEEP_PREVIOUS_RUNS:-5}"

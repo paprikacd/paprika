@@ -590,9 +590,13 @@ mkdir -p "$roots"
 run_cmd ok "isolated jobs" bash -c "cd '$runner' && PAPRIKA_CI_SELFTEST_ROOTS='$roots' bash hack/ci/run.sh --jobs contracts,ui --parallel 2"
 root_contracts=$(cat "$roots/contracts")
 root_ui=$(cat "$roots/ui")
-[ -n "$root_contracts" ] && [ -n "$root_ui" ] || die "a job did not record its root"
+if [ -z "$root_contracts" ] || [ -z "$root_ui" ]; then
+  die "a job did not record its root"
+fi
 [ "$root_contracts" != "$root_ui" ] || die "two concurrent jobs share $root_ui"
-[ "$root_contracts" != "$runner" ] && [ "$root_ui" != "$runner" ] || die "a job ran in the developer checkout"
+if [ "$root_contracts" = "$runner" ] || [ "$root_ui" = "$runner" ]; then
+  die "a job ran in the developer checkout"
+fi
 say "concurrent jobs run in separate worktrees, never in the developer checkout"
 
 # R15b: the allowlist holds through run.sh itself. The runner's environment carries a planted exported function,
@@ -611,7 +615,9 @@ run_cmd ok "run.sh job environment" env 'BASH_FUNC_plantedgo%%=() { echo PLANTED
   GOFLAGS=-run=PLANTED DOCKER_CONTEXT=PLANTED KUBECONFIG=PLANTED NODE_OPTIONS=--require=PLANTED GOARCH=PLANTED \
   CGO_ENABLED=PLANTED AWS_ACCESS_KEY_ID=PLANTED GOENV=PLANTED PATH="$fakebin:$PATH" FAKE_DOCKER_CONTEXT=fake-ctx \
   PAPRIKA_CI_SELFTEST_ENVDUMP="$envdump" bash -c "cd '$runner' && bash hack/ci/run.sh --jobs contracts"
-[ -s "$envdump" ] && [ -s "$envdump.start" ] || die "the job did not write its environment"
+if [ ! -s "$envdump" ] || [ ! -s "$envdump.start" ]; then
+  die "the job did not write its environment"
+fi
 [ ! -e "$benv_ran" ] || die "a BASH_ENV file ran inside a job's shell"
 if grep -q PLANTED "$envdump.start" || grep -q BASH_ENV_MARK "$envdump.start"; then
   die "a planted setting reached the job's shell before its allowlist: $(grep -e PLANTED -e BASH_ENV_MARK "$envdump.start" | head -3 | tr '\n' ' ')"
@@ -644,7 +650,9 @@ for _ in $(seq 1 60); do
   [ -f "$pids/contracts.pid" ] && [ -f "$pids/ui.pid" ] && break
   sleep 1
 done
-[ -f "$pids/contracts.pid" ] && [ -f "$pids/ui.pid" ] || die "the stub jobs did not start"
+if [ ! -f "$pids/contracts.pid" ] || [ ! -f "$pids/ui.pid" ]; then
+  die "the stub jobs did not start"
+fi
 kill -TERM "$runner_pid"
 # run.sh must exit on its own within a bound: the stubs sleep for 120 s, so a runner that waits for
 # them without stopping them is caught here rather than by a test that simply takes longer.
