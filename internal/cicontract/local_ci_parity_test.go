@@ -37,6 +37,7 @@ var localCIGitHubActions = map[string]string{
 // localCIGitHubOnlyRunSteps are `run:` steps with no command of their own locally, keyed "job/step name".
 var localCIGitHubOnlyRunSteps = map[string]string{
 	"cluster-integration/Install kind":                                          "kind is downloaded, checksum-verified and installed at its pinned version by hack/ci/tools.sh",
+	"go-lint/Install shellcheck":                                                "shellcheck is preinstalled on the developer host; Cuttlefish Linux containers install it when absent",
 	"insights-ui-smoke/Decide whether the Insights browser checks are affected": "ci.yml reads the base commit from the event and fetches it with the job token; the local job takes the merge base with master itself (hack/ci/jobs/insights-ui-smoke.sh)",
 }
 

@@ -190,6 +190,16 @@ jobs:
       - name: Run linter
         run: make lint
 
+      - name: Install shellcheck
+        run: |
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            if [ "$(id -u)" -eq 0 ]; then
+              apt-get update -qq && apt-get install -y -qq --no-install-recommends shellcheck
+            else
+              sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends shellcheck
+            fi
+          fi
+
       - name: Lint shell scripts
         run: |
           shellcheck .githooks/pre-commit .githooks/pre-push \
