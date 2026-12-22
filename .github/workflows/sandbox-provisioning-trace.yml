@@ -21,7 +21,7 @@ jobs:
   provision:
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, isolated, linux]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1

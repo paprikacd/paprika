@@ -12,15 +12,20 @@ concurrency:
 permissions:
   contents: read
 
-# These portable checks require disposable, non-publishing Cuttlefish workers.
-# Enforce repository and workflow access in the runner group before activation.
-# The integration and publishing jobs below still await dedicated pools.
+env:
+  NPM_CONFIG_AUDIT: "false"
+  NPM_CONFIG_FUND: "false"
+  NPM_CONFIG_PREFER_OFFLINE: "true"
+
+# All jobs run on Cuttlefish self-hosted Linux workers (Micropod containers/VMs).
+# Never fall back to GitHub-hosted runners. PR jobs keep the same-repo/collaborator
+# guard so untrusted forks cannot schedule onto self-hosted rigs.
 jobs:
   go-test:
     name: Go race tests (core)
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -63,7 +68,7 @@ jobs:
     name: Go race tests (Insights & gateway)
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -98,7 +103,7 @@ jobs:
     name: Go race tests (envtest)
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -142,7 +147,7 @@ jobs:
     name: Go and shell lint
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -200,7 +205,7 @@ jobs:
     name: UI, widget lab, TS SDK & MCP console
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -296,7 +301,7 @@ jobs:
     name: Insights UI package (shard 1/2 & build)
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -330,7 +335,7 @@ jobs:
     name: Insights UI package (shard 2/2 & lint)
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     steps:
       - name: Checkout
@@ -360,7 +365,7 @@ jobs:
     name: Generated code drift
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -441,7 +446,7 @@ jobs:
     name: Helm, Terraform, release & distribution contracts
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -581,7 +586,7 @@ jobs:
     name: Fleet console & session browser smoke
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -680,7 +685,7 @@ jobs:
     name: Insights MCP & dashboard browser smoke
     if: >-
       (github.event_name != 'pull_request' && github.event_name != 'pull_request_target' || (github.event.pull_request.head.repo.full_name == github.repository && !github.event.pull_request.head.repo.fork && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association)))
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -805,7 +810,7 @@ jobs:
        !github.event.pull_request.head.repo.fork &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
     # The service container must use this job’s private Docker server.
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       GOTOOLCHAIN: auto
@@ -833,22 +838,24 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
-          cache: true
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: ui/package-lock.json
 
       - name: Cache Playwright Chromium
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
 
       - name: Cache Go build (application records)
+        if: runner.environment == 'github-hosted'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/go-build
@@ -900,12 +907,13 @@ jobs:
       (github.event.pull_request.head.repo.full_name == github.repository &&
        !github.event.pull_request.head.repo.fork &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
-    # Kind uses an amd64 binary and its own disposable Docker environment.
-    runs-on: [self-hosted, cuttlefish, linux, X64, isolated]
+    # Kind selects the native Linux binary (arm64 or amd64) with pinned SHA256.
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     env:
       IMG: controller:latest
       KIND_SHA256: 50030de23cf40a18505f20426f6a8506bedf13c6e509244bd1fa9463721b0f54
+      KIND_SHA256_ARM64: b92cd615e97585de8ddade28ed5cd7feb4248d717c233eea5b03c37298900f5d
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -933,11 +941,24 @@ jobs:
 
       - name: Install kind
         run: |
-          kind_binary="kind-linux-amd64"
+          case "$(uname -m)" in
+            aarch64|arm64)
+              kind_binary="kind-linux-arm64"
+              kind_sha256="${KIND_SHA256_ARM64}"
+              ;;
+            x86_64|amd64)
+              kind_binary="kind-linux-amd64"
+              kind_sha256="${KIND_SHA256}"
+              ;;
+            *)
+              echo "::error::Unsupported Linux architecture: $(uname -m)"
+              exit 1
+              ;;
+          esac
           kind_url="https://kind.sigs.k8s.io/dl/v0.32.0/${kind_binary}"
           curl --fail --location --retry 5 --retry-all-errors \
             --output "${kind_binary}" "${kind_url}"
-          printf '%s  %s\n' "${KIND_SHA256}" "${kind_binary}" | sha256sum --check -
+          printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | sha256sum --check -
           install -d -m 0700 "$RUNNER_TEMP/kind-bin"
           install -m 0755 "${kind_binary}" "$RUNNER_TEMP/kind-bin/kind"
           echo "$RUNNER_TEMP/kind-bin" >> "$GITHUB_PATH"
@@ -986,10 +1007,8 @@ jobs:
 
   publish:
     name: Publish image
-    # Use the restricted Cuttlefish publisher for linux/amd64 images.
-    runs-on:
-      group: cuttlefish-release
-      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
+    # Cuttlefish Linux worker building and pushing linux/amd64 images via Buildx.
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 30
     outputs:
       digest: ${{ steps.build-push.outputs.digest }}

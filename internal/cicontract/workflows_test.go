@@ -34,6 +34,7 @@ type workflowRunStep struct {
 var pinnedActionRevisions = map[string]string{
 	"actions/cache":                      "55cc8345863c7cc4c66a329aec7e433d2d1c52a9",
 	"actions/checkout":                   "3d3c42e5aac5ba805825da76410c181273ba90b1",
+	"actions/download-artifact":          "9000827ccba6bdab643e8b6fd33ac0654aef8333",
 	"anchore/sbom-action/download-syft":  "dfcb83b97731532d72be422cbc51ee64adb6fd56",
 	"actions/upload-artifact":            "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
 	"actions/setup-go":                   "d8cbb8045d7f43706b9177cceb36c1f91a6644d5",
@@ -199,18 +200,24 @@ func testCanonicalCIJobTimeouts(t *testing.T) {
 
 func testCanonicalCICuttlefishRouting(t *testing.T) {
 	const (
-		cuttlefishRunsOn = `fromJSON(!github.event.pull_request.head.repo.fork && vars.CUTTLEFISH_RUNS_ON || '"ubuntu-latest"')`
-		goCache          = `runner.environment == 'github-hosted'`
-		nodeCache        = `runner.environment == 'github-hosted' && 'npm' || ''`
+		goCache   = `runner.environment == 'github-hosted'`
+		nodeCache = `runner.environment == 'github-hosted' && 'npm' || ''`
 	)
+	wantRunsOn := []string{"self-hosted", "cuttlefish", "linux"}
 	workflow := loadWorkflow(t, "ci.yml")
 	portable := []string{"go-test", "go-test-insights", "go-test-envtest", "go-lint", "ui", "ui-insights", "ui-insights-2", "generated", "contracts", "fleet-ui-smoke", "insights-ui-smoke"}
-	for _, jobID := range portable {
+	allJobs := append(append([]string{}, portable...), "application-records", "cluster-integration", "publish")
+	for _, jobID := range allJobs {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
-		if got := normalizeExpression(scalarString(job["runs-on"])); got != cuttlefishRunsOn {
-			t.Errorf("ci.yml job %q runs-on = %q, want the fork-guarded Cuttlefish expression", jobID, got)
+		if got := stringList(job["runs-on"]); !sameStrings(got, wantRunsOn) {
+			t.Errorf("ci.yml job %q runs-on = %v, want %v (Cuttlefish-only self-hosted Linux)", jobID, got, wantRunsOn)
 		}
-		requireUsesStep(t, job, "./.github/actions/reclaim-runner-disk", "ci.yml "+jobID+" job")
+		if jobID != "publish" {
+			cond := scalarString(job["if"])
+			if !strings.Contains(cond, "!github.event.pull_request.head.repo.fork") || !strings.Contains(cond, "author_association") {
+				t.Errorf("ci.yml PR-eligible job %q if = %q, want fork and author_association guard", jobID, cond)
+			}
+		}
 		for _, value := range anyList(job["steps"]) {
 			step, ok := value.(map[string]any)
 			if !ok {
@@ -230,31 +237,18 @@ func testCanonicalCICuttlefishRouting(t *testing.T) {
 			}
 		}
 	}
-	for _, jobID := range []string{"application-records", "cluster-integration", "publish"} {
+	for _, jobID := range portable {
 		job := requireMappingValue(t, workflow.jobs, jobID, "ci.yml jobs")
-		if got := scalarString(job["runs-on"]); got != "ubuntu-latest" {
-			t.Errorf("ci.yml job %q runs-on = %q, want ubuntu-latest", jobID, got)
-		}
-	}
-	// A self-hosted host is shared and reused: nothing routed there may hold
-	// secrets or write permissions.
-	for jobID, value := range workflow.jobs {
-		job, ok := value.(map[string]any)
-		if !ok || !strings.Contains(scalarString(job["runs-on"]), "CUTTLEFISH_RUNS_ON") {
-			continue
-		}
-		if !contains(portable, jobID) {
-			t.Errorf("ci.yml job %q is routed to Cuttlefish but is not an allowlisted portable job", jobID)
-		}
+		requireUsesStep(t, job, "./.github/actions/reclaim-runner-disk", "ci.yml "+jobID+" job")
 		for _, text := range allStrings(job) {
 			if strings.Contains(text, "secrets.") {
-				t.Errorf("ci.yml job %q is routed to Cuttlefish and references secrets", jobID)
+				t.Errorf("ci.yml portable job %q references secrets", jobID)
 				break
 			}
 		}
 		for _, scope := range []string{"contents", "packages", "id-token", "deployments", "pull-requests", "checks", "statuses", "actions"} {
 			if permission(workflow, job, scope) == "write" {
-				t.Errorf("ci.yml job %q is routed to Cuttlefish and holds %s: write", jobID, scope)
+				t.Errorf("ci.yml portable job %q holds %s: write", jobID, scope)
 			}
 		}
 	}
@@ -1037,8 +1031,8 @@ func assertReleaseWorkflowBoundary(t *testing.T, workflow workflowFile) {
 	}
 	for _, jobID := range []string{"preflight", "artifacts", "helm", "verify-publish"} {
 		job := requireMappingValue(t, workflow.jobs, jobID, "release.yml jobs")
-		if got := scalarString(job["runs-on"]); got != "ubuntu-24.04" {
-			t.Errorf("release.yml job %q runs-on = %q, want pinned ubuntu-24.04", jobID, got)
+		if got := stringList(job["runs-on"]); !sameStrings(got, []string{"self-hosted", "cuttlefish", "linux"}) {
+			t.Errorf("release.yml job %q runs-on = %v, want [self-hosted cuttlefish linux]", jobID, got)
 		}
 	}
 }
@@ -1505,12 +1499,17 @@ func testGitHubPagesPublishing(t *testing.T) {
 	if cancel := normalizeExpression(scalarString(concurrency["cancel-in-progress"])); cancel != "github.event_name == 'pull_request'" {
 		t.Errorf("gh-pages.yml concurrency.cancel-in-progress = %q after normalization, want exact PR-only cancellation so a publish is never cancelled", cancel)
 	}
-	deploy := requireMappingValue(t, workflow.jobs, "deploy", "gh-pages.yml jobs")
-	checkout := requireUsesStep(t, deploy, "actions/checkout@", "gh-pages.yml deploy job")
+	verify := requireMappingValue(t, workflow.jobs, "verify", "gh-pages.yml jobs")
+	checkout := requireUsesStep(t, verify, "actions/checkout@", "gh-pages.yml verify job")
 	checkoutWith := requireMappingValue(t, checkout, "with", "gh-pages.yml checkout step")
 	if persist, ok := checkoutWith["persist-credentials"].(bool); !ok || persist {
 		t.Errorf("gh-pages.yml checkout persist-credentials = %v, want false", checkoutWith["persist-credentials"])
 	}
+	deploy := requireMappingValue(t, workflow.jobs, "deploy", "gh-pages.yml jobs")
+	if needs := stringList(deploy["needs"]); !exactly(needs, "verify") {
+		t.Errorf("gh-pages.yml deploy needs = %v, want [verify]", needs)
+	}
+	requireUsesStep(t, deploy, "actions/download-artifact@", "gh-pages.yml deploy job")
 }
 
 func testE2ETriggers(t *testing.T) {
@@ -1546,16 +1545,19 @@ func testE2EKindChecksum(t *testing.T) {
 	workflow := loadWorkflow(t, "test-e2e.yml")
 	job := requireMappingValue(t, workflow.jobs, "test-e2e", "test-e2e.yml jobs")
 	environment := requireMappingValue(t, job, "env", "test-e2e.yml test-e2e job")
-	checksum := scalarString(environment["KIND_SHA256"])
-	if !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(checksum) {
-		t.Errorf("test-e2e.yml KIND_SHA256 = %q, want a pinned lowercase 64-hex digest", checksum)
+	for _, key := range []string{"KIND_SHA256", "KIND_SHA256_ARM64"} {
+		checksum := scalarString(environment[key])
+		if !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(checksum) {
+			t.Errorf("test-e2e.yml %s = %q, want a pinned lowercase 64-hex digest", key, checksum)
+		}
 	}
 	step := requireNamedStep(t, job, "Install kind", "test-e2e.yml test-e2e job")
 	run := scalarString(step["run"])
 	for _, want := range []string{
 		"curl --fail --location --retry 5 --retry-all-errors",
 		"kind-linux-amd64",
-		`printf '%s  %s\n' "${KIND_SHA256}" "${kind_binary}" | sha256sum --check -`,
+		"kind-linux-arm64",
+		`printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | sha256sum --check -`,
 	} {
 		if !containsActiveShellFragment(run, want) {
 			t.Errorf("test-e2e.yml Install kind step must actively use %q", want)

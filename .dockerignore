@@ -20,6 +20,9 @@
 # First-party dashboard starters served by GET /api/starters (go:embed in internal/insights/starters.go).
 !internal/insights/starters/*.json
 
+# Natural Earth 1:110m world land polygons (go:embed in internal/insights/render/maps.go).
+!internal/insights/render/world_land.txt
+
 # Observe MCP interactive dashboard widget HTML (go:embed in internal/observabilitygateway/insights_app.go).
 !internal/observabilitygateway/ui/dashboard.html
 

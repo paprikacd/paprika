@@ -7,6 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 ci_job_init cluster-integration
 export GOTOOLCHAIN=auto # ci.yml job env
 export IMG=controller:latest # ci.yml job env
+export KIND_SHA256_ARM64=b92cd615e97585de8ddade28ed5cd7feb4248d717c233eea5b03c37298900f5d # ci.yml job env
 
 # A uniquely named kind cluster per run. Its kubeconfig entry lands in this job's private KUBECONFIG
 # file, so the developer's clusters are never read or changed.

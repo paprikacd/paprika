@@ -12,9 +12,7 @@ concurrency:
 jobs:
   typescript-sdk:
     name: Package & Publish @paprika/insights
-    runs-on:
-      group: cuttlefish-release
-      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -115,9 +113,7 @@ jobs:
 
   chart-kit:
     name: Package & Publish @paprika/chart-kit
-    runs-on:
-      group: cuttlefish-release
-      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -214,9 +210,7 @@ jobs:
 
   terraform-provider:
     name: Build & Package terraform-provider-paprika
-    runs-on:
-      group: cuttlefish-release
-      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 20
     permissions:
       contents: read

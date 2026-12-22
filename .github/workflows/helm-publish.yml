@@ -15,9 +15,7 @@ permissions:
 
 jobs:
   publish:
-    runs-on:
-      group: cuttlefish-release
-      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 10
     steps:
       - name: Checkout

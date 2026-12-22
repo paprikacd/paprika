@@ -16,7 +16,7 @@ permissions:
 jobs:
   fleet-scale:
     name: Controlled fleet scale gate
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -38,7 +38,7 @@ jobs:
 
   insights-deep-qa:
     name: Insights visual, layout & performance regression
-    runs-on: [self-hosted, cuttlefish, linux, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 45
     env:
       GOTOOLCHAIN: auto
@@ -52,7 +52,7 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27.5'
-          cache: true
+          cache: ${{ runner.environment == 'github-hosted' }}
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0

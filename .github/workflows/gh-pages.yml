@@ -59,9 +59,7 @@ jobs:
       (github.event.pull_request.head.repo.full_name == github.repository &&
        !github.event.pull_request.head.repo.fork &&
        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.pull_request.author_association))
-    runs-on:
-      group: cuttlefish-ci
-      labels: [self-hosted, cuttlefish, linux, X64, isolated]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 15
     outputs:
       site_id: ${{ steps.site.outputs.artifact-id }}
@@ -72,17 +70,17 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
           cache-dependency-path: |
             landing/package-lock.json
             ui/packages/insights/lab/package-lock.json
             ui/package-lock.json
       - name: Install content builder dependencies
-        run: npm ci --prefix landing --no-audit --no-fund
+        run: npm ci --prefix landing --no-audit --no-fund --prefer-offline
       - name: Install chart gallery dependencies
-        run: npm ci --prefix ui/packages/insights/lab --no-audit --no-fund
+        run: npm ci --prefix ui/packages/insights/lab --no-audit --no-fund --prefer-offline
       - name: Install console dependencies for the demo build
-        run: npm ci --prefix ui --no-audit --no-fund
+        run: npm ci --prefix ui --no-audit --no-fund --prefer-offline
       - name: Verify Markdown rendering and links
         run: |
           npm test --prefix landing
@@ -134,9 +132,7 @@ jobs:
     if: github.repository == 'paprikacd/paprika' && github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     permissions:
       contents: write
-    runs-on:
-      group: cuttlefish-release
-      labels: [self-hosted, cuttlefish, linux, X64, isolated, release-publishing]
+    runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 10
     steps:
       - name: Require the verified site artifact ID
