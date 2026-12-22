@@ -183,7 +183,7 @@ func cloneCapsuleRecords(in []Record) []Record {
 	}
 	out := make([]Record, len(in))
 	for i := range in {
-		out[i] = in[i].Clone()
+		out[i] = in[i].cloneSharedObject()
 	}
 	return out
 }

@@ -274,11 +274,12 @@ func payloadContains(desired, live map[string]interface{}) bool {
 		// secrets declared via stringData don't report permanent drift.
 		desired = normalizeSecretStringData(desired)
 	}
+	var pathBuf [16]string
 	for k, dv := range desired {
 		if payloadExcludedKeys[k] {
 			continue
 		}
-		if !specContainsAt([]string{k}, dv, live[k]) {
+		if !specContainsAt(append(pathBuf[:0], k), dv, live[k]) {
 			return false
 		}
 	}
@@ -438,23 +439,24 @@ func specContainsAt(path []string, desired, live interface{}) bool {
 			return true
 		}
 	}
-	return fmt.Sprintf("%v", desired) == fmt.Sprintf("%v", live)
+	return scalarEqual(desired, live)
 }
 
 func mapContains(path []string, dMap, lMap map[string]interface{}) bool {
+	baseLen := len(path)
 	for k, dv := range dMap {
-		fieldPath := appendPath(path, k)
+		path = append(path[:baseLen], k)
 		lv, ok := lMap[k]
 		if !ok {
 			// An explicit null is the manifest-level way to say "field absent".
 			// server-side apply removes the field, so a live object whose key is
 			// missing matches a declared null and is not drift.
-			if dv == nil || isOmittedKubernetesDefault(fieldPath, dv) {
+			if dv == nil || isOmittedKubernetesDefault(path, dv) {
 				continue
 			}
 			return false
 		}
-		if !specContainsAt(fieldPath, dv, lv) {
+		if !specContainsAt(path, dv, lv) {
 			return false
 		}
 	}
@@ -478,6 +480,42 @@ func sliceContains(path []string, dSlice, lSlice []interface{}) bool {
 		}
 	}
 	return true
+}
+
+// scalarEqual compares scalar YAML/JSON values without allocating formatted
+// strings on the common typed paths, falling back to fmt.Sprintf only when
+// types differ (e.g. int64 vs float64) or are non-primitive.
+func scalarEqual(desired, live interface{}) bool {
+	if desired == nil || live == nil {
+		return desired == nil && live == nil
+	}
+	if d, ok := desired.(string); ok {
+		l, lok := live.(string)
+		return lok && d == l
+	}
+	if d, ok := desired.(bool); ok {
+		l, lok := live.(bool)
+		return lok && d == l
+	}
+	if d, ok := scalarNumber(desired); ok {
+		if l, lok := scalarNumber(live); lok {
+			return d == l
+		}
+	}
+	return fmt.Sprintf("%v", desired) == fmt.Sprintf("%v", live)
+}
+
+func scalarNumber(v interface{}) (float64, bool) {
+	switch n := v.(type) {
+	case int64:
+		return float64(n), true
+	case int:
+		return float64(n), true
+	case float64:
+		return n, true
+	default:
+		return 0, false
+	}
 }
 
 func appendPath(path []string, key string) []string {
@@ -518,6 +556,12 @@ func isZeroNumber(value interface{}) bool {
 	switch v := value.(type) {
 	case string:
 		return v == "0"
+	case int64:
+		return v == 0
+	case int:
+		return v == 0
+	case float64:
+		return v == 0
 	default:
 		n, err := strconv.ParseFloat(fmt.Sprintf("%v", value), 64)
 		return err == nil && n == 0
@@ -539,6 +583,11 @@ func isResourceQuantityPath(path []string) bool {
 }
 
 func quantitiesEqual(desired, live interface{}) bool {
+	if ds, ok := desired.(string); ok {
+		if ls, ok := live.(string); ok && ds == ls {
+			return true
+		}
+	}
 	desiredQty, ok := parseQuantity(desired)
 	if !ok {
 		return false

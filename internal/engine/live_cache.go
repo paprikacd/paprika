@@ -27,9 +27,10 @@ type LiveResourceCache struct {
 	// The usual cause is RBAC: the factory watches every namespace, so a
 	// controller granted a resource only in the namespaces it deploys to can
 	// never establish this watch.
-	unsynced     map[string]struct{}
-	dynClient    dynamic.Interface
-	resyncPeriod time.Duration
+	unsynced      map[string]struct{}
+	dynClient     dynamic.Interface
+	resyncPeriod  time.Duration
+	labelSelector string
 	// syncTimeout bounds the wait for a new informer's initial sync. It is a
 	// field rather than a constant only so tests can reach the failure path
 	// without waiting the full production timeout.
@@ -38,13 +39,21 @@ type LiveResourceCache struct {
 
 // NewLiveResourceCache creates a cache for live resources.
 func NewLiveResourceCache(dynClient dynamic.Interface) *LiveResourceCache {
+	return NewLiveResourceCacheWithLabelSelector(dynClient, "")
+}
+
+// NewLiveResourceCacheWithLabelSelector creates a cache whose informers apply a
+// server-side label selector (for example "app.paprika.io/managed-by=paprika")
+// so unrelated cluster objects are never downloaded or retained in memory.
+func NewLiveResourceCacheWithLabelSelector(dynClient dynamic.Interface, labelSelector string) *LiveResourceCache {
 	return &LiveResourceCache{
-		factories:    make(map[string]informers.GenericInformer),
-		stopChans:    make(map[string]chan struct{}),
-		unsynced:     make(map[string]struct{}),
-		dynClient:    dynClient,
-		resyncPeriod: 10 * time.Minute,
-		syncTimeout:  30 * time.Second,
+		factories:     make(map[string]informers.GenericInformer),
+		stopChans:     make(map[string]chan struct{}),
+		unsynced:      make(map[string]struct{}),
+		dynClient:     dynClient,
+		resyncPeriod:  10 * time.Minute,
+		labelSelector: labelSelector,
+		syncTimeout:   30 * time.Second,
 	}
 }
 
@@ -56,6 +65,9 @@ func NewLiveResourceCache(dynClient dynamic.Interface) *LiveResourceCache {
 // them missing. A cache that answers "none" when it simply does not know turns
 // every resource of that kind into a phantom deletion.
 func (c *LiveResourceCache) Get(ctx context.Context, gvr schema.GroupVersionResource, namespace string, selector labels.Selector) ([]unstructured.Unstructured, error) {
+	if !c.coversSelector(selector) {
+		return nil, fmt.Errorf("selector %q is broader than live cache scope %q", selector, c.labelSelector)
+	}
 	informer, err := c.getInformer(ctx, gvr)
 	if err != nil {
 		return nil, err
@@ -130,8 +142,11 @@ func (c *LiveResourceCache) getInformer(ctx context.Context, gvr schema.GroupVer
 		return inf, nil
 	}
 
-	factory := dynamicinformer.NewFilteredDynamicSharedInformerFactory(c.dynClient, c.resyncPeriod, metav1.NamespaceAll, nil)
-	inf = factory.ForResource(gvr)
+	inf, err := c.newGVRInformer(gvr)
+	if err != nil {
+		c.mu.Unlock()
+		return nil, err
+	}
 	stopCh := make(chan struct{})
 	c.factories[key] = inf
 	c.stopChans[key] = stopCh
@@ -151,6 +166,22 @@ func (c *LiveResourceCache) getInformer(ctx context.Context, gvr schema.GroupVer
 		c.unsynced[key] = struct{}{}
 		c.mu.Unlock()
 		return nil, fmt.Errorf("informer for %s did not sync", gvr)
+	}
+	return inf, nil
+}
+
+func (c *LiveResourceCache) newGVRInformer(gvr schema.GroupVersionResource) (informers.GenericInformer, error) {
+	var tweak dynamicinformer.TweakListOptionsFunc
+	if c.labelSelector != "" {
+		sel := c.labelSelector
+		tweak = func(opts *metav1.ListOptions) {
+			opts.LabelSelector = sel
+		}
+	}
+	factory := dynamicinformer.NewFilteredDynamicSharedInformerFactory(c.dynClient, c.resyncPeriod, metav1.NamespaceAll, tweak)
+	inf := factory.ForResource(gvr)
+	if err := inf.Informer().SetTransform(stripLiveCacheObject); err != nil {
+		return nil, fmt.Errorf("set live cache transform for %s: %w", gvr, err)
 	}
 	return inf, nil
 }
@@ -199,4 +230,56 @@ func (c *LiveResourceCache) Stop() {
 	}
 	c.stopChans = make(map[string]chan struct{})
 	c.factories = make(map[string]informers.GenericInformer)
+}
+
+// coversSelector reports whether every object matching selector is guaranteed
+// to be present in this cache's server-side labelSelector scope.
+func (c *LiveResourceCache) coversSelector(selector labels.Selector) bool {
+	if c.labelSelector == "" {
+		return true
+	}
+	if selector == nil || selector.Empty() {
+		return false
+	}
+	cacheSel, err := labels.Parse(c.labelSelector)
+	if err != nil {
+		return false
+	}
+	cacheReqs, cacheOK := cacheSel.Requirements()
+	queryReqs, queryOK := selector.Requirements()
+	if !cacheOK || !queryOK {
+		return false
+	}
+	for _, want := range cacheReqs {
+		if !hasRequirement(queryReqs, want) {
+			return false
+		}
+	}
+	return true
+}
+
+func hasRequirement(reqs labels.Requirements, want labels.Requirement) bool {
+	for _, have := range reqs {
+		if have.Key() == want.Key() && have.Operator() == want.Operator() && have.Values().Equal(want.Values()) {
+			return true
+		}
+	}
+	return false
+}
+
+// stripLiveCacheObject drops high-churn, high-memory metadata fields
+// (managedFields and kubectl last-applied-configuration) before objects enter
+// the informer store. ScalableDiffEngine never compares either field.
+func stripLiveCacheObject(obj any) (any, error) {
+	u, ok := obj.(*unstructured.Unstructured)
+	if !ok || u == nil {
+		return obj, nil
+	}
+	if meta, ok := u.Object["metadata"].(map[string]interface{}); ok {
+		delete(meta, "managedFields")
+		if anns, ok := meta["annotations"].(map[string]interface{}); ok {
+			delete(anns, "kubectl.kubernetes.io/last-applied-configuration")
+		}
+	}
+	return u, nil
 }

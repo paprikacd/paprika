@@ -652,3 +652,45 @@ func BenchmarkHorizon_IterEarlyBreak(b *testing.B) {
 		}
 	}
 }
+
+func BenchmarkHorizon_AppendWithAgedErrorAtHead(b *testing.B) {
+	base := time.Date(2026, 12, 22, 12, 0, 0, 0, time.UTC)
+	now := base.Add(2 * time.Hour)
+	h := NewHorizon(&Config{
+		MaxBytes:   32 << 20,
+		MaxRecords: 4096,
+		WarmWindow: 15 * time.Minute,
+		Now:        func() time.Time { return now },
+	})
+	// Seed an aged protected Error record at index 0 followed by 2,000 recent records,
+	// reproducing the steady-state production condition where h.records[0] stays older
+	// than WarmWindow across subsequent ingests.
+	h.Append(&Record{
+		Timestamp: base,
+		Signal:    SignalK8sEvent,
+		Severity:  SeverityError,
+		Entity:    EntityKey{Cluster: "in-cluster", Namespace: "prod", Application: "api", Kind: "Pod", Name: "api-0"},
+		Summary:   "OOMKilled",
+	})
+	for i := range 2000 {
+		h.Append(&Record{
+			Timestamp: now.Add(-time.Minute),
+			Signal:    SignalK8sEvent,
+			Severity:  SeverityInfo,
+			Entity:    EntityKey{Cluster: "in-cluster", Namespace: "prod", Application: "api", Kind: "Pod", Name: fmt.Sprintf("pod-%d", i%32)},
+			Summary:   "Scheduled",
+		})
+	}
+	rec := Record{
+		Timestamp: now,
+		Signal:    SignalLog,
+		Severity:  SeverityInfo,
+		Entity:    EntityKey{Cluster: "in-cluster", Namespace: "prod", Application: "api", Kind: "Pod", Name: "api-1"},
+		Summary:   "request served 200",
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		h.Append(&rec)
+	}
+}

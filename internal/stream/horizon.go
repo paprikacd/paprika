@@ -50,12 +50,14 @@ type Horizon struct {
 	droppedCount       uint64
 	effectiveHotWindow time.Duration
 
-	rateBucketStart time.Time
-	rateBucketCount int
-	ingestRateEWMA  float64
-	lastCompactSeq  uint64
-	compactScratch  []Record
-	compactSeen     map[compactKey]int
+	rateBucketStart  time.Time
+	rateBucketCount  int
+	ingestRateEWMA   float64
+	lastCompactSeq   uint64
+	lastWarmEvictSeq uint64
+	lastWarmEvictAt  time.Time
+	compactScratch   []Record
+	compactSeen      map[compactKey]int
 
 	retentionProtector atomic.Pointer[func(rec *Record, now time.Time) bool]
 	facetsCache        atomic.Pointer[horizonFacets]
@@ -525,8 +527,10 @@ func (h *Horizon) currentRateLocked(now time.Time) float64 {
 
 func (h *Horizon) enforceBudgetLocked(now time.Time) {
 	warmCutoff := now.Add(-h.cfg.WarmWindow)
-	if len(h.records) > 64 && h.records[0].Timestamp.Before(warmCutoff) {
+	if h.shouldSweepWarmLocked(now, warmCutoff) {
 		h.evictBeforeLocked(warmCutoff)
+		h.lastWarmEvictSeq = h.latestSeq
+		h.lastWarmEvictAt = now
 	}
 
 	pressure := h.pressureRatioLocked()
@@ -544,6 +548,17 @@ func (h *Horizon) enforceBudgetLocked(now time.Time) {
 	}
 
 	h.refreshOldestSequenceLocked()
+}
+
+func (h *Horizon) shouldSweepWarmLocked(now, warmCutoff time.Time) bool {
+	if len(h.records) <= 64 || !h.records[0].Timestamp.Before(warmCutoff) {
+		return false
+	}
+	if h.records[0].Severity < SeverityError && h.records[0].Signal != SignalAnomaly {
+		return true
+	}
+	warmStride := uint64(max(h.cfg.MaxRecords/16, 64))
+	return h.lastWarmEvictSeq == 0 || h.latestSeq-h.lastWarmEvictSeq >= warmStride || now.Sub(h.lastWarmEvictAt) >= 2*time.Second
 }
 
 func (h *Horizon) pressureRatioLocked() float64 {
@@ -572,7 +587,7 @@ func (h *Horizon) adaptHotWindowLocked(pressure float64) {
 }
 
 func (h *Horizon) evictBeforeLocked(cutoff time.Time) {
-	kept := h.records[:0]
+	writeIdx := 0
 	for i := range h.records {
 		rec := &h.records[i]
 		if rec.Timestamp.Before(cutoff) && rec.Severity < SeverityError && rec.Signal != SignalAnomaly {
@@ -580,10 +595,15 @@ func (h *Horizon) evictBeforeLocked(cutoff time.Time) {
 			h.evictedCount++
 			continue
 		}
-		kept = append(kept, *rec)
+		if writeIdx != i {
+			h.records[writeIdx] = *rec
+		}
+		writeIdx++
 	}
-	clear(h.records[len(kept):])
-	h.records = kept
+	if writeIdx < len(h.records) {
+		clear(h.records[writeIdx:])
+		h.records = h.records[:writeIdx]
+	}
 }
 
 func (h *Horizon) prepareCompactBuffersLocked() []Record {

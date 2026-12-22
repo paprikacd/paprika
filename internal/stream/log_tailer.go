@@ -6,21 +6,30 @@ import (
 	"encoding/json"
 	"fmt"
 	"regexp"
-	"sort"
 	"strings"
 	"sync"
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/apimachinery/pkg/labels"
 	"k8s.io/client-go/kubernetes"
+	corev1listers "k8s.io/client-go/listers/core/v1"
+	"k8s.io/client-go/tools/cache"
 )
 
 const (
 	defaultTailLines       int64 = 25
 	maxLogLineBytes              = 64 << 10
 	logTailReconcilePeriod       = 10 * time.Second
+	logTailMissBackoff           = 15 * time.Second
 )
+
+type clusterLogSource struct {
+	client    kubernetes.Interface
+	podLister corev1listers.PodLister
+	podSynced cache.InformerSynced
+}
 
 var (
 	reTraceID         = regexp.MustCompile(`(?i)(?:trace[_-]?id|traceID)["=:\s]+([0-9a-f]{16,32})`)
@@ -52,8 +61,9 @@ var logScannerBufPool = sync.Pool{
 type PodLogTailer struct {
 	engine *Engine
 
-	clients  sync.Map // cluster -> kubernetes.Interface
+	clients  sync.Map // cluster -> clusterLogSource
 	tails    sync.Map // tailKey -> *activePodTail
+	misses   sync.Map // focusKey -> time.Time (backoff until)
 	reconcMu sync.Mutex
 	wg       sync.WaitGroup
 }
@@ -65,18 +75,30 @@ func NewPodLogTailer(engine *Engine) *PodLogTailer {
 
 // RegisterCluster registers a Kubernetes clientset for dynamic pod log tailing.
 func (t *PodLogTailer) RegisterCluster(cluster string, client kubernetes.Interface) {
+	t.RegisterClusterWithLister(cluster, client, nil, nil)
+}
+
+// RegisterClusterWithLister registers a Kubernetes clientset alongside an
+// informer-backed PodLister so target pod selection reads straight from the
+// in-memory informer cache instead of issuing repeated network Pod LIST calls.
+func (t *PodLogTailer) RegisterClusterWithLister(cluster string, client kubernetes.Interface, podLister corev1listers.PodLister, podSynced cache.InformerSynced) {
 	if client == nil {
 		return
 	}
 	if strings.TrimSpace(cluster) == "" {
 		cluster = "in-cluster"
 	}
-	t.clients.Store(cluster, client)
+	t.clients.Store(cluster, clusterLogSource{
+		client:    client,
+		podLister: podLister,
+		podSynced: podSynced,
+	})
 }
 
 // UnregisterCluster detaches all active pod log tails for cluster.
 func (t *PodLogTailer) UnregisterCluster(cluster string) {
 	t.clients.Delete(cluster)
+	t.misses.Clear()
 	t.tails.Range(func(k, v any) bool {
 		if tail, ok := v.(*activePodTail); ok && tail.cluster == cluster {
 			if _, loaded := t.tails.LoadAndDelete(k); loaded {
@@ -184,28 +206,55 @@ func (t *PodLogTailer) hasTailForFocus(focusKey string) bool {
 	return found
 }
 
+func (t *PodLogTailer) isMissBackedOff(focusKey string, now time.Time) bool {
+	untilRaw, backedOff := t.misses.Load(focusKey)
+	if !backedOff {
+		return false
+	}
+	if until, okTime := untilRaw.(time.Time); okTime && now.Before(until) {
+		return true
+	}
+	t.misses.Delete(focusKey)
+	return false
+}
+
+func (t *PodLogTailer) selectTargetPod(ctx context.Context, src *clusterLogSource, target *FocusTarget) *corev1.Pod {
+	if src.podLister != nil && (src.podSynced == nil || src.podSynced()) {
+		cachedPods, err := src.podLister.Pods(target.Namespace).List(labels.Everything())
+		if err != nil {
+			return nil
+		}
+		return selectHottestPodPtrs(cachedPods, target.Application)
+	}
+	listCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
+	defer cancel()
+	pods, err := src.client.CoreV1().Pods(target.Namespace).List(listCtx, metav1.ListOptions{Limit: 100})
+	if err != nil || len(pods.Items) == 0 {
+		return nil
+	}
+	return selectHottestPod(pods.Items, target.Application)
+}
+
 func (t *PodLogTailer) attachBestPodForTarget(ctx context.Context, target *FocusTarget) bool {
 	cluster := firstNonEmpty(target.Cluster, "in-cluster")
-	rawClient, ok := t.clients.Load(cluster)
+	rawSrc, ok := t.clients.Load(cluster)
 	if !ok || target.Namespace == "" {
 		return false
 	}
-	client, ok := rawClient.(kubernetes.Interface)
-	if !ok || client == nil {
+	src, ok := rawSrc.(clusterLogSource)
+	if !ok || src.client == nil {
 		return false
 	}
-
-	listCtx, cancel := context.WithTimeout(ctx, 4*time.Second)
-	defer cancel()
-	pods, err := client.CoreV1().Pods(target.Namespace).List(listCtx, metav1.ListOptions{Limit: 100})
-	if err != nil || len(pods.Items) == 0 {
+	now := t.engine.cfg.Now()
+	if t.isMissBackedOff(target.Key, now) {
 		return false
 	}
-
-	pod := selectHottestPod(pods.Items, target.Application)
+	pod := t.selectTargetPod(ctx, &src, target)
 	if pod == nil {
+		t.misses.Store(target.Key, now.Add(logTailMissBackoff))
 		return false
 	}
+	t.misses.Delete(target.Key)
 	container := firstContainerName(pod)
 	tailKey := fmt.Sprintf("%s/%s/%s", cluster, pod.Namespace, pod.Name)
 
@@ -226,7 +275,7 @@ func (t *PodLogTailer) attachBestPodForTarget(ctx context.Context, target *Focus
 	t.wg.Add(1)
 	go func() {
 		defer t.wg.Done()
-		t.streamPodLogs(tailCtx, client, tail, tailKey, target.Application)
+		t.streamPodLogs(tailCtx, src.client, tail, tailKey, target.Application)
 	}()
 	return true
 }
@@ -302,24 +351,44 @@ func (t *PodLogTailer) stopAll() {
 }
 
 func selectHottestPod(pods []corev1.Pod, app string) *corev1.Pod {
-	candidates := make([]*corev1.Pod, 0, len(pods))
+	var best *corev1.Pod
+	bestScore := -1
 	for i := range pods {
 		p := &pods[i]
-		if app != "" {
-			inferred := extractAppLabel(p.Labels, "Pod", p.Name)
-			if !strings.EqualFold(inferred, app) && !strings.HasPrefix(p.Name, app) {
-				continue
-			}
+		if !podMatchesApp(p, app) {
+			continue
 		}
-		candidates = append(candidates, p)
+		score := podUrgencyScore(p)
+		if best == nil || score > bestScore {
+			best = p
+			bestScore = score
+		}
 	}
-	if len(candidates) == 0 {
-		return nil
+	return best
+}
+
+func selectHottestPodPtrs(pods []*corev1.Pod, app string) *corev1.Pod {
+	var best *corev1.Pod
+	bestScore := -1
+	for _, p := range pods {
+		if p == nil || !podMatchesApp(p, app) {
+			continue
+		}
+		score := podUrgencyScore(p)
+		if best == nil || score > bestScore {
+			best = p
+			bestScore = score
+		}
 	}
-	sort.Slice(candidates, func(i, j int) bool {
-		return podUrgencyScore(candidates[i]) > podUrgencyScore(candidates[j])
-	})
-	return candidates[0]
+	return best
+}
+
+func podMatchesApp(p *corev1.Pod, app string) bool {
+	if app == "" {
+		return true
+	}
+	inferred := extractAppLabel(p.Labels, "Pod", p.Name)
+	return strings.EqualFold(inferred, app) || strings.HasPrefix(p.Name, app)
 }
 
 func podUrgencyScore(p *corev1.Pod) int {

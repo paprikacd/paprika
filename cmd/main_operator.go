@@ -503,17 +503,19 @@ func buildOperatorManager(cfg *cliConfig, scheme *runtime.Scheme, metricsOpts *m
 		LeaderElection:         leaderElect,
 		LeaderElectionID:       "paprika-operator.paprika.io",
 		Cache: crcache.Options{
-			SyncPeriod: ptr.To(cfg.CacheResyncPeriod),
+			SyncPeriod:       ptr.To(cfg.CacheResyncPeriod),
+			DefaultTransform: crcache.TransformStripManagedFields(),
 		},
 		Client: client.Options{
 			Cache: &client.CacheOptions{
 				// Controllers read Secrets (kubeconfig refs, repository
-				// basic auth) through the delegating client; without
-				// DisableFor the first keyed read lazily starts a
-				// cluster-wide Secret informer, caching every Secret for
-				// what is an occasional GET. No controller watches Secrets,
-				// so nothing is lost by routing reads direct.
-				DisableFor: []client.Object{&corev1.Secret{}},
+				// basic auth) and ConfigMaps (artifact refs, inline manifest
+				// snapshots) through the delegating client; without DisableFor
+				// the first keyed read lazily starts a cluster-wide informer,
+				// caching every Secret and ConfigMap (including large Insights
+				// dashboards) in RAM. ReleaseReconciler watches owned ConfigMaps
+				// with builder.OnlyMetadata so Data/BinaryData is never cached.
+				DisableFor: []client.Object{&corev1.Secret{}, &corev1.ConfigMap{}},
 			},
 		},
 		Controller: config.Controller{

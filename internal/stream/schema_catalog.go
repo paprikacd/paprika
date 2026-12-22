@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1273,7 +1274,7 @@ func deduplicateSchemaFields(in []TriggerSchemaField) []TriggerSchemaField {
 		seen[in[i].CELExpr] = struct{}{}
 		out = append(out, in[i])
 	}
-	return out
+	return slices.Clip(out)
 }
 
 func firstSentence(raw string, maxLen int) string {

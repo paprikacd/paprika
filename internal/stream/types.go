@@ -316,6 +316,21 @@ func (r *Record) Clone() Record {
 	return out
 }
 
+// cloneSharedObject copies mutable top-level fields (Labels, Metric) while
+// sharing the immutable sanitized Object map across internal caches (CRD LRU,
+// FlightRecorder capsules). Callers must never mutate Record.Object in place.
+func (r *Record) cloneSharedObject() Record {
+	out := *r
+	if r.Labels != nil {
+		out.Labels = maps.Clone(r.Labels)
+	}
+	if r.Metric != nil {
+		m := *r.Metric
+		out.Metric = &m
+	}
+	return out
+}
+
 // EstimateBytes returns a deterministic memory footprint estimate for bounded
 // horizon accounting.
 func (r *Record) EstimateBytes() int {

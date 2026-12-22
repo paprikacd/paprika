@@ -3,6 +3,7 @@ package kube
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/metadata"
 	"k8s.io/client-go/rest"
 	"k8s.io/metrics/pkg/client/clientset/versioned"
 )
@@ -23,6 +25,11 @@ type ClientBuilder func(*rest.Config) (kubernetes.Interface, *http.Client, error
 // client that has already been built for it, so a drill-down into a remote
 // resource shares the connection pool the core client holds.
 type DynamicBuilder func(*rest.Config, *http.Client) (dynamic.Interface, error)
+
+// MetadataBuilder constructs a lightweight PartialObjectMetadata client over
+// the cluster's shared HTTP client so inventory counts avoid downloading full
+// Pod/Namespace specs and statuses.
+type MetadataBuilder func(*rest.Config, *http.Client) (metadata.Interface, error)
 
 // MetricsBuilder constructs the metrics.k8s.io clientset for a cluster over an
 // HTTP client that has already been built for it, so the aggregated API shares
@@ -52,9 +59,10 @@ type MetricsBuilder func(*rest.Config, *http.Client) (versioned.Interface, error
 // on every reconcile thereafter. An RWMutex would put every reconcile across
 // every cluster behind one lock for a value that almost never changes.
 type Clients struct {
-	build        ClientBuilder
-	buildMetrics MetricsBuilder
-	buildDynamic DynamicBuilder
+	build         ClientBuilder
+	buildMetrics  MetricsBuilder
+	buildDynamic  DynamicBuilder
+	buildMetadata MetadataBuilder
 
 	// clusterKey -> *entry. Never deleted except by Close or a credential
 	// change, so the map stays the size of the fleet.
@@ -81,16 +89,31 @@ type entry struct {
 	// arbitrary resources, built over the same http client as the typed one.
 	dynamic    dynamic.Interface
 	dynamicErr error
+
+	// metadata holds the PartialObjectMetadata client used for lightweight
+	// inventory counts over the same http client as the typed one.
+	metadata    metadata.Interface
+	metadataErr error
 }
 
 // NewClients returns a cache that builds real clientsets.
 func NewClients() *Clients {
-	return &Clients{build: defaultBuilder, buildMetrics: defaultMetricsBuilder, buildDynamic: defaultDynamicBuilder}
+	return &Clients{
+		build:         defaultBuilder,
+		buildMetrics:  defaultMetricsBuilder,
+		buildDynamic:  defaultDynamicBuilder,
+		buildMetadata: defaultMetadataBuilder,
+	}
 }
 
 // NewClientsWithBuilder returns a cache that builds clients through fn.
 func NewClientsWithBuilder(fn ClientBuilder) *Clients {
-	return &Clients{build: fn, buildMetrics: defaultMetricsBuilder, buildDynamic: defaultDynamicBuilder}
+	return &Clients{
+		build:         fn,
+		buildMetrics:  defaultMetricsBuilder,
+		buildDynamic:  defaultDynamicBuilder,
+		buildMetadata: defaultMetadataBuilder,
+	}
 }
 
 func defaultBuilder(cfg *rest.Config) (kubernetes.Interface, *http.Client, error) {
@@ -123,6 +146,36 @@ func defaultDynamicBuilder(cfg *rest.Config, httpClient *http.Client) (dynamic.I
 		return nil, fmt.Errorf("building dynamic client: %w", err)
 	}
 	return client, nil
+}
+
+// defaultMetadataBuilder builds a PartialObjectMetadata client over httpClient,
+// reusing the connection pool the typed client already holds for cfg.
+func defaultMetadataBuilder(cfg *rest.Config, httpClient *http.Client) (metadata.Interface, error) {
+	if httpClient == nil {
+		return nil, errors.New("building metadata client: nil http client")
+	}
+	metaCfg := metadata.ConfigFor(cfg)
+	client, err := metadata.NewForConfigAndClient(metaCfg, httpClient)
+	if err != nil {
+		return nil, fmt.Errorf("building metadata client: %w", err)
+	}
+	return client, nil
+}
+
+// MetadataFor returns the PartialObjectMetadata client for clusterKey, sharing
+// the connection pool built for the typed client.
+func (c *Clients) MetadataFor(clusterKey string, cfg *rest.Config) (metadata.Interface, error) {
+	current, err := c.entryFor(clusterKey, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if current.metadataErr != nil {
+		return nil, current.metadataErr
+	}
+	if current.metadata == nil {
+		return nil, fmt.Errorf("no metadata client is configured for cluster %q", clusterKey)
+	}
+	return current.metadata, nil
 }
 
 // DynamicFor returns the dynamic client for clusterKey, building it on first
@@ -214,19 +267,7 @@ func (c *Clients) entryFor(clusterKey string, cfg *rest.Config) (*entry, error) 
 		}
 
 		current.once.Do(func() {
-			current.client, current.http, current.err = c.build(cfg)
-			if current.err != nil {
-				return
-			}
-			// Each optional client is built independently: a cluster whose
-			// metrics.k8s.io client cannot be built must still serve core and
-			// dynamic reads, and a test cache may install only some builders.
-			if c.buildMetrics != nil {
-				current.metrics, current.metricsErr = c.buildMetrics(cfg, current.http)
-			}
-			if c.buildDynamic != nil {
-				current.dynamic, current.dynamicErr = c.buildDynamic(cfg, current.http)
-			}
+			c.buildEntryClients(current, cfg)
 		})
 		if current.err != nil {
 			// A failed build must not be cached forever, or a cluster that was
@@ -235,6 +276,25 @@ func (c *Clients) entryFor(clusterKey string, cfg *rest.Config) (*entry, error) 
 			return nil, current.err
 		}
 		return current, nil
+	}
+}
+
+func (c *Clients) buildEntryClients(current *entry, cfg *rest.Config) {
+	current.client, current.http, current.err = c.build(cfg)
+	if current.err != nil {
+		return
+	}
+	// Each optional client is built independently: a cluster whose
+	// metrics.k8s.io or metadata client cannot be built must still serve core
+	// and dynamic reads, and a test cache may install only some builders.
+	if c.buildMetrics != nil {
+		current.metrics, current.metricsErr = c.buildMetrics(cfg, current.http)
+	}
+	if c.buildDynamic != nil {
+		current.dynamic, current.dynamicErr = c.buildDynamic(cfg, current.http)
+	}
+	if c.buildMetadata != nil {
+		current.metadata, current.metadataErr = c.buildMetadata(cfg, current.http)
 	}
 }
 

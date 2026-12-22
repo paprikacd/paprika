@@ -338,12 +338,16 @@ func addDashboardObservation(summary *DashboardSeriesSummary, point Point) {
 		return
 	}
 	summary.Samples++
-	if summary.FirstAt == nil || point.Timestamp < *summary.FirstAt {
+	if summary.FirstAt == nil {
 		summary.FirstAt = dashboardNumber(point.Timestamp)
+	} else if point.Timestamp < *summary.FirstAt {
+		*summary.FirstAt = point.Timestamp
 	}
 	valid := dashboardFiniteValue(point.Value)
-	if summary.LastAt == nil || point.Timestamp >= *summary.LastAt {
+	if summary.LastAt == nil {
 		summary.LastAt, summary.TailMissing = dashboardNumber(point.Timestamp), !valid
+	} else if point.Timestamp >= *summary.LastAt {
+		*summary.LastAt, summary.TailMissing = point.Timestamp, !valid
 	}
 	if !valid {
 		summary.Missing++
@@ -354,18 +358,29 @@ func addDashboardObservation(summary *DashboardSeriesSummary, point Point) {
 
 func addDashboardFiniteObservation(summary *DashboardSeriesSummary, point Point) {
 	summary.Valid++
-	if summary.First == nil || point.Timestamp < summary.First.Timestamp {
+	val := *point.Value
+	if summary.First == nil {
 		summary.First = dashboardPoint(point)
+	} else if point.Timestamp < summary.First.Timestamp {
+		summary.First.Timestamp = point.Timestamp
+		*summary.First.Value = val
 	}
 	// This >= tie rule matches latestPoint in chart-data.ts.
-	if summary.Last == nil || point.Timestamp >= summary.Last.Timestamp {
+	if summary.Last == nil {
 		summary.Last = dashboardPoint(point)
+	} else if point.Timestamp >= summary.Last.Timestamp {
+		summary.Last.Timestamp = point.Timestamp
+		*summary.Last.Value = val
 	}
-	if summary.Min == nil || *point.Value < *summary.Min {
-		summary.Min = dashboardNumber(*point.Value)
+	if summary.Min == nil {
+		summary.Min = dashboardNumber(val)
+	} else if val < *summary.Min {
+		*summary.Min = val
 	}
-	if summary.Max == nil || *point.Value > *summary.Max {
-		summary.Max = dashboardNumber(*point.Value)
+	if summary.Max == nil {
+		summary.Max = dashboardNumber(val)
+	} else if val > *summary.Max {
+		*summary.Max = val
 	}
 }
 

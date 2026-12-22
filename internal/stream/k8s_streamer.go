@@ -24,6 +24,7 @@ import (
 	"k8s.io/client-go/dynamic"
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/kubernetes"
+	corev1listers "k8s.io/client-go/listers/core/v1"
 	"k8s.io/client-go/metadata"
 	"k8s.io/client-go/metadata/metadatainformer"
 	"k8s.io/client-go/rest"
@@ -96,6 +97,8 @@ type clusterRunner struct {
 	httpClient   *http.Client
 	runCtx       context.Context
 	cancel       context.CancelFunc
+	podLister    corev1listers.PodLister
+	podSynced    cache.InformerSynced
 	metaFactory  metadatainformer.SharedInformerFactory
 	protoWatch   int
 	crdMetaWatch atomic.Int64
@@ -339,7 +342,7 @@ func (s *K8sStreamer) AttachCluster(ctx context.Context, src *ClusterSource) err
 			cancel()
 			return err
 		}
-		s.tailer.RegisterCluster(cp.Name, cp.Typed)
+		s.tailer.RegisterClusterWithLister(cp.Name, cp.Typed, runner.podLister, runner.podSynced)
 	}
 	if cp.Metadata != nil {
 		if err := s.startCRDMetadataInformers(runCtx, runner); err != nil {
@@ -526,6 +529,8 @@ func (s *K8sStreamer) startBuiltinProtobufInformers(ctx context.Context, runner 
 	}
 
 	podInf := factory.Core().V1().Pods().Informer()
+	runner.podLister = factory.Core().V1().Pods().Lister()
+	runner.podSynced = podInf.HasSynced
 	if _, err := podInf.AddEventHandler(cache.ResourceEventHandlerFuncs{
 		AddFunc:    func(obj any) { s.handlePodObj(runner, obj, false) },
 		UpdateFunc: func(_, newObj any) { s.handlePodObj(runner, newObj, true) },
@@ -1778,7 +1783,7 @@ func (s *K8sStreamer) promoteCRDFullRead(
 	}
 	s.engine.inst.RecordCRDPromotion(readCtx, "fetch")
 	if s.crdCache != nil {
-		s.crdCache.Put(cacheKey, rec.Clone(), int64(rec.EstimateBytes()))
+		s.crdCache.Put(cacheKey, rec.cloneSharedObject(), int64(rec.EstimateBytes()))
 	}
 	return rec, true
 }

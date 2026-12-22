@@ -660,11 +660,12 @@ func appendOpenAPIV3LeafProps(
 }
 
 func openAPIV3PropToField(path string, prop *openAPIV3Schema, desc string) TriggerSchemaField {
-	valType := normalizeOpenAPIV3Type(prop)
+	valType := internString(normalizeOpenAPIV3Type(prop))
 	preserve := prop.PreserveUnknownFields || additionalPropsAllowsUnknown(prop.AdditionalProperties)
+	internedPath := internString(path)
 	return TriggerSchemaField{
-		Path:             path,
-		CELExpr:          path,
+		Path:             internedPath,
+		CELExpr:          internedPath,
 		ValueType:        valType,
 		Description:      firstSentence(firstNonEmpty(desc, prop.Description), 140),
 		EnumValues:       extractRawJSONEnums(prop.Enum),

@@ -62,7 +62,7 @@ type ScalableDiffEngine struct {
 func NewScalableDiffEngine(dynClient dynamic.Interface) *ScalableDiffEngine {
 	return &ScalableDiffEngine{
 		DynClient: dynClient,
-		liveCache: NewLiveResourceCache(dynClient),
+		liveCache: NewLiveResourceCacheWithLabelSelector(dynClient, ManagedByLabelKey+"="+ManagedByLabelValue),
 	}
 }
 

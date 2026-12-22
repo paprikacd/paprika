@@ -185,7 +185,8 @@ func MergeSatelliteSnapshots(local *Snapshot, satellites []SatelliteSnapshot, ge
 		return compareObjectKeys(ordered[i].Cluster.Identity, ordered[j].Cluster.Identity) < 0
 	})
 	replacedLocal := make(IDSet)
-	seenClusters := make(map[ClusterKey]struct{})
+	seenClusters := make(map[ClusterKey]struct{}, len(ordered))
+	mergedApps := make(IDSet)
 	for i := range ordered {
 		satellite := &ordered[i]
 		cluster := satellite.Cluster
@@ -199,11 +200,14 @@ func MergeSatelliteSnapshots(local *Snapshot, satellites []SatelliteSnapshot, ge
 		result.Clusters[cluster.Identity] = cluster
 		observations := coalesceSatelliteObservations(satellite, aliases, ambiguousAliases)
 		for j := range observations {
-			mergeSatellitePlacement(groups, local, replacedLocal, &observations[j], cluster.Identity)
+			mergeSatellitePlacement(groups, local, replacedLocal, mergedApps, &observations[j], cluster.Identity)
 		}
 	}
-	for _, id := range sortedIDs(applicationIDs(groups)) {
+	for _, id := range sortedMapKeys(groups) {
 		app := groups[id]
+		if _, dirty := mergedApps[id]; dirty {
+			sortStageTargets(app.Targets)
+		}
 		addApplicationMutable(result, &app)
 	}
 	if err := validateSnapshot(result); err != nil {
@@ -213,7 +217,7 @@ func MergeSatelliteSnapshots(local *Snapshot, satellites []SatelliteSnapshot, ge
 	return result, nil
 }
 
-func mergeSatellitePlacement(groups map[types.NamespacedName]ApplicationSummary, local *Snapshot, replacedLocal IDSet, observed *ApplicationSummary, cluster ClusterKey) {
+func mergeSatellitePlacement(groups map[types.NamespacedName]ApplicationSummary, local *Snapshot, replacedLocal, mergedApps IDSet, observed *ApplicationSummary, cluster ClusterKey) {
 	current, exists := groups[observed.Identity]
 	if exists && current.Project != observed.Project {
 		return
@@ -231,13 +235,14 @@ func mergeSatellitePlacement(groups map[types.NamespacedName]ApplicationSummary,
 		current.MissingResourceCount -= base.MissingResourceCount
 		current.BlockedGateCount -= base.BlockedGateCount
 	}
-	mergeSatelliteApplication(&current, observed)
+	mergeSatelliteApplication(&current, observed, false)
+	mergedApps[observed.Identity] = struct{}{}
 	groups[observed.Identity] = current
 }
 
 func coalesceSatelliteObservations(satellite *SatelliteSnapshot, aliases map[types.NamespacedName]types.NamespacedName, ambiguous IDSet) []ApplicationSummary {
-	groups := make(map[types.NamespacedName]ApplicationSummary)
-	seenInstances := make(map[string]struct{})
+	groups := make(map[types.NamespacedName]ApplicationSummary, len(satellite.Applications))
+	seenInstances := make(map[string]struct{}, len(satellite.Applications))
 	for i := range satellite.Applications {
 		observed := satellite.Applications[i]
 		if !completeObjectKey(observed.Identity) || !completeObjectKey(observed.Project) {
@@ -257,7 +262,7 @@ func coalesceSatelliteObservations(satellite *SatelliteSnapshot, aliases map[typ
 		}
 		if previous, exists := groups[observed.Identity]; exists {
 			if previous.Project == observed.Project {
-				mergeSatelliteApplication(&previous, &observed)
+				mergeSatelliteApplication(&previous, &observed, true)
 				groups[observed.Identity] = previous
 			}
 		} else {
@@ -265,10 +270,21 @@ func coalesceSatelliteObservations(satellite *SatelliteSnapshot, aliases map[typ
 		}
 	}
 	result := make([]ApplicationSummary, 0, len(groups))
-	for _, id := range sortedIDs(applicationIDs(groups)) {
+	for _, id := range sortedMapKeys(groups) {
 		result = append(result, groups[id])
 	}
 	return result
+}
+
+func sortedMapKeys(applications map[types.NamespacedName]ApplicationSummary) []types.NamespacedName {
+	keys := make([]types.NamespacedName, 0, len(applications))
+	for id := range applications {
+		keys = append(keys, id)
+	}
+	sort.Slice(keys, func(i, j int) bool {
+		return compareObjectKeys(keys[i], keys[j]) < 0
+	})
+	return keys
 }
 
 func localSatelliteAliases(applications map[types.NamespacedName]ApplicationSummary) (map[types.NamespacedName]types.NamespacedName, IDSet) {
@@ -283,14 +299,6 @@ func localSatelliteAliases(applications map[types.NamespacedName]ApplicationSumm
 		aliases[logical] = id
 	}
 	return aliases, ambiguous
-}
-
-func applicationIDs(applications map[types.NamespacedName]ApplicationSummary) IDSet {
-	ids := make(IDSet, len(applications))
-	for id := range applications {
-		ids[id] = struct{}{}
-	}
-	return ids
 }
 
 func normalizeSatelliteObservation(app *ApplicationSummary, cluster ClusterSummary) {
@@ -327,7 +335,7 @@ func normalizeSatelliteObservation(app *ApplicationSummary, cluster ClusterSumma
 	}
 }
 
-func mergeSatelliteApplication(current, observed *ApplicationSummary) {
+func mergeSatelliteApplication(current, observed *ApplicationSummary, sortTargets bool) {
 	current.ResourceCount = saturatingAdd(current.ResourceCount, observed.ResourceCount)
 	current.DriftCount = saturatingAdd(current.DriftCount, observed.DriftCount)
 	current.MissingResourceCount = saturatingAdd(current.MissingResourceCount, observed.MissingResourceCount)
@@ -347,10 +355,10 @@ func mergeSatelliteApplication(current, observed *ApplicationSummary) {
 		current.AttentionResource = observed.AttentionResource
 		current.AttentionSeverity = observed.AttentionSeverity
 	}
-	mergeSatelliteTargets(current, observed.Targets)
+	mergeSatelliteTargets(current, observed.Targets, sortTargets)
 }
 
-func mergeSatelliteTargets(current *ApplicationSummary, targets []StageTargetSummary) {
+func mergeSatelliteTargets(current *ApplicationSummary, targets []StageTargetSummary, sortTargets bool) {
 	for _, target := range targets {
 		replaced := false
 		for i := range current.Targets {
@@ -367,7 +375,9 @@ func mergeSatelliteTargets(current *ApplicationSummary, targets []StageTargetSum
 			current.Targets = append(current.Targets, target)
 		}
 	}
-	sortStageTargets(current.Targets)
+	if sortTargets {
+		sortStageTargets(current.Targets)
+	}
 }
 
 func satelliteSyncSeverity(state SyncState) uint8 {

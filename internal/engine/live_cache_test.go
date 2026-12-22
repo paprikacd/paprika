@@ -142,4 +142,112 @@ func TestGetReturnsLiveResourcesWhenTheInformerSyncs(t *testing.T) {
 	}
 }
 
+func TestLiveResourceCacheWithLabelSelectorAndTransform(t *testing.T) {
+	managed := &unstructured.Unstructured{Object: map[string]interface{}{
+		"apiVersion": "networking.k8s.io/v1",
+		"kind":       "NetworkPolicy",
+		"metadata": map[string]interface{}{
+			"name":          "managed-policy",
+			"namespace":     "dns",
+			"labels":        map[string]interface{}{ManagedByLabelKey: ManagedByLabelValue, ApplicationNameLabelKey: "dns"},
+			"managedFields": []interface{}{map[string]interface{}{"manager": "paprika"}},
+			"annotations": map[string]interface{}{
+				"kubectl.kubernetes.io/last-applied-configuration": `{"huge":"blob"}`,
+				"paprika.io/keep": "yes",
+			},
+		},
+	}}
+	client := dynamicfake.NewSimpleDynamicClient(networkPolicyScheme(), managed)
+	var observedListSelector string
+	client.PrependReactor("list", "networkpolicies", func(action k8stesting.Action) (bool, runtime.Object, error) {
+		if la, ok := action.(k8stesting.ListAction); ok {
+			observedListSelector = la.GetListRestrictions().Labels.String()
+		}
+		return false, nil, nil
+	})
+
+	c := NewLiveResourceCacheWithLabelSelector(client, ManagedByLabelKey+"="+ManagedByLabelValue)
+	c.syncTimeout = 200 * time.Millisecond
+	defer c.Stop()
+
+	// Broader selectors must decline the scoped cache so callers fall back safely.
+	if _, err := c.Get(context.Background(), networkPolicyGVR, "dns", labels.Everything()); err == nil {
+		t.Fatal("expected broader selector to decline managed-scoped live cache")
+	}
+
+	items, err := c.Get(context.Background(), networkPolicyGVR, "dns", ManagedByAppSelector("dns"))
+	if err != nil {
+		t.Fatalf("Get: %v", err)
+	}
+	if observedListSelector != ManagedByLabelKey+"="+ManagedByLabelValue {
+		t.Errorf("informer list selector = %q, want %q", observedListSelector, ManagedByLabelKey+"="+ManagedByLabelValue)
+	}
+	if len(items) != 1 {
+		t.Fatalf("got %d items, want 1", len(items))
+	}
+	meta, _ := items[0].Object["metadata"].(map[string]interface{})
+	if _, hasManagedFields := meta["managedFields"]; hasManagedFields {
+		t.Error("expected transform to strip metadata.managedFields")
+	}
+	anns, _ := meta["annotations"].(map[string]interface{})
+	if _, hasLastApplied := anns["kubectl.kubernetes.io/last-applied-configuration"]; hasLastApplied {
+		t.Error("expected transform to strip kubectl.kubernetes.io/last-applied-configuration")
+	}
+	if anns["paprika.io/keep"] != "yes" {
+		t.Errorf("expected unrelated annotation to survive transform, got %v", anns)
+	}
+}
+
+func BenchmarkResourceEqual_LargeDeployment(b *testing.B) {
+	makeDeploy := func() unstructured.Unstructured {
+		return unstructured.Unstructured{Object: map[string]interface{}{
+			"apiVersion": "apps/v1",
+			"kind":       "Deployment",
+			"metadata": map[string]interface{}{
+				"name":      "api-server",
+				"namespace": "paprika-e2e",
+				"labels":    map[string]interface{}{"app": "api-server", ManagedByLabelKey: ManagedByLabelValue},
+			},
+			"spec": map[string]interface{}{
+				"replicas": int64(3),
+				"selector": map[string]interface{}{"matchLabels": map[string]interface{}{"app": "api-server"}},
+				"template": map[string]interface{}{
+					"metadata": map[string]interface{}{"labels": map[string]interface{}{"app": "api-server"}},
+					"spec": map[string]interface{}{
+						"containers": []interface{}{
+							map[string]interface{}{
+								"name":  "api",
+								"image": "ghcr.io/paprikacd/paprika:v1.1.0",
+								"ports": []interface{}{map[string]interface{}{"containerPort": int64(3000), "name": "http"}},
+								"env": []interface{}{
+									map[string]interface{}{"name": "LOG_LEVEL", "value": "info"},
+									map[string]interface{}{"name": "NAMESPACE", "value": "paprika-e2e"},
+									map[string]interface{}{"name": "EMPTY_OPT", "value": ""},
+								},
+								"resources": map[string]interface{}{
+									"requests": map[string]interface{}{"cpu": "100m", "memory": "192Mi"},
+									"limits":   map[string]interface{}{"cpu": "500m", "memory": "512Mi"},
+								},
+								"livenessProbe": map[string]interface{}{
+									"initialDelaySeconds": int64(0),
+									"periodSeconds":       int64(10),
+								},
+							},
+						},
+					},
+				},
+			},
+		}}
+	}
+	desired := makeDeploy()
+	live := makeDeploy()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		if !resourceEqual(desired, live) {
+			b.Fatal("expected equal deployments")
+		}
+	}
+}
+
 var _ = metav1.NamespaceAll

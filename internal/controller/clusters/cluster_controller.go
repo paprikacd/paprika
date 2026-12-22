@@ -28,8 +28,10 @@ import (
 	"k8s.io/apimachinery/pkg/api/meta"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/apimachinery/pkg/runtime/schema"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/metadata"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -110,7 +112,7 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (_ 
 		return r.updatePhase(ctx, &cluster, clustersv1alpha1.ClusterPhasePending, "AwaitingAgent", "waiting for agent connection")
 	}
 
-	version, cli, checkErr := r.checkHealth(ctx, cfg, &cluster)
+	version, cli, healthCfg, checkErr := r.checkHealth(ctx, cfg, &cluster)
 	if checkErr != nil {
 		log.Error(checkErr, "Cluster health check failed", "cluster", cluster.Name)
 		return r.updatePhase(ctx, &cluster, clustersv1alpha1.ClusterPhaseUnhealthy, "HealthCheckFailed", checkErr.Error())
@@ -122,7 +124,7 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (_ 
 	// same connection, and a failure in either degrades its own status field
 	// rather than the cluster's phase — a cluster whose nodes cannot be
 	// listed is still a cluster deployments can reach.
-	nodes, invErr := r.gatherInventory(ctx, cli, &cluster)
+	nodes, invErr := r.gatherInventory(ctx, cli, r.optionalMetadataClient(&cluster, healthCfg), &cluster)
 	if invErr != nil {
 		log.Error(invErr, "Cluster inventory gather failed", "cluster", cluster.Name)
 		cluster.Status.Inventory = nil
@@ -132,41 +134,46 @@ func (r *ClusterReconciler) Reconcile(ctx context.Context, req ctrl.Request) (_ 
 	return r.updatePhase(ctx, &cluster, clustersv1alpha1.ClusterPhaseHealthy, "Ready", "cluster is reachable")
 }
 
+var (
+	podsInventoryGVR       = schema.GroupVersionResource{Version: "v1", Resource: "pods"}
+	namespacesInventoryGVR = schema.GroupVersionResource{Version: "v1", Resource: "namespaces"}
+)
+
 // gatherInventory lists the cluster's workload surface — nodes, pods,
 // namespaces — and folds it into status.inventory. The nodes are returned
 // alongside the inventory because provider detection and derived node pools
 // read the same list; listing twice would double the cost of every check.
+// When a PartialObjectMetadata client is available, pod and namespace counts
+// are fetched as lightweight metadata lists instead of downloading full Pod
+// specs and statuses (~30-50x less payload and GC pressure).
 func (r *ClusterReconciler) gatherInventory(
 	ctx context.Context,
 	cli kubernetes.Interface,
+	metaCli metadata.Interface,
 	cluster *clustersv1alpha1.Cluster,
 ) ([]corev1.Node, error) {
-	nodeList, err := cli.CoreV1().Nodes().List(ctx, metav1.ListOptions{})
+	nodeList, err := cli.CoreV1().Nodes().List(ctx, metav1.ListOptions{ResourceVersion: "0"})
 	if err != nil {
 		return nil, fmt.Errorf("listing nodes: %w", err)
 	}
-	podList, err := cli.CoreV1().Pods("").List(ctx, metav1.ListOptions{})
+	podCount, runningPodCount, err := countClusterPods(ctx, cli, metaCli)
 	if err != nil {
 		return nil, fmt.Errorf("listing pods: %w", err)
 	}
-	nsList, err := cli.CoreV1().Namespaces().List(ctx, metav1.ListOptions{})
+	nsCount, err := countClusterNamespaces(ctx, cli, metaCli)
 	if err != nil {
 		return nil, fmt.Errorf("listing namespaces: %w", err)
 	}
 
 	inv := &clustersv1alpha1.ClusterInventory{
-		NodeCount:      clampInt32(len(nodeList.Items)),
-		PodCount:       clampInt32(len(podList.Items)),
-		NamespaceCount: clampInt32(len(nsList.Items)),
+		NodeCount:       clampInt32(len(nodeList.Items)),
+		PodCount:        clampInt32(podCount),
+		RunningPodCount: clampInt32(runningPodCount),
+		NamespaceCount:  clampInt32(nsCount),
 	}
 	regions, zones, kubelets := map[string]struct{}{}, map[string]struct{}{}, map[string]struct{}{}
 	for i := range nodeList.Items {
 		foldNodeIntoInventory(&nodeList.Items[i], inv, regions, zones, kubelets)
-	}
-	for i := range podList.Items {
-		if podList.Items[i].Status.Phase == corev1.PodRunning {
-			inv.RunningPodCount++
-		}
 	}
 	inv.Regions = sortedKeys(regions)
 	inv.Zones = sortedKeys(zones)
@@ -174,6 +181,45 @@ func (r *ClusterReconciler) gatherInventory(
 
 	cluster.Status.Inventory = inv
 	return nodeList.Items, nil
+}
+
+func countClusterPods(ctx context.Context, cli kubernetes.Interface, metaCli metadata.Interface) (total, running int, err error) {
+	if metaCli != nil {
+		allMeta, allErr := metaCli.Resource(podsInventoryGVR).List(ctx, metav1.ListOptions{ResourceVersion: "0"})
+		if allErr == nil {
+			runMeta, runErr := metaCli.Resource(podsInventoryGVR).List(ctx, metav1.ListOptions{
+				FieldSelector:   "status.phase=Running",
+				ResourceVersion: "0",
+			})
+			if runErr == nil {
+				return len(allMeta.Items), len(runMeta.Items), nil
+			}
+		}
+	}
+	podList, err := cli.CoreV1().Pods("").List(ctx, metav1.ListOptions{ResourceVersion: "0"})
+	if err != nil {
+		return 0, 0, fmt.Errorf("listing pods: %w", err)
+	}
+	for i := range podList.Items {
+		if podList.Items[i].Status.Phase == corev1.PodRunning {
+			running++
+		}
+	}
+	return len(podList.Items), running, nil
+}
+
+func countClusterNamespaces(ctx context.Context, cli kubernetes.Interface, metaCli metadata.Interface) (int, error) {
+	if metaCli != nil {
+		nsMeta, err := metaCli.Resource(namespacesInventoryGVR).List(ctx, metav1.ListOptions{ResourceVersion: "0"})
+		if err == nil {
+			return len(nsMeta.Items), nil
+		}
+	}
+	nsList, err := cli.CoreV1().Namespaces().List(ctx, metav1.ListOptions{ResourceVersion: "0"})
+	if err != nil {
+		return 0, fmt.Errorf("listing namespaces: %w", err)
+	}
+	return len(nsList.Items), nil
 }
 
 // foldNodeIntoInventory accumulates one node's readiness and topology into
@@ -415,9 +461,9 @@ func (r *ClusterReconciler) buildConfig(ctx context.Context, cluster *clustersv1
 	return cfg, nil
 }
 
-func (r *ClusterReconciler) checkHealth(ctx context.Context, cfg *rest.Config, cluster *clustersv1alpha1.Cluster) (string, kubernetes.Interface, error) {
+func (r *ClusterReconciler) checkHealth(ctx context.Context, cfg *rest.Config, cluster *clustersv1alpha1.Cluster) (string, kubernetes.Interface, *rest.Config, error) {
 	if cfg == nil {
-		return "", nil, errors.New("no rest config for health check")
+		return "", nil, nil, errors.New("no rest config for health check")
 	}
 
 	timeout := 10 * time.Second
@@ -441,14 +487,14 @@ func (r *ClusterReconciler) checkHealth(ctx context.Context, cfg *rest.Config, c
 	// paid a fresh TCP and TLS handshake against every managed cluster.
 	cli, err := r.clientCache().For(clusterCacheKey(cluster), healthCfg)
 	if err != nil {
-		return "", nil, fmt.Errorf("building kubernetes client: %w", err)
+		return "", nil, nil, fmt.Errorf("building kubernetes client: %w", err)
 	}
 
 	version, err := cli.Discovery().ServerVersion()
 	if err != nil {
-		return "", nil, fmt.Errorf("discovering server version: %w", err)
+		return "", nil, nil, fmt.Errorf("discovering server version: %w", err)
 	}
-	return version.GitVersion, cli, nil
+	return version.GitVersion, cli, healthCfg, nil
 }
 
 // clusterCacheKey identifies a cluster in the client cache. Namespace and name
@@ -456,6 +502,14 @@ func (r *ClusterReconciler) checkHealth(ctx context.Context, cfg *rest.Config, c
 // cache's own fingerprinting, not by this key.
 func clusterCacheKey(cluster *clustersv1alpha1.Cluster) string {
 	return cluster.Namespace + "/" + cluster.Name
+}
+
+func (r *ClusterReconciler) optionalMetadataClient(cluster *clustersv1alpha1.Cluster, cfg *rest.Config) metadata.Interface {
+	metaCli, err := r.clientCache().MetadataFor(clusterCacheKey(cluster), cfg)
+	if err != nil {
+		return nil
+	}
+	return metaCli
 }
 
 func (r *ClusterReconciler) updatePhase(ctx context.Context, cluster *clustersv1alpha1.Cluster, phase clustersv1alpha1.ClusterPhase, reason, message string) (ctrl.Result, error) {
