@@ -437,7 +437,7 @@ func hexCellFor(x, y, radius float64) (key string, cx, cy float64) {
 func pointyHexVertices(cx, cy, r float64) []Pt {
 	pts := make([]Pt, 6)
 	for i := 0; i < 6; i++ {
-		angle := math.Pi/180.0*float64(60*i-30)
+		angle := math.Pi / 180.0 * float64(60*i-30)
 		pts[i] = Pt{
 			X: cx + r*math.Cos(angle),
 			Y: cy + r*math.Sin(angle),

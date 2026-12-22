@@ -131,7 +131,10 @@ func TestNativeGeographicMapsFullFidelity(t *testing.T) {
 			require.GreaterOrEqual(t, w.DrawnElements, 4, "widget %s (%s)", w.ID, theme)
 		}
 		if outDir != "" {
-			require.NoError(t, os.WriteFile(filepath.Join(outDir, "maps-"+theme+"-2x.png"), resPNG.Data, 0o600))
+			root, openErr := os.OpenRoot(outDir)
+			require.NoError(t, openErr)
+			require.NoError(t, root.WriteFile("maps-"+theme+"-2x.png", resPNG.Data, 0o600))
+			require.NoError(t, root.Close())
 		}
 
 		resSVG, err := Render(dash, Request{Theme: theme, Width: 1512, Scale: 1, Chrome: "canvas", Format: "svg"})

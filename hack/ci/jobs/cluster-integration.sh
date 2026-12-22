@@ -26,7 +26,9 @@ ci_on_failure() {
 # Cleanup kind cluster (ci.yml: if: always()).
 ci_cleanup() {
   if [ -n "${CI_CLUSTER:-}" ]; then
-    kind delete cluster --name "$CI_CLUSTER" >/dev/null 2>&1 || true
+    if command -v kind >/dev/null 2>&1; then
+      kind delete cluster --name "$CI_CLUSTER" >/dev/null 2>&1 || true
+    fi
   fi
 }
 
