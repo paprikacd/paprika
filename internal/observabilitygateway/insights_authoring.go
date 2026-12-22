@@ -190,29 +190,43 @@ func (c *InsightsAuthoringClient) send(ctx context.Context, method, path string,
 	if err != nil {
 		return nil, nil, insightsTransportError(ctx)
 	}
-	return readInsightsResponseLimit(resp, limit)
+	return readInsightsResponseLimit(ctx, resp, limit)
 }
 
-func readInsightsResponseLimit(resp *http.Response, limit int64) (payload json.RawMessage, header http.Header, err error) {
+func readInsightsResponseLimit(ctx context.Context, resp *http.Response, limit int64) (payload json.RawMessage, header http.Header, err error) {
 	body, readErr := io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	closeErr := resp.Body.Close()
 	if readErr != nil || closeErr != nil {
-		return nil, nil, connect.NewError(connect.CodeUnavailable, errors.New("insights response could not be read"))
+		return nil, nil, insightsOrTransportError(ctx, connect.NewError(connect.CodeUnavailable, errors.New("insights response could not be read")))
 	}
 	if int64(len(body)) > limit {
 		return nil, nil, connect.NewError(connect.CodeResourceExhausted, errors.New("insights response exceeds its size limit"))
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return nil, nil, insightsStatusError(resp.StatusCode, body, resp.Header)
+		return nil, nil, insightsHTTPStatusError(ctx, resp.StatusCode, body, resp.Header)
 	}
 	// A release answers 204 with no body, which is not JSON and has nothing to pass on.
 	if resp.StatusCode == http.StatusNoContent && len(body) == 0 {
 		return nil, resp.Header, nil
 	}
 	if !json.Valid(body) {
-		return nil, nil, connect.NewError(connect.CodeInternal, errors.New("insights returned invalid JSON"))
+		return nil, nil, insightsOrTransportError(ctx, connect.NewError(connect.CodeInternal, errors.New("insights returned invalid JSON")))
 	}
 	return body, resp.Header, nil
+}
+
+func insightsOrTransportError(ctx context.Context, fallback error) error {
+	if ctx.Err() != nil {
+		return insightsTransportError(ctx)
+	}
+	return fallback
+}
+
+func insightsHTTPStatusError(ctx context.Context, status int, body []byte, headers http.Header) error {
+	if status >= http.StatusInternalServerError && ctx.Err() != nil {
+		return insightsTransportError(ctx)
+	}
+	return insightsStatusError(status, body, headers)
 }
 
 func insightsTransportError(ctx context.Context) error {

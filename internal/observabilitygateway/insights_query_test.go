@@ -630,6 +630,18 @@ func TestDashboardQueryCancellationReachesProxy(t *testing.T) {
 	}
 }
 
+func TestReadInsightsResponseLimitMapsCanceled502ToCodeCanceled(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	resp := &http.Response{
+		StatusCode: http.StatusBadGateway,
+		Header:     make(http.Header),
+		Body:       io.NopCloser(strings.NewReader("bad gateway")),
+	}
+	_, _, err := readInsightsResponseLimit(ctx, resp, 1024)
+	require.Equal(t, connect.CodeCanceled, connect.CodeOf(err))
+}
+
 func TestDashboardQueryReadHelperDoesNotChangeAuthoringPermissions(t *testing.T) {
 	c, calls := newDashboardQueryClient(t, http.NotFoundHandler())
 	p := &auth.Principal{Subject: "human", Groups: []string{"readers"}, Scopes: []string{"paprika:observe"}}

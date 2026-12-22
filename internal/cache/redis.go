@@ -85,9 +85,9 @@ func (c *RedisCache) Close() error {
 // DeleteByPrefix removes all Redis entries whose key starts with prefix.
 func (c *RedisCache) DeleteByPrefix(ctx context.Context, prefix string) error {
 	iter := c.client.Scan(ctx, 0, prefix+"*", 1000).Iterator()
-	for iter.Next(ctx) {
-		if err := c.client.Del(ctx, iter.Val()).Err(); err != nil {
-			return fmt.Errorf("redis del %s: %w", iter.Val(), err)
+	for key := range iter.Vals(ctx) {
+		if err := c.client.Del(ctx, key).Err(); err != nil {
+			return fmt.Errorf("redis del %s: %w", key, err)
 		}
 	}
 	if err := iter.Err(); err != nil {

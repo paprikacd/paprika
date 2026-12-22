@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-12-18
+## [1.1.0] - 2026-12-22
 
 ### ✨ Features
 
@@ -17,16 +17,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 📼 **Black-Box Flight Recorder, CEL CRD Recording Triggers & Rollout Guardian** (`2035b42d`):
   - Added persistent disk-backed LRU incident capsule recording (`internal/stream/flight_recorder.go`, `persistent_lru.go`), compiled CEL trigger rules with fast-path pre-filtering and live Kubernetes Discovery / OpenAPI v3 CRD schema catalog, Streaming Rollout Guardian wired into `internal/controller/rollouts`, Fleet Contagion Radar, and multi-cluster Wave Circuit-Breakers.
   - Added gzip-compressed `paprika.stream.v1.StreamService` ConnectRPC API (`internal/api/stream_handler.go`) and Fleet MCP stream/trigger tools (`internal/api/mcp/tools_stream.go`).
+- 🔎 **Saved Stream Queries, Cursor-Resumable MCP `tail_stream` & Shareable Views** (`782edc9f`, `28366c2a`):
+  - Added persistent saved stream query views, cursor-resumable `tail_stream` and saved-query management via MCP, and `?view` URL synchronization in the Web UI.
+- ⌨️ **Interactive `paprika stream` CLI, Bubble Tea TUI & Structured Metadata** (`28366c2a`, `c31e1c68`, `c6a64d80`, `2b6aa2b9`, `bef6af8e`):
+  - Added `paprika stream` CLI subcommands (`ui`, `tail`, `views`, `triggers`), full-screen Bubble Tea TUI with rich ANSI coloring, in-TUI Application & Pod Logs drilldowns, structured event metadata extraction across Web UI and TUI, and `Taskfile.yml` `stream:tui`/`stream:tail`/`stream:views` tasks.
 - ⚡ **Worker-Gzip Virtualized Stream Console & Visual CEL CRD Rule Builder** (`064017dc`):
   - Added `/dashboard/stream` powered by a dedicated Web Worker, native `DecompressionStream("gzip")` protobuf frame transport, 10,000-record off-thread ring buffer, and slot-pooled fixed-DOM virtualizer (`<= 22` mounted rows, 60fps).
   - Added visual + cursor-aware autocomplete CEL CRD rule builder backed by discovered cluster OpenAPI v3 schemas, grouped CRD/Kind stream filter dropdown, 1-click **"Watch CRD"** trigger flow, and `"watching <Kind> (<apiVersion>)"` trigger badges.
+- 🗺️ **Insights 36/36 Full-Fidelity Native Go Maps, `paprika-stream` Starter & K8s Alert Mirroring** (`4032be2b`, `d36c7d99`, `#485`):
+  - Upgraded `connection-map` and `geo-heatmap` in `internal/insights/render` to `FidelityFull` with Natural Earth 1:110m polygons, all 15 regional viewports, axial hex binning, and honeycomb grids (bringing all 36 chart types to `FidelityFull`).
+  - Added the 19-widget `paprika-stream` Insights starter, eliminated the `selection.self-filter` lint warning on `pgsess-lock-tree` (47/47 documents passing zero-warning lint), hardened client-side `snapshot-store.ts` error rollback and stale-tile UX, mirrored Insights alert rules to Kubernetes ConfigMaps with DeepHost provider support (`d36c7d99`), and added truthful Shorted housing crawl evidence (`#485`).
 - 🧪 **Multi-Cluster Local-Dev Stream Lab & Deep Correlation** (`5c48433e`):
   - Extended `hack/local-dev` with mock multi-cluster CRD streams (`Certificate`, `HTTPRoute`, `ScaledObject`, `ExternalSecret`), discovered CRD schemas, seeded triggers, and end-to-end anomaly → app → alerts → dashboard correlation.
 
+### 🔒 Security
+
+- 🛡️ **Pinned Runtime Alpine Base & Patched BusyBox** (`f655f236`, `#530`):
+  - Pinned the runtime Alpine base image and required the fixed `busybox` package in `Dockerfile`.
+
 ### 🐛 Bug Fixes
 
-- 📦 **Release UI Embedding & Prometheus Query Compatibility** (`cba3754c`, `#527`):
-  - Built and embedded the static UI and `/insights` assets in release binaries/images (`-tags embedui`) and added automatic Prometheus fallback when upstreams reject the optional `limit` query parameter.
+- 🧠 **Container-Aware `GOMEMLIMIT` & Omega `api-server` Memory Headroom** (`4032be2b`):
+  - Applied `memlimit.Apply` in `cmd/main.go` and raised Omega `apiServer` memory limit to `512Mi` (`192Mi` request) to prevent OOMKills under live streaming load.
+- 📦 **Release UI Embedding, Prometheus Compatibility & CI Reliability** (`cba3754c`, `f24cdcb4`, `#527`, `#529`):
+  - Built and embedded the static UI and `/insights` assets in release binaries/images (`-tags embedui`), added automatic Prometheus fallback when upstreams reject the optional `limit` query parameter, fixed Git error precedence, hardened Insights authoring proxy cancellation error mapping, and upgraded `go-redis/v9` (`v9.24.1` `ScanIterator.Vals`), `golang-jwt/jwt/v5`, `otelconnect`, and AWS SDK dependencies.
+
+### 📚 Documentation
+
+- 📝 Published the Paprika Stream engineering architecture blog post with live captures and diagrams (`8b3d1afc`).
 
 ## [1.0.1] - 2026-12-16
 
