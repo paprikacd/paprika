@@ -76,20 +76,39 @@ describe("AgentsView", () => {
     })
     show()
 
-    const fleet = (await screen.findByRole("heading", { name: "Claude Code" })).closest("li")!
-    expect(within(fleet).getByText("Change your fleet")).toBeInTheDocument()
+    const list = await screen.findByRole("list", { name: "Your agents" })
+    const rows = within(list).getAllByRole("button")
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveAccessibleName(/^Claude Code ?, your fleet, on a computer/)
+    expect(rows[0]).toHaveAccessibleName(/It can see and change your fleet\./)
+    // The first agent is the one the page tells more about.
+    const fleet = screen.getByRole("region", { name: "Claude Code" })
+    expect(within(fleet).getByText("It can see and change your fleet.")).toBeInTheDocument()
     expect(within(fleet).getByText("The computer it runs on")).toBeInTheDocument()
     expect(within(fleet).getByText("paprika-9fK2")).toBeInTheDocument()
     expect(within(fleet).getByText("2 Dec 2026")).toBeInTheDocument()
+
     // Without a name, its client ID stands in.
-    const observe = screen.getByRole("heading", { name: "paprika-Tz6n" }).closest("li")!
-    expect(within(observe).getByText("Read your signals")).toBeInTheDocument()
+    await userEvent.click(within(list).getByRole("button", { name: /^paprika-Tz6n/ }))
+    const observe = screen.getByRole("region", { name: "paprika-Tz6n" })
+    expect(within(observe).getByText("It can read your signals, and change nothing.")).toBeInTheDocument()
     expect(within(observe).getByText("chatgpt.com")).toBeInTheDocument()
     expect(within(observe).getByText("Before Paprika kept the date")).toBeInTheDocument()
     expect(within(observe).getByText("Not since it was let in")).toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Claude Code" })).not.toBeInTheDocument()
+
+    expect(screen.getByText(/^Two agents can use Paprika as you\. One of them can change your fleet/)).toBeInTheDocument()
     expect(screen.getByText(/Agents choose their own names/)).toBeInTheDocument()
     expect(screen.queryByRole("group", { name: "Whose agents" })).not.toBeInTheDocument()
     expect(screen.queryByText("alice@example.com")).not.toBeInTheDocument()
+  })
+
+  it("names a permission it has no column for", async () => {
+    serve({ "GET /mcp/agents": { body: listOf([agent({ scopes: ["paprika:read", "paprika:future"] })]) } })
+    show()
+    const detail = await screen.findByRole("region", { name: "Claude Code" })
+    expect(within(detail).getByText("Also allowed")).toBeInTheDocument()
+    expect(within(detail).getByText("paprika:future")).toBeInTheDocument()
   })
 
   it("ends an agent only after it has said how long the agent can go on", async () => {
@@ -109,8 +128,8 @@ describe("AgentsView", () => {
 
     await user.click(within(confirm).getByRole("button", { name: "End it" }))
     expect(await screen.findByRole("status")).toHaveTextContent(/can't renew any more.+at the latest/)
-    expect(screen.getByText("Ended")).toBeInTheDocument()
-    expect(screen.getByText("0 connected")).toBeInTheDocument()
+    expect(screen.getAllByText("Ended")).toHaveLength(2) // in its row, and beside its name
+    expect(screen.getByText("None can use Paprika as you any more.")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /End access/ })).not.toBeInTheDocument()
     expect(requests().filter((line) => line.startsWith("DELETE"))).toHaveLength(1)
   })
@@ -143,7 +162,7 @@ describe("AgentsView", () => {
 
     status = 200
     await user.click(screen.getByRole("button", { name: "End it" }))
-    expect(await screen.findByText("Ended")).toBeInTheDocument()
+    expect(await screen.findAllByText("Ended")).toHaveLength(2)
   })
 
   it("does not claim an end time for access that had already gone", async () => {
@@ -173,10 +192,14 @@ describe("AgentsView", () => {
     show()
 
     await user.click(await screen.findByRole("button", { name: "Show everyone's agents" }))
-    const row = (await screen.findByText("bob@example.com")).closest("li")!
+    const row = await screen.findByRole("button", { name: /bob@example\.com/ })
     expect(screen.getByText("alice@example.com (you)")).toBeInTheDocument()
-    await user.click(within(row).getByRole("button", { name: "End access for Claude Code" }))
-    await user.click(within(row).getByRole("button", { name: "End it" }))
+    await user.click(row)
+    const detail = screen.getByRole("region", { name: "Claude Code" })
+    expect(within(detail).getByText("bob@example.com")).toBeInTheDocument()
+    expect(within(detail).getByText("It can see and change the fleet.")).toBeInTheDocument()
+    await user.click(within(detail).getByRole("button", { name: "End access for Claude Code" }))
+    await user.click(within(detail).getByRole("button", { name: "End it" }))
     await waitFor(() => expect(requests()).toContain("DELETE /mcp/agents/grant-3"))
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
@@ -206,10 +229,7 @@ describe("AgentsView", () => {
     show()
 
     expect(await screen.findByText("None yet")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: "Connect an agent" })).toHaveAttribute(
-      "href",
-      "https://paprikacd.github.io/paprika/docs/mcp-client-setup/",
-    )
+    expect(screen.getByRole("link", { name: "Connect your first" })).toHaveAttribute("href", expect.stringMatching(/^\/dashboard\/agents\/connect/))
   })
 
   it("tells agents that are off apart from an empty list", async () => {
@@ -219,5 +239,6 @@ describe("AgentsView", () => {
 
     expect(await screen.findByText("Agents are switched off")).toBeInTheDocument()
     expect(screen.queryByText("None yet")).not.toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /^Connect/ })).not.toBeInTheDocument()
   })
 })

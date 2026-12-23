@@ -98,7 +98,7 @@ describe("application Insights links", () => {
         <ApplicationAlertsSection namespace="commerce" name="checkout-api" />
       </>,
     )
-    expect(screen.getByRole("link", { name: "Alerts · 1 firing" }).getAttribute("href")).toMatch(
+    expect(screen.getByRole("link", { name: "1 alert firing" }).getAttribute("href")).toMatch(
       /^\/dashboard\/insights\/?\?panel=alerts&app=commerce%2Fcheckout-api$/,
     )
     expect(screen.getByRole("link", { name: "Inspect alert" }).getAttribute("href")).toMatch(

@@ -54,7 +54,7 @@ try {
       await editor.getByText(/configured tooltip widget is inactive/).scrollIntoViewIfNeeded()
       await page.screenshot({ path: `../artifacts/insights/inactive-tooltip-live/${theme}-${width}.png`, animations: "disabled" })
       await selectGammaOption(page, viz, /^Time series/)
-      await editor.getByRole("tab", { name: "Tooltips" }).click()
+      await editor.getByRole("tab", { name: "When you point" }).click()
       await editor.getByRole("button", { name: "Remove tooltip widget", exact: true }).waitFor()
       assert.ok((await editor.getByRole("combobox", { name: "Tooltip visualization" }).innerText()).includes("Single value"), "Original tooltip visualization should be retained")
       await selectGammaOption(page, viz, /^Threshold gauge/)

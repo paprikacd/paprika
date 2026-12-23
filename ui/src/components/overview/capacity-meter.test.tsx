@@ -122,8 +122,8 @@ describe("formatCost", () => {
   it("marks a rate-card figure as an estimate and a billing figure as measured", () => {
     expect(
       formatCost(cost(DataState.OK, CostBasis.RATE_CARD_REQUESTED))
-    ).toMatch(/^≈ /)
-    expect(formatCost(cost(DataState.OK, CostBasis.BILLING))).not.toMatch(/^≈ /)
+    ).toMatch(/^about /)
+    expect(formatCost(cost(DataState.OK, CostBasis.BILLING))).not.toMatch(/^about /)
   })
 
   it("shows no figure at all when no cost source is configured", () => {

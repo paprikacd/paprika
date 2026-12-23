@@ -8,6 +8,7 @@ import { observedRuns, type Point } from "./chart-data";
 import { DashboardTimeZoneProvider } from "./dashboard-time-zone";
 import { DashboardWindowProvider } from "./dashboard-window";
 import chartStyles from "./charts.module.css";
+import { DEFAULT_AREA_OPACITY } from "./chart-kit/geometry";
 import type { QueryResult, Widget } from "./schema";
 
 afterEach(() => {
@@ -30,14 +31,6 @@ const small: QueryResult = { series: seriesOf("api", [[1, 5], [2, 6], [3, 7]]) }
 const axisText = (container: HTMLElement) => [...container.querySelectorAll("text")].map((node) => node.textContent ?? "");
 const plotOf = (container: HTMLElement) => container.querySelector<HTMLElement>(`.${chartStyles.plot}`)!;
 const chartOf = (container: HTMLElement) => container.querySelector<HTMLElement>("[data-prior-overlay], [data-chart-window-start]") ?? container.querySelector<HTMLElement>(`.${chartStyles.chart}`)!;
-const fillGradient = (path: Element) => {
-  const id = path.getAttribute("fill")!.replace(/^url\(#(.+)\)$/, "$1");
-  const gradient = document.getElementById(id)!;
-  return [...gradient.querySelectorAll("stop")].map((stop) => {
-    const raw = stop.getAttribute("offset")!;
-    return { offset: raw.endsWith("%") ? Number(raw.slice(0, -1)) / 100 : Number(raw), opacity: Number(stop.getAttribute("stop-opacity")) };
-  });
-};
 
 describe("gridlines on the time axis", () => {
   it("draws no vertical gridlines by default, and one at each x tick when asked", () => {
@@ -49,7 +42,7 @@ describe("gridlines on the time axis", () => {
     expect(vertical.length).toBeGreaterThan(1);
     for (const line of vertical) {
       expect(line.getAttribute("x1")).toBe(line.getAttribute("x2"));
-      expect(line).toHaveAttribute("stroke", "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))");
+      expect(line).toHaveAttribute("stroke", "var(--gamma-chart-grid, var(--gamma-border, #d2d2d1))");
     }
   });
 
@@ -141,11 +134,11 @@ describe("reference lines and the zero line", () => {
     expect(container.querySelectorAll("[data-reference-value]")).toHaveLength(1);
   });
 
-  it("labels an unlabelled reference line with its value, in the warning colour by default", () => {
+  it("labels an unlabelled reference line with its value, in ink by default", () => {
     render(<WidgetVisualization widget={{ ...timeseries, options: { referenceLines: [{ value: 50 }] } }} result={small} />);
     const guide = screen.getByRole("img", { name: "Reference: 50 ms" });
     expect(guide).toHaveTextContent("50 ms");
-    expect((guide as HTMLElement).style.borderColor).toBe("var(--gamma-warning)");
+    expect((guide as HTMLElement).style.borderColor).toBe("currentcolor");
   });
 
   it("adds the zero line only when asked, and places the domain so that zero is in view", () => {
@@ -315,73 +308,37 @@ describe("drag brush", () => {
   });
 });
 
-describe("zero-anchored area gradients", () => {
+describe("area fills", () => {
   const areaPaths = (container: HTMLElement) => [...container.querySelectorAll("g.ts-chart__area path")];
-  const area = (points: [number, number | null][], options: Record<string, unknown> = {}) =>
-    render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area", ...options } }} result={{ series: seriesOf("api", points) }} />);
+  const opacities = (container: HTMLElement) => areaPaths(container).map(path => Number(path.getAttribute("fill-opacity")));
+  const draw = (series: ReturnType<typeof seriesOf>[], options: Record<string, unknown> = {}) =>
+    render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area", ...options } }} result={{ series: series.flatMap(entry => entry!) }} />);
+  const three = () => [seriesOf("a", [[1, 1], [2, 4]]), seriesOf("b", [[1, 2], [2, 3]]), seriesOf("c", [[1, 3], [2, 2]])];
 
-  it("fades a positive series from its colour at the top to transparent at the zero line", () => {
-    const { container } = area([[1, 1], [2, 4], [3, 2]]);
-    const [path] = areaPaths(container);
-    expect(fillGradient(path)).toEqual([{ offset: 0, opacity: 0.28 }, { offset: 1, opacity: 0 }]);
+  it("fills an area with one flat tint of its line's colour, without a gradient", () => {
+    const { container } = draw([seriesOf("api", [[1, 1], [2, 4], [3, 2]])]);
+    expect(container.querySelector("linearGradient")).toBeNull();
+    expect(areaPaths(container)[0].getAttribute("fill")).toBe(container.querySelector("g.ts-chart__line path")!.getAttribute("stroke"));
+    expect(opacities(container)).toEqual([DEFAULT_AREA_OPACITY]);
   });
 
-  it("fades a negative series from transparent at zero to its colour at the bottom", () => {
-    const { container } = area([[1, -1], [2, -4]]);
-    expect(fillGradient(areaPaths(container)[0])).toEqual([{ offset: 0, opacity: 0 }, { offset: 1, opacity: 0.28 }]);
-  });
-
-  it("lightens the default wash when three or more series overlap, so their fills stay legible", () => {
-    const threeSeries = [...seriesOf("a", [[1, 1], [2, 4]])!, ...seriesOf("b", [[1, 2], [2, 3]])!, ...seriesOf("c", [[1, 3], [2, 2]])!];
-    const { container } = render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area" } }} result={{ series: threeSeries }} />);
-    const paths = areaPaths(container);
-    expect(paths).toHaveLength(3);
-    for (const path of paths) expect(fillGradient(path)).toEqual([{ offset: 0, opacity: 0.08 }, { offset: 1, opacity: 0 }]);
+  it("lightens the default when three or more series overlap, so their fills stay legible", () => {
+    expect(opacities(draw(three()).container)).toEqual([0.08, 0.08, 0.08]);
   });
 
   it("counts only series that draw a fill toward the series-count default", () => {
-    // Two filled series and one with no points: the empty series draws no fill, so the default stays at 0.28.
-    const twoAndEmpty = [...seriesOf("a", [[1, 1], [2, 4]])!, ...seriesOf("b", [[1, 2], [2, 3]])!, ...seriesOf("c", [])!];
-    const { container } = render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area" } }} result={{ series: twoAndEmpty }} />);
-    const paths = areaPaths(container);
-    expect(paths).toHaveLength(2);
-    for (const path of paths) expect(fillGradient(path)[0].opacity).toBe(0.28);
+    const [a, b] = three();
+    expect(opacities(draw([a, b, seriesOf("c", [])]).container)).toEqual([DEFAULT_AREA_OPACITY, DEFAULT_AREA_OPACITY]);
   });
 
-  it("keeps an authored fill opacity over the series-count default", () => {
-    const threeSeries = [...seriesOf("a", [[1, 1], [2, 4]])!, ...seriesOf("b", [[1, 2], [2, 3]])!, ...seriesOf("c", [[1, 3], [2, 2]])!];
-    const { container } = render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area", fillOpacity: 0.12 } }} result={{ series: threeSeries }} />);
-    for (const path of areaPaths(container)) expect(fillGradient(path)).toEqual([{ offset: 0, opacity: 0.12 }, { offset: 1, opacity: 0 }]);
-  });
-
-  it("places the zero line within a series that crosses it", () => {
-    // Highest 3 and lowest -1: zero is three quarters of the way down the fill.
-    const { container } = area([[1, 3], [2, -1], [3, 2]]);
-    const stops = fillGradient(areaPaths(container)[0]);
-    expect(stops).toHaveLength(3);
-    expect(stops[0]).toEqual({ offset: 0, opacity: 0.28 });
-    expect(stops[1].offset).toBeCloseTo(0.75, 6);
-    expect(stops[1].opacity).toBe(0);
-    expect(stops[2]).toEqual({ offset: 1, opacity: 0.28 });
-  });
-
-  it("anchors each run of a gapped series on its own zero line, not the whole series'", () => {
-    // The first run is positive, so it fades to zero at its bottom. The second crosses zero: 2 / (2 + 1) = 2/3 down.
-    const { container } = area([[1, 3], [2, null], [3, 2], [4, -1]]);
-    const paths = areaPaths(container);
-    expect(paths).toHaveLength(2);
-    expect(fillGradient(paths[0])).toEqual([{ offset: 0, opacity: 0.28 }, { offset: 1, opacity: 0 }]);
-    const second = fillGradient(paths[1]);
-    expect(second).toHaveLength(3);
-    expect(second[1].offset).toBeCloseTo(2 / 3, 3);
-  });
-
-  it("takes the top opacity from fillOpacity, and defaults it to 0.28", () => {
-    const defaulted = area([[1, 1], [2, 2]]);
-    expect(fillGradient(defaulted.container.querySelector("g.ts-chart__area path")!)[0].opacity).toBe(0.28);
+  it("keeps an authored fill opacity over every default", () => {
+    expect(opacities(draw(three(), { fillOpacity: 0.12 }).container)).toEqual([0.12, 0.12, 0.12]);
     cleanup();
-    const overridden = area([[1, 1], [2, 2]], { fillOpacity: 0.5 });
-    expect(fillGradient(overridden.container.querySelector("g.ts-chart__area path")!)[0].opacity).toBe(0.5);
+    expect(opacities(draw([seriesOf("api", [[1, 1], [2, 2]])], { fillOpacity: 0.5 }).container)).toEqual([0.5]);
+  });
+
+  it("draws one fill for each observed run, so a fill never crosses a gap", () => {
+    expect(areaPaths(draw([seriesOf("api", [[1, 3], [2, null], [3, 2], [4, -1]])]).container)).toHaveLength(2);
   });
 });
 

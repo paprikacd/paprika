@@ -718,9 +718,7 @@ describe("widget visualizations", () => {
     // The axis tick takes its step's precision; the reading keeps the widget's decimals.
     expect(screen.getByText("100 ms")).toBeInTheDocument();
     expect(screen.queryByText("api")).not.toBeInTheDocument();
-    // fillOpacity now sets the top stop of the area's gradient, which fades to transparent at the baseline.
-    const fill = container.querySelector("g.ts-chart__area path")!.getAttribute("fill")!;
-    expect(document.getElementById(fill.replace(/^url\(#(.+)\)$/, "$1"))!.querySelector("stop")).toHaveAttribute("stop-opacity", "0.3");
+    expect(container.querySelector("g.ts-chart__area path")).toHaveAttribute("fill-opacity", "0.3");
     expect(
       container.querySelector('path[stroke-width="3"]'),
     ).toBeInTheDocument();
@@ -765,15 +763,13 @@ describe("widget visualizations", () => {
     });
     // jsdom drops a var() background, so the status band is checked through its on-fill ink and the default bands' statuses.
     expect(DEFAULT_HEATMAP_THRESHOLDS.map(({ status }) => status)).toEqual(["critical", "ok"]);
-    expect(healthy).toHaveAttribute("style", expect.stringContaining("color: var(--gamma-status-ok-on)"));
+    expect(healthy).toHaveAttribute("style", expect.stringContaining("color: var(--gamma-cell-ok-on)"));
     expect(
       screen.getByRole("button", { name: "failed-worker: 0 · Unhealthy" }),
-    ).toHaveAttribute("style", expect.stringContaining("color: var(--gamma-status-critical-on)"));
+    ).toHaveAttribute("style", expect.stringContaining("color: var(--gamma-cell-critical-on)"));
     expect(
       screen.getByRole("button", { name: "missing-job: No data" }),
-    ).toHaveStyle({
-      background: "#e6e9e0",
-    });
+    ).toHaveAttribute("style", expect.stringContaining("color: var(--gamma-muted"));
     fireEvent.focus(healthy);
     expect(screen.getByRole("tooltip")).toHaveTextContent("region: west");
     rerender(

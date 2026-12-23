@@ -142,6 +142,18 @@ function observedResponse() {
   })]})
 }
 
+/** The page names itself while it loads, so wait for what loading brings. */
+async function findApplication() {
+  await screen.findByRole("tab", { name: "Overview" })
+  return screen.getByRole("heading", { level: 1, name: "checkout-api" })
+}
+
+/** Sections stand in groups: open the group, then press the section. */
+async function openTab(user: ReturnType<typeof userEvent.setup>, group: string, tab: string) {
+  await user.click(screen.getByRole("button", { name: new RegExp(`^${group}, `) }))
+  await user.click(screen.getByRole("tab", { name: tab }))
+}
+
 describe("ApplicationDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -166,24 +178,26 @@ describe("ApplicationDetailPage", () => {
   it("names the application, its health and its drift in words", async () => {
     render(<ApplicationDetailPage />)
     expect(
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
     ).toBeInTheDocument()
-    expect(screen.getByText("Degraded")).toBeInTheDocument()
-    expect(screen.getByText("3 out of sync")).toBeInTheDocument()
+    expect(screen.getByText("Degraded. 3 objects differ from Git. On prod-eu-1.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "3 differ from Git" }).getAttribute("href")).toMatch(
+      /^\/dashboard\/diff\/?\?namespace=payments&name=checkout-api$/
+    )
   })
 
-  it("links the top covering Insights dashboard as Open metrics, with its variables", async () => {
+  it("links the top covering Insights dashboard as Metrics, with its variables", async () => {
     mockCoverage.dashboards = [{
       id: "service-overview", title: "Service overview", variables: { namespace: "payments", service: "checkout-api" },
       summaryWidgetId: "request-rate", specificity: 3,
     }]
     render(<ApplicationDetailPage />)
-    const link = await screen.findByRole("link", { name: "Open metrics" })
+    const link = await screen.findByRole("link", { name: "Metrics" })
     expect(link.getAttribute("href")).toContain("dashboard=service-overview")
     expect(link.getAttribute("href")).toContain("vars=")
   })
 
-  it("keeps a pending gate's decision behind a disclosure that starts open", async () => {
+  it("puts a pending gate's decision in front and keeps the settled ones readable", async () => {
     mockClient.getApplication.mockResolvedValue({
       application: {
         ...APPLICATION,
@@ -206,20 +220,19 @@ describe("ApplicationDetailPage", () => {
       },
     })
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
-    const pending = screen.getByRole("button", { name: /manual-approval/ })
-    const settled = screen.getByRole("button", { name: /policy-scan/ })
-    expect(pending).toHaveAttribute("aria-expanded", "true")
-    expect(settled).toHaveAttribute("aria-expanded", "false")
+    expect(screen.getByRole("button", { name: "Needs you 2" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("manual-approval waits for you")).toBeInTheDocument()
+    expect(screen.getByText(/Waiting for the release manager/)).toBeInTheDocument()
 
-    await userEvent.click(settled)
-    expect(settled).toHaveAttribute("aria-expanded", "true")
+    const settled = screen.getByRole("heading", { name: "Already answered" }).parentElement!
+    expect(within(settled).getByText("policy-scan")).toBeInTheDocument()
+    expect(within(settled).getByText("Approved")).toBeInTheDocument()
+    expect(within(settled).getByText(/All checks passed/)).toBeInTheDocument()
+    expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(1)
 
-    const panel = document.getElementById(
-      pending.getAttribute("aria-controls")!
-    ) as HTMLElement
-    await userEvent.click(within(panel).getByRole("button", { name: "Approve" }))
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }))
     await waitFor(() =>
       expect(mockClient.approveGate).toHaveBeenCalledWith({
         namespace: "payments",
@@ -233,8 +246,8 @@ describe("ApplicationDetailPage", () => {
     mockClient.getApplication.mockRejectedValue({code: 5})
     mockClient.queryApplications.mockResolvedValue(observedResponse())
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", {level: 1, name: "checkout-api"})
-    expect(screen.getByText("Read-only observation")).toBeInTheDocument()
+    expect(await screen.findByText(/Read-only observation/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", {level: 1, name: "checkout-api"})).toBeInTheDocument()
     expect(screen.getByText("edge-eu")).toBeInTheDocument()
     expect(screen.getByText("Disconnected")).toBeInTheDocument()
     expect(screen.getByText("abcdef1234")).toBeInTheDocument()
@@ -250,32 +263,33 @@ describe("ApplicationDetailPage", () => {
     mockClient.queryApplications.mockResolvedValue(observedResponse())
     render(<ApplicationDetailPage />)
     await screen.findByRole("heading", {name: "Application unavailable"})
-    expect(screen.queryByText("Read-only observation")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Read-only observation/)).not.toBeInTheDocument()
   })
 
   it("shows merged cluster placements alongside a central application's controls", async () => {
     mockClient.queryApplications.mockResolvedValue(observedResponse())
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", {name: "Cluster placements"})
+    await screen.findByRole("heading", {name: "Where it runs"})
     expect(screen.getByText("edge-eu")).toBeInTheDocument()
-    expect(screen.queryByText("Read-only observation")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Read-only observation/)).not.toBeInTheDocument()
     expect(mockClient.getResourceTreeDetailed).toHaveBeenCalled()
   })
 
   describe("OWNERSHIP is NOT_CONFIGURED", () => {
-    it("omits the drilldown rail and the owner tags entirely", async () => {
+    it("omits the links and the owner entirely", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
 
-      expect(screen.queryByRole("heading", { name: /Drilldowns/i })).not.toBeInTheDocument()
-      expect(screen.queryByText(/owner:/i)).not.toBeInTheDocument()
-      expect(screen.queryByText(/on-call:/i)).not.toBeInTheDocument()
-      expect(screen.queryByText(/tier:/i)).not.toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "Links" })).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole("button", { name: "About it" }))
+      expect(screen.queryByText("Team")).not.toBeInTheDocument()
+      expect(screen.queryByText("On call")).not.toBeInTheDocument()
+      expect(screen.queryByText("Tier")).not.toBeInTheDocument()
     })
 
     it("does not even ask the server for ownership", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
       expect(mockClient.getApplicationOwnership).not.toHaveBeenCalled()
     })
   })
@@ -303,10 +317,10 @@ describe("ApplicationDetailPage", () => {
       })
     })
 
-    it("draws the rail with the links the server resolved", async () => {
+    it("shows the links the server resolved", async () => {
       render(<ApplicationDetailPage />)
       expect(
-        await screen.findByRole("heading", { name: /Drilldowns/i })
+        await screen.findByRole("heading", { name: "Links" })
       ).toBeInTheDocument()
       expect(
         await screen.findByRole("link", { name: /Grafana — service overview/ })
@@ -314,21 +328,24 @@ describe("ApplicationDetailPage", () => {
       expect(screen.getByRole("link", { name: /Logs — Loki/ })).toBeInTheDocument()
     })
 
-    it("tags the header with owner, on-call and tier", async () => {
+    it("names owner, on-call and tier", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
-      expect(await screen.findByText("owner: payments-core")).toBeInTheDocument()
-      expect(screen.getByText("on-call: @rmoreau")).toBeInTheDocument()
-      expect(screen.getByText("tier: 1")).toBeInTheDocument()
+      await findApplication()
+      expect(await screen.findByText(/payments-core, tier 1, on prod-eu-1\./)).toBeInTheDocument()
+      await userEvent.click(screen.getByRole("button", { name: "About it" }))
+      const fact = (label: string) => screen.getByText(label).nextSibling
+      expect(fact("Team")).toHaveTextContent("payments-core")
+      expect(fact("On call")).toHaveTextContent("@rmoreau")
+      expect(fact("Tier")).toHaveTextContent("1")
     })
   })
 
   describe("LIFECYCLE gating", () => {
-    it("omits the delivery timeline when the class is NOT_CONFIGURED", async () => {
+    it("omits the journey when the class is NOT_CONFIGURED", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
       expect(
-        screen.queryByRole("heading", { name: /Delivery timeline/i })
+        screen.queryByRole("heading", { name: "The way to r241" })
       ).not.toBeInTheDocument()
       expect(mockClient.getApplicationLifecycle).not.toHaveBeenCalled()
     })
@@ -343,7 +360,7 @@ describe("ApplicationDetailPage", () => {
       })
 
       render(<ApplicationDetailPage />)
-      const heading = await screen.findByRole("heading", { name: /Delivery timeline/i })
+      const heading = await screen.findByRole("heading", { name: "The way to r241" })
       const board = within(heading.closest("section")!)
       for (const label of ["Source", "Build", "Test", "Render", "Deploy", "Verify"]) {
         expect(await board.findByText(label)).toBeInTheDocument()
@@ -351,7 +368,29 @@ describe("ApplicationDetailPage", () => {
       expect(board.getAllByRole("listitem")).toHaveLength(6)
     })
 
-    it("greys the board with the reason and no figures when NOT_AVAILABLE", async () => {
+    it("makes the step that is running the live one and says so", async () => {
+      mockClient.getDataSources.mockResolvedValue({
+        sources: sources({ [DataClass.LIFECYCLE]: DataState.OK }),
+        indexGeneration: BigInt(4412),
+      })
+      mockClient.getApplicationLifecycle.mockResolvedValue({
+        lifecycle: {
+          phases: lifecyclePhases().map((phase) =>
+            phase.phase === 5 ? { ...phase, state: 3 } : phase.phase === 6 ? { ...phase, state: 2 } : phase
+          ),
+          observedAtUnixMs: BigInt(0),
+        },
+      })
+
+      render(<ApplicationDetailPage />)
+      expect(await screen.findByText(/^Degraded, and deploying now\./)).toBeInTheDocument()
+      const board = screen.getByRole("heading", { name: "The way to r241" }).closest("section")!
+      expect(board.querySelectorAll('[data-station="live"]')).toHaveLength(1)
+      expect(board.querySelectorAll('[data-station="done"]')).toHaveLength(4)
+      expect(board.querySelectorAll('[data-station="next"]')).toHaveLength(1)
+    })
+
+    it("cuts the line with the reason and no figures when NOT_AVAILABLE", async () => {
       mockClient.getDataSources.mockResolvedValue({
         sources: sources({ [DataClass.LIFECYCLE]: DataState.NOT_AVAILABLE }).map((s) =>
           s.dataClass === DataClass.LIFECYCLE
@@ -362,9 +401,9 @@ describe("ApplicationDetailPage", () => {
       })
 
       render(<ApplicationDetailPage />)
-      const heading = await screen.findByRole("heading", { name: /Delivery timeline/i })
+      const heading = await screen.findByRole("heading", { name: "The way to r241" })
       const board = within(heading.closest("section")!)
-      expect(board.getByText("pipeline history is not retained")).toBeInTheDocument()
+      expect(board.getByText(/cannot be read: pipeline history is not retained/)).toBeInTheDocument()
       // Greyed with a reason — and not one phase cell, let alone a zeroed one.
       expect(board.queryAllByRole("listitem")).toHaveLength(0)
       expect(board.queryByText("Source")).not.toBeInTheDocument()
@@ -376,15 +415,15 @@ describe("ApplicationDetailPage", () => {
     mockClient.getDataSources.mockRejectedValue(new Error("unimplemented"))
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     expect(
-      screen.queryByRole("heading", { name: /Delivery timeline/i })
+      screen.queryByRole("heading", { name: "The way to r241" })
     ).not.toBeInTheDocument()
-    expect(screen.queryByRole("heading", { name: /Drilldowns/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "Links" })).not.toBeInTheDocument()
   })
 
-  it("shows a stale age badge rather than presenting old figures as current", async () => {
+  it("says how old the figures are rather than presenting old figures as current", async () => {
     mockClient.getDataSources.mockResolvedValue({
       sources: sources({ [DataClass.LIFECYCLE]: DataState.STALE }).map((s) =>
         s.dataClass === DataClass.LIFECYCLE
@@ -398,27 +437,78 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    expect(await screen.findByText(/stale · 20m ago/)).toBeInTheDocument()
+    expect(await screen.findByText(/were last read 20m ago/)).toBeInTheDocument()
   })
 
-  it("moves between sub-tabs and shows the release history behind Releases", async () => {
+  it("moves between sections and shows the releases behind Releases", async () => {
     const user = userEvent.setup()
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
       "aria-selected",
       "true"
     )
-    await user.click(screen.getByRole("tab", { name: "Releases" }))
+    await openTab(user, "Delivery", "Releases")
 
     expect(screen.getByRole("tab", { name: "Releases" })).toHaveAttribute(
       "aria-selected",
       "true"
     )
     expect(
-      await screen.findByRole("heading", { name: /Release history/i })
+      await screen.findByText("No releases have been recorded for this application.")
     ).toBeInTheDocument()
+  })
+
+  it("lets the width of what needs a person be moved", async () => {
+    // The divider only exists where the columns sit side by side.
+    const { happyDOM } = window as unknown as { happyDOM: { setViewport: (size: { width: number; height: number }) => void } }
+    const before = { width: window.innerWidth, height: window.innerHeight }
+    happyDOM.setViewport({ width: 1600, height: 900 })
+    render(<ApplicationDetailPage />)
+    await findApplication()
+    const divider = screen.getByRole("separator", { name: "Resize the application detail rail" })
+    expect(divider).toHaveAttribute("aria-valuenow", "70")
+    divider.focus()
+    await userEvent.keyboard("{ArrowRight}")
+    expect(divider).toHaveAttribute("aria-valuenow", "72")
+    window.localStorage.removeItem("paprika-application-rail-ratio")
+    happyDOM.setViewport(before)
+  })
+
+  it("walks every section with the arrow keys, open group or not", async () => {
+    const user = userEvent.setup()
+    render(<ApplicationDetailPage />)
+    await findApplication()
+
+    screen.getByRole("tab", { name: "Overview" }).focus()
+    await user.keyboard("{ArrowRight}{ArrowRight}")
+    const health = screen.getByRole("tab", { name: "Health" })
+    expect(health).toHaveAttribute("aria-selected", "true")
+    expect(health).toHaveFocus()
+    expect(screen.getByRole("heading", { name: "Right now" })).toBeInTheDocument()
+
+    await user.keyboard("{End}")
+    expect(screen.getByRole("tab", { name: "Policy" })).toHaveAttribute("aria-selected", "true")
+    await user.keyboard("{ArrowRight}")
+    expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true")
+  })
+
+  it("opens a group as a list and gives the focus back on Escape", async () => {
+    const user = userEvent.setup()
+    render(<ApplicationDetailPage />)
+    await findApplication()
+
+    const runtime = screen.getByRole("button", { name: "Runtime, 3 sections" })
+    await user.click(runtime)
+    expect(runtime).toHaveAttribute("aria-expanded", "true")
+    const list = screen.getByRole("tablist", { name: "Runtime" })
+    expect(within(list).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Resources", "Health", "Manifest"])
+    expect(within(list).getByRole("tab", { name: "Resources" })).toHaveFocus()
+
+    await user.keyboard("{Escape}")
+    expect(screen.queryByRole("tablist", { name: "Runtime" })).not.toBeInTheDocument()
+    expect(runtime).toHaveFocus()
   })
 
   it("switches the resource board between graph and tree", async () => {
@@ -442,11 +532,14 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
+    await openTab(user, "Runtime", "Resources")
+    await user.click(screen.getByRole("button", { name: "Graph" }))
+    expect(screen.getByTestId("react-flow")).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Tree" }))
     expect(await screen.findByRole("treegrid", { name: "Resource tree" })).toBeInTheDocument()
-    expect(screen.getByTestId("row-Deployment-checkout-api")).toHaveTextContent("1/3 ready")
+    expect(screen.getByTestId("row-Deployment-checkout-api")).toHaveTextContent("1 of 3 ready")
   })
 
   it("opens the inspector on the resource a ?resource= link names", async () => {
@@ -480,7 +573,7 @@ describe("ApplicationDetailPage", () => {
     mockClient.getResourceTreeDetailed.mockResolvedValue({ nodes: [] })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
@@ -488,7 +581,7 @@ describe("ApplicationDetailPage", () => {
   it("asks the server to sync and reports the outcome", async () => {
     const user = userEvent.setup()
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     await user.click(screen.getByRole("button", { name: "Sync now" }))
 
@@ -506,7 +599,7 @@ describe("ApplicationDetailPage", () => {
     globalThis.EventSource = vi.fn() as unknown as typeof globalThis.EventSource
     try {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
       expect(mockClient.getApplication).toHaveBeenCalledTimes(1)
 
       window.dispatchEvent(new Event("focus"))
@@ -518,7 +611,7 @@ describe("ApplicationDetailPage", () => {
     }
   })
 
-  it("opens the Policy sync-window inspector from ?tab=policy and the Window blocked header badge", async () => {
+  it("opens the deploy hours from what needs a person", async () => {
     const user = userEvent.setup()
     mockClient.getApplication.mockResolvedValue({
       application: {
@@ -577,13 +670,15 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
-    const badge = screen.getByRole("button", { name: "Window blocked" })
-    await user.click(badge)
+    expect(screen.getByText("Deploys are closed right now")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "See deploy hours" }))
 
-    expect(await screen.findByRole("heading", { name: "Sync windows" })).toBeInTheDocument()
-    expect(await screen.findByText("Blocked by window rules")).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Policy" })).toHaveAttribute("aria-selected", "true")
+    const now = await screen.findByRole("region", { name: "Selected stretch of deploy hours" })
+    expect(within(now).getByRole("heading", { name: "Closed" })).toBeInTheDocument()
+    expect(within(now).getByText(/Blocked by block rule #1/)).toBeInTheDocument()
   })
 
   it("opens non-mutating rollback review from Releases and binds execution to the reviewed snapshot", async () => {
@@ -667,9 +762,9 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
-    await user.click(screen.getByRole("tab", { name: "Releases" }))
+    await openTab(user, "Delivery", "Releases")
     await user.click(await screen.findByRole("button", { name: /Review rollback for rel-281/i }))
 
     expect(mockClient.getReleaseRollbackPlan).toHaveBeenCalledWith({
@@ -678,9 +773,10 @@ describe("ApplicationDetailPage", () => {
       restoreReleaseName: "",
     })
     expect(mockClient.rollbackRelease).not.toHaveBeenCalled()
-    expect(await screen.findByText(/v2\.8\.0 · rel-280 · snap-280/)).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Going back to rel-280" })).toBeInTheDocument()
+    expect(screen.getByText(/Nothing has changed yet/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: "Execute rollback" }))
+    await user.click(screen.getByRole("button", { name: "Go back to rel-280" }))
     await waitFor(() =>
       expect(mockClient.rollbackRelease).toHaveBeenCalledWith({
         namespace: "payments",
@@ -695,10 +791,10 @@ describe("ApplicationDetailPage", () => {
         expectedPlanVersion: "rbp-042a1b2c3d4e",
       })
     )
-    expect(await screen.findByText(/Bound rollback requested/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Paprika is going back \(plan rbp-042a1b2c3d4e\)/)).toBeInTheDocument()
   })
 
-  it("opens the candidate promotion workbench from the PromotionReady header badge", async () => {
+  it("opens the promotion from what needs a person", async () => {
     const user = userEvent.setup()
     mockClient.getApplication.mockResolvedValue({
       application: {
@@ -773,14 +869,15 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
-    await user.click(screen.getByRole("button", { name: "Approval required" }))
+    expect(screen.getByText("A release waits for approval")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Open promotion" }))
     expect(mockClient.getApplicationPromotion).toHaveBeenCalledWith({
       namespace: "payments",
       name: "checkout-api",
     })
-    expect(await screen.findByText("Review promotion · checkout-api")).toBeInTheDocument()
+    expect(await screen.findByText("rel-281 is at the gate to prod-eu-1. It waits for your yes.")).toBeInTheDocument()
     expect(screen.getByText(/prod-eu-1 remains on 9f3a1c2 \(r241\)/i)).toBeInTheDocument()
   })
 })

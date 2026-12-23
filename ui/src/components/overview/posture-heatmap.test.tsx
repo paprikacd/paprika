@@ -91,7 +91,7 @@ describe("PostureHeatmap", () => {
     expect(container.querySelectorAll("a").length).toBe(MAX_HEAT_TILES)
     expect(container.querySelectorAll("*").length).toBeLessThan(600)
     expect(
-      screen.getByText(/48 targets shown · top 10000 by impact of 10000 indexed/)
+      screen.getByText(/48 targets shown, from the 10000 that matter most, of 10000 applications/)
     ).toBeDefined()
   })
 
@@ -108,7 +108,7 @@ describe("PostureHeatmap", () => {
     )
     expect(
       screen.getByRole("link", {
-        name: "app-0 · prod-eu-1 · prod — Healthy, Synced, 4 resources",
+        name: "app-0 in prod-eu-1, prod: Healthy, Synced, 4 resources",
       })
     ).toBeDefined()
   })

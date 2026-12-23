@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { ArrowUpDown, Search, Workflow, XCircle } from "lucide-react"
+import { usePathname, useSearchParams } from "next/navigation"
+import { ListFilter } from "lucide-react"
 import { Suspense, useCallback, useId, useMemo, useState } from "react"
 
 import {
@@ -10,12 +10,15 @@ import {
   type Pipeline,
   type PipelineRunSummary,
 } from "@/gen/paprika/v1/api_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { ConsoleButton } from "@/components/ui/console-button"
-import { EmptyState } from "@/components/ui/empty-state"
-import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
+import { ViewTabs } from "@/components/dashboard/view-tabs"
+import { LineRule } from "@/components/line/line-link"
+import { LineState } from "@/components/line/line-state"
+import { PageHead, PageLoading } from "@/components/line/page-head"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
+import { SearchField } from "@/components/ui/search-field"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import { parseFleetQuery } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 
@@ -23,18 +26,17 @@ import { pipelineApi, useDataSources } from "./pipeline-data"
 import {
   availabilityOf,
   classAvailability,
+  formatDuration,
   hasNumerics,
-  indexLatestRuns,
-  isRenderable,
+  indexRuns,
   isTerminalPhase,
-  lastRunLabel,
-  phaseLabel,
-  phaseTone,
   pipelineKey,
+  pipelinesSentence,
   pipelineStartedAtMs,
   stepProgress,
+  usualDurationMs,
 } from "./pipeline-model"
-import { cn } from "@/lib/utils"
+import { PipelineTable, type SortColumn, type SortDirection } from "./pipeline-table"
 
 /**
  * `ListPipelines` is unpaginated, so the page — not the server — is what
@@ -47,16 +49,14 @@ const MAX_ROWS = 500
 const RUN_HISTORY_PAGE_SIZE = 200
 
 type PhaseFilter = "all" | "Running" | "Succeeded" | "Failed" | "Cancelled" | "Pending"
-type SortColumn = "name" | "phase" | "steps" | "started"
-type SortDirection = "asc" | "desc"
 
-const PHASE_FILTER_CHIPS: readonly { id: PhaseFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "Running", label: "Running" },
-  { id: "Succeeded", label: "Succeeded" },
-  { id: "Failed", label: "Failed" },
-  { id: "Cancelled", label: "Cancelled" },
-  { id: "Pending", label: "Pending" },
+const PHASE_FILTERS: readonly { value: PhaseFilter; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "Running", label: "Running" },
+  { value: "Succeeded", label: "Finished" },
+  { value: "Failed", label: "Failed" },
+  { value: "Cancelled", label: "Cancelled" },
+  { value: "Pending", label: "Waiting" },
 ]
 
 function normalizedPhase(phase: string): string {
@@ -65,17 +65,9 @@ function normalizedPhase(phase: string): string {
 
 export default function PipelinesPage() {
   return (
-    <Suspense fallback={<PipelinesSkeleton />}>
+    <Suspense fallback={<PageLoading title="Pipelines">Reading the pipelines</PageLoading>}>
       <PipelinesList />
     </Suspense>
-  )
-}
-
-function PipelinesSkeleton() {
-  return (
-    <div className="px-[22px] py-[18px]">
-      <div className="h-64 animate-pulse bg-inset" />
-    </div>
   )
 }
 
@@ -110,13 +102,12 @@ function PipelinesList() {
   const [bulkCancelConfirming, setBulkCancelConfirming] = useState(false)
   const [bulkCancelling, setBulkCancelling] = useState(false)
   const [bulkStatus, setBulkStatus] = useState<string | null>(null)
-  const searchId = useId()
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const nsFilterId = useId()
   const projectFilterId = useId()
 
   const dataSources = useDataSources()
   const runsClass = classAvailability(dataSources, DataClass.PIPELINE_RUNS)
-  const runsColumnVisible = isRenderable(runsClass)
   const runsHaveNumbers = hasNumerics(runsClass)
 
   // `ListPipelines` takes a single project; the scope bar allows several.
@@ -165,7 +156,7 @@ function PipelinesList() {
     intervalMs: FLEET_REFRESH_INTERVAL_MS,
   })
 
-  const latestRuns = useMemo(() => indexLatestRuns(runs), [runs])
+  const runsByPipeline = useMemo(() => indexRuns(runs), [runs])
 
   const distinctNamespaces = useMemo(() => {
     if (!pipelines) return []
@@ -306,469 +297,246 @@ function PipelinesList() {
     }
   }
 
-  return (
-    <div>
-      <div className="border-b border-rule bg-card px-[22px] pt-4">
-        <p className="font-mono text-kicker tracking-[0.14em] text-steel-600 uppercase">
-          Delivery
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Pipelines
-        </h1>
-        <nav aria-label="Pipeline workspace views" className="mt-3 flex flex-wrap gap-1">
-          <Link
-            href="/dashboard/pipelines/"
-            aria-current="page"
-            className="border-b-2 border-primary px-3 py-1.5 font-mono text-meta font-semibold tracking-[0.06em] text-foreground uppercase"
-          >
-            Pipelines
-          </Link>
-          <Link
-            href="/dashboard/pipelines/editor/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            YAML Editor
-          </Link>
-          <Link
-            href="/dashboard/pipelines/studio/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Studio
-          </Link>
-          <Link
-            href="/dashboard/pipelines/actions/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Actions
-          </Link>
-          <Link
-            href="/dashboard/pipelines/runs/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Runs
-          </Link>
-          <Link
-            href="/dashboard/pipelines/effects/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Effects
-          </Link>
-          <Link
-            href="/dashboard/pipelines/agents/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Agents
-          </Link>
-          <Link
-            href="/dashboard/pipelines/intelligence/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Intelligence
-          </Link>
-        </nav>
-      </div>
+  const narrowed =
+    phaseFilter !== "all" ||
+    namespaceFilter !== "all" ||
+    searchInput.trim() !== "" ||
+    projectFilter.trim() !== ""
+  const clearFilters = () => {
+    setPhaseFilter("all")
+    setNamespaceFilter("all")
+    setSearchInput("")
+    setProjectFilter("")
+  }
+  const filtersOn =
+    (namespaceFilter !== "all" ? 1 : 0) + (projectFilter.trim() !== "" ? 1 : 0)
+  const usual = usualDurationMs(runs)
 
-      <div className="px-[22px] pt-[18px] pb-8">
-        {error && !pipelines ? (
-          <div
-            role="alert"
-            className="border border-status-failed-line bg-status-failed-fill px-4 py-3 text-console text-status-failed-text"
+  const actions = (
+    <>
+      <Link href="/dashboard/pipelines/runs/" className={consoleButtonClass("quiet")}>
+        Runs
+      </Link>
+      <Link href="/dashboard/pipelines/studio/" className={consoleButtonClass("quiet")}>
+        Studio
+      </Link>
+      <Link href="/dashboard/pipelines/editor/" className={consoleButtonClass()}>
+        New pipeline
+      </Link>
+    </>
+  )
+
+  if (pipelines === null) {
+    return (
+      <>
+        <PageHead title="Pipelines" actions={actions} line={false} />
+        {error ? (
+          <LineState
+            kind="error"
+            title="The pipelines did not load."
+            className="mt-6"
+            action={
+              <ConsoleButton onClick={() => void refresh().catch(() => {})}>
+                Try again
+              </ConsoleButton>
+            }
           >
             {error}
-          </div>
-        ) : null}
+          </LineState>
+        ) : (
+          <LineState kind="loading" title="Reading the pipelines" className="mt-6" />
+        )}
+      </>
+    )
+  }
 
-        {error && pipelines ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="mb-3 border border-status-degraded-line bg-status-degraded-fill px-4 py-2 text-note text-status-degraded-text"
+  return (
+    <div>
+      <PageHead
+        title="Pipelines"
+        say={pipelinesSentence(pipelines, runs)}
+        actions={actions}
+        line={false}
+      />
+
+      <div className="mt-3.5 mb-2 flex flex-wrap items-center gap-x-6 gap-y-2">
+        <ViewTabs
+          label="Filter pipelines by state"
+          tabs={PHASE_FILTERS.map((filter) => ({
+            ...filter,
+            count: phaseCounts[filter.value],
+          }))}
+          value={phaseFilter}
+          onValueChange={setPhaseFilter}
+        />
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
+          <ConsoleButton
+            tone="quiet"
+            aria-expanded={filtersOpen || filtersOn > 0}
+            aria-controls={`${nsFilterId}-panel`}
+            onClick={() => setFiltersOpen((open) => !open)}
           >
-            Showing the last loaded pipelines. Refresh failed: {error}
-          </div>
-        ) : null}
-
-        {pipelines === null && !error ? (
-          <>
-            <p className="sr-only" role="status">
-              Loading pipelines
-            </p>
-            <PipelinesSkeleton />
-          </>
-        ) : null}
-
-        {pipelines !== null ? (
-          <Blueprint>
-            <BoardHeader
-              title="Pipelines"
-              meta={`${matched.length} of ${pipelines.length} in scope`}
+            <ListFilter aria-hidden className="size-4" />
+            {filtersOn > 0 ? `Filter, ${filtersOn} on` : "Filter"}
+          </ConsoleButton>
+          <SearchField
+            label="Search pipelines"
+            hideLabel
+            placeholder="Name or namespace"
+            value={searchInput}
+            onChange={setSearchInput}
+            className="w-[220px] max-w-full"
+          />
+        </div>
+      </div>
+      {filtersOpen || filtersOn > 0 ? (
+        <div
+          id={`${nsFilterId}-panel`}
+          className="mb-3 flex flex-wrap items-end gap-x-5 gap-y-3"
+        >
+          <label htmlFor={nsFilterId} className="grid gap-1.5 text-note font-medium">
+            Namespace
+            <select
+              id={nsFilterId}
+              value={namespaceFilter}
+              onChange={(e) => setNamespaceFilter(e.target.value)}
+              className="h-9 min-w-44 rounded-[4px] border border-input bg-card px-2.5 text-console font-normal pointer-coarse:h-11"
+            >
+              <option value="all">All namespaces</option>
+              {distinctNamespaces.map((ns) => (
+                <option key={ns} value={ns}>
+                  {ns}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label htmlFor={projectFilterId} className="grid gap-1.5 text-note font-medium">
+            Project
+            <input
+              id={projectFilterId}
+              type="text"
+              value={projectFilter}
+              onChange={(e) => setProjectFilter(e.target.value)}
+              className="h-9 w-44 rounded-[4px] border border-input bg-card px-2.5 text-console font-normal pointer-coarse:h-11"
             />
+          </label>
+          {filtersOn > 0 ? (
+            <ConsoleButton tone="quiet" onClick={clearFilters}>
+              Clear filters
+            </ConsoleButton>
+          ) : null}
+        </div>
+      ) : null}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-card px-3.5 py-2">
-              <div
-                role="group"
-                aria-label="Filter pipelines by phase"
-                className="flex flex-wrap items-center gap-1.5"
+      {error ? (
+        <p role="status" aria-live="polite" className="mb-2 text-note text-status-degraded-text">
+          These are the last pipelines that loaded. The refresh failed: {error}
+        </p>
+      ) : null}
+
+      {selectedActiveRows.length > 0 ? (
+        <div
+          data-testid="bulk-cancel-bar"
+          className="mb-2 flex flex-wrap items-center gap-2.5 text-console"
+        >
+          <span className="mr-auto font-medium">
+            {selectedActiveRows.length} active{" "}
+            {selectedActiveRows.length === 1 ? "pipeline" : "pipelines"} selected
+          </span>
+          {bulkCancelConfirming ? (
+            <>
+              <ConsoleButton
+                tone="destructive"
+                disabled={bulkCancelling}
+                onClick={() => void handleBulkCancel()}
               >
-                {PHASE_FILTER_CHIPS.map((chip) => {
-                  const active = phaseFilter === chip.id
-                  return (
-                    <button
-                      key={chip.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => setPhaseFilter(chip.id)}
-                      className={cn(
-                        "inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-note",
-                        active
-                          ? "border-primary bg-selected text-steel-800"
-                          : "border-rule bg-card text-neutral-700 hover:bg-inset"
-                      )}
-                    >
-                      <span>{chip.label}</span>
-                      <span className="font-mono text-kicker opacity-65">
-                        {phaseCounts[chip.id]}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="relative flex items-center">
-                  <Search
-                    aria-hidden
-                    className="pointer-events-none absolute left-2 size-3.5 text-neutral-500"
-                  />
-                  <label htmlFor={searchId} className="sr-only">
-                    Search pipelines
-                  </label>
-                  <input
-                    id={searchId}
-                    type="search"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search pipelines…"
-                    className="h-7 w-44 border border-rule bg-inset pr-2 pl-7 text-note text-foreground placeholder:text-neutral-500"
-                  />
-                </div>
-
-                {distinctNamespaces.length > 0 ? (
-                  <>
-                    <label htmlFor={nsFilterId} className="sr-only">
-                      Filter by namespace
-                    </label>
-                    <select
-                      id={nsFilterId}
-                      aria-label="Filter by namespace"
-                      value={namespaceFilter}
-                      onChange={(e) => setNamespaceFilter(e.target.value)}
-                      className="h-7 border border-rule bg-inset px-2 font-mono text-meta text-foreground"
-                    >
-                      <option value="all">All namespaces</option>
-                      {distinctNamespaces.map((ns) => (
-                        <option key={ns} value={ns}>
-                          ns/{ns}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                ) : null}
-
-                <label htmlFor={projectFilterId} className="sr-only">
-                  Filter by project
-                </label>
-                <input
-                  id={projectFilterId}
-                  type="text"
-                  aria-label="Filter by project"
-                  value={projectFilter}
-                  onChange={(e) => setProjectFilter(e.target.value)}
-                  placeholder="Project…"
-                  className="h-7 w-32 border border-rule bg-inset px-2 font-mono text-meta text-foreground placeholder:text-neutral-500"
-                />
-              </div>
-            </div>
-
-            {selectedActiveRows.length > 0 ? (
-              <div
-                data-testid="bulk-cancel-bar"
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-status-degraded-line bg-status-degraded-fill px-3.5 py-2 text-note"
+                {bulkCancelling
+                  ? "Cancelling"
+                  : `Yes, cancel ${selectedActiveRows.length === 1 ? "it" : `all ${selectedActiveRows.length}`}`}
+              </ConsoleButton>
+              <ConsoleButton
+                disabled={bulkCancelling}
+                onClick={() => setBulkCancelConfirming(false)}
               >
-                <span className="font-mono text-meta font-semibold text-status-degraded-text">
-                  {selectedActiveRows.length} active{" "}
-                  {selectedActiveRows.length === 1 ? "pipeline" : "pipelines"} selected
-                </span>
-                <div className="flex flex-wrap items-center gap-2">
-                  {bulkCancelConfirming ? (
-                    <>
-                      <ConsoleButton
-                        tone="destructive"
-                        disabled={bulkCancelling}
-                        onClick={() => void handleBulkCancel()}
-                      >
-                        {bulkCancelling
-                          ? "Cancelling…"
-                          : `Confirm cancel (${selectedActiveRows.length})`}
-                      </ConsoleButton>
-                      <ConsoleButton
-                        disabled={bulkCancelling}
-                        onClick={() => setBulkCancelConfirming(false)}
-                      >
-                        Keep running
-                      </ConsoleButton>
-                    </>
-                  ) : (
-                    <>
-                      <ConsoleButton
-                        tone="destructive"
-                        onClick={() => setBulkCancelConfirming(true)}
-                      >
-                        <XCircle aria-hidden className="mr-1 size-3.5" />
-                        Cancel selected
-                      </ConsoleButton>
-                      <ConsoleButton onClick={() => setSelectedKeys(new Set())}>
-                        Clear
-                      </ConsoleButton>
-                    </>
-                  )}
-                </div>
-              </div>
-            ) : null}
-
-            {bulkStatus ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="border-b border-rule bg-inset px-3.5 py-2 text-note text-neutral-800"
+                Keep running
+              </ConsoleButton>
+            </>
+          ) : (
+            <>
+              <ConsoleButton
+                tone="destructive"
+                onClick={() => setBulkCancelConfirming(true)}
               >
-                {bulkStatus}
-              </div>
-            ) : null}
+                Cancel selected
+              </ConsoleButton>
+              <ConsoleButton tone="quiet" onClick={() => setSelectedKeys(new Set())}>
+                Clear
+              </ConsoleButton>
+            </>
+          )}
+        </div>
+      ) : null}
 
-            {rows.length === 0 ? (
-              <EmptyState
-                compact
-                icon={Workflow}
-                title="No pipelines match this scope"
-                description={
-                  phaseFilter !== "all" || namespaceFilter !== "all" || searchInput.trim() !== ""
-                    ? "Try clearing the active phase, namespace, or search filters."
-                    : query.namespaces.length > 0
-                      ? "Nothing in the selected namespaces has a pipeline."
-                      : "No pipeline has been registered in this control plane yet."
-                }
-                action={
-                  phaseFilter !== "all" ||
-                  namespaceFilter !== "all" ||
-                  searchInput.trim() !== "" ||
-                  projectFilter.trim() !== "" ? (
-                    <ConsoleButton
-                      onClick={() => {
-                        setPhaseFilter("all")
-                        setNamespaceFilter("all")
-                        setSearchInput("")
-                        setProjectFilter("")
-                      }}
-                    >
-                      Clear filters
-                    </ConsoleButton>
-                  ) : query.namespaces.length > 0 ? (
-                    <ConsoleButton onClick={clearScope}>Clear the namespace scope</ConsoleButton>
-                  ) : undefined
-                }
-              />
+      {bulkStatus ? (
+        <p role="status" aria-live="polite" className="mb-2 text-console">
+          {bulkStatus}
+        </p>
+      ) : null}
+
+      {rows.length === 0 ? (
+        <LineState
+          kind="empty"
+          title={narrowed ? "No pipeline matches" : "No pipelines here"}
+          className="mt-3"
+          action={
+            narrowed ? (
+              <ConsoleButton onClick={clearFilters}>Clear filters</ConsoleButton>
+            ) : query.namespaces.length > 0 ? (
+              <ConsoleButton onClick={clearScope}>Clear the namespace scope</ConsoleButton>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-console">
-                <caption className="sr-only">
-                  Pipelines in the current scope
-                </caption>
-                <thead>
-                  <tr className="border-b border-rule bg-inset text-left">
-                    <th scope="col" className="w-8 py-1.5 pl-3.5">
-                      <input
-                        type="checkbox"
-                        aria-label="Select all active pipelines"
-                        disabled={activeRows.length === 0}
-                        checked={allActiveSelected}
-                        onChange={toggleSelectAllActive}
-                        className="size-3.5 accent-primary disabled:opacity-40"
-                      />
-                    </th>
-                    <th scope="col" className="w-7 py-1.5">
-                      <span className="sr-only">State</span>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortColumn === "name"
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("name")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
-                      >
-                        Pipeline
-                        <ArrowUpDown aria-hidden className="size-3 opacity-60" />
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortColumn === "phase"
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("phase")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
-                      >
-                        Phase
-                        <ArrowUpDown aria-hidden className="size-3 opacity-60" />
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortColumn === "steps"
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("steps")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
-                      >
-                        Steps
-                        <ArrowUpDown aria-hidden className="size-3 opacity-60" />
-                      </button>
-                    </th>
-                    <th
-                      scope="col"
-                      aria-sort={
-                        sortColumn === "started"
-                          ? sortDirection === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => toggleSort("started")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
-                      >
-                        Started
-                        <ArrowUpDown aria-hidden className="size-3 opacity-60" />
-                      </button>
-                    </th>
-                    {runsColumnVisible ? (
-                      <th
-                        scope="col"
-                        className="py-1.5 pr-3.5 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
-                      >
-                        Last run
-                      </th>
-                    ) : null}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((pipeline) => {
-                    const key = pipelineKey(pipeline.namespace, pipeline.name)
-                    const progress = stepProgress(pipeline)
-                    const tone = phaseTone(pipeline.phase)
-                    const active = !isTerminalPhase(pipeline.phase)
-                    const startedMs = pipelineStartedAtMs(pipeline)
-                    const run = latestRuns.get(key)
-                    const lastRun = runsHaveNumbers ? lastRunLabel(run) : null
-                    return (
-                      <tr
-                        key={key}
-                        className="border-b border-rule-soft even:bg-zebra hover:bg-inset"
-                      >
-                        <td className="py-2 pl-3.5">
-                          <input
-                            type="checkbox"
-                            aria-label={`Select pipeline ${pipeline.name}`}
-                            disabled={!active}
-                            checked={active && selectedKeys.has(key)}
-                            onChange={() => toggleRowSelection(key)}
-                            className="size-3.5 accent-primary disabled:opacity-30"
-                          />
-                        </td>
-                        <td className="py-2">
-                          <StatusGlyph
-                            tone={tone}
-                            label={phaseLabel(pipeline.phase)}
-                          />
-                        </td>
-                        <th scope="row" className="py-2 pr-3 text-left font-normal">
-                          <Link
-                            href={`/dashboard/pipelines/detail/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}`}
-                            className="font-cond text-name font-semibold hover:underline"
-                          >
-                            {pipeline.name}
-                          </Link>
-                          <span className="block font-mono text-meta text-neutral-600">
-                            {pipeline.namespace}
-                          </span>
-                        </th>
-                        <td className="py-2 pr-3">
-                          <StatusPill tone={tone} label={phaseLabel(pipeline.phase)} />
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-note tabular-nums">
-                          {progress.total > 0
-                            ? `${progress.done}/${progress.total}`
-                            : ""}
-                        </td>
-                        <td className="py-2 pr-3 font-mono text-meta text-neutral-600 whitespace-nowrap">
-                          {startedMs ? new Date(startedMs).toLocaleString() : "—"}
-                        </td>
-                        {runsColumnVisible ? (
-                          <td className="py-2 pr-3.5 font-mono text-note text-neutral-700">
-                            {lastRun ?? (
-                              <span className="text-neutral-500">
-                                {runsClass.kind === "unavailable"
-                                  ? runsClass.reason
-                                  : "No run recorded"}
-                              </span>
-                            )}
-                          </td>
-                        ) : null}
-                      </tr>
-                    )
-                  })}
-                </tbody>
-                </table>
-              </div>
-            )}
-            {hidden > 0 ? (
-              <p
-                role="status"
-                className="border-t border-rule px-3.5 py-1.5 font-mono text-meta text-neutral-700"
-              >
-                {hidden} further pipelines not listed — narrow the scope to see them
-              </p>
-            ) : null}
-          </Blueprint>
-        ) : null}
+              <Link href="/dashboard/pipelines/editor/" className={consoleButtonClass()}>
+                Write the first one
+              </Link>
+            )
+          }
+        >
+          {narrowed
+            ? "Try another state, namespace or name."
+            : query.namespaces.length > 0
+              ? "Nothing in the selected namespaces has a pipeline."
+              : "No pipeline has been registered in this control plane yet."}
+        </LineState>
+      ) : (
+        <>
+          <LineRule />
+          <PipelineTable
+            rows={rows}
+            runs={runsByPipeline}
+            runsClass={runsClass}
+            nowMs={refreshedAt ?? 0}
+            sort={{ column: sortColumn, direction: sortDirection }}
+            onSort={toggleSort}
+            selectedKeys={selectedKeys}
+            onToggleRow={toggleRowSelection}
+            allActiveSelected={allActiveSelected}
+            onToggleAll={toggleSelectAllActive}
+          />
+        </>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-note text-muted-foreground">
+        <p className="mr-auto">
+          {matched.length} of {pipelines.length}.
+          {usual === null || runs.length < 2
+            ? null
+            : ` Half of the last ${runs.length} runs took ${formatDuration(usual)} or less.`}
+          {hidden > 0
+            ? ` ${hidden} more are not listed. Narrow the list to see them.`
+            : null}
+        </p>
+        <Link href="/dashboard/pipelines/actions/">Actions</Link>
+        <Link href="/dashboard/pipelines/effects/">Effects</Link>
+        <Link href="/dashboard/pipelines/agents/">Agents</Link>
       </div>
     </div>
   )

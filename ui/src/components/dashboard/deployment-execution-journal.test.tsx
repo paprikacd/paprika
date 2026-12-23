@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -18,6 +18,7 @@ import {
   ExecutionResourceRetentionState,
 } from "@/gen/paprika/v1/api_pb"
 import { DeploymentExecutionJournal } from "./deployment-execution-journal"
+import { causesOf, journalSay } from "./journal-words"
 
 function renderJournal() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -180,27 +181,64 @@ describe("DeploymentExecutionJournal", () => {
   it("selects Apply completed while keeping later Health failed and recorder gaps visible", async () => {
     renderJournal()
 
-    await waitFor(() => {
-      expect(screen.getByText(/Execution journal: checkout \/ rel-281/)).toBeInTheDocument()
-    })
+    const inspector = await screen.findByTestId("journal-event-inspector")
+    expect(screen.getByTestId("journal-recorded-history-badge")).toHaveTextContent("carries no action authority")
 
-    expect(screen.getByTestId("journal-recorded-history-badge")).toHaveTextContent(
-      "Recorded history"
-    )
-    expect(screen.getByTestId("journal-recorder-gaps")).toHaveTextContent("recorder_restart")
+    // Newest first, and the hole stands where it falls: after the check began, before the apply.
+    const line = within(screen.getByRole("region", { name: "Events, newest first" })).getByRole("list")
+    const rows = within(line).getAllByRole("listitem")
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toHaveTextContent("Health failed")
+    expect(rows[1]).toHaveTextContent("Apply completed")
+    expect(rows[2]).toBe(screen.getByTestId("journal-recorder-gaps"))
+    expect(rows[2]).toHaveTextContent("2 minutes are missing")
+    expect(rows[2]).toHaveTextContent("Control plane restarted during this interval.")
+    expect(rows[2]).toHaveTextContent("does not guess")
+    expect(rows[3]).toHaveTextContent("Verification started")
+    // It started, but later events are written down, so it is not shown as running.
+    expect(rows[3].querySelector('[data-station="live"]')).toBeNull()
 
-    const inspector = screen.getByTestId("journal-event-inspector")
-    expect(inspector).toHaveTextContent("Event: Apply completed")
+    expect(within(inspector).getByRole("heading", { name: "Apply completed" })).toBeInTheDocument()
     expect(inspector).toHaveTextContent("Workload health is recorded in a separate event")
-    expect(inspector).toHaveTextContent("rcpt-0-a1b2c3d4")
-    // Later Health failed remains explicitly visible in ledger.
-    expect(screen.getByTestId("journal-row-evt-health-fail")).toHaveTextContent("Health failed")
+    expect(within(inspector).getByRole("link", { name: "Open rollout checkout-api" })).toHaveAttribute("title", "rcpt-0-a1b2c3d4")
 
-    // Clicking causal parent jumps to Verification started and displays expired Job retention honestly.
     const user = userEvent.setup()
-    await user.click(screen.getByRole("button", { name: "evt-verify-start" }))
-    expect(inspector).toHaveTextContent("Event: Verification started")
-    expect(inspector).toHaveTextContent("No longer retained")
+    await user.click(within(inspector).getByRole("button", { name: "What it touched" }))
+    expect(inspector).toHaveTextContent("checkout-worker")
+    expect(inspector).toHaveTextContent("Still there")
+    await user.click(within(inspector).getByRole("button", { name: "The record" }))
+    expect(inspector).toHaveTextContent("evt-apply-ok")
+    expect(inspector).toHaveTextContent("rcpt-0-a1b2c3d4")
+
+    // What led to it leads there, and a job that is gone is said to be gone.
+    await user.click(within(inspector).getByRole("button", { name: "Verification started" }))
+    const cause = screen.getByTestId("journal-event-inspector")
+    expect(within(cause).getByRole("heading", { name: "Verification started" })).toBeInTheDocument()
+    await user.click(within(cause).getByRole("button", { name: "What it touched" }))
+    expect(cause).toHaveTextContent("No longer kept")
+  })
+
+  it("filters by kind and asks again for every release", async () => {
+    const user = userEvent.setup()
+    renderJournal()
+    await user.click(await screen.findByRole("button", { name: "Changes 1" }))
+    expect(screen.getByTestId("journal-row-evt-apply-ok")).toBeInTheDocument()
+    expect(screen.queryByTestId("journal-row-evt-health-fail")).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "All releases" }))
+    await waitFor(() =>
+      expect(mockClient.getDeploymentExecutionJournal).toHaveBeenLastCalledWith(expect.objectContaining({ releaseName: "" }))
+    )
+  })
+
+  it("sums up what is written down and what wants a look", () => {
+    const data = SAMPLE_JOURNAL as unknown as Parameters<typeof journalSay>[0]
+    expect(journalSay(data)).toBe("rel-281 in 3 events. One failed, one stretch is missing.")
+    expect(journalSay({ ...data, events: [], gaps: [] } as unknown as typeof data)).toBe("Nothing is written down for rel-281 yet.")
+    expect(causesOf(data.events[2], data.events).map((event) => event.eventId)).toEqual(["evt-verify-start", "evt-apply-ok"])
+    // A record that points at itself does not hang the page.
+    const loop = { ...data.events[0], causalParentId: data.events[2].eventId } as (typeof data.events)[number]
+    expect(causesOf(data.events[2], [loop, data.events[1], data.events[2]])).toHaveLength(2)
   })
 
   it("renders NOT_CONFIGURED state honestly when no recorder is enabled", async () => {
@@ -215,7 +253,7 @@ describe("DeploymentExecutionJournal", () => {
     renderJournal()
     await waitFor(() => {
       expect(screen.getByTestId("journal-not-configured")).toHaveTextContent(
-        "Execution journal recorder is not configured"
+        "No journal is kept here"
       )
     })
   })

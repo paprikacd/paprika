@@ -31,7 +31,7 @@ try {
       await openDashboardEditor(page)
       await tile.getByRole("button", { name: "Edit Traffic flow", exact: true }).click()
       const editor = page.getByRole("region", { name: "Widget editor" })
-      await editor.getByRole("tab", { name: "Options", exact: true }).click()
+      await editor.getByRole("tab", { name: "Reading", exact: true }).click()
       const toggle = editor.getByRole("switch", { name: /Center zero on the value axis/ })
       await toggle.waitFor(); assert.equal(await toggle.isChecked(), false)
       await toggle.check()

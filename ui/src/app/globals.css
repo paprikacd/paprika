@@ -5,9 +5,10 @@
 /* Insights is a workspace package: Tailwind keeps the utility classes its components use. */
 @source "../../packages/insights/src";
 
-/* The console is a light-only surface. The variant is kept so `dark:`
-   utilities still compile while they are being removed file by file. */
-@custom-variant dark (&:is(.dark *));
+/* Dark is an attribute on <html>. Every colour below is a token with a value for
+   each theme, so a component needs a `dark:` utility only when it draws
+   something the tokens do not cover. */
+@custom-variant dark (&:is(:root[data-theme="dark"] *));
 
 /* ── Easing tokens ─────────────────────────────────────────────────── */
 :root {
@@ -71,184 +72,354 @@
   --color-rule-soft: var(--rule-soft);
   --color-rule-faint: var(--rule-faint);
 
-  /* ── Tonal ramps ─────────────────────────────────────────────────── */
-  --color-neutral-100: #f5f5f8;
-  --color-neutral-200: #e7e7ea;
-  --color-neutral-300: #d4d4d7;
-  --color-neutral-400: #b7b7ba;
-  --color-neutral-500: #98989b;
-  --color-neutral-600: #7a7a7d;
-  --color-neutral-700: #5d5d60;
-  --color-neutral-800: #424244;
-  --color-neutral-900: #2b2b2d;
+  /* ── Tonal ramps ─────────────────────────────────────────────────────
+     Both ramps turn over in the dark theme, so a step names a job (50 to 300
+     are grounds and rules, 500 and up are text), not a lightness. */
+  --color-neutral-50: var(--neutral-50);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-800: var(--neutral-800);
+  --color-neutral-900: var(--neutral-900);
+  --color-neutral-950: var(--neutral-950);
 
-  --color-steel-100: #eef6ff;
-  --color-steel-200: #d6ebff;
-  --color-steel-300: #b5d9fd;
-  --color-steel-400: #94bce3;
-  --color-steel-500: #749dc4;
-  --color-steel-600: #597ea3;
-  --color-steel-700: #416180;
-  --color-steel-800: #2c455d;
-  --color-steel-900: #1d2d3d;
+  --color-steel-50: var(--steel-50);
+  --color-steel-100: var(--steel-100);
+  --color-steel-200: var(--steel-200);
+  --color-steel-300: var(--steel-300);
+  --color-steel-400: var(--steel-400);
+  --color-steel-500: var(--steel-500);
+  --color-steel-600: var(--steel-600);
+  --color-steel-700: var(--steel-700);
+  --color-steel-800: var(--steel-800);
+  --color-steel-900: var(--steel-900);
+
+  /* ── The line ────────────────────────────────────────────────────────
+     One line runs from commit to production. `line` is the track, `live` is
+     the one moving thing on a page, `ahead` is what has not happened yet. */
+  --color-line: var(--route-line);
+  --color-live: var(--route-live);
+  --color-live-text: var(--text-accent);
+  --color-live-soft: var(--accent-soft);
+  --color-ahead: var(--ahead);
+  --color-ahead-band: var(--ahead-band);
+  --color-live-band: var(--live-band);
+
+  /* The one action a view is about. */
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-on-action: var(--on-action);
 
   /* ── Semantic surfaces ───────────────────────────────────────────── */
-  --color-zebra: #fbfbfc;
-  --color-inset: #f5f5f8;
-  --color-scope-active: #e7f0f8;
-  --color-selected: #eef6ff;
+  --color-zebra: transparent;
+  --color-inset: var(--surface-inset);
+  --color-scope-active: var(--surface-selected);
+  --color-selected: var(--surface-selected);
+  --color-inverse: var(--surface-inverse);
+  --color-on-inverse: var(--text-inverse);
 
-  /* ── Inverted surface family ─────────────────────────────────────
-     The navy sidebar, the heat tooltip and the log panes are one
-     system; they share this vocabulary. */
-  --color-ink-surface: #1d2d3d;
-  --color-ink-on: #f2f2f3;
-  --color-ink-rule: rgba(242, 242, 243, 0.16);
-  --color-ink-muted: rgba(242, 242, 243, 0.74);
-  --color-ink-faint: rgba(242, 242, 243, 0.5);
-  --color-ink-kicker: rgba(242, 242, 243, 0.42);
-  --color-ink-accent: #94bce3;
-  --color-log-text: #dfe6ee;
+  /* ── Reading panes ───────────────────────────────────────────────────
+     Logs, code and manifests sit on the inset ground in both themes. */
+  --color-ink-surface: var(--surface-inset);
+  --color-ink-on: var(--foreground);
+  --color-ink-rule: var(--rule);
+  --color-ink-muted: var(--text-secondary);
+  --color-ink-faint: var(--muted-foreground);
+  --color-ink-kicker: var(--muted-foreground);
+  --color-ink-accent: var(--text-link);
+  --color-log-text: var(--foreground);
 
-  /* ── Status tones — 7 statuses x 3 roles ─────────────────────────
+  /* ── Status tones: 7 statuses x 3 roles ──────────────────────────────
      text / line / fill. These carry the console's meaning; every
      health, sync and step state resolves to one of these. */
   --color-status-healthy-text: var(--status-healthy-text);
   --color-status-healthy-line: var(--status-healthy-line);
   --color-status-healthy-fill: var(--status-healthy-fill);
-  --color-status-progressing-text: #2c455d;
-  --color-status-progressing-line: #8bb0d0;
-  --color-status-progressing-fill: #e7f0f8;
-  --color-status-degraded-text: #8a5f22;
-  --color-status-degraded-line: #e0ad66;
-  --color-status-degraded-fill: #fdf2df;
-  --color-status-failed-text: #9c3f39;
-  --color-status-failed-line: #dd9490;
-  --color-status-failed-fill: #fbe9e8;
-  --color-status-missing-text: #5b5468;
-  --color-status-missing-line: #aea8bd;
-  --color-status-missing-fill: #efedf4;
-  --color-status-unknown-text: #5d5d60;
-  --color-status-unknown-line: #c2c2c6;
-  --color-status-unknown-fill: #f4f4f6;
-  --color-status-pending-text: #8e8e92;
-  --color-status-pending-line: #d4d4d7;
-  --color-status-pending-fill: transparent;
+  --color-status-progressing-text: var(--status-progressing-text);
+  --color-status-progressing-line: var(--status-progressing-line);
+  --color-status-progressing-fill: var(--status-progressing-fill);
+  --color-status-degraded-text: var(--status-degraded-text);
+  --color-status-degraded-line: var(--status-degraded-line);
+  --color-status-degraded-fill: var(--status-degraded-fill);
+  --color-status-failed-text: var(--status-failed-text);
+  --color-status-failed-line: var(--status-failed-line);
+  --color-status-failed-fill: var(--status-failed-fill);
+  --color-status-missing-text: var(--status-missing-text);
+  --color-status-missing-line: var(--status-missing-line);
+  --color-status-missing-fill: var(--status-missing-fill);
+  --color-status-unknown-text: var(--status-unknown-text);
+  --color-status-unknown-line: var(--status-unknown-line);
+  --color-status-unknown-fill: var(--status-unknown-fill);
+  --color-status-pending-text: var(--status-pending-text);
+  --color-status-pending-line: var(--status-pending-line);
+  --color-status-pending-fill: var(--status-pending-fill);
 
-  /* ── Diff colours — deliberately NOT the status tones ────────────── */
-  --color-diff-add-bg: rgba(74, 124, 82, 0.1);
-  --color-diff-add-text: #2f5237;
-  --color-diff-del-bg: rgba(168, 68, 59, 0.1);
-  --color-diff-del-text: #7d3129;
-  --color-diff-ctx-text: #5d5d60;
-  --color-diff-gutter: #98989b;
+  /* ── Diff colours: what is new stands out, what is gone goes quiet ─── */
+  --color-diff-add-bg: var(--accent-soft);
+  --color-diff-add-text: var(--foreground);
+  --color-diff-del-bg: var(--surface-inset);
+  --color-diff-del-text: var(--muted-foreground);
+  --color-diff-ctx-text: var(--text-secondary);
+  --color-diff-gutter: var(--muted-foreground);
 
-  /* ── Elevation — overlays only. In-page surfaces are flat. ───────── */
-  --shadow-dropdown: 0 3px 10px rgba(43, 43, 45, 0.16);
-  --shadow-popover: 0 8px 22px rgba(29, 45, 61, 0.18);
-  --shadow-tooltip: 0 8px 22px rgba(29, 45, 61, 0.28);
-  --shadow-tile-hover: 0 4px 12px rgba(29, 45, 61, 0.16);
-  --shadow-drawer: 0 12px 32px rgba(43, 43, 45, 0.22);
+  /* ── Elevation: overlays only. In-page surfaces are flat. ──────────── */
+  --shadow-dropdown: var(--elevation-dropdown);
+  --shadow-popover: var(--elevation-popover);
+  --shadow-tooltip: var(--elevation-popover);
+  --shadow-tile-hover: var(--elevation-dropdown);
+  --shadow-drawer: var(--elevation-drawer);
 
-  /* ── Type scale ──────────────────────────────────────────────────
-     The console runs denser than Tailwind's default ramp reaches, and
-     half these sizes are sub-12px. Named rather than arbitrary so the
-     intent survives. Tailwind's own text-xs/sm/base are left alone. */
-  --text-kicker: 9px;
-  --text-meta: 10px;
-  --text-micro: 10.5px;
-  --text-note: 11px;
-  --text-reason: 11.5px;
-  --text-chip: 12px;
-  --text-console: 13px;
+  /* ── Type scale ──────────────────────────────────────────────────────
+     Nothing is set below 12px. The names say what the text is for; the
+     condensed face starts at `card`. */
+  --text-kicker: 12px;
+  --text-meta: 12px;
+  --text-micro: 12px;
+  --text-note: 13px;
+  --text-reason: 13px;
+  --text-chip: 13px;
+  --text-console: 14px;
   --text-label: 14px;
-  --text-name: 15px;
-  --text-card: 16px;
-  --text-board: 17px;
+  --text-name: 16px;
   --text-count: 19px;
-  --text-stat: 20px;
-  --text-weight: 22px;
-  --text-canary: 24px;
-  --text-title: 30px;
-  --text-hero: 34px;
+  --text-board: 24px;
+  --text-stat: 28px;
+  --text-weight: 24px;
+  --text-canary: 28px;
+  --text-figure: 44px;
+  --text-title: 56px;
+  --text-hero: 72px;
 
   /* ── Console geometry ────────────────────────────────────────────── */
-  --spacing-nav: 206px;
-  --spacing-header: 42px;
-  --spacing-row: 42px;
+  --spacing-nav: 224px;
+  --spacing-header: 68px;
+  --spacing-row: 44px;
   --spacing-row-comfortable: 52px;
 
   --animate-blip: blip 2.4s ease-in-out infinite;
 }
 
-/* ── Palette ───────────────────────────────────────────────────────── */
-/* Industry: steel blue on a light technical ground. Square corners,   */
-/* hairline frames, no surface fill on cards — they are line drawings. */
-/* ──────────────────────────────────────────────────────────────────── */
+/* ── Palette ─────────────────────────────────────────────────────────────
+   Signal Line. Ink on a warm paper ground, one red for the thing that is
+   moving, blue for links and second series. Each value has a light and a
+   dark form; the second block below holds only colours that differ.
+   ──────────────────────────────────────────────────────────────────────── */
 :root {
-  /* Barlow and Barlow Condensed arrive as next/font variables on <html>.
-     Mono is a system stack — the console uses it for identifiers and
-     figures, which do not warrant a webfont download. */
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
 
-  --background: #f2f2f3;
-  --foreground: #1d1f20;
+  --neutral-50: #f7f7f5;
+  --neutral-100: #efeeea;
+  --neutral-200: #e2e1de;
+  --neutral-300: #c9cacd;
+  --neutral-400: #9a9da3;
+  --neutral-500: #6b6f76;
+  --neutral-600: #5f636b;
+  --neutral-700: #454a54;
+  --neutral-800: #1f232b;
+  --neutral-900: #0f1115;
+  --neutral-950: #0f1115;
+  --steel-50: #f3f7fb;
+  --steel-100: #eef4fa;
+  --steel-200: #d7e6f3;
+  --steel-300: #b4cfe7;
+  --steel-400: #8db4d8;
+  --steel-500: #5f8fbc;
+  --steel-600: #3e6e99;
+  --steel-700: #2f5e8a;
+  --steel-800: #264c70;
+  --steel-900: #1b3752;
+
+  --background: #f7f7f5;
+  --foreground: #0f1115;
   --card: #ffffff;
-  --card-foreground: #1d1f20;
   --popover: #ffffff;
-  --popover-foreground: #1d1f20;
-  --primary: #5980a6;
-  --primary-foreground: #f2f2f3;
-  --secondary: #f5f5f8;
-  --secondary-foreground: #1d1f20;
-  --muted: #e9e9ea;
-  --muted-foreground: #5d5d60;
-  --accent: #416180;
-  --accent-foreground: #f2f2f3;
-  --destructive: #9c3f39;
-  --success: #3f6b48;
-  --success-foreground: #f2f2f3;
-  --warning: #8a5f22;
-  --warning-foreground: #f2f2f3;
-  --border: rgba(29, 31, 32, 0.16);
-  --input: rgba(29, 31, 32, 0.16);
-  --ring: #5980a6;
+  --surface-inset: #efeeea;
+  --surface-selected: #e4eef8;
+  --surface-inverse: #0f1115;
+  --text-secondary: #454a54;
+  --muted-foreground: #5f636b;
+  --text-inverse: #f2f1ee;
+  --text-accent: #b8361d;
+  --text-link: #2f5e8a;
 
-  /* Square by system decree — see the blueprint frame rules below. */
-  --radius: 0px;
+  --route-line: #0f1115;
+  --route-live: #e94b2e;
+  --accent-soft: #fdeeea;
+  --ahead: #b9bbbf;
+  --ahead-band: #d6d6d3;
+  --live-band: #f3b9ac;
 
-  --rule-strong: rgba(29, 31, 32, 0.28);
-  --rule: rgba(29, 31, 32, 0.16);
-  --rule-soft: rgba(29, 31, 32, 0.1);
-  --rule-faint: rgba(29, 31, 32, 0.08);
+  --action: #d5401f;
+  --action-hover: #b8361d;
+  --on-action: #ffffff;
 
-  --status-healthy-text: #3f6b48;
-  --status-healthy-line: #7fae86;
-  --status-healthy-fill: #e6f2e8;
+  --rule-strong: rgba(15, 17, 21, 0.28);
+  --rule: rgba(15, 17, 21, 0.16);
+  --rule-soft: rgba(15, 17, 21, 0.10);
 
-  --chart-1: #5980a6;
-  --chart-2: #7fae86;
-  --chart-3: #e0ad66;
-  --chart-4: #aea8bd;
-  --chart-5: #94bce3;
+  --status-healthy-text: #2f6b3f;
+  --status-healthy-line: #7fb38c;
+  --status-healthy-fill: #e5f2e8;
+  --status-progressing-text: #2f5e8a;
+  --status-progressing-line: #8db4d8;
+  --status-progressing-fill: #e4eef8;
+  --status-degraded-text: #8a5f22;
+  --status-degraded-line: #e0ad66;
+  --status-degraded-fill: #fcf1de;
+  --status-failed-text: #9c2f3a;
+  --status-failed-line: #e0919a;
+  --status-failed-fill: #fbe8ea;
+  --status-missing-text: #5b5468;
+  --status-missing-line: #aea8bd;
+  --status-missing-fill: #efedf4;
+  --status-unknown-text: #5f636b;
+  --status-unknown-line: #c2c3c7;
+  --status-unknown-fill: #f1f1ef;
+  --status-pending-text: #5f636b;
+  --status-pending-line: #c9cacd;
+  --status-pending-fill: transparent;
 
-  --sidebar: #1d2d3d;
-  --sidebar-foreground: #f2f2f3;
-  --sidebar-primary: #5980a6;
-  --sidebar-primary-foreground: #f2f2f3;
-  --sidebar-accent: #2c455d;
-  --sidebar-accent-foreground: #f2f2f3;
-  --sidebar-border: rgba(242, 242, 243, 0.16);
-  --sidebar-ring: #94bce3;
+  --chart-1: #0f1115;
+  --chart-2: #3e6e99;
+  --chart-3: #e94b2e;
+  --chart-4: #8db4d8;
+  --chart-5: #9a9da3;
+
+  --ring: #3e6e99;
+  --elevation-dropdown: 0 3px 10px rgba(15, 17, 21, 0.14);
+  --elevation-popover: 0 8px 22px rgba(15, 17, 21, 0.16);
+  --elevation-drawer: 0 12px 32px rgba(15, 17, 21, 0.22);
+
+  /* Names the shared primitives expect. They only point at the values above,
+     so they follow the theme without being repeated for it. */
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --primary: var(--route-line);
+  --primary-foreground: var(--background);
+  --secondary: var(--surface-inset);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--surface-inset);
+  --accent: var(--surface-inset);
+  --accent-foreground: var(--foreground);
+  --destructive: var(--status-failed-text);
+  --success: var(--status-healthy-text);
+  --success-foreground: var(--background);
+  --warning: var(--status-degraded-text);
+  --warning-foreground: var(--background);
+  --border: var(--rule);
+  --input: var(--rule-strong);
+  --rule-faint: var(--rule-soft);
+  --radius: 4px;
+
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--route-live);
+  --sidebar-primary-foreground: var(--on-action);
+  --sidebar-accent: var(--surface-inset);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--rule);
+  --sidebar-ring: var(--ring);
+
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --neutral-50: #0f1115;
+  --neutral-100: #171a20;
+  --neutral-200: #1f232b;
+  --neutral-300: #3a3f48;
+  --neutral-400: #5c616a;
+  --neutral-500: #8e929a;
+  --neutral-600: #8e929a;
+  --neutral-700: #b9bcc2;
+  --neutral-800: #e2e1de;
+  --neutral-900: #f2f1ee;
+  --neutral-950: #f2f1ee;
+  --steel-50: #142130;
+  --steel-100: #1b2a3a;
+  --steel-200: #24405c;
+  --steel-300: #2f5e8a;
+  --steel-400: #3e6e99;
+  --steel-500: #5f8fbc;
+  --steel-600: #8db4d8;
+  --steel-700: #9dc1e4;
+  --steel-800: #b4cfe7;
+  --steel-900: #d7e6f3;
+
+  --background: #0f1115;
+  --foreground: #f2f1ee;
+  --card: #171a20;
+  --popover: #1f232b;
+  --surface-inset: #1f232b;
+  --surface-selected: #1b2a3a;
+  --surface-inverse: #f2f1ee;
+  --text-secondary: #b9bcc2;
+  --muted-foreground: #8e929a;
+  --text-inverse: #0f1115;
+  --text-accent: #f26d4d;
+  --text-link: #9dc1e4;
+
+  --route-line: #f2f1ee;
+  --route-live: #f0603f;
+  --accent-soft: #2a1612;
+  --ahead: #5c616a;
+  --ahead-band: #33373f;
+  --live-band: #6e3226;
+
+  --action: #f0603f;
+  --action-hover: #f26d4d;
+  --on-action: #0f1115;
+
+  --rule-strong: rgba(242, 241, 238, 0.26);
+  --rule: rgba(242, 241, 238, 0.15);
+  --rule-soft: rgba(242, 241, 238, 0.09);
+
+  --status-healthy-text: #86c79a;
+  --status-healthy-line: #3f7a52;
+  --status-healthy-fill: #15251b;
+  --status-progressing-text: #9dc1e4;
+  --status-progressing-line: #3e6e99;
+  --status-progressing-fill: #142130;
+  --status-degraded-text: #e8b66e;
+  --status-degraded-line: #8a6328;
+  --status-degraded-fill: #2a2114;
+  --status-failed-text: #f09aa2;
+  --status-failed-line: #9c3a45;
+  --status-failed-fill: #2b1518;
+  --status-missing-text: #c3bcd3;
+  --status-missing-line: #5b5468;
+  --status-missing-fill: #1e1c24;
+  --status-unknown-text: #b9bcc2;
+  --status-unknown-line: #4a4f58;
+  --status-unknown-fill: #1b1e24;
+  --status-pending-text: #8e929a;
+  --status-pending-line: #3a3f48;
+  --status-pending-fill: transparent;
+
+  --chart-1: #f2f1ee;
+  --chart-2: #9dc1e4;
+  --chart-3: #f0603f;
+  --chart-4: #5f8fbc;
+  --chart-5: #6b6f76;
+
+  --ring: #9dc1e4;
+  --elevation-dropdown: 0 3px 10px rgba(0, 0, 0, 0.5);
+  --elevation-popover: 0 8px 22px rgba(0, 0, 0, 0.55);
+  --elevation-drawer: 0 12px 32px rgba(0, 0, 0, 0.6);
 }
 
 /* The `quiet` status palette drains the green out of Healthy so that only
    the states needing attention carry colour. It rewrites three tokens —
    it is not a second palette. */
 [data-status-palette="quiet"] {
-  --status-healthy-text: #4a4a4c;
-  --status-healthy-line: #a8a8ab;
-  --status-healthy-fill: #f0f0f2;
+  --status-healthy-text: var(--text-secondary);
+  --status-healthy-line: var(--ahead);
+  --status-healthy-fill: var(--surface-inset);
 }
 
 /* ── Base layer ────────────────────────────────────────────────────── */
@@ -258,8 +429,8 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-size: 13px;
-    line-height: 1.45;
+    font-size: 14px;
+    line-height: 20px;
   }
   html {
     @apply font-sans antialiased;
@@ -275,18 +446,13 @@
     text-wrap: pretty;
   }
   a {
-    color: var(--color-steel-700);
+    color: var(--text-link);
   }
   a:hover {
-    color: var(--color-steel-800);
+    color: var(--foreground);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
-  img {
-    outline: 1px solid rgba(0, 0, 0, 0.1);
-    outline-offset: -1px;
-  }
-
   /* Keyboard focus stays visible. The source design zeroes :focus
      outright, which leaves the header search with no focus state at
      all; that is a bug to leave behind, not a style to port. */
@@ -296,7 +462,7 @@
   }
 
   ::selection {
-    background: var(--color-steel-200);
+    background: var(--steel-200);
   }
 
   ::-webkit-scrollbar {
@@ -304,60 +470,29 @@
     height: 9px;
   }
   ::-webkit-scrollbar-track {
-    background: #e9e9ea;
+    background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: #c4c4c8;
+    background: var(--ahead);
+    border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: var(--color-neutral-500);
+    background: var(--neutral-500);
   }
-}
-
-/* ── Blueprint frame ───────────────────────────────────────────────
-   Boards, figures and the primary button are wireframe objects: square,
-   hairline-bordered, with `+` registration marks at the corners. The
-   marks need pseudo-elements, so they cannot be tokens.
-   ────────────────────────────────────────────────────────────────── */
-@layer components {
-  .blueprint {
-    position: relative;
-    border: 1px solid var(--rule);
-    border-radius: 0;
-  }
-  .blueprint > .corner {
-    position: absolute;
-    width: 11px;
-    height: 11px;
-    color: color-mix(in srgb, var(--foreground) 55%, transparent);
-  }
-  .blueprint > .corner::before,
-  .blueprint > .corner::after {
-    content: "";
-    position: absolute;
-    background: currentColor;
-  }
-  .blueprint > .corner::before {
-    left: 5px;
-    top: 0;
-    width: 1px;
-    height: 100%;
-  }
-  .blueprint > .corner::after {
-    top: 5px;
-    left: 0;
-    width: 100%;
-    height: 1px;
-  }
-  .blueprint > .corner.tl { top: -6px; left: -6px; }
-  .blueprint > .corner.tr { top: -6px; right: -6px; }
-  .blueprint > .corner.bl { bottom: -6px; left: -6px; }
-  .blueprint > .corner.br { bottom: -6px; right: -6px; }
 }
 
 @keyframes blip {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
+}
+
+/* The live stop breathes; the line runs ahead while something loads. */
+@keyframes station-live {
+  50% { opacity: 0.72; }
+}
+@keyframes line-run {
+  from { background-position: -60% 0; }
+  to { background-position: 160% 0; }
 }
 
 /* ── Reduced motion ────────────────────────────────────────────────── */

@@ -66,7 +66,7 @@ export function projectLabelOf(application: FleetApplicationSummary): string {
 export function targetLabelOf(application: FleetApplicationSummary): string {
   const cluster = application.currentClusterLabel
   const stage = application.currentStage
-  if (cluster && stage) return `${cluster} · ${stage}`
+  if (cluster && stage) return `${stage} on ${cluster}`
   return cluster || stage
 }
 
@@ -81,16 +81,16 @@ export function attentionReasonOf(application: FleetApplicationSummary): string 
   const drifted = application.sync === "out_of_sync"
   switch (application.health) {
     case "failed":
-      return drifted ? "workload failing · drifted" : "workload failing"
+      return drifted ? "Its workload is failing, and it differs from Git" : "Its workload is failing"
     case "missing":
-      return "source unreachable"
+      return "Something it needs is missing from the cluster"
     case "degraded":
-      return drifted ? "degraded · drifted" : "degraded"
+      return drifted ? "Degraded, and it differs from Git" : "Degraded"
     case "progressing":
-      return drifted ? "rollout in progress · drifted" : "rollout in progress"
+      return drifted ? "Moving, and it differs from Git" : "Moving"
     default:
-      if (drifted) return "drifted"
-      return application.blockedGateCount > 0 ? "gate blocked" : "needs review"
+      if (drifted) return "It differs from Git"
+      return application.blockedGateCount > 0 ? "Waits for an approval" : "Nothing is reported wrong"
   }
 }
 
@@ -105,8 +105,6 @@ export function attentionDetailOf(application: FleetApplicationSummary): string 
 
 export interface ApplicationGroup {
   key: string
-  /** `PROJECT` / `CLUSTER` / `STAGE`, or empty when ungrouped. */
-  kicker: string
   label: string
   applications: readonly FleetApplicationSummary[]
   targetCount: number
@@ -117,13 +115,6 @@ export interface ApplicationGroup {
 }
 
 export type GroupDimension = FleetGroup | "none"
-
-const GROUP_KICKERS: Record<FleetGroup, string> = {
-  project: "PROJECT",
-  cluster: "CLUSTER",
-  stage: "STAGE",
-  health: "HEALTH",
-}
 
 /** Fixed order, worst first, so a mix bar always reads the same way. */
 const MIX_ORDER: readonly StatusTone[] = [
@@ -164,7 +155,7 @@ export function groupApplications(
   if (dimension === "none") {
     return applications.length === 0
       ? []
-      : [summarize("all", "", "All applications", applications)]
+      : [summarize("all", "All applications", applications)]
   }
 
   const buckets = new Map<string, FleetApplicationSummary[]>()
@@ -178,13 +169,12 @@ export function groupApplications(
   return [...buckets.entries()]
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([key, rows]) =>
-      summarize(`${dimension}:${key}`, GROUP_KICKERS[dimension], key, rows),
+      summarize(`${dimension}:${key}`, key, rows),
     )
 }
 
 function summarize(
   key: string,
-  kicker: string,
   label: string,
   applications: readonly FleetApplicationSummary[],
 ): ApplicationGroup {
@@ -205,7 +195,6 @@ function summarize(
 
   return {
     key,
-    kicker,
     label,
     applications,
     targetCount,
@@ -219,13 +208,13 @@ function summarize(
   }
 }
 
-/** `4 apps · 6 targets · 1 unhealthy · 1 drifted` */
+/** `4 applications, 6 targets, 1 unhealthy, 1 differs from Git` */
 export function groupMetaOf(group: ApplicationGroup): string {
-  const parts = [plural(group.applications.length, "app")]
+  const parts = [plural(group.applications.length, "application")]
   if (group.targetCount > 0) parts.push(plural(group.targetCount, "target"))
   if (group.unhealthyCount > 0) parts.push(`${group.unhealthyCount} unhealthy`)
-  if (group.driftedCount > 0) parts.push(`${group.driftedCount} drifted`)
-  return parts.join(" · ")
+  if (group.driftedCount > 0) parts.push(`${group.driftedCount} ${group.driftedCount === 1 ? "differs" : "differ"} from Git`)
+  return parts.join(", ")
 }
 
 function plural(count: number, noun: string): string {

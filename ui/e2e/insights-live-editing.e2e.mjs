@@ -154,11 +154,11 @@ try {
     const before = queries().length
     await panel().getByRole("textbox", { name: "Title", exact: true }).fill("Unsaved live preview")
     await tile().getByRole("heading", { name: "Unsaved live preview", exact: true }).waitFor()
-    await panel().getByRole("tab", { name: "Style", exact: true }).click()
+    await panel().getByRole("tab", { name: "Look", exact: true }).click()
     await panel().getByLabel("Unit", { exact: true }).fill("rpm")
     await panel().getByRole("switch", { name: "Show sparkline", exact: true }).check()
     await tile().locator("svg[data-stat-sparkline]").waitFor()
-    await panel().getByRole("tab", { name: "Layout", exact: true }).click()
+    await panel().getByRole("tab", { name: "Size and place", exact: true }).click()
     await selectGammaOption(page, panel().getByRole("combobox", { name: "Width", exact: true }), "8 columns")
     const json = await source()
     assert.equal(json.title, "Unsaved live preview"); assert.equal(json.unit, "rpm"); assert.equal(json.options.showSparkline, true); assert.equal(json.layout.w, 8)
@@ -209,7 +209,7 @@ try {
   await check("Invalid plugin settings retain the valid preview and prevent Save until corrected", async () => {
     await openScenario(); await edit()
     await selectGammaOption(page, panel().getByRole("combobox", { name: "Visualization", exact: true }), /^Threshold gauge/)
-    await panel().getByRole("tab", { name: "Options", exact: true }).click()
+    await panel().getByRole("tab", { name: "Reading", exact: true }).click()
     await panel().getByText("Advanced configuration", { exact: true }).click()
     const field = panel().getByRole("textbox", { name: "Plugin configuration", exact: true })
     const validConfig = JSON.parse(await field.inputValue())
@@ -219,7 +219,7 @@ try {
     const inspected = await source()
     assert.equal(inspected.type, "plugin"); assert.deepEqual(inspected.config, validConfig)
     assert.deepEqual((await api("dashboards/editing-board")).document, original)
-    await panel().getByRole("tab", { name: "Options", exact: true }).click()
+    await panel().getByRole("tab", { name: "Reading", exact: true }).click()
     await field.fill('{"label":"Live gauge"}')
     await until(() => panel().getByRole("button", { name: "Apply changes", exact: true }).isEnabled(), "Corrected widget draft did not enable Save")
     await applyWidgetChanges(page);
@@ -260,15 +260,15 @@ try {
     assert.equal(geometry.tabs.length, 4)
     assert.ok(geometry.tabs.every(tab => tab.top === geometry.tabs[0].top && tab.complete), JSON.stringify(geometry))
     assert.ok(geometry.pageOverflow <= 1, JSON.stringify(geometry))
-    await tabs.getByRole("tab", { name: "Style", exact: true }).focus()
+    await tabs.getByRole("tab", { name: "Look", exact: true }).focus()
     await page.keyboard.press("End")
-    assert.equal(await tabs.getByRole("tab", { name: "Layout", exact: true }).evaluate(tab => document.activeElement === tab && tab.getAttribute("aria-selected") === "true"), true)
-    assert.equal(await tabs.getByRole("tab", { name: "Layout", exact: true }).evaluate(tab => {
+    assert.equal(await tabs.getByRole("tab", { name: "Size and place", exact: true }).evaluate(tab => document.activeElement === tab && tab.getAttribute("aria-selected") === "true"), true)
+    assert.equal(await tabs.getByRole("tab", { name: "Size and place", exact: true }).evaluate(tab => {
       const bounds = tab.parentElement.getBoundingClientRect(), rect = tab.getBoundingClientRect()
       return rect.left >= bounds.left + 3 && rect.right <= bounds.right - 3
     }), true, "Keyboard navigation reveals the full tab and focus ring")
     await page.keyboard.press("Home")
-    assert.equal(await tabs.getByRole("tab", { name: "Style", exact: true }).evaluate(tab => document.activeElement === tab), true)
+    assert.equal(await tabs.getByRole("tab", { name: "Look", exact: true }).evaluate(tab => document.activeElement === tab), true)
     await shot(`inspector-tabs-${width}.png`)
     await selectGammaOption(page, panel().getByRole("combobox", { name: "Widget query source", exact: true }), "Saved query")
     const picker = panel().getByRole("combobox", { name: "Saved query", exact: true })

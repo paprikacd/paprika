@@ -18,7 +18,7 @@ export interface MorphTab<T extends string> {
 export type MorphTabDirection = "left" | "right"
 
 /**
- * Gamma MorphTabs, adapted to the console's paper/steel vocabulary.
+ * The console's tabs.
  *
  * The tab bar is a real tablist: roving tabindex, selection follows focus for
  * arrow/Home/End, and the panel relationship is wired by the caller's IDs. The
@@ -133,7 +133,7 @@ export function MorphTabList<T extends string>({
       aria-orientation="horizontal"
       data-slot="morph-tablist"
       className={cn(
-        "relative flex min-w-0 items-stretch overflow-x-auto border-b border-rule bg-card",
+        "relative flex min-w-0 items-stretch gap-[26px] overflow-x-auto [scrollbar-width:none]",
         className
       )}
     >
@@ -154,11 +154,11 @@ export function MorphTabList<T extends string>({
             onClick={() => onValueChange(tab.id)}
             onKeyDown={(event) => handleKeyDown(event, index)}
             className={cn(
-              "relative z-10 h-9 shrink-0 cursor-pointer border-0 bg-transparent px-3 text-chip whitespace-nowrap",
+              "relative z-10 h-10 shrink-0 cursor-pointer border-0 bg-transparent px-0 text-[15px] leading-5 whitespace-nowrap pointer-coarse:h-11",
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
               selected
                 ? "font-semibold text-foreground"
-                : "text-muted-foreground hover:text-foreground"
+                : "font-medium text-(--text-secondary) hover:text-foreground"
             )}
           >
             {tab.label}
@@ -167,7 +167,7 @@ export function MorphTabList<T extends string>({
       })}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary transition-[transform,width] duration-200 ease-out motion-reduce:transition-none"
+        className="pointer-events-none absolute bottom-1 left-0 h-[3px] bg-line transition-[transform,width] duration-200 ease-out motion-reduce:transition-none"
         style={{
           transform: `translateX(${indicator.left}px)`,
           width: indicator.width,

@@ -112,7 +112,29 @@ export interface FleetApplicationSummary {
   /** "Kind/name" of the managed resource the attention signal points at. */
   attentionResource: string
   capabilities: FleetCapability[]
+  /** Absent when the server has no delivery projection for the application. */
+  lifecycle?: FleetLifecycle
 }
+
+export type FleetPhaseState = (typeof PHASE_STATES)[number]
+
+export interface FleetLifecycle {
+  /** Source, build, test, render, deploy, verify: position is the phase. */
+  states: FleetPhaseState[]
+  observedAtUnixMs: bigint
+}
+
+/** In `LifecyclePhaseState` order, so the wire value is the index. */
+const PHASE_STATES = [
+  "unspecified",
+  "not_applicable",
+  "pending",
+  "running",
+  "blocked",
+  "succeeded",
+  "failed",
+  "unknown",
+] as const
 
 export interface FleetFacetBucket {
   dimension: FleetFacetDimension
@@ -489,6 +511,16 @@ function fromApplicationSummary(message: ApplicationSummaryMessage): FleetApplic
     attentionDetail: message.attentionDetail,
     attentionResource: message.attentionResource,
     capabilities: message.capabilities.map(fromCapability),
+    ...(message.lifecycle
+      ? {
+          lifecycle: {
+            states: message.lifecycle.states.map(
+              (state) => PHASE_STATES[state] ?? "unspecified",
+            ),
+            observedAtUnixMs: message.lifecycle.observedAtUnixMs,
+          },
+        }
+      : {}),
   }
 }
 

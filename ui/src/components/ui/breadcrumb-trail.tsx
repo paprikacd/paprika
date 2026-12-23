@@ -26,36 +26,36 @@ export function BreadcrumbTrail({
     <nav
       aria-label="Breadcrumb"
       data-slot="breadcrumb-trail"
-      className={cn("font-mono text-meta text-neutral-600", className)}
+      className={cn("font-medium text-muted-foreground", className)}
     >
-      <ol className="flex list-none flex-wrap items-center gap-x-1.5 gap-y-1">
+      <ol className="flex min-w-0 list-none items-center gap-x-2">
         {items.map((item, index) => {
           const current = index === items.length - 1
           return (
             <li
               key={`${item.label}-${index}`}
-              className="flex min-w-0 items-center gap-x-1.5"
+              // A phone has room for where you are and one step back.
+              className={cn(
+                "flex min-w-0 items-center gap-x-2",
+                index < items.length - 2 && "max-sm:hidden",
+              )}
             >
-              {index > 0 ? (
-                <span aria-hidden="true" className="text-neutral-400">
-                  /
-                </span>
-              ) : null}
               {item.href && !current ? (
                 <Link
                   href={item.href}
-                  className="min-w-0 truncate text-steel-700 underline-offset-2 hover:underline"
+                  className="min-w-0 truncate text-muted-foreground hover:text-foreground hover:no-underline"
                 >
                   {item.label}
                 </Link>
               ) : (
                 <span
                   aria-current={current ? "page" : undefined}
-                  className="min-w-0 truncate"
+                  className={cn("min-w-0 truncate", current && "text-foreground")}
                 >
                   {item.label}
                 </span>
               )}
+              {current ? null : <span aria-hidden="true">/</span>}
             </li>
           )
         })}

@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   snapshot: { status: "authenticated", identityKey: "account-a", identityEpoch: 1, idToken: "first", revision: 1 },
   listeners: new Set<() => void>(), mounts: 0, push: vi.fn(),
 }))
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }) }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: state.push }), useSearchParams: () => new URLSearchParams(window.location.search) }))
 vi.mock("@paprika/insights-ui/core", async (importOriginal) => ({
   ...await importOriginal<typeof import("@paprika/insights-ui/core")>(),
   createInsightsClient: vi.fn(() => ({ validate: vi.fn() })),

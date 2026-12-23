@@ -13,6 +13,7 @@ import {
 import { useState } from "react"
 import paprikaMarkUrl from "./paprika-mark.png"
 import type { HostViewId } from "./HostTopBar"
+import type { WorkspacePanelSlug } from "./host-routes"
 import { cn } from "./PaprikaPrimitives"
 
 interface NavItem {
@@ -31,7 +32,7 @@ interface NavSection {
 
 export interface PaprikaSidebarProps {
   activeView: HostViewId
-  activeWorkspacePanel: "alerts" | "logs" | "workbenches" | "events" | null
+  activeWorkspacePanel: WorkspacePanelSlug | null
   applicationCount: number
   firingAlertCount: number
   eventCount: number

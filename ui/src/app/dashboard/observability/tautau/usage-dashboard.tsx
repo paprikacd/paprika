@@ -1,12 +1,15 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import Link from "next/link"
 import { RefreshCw } from "lucide-react"
 
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { LineState } from "@/components/line/line-state"
+import { Roster, RosterCell, RosterHead, RosterName, RosterRow } from "@/components/line/roster"
+import { Section } from "@/components/line/section"
 import { StatusPill } from "@/components/ui/status-chip"
 import { useAuth } from "@/lib/auth-context"
+import { PageBody, PageHead } from "@/components/line/page-head"
+import { ConsoleButton } from "@/components/ui/console-button"
 
 type Series = [number, number][]
 type Check = { name: string; state: "healthy" | "failing"; ms?: number }
@@ -34,106 +37,100 @@ const date = (value?: string | null) => value ? new Intl.DateTimeFormat(undefine
 }).format(new Date(value)) : "—"
 
 function Metric({ label, value, description }: { label: string; value: string; description: string }) {
-  return <div className="min-w-0 p-4">
+  return <div className="min-w-0">
     <dt className="text-note text-muted-foreground">{label}</dt>
-    <dd className="mt-1 font-cond text-2xl font-semibold tabular-nums">{value}</dd>
-    <p className="mt-1 text-meta text-muted-foreground">{description}</p>
+    <dd className="pt-1 font-cond text-figure leading-[42px] font-semibold tracking-[-0.6px] tabular-nums">{value}</dd>
+    <dd className="text-note text-(--text-secondary)">{description}</dd>
   </div>
 }
 
 function Trend({ title, data, scale = 1, suffix }: { title: string; data: Series | null; scale?: number; suffix: string }) {
   const max = Math.max(0, ...(data ?? []).map(point => point[1] * scale))
   const latest = last(data)
-  return <figure className="min-w-0 p-4">
-    <figcaption className="flex items-baseline justify-between gap-2 text-note">
-      <span className="font-semibold">{title}</span>
-      <span className="font-mono tabular-nums text-muted-foreground">{latest == null ? "—" : amount(latest * scale) + suffix}</span>
+  return <figure className="min-w-0">
+    <figcaption className="flex items-baseline justify-between gap-2">
+      <span className="font-cond text-count leading-6 font-semibold">{title}</span>
+      <span className="text-(--text-secondary) tabular-nums">{latest == null ? "—" : amount(latest * scale) + suffix}</span>
     </figcaption>
     {data?.length ? <>
-      <div role="img" aria-label={title + " over the last 24 hours"} className="mt-4 flex h-20 items-end gap-px border-b border-rule">
-        {data.map(([at, value]) => <div key={at} className="grow rounded-t-sm bg-steel-600 dark:bg-steel-400"
-          title={date(new Date(at * 1000).toISOString()) + " · " + amount(value * scale) + suffix}
+      <div role="img" aria-label={title + " over the last 24 hours"} className="mt-3 flex h-20 items-end gap-px border-b border-rule-strong">
+        {data.map(([at, value]) => <div key={at} className="grow bg-chart-2"
+          title={date(new Date(at * 1000).toISOString()) + ", " + amount(value * scale) + suffix}
           style={{ height: max > 0 ? Math.max(2, value * scale / max * 100) + "%" : 2 }} />)}
       </div>
-      <div aria-hidden="true" className="mt-1 flex justify-between text-meta text-muted-foreground"><span>24 hours ago</span><span>Now</span></div>
-    </> : <p className="mt-4 text-note text-muted-foreground">No samples in the last 24 hours.</p>}
+      <div aria-hidden="true" className="mt-1 flex justify-between text-meta text-muted-foreground"><span>24 hours ago</span><span>now</span></div>
+    </> : <p className="pt-3 text-note text-muted-foreground">No reading in the last 24 hours.</p>}
   </figure>
 }
 
-function Health({ checks, backend }: Pick<Snapshot, "checks" | "backend">) {
+type HealthRow = Omit<Check, "state"> & { state: Check["state"] | "unknown" }
+
+function healthRows({ checks, backend }: Pick<Snapshot, "checks" | "backend">): HealthRow[] {
   const targets: [string, number | null][] = [
     ["Prometheus worker scrape", backend.worker],
     ["Tempo trace receiver", backend.traces],
   ]
-  const rows: (Omit<Check, "state"> & { state: Check["state"] | "unknown" })[] = [
+  return [
     ...checks,
     ...targets.map(([name, value]) => ({
       name, state: value == null ? "unknown" as const : value === 1 ? "healthy" as const : "failing" as const,
     })),
   ]
-  return <Blueprint>
-    <BoardHeader title="Health" meta={backend.alerts == null ? "Alert status unavailable" : backend.alerts.length === 0 ? "No firing alerts" : backend.alerts.length + " firing alerts"} />
-    <ul className="divide-y divide-rule-soft">
-      {rows.map(row => <li key={row.name} className="flex items-center justify-between gap-2 px-4 py-2.5 text-note">
-        <span>{row.name}</span>
-        <div className="flex items-center gap-2">
-          {row.ms != null && <span className="font-mono text-meta text-muted-foreground">{amount(row.ms)} ms</span>}
-          <StatusPill tone={row.state === "failing" ? "failed" : row.state} label={row.state === "failing" ? "Failing" : row.state === "healthy" ? "Healthy" : "Unknown"} />
-        </div>
-      </li>)}
-    </ul>
-    {!!backend.alerts?.length && <ul aria-label="Firing alerts" className="border-t border-rule px-4 py-2 text-note text-status-failed-text">
-      {backend.alerts.map(alert => <li key={alert}>{alert}</li>)}
+}
+
+function Health({ rows, alerts }: { rows: HealthRow[]; alerts: string[] | null }) {
+  return <Section title="Health" meta={alerts == null ? "Alerts could not be read" : alerts.length === 0 ? "No alert is firing" : `${alerts.length} ${alerts.length === 1 ? "alert is" : "alerts are"} firing`}>
+    <ul>{rows.map(row => <li key={row.name} className="flex items-center justify-between gap-3 border-b border-rule py-2 last:border-b-0">
+      <span>{row.name}</span>
+      <div className="flex items-center gap-3">
+        {row.ms != null && <span className="text-note text-muted-foreground tabular-nums">{amount(row.ms)} ms</span>}
+        <StatusPill tone={row.state === "failing" ? "failed" : row.state} label={row.state === "failing" ? "Failing" : row.state === "healthy" ? "Healthy" : "Unknown"} />
+      </div>
+    </li>)}</ul>
+    {!!alerts?.length && <ul aria-label="Firing alerts" className="pt-2 text-status-failed-text">
+      {alerts.map(alert => <li key={alert}>{alert}</li>)}
     </ul>}
-  </Blueprint>
+  </Section>
 }
 
 function Storage({ storage }: Pick<Snapshot, "storage">) {
-  return <Blueprint>
-    <BoardHeader title="Cloud storage" meta={storage.state === "stale" ? "Last successful Cloudflare sample" : "Cloudflare R2 · last 24 hours"} />
-    {storage.buckets.length === 0 ? <p className="p-4 text-note text-muted-foreground">Cloudflare storage data is unavailable.</p> :
+  return <Section title="Cloud storage" meta={storage.state === "stale" ? "The last reading Cloudflare gave" : "Cloudflare R2, last 24 hours"}>
+    {storage.buckets.length === 0 ? <p className="text-muted-foreground">Cloudflare gave no storage reading.</p> :
       <div className="overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-left text-note">
-          <thead className="bg-muted text-meta text-muted-foreground"><tr>
-            {["Bucket", "Stored", "Objects", "Operations", "Internal errors", "Sample"].map(label => <th key={label} scope="col" className="px-4 py-2">{label}</th>)}
+        <Roster label="Storage buckets" className="whitespace-nowrap">
+          <thead><tr>
+            {["Bucket", "Stored", "Objects", "Operations", "Internal errors", "Read at"].map((label, index) => <RosterHead key={label} end={index > 0}>{label}</RosterHead>)}
           </tr></thead>
-          <tbody className="divide-y divide-rule-soft">
-            {storage.buckets.map(row => <tr key={row.name}>
-              <th scope="row" className="px-4 py-3 font-medium">{row.name}</th>
-              {[gib(row.bytes), amount(row.objects), amount(row.operations), amount(row.internalErrors), date(row.at)].map((value, index) =>
-                <td key={index} className="px-4 py-3 tabular-nums">{value}</td>)}
-            </tr>)}
-          </tbody>
-        </table>
+          <tbody>{storage.buckets.map(row => <RosterRow key={row.name}>
+            <RosterName><span className="font-cond text-count font-semibold">{row.name}</span></RosterName>
+            {[gib(row.bytes), amount(row.objects), amount(row.operations), amount(row.internalErrors), date(row.at)].map((value, index) => <RosterCell key={index} end>{value}</RosterCell>)}
+          </RosterRow>)}</tbody>
+        </Roster>
       </div>}
-  </Blueprint>
+  </Section>
 }
 
 function Vercel({ vercel }: Pick<Snapshot, "vercel">) {
-  return <Blueprint>
-    <BoardHeader title="Vercel usage" meta={vercel.to ? "Billing export · through " + date(vercel.to) : "Billing export unavailable"} />
-    {vercel.state === "unavailable" ? <p className="p-4 text-note text-muted-foreground">No project usage export is connected.</p> :
+  return <Section title="Vercel usage" meta={vercel.to ? `${date(vercel.from)} to ${date(vercel.to)}` : "No billing export"}>
+    {vercel.state === "unavailable" ? <p className="text-muted-foreground">No project usage export is connected.</p> : <>
+      <p className="pt-1 font-cond text-figure leading-[42px] font-semibold tracking-[-0.6px] tabular-nums">{vercel.cost == null ? "—" : dollars.format(vercel.cost)}<small className="ml-1.5 text-[17px] font-medium tracking-normal text-muted-foreground">USD</small></p>
       <div className="overflow-x-auto">
-        <details className="group" open>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 border-b border-rule px-4 py-3 text-note">
-            <span>{date(vercel.from)} to {date(vercel.to)}</span>
-            <strong className="font-mono tabular-nums">{vercel.cost == null ? "—" : dollars.format(vercel.cost)} USD</strong>
-          </summary>
-          <table className="w-full whitespace-nowrap text-left text-note">
-            <thead className="bg-muted text-meta text-muted-foreground"><tr>
-              {["Service", "Usage", "Cost"].map(label => <th key={label} scope="col" className="px-4 py-2">{label}</th>)}
-            </tr></thead>
-            <tbody className="divide-y divide-rule-soft">
-              {vercel.rows.map(row => <tr key={row.name}>
-                <th scope="row" className="px-4 py-2.5 font-medium">{row.name}</th>
-                <td className="px-4 py-2.5 tabular-nums">{amount(row.quantity)} {row.unit}</td>
-                <td className="px-4 py-2.5 tabular-nums">{dollars.format(row.cost)}</td>
-              </tr>)}
-            </tbody>
-          </table>
-        </details>
-      </div>}
-  </Blueprint>
+        <Roster label="Vercel services" className="whitespace-nowrap">
+          <thead><tr><RosterHead>Service</RosterHead><RosterHead end>Usage</RosterHead><RosterHead end>Cost</RosterHead></tr></thead>
+          <tbody>{vercel.rows.map(row => <RosterRow key={row.name}>
+            <RosterName>{row.name}</RosterName><RosterCell end>{amount(row.quantity)} {row.unit}</RosterCell><RosterCell end>{dollars.format(row.cost)}</RosterCell>
+          </RosterRow>)}</tbody>
+        </Roster>
+      </div>
+    </>}
+  </Section>
+}
+
+function healthSay(rows: HealthRow[], alerts: string[] | null) {
+  const failing = rows.filter(row => row.state === "failing").length
+  const unknown = rows.filter(row => row.state === "unknown").length
+  const first = failing ? `${failing} of ${rows.length} checks ${failing === 1 ? "is" : "are"} failing` : unknown ? `Nothing is failing, but ${unknown} of ${rows.length} checks did not answer` : `All ${rows.length} checks pass`
+  return `${first}${alerts?.length ? `, and ${alerts.length} ${alerts.length === 1 ? "alert is" : "alerts are"} firing` : ""}.`
 }
 
 export function UsageDashboard() {
@@ -152,42 +149,41 @@ export function UsageDashboard() {
   })
   const snapshot = usage.data
   const stale = !!snapshot && (usage.isError || usage.dataUpdatedAt / 1000 - snapshot.observedAt > 180)
-  return <main className="mx-auto max-w-screen-2xl space-y-4 px-5 pb-8 pt-4">
-    <header className="flex flex-wrap items-end justify-between gap-3 border-b border-rule pb-4">
-      <div>
-        <Link href="/dashboard/observability/" className="text-note text-muted-foreground underline underline-offset-4">Observability</Link>
-        <h1 className="mt-1 font-cond text-title font-semibold leading-none">tautau</h1>
-        <p className="mt-2 text-note text-muted-foreground">Production usage and health</p>
-      </div>
-      <div className="flex items-center gap-3">
-        {snapshot && <span role="status" className="text-meta text-muted-foreground">{stale ? "Last known data · " : "Checked "}{date(new Date(snapshot.observedAt * 1000).toISOString())}</span>}
-        <button type="button" disabled={usage.isFetching || !idToken} onClick={() => void usage.refetch()}
-          className="inline-flex h-10 items-center gap-2 rounded-md border border-rule bg-background px-3 text-note hover:bg-muted disabled:opacity-50">
-          <RefreshCw size={15} aria-hidden="true" className={usage.isFetching ? "motion-safe:animate-spin" : undefined} /> Refresh
-        </button>
-      </div>
-    </header>
-    {snapshot ? <>
-      <dl className="grid grid-cols-2 divide-x divide-rule rounded-lg border border-rule bg-card lg:grid-cols-4">
-        <Metric label="API latency" value={last(snapshot.backend.latency) == null ? "—" : amount(last(snapshot.backend.latency)! * 1000) + " ms"} description="95th percentile · five-minute window" />
-        <Metric label="Server errors" value={amount(snapshot.backend.errors)} description="Backend responses · last 15 minutes" />
-        <Metric label="Worker memory" value={snapshot.backend.memory == null ? "—" : amount(snapshot.backend.memory * 100) + "%"} description="Share of configured memory limit" />
+  const rows = snapshot ? healthRows(snapshot) : []
+  const refresh = <ConsoleButton disabled={usage.isFetching || !idToken} onClick={() => void usage.refetch()}>
+    <RefreshCw size={15} aria-hidden="true" className={usage.isFetching ? "motion-safe:animate-spin" : undefined} /> Refresh
+  </ConsoleButton>
+  return <>
+    <PageHead
+      title="tautau"
+      line={!!snapshot}
+      say={snapshot ? healthSay(rows, snapshot.backend.alerts) : "Production usage and health."}
+      crumbs={[{ label: "tautau" }]}
+      actions={<>
+        {snapshot && <span role="status" className={stale ? "text-note text-status-degraded-text" : "text-note text-muted-foreground"}>{stale ? "Old, from " : "Read at "}{date(new Date(snapshot.observedAt * 1000).toISOString())}</span>}
+        {refresh}
+      </>}
+    />
+    {snapshot ? <PageBody className="gap-9">
+      <dl className="grid grid-cols-2 gap-x-10 gap-y-6 lg:grid-cols-4">
+        <Metric label="API latency" value={last(snapshot.backend.latency) == null ? "—" : amount(last(snapshot.backend.latency)! * 1000) + " ms"} description="95th percentile, over five minutes" />
+        <Metric label="Server errors" value={amount(snapshot.backend.errors)} description="Backend answers, last 15 minutes" />
+        <Metric label="Worker memory" value={snapshot.backend.memory == null ? "—" : amount(snapshot.backend.memory * 100) + "%"} description="Of the limit it was given" />
         <Metric label="Scratch space" value={gib(snapshot.backend.scratch)} description="Free on the media worker" />
       </dl>
-      <div className="grid items-start gap-4 xl:grid-cols-[1.3fr_1fr]">
-        <Blueprint>
-          <BoardHeader title="Backend API" meta={snapshot.backend.jobs == null ? undefined : amount(snapshot.backend.jobs) + " active jobs"} />
-          <div className="grid divide-y divide-rule sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+      <div className="grid items-start gap-10 xl:grid-cols-[1.6fr_1fr]">
+        <Section title="Backend API" meta={snapshot.backend.jobs == null ? undefined : amount(snapshot.backend.jobs) + " active jobs"}>
+          <div className="grid gap-x-10 gap-y-6 pt-2 sm:grid-cols-2">
             <Trend title="Requests per second" data={snapshot.backend.requests} suffix="/s" />
             <Trend title="95th percentile latency" data={snapshot.backend.latency} scale={1000} suffix=" ms" />
           </div>
-        </Blueprint>
-        <Health checks={snapshot.checks} backend={snapshot.backend} />
+        </Section>
+        <Health rows={rows} alerts={snapshot.backend.alerts} />
       </div>
       <Storage storage={snapshot.storage} />
       <Vercel vercel={snapshot.vercel} />
-    </> : <div className="rounded-lg border border-rule bg-card p-6 text-note text-muted-foreground" role={usage.isError ? "alert" : "status"}>
-      {usage.isError ? usage.error.message : isLoading || idToken ? "Loading production signals…" : "Sign in to view production signals."}
-    </div>}
-  </main>
+    </PageBody> : usage.isError ? <LineState kind="error" title="The signals could not be read" className="mt-6">{usage.error.message}</LineState>
+      : isLoading || idToken ? <LineState kind="loading" title="Reading production signals" className="mt-6"/>
+      : <LineState kind="empty" title="Sign in to see production signals" className="mt-6"/>}
+  </>
 }

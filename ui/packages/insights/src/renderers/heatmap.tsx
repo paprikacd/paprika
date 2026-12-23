@@ -17,8 +17,8 @@ import { useAppliedFilter } from "../selection-state";
 import { contextKey, metricContext, validTimestamp } from "../widget-context";
 import type { Threshold, Widget } from "../schema";
 import { EMPTY_OPTIONS, thresholdForValue, usePlotSize, type Point, type Series } from "../chart-renderer-shared";
-import { thresholdInk, thresholdPaint } from "../status";
-import { StatusChip } from "../status-chip";
+import { cellInk, cellPaint } from "../status";
+import { StatusChip, StatusGlyph } from "../status-chip";
 import { displaySeriesNames } from "../series-display";
 import { MAX_ROWS, critical, criticalStroke } from "./shared";
 import { useReportAutoTileHeight } from "../auto-tile-height";
@@ -188,6 +188,9 @@ export function Heatmap({
               : thresholdForValue(cell.value, thresholds);
           const valueText = valueTexts[index];
           const valueStyle = { "--value-em": heatmapValueEm(valueText), "--value-glyphs": heatmapValueGlyphs(valueText) } as CSSProperties;
+          // A cell with words carries the state's shape beside its name; a cell without them carries a frame instead.
+          const level = threshold?.status;
+          const mark = level === "warning" || level === "critical" ? <StatusGlyph status={level} color="currentColor" /> : null;
           const label = `${heatmapSubjects[index] ?? cell.name}: ${valueText}${threshold?.label ? ` · ${threshold.label}` : ""}`;
           const trigger = owner.trigger(cellKeys[index]);
           if (embedded)
@@ -198,17 +201,17 @@ export function Heatmap({
                 aria-label={label}
                 className={`${configStyles.cell} ${hasText ? "" : configStyles.colorOnlyCell}`}
                 data-heatmap-cell=""
-                data-status-stroke={critical(threshold)}
+                data-status-stroke={hasText ? undefined : critical(threshold)}
                 style={{
-                  background: thresholdPaint(threshold) ?? "#e6e9e0",
+                  background: cellPaint(threshold) ?? "var(--gamma-surface-2, #efeeea)",
                   color:
                     options.textColor ??
-                    (thresholdInk(threshold) ?? "#69725f"),
-                  ...criticalStroke(threshold),
+                    (cellInk(threshold) ?? "var(--gamma-muted)"),
+                  ...(hasText ? undefined : criticalStroke(threshold)),
                 }}
               >
                 {options.showLabels !== false && (
-                  <span className={configStyles.cellName}>{cell.name}</span>
+                  <span className={configStyles.cellName}>{cell.name}{mark}</span>
                 )}
                 {options.showValues !== false && (
                   <strong data-heatmap-value="" style={valueStyle}>{valueText}</strong>
@@ -221,13 +224,13 @@ export function Heatmap({
               type="button"
               className={`${configStyles.cell} ${chartEntrance.revealCell} ${hasText ? "" : configStyles.colorOnlyCell}`}
               data-heatmap-cell=""
-              data-status-stroke={critical(threshold)}
+              data-status-stroke={hasText ? undefined : critical(threshold)}
               style={{
-                background: thresholdPaint(threshold) ?? "#e6e9e0",
+                background: cellPaint(threshold) ?? "var(--gamma-surface-2, #efeeea)",
                 color:
                   options.textColor ??
-                  (thresholdInk(threshold) ?? "#69725f"),
-                ...criticalStroke(threshold),
+                  (cellInk(threshold) ?? "var(--gamma-muted)"),
+                ...(hasText ? undefined : criticalStroke(threshold)),
               }}
               aria-label={label}
               data-filter-active={isApplied({ series: cell.name, labels: cell.labels, value: cell.value ?? null }) ? "" : undefined}
@@ -271,7 +274,7 @@ export function Heatmap({
               }}
             >
               {options.showLabels !== false && (
-                <span className={configStyles.cellName}>{cell.name}</span>
+                <span className={configStyles.cellName}>{cell.name}{mark}</span>
               )}
               {options.showValues !== false && (
                 <strong data-heatmap-value="" style={valueStyle}>{valueText}</strong>
@@ -310,7 +313,7 @@ export function Heatmap({
             ) : (
               <span className={configStyles.tooltipStatus}>
                 <i
-                  style={{ background: thresholdPaint(selectedThreshold) ?? "#a5ad9b" }}
+                  style={{ background: cellPaint(selectedThreshold) ?? "var(--gamma-surface-2, #efeeea)" }}
                 />
                 {selectedThreshold?.label ??
                   (selectedThreshold ? "Threshold matched" : "Unknown")}
@@ -357,7 +360,7 @@ export function Heatmap({
         >
           {thresholds.map((threshold, index) => (
             <span key={threshold.value}>
-              <i style={{ background: thresholdPaint(threshold) }} />
+              <i style={{ background: cellPaint(threshold) }} />
               <span>
                 {threshold.label ||
                   formatMetric(

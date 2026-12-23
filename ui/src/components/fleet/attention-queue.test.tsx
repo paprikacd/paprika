@@ -71,8 +71,8 @@ describe("AttentionQueue", () => {
       "data/checkout-api",
       "data/ledger-worker",
     ])
-    expect(within(rows[0]).getByText("01")).toBeInTheDocument()
-    expect(within(rows[2]).getByText("03")).toBeInTheDocument()
+    expect(within(rows[0]).getByText("1")).toBeInTheDocument()
+    expect(within(rows[2]).getByText("3")).toBeInTheDocument()
   })
 
   it("explains each entry from fields the index actually returns", () => {
@@ -83,10 +83,10 @@ describe("AttentionQueue", () => {
       application("gate-held", { blockedGateCount: 2, health: "unknown" }),
     ])
 
-    expect(screen.getByText("source unreachable")).toBeInTheDocument()
-    expect(screen.getByText("degraded · drifted")).toBeInTheDocument()
-    expect(screen.getByText("rollout in progress")).toBeInTheDocument()
-    expect(screen.getByText("gate blocked")).toBeInTheDocument()
+    expect(screen.getAllByText("Something it needs is missing from the cluster")).not.toHaveLength(0)
+    expect(screen.getAllByText("Degraded, and it differs from Git")).not.toHaveLength(0)
+    expect(screen.getAllByText("Moving")).not.toHaveLength(0)
+    expect(screen.getAllByText("Waits for an approval")).not.toHaveLength(0)
   })
 
   it("says the specific reason when the fleet index supplies one", () => {
@@ -102,10 +102,10 @@ describe("AttentionQueue", () => {
       }),
     ])
 
-    expect(screen.getByText("deployment/web degraded")).toBeInTheDocument()
-    expect(screen.getByText(/0\/3 replicas ready/)).toBeInTheDocument()
-    expect(screen.getByText("release retries exhausted")).toBeInTheDocument()
-    expect(screen.queryByText("workload failing")).not.toBeInTheDocument()
+    expect(screen.getAllByText(/^deployment\/web degraded/)).not.toHaveLength(0)
+    expect(screen.getAllByText(/0\/3 replicas ready/)).not.toHaveLength(0)
+    expect(screen.getAllByText("release retries exhausted")).not.toHaveLength(0)
+    expect(screen.queryByText("Its workload is failing")).not.toBeInTheDocument()
   })
 
   it("counts applications in the pagination contract, not loaded rows", () => {

@@ -11,7 +11,8 @@ import {
 } from "react"
 
 import type { StreamRecord } from "@/gen/paprika/stream/v1/stream_pb"
-import { StreamRecordRow } from "./stream-components"
+import { TextButton } from "./parts"
+import { StreamRecordRow } from "./record-row"
 
 const ESTIMATED_ROW_HEIGHT = 58
 const ESTIMATED_EXPANDED_HEIGHT = 220
@@ -93,6 +94,7 @@ const VirtualRowSlot = memo(function VirtualRowSlot({
   record,
   showClusterBadge,
   expanded,
+  newest,
   onMountNode,
   onUnmountNode,
   onToggleExpand,
@@ -107,6 +109,7 @@ const VirtualRowSlot = memo(function VirtualRowSlot({
   record: StreamRecord
   showClusterBadge: boolean
   expanded: boolean
+  newest: boolean
   onMountNode: (el: HTMLDivElement) => void
   onUnmountNode: (el: HTMLDivElement) => void
   onToggleExpand: (rowKey: string) => void
@@ -140,9 +143,9 @@ const VirtualRowSlot = memo(function VirtualRowSlot({
       <StreamRecordRow
         rowKey={rowKey}
         record={record}
-        showClusterBadge={showClusterBadge}
+        showCluster={showClusterBadge}
         expanded={expanded}
-        virtualized
+        newest={newest}
         onToggleExpand={onToggleExpand}
         onFilterEntity={onFilterEntity}
         onFilterToken={onFilterToken}
@@ -162,6 +165,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
   showClusterBadge,
   resetKey,
   jumpToken,
+  live = false,
   workerActive = false,
   gzipActive = false,
   encodedBytes = 0,
@@ -180,6 +184,8 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
   showClusterBadge: boolean
   resetKey: string
   jumpToken: number
+  /** The stream is running, so its newest record is what moves. */
+  live?: boolean
   workerActive?: boolean
   gzipActive?: boolean
   encodedBytes?: number
@@ -362,13 +368,13 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
     }
   }, [onRequestViewport, records.length, totalMatched, visibleEnd, visibleStart, windowStart])
 
-  const rawVisible: Array<{ record: StreamRecord; rowKey: string; top: number }> = []
+  const rawVisible: Array<{ record: StreamRecord; rowKey: string; top: number; newest: boolean }> = []
   const windowEnd = windowStart + records.length
   for (let idx = visibleStart; idx < visibleEnd; idx++) {
     if (idx < windowStart || idx >= windowEnd) continue
     const rec = records[idx - windowStart]
     const rowKey = rec.sequence > 0n ? `seq:${rec.sequence}` : rec.id
-    rawVisible.push({ record: rec, rowKey, top: offsets[idx] })
+    rawVisible.push({ record: rec, rowKey, top: offsets[idx], newest: live && idx === 0 })
   }
 
   // RecyclerView-style free-list slot allocator:
@@ -383,7 +389,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
       reusableSlots.push(slotId)
     }
   }
-  const visibleItems: Array<{ slotKey: number; record: StreamRecord; rowKey: string; top: number }> = []
+  const visibleItems: Array<{ slotKey: number; record: StreamRecord; rowKey: string; top: number; newest: boolean }> = []
   for (const item of rawVisible) {
     let slotId = pool.keyToSlot.get(item.rowKey)
     if (slotId === undefined) {
@@ -404,11 +410,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
   // while scrolling (visual order is strictly driven by translate3d(0, top, 0)).
   visibleItems.sort((a, b) => a.slotKey - b.slotKey)
 
-  const showScrollFooter = totalMatched > visibleItems.length || scrollTop > 48
-  const compressionRatio =
-    encodedBytes > 0 && decodedBytes > encodedBytes
-      ? `${(decodedBytes / encodedBytes).toFixed(1)}×`
-      : ""
+  const ratio = encodedBytes > 0 && decodedBytes > encodedBytes ? (decodedBytes / encodedBytes).toFixed(1) : ""
 
   return (
     <div>
@@ -417,10 +419,12 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
         style={SCROLL_VIEWPORT_STYLE}
         onScroll={handleScroll}
         data-virtual-list="stream-records"
-        className="max-h-[44rem] overflow-y-auto"
+        // Room at the left for the ring around the newest stop.
+        className="-ml-1.5 max-h-[44rem] overflow-y-auto pl-1.5"
       >
         <div style={{ height: totalHeight, position: "relative" }}>
-          {visibleItems.map(({ slotKey, record, rowKey, top }) => (
+          <span aria-hidden="true" className="absolute inset-y-0 left-[11px] w-[5px] bg-line" />
+          {visibleItems.map(({ slotKey, record, rowKey, top, newest }) => (
             <VirtualRowSlot
               key={slotKey}
               rowKey={rowKey}
@@ -428,6 +432,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
               record={record}
               showClusterBadge={showClusterBadge}
               expanded={expandedRecordKey === rowKey}
+              newest={newest}
               onMountNode={handleMountNode}
               onUnmountNode={handleUnmountNode}
               onToggleExpand={handleToggleExpand}
@@ -441,39 +446,31 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
         </div>
       </div>
 
-      {showScrollFooter ? (
-        <div
-          data-worker-encoded-bytes={encodedBytes}
-          data-worker-decoded-bytes={decodedBytes}
-          className="flex flex-wrap items-center justify-between gap-2 border-t border-rule bg-inset/45 px-3.5 py-1.5 font-mono text-[11px] text-muted-foreground tabular-nums"
-        >
-          <span>
-            Virtualized · {visibleItems.length} DOM rows mounted · {totalMatched.toLocaleString()} of{" "}
-            {totalBuffered.toLocaleString()} buffered
-            {workerActive
-              ? gzipActive
-                ? ` · worker + gzip${compressionRatio ? ` (${compressionRatio})` : ""}`
-                : " · worker"
-              : ""}
-          </span>
-          {scrollTop > 48 ? (
-            <button
-              type="button"
-              onClick={() => {
-                setScrollTop(0)
-                if (scrollerRef.current) scrollerRef.current.scrollTop = 0
-                if (onRequestViewport && windowStart > 0) {
-                  lastRequestedWindowRef.current = 0
-                  onRequestViewport(0, WORKER_WINDOW_SIZE)
-                }
-              }}
-              className="cursor-pointer font-semibold text-steel-800 hover:underline"
-            >
-              Back to top
-            </button>
-          ) : null}
-        </div>
-      ) : null}
+      <div
+        data-worker-encoded-bytes={encodedBytes}
+        data-worker-decoded-bytes={decodedBytes}
+        data-worker={workerActive || undefined}
+        className="flex min-h-11 flex-wrap items-center justify-between gap-x-5 text-note text-muted-foreground tabular-nums"
+      >
+        <span>
+          {totalMatched.toLocaleString()} of {totalBuffered.toLocaleString()} signals kept here
+          {gzipActive && ratio ? `, sent ${ratio} times smaller` : ""}
+        </span>
+        {scrollTop > 48 ? (
+          <TextButton
+            onClick={() => {
+              setScrollTop(0)
+              if (scrollerRef.current) scrollerRef.current.scrollTop = 0
+              if (onRequestViewport && windowStart > 0) {
+                lastRequestedWindowRef.current = 0
+                onRequestViewport(0, WORKER_WINDOW_SIZE)
+              }
+            }}
+          >
+            Back to the newest
+          </TextButton>
+        ) : null}
+      </div>
     </div>
   )
 })

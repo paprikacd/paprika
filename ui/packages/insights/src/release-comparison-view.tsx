@@ -1,8 +1,9 @@
-"use client";
+"use client"
 
-import { useMemo, useRef, useState } from "react";
-import { ExternalLink, Search } from "lucide-react";
-import { GammaButton } from "./gamma/button";
+import { useMemo, useState } from "react"
+import { GammaButton } from "./gamma/button"
+import { CountedTabs, Facts, PageBody, Section } from "./page/page"
+import { Columns, PlainTable, StateMark, type MarkKind } from "./page/parts"
 import {
   evaluateReleaseComparison,
   formatCohortCount,
@@ -12,521 +13,329 @@ import {
   formatSignedCount,
   formatSignedLatencyMs,
   type CohortRole,
+  type EligibilityCheckItem,
   type EvaluatedCohort,
   type ReleaseComparisonDrilldownContext,
   type ReleaseComparisonInput,
-} from "./release-comparison";
-import styles from "./release-comparison-view.module.css";
+  type ReleaseComparisonResult,
+} from "./release-comparison"
+import { BenchHead, Caution, Figure, LineStart, Note, SubHead, type BenchFrame } from "./workbenches/bench"
+import "./lazy-style-boundary.css?release-comparison-view"
+import styles from "./release-comparison-view.module.css"
 
 export interface ReleaseComparisonViewProps {
-  input: ReleaseComparisonInput;
-  initialSelectedRole?: CohortRole;
-  /** Preserves full comparison context when opening related logs/traces/evidence. */
-  onOpenRelatedEvidence?: (context: ReleaseComparisonDrilldownContext) => void;
-  onInspectPopulation?: (context: ReleaseComparisonDrilldownContext) => void;
+  input: ReleaseComparisonInput
+  initialSelectedRole?: CohortRole
+  onInspectPopulation?: (context: ReleaseComparisonDrilldownContext) => void
+  onOpenRelatedEvidence?: (context: ReleaseComparisonDrilldownContext) => void
+  frame?: BenchFrame
 }
 
-function CommonScaleBars({
-  title,
-  unitLabel,
-  canaryValue,
-  controlValue,
-  canaryFormatted,
-  controlFormatted,
-  canaryColor,
-  controlColor,
-  scaleMax,
-  ticks,
-  formatTick,
-}: {
-  title: string;
-  unitLabel: string;
-  canaryValue: number | null;
-  controlValue: number | null;
-  canaryFormatted: string;
-  controlFormatted: string;
-  canaryColor: string;
-  controlColor: string;
-  scaleMax: number;
-  ticks: number[];
-  formatTick: (v: number) => string;
-}) {
-  const width = 360;
-  const height = 104;
-  const left = 64;
-  const right = 304;
-  const trackWidth = right - left;
-  const safeMax = Math.max(1e-6, scaleMax);
+const CHECK_WORDS: Record<EligibilityCheckItem["id"], string> = {
+  time_window: "Same minutes",
+  route: "Same route",
+  region: "Same place",
+  version_identity: "Both releases named",
+  units: "Same unit",
+  percentile_aggregation: "Slowest 5% worked out alike",
+  instrumentation: "Errors counted the same way",
+  population_completeness: "Nobody left out",
+}
 
-  const barWidth = (value: number | null) =>
-    value === null || !Number.isFinite(value)
-      ? 0
-      : Math.max(0, Math.min(1, value / safeMax)) * trackWidth;
+const CHECK_MARKS: Record<EligibilityCheckItem["status"], { kind: MarkKind; word: string }> = {
+  pass: { kind: "ok", word: "Yes" },
+  review: { kind: "warn", word: "Check it" },
+  fail: { kind: "fail", word: "No" },
+}
 
+const VERDICT: Record<ReleaseComparisonResult["eligibilityStatus"], { kind: MarkKind; words: string }> = {
+  eligible: { kind: "ok", words: "Fair" },
+  review_required: { kind: "warn", words: "Check first" },
+  partial: { kind: "warn", words: "Partial coverage" },
+  ineligible: { kind: "fail", words: "Not fair" },
+}
+
+/** Values that only repeat the mark. */
+const PLAIN_VALUES = new Set(["Pass", "Verified", "Review", "Mismatch"])
+
+/** The model writes a span as [09:41, 09:53) and a pair as "a vs b". */
+const plain = (value: string) => value.replace(/\[([^,\]]+), ([^)]+)\)/g, "$1 to $2").replace(/ vs /g, " and ")
+
+const nameOf = (cohort: EvaluatedCohort) => cohort.version || cohort.label
+
+/** "one request in 16", from a share in percent. */
+function oneIn(percent: number | null): string {
+  if (percent === null) return "an unknown share of its requests"
+  if (percent <= 0) return "none of its requests"
+  const each = Math.round(100 / percent)
+  return each <= 1 ? "nearly every request" : `one request in ${each.toLocaleString("en-US")}`
+}
+
+function sentence(result: ReleaseComparisonResult): string {
+  const { control, canary, delta } = result
+  if (!delta.errorRatioComparable) return "These two were not measured the same way, so there is no difference to give."
+  const failing = `${nameOf(canary)} fails ${oneIn(canary.errorPercent)}, ${nameOf(control)} ${oneIn(control.errorPercent)}.`
+  const review = result.checks.filter((check) => check.status !== "pass").length
+  if (review === 0) return failing
+  return `${failing} Check ${review === 1 ? "one thing" : `${review} things`} before you blame the release.`
+}
+
+/** The line reaches the split and goes two ways: each strand settles at the share of requests that failed. */
+function Split({ control, canary, points, window }: { control: EvaluatedCohort; canary: EvaluatedCohort; points: number; window: string }) {
+  const low = control.errorPercent ?? 0
+  const high = canary.errorPercent ?? 0
+  const top = Math.max(low, high, 0.0001)
+  const y = (percent: number) => 218 - (percent / top) * 188
+  const from = y(low)
+  const to = y(high)
+  const strand = `M96 ${from}C190 ${from} 200 ${to} 330 ${to}L1000 ${to}`
   return (
-    <svg
-      className={styles.barSvg}
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={`${title} common-scale comparison (${unitLabel}): Canary ${canaryFormatted}, Control ${controlFormatted}`}
-    >
-      {ticks.map((tick) => {
-        const x = left + (tick / safeMax) * trackWidth;
-        return (
-          <g key={`tick-${tick}`}>
-            <line
-              x1={x}
-              y1={12}
-              x2={x}
-              y2={74}
-              stroke="var(--gamma-border)"
-              strokeOpacity="0.5"
-            />
-            <text
-              x={x}
-              y={88}
-              textAnchor="middle"
-              fontSize="9.5"
-              fill="var(--gamma-muted)"
-            >
-              {formatTick(tick)}
-            </text>
-          </g>
-        );
-      })}
-
-      {/* Zero baseline */}
-      <line x1={left} y1={12} x2={left} y2={74} stroke="var(--gamma-muted)" strokeWidth="1" />
-
-      {/* Canary bar */}
-      <text x={left - 8} y={32} textAnchor="end" fontSize="10.5" fill="var(--gamma-ink)">
-        Canary
-      </text>
-      {canaryValue !== null ? (
-        <rect
-          data-testid={`bar-${title}-canary`}
-          x={left}
-          y={20}
-          width={barWidth(canaryValue)}
-          height={18}
-          rx={2}
-          fill={canaryColor}
-        />
-      ) : null}
-      <text
-        x={left + barWidth(canaryValue) + 6}
-        y={33}
-        fontSize="10.5"
-        fontWeight="700"
-        fill="var(--gamma-ink)"
-      >
-        {canaryFormatted}
-      </text>
-
-      {/* Control bar */}
-      <text x={left - 8} y={62} textAnchor="end" fontSize="10.5" fill="var(--gamma-ink)">
-        Control
-      </text>
-      {controlValue !== null ? (
-        <rect
-          data-testid={`bar-${title}-control`}
-          x={left}
-          y={50}
-          width={barWidth(controlValue)}
-          height={18}
-          rx={2}
-          fill={controlColor}
-        />
-      ) : null}
-      <text
-        x={left + barWidth(controlValue) + 6}
-        y={63}
-        fontSize="10.5"
-        fontWeight="700"
-        fill="var(--gamma-ink)"
-      >
-        {controlFormatted}
-      </text>
-    </svg>
-  );
-}
-
-function niceBarMax(a: number | null, b: number | null, step: number, floor: number): number {
-  const max = Math.max(a ?? 0, b ?? 0);
-  if (max <= 0) return floor;
-  return Math.max(floor, Math.ceil(max / step) * step);
-}
-
-export function ReleaseComparisonView({
-  input,
-  initialSelectedRole = "canary",
-  onOpenRelatedEvidence,
-  onInspectPopulation,
-}: ReleaseComparisonViewProps) {
-  const result = useMemo(() => evaluateReleaseComparison(input), [input]);
-  const [selectedRole, setSelectedRole] = useState<CohortRole>(initialSelectedRole);
-  const inspectorRef = useRef<HTMLElement | null>(null);
-
-  const selectedCohort: EvaluatedCohort =
-    selectedRole === "control" ? result.control : result.canary;
-
-  const drilldownContext: ReleaseComparisonDrilldownContext = {
-    scope: result.scope,
-    window: result.window,
-    selectedRole,
-    controlVersion: result.control.version,
-    canaryVersion: result.canary.version,
-    eligibilityStatus: result.eligibilityStatus,
-  };
-
-  const errorScaleMax = niceBarMax(result.control.errorPercent, result.canary.errorPercent, 1, 7);
-  const errorTicks = Array.from({ length: 8 }, (_, idx) =>
-    Number(((errorScaleMax / 7) * idx).toFixed(1)),
-  );
-  const latencyScaleMax = niceBarMax(result.control.p95Ms, result.canary.p95Ms, 200, 1000);
-  const latencyTicks = Array.from({ length: 6 }, (_, idx) =>
-    Math.round((latencyScaleMax / 5) * idx),
-  );
-
-  const eligibilityLabel =
-    result.eligibilityStatus === "eligible"
-      ? "Eligible"
-      : result.eligibilityStatus === "review_required"
-        ? "Review required"
-        : result.eligibilityStatus === "partial"
-          ? "Partial coverage"
-          : "Ineligible";
-
-  return (
-    <section
-      className={styles.workbench}
-      aria-label={`Release comparison: ${result.scope.service}`}
-      data-eligibility={result.eligibilityStatus}
-    >
-      <header className={styles.headerRow}>
-        <div className={styles.titleGroup}>
-          <h2 className={styles.title}>Release comparison</h2>
-          <p className={styles.subtitle}>{result.eligibilitySummary}</p>
-        </div>
-        <div className={styles.headerActions}>
-          <GammaButton
-            size="sm"
-            variant="primary"
-            onClick={() => {
-              inspectorRef.current?.focus();
-              onInspectPopulation?.(drilldownContext);
-            }}
-          >
-            <Search size={13} aria-hidden="true" />
-            <span>Inspect population</span>
-          </GammaButton>
-          <GammaButton
-            size="sm"
-            variant="quiet"
-            onClick={() => onOpenRelatedEvidence?.(drilldownContext)}
-          >
-            <ExternalLink size={13} aria-hidden="true" />
-            <span>Open related evidence</span>
-          </GammaButton>
-        </div>
-      </header>
-
-      <div className={styles.scopeBar} data-testid="release-scope-bar">
-        <span className={styles.scopeLabel}>Scope</span>
-        <span className={styles.scopeItem}>{result.scope.service}</span>
-        <span className={styles.scopeItem}>{result.scope.environment}</span>
-        <span className={styles.scopeItem}>{result.scope.region}</span>
-        <span className={styles.scopeItem}>{result.scope.route}</span>
-        <span className={styles.scopeItem}>{result.windowLabel}</span>
-        <span
-          className={styles.eligibilityBadge}
-          data-state={result.eligibilityStatus}
-          data-testid="eligibility-status-badge"
+    <figure className={styles.split}>
+      <div className={styles.plot}>
+        <svg
+          viewBox="0 0 1000 240"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={`${formatErrorPercent(high)} of requests to ${nameOf(canary)} failed, against ${formatErrorPercent(low)} to ${nameOf(control)}`}
         >
-          {eligibilityLabel}
+          <path className={styles.gap} d={`${strand}L1000 ${from}L96 ${from}Z`} />
+          <path className={styles.control} vectorEffect="non-scaling-stroke" d={`M0 ${from}L1000 ${from}`} />
+          <path className={styles.canary} vectorEffect="non-scaling-stroke" d={strand} />
+        </svg>
+        <LineStart top={`${(from / 240) * 100}%`} />
+        <span aria-hidden="true" className={styles.node} style={{ top: `${(from / 240) * 100}%` }} />
+        <div className={styles.difference}>
+          <Figure value={formatPercentagePoints(points).replace(/ pp$/, "")} size={104} data-testid="error-delta-verbose">
+            {points < 0 ? "fewer" : "more"} failures in every 100 requests, from {window}
+          </Figure>
+        </div>
+      </div>
+      <figcaption className={styles.ends}>
+        <span style={{ top: `${(to / 240) * 100}%` }} data-role="canary">
+          {nameOf(canary)} at {formatErrorPercent(high)}
         </span>
-      </div>
+        <span style={{ top: `${(from / 240) * 100}%` }}>
+          {nameOf(control)} at {formatErrorPercent(low)}
+        </span>
+      </figcaption>
+    </figure>
+  )
+}
 
-      <div className={styles.layoutGrid}>
-        <div className={styles.mainColumn}>
-          {/* Matched comparison ledger */}
-          <section className={styles.card} aria-label="Matched comparison">
-            <h3 className={styles.cardTitle}>Matched comparison</h3>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Population</th>
-                    <th scope="col">Version</th>
-                    <th scope="col" className={styles.numCell}>Requests</th>
-                    <th scope="col" className={styles.numCell}>Errors</th>
-                    <th scope="col" className={styles.numCell}>Error ratio</th>
-                    <th scope="col" className={styles.numCell}>p95 latency</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr
-                    className={styles.cohortRow}
-                    data-selected={selectedRole === "control" ? "true" : "false"}
-                  >
-                    <td>
-                      <button
-                        type="button"
-                        className={styles.cohortSelectBtn}
-                        aria-pressed={selectedRole === "control"}
-                        onClick={() => setSelectedRole("control")}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={styles.cohortSwatch}
-                          style={{ background: result.control.colorToken }}
-                        />
-                        <span>{result.control.label}</span>
-                      </button>
-                    </td>
-                    <td>{result.control.version || "—"}</td>
-                    <td className={styles.numCell}>{formatCohortCount(result.control.requests)}</td>
-                    <td className={styles.numCell}>{formatCohortCount(result.control.errors)}</td>
-                    <td className={styles.numCell} data-testid="control-error-ratio">
-                      {formatErrorPercent(result.control.errorPercent)}
-                    </td>
-                    <td className={styles.numCell} data-testid="control-p95">
-                      {formatLatencyMsValue(result.control.p95Ms, result.control.latencyUnit)}
-                    </td>
-                  </tr>
+function SideBySide({ result }: { result: ReleaseComparisonResult }) {
+  const { control, canary, delta } = result
+  return (
+    <PlainTable label="The two releases side by side">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className={styles.away}>Measured</span>
+          </th>
+          <th scope="col" data-num>
+            {nameOf(control)}
+          </th>
+          <th scope="col" data-num>
+            {nameOf(canary)}
+          </th>
+          <th scope="col" data-num>
+            Difference
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Requests</th>
+          <td data-num>{formatCohortCount(control.requests)}</td>
+          <td data-num>{formatCohortCount(canary.requests)}</td>
+          <td data-num />
+        </tr>
+        <tr>
+          <th scope="row">Failed</th>
+          <td data-num>{formatCohortCount(control.errors)}</td>
+          <td data-num>{formatCohortCount(canary.errors)}</td>
+          <td data-num data-testid="delta-errors">
+            {formatSignedCount(delta.errorsDelta)}
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Share that failed</th>
+          <td data-num data-testid="control-error-ratio">
+            {formatErrorPercent(control.errorPercent)}
+          </td>
+          <td data-num data-testid="canary-error-ratio">
+            {formatErrorPercent(canary.errorPercent)}
+          </td>
+          <td data-num data-testid="delta-error-pp">
+            {delta.errorPercentagePoints === null ? "Not comparable" : `${formatPercentagePoints(delta.errorPercentagePoints).replace(/ pp$/, "")} points`}
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Slowest 5% took</th>
+          <td data-num data-testid="control-p95">
+            {formatLatencyMsValue(control.p95Ms, control.latencyUnit)}
+          </td>
+          <td data-num data-testid="canary-p95">
+            {formatLatencyMsValue(canary.p95Ms, canary.latencyUnit)}
+          </td>
+          <td data-num data-testid="delta-p95">
+            {delta.p95Comparable ? formatSignedLatencyMs(delta.p95DeltaMs, control.latencyUnit) : "Not comparable"}
+          </td>
+        </tr>
+      </tbody>
+    </PlainTable>
+  )
+}
 
-                  <tr className={styles.deltaRow}>
-                    <td>Delta (Canary − Control)</td>
-                    <td>—</td>
-                    <td className={styles.numCell}>—</td>
-                    <td className={styles.numCell} data-testid="delta-errors">
-                      {formatSignedCount(result.delta.errorsDelta)}
-                    </td>
-                    <td className={styles.numCell} data-testid="delta-error-pp">
-                      {formatPercentagePoints(result.delta.errorPercentagePoints, false)}
-                    </td>
-                    <td className={styles.numCell} data-testid="delta-p95">
-                      {formatSignedLatencyMs(result.delta.p95DeltaMs, result.control.latencyUnit)}
-                    </td>
-                  </tr>
+function Endpoints({ result }: { result: ReleaseComparisonResult }) {
+  return (
+    <>
+      <PlainTable label="Failures by route">
+        <thead>
+          <tr>
+            <th scope="col">Route</th>
+            <th scope="col" data-num>
+              {nameOf(result.control)}
+            </th>
+            <th scope="col" data-num>
+              {nameOf(result.canary)}
+            </th>
+            <th scope="col" data-num>
+              Slowest 5%
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {result.endpointEvidence.map((row) => (
+            <tr key={row.endpoint}>
+              <td>
+                <code>{row.endpoint}</code>
+              </td>
+              <td data-num>{formatErrorPercent(row.controlErrorPct)}</td>
+              <td data-num>
+                <b>{formatErrorPercent(row.canaryErrorPct)}</b>
+              </td>
+              <td data-num>
+                {formatLatencyMsValue(row.controlP95Ms).replace(/ ms$/, "")} then {formatLatencyMsValue(row.canaryP95Ms)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </PlainTable>
+      <Note>Example routes. They do not add up to the total.</Note>
+    </>
+  )
+}
 
-                  <tr
-                    className={styles.cohortRow}
-                    data-selected={selectedRole === "canary" ? "true" : "false"}
-                  >
-                    <td>
-                      <button
-                        type="button"
-                        className={styles.cohortSelectBtn}
-                        aria-pressed={selectedRole === "canary"}
-                        onClick={() => setSelectedRole("canary")}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={styles.cohortSwatch}
-                          style={{ background: result.canary.colorToken }}
-                        />
-                        <span>{result.canary.label}</span>
-                      </button>
-                    </td>
-                    <td>{result.canary.version || "—"}</td>
-                    <td className={styles.numCell}>{formatCohortCount(result.canary.requests)}</td>
-                    <td className={styles.numCell}>{formatCohortCount(result.canary.errors)}</td>
-                    <td className={styles.numCell} data-testid="canary-error-ratio">
-                      {formatErrorPercent(result.canary.errorPercent)}
-                    </td>
-                    <td className={styles.numCell} data-testid="canary-p95">
-                      {formatLatencyMsValue(result.canary.p95Ms, result.canary.latencyUnit)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
+/** Two releases under the same requests: how far apart they are, and whether it is fair to compare them. */
+export function ReleaseComparisonView({ input, initialSelectedRole = "canary", onInspectPopulation, onOpenRelatedEvidence, frame }: ReleaseComparisonViewProps) {
+  const result = useMemo(() => evaluateReleaseComparison(input), [input])
+  const [role, setRole] = useState<CohortRole>(initialSelectedRole)
+  const { control, canary, delta, scope } = result
+  const chosen = role === "control" ? control : canary
+  const passed = result.checks.filter((check) => check.status === "pass").length
+  const verdict = VERDICT[result.eligibilityStatus]
+  const drawn = delta.errorPercentagePoints !== null
 
-          {/* Error ratio paired common-scale comparison */}
-          <section className={styles.card} aria-label="Error ratio (requests)">
-            <h3 className={styles.cardTitle}>Error ratio (requests)</h3>
-            <div className={styles.metricSplit}>
-              <div className={styles.metricSummary}>
-                <div className={styles.metricRow}>
-                  <span>Canary</span>
-                  <strong>{formatErrorPercent(result.canary.errorPercent)}</strong>
-                </div>
-                <div className={styles.metricRow}>
-                  <span>Control</span>
-                  <strong>{formatErrorPercent(result.control.errorPercent)}</strong>
-                </div>
-                <div className={styles.metricDelta}>
-                  <span className={styles.deltaCaption}>Δ (Canary − Control)</span>
-                  <span className={styles.deltaHighlight} data-testid="error-delta-verbose">
-                    {formatPercentagePoints(result.delta.errorPercentagePoints, true)}
-                  </span>
-                </div>
-              </div>
-              <CommonScaleBars
-                title="Error ratio"
-                unitLabel="percent of requests"
-                canaryValue={result.canary.errorPercent}
-                controlValue={result.control.errorPercent}
-                canaryFormatted={formatErrorPercent(result.canary.errorPercent)}
-                controlFormatted={formatErrorPercent(result.control.errorPercent)}
-                canaryColor={result.canary.colorToken}
-                controlColor={result.control.colorToken}
-                scaleMax={errorScaleMax}
-                ticks={errorTicks}
-                formatTick={(v) => `${v.toFixed(1)}%`}
-              />
-            </div>
-          </section>
+  const context: ReleaseComparisonDrilldownContext = {
+    scope,
+    window: result.window,
+    selectedRole: role,
+    controlVersion: control.version,
+    canaryVersion: canary.version,
+    eligibilityStatus: result.eligibilityStatus,
+  }
 
-          {/* Latency p95 paired common-scale comparison */}
-          <section className={styles.card} aria-label="Latency (p95)">
-            <h3 className={styles.cardTitle}>Latency (p95)</h3>
-            <div className={styles.metricSplit}>
-              <div className={styles.metricSummary}>
-                <div className={styles.metricRow}>
-                  <span>Canary</span>
-                  <strong>
-                    {formatLatencyMsValue(result.canary.p95Ms, result.canary.latencyUnit)}
-                  </strong>
-                </div>
-                <div className={styles.metricRow}>
-                  <span>Control</span>
-                  <strong>
-                    {formatLatencyMsValue(result.control.p95Ms, result.control.latencyUnit)}
-                  </strong>
-                </div>
-                <div className={styles.metricDelta}>
-                  <span className={styles.deltaCaption}>Δ (Canary − Control)</span>
-                  <span className={styles.deltaHighlight} data-testid="latency-delta-verbose">
-                    {result.delta.p95Comparable
-                      ? formatSignedLatencyMs(result.delta.p95DeltaMs, result.control.latencyUnit)
-                      : "Unavailable (incompatible p95 aggregation or units)"}
-                  </span>
-                </div>
-              </div>
-              <CommonScaleBars
-                title="Latency p95"
-                unitLabel={result.control.latencyUnit}
-                canaryValue={result.delta.p95Comparable ? result.canary.p95Ms : null}
-                controlValue={result.delta.p95Comparable ? result.control.p95Ms : null}
-                canaryFormatted={formatLatencyMsValue(result.canary.p95Ms, result.canary.latencyUnit)}
-                controlFormatted={formatLatencyMsValue(result.control.p95Ms, result.control.latencyUnit)}
-                canaryColor={result.canary.colorToken}
-                controlColor={result.control.colorToken}
-                scaleMax={latencyScaleMax}
-                ticks={latencyTicks}
-                formatTick={(v) => `${v} ${result.control.latencyUnit}`}
-              />
-            </div>
-            <p className={styles.notice}>
-              p95 summaries are independently scoped per cohort and never averaged across instances.
-            </p>
-          </section>
-
-          {result.endpointEvidence.length > 0 && (
-            <section className={styles.card} aria-label="Ranked endpoint evidence">
-              <h3 className={styles.cardTitle}>Ranked endpoint evidence</h3>
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th scope="col">Endpoint</th>
-                      <th scope="col" className={styles.numCell}>Control err</th>
-                      <th scope="col" className={styles.numCell}>Canary err</th>
-                      <th scope="col" className={styles.numCell}>Control p95</th>
-                      <th scope="col" className={styles.numCell}>Canary p95</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.endpointEvidence.map((row) => (
-                      <tr key={row.endpoint}>
-                        <td>{row.endpoint}</td>
-                        <td className={styles.numCell}>{formatErrorPercent(row.controlErrorPct)}</td>
-                        <td className={styles.numCell}>{formatErrorPercent(row.canaryErrorPct)}</td>
-                        <td className={styles.numCell}>{formatLatencyMsValue(row.controlP95Ms)}</td>
-                        <td className={styles.numCell}>{formatLatencyMsValue(row.canaryP95Ms)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className={styles.notice}>
-                Endpoint rows provide supporting evidence and are not a partition of the selected-route total.
-              </p>
-            </section>
-          )}
-        </div>
-
-        {/* Right rail: Pinned population inspector + Explicit eligibility checklist */}
-        <div className={styles.railColumn}>
-          <aside
-            ref={inspectorRef}
-            tabIndex={-1}
-            role="region"
-            aria-label="Selected population inspector"
-            className={styles.card}
+  return (
+    <section aria-label={`Release comparison: ${scope.service}`} data-eligibility={result.eligibilityStatus}>
+      <BenchHead
+        frame={frame}
+        line={!drawn}
+        title={`${nameOf(canary)} against ${nameOf(control)}`}
+        say={
+          <>
+            {sentence(result)}
+            <span className={styles.scope}>
+              {[scope.service, scope.environment, scope.region, scope.route].filter(Boolean).join(", ")}. {plain(result.windowLabel)}
+            </span>
+          </>
+        }
+        actions={
+          onInspectPopulation || onOpenRelatedEvidence ? (
+            <>
+              {onOpenRelatedEvidence ? <GammaButton onClick={() => onOpenRelatedEvidence(context)}>Open related evidence</GammaButton> : null}
+              {onInspectPopulation ? <GammaButton onClick={() => onInspectPopulation(context)}>Look at its requests</GammaButton> : null}
+            </>
+          ) : undefined
+        }
+      />
+      {drawn ? <Split control={control} canary={canary} points={delta.errorPercentagePoints!} window={plain(result.windowLabel)} /> : null}
+      {result.eligibilityStatus === "ineligible" ? <Caution stop>These two cannot be compared as they are. What does not match is listed below.</Caution> : null}
+      <PageBody>
+        <Columns widths="minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 1fr)" className={styles.columns}>
+          <Section title="Side by side">
+            <SideBySide result={result} />
+            <Note>Each release&apos;s slowest 5% is its own figure. It is never averaged across instances.</Note>
+            {result.endpointEvidence.length > 0 ? (
+              <>
+                <SubHead>Where they part</SubHead>
+                <Endpoints result={result} />
+              </>
+            ) : null}
+          </Section>
+          <Section
+            title="Is it a fair comparison?"
+            meta={
+              <StateMark kind={verdict.kind} data-testid="eligibility-status-badge" data-state={result.eligibilityStatus}>
+                {verdict.words}, {passed} of {result.checks.length}
+              </StateMark>
+            }
           >
-            <h3 className={styles.cardTitle}>
-              Selected population · {selectedCohort.label} ({selectedCohort.version || "Unlabeled"})
-            </h3>
-            <dl className={styles.kvList} data-testid="selected-population-details">
-              <dt>Artifact</dt>
-              <dd>{result.scope.service}</dd>
-              <dt>Environment</dt>
-              <dd>{result.scope.environment}</dd>
-              <dt>Region</dt>
-              <dd>{result.scope.region}</dd>
-              <dt>Route</dt>
-              <dd>{result.scope.route}</dd>
-              <dt>Time window</dt>
-              <dd>{result.windowLabel}</dd>
-              <dt>Version</dt>
-              <dd>{selectedCohort.version || "Unavailable"}</dd>
-              <dt>Requests</dt>
-              <dd>{formatCohortCount(selectedCohort.requests)}</dd>
-              <dt>Errors</dt>
-              <dd>{formatCohortCount(selectedCohort.errors)}</dd>
-              <dt>Error ratio</dt>
-              <dd>{formatErrorPercent(selectedCohort.errorPercent)}</dd>
-              <dt>p95 latency</dt>
-              <dd>{formatLatencyMsValue(selectedCohort.p95Ms, selectedCohort.latencyUnit)}</dd>
-              <dt>p95 source</dt>
-              <dd>{selectedCohort.p95Provenance.replace(/_/g, " ")}</dd>
-              <dt>Population</dt>
-              <dd>{selectedCohort.completeness}</dd>
-            </dl>
-          </aside>
-
-          <section
-            role="region"
-            aria-label="Eligibility (population match)"
-            className={styles.card}
-          >
-            <h3 className={styles.cardTitle}>Eligibility (population match)</h3>
-            <ul className={styles.checkList} data-testid="eligibility-checklist">
-              {result.checks.map((check) => (
-                <li key={check.id} className={styles.checkItem}>
-                  <div className={styles.checkTop}>
-                    <span>{check.label}</span>
-                    <span className={styles.checkStatus} data-status={check.status}>
-                      {check.status === "pass"
-                        ? "Pass"
-                        : check.status === "review"
-                          ? "Review"
-                          : "Fail"}
-                    </span>
-                  </div>
-                  <span className={styles.checkValue}>{check.value}</span>
-                  {check.reason && <span className={styles.checkReason}>{check.reason}</span>}
-                </li>
-              ))}
+            <ul className={styles.checks} data-testid="eligibility-checklist">
+              {[...result.checks]
+                .sort((a, b) => Number(a.status === "pass") - Number(b.status === "pass"))
+                .map((check) => (
+                  <li key={check.id}>
+                    <StateMark kind={CHECK_MARKS[check.status].kind}>
+                      {CHECK_WORDS[check.id]}
+                      <span className={styles.away}>: {CHECK_MARKS[check.status].word}</span>
+                    </StateMark>
+                    {PLAIN_VALUES.has(check.value) ? null : <span>{plain(check.value)}</span>}
+                    {check.reason && check.status !== "pass" ? <p>{check.reason}</p> : null}
+                  </li>
+                ))}
             </ul>
-            <p className={styles.notice}>{result.nonCausalNotice}</p>
-          </section>
-        </div>
-      </div>
+          </Section>
+          <Section aria-label="The chosen release">
+            <CountedTabs<CohortRole>
+              label="Release"
+              value={role}
+              options={[
+                { value: "canary", label: nameOf(canary) },
+                { value: "control", label: nameOf(control) },
+              ]}
+              onChange={setRole}
+            />
+            <div data-testid="selected-population-details" className={styles.facts}>
+              <Facts
+                items={[
+                  { label: "Role", value: chosen.label },
+                  { label: "Version", value: chosen.version || "Not named" },
+                  { label: "Requests", value: formatCohortCount(chosen.requests) },
+                  { label: "Failed", value: `${formatCohortCount(chosen.errors)}, ${formatErrorPercent(chosen.errorPercent)}` },
+                  { label: "Slowest 5%", value: formatLatencyMsValue(chosen.p95Ms, chosen.latencyUnit) },
+                  { label: "Worked out from", value: chosen.p95Provenance.replace(/_/g, " ") },
+                  { label: "Counted", value: chosen.completenessDetail ?? chosen.completeness },
+                  { label: "Service", value: scope.service },
+                  { label: "Runs on", value: [scope.environment, scope.region].filter(Boolean).join(", ") },
+                  { label: "Route", value: scope.route },
+                  { label: "Between", value: plain(result.windowLabel) },
+                ]}
+              />
+            </div>
+            <Note>A gap is not a cause. Looking here does not approve or promote a release.</Note>
+          </Section>
+        </Columns>
+      </PageBody>
     </section>
-  );
+  )
 }

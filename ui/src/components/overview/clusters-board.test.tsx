@@ -21,20 +21,20 @@ describe("ClustersBoard", () => {
   it("says so plainly when no cluster is registered", () => {
     render(<ClustersBoard clusters={[]} />)
     expect(
-      screen.getByText(/no clusters are registered in this scope/i),
+      screen.getByText(/no cluster is registered here/i),
     ).toBeInTheDocument()
   })
 
-  it("bounds the board and reports what it is showing", () => {
+  it("bounds the column and reports what it is showing", () => {
     const clusters = Array.from({ length: 30 }, (_, index) =>
       cluster(`cluster-${index}`, FleetConnectionState.HEALTHY),
     )
     render(<ClustersBoard clusters={clusters} />)
 
     // A control plane can drive far more clusters than a summary board should
-    // draw; the board must not grow one cell per cluster.
-    expect(screen.getAllByRole("listitem")).toHaveLength(9)
-    expect(screen.getByText(/9 of 30 clusters/i)).toBeInTheDocument()
+    // draw; the column must not grow one cell per cluster.
+    expect(screen.getAllByRole("listitem")).toHaveLength(5)
+    expect(screen.getByText(/5 of 30 clusters/i)).toBeInTheDocument()
   })
 
   it("leads with the clusters that need a look", () => {
@@ -53,7 +53,7 @@ describe("ClustersBoard", () => {
     expect(names[1]).toContain("disabled")
   })
 
-  it("does not annotate the footnote when every cluster fits", () => {
+  it("does not add a footnote when every cluster fits", () => {
     render(
       <ClustersBoard
         clusters={[cluster("only", FleetConnectionState.HEALTHY)]}

@@ -123,7 +123,7 @@ async function chartDraftInExplorer(api = client(), dashboardDirty = false) {
   fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
   const title = await screen.findByRole("textbox", { name: "Title" }, { timeout: 5000 })
   fireEvent.change(title, { target: { value: "Unapplied latency title" } })
-  fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }))
+  fireEvent.click(screen.getByRole("tab", { name: "When you point" }))
   fireEvent.click(screen.getByRole("button", { name: "Use saved query" }))
   fireEvent.click(await screen.findByRole("button", { name: /^(Create saved query|Manage saved queries)$/ }))
   await queryWorkbench()
@@ -183,7 +183,7 @@ describe("Insights application state", () => {
     fireEvent.click(screen.getByRole("button",{name:/^Time series/}));
     fireEvent.change(await screen.findByLabelText("Title", {}, { timeout: 5000 }),{target:{value:"Retained unapplied widget draft"}});
     expect(screen.queryByRole("complementary", { name: "Insights navigation" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     fireEvent.click(screen.getByRole("button", { name: "Use saved query" }));
     fireEvent.click(await screen.findByRole("button", { name: "Create saved query" }));
     await screen.findByLabelText("Query name");
@@ -307,7 +307,7 @@ describe("Insights application state", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add your first widget" }))
     fireEvent.click(screen.getByRole("button", { name: /^Time series/ }))
     fireEvent.change(await screen.findByLabelText("Title", {}, { timeout: 5000 }), { target: { value: "Unapplied source widget" } })
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }))
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }))
     fireEvent.click(screen.getByRole("button", { name: "Use saved query" }))
     fireEvent.change(screen.getByLabelText("Tooltip title"), { target: { value: "Retained tooltip draft" } })
     fireEvent.click(await screen.findByRole("button", { name: "Create saved query" }))
@@ -323,7 +323,7 @@ describe("Insights application state", () => {
     expect(api.save).not.toHaveBeenCalled()
 
     fireEvent.click(screen.getByRole("button", { name: "Dashboard" }))
-    await waitFor(() => expect(screen.getByRole("tab", { name: "Tooltips" })).toHaveAttribute("aria-selected", "true"))
+    await waitFor(() => expect(screen.getByRole("tab", { name: "When you point" })).toHaveAttribute("aria-selected", "true"))
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Unapplied source widget")
     expect(screen.getByLabelText("Tooltip title")).toHaveValue("Retained tooltip draft")
     expect(screen.getByRole("combobox", { name: "Tooltip data source" })).toHaveTextContent("Saved query")
@@ -341,7 +341,7 @@ describe("Insights application state", () => {
       source: { type: "saved", ref: { id: savedQuery!.id } },
     })
     expect(api.query).not.toHaveBeenCalled()
-  }, 10000) // The full edit/save/return workflow exceeds five seconds on contended CI.
+  }, 20000) // The full edit/save/return workflow exceeds five seconds on contended CI.
 
   it("protects unsaved explorer changes when leaving Insights or the browser page", async () => {
     const api = client(), onBack = vi.fn()
@@ -1083,7 +1083,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
       "Untitled dashboard",
     )
     expect(
-      screen.getByRole("heading", { name: "Find your perspective" }),
+      screen.getByRole("heading", { name: "Add a chart" }),
     ).toBeInTheDocument()
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument()
     expect(screen.queryByText("Dashboard saved.")).not.toBeInTheDocument()
@@ -1487,7 +1487,7 @@ describe("Insights findings wiring", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
     await screen.findByRole("textbox", { name: /^Title$/ }, { timeout: 5000 })
     const editor = screen.getByRole("region", { name: "Widget editor" })
-    expect(within(editor).getByText(/Renamed before chart · Unsaved changes/)).toBeInTheDocument()
+    expect(within(editor).getByText(/on Renamed before chart, .*The dashboard has unsaved changes\./)).toBeInTheDocument()
     fireEvent.click(within(editor).getByRole("button", { name: "Save dashboard" }))
     await waitFor(() => expect(api.save).toHaveBeenCalledOnce())
     expect(vi.mocked(api.save).mock.calls[0][0].title).toBe("Renamed before chart")

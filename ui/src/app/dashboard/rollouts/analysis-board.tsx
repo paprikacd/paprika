@@ -1,6 +1,6 @@
 "use client"
 
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { Section } from "@/components/line/section"
 import { StatusPill } from "@/components/ui/status-chip"
 import { cn } from "@/lib/utils"
 
@@ -12,11 +12,10 @@ import {
 } from "./rollout-model"
 
 /**
- * The analysis table. METRIC, THRESHOLD and RESULT are typed fields and are
- * always trustworthy. BASELINE and CANARY are not: the API has no field for
- * them, only the free-form text a check author wrote, so a column appears only
- * when at least one row actually yielded a value and a cell stays blank when
- * its row did not.
+ * The checks the rollout declares, with what each last reported. The limit and
+ * the result are typed fields. Baseline and canary are not: they are read out
+ * of the text a check author wrote, so a column appears only when a row filled
+ * it, and a cell stays blank when its row did not.
  */
 export function AnalysisBoard({
   rows,
@@ -30,69 +29,68 @@ export function AnalysisBoard({
   const explained = rows.filter((row) => row.tone === "failed" && row.message)
 
   return (
-    <Blueprint>
-      <BoardHeader
-        title={paused && failing > 0 ? "Analysis — why it paused" : "Analysis"}
-        meta={
-          <span className={failing > 0 ? "text-status-failed-text" : undefined}>
-            {failing > 0
-              ? `${failing} of ${rows.length} ${rows.length === 1 ? "metric" : "metrics"} failing`
-              : `${rows.length} ${rows.length === 1 ? "metric" : "metrics"}`}
-          </span>
-        }
-      />
-      <div className="overflow-x-auto">
+    <Section
+      title={paused && failing > 0 ? "Why it paused" : "Its own checks"}
+      meta={
+        <span className={failing > 0 ? "text-status-failed-text" : undefined}>
+          {failing > 0
+            ? `${failing} of ${rows.length} ${rows.length === 1 ? "fails" : "fail"}`
+            : `${rows.length} ${rows.length === 1 ? "check" : "checks"}`}
+        </span>
+      }
+    >
+      {explained.length > 0 ? (
+        <ul className="space-y-1 pt-1 pb-2 text-label text-status-failed-text">
+          {explained.slice(0, 3).map((row) => (
+            <li key={row.key}>
+              <strong className="font-semibold">{row.name}</strong> {row.message}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div className="relative overflow-x-auto">
         <table className="w-full border-collapse">
           <caption className="sr-only">
-            Analysis checks for this rollout, with the threshold each declares
-            and the result it last reported.
+            Analysis checks for this rollout, with the limit each declares and
+            the result it last reported.
           </caption>
           <thead>
-            <tr className="border-b border-rule-strong bg-muted">
-              <th
-                scope="col"
-                className="h-7 px-3.5 text-left font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground"
-              >
-                METRIC
-              </th>
-              {columns.baseline ? <NumericHead>BASELINE</NumericHead> : null}
-              {columns.canary ? <NumericHead>CANARY</NumericHead> : null}
-              {columns.threshold ? <NumericHead>THRESHOLD</NumericHead> : null}
-              <NumericHead>RESULT</NumericHead>
+            <tr className="border-b border-rule-strong">
+              <Head className="text-left">Check</Head>
+              {columns.baseline ? <Head>Baseline</Head> : null}
+              {columns.canary ? <Head>Canary</Head> : null}
+              {columns.threshold ? <Head>Limit</Head> : null}
+              <Head>Result</Head>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.key} className="border-b border-rule-soft">
-                <td className="w-full max-w-0 px-3.5 py-[9px]">
-                  <span className="block font-cond text-label font-semibold tracking-[0.02em]">
+              <tr key={row.key} className="border-b border-rule last:border-b-0">
+                <td className="w-full max-w-0 py-2 pr-3">
+                  <span className="block truncate font-cond text-count leading-6 font-semibold">
                     {row.name}
                   </span>
-                  {row.query ? (
-                    <span className="block truncate font-mono text-meta text-neutral-600">
+                  {row.query && row.query !== row.name ? (
+                    <span
+                      title={row.query}
+                      className="block truncate font-mono text-meta text-muted-foreground"
+                    >
                       {row.query}
                     </span>
                   ) : null}
                 </td>
-                {columns.baseline ? (
-                  <NumericCell value={row.baseline} />
-                ) : null}
+                {columns.baseline ? <Value value={row.baseline} /> : null}
                 {columns.canary ? (
-                  <NumericCell
+                  <Value
                     value={row.canary}
                     className={cn(
-                      row.tone === "failed" &&
-                        "font-bold text-status-failed-text",
+                      "text-foreground",
+                      row.tone === "failed" && "text-status-failed-text",
                     )}
                   />
                 ) : null}
-                {columns.threshold ? (
-                  <NumericCell
-                    value={row.threshold}
-                    className="text-muted-foreground"
-                  />
-                ) : null}
-                <td className="px-3.5 py-[9px] text-right whitespace-nowrap">
+                {columns.threshold ? <Value value={row.threshold} /> : null}
+                <td className="py-2 pl-3 text-right whitespace-nowrap">
                   <StatusPill tone={row.tone} label={row.result} />
                 </td>
               </tr>
@@ -100,52 +98,35 @@ export function AnalysisBoard({
           </tbody>
         </table>
       </div>
-      {explained.length > 0 ? (
-        <div className="border-t border-rule-soft bg-status-degraded-fill px-3.5 py-[11px]">
-          <div className="flex gap-[9px]">
-            <span
-              aria-hidden="true"
-              className="font-bold text-status-degraded-text"
-            >
-              !
-            </span>
-            <ul className="space-y-1 text-chip leading-[1.55] text-neutral-800">
-              {explained.slice(0, 3).map((row) => (
-                <li key={row.key}>
-                  <strong className="font-semibold">{row.name}</strong>{" "}
-                  {row.message}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      ) : null}
-    </Blueprint>
+    </Section>
   )
 }
 
-function NumericHead({ children }: { children: React.ReactNode }) {
+function Head({
+  children,
+  className = "pl-3 text-right",
+}: {
+  children: React.ReactNode
+  className?: string
+}) {
   return (
     <th
       scope="col"
-      className="h-7 px-3.5 text-right font-mono text-kicker font-normal tracking-[0.14em] whitespace-nowrap text-muted-foreground"
+      className={cn(
+        "h-9 text-note font-medium whitespace-nowrap text-muted-foreground",
+        className,
+      )}
     >
       {children}
     </th>
   )
 }
 
-function NumericCell({
-  value,
-  className,
-}: {
-  value?: string
-  className?: string
-}) {
+function Value({ value, className }: { value?: string; className?: string }) {
   return (
     <td
       className={cn(
-        "px-3.5 py-[9px] text-right font-mono text-chip tabular-nums whitespace-nowrap",
+        "py-2 pl-3 text-right text-label whitespace-nowrap text-muted-foreground tabular-nums",
         className,
       )}
     >

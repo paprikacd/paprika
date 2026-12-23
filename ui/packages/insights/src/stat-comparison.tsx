@@ -53,8 +53,8 @@ const UNAVAILABLE_COPY: Record<Exclude<StatComparison, { state: "ok" | "partial"
  * "better" or "worse" only when the author set which direction is better. Unavailable and partial states say so in words.
  */
 // The change's classes. The word "better" or "worse" is ink; a colour never carries the verdict.
-const DELTA = "inline-flex max-w-full flex-[0_3_auto] items-baseline gap-1 whitespace-nowrap text-[11px] leading-[1.4] tabular-nums text-[var(--widget-text,var(--gamma-ink))]";
-const DELTA_MUTED = "text-[var(--widget-text,var(--gamma-muted,#52636f))]";
+const DELTA = "inline-flex max-w-full flex-[0_3_auto] items-baseline gap-1 whitespace-nowrap text-[12px] leading-[1.4] tabular-nums text-[var(--widget-text,var(--gamma-ink))]";
+const DELTA_MUTED = "text-[var(--widget-text,var(--gamma-muted,#5f636b))]";
 // Hidden by the fit (the reading keeps its place) and by a card too narrow for the change: kept for assistive technology.
 const DELTA_FIT_HIDDEN = "data-[stat-delta-fit=hidden]:sr-only";
 const SR_ONLY = "sr-only";
@@ -71,7 +71,7 @@ export function StatDelta({ state, formatTime, narrow = false, hairline = false 
   if (!outcome) {
     if (state.error) return <span className={`${shape} ${DELTA_MUTED}`} data-stat-delta="error" title={state.error}><span className={SR_ONLY} data-stat-spoken="">{`${label}: earlier period unavailable`}</span><span aria-hidden="true">Earlier period unavailable</span></span>;
     // Reserved while the earlier window loads: no shimmer and no zero, so the reading does not move when it arrives.
-    return <span className={`${hairline ? "hidden" : "inline-flex min-w-[36px] flex-[0_3_auto] items-baseline text-[11px] leading-[1.4]"}`} data-stat-delta="loading" aria-hidden="true" />;
+    return <span className={`${hairline ? "hidden" : "inline-flex min-w-[36px] flex-[0_3_auto] items-baseline text-[12px] leading-[1.4]"}`} data-stat-delta="loading" aria-hidden="true" />;
   }
   if (outcome.state === "unavailable") {
     const copy = UNAVAILABLE_COPY[outcome.reason];
@@ -85,11 +85,11 @@ export function StatDelta({ state, formatTime, narrow = false, hairline = false 
   // The spoken sentence carries the whole change; the visible pieces are hidden from assistive tech so it is read once.
   const spoken = `${label}: ${change.text}${verdict ? `, ${verdict}` : ""}${partial ? ", partial" : ""}`;
   const title = `${change.exactTitle}${verdict ? `, ${verdict}` : ""} · earlier sample ${formatTime(outcome.baseline.timestamp)}${partial ? " · earlier response partial" : ""}`;
-  const deltaLabel = "min-w-0 overflow-hidden text-ellipsis text-[var(--widget-text,var(--gamma-muted,#52636f))] opacity-75";
+  const deltaLabel = "min-w-0 overflow-hidden text-ellipsis text-[var(--widget-text,var(--gamma-muted,#5f636b))] opacity-75";
   return (
     <span className={`${shape} ${DELTA_FIT_HIDDEN}`} data-stat-delta={change.direction} data-stat-delta-state={outcome.state} title={title}>
       <span className={SR_ONLY} data-stat-spoken="">{spoken}</span>
-      {glyph && <span className="flex-none text-[9px]" aria-hidden="true">{glyph}</span>}
+      {glyph && <span className="flex-none text-[10px]" aria-hidden="true">{glyph}</span>}
       <span className="flex-none font-semibold" aria-hidden="true">{change.text}</span>
       {verdict && <span className={`${deltaLabel} ${narrow ? "hidden" : ""}`} data-stat-delta-verdict={verdict} aria-hidden="true">{verdict}</span>}
       <span className={`${deltaLabel} ${narrow ? "hidden" : ""}`} aria-hidden="true">{label}</span>

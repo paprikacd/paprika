@@ -1,9 +1,10 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Microscope, Play, Terminal } from "lucide-react"
 
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { CodeBlock, Row, SMALL_BUTTON } from "@/components/dashboard/application-parts"
+import { Section } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
 import {
   mergeResourcesFromApplication,
@@ -104,119 +105,69 @@ export function InvestigationTriage({
   }
 
   return (
-    <Blueprint data-testid="investigation-triage">
-      <BoardHeader
-        title="Investigation triage"
-        meta={`${resources.length} flagged · ${application.outOfSync ?? 0} out of sync`}
-      />
-      {resources.length > 0 ? (
-        <ul className="list-none">
-          {resources.map(({ resource, reasons }) => (
-            <li key={resourceKey(resource)} className="border-b border-rule-soft">
-              <InvestigationResourceRow
-                resource={resource}
-                reasons={reasons}
-                run={runs[resourceKey(resource)]}
-                onRun={() => void runInvestigation(resource, "manual")}
-                onSelectResource={onSelectResource}
-              />
-            </li>
-          ))}
-        </ul>
-      ) : null}
+    <Section
+      title="What stands out"
+      meta={`${resources.length} flagged, ${application.outOfSync ?? 0} out of sync`}
+      data-testid="investigation-triage"
+    >
+      {resources.map(({ resource, reasons }) => (
+        <Row
+          key={resourceKey(resource)}
+          title={resource.name}
+          detail={
+            <>
+              {resource.kind} in {resource.namespace || "the whole cluster"}
+              {reasons.map((reason) => (
+                <span key={reason} className="block">
+                  {reason}
+                </span>
+              ))}
+            </>
+          }
+        >
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1.5">
+            <StatusPill
+              tone={resourceHealthTone(resource.health)}
+              label={STATUS_TONES[resourceHealthTone(resource.health)].label}
+            />
+            <StatusPill tone={resourceSyncTone(resource.syncStatus)} label={resourceSyncLabel(resource.syncStatus)} />
+          </p>
+          <RunResult run={runs[resourceKey(resource)]} />
+          <div className="flex flex-wrap gap-2 pt-2">
+            <ConsoleButton
+              className={SMALL_BUTTON}
+              aria-label={`Run investigation for ${resource.name}`}
+              onClick={() => void runInvestigation(resource, "manual")}
+              disabled={runs[resourceKey(resource)]?.loading}
+            >
+              {runs[resourceKey(resource)]?.loading ? "Looking" : "Look into it"}
+            </ConsoleButton>
+            <ConsoleButton
+              tone="quiet"
+              className={SMALL_BUTTON}
+              aria-label={`Open resource ${resource.name}`}
+              onClick={() => onSelectResource(resource)}
+            >
+              Open
+            </ConsoleButton>
+          </div>
+        </Row>
+      ))}
 
       {supportingSignals.length > 0 ? (
-        <div className="px-3.5 py-3">
-          <p className="font-mono text-kicker tracking-[0.14em] text-muted-foreground uppercase">
-            Additional signals
-          </p>
-          <ul className="mt-1.5 grid list-none gap-1.5 md:grid-cols-2">
+        <div className="pt-4">
+          <h3 className="font-cond text-count leading-6 font-semibold">Also said</h3>
+          <ul className="list-none pt-1">
             {supportingSignals.map((signal) => (
-              <li
-                key={signal}
-                className="flex items-start gap-2 border border-rule-faint bg-inset px-2 py-1.5 text-note"
-              >
+              <li key={signal} className="flex items-start gap-2 py-1 text-note">
                 <StatusGlyph tone="degraded" label="Signal" />
-                <span className="text-muted-foreground">{signal}</span>
+                <span className="min-w-0 break-words text-(--text-secondary)">{signal}</span>
               </li>
             ))}
           </ul>
         </div>
       ) : null}
-    </Blueprint>
-  )
-}
-
-function InvestigationResourceRow({
-  resource,
-  reasons,
-  run,
-  onRun,
-  onSelectResource,
-}: {
-  resource: MergedResource
-  reasons: string[]
-  run?: RunState
-  onRun: () => void
-  onSelectResource: (resource: MergedResource) => void
-}) {
-  return (
-    <div className="grid gap-3 px-3.5 py-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_12rem] lg:items-start">
-      <div className="min-w-0">
-        <div className="flex items-center gap-2">
-          <Microscope className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="font-mono text-kicker tracking-[0.08em] text-neutral-600">
-            {resource.kind.toUpperCase()}
-          </span>
-          <span className="min-w-0 truncate font-cond text-label font-semibold">
-            {resource.name}
-          </span>
-        </div>
-        <p className="mt-1 truncate font-mono text-meta text-muted-foreground">
-          {resource.namespace || "cluster-scoped"}
-        </p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          <StatusPill
-            tone={resourceHealthTone(resource.health)}
-            label={STATUS_TONES[resourceHealthTone(resource.health)].label}
-          />
-          <StatusPill
-            tone={resourceSyncTone(resource.syncStatus)}
-            label={resourceSyncLabel(resource.syncStatus)}
-          />
-        </div>
-      </div>
-      <div className="space-y-2">
-        <ul className="list-none space-y-1">
-          {reasons.map((reason) => (
-            <li key={reason} className="text-note text-muted-foreground">
-              {reason}
-            </li>
-          ))}
-        </ul>
-        <RunResult run={run} />
-      </div>
-      <div className="flex flex-wrap gap-1.5 lg:justify-end">
-        <button
-          type="button"
-          aria-label={`Run investigation for ${resource.name}`}
-          onClick={onRun}
-          disabled={run?.loading}
-          className="inline-flex h-11 items-center gap-1 border border-rule bg-card px-2.5 text-note hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Play className="size-3" aria-hidden />
-          {run?.loading ? "Running" : "Run"}
-        </button>
-        <button
-          type="button"
-          aria-label={`Open resource ${resource.name}`}
-          onClick={() => onSelectResource(resource)}
-          className="inline-flex h-11 items-center border border-rule bg-card px-2.5 text-note hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          Open
-        </button>
-      </div>
-    </div>
+    </Section>
   )
 }
 
@@ -224,67 +175,40 @@ function RunResult({ run }: { run?: RunState }) {
   if (!run) return null
   if (run.loading) {
     return (
-      <p role="status" className="text-note text-muted-foreground">
-        Investigation running
+      <p role="status" className="pt-2 text-note text-muted-foreground">
+        Looking into it
       </p>
     )
   }
   if (run.error) {
     return (
-      <p role="alert" className="text-note text-status-failed-text">
+      <p role="alert" className="pt-2 text-note text-status-failed-text">
         {run.error}
       </p>
     )
   }
   const findings = run.response?.findings ?? []
   return (
-    <div className="border border-rule-faint bg-inset p-2 text-note">
-      <div className="flex items-start gap-2">
-        <StatusGlyph
-          tone={findings.length > 0 ? "degraded" : "healthy"}
-          label={findings.length > 0 ? "Findings detected" : "No issues detected"}
-        />
-        <div className="min-w-0">
-          <p className="font-semibold">
-            {run.response?.summary || (findings.length > 0 ? "Findings detected" : "No issues detected")}
-          </p>
-          <p className="mt-0.5 text-note text-muted-foreground">
-            {run.source === "auto" ? "Auto-run" : "Manual run"}
-            {run.response?.narrator ? ` via ${run.response.narrator}` : ""}
-          </p>
-        </div>
-      </div>
-      {findings.length > 0 && (
-        <div className="mt-2 space-y-2">
-          {findings.map((finding) => (
-            <div key={finding.id} className="border border-rule-faint bg-card px-2 py-1.5">
-              <p className="font-semibold">{finding.title}</p>
-              {finding.description && (
-                <p className="mt-0.5 text-muted-foreground text-pretty">{finding.description}</p>
-              )}
-              {finding.evidence && finding.evidence.length > 0 && (
-                <div className="mt-1 space-y-1">
-                  {finding.evidence.map((evidence, index) => (
-                    <p key={`${evidence.source}-${index}`} className="font-mono text-note text-muted-foreground">
-                      {evidence.source}: {evidence.summary}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {finding.playbook && finding.playbook.length > 0 && (
-                <div className="mt-1 space-y-1">
-                  {finding.playbook.map((step) => (
-                    <p key={step} className="flex gap-1 font-mono text-note text-muted-foreground">
-                      <Terminal className="mt-0.5 size-3 shrink-0" />
-                      <span>{step}</span>
-                    </p>
-                  ))}
-                </div>
-              )}
-            </div>
+    <div className="pt-2">
+      <p className="font-medium">
+        {run.response?.summary || (findings.length > 0 ? "It found something" : "It found nothing wrong")}
+      </p>
+      <p className="text-note text-muted-foreground">
+        {run.source === "auto" ? "Looked by itself" : "You asked"}
+        {run.response?.narrator ? `, by ${run.response.narrator}` : ""}
+      </p>
+      {findings.map((finding) => (
+        <div key={finding.id} className="pt-2 text-note">
+          <p className="font-medium">{finding.title}</p>
+          {finding.description ? <p className="text-(--text-secondary)">{finding.description}</p> : null}
+          {finding.evidence?.map((evidence, index) => (
+            <p key={`${evidence.source}-${index}`} className="text-(--text-secondary)">
+              {evidence.source}: {evidence.summary}
+            </p>
           ))}
+          {finding.playbook?.length ? <CodeBlock className="mt-2">{finding.playbook.join("\n")}</CodeBlock> : null}
         </div>
-      )}
+      ))}
     </div>
   )
 }

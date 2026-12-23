@@ -140,10 +140,9 @@ describe("MCP consent page", () => {
     stubLocation()
     render(<ConsentPage />)
 
-    expect(await screen.findByText("Calls itself")).toBeInTheDocument()
-    expect(screen.getByText("Claude Code")).toBeInTheDocument()
-    expect(screen.getAllByText("claude-desktop").length).toBeGreaterThan(0)
-    expect(screen.getByText(/choose their own names, and Paprika doesn’t check them/)).toBeInTheDocument()
+    expect(await screen.findByText(/^It calls itself Claude Code/)).toBeInTheDocument()
+    expect(screen.getByText("claude-desktop")).toBeInTheDocument()
+    expect(screen.getByText(/choose their own names, and Paprika does not check them/)).toBeInTheDocument()
   })
 
   it("says nothing about a name when the client gave none", async () => {
@@ -151,8 +150,30 @@ describe("MCP consent page", () => {
     stubLocation()
     render(<ConsentPage />)
 
-    await screen.findByText(/read fleet data/i)
-    expect(screen.queryByText("Calls itself")).not.toBeInTheDocument()
+    await screen.findByText(/see your fleet/i)
+    expect(screen.getByText(/^It gives no name for itself/)).toBeInTheDocument()
+  })
+
+  it("shows where a yes goes, and calls a loopback address this computer", async () => {
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, client_name: "Claude Code", redirect_uri: "http://127.0.0.1:53682/callback" } })
+    render(<ConsentPage />)
+
+    expect(await screen.findByRole("heading", { name: "Let Claude Code in?" })).toBeInTheDocument()
+    expect(screen.getByText("this computer")).toBeInTheDocument()
+    expect(screen.getByText("http://127.0.0.1:53682/callback")).toBeInTheDocument()
+    expect(screen.queryByText(/Only go on if you started this yourself/)).not.toBeInTheDocument()
+  })
+
+  it.each([REDIRECT_URI, "https://localhost.example.com/callback"])("warns about an agent that goes back to %s, and puts Don’t allow first", async (redirect_uri) => {
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, client_name: "Claude Code", redirect_uri } })
+    render(<ConsentPage />)
+
+    expect(await screen.findByRole("heading", { name: "Do you know this one?" })).toBeInTheDocument()
+    expect(screen.getByText(/Only go on if you started this yourself/)).toBeInTheDocument()
+    expect(screen.getByText(new URL(redirect_uri).host)).toBeInTheDocument()
+    expect(screen.getByText(redirect_uri)).toBeInTheDocument()
+    const answers = screen.getAllByRole("button", { name: /^(don’t allow|let it look)$/i })
+    expect(answers.map((button) => button.textContent)).toEqual(["Don’t allow", "Let it look"])
   })
 
   it("defaults to read-only: write is unticked and approving sends only paprika:read", async () => {
@@ -163,20 +184,20 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    await screen.findByText(/read fleet data/i)
+    await screen.findByText(/see your fleet/i)
     // Defect 2: the read grant must not be communicated via a disabled
     // checkbox — it should read as something granted, not as inert chrome.
     expect(
-      screen.queryByRole("checkbox", { name: /read fleet data/i })
+      screen.queryByRole("switch", { name: /see your fleet/i })
     ).not.toBeInTheDocument()
-    expect(screen.getByText(/granted/i)).toBeInTheDocument()
+    expect(screen.getByText("Always")).toBeInTheDocument()
 
-    const writeCheckbox = screen.getByRole("checkbox", {
-      name: /make changes to the fleet/i,
+    const writeCheckbox = screen.getByRole("switch", {
+      name: /change your fleet/i,
     })
     expect(writeCheckbox).not.toBeChecked()
 
-    await userEvent.click(screen.getByRole("button", { name: /allow access/i }))
+    await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
 
     await waitFor(() => consentCall(fetchMock))
     const [, init] = consentCall(fetchMock)
@@ -199,12 +220,12 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("checkbox", {
-      name: /make changes to the fleet/i,
+    const writeCheckbox = await screen.findByRole("switch", {
+      name: /change your fleet/i,
     })
     expect(writeCheckbox).not.toBeChecked()
 
-    await userEvent.click(screen.getByRole("button", { name: /allow access/i }))
+    await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
 
     await waitFor(() => consentCall(fetchMock))
     const body = JSON.parse(consentCall(fetchMock)[1].body as string)
@@ -219,13 +240,13 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("checkbox", {
-      name: /make changes to the fleet/i,
+    const writeCheckbox = await screen.findByRole("switch", {
+      name: /change your fleet/i,
     })
     await userEvent.click(writeCheckbox)
     expect(writeCheckbox).toBeChecked()
 
-    await userEvent.click(screen.getByRole("button", { name: /allow access/i }))
+    await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
 
     await waitFor(() => consentCall(fetchMock))
     const body = JSON.parse(consentCall(fetchMock)[1].body as string)
@@ -240,12 +261,12 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    await screen.findByText(/read fleet data/i)
+    await screen.findByText(/see your fleet/i)
     expect(
-      screen.queryByRole("checkbox", { name: /make changes to the fleet/i })
+      screen.queryByRole("switch", { name: /change your fleet/i })
     ).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole("button", { name: /allow access/i }))
+    await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
 
     await waitFor(() => consentCall(fetchMock))
     const body = JSON.parse(consentCall(fetchMock)[1].body as string)
@@ -260,8 +281,8 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("checkbox", {
-      name: /make changes to the fleet/i,
+    const writeCheckbox = await screen.findByRole("switch", {
+      name: /change your fleet/i,
     })
     expect(writeCheckbox).not.toBeChecked()
   })
@@ -274,8 +295,8 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("checkbox", {
-      name: /make changes to the fleet/i,
+    const writeCheckbox = await screen.findByRole("switch", {
+      name: /change your fleet/i,
     })
     expect(writeCheckbox).not.toBeChecked()
     expect(screen.queryByText(/approve or reject.*deployment gates/i)).not.toBeInTheDocument()
@@ -289,12 +310,12 @@ describe("MCP consent page", () => {
     expect(screen.queryByText(/approve or reject.*deployment gates/i)).not.toBeInTheDocument()
 
     await userEvent.click(writeCheckbox)
-    await userEvent.click(screen.getByRole("button", { name: /allow access/i }))
+    await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
     await waitFor(() => consentCall(fetchMock))
     const bodyWithWrite = JSON.parse(consentCall(fetchMock)[1].body as string)
     expect(bodyWithWrite.scopes).toEqual(["paprika:read", "paprika:write"])
 
-    expect(await screen.findByText("Read and write")).toBeInTheDocument()
+    expect(await screen.findByText("See and change your fleet")).toBeInTheDocument()
   })
 
   it("shows the branded approval handoff, then continues to the exact validated callback without exposing or storing it", async () => {
@@ -306,13 +327,13 @@ describe("MCP consent page", () => {
     const store = vi.spyOn(Storage.prototype, "setItem")
 
     render(<ConsentPage />)
-    await userEvent.click(await screen.findByRole("button", { name: /allow access/i }))
+    await userEvent.click(await screen.findByRole("button", { name: /^let it look/i }))
 
-    expect(await screen.findByRole("heading", { name: "add some spice" })).toBeInTheDocument()
-    expect(screen.getByRole("status")).toHaveTextContent("Access approved")
+    expect(await screen.findByRole("heading", { name: "You let it in." })).toBeInTheDocument()
+    expect(screen.getByText("Access approved")).toBeInTheDocument()
     expect(screen.getByText("paprika.benebsworth.com")).toBeInTheDocument()
     expect(screen.getByText("ben@shorted.com.au")).toBeInTheDocument()
-    expect(screen.getByText("Read only")).toBeInTheDocument()
+    expect(screen.getByText("See your fleet")).toBeInTheDocument()
     expect(screen.queryByText(/connection is complete/i)).toBeInTheDocument()
     expect(document.body.innerHTML).not.toContain("private-code")
     expect(document.body.innerHTML).not.toContain("private-state")
@@ -322,7 +343,7 @@ describe("MCP consent page", () => {
     expect(init.cache).toBe("no-store")
     expect(init.referrerPolicy).toBe("no-referrer")
 
-    await userEvent.click(screen.getByRole("button", { name: /continue to application/i }))
+    await userEvent.click(screen.getByRole("button", { name: /^go back to/i }))
     expect(location.href).toBe(callback)
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
@@ -333,7 +354,7 @@ describe("MCP consent page", () => {
       consent: () => ({ ok: true, json: async () => ({ redirectTo: { url: REDIRECT_URI } }) }),
     })
     render(<ConsentPage />)
-    await userEvent.click(await screen.findByRole("button", { name: /allow access/i }))
+    await userEvent.click(await screen.findByRole("button", { name: /^let it look/i }))
     expect(await screen.findByText(/server did not return a redirect target/i)).toBeInTheDocument()
     expect(screen.queryByText("Access approved")).not.toBeInTheDocument()
     expect(location.href).toBe("")
@@ -357,7 +378,7 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    await userEvent.click(await screen.findByRole("button", { name: /deny/i }))
+    await userEvent.click(await screen.findByRole("button", { name: /don’t allow/i }))
 
     await waitFor(() => consentCall(fetchMock))
     const [url, init] = consentCall(fetchMock)
@@ -383,7 +404,7 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    await userEvent.click(await screen.findByRole("button", { name: /deny/i }))
+    await userEvent.click(await screen.findByRole("button", { name: /don’t allow/i }))
 
     await waitFor(() => consentCall(fetchMock))
     expect(await screen.findByText(/invalid_request/i)).toBeInTheDocument()
@@ -403,11 +424,11 @@ describe("MCP consent page", () => {
     render(<ConsentPage />)
 
     expect(
-      await screen.findByText(/can't show this request/i)
+      await screen.findByText(/this link does not work/i)
     ).toBeInTheDocument()
-    expect(screen.getByText(/rid/)).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /allow access/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /deny/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/part of it is missing/i)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^let it look/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /don’t allow/i })).not.toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
     // An unauthenticated visitor with no rid at all should not be bounced
     // through login for a request that can never succeed.
@@ -420,9 +441,9 @@ describe("MCP consent page", () => {
     render(<ConsentPage />)
 
     expect(
-      await screen.findByText(/can't show this request/i)
+      await screen.findByText(/this link does not work/i)
     ).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /allow access/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^let it look/i })).not.toBeInTheDocument()
   })
 
   it("redirects to the existing login flow when not signed in, and returns nothing to approve until then", async () => {
@@ -433,8 +454,8 @@ describe("MCP consent page", () => {
 
     await waitFor(() => expect(authState.login).toHaveBeenCalledTimes(1))
     expect(session.redirectToLogin).not.toHaveBeenCalled()
-    expect(screen.getByRole("status")).toHaveTextContent("Taking you to sign in")
-    expect(screen.queryByRole("button", { name: /allow access/i })).not.toBeInTheDocument()
+    expect(screen.getByRole("status")).toHaveTextContent("Taking you to sign in.")
+    expect(screen.queryByRole("button", { name: /^let it look/i })).not.toBeInTheDocument()
   })
 
   it("names the remembered account while it signs in", async () => {
@@ -445,7 +466,7 @@ describe("MCP consent page", () => {
     render(<ConsentPage />)
 
     await waitFor(() => expect(authState.login).toHaveBeenCalledTimes(1))
-    expect(screen.getByRole("status")).toHaveTextContent("Signing in as Ben…")
+    expect(screen.getByRole("status")).toHaveTextContent("Signing in as Ben.")
   })
 
   it.each([
@@ -490,7 +511,7 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    await userEvent.click(await screen.findByRole("button", { name: /allow access/i }))
+    await userEvent.click(await screen.findByRole("button", { name: /^let it look/i }))
 
     await waitFor(() => expect(authState.login).toHaveBeenCalledTimes(1))
     expect(session.redirectToLogin).not.toHaveBeenCalled()
@@ -502,13 +523,13 @@ describe("MCP consent page", () => {
 
     const { rerender } = render(<ConsentPage />)
 
-    expect(screen.getByRole("status")).toHaveTextContent("Confirming your session…")
+    expect(screen.getByRole("status")).toHaveTextContent("Check it is you(in progress)")
     expect(fetchMock).not.toHaveBeenCalled()
     expect(authState.login).not.toHaveBeenCalled()
 
     authState.status = "authenticated"
     rerender(<ConsentPage />)
-    expect(await screen.findByRole("button", { name: /allow access/i })).toBeVisible()
+    expect(await screen.findByRole("button", { name: /^let it look/i })).toBeVisible()
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
@@ -524,9 +545,10 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("couldn’t reach Paprika")
-    await userEvent.click(screen.getByRole("button", { name: "Retry" }))
-    expect(await screen.findByRole("button", { name: /allow access/i })).toBeVisible()
+    expect(await screen.findByRole("alert")).toHaveTextContent("still waiting, so nothing is lost")
+    expect(screen.getByText(/Paprika can’t be reached/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByRole("button", { name: /^let it look/i })).toBeVisible()
   })
 
   it("explains an expired request instead of offering approval", async () => {
@@ -534,8 +556,9 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("expired or was already used")
-    expect(screen.getByText(/start the connection again/i)).toBeVisible()
+    expect(await screen.findByText("It was already used")).toBeVisible()
+    expect(screen.getByText("It is more than 10 minutes old")).toBeVisible()
+    expect(screen.getByText(/start again from your agent/i)).toBeVisible()
   })
 
   it("guards against double submission: clicking Allow access twice only posts once", async () => {
@@ -552,7 +575,7 @@ describe("MCP consent page", () => {
     render(<ConsentPage />)
 
     const approveButton = await screen.findByRole("button", {
-      name: /allow access/i,
+      name: /^let it look/i,
     })
     fireEvent.click(approveButton)
     fireEvent.click(approveButton)

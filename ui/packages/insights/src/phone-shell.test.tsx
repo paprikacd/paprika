@@ -241,7 +241,7 @@ describe("description clamp in the app", () => {
     stubOverflow();
     setup({ width: 1512, description });
     await screen.findByRole("heading", { name: "Edge Watch" });
-    expect(screen.getByText(description).tagName).toBe("P");
+    expect(screen.getByText(description).closest("[data-slot=page-head]")).not.toBeNull();
     expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
   });
 });

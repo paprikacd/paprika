@@ -1,37 +1,24 @@
-/* Status glyph chips and cell frames. Colours arrive as --chip-* and --status-stroke-color from status-chip.tsx. */
+/* A status in words with its shape in front. Colours arrive as --chip-* and --status-stroke-color from status-chip.tsx. */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
   max-width: 100%;
-  padding: 1px 7px 1px 1px;
-  border-radius: 999px;
-  background: var(--chip-soft, transparent);
   color: var(--chip-text, var(--gamma-ink));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
 }
-.chip[data-size="tile"] { gap: 6px; padding: 2px 9px 2px 2px; font-size: 12px; }
-/* The glyph is a fixed box with its own centring; legend and bank rules must not restyle its children. */
-.glyph {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--chip-mark, var(--gamma-muted));
-  color: var(--chip-ink, #000000);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: normal;
-}
-.chip[data-size="tile"] .glyph { width: 17px; height: 17px; font-size: 12px; }
-.text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.chip[data-status="ok"] { color: var(--widget-text, var(--gamma-muted)); }
+.chip[data-size="tile"] { font-size: 13px; }
+.glyph { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--chip-mark, var(--gamma-muted)); }
+.glyph[data-shape="info"] { background: none; border: 2px solid var(--chip-mark); }
+.glyph[data-shape="warning"] { width: 11px; border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.glyph[data-shape="critical"] { border-radius: 0; transform: rotate(45deg) scale(.8); }
+.glyph[data-shape="unknown"] { background: none; border: 2px dotted var(--chip-mark); }
+.text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /*
@@ -44,8 +31,8 @@
 :global([data-status-stroke="critical"]) { --status-inset: inset 0 0 0 2px var(--status-stroke-color, var(--gamma-ink)); }
 
 /* Colour swatch that shows the colour actually drawn in the active theme. */
-.swatch { display: inline-block; flex: none; width: 18px; height: 18px; border: 1px solid var(--gamma-border); border-radius: 4px; }
+.swatch { display: inline-block; flex: none; width: 18px; height: 18px; border: 1px solid var(--gamma-border); }
 .markFields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; min-width: 0; }
-.hue { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 11px; color: var(--gamma-ink); }
+.hue { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 12px; color: var(--gamma-ink); }
 .hueControls { display: inline-flex; align-items: center; gap: 4px; }
 .hueControls input[type="color"] { width: 36px; height: 36px; padding: 4px; cursor: pointer; }

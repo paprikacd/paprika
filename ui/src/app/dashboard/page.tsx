@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation"
 import { Suspense, useMemo } from "react"
 
+import { PageLoading } from "@/components/line/page-head"
 import { ToastStack } from "@/components/notifications/toast-stack"
 import { OverviewView } from "@/components/overview/overview-view"
 import { parseFleetQuery } from "@/lib/fleet-query"
@@ -11,14 +12,7 @@ export default function DashboardPage() {
   return (
     <>
       <Suspense
-        fallback={
-          <p
-            role="status"
-            className="px-5 py-8 text-note text-muted-foreground"
-          >
-            Loading the operations overview…
-          </p>
-        }
+        fallback={<PageLoading title="Overview">Reading the fleet</PageLoading>}
       >
         <OverviewRoute />
       </Suspense>

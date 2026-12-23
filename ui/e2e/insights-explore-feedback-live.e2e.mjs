@@ -5,7 +5,7 @@ import { mkdir } from "node:fs/promises"
 import { resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { selectGammaOption, openInsightsPlace } from "./gamma-controls.mjs"
 
 const app = new URL(process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3197")
 const api = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:64509")
@@ -28,15 +28,13 @@ try {
     try {
       page.setDefaultTimeout(30000)
       await page.goto(new URL("/dashboard/insights/?dashboard=local-gallery-stress-lab", app).href, { waitUntil: "networkidle" })
-      const nav = page.locator("#insights-navigation")
-      if (!await nav.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-      await nav.getByRole("button", { name: /^Explore\b/ }).click()
+      await openInsightsPlace(page, "Explore")
       const explorer = page.getByRole("region", { name: "Data source explorer", exact: true }).last()
       await explorer.getByRole("heading", { name: "Explore", exact: true }).waitFor()
       await selectGammaOption(page, explorer.getByRole("combobox", { name: "Explore data source", exact: true }), "observability/gallery-postgresql")
       await selectGammaOption(page, explorer.getByRole("combobox", { name: "Open saved query", exact: true }), /Stress observations/)
       const results = explorer.getByRole("region", { name: "Explore query results" })
-      await results.getByRole("button", { name: "Run query", exact: true }).click()
+      await explorer.getByRole("button", { name: "Run query", exact: true }).click()
       const summary = results.getByLabel("Result summary")
       await summary.getByText(/1,000 rows · 5 columns/).waitFor()
       await summary.getByText("Partial provider response · data may be incomplete.").waitFor()
@@ -46,7 +44,7 @@ try {
       await summary.getByText(/1,000 rows · 5 columns/).waitFor()
       const field = explorer.getByRole("textbox", { name: "SQL query" })
       await field.fill("SELECT nonexistent_field FROM gallery.stress_observations WHERE to_jsonb(stress_observations)->>'cluster'=$1")
-      await results.getByRole("button", { name: "Run query", exact: true }).click()
+      await explorer.getByRole("button", { name: "Run query", exact: true }).click()
       const error = results.getByRole("alert")
       await error.waitFor()
       assert.match(await error.innerText(), /rejected this query|could not complete this query/i)
@@ -59,13 +57,11 @@ try {
       // never run. Reload to discard the draft without changing saved data.
       page.once("dialog", dialog => dialog.accept())
       await page.reload({ waitUntil: "networkidle" })
-      if (!await nav.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-      await nav.getByRole("button", { name: /^Explore\b/ }).click()
       const fresh = page.getByRole("region", { name: "Data source explorer", exact: true }).last()
       await selectGammaOption(page, fresh.getByRole("combobox", { name: "Explore data source", exact: true }), "observability/gallery-postgresql")
       await fresh.getByRole("textbox", { name: "SQL query" }).fill("SELECT nonexistent_field FROM gallery.stress_observations")
       const freshResults = fresh.getByRole("region", { name: "Explore query results" })
-      await freshResults.getByRole("button", { name: "Run query", exact: true }).click()
+      await fresh.getByRole("button", { name: "Run query", exact: true }).click()
       await freshResults.getByRole("alert").waitFor()
       await freshResults.getByRole("heading", { name: "Query failed" }).waitFor()
       assert.equal(await freshResults.getByText("Ready when you are").count(), 0)

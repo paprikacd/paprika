@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { ObservabilityClient } from "@/app/dashboard/observability/observability-view"
@@ -111,11 +111,12 @@ describe("ObservabilityView", () => {
     const table = await screen.findByRole("table", {
       name: "Observability providers",
     })
-    expect(screen.getByText("2 providers · gen 7")).toBeInTheDocument()
+    expect(screen.getByText("2 places Paprika reads signals from. 1 works, and 1 needs a fix from you.")).toBeInTheDocument()
+    expect(screen.getByText("2 of 2, index generation 7")).toBeInTheDocument()
 
     const promRow = within(table).getByRole("row", { name: /prometheus/ })
-    expect(within(promRow).getByText("OK")).toBeInTheDocument()
-    expect(within(promRow).getByText("Discovered")).toBeInTheDocument()
+    expect(within(promRow).getByText("Working")).toBeInTheDocument()
+    expect(within(promRow).getByText("found by itself")).toBeInTheDocument()
     expect(
       within(promRow).getByText("http://prometheus.observability:9090"),
     ).toBeInTheDocument()
@@ -124,7 +125,11 @@ describe("ObservabilityView", () => {
     expect(within(lokiRow).getByText("Error")).toBeInTheDocument()
     expect(within(lokiRow).getByText("connection refused")).toBeInTheDocument()
     expect(within(lokiRow).getByText("not reported")).toBeInTheDocument()
-    expect(within(lokiRow).queryByText("Discovered")).not.toBeInTheDocument()
+    expect(within(lokiRow).queryByText("found by itself")).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole("button", { name: "Needs a fix 1" }))
+    expect(within(table).queryByRole("row", { name: /prometheus/ })).not.toBeInTheDocument()
+    expect(within(table).getByRole("row", { name: /loki/ })).toBeInTheDocument()
   })
 
   it("maps every provider state onto the closed tone set", async () => {
@@ -148,7 +153,7 @@ describe("ObservabilityView", () => {
       name: "Observability providers",
     })
     const labels: Record<string, string> = {
-      "p-ok": "OK",
+      "p-ok": "Working",
       "p-error": "Error",
       "p-forbidden": "Forbidden",
       "p-not-configured": "Not configured",
@@ -157,7 +162,7 @@ describe("ObservabilityView", () => {
     }
     for (const [name, , tone] of states) {
       const row = within(table).getByRole("row", { name: new RegExp(name) })
-      expect(within(row).getByText(labels[name])).toHaveAttribute(
+      expect(within(row).getByText(labels[name]).parentElement).toHaveAttribute(
         "data-tone",
         tone,
       )
@@ -168,7 +173,7 @@ describe("ObservabilityView", () => {
     renderView(client())
 
     expect(
-      await screen.findByText(/No observability providers\./),
+      await screen.findByText(/No source yet\./),
     ).toBeInTheDocument()
     expect(
       screen.getByText(/observability\.paprika\.io\/discover=true/),
@@ -243,7 +248,7 @@ describe("ObservabilityView", () => {
 
     expect(await screen.findByText(USAGE_NOT_CONFIGURED)).toBeInTheDocument()
     expect(
-      screen.getByText(/No observability providers\./),
+      screen.getByText(/No source yet\./),
     ).toBeInTheDocument()
   })
 
@@ -254,8 +259,8 @@ describe("ObservabilityView", () => {
     renderView(fake)
 
     expect(
-      await screen.findByText("Loading observability providers."),
+      await screen.findByText("Reading the sources"),
     ).toBeInTheDocument()
-    expect(screen.getByText("Loading tool usage.")).toBeInTheDocument()
+    expect(screen.getByText("Reading what agents asked")).toBeInTheDocument()
   })
 })

@@ -1,0 +1,112 @@
+.ask {
+  display: flex;
+  gap: 8px;
+}
+.ask.ask input {
+  width: 200px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control);
+  background: var(--gamma-bg);
+  color: var(--gamma-ink);
+  font-size: 14px;
+}
+.ask.ask input:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 1px;
+}
+.clues {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.clues li {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--gamma-border);
+  font-size: 14px;
+  line-height: 20px;
+}
+.clues time {
+  color: var(--gamma-muted);
+  font-variant-numeric: tabular-nums;
+}
+.clues li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.clues small {
+  display: block;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.said {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.said[data-failed] {
+  color: var(--gamma-danger);
+}
+.apart {
+  margin-top: 24px;
+}
+.signals {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.signals fieldset {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.signals legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-family: var(--gamma-font-name);
+  font-size: 18px;
+  font-weight: 600;
+}
+.signals > label {
+  width: 100%;
+}
+.signals .sum {
+  font-family: var(--gamma-font-code);
+  font-size: 13px;
+}
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -10px;
+}
+.answer {
+  font-size: 17px;
+}
+.figures {
+  margin-top: 18px;
+}
+@media (max-width: 640px) {
+  .ask {
+    flex: 1 0 100%;
+  }
+  .ask.ask input {
+    flex: 1;
+    min-height: 44px;
+  }
+}
+.selectors input {
+  font-family: var(--gamma-font-code);
+  font-size: 13px;
+}

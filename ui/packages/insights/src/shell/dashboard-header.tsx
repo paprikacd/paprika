@@ -1,4 +1,5 @@
-import { AlertTriangle, AppWindow, CalendarClock, Loader2, Pencil, Save, Settings, Unlock } from "lucide-react"
+import { useState } from "react"
+import { Loader2, MoreHorizontal, Pencil, Save, Unlock } from "lucide-react"
 import { GammaActionMenu } from "../gamma/action-menu"
 import { dashboardActionItems } from "../dashboard-actions"
 import { ariaKeyshortcutsFor, hintFor } from "../shortcuts"
@@ -15,8 +16,12 @@ import {
   type ApplicationRef,
 } from "../application-unification"
 import { useWorkspaceOperations } from "../workspace-events-context"
+import type { AttentionStore } from "../attention-store"
+import { DashboardState } from "../dashboard-state"
+import { PageHead } from "../page/page"
 import type { Shell } from "./types"
 
+/** The applications the dashboard covers, and what the workspace knows about them now. */
 function DashboardAppContextStrip({
   coveredApplications,
   onOpenApplication,
@@ -43,66 +48,56 @@ function DashboardAppContextStrip({
   const extraCount = coveredApplications.length - visibleApps.length
 
   return (
-    <div className={styles.appContextStrip} data-dashboard-app-context="true">
-      <span className={styles.appContextLabel}>Covers</span>
-      {visibleApps.map((app, index) => {
-        const key = formatApplicationRef(app)
-        return (
-          <span key={key} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-            {index > 0 && <span className={styles.appContextSep} aria-hidden="true">·</span>}
-            {onOpenApplication ? (
-              <button
-                type="button"
-                className={styles.appContextLink}
-                onClick={() => onOpenApplication(app)}
-                title={`Open ${key} in Paprika Applications`}
-              >
-                <AppWindow size={11} aria-hidden="true" />
-                {key}
-              </button>
-            ) : (
-              <span className={styles.appContextLink} style={{ cursor: "default" }}>
-                <AppWindow size={11} aria-hidden="true" />
-                {key}
-              </span>
-            )}
-          </span>
-        )
-      })}
-      {extraCount > 0 && <span>{`+${extraCount} more`}</span>}
+    <div className={styles.covers} data-dashboard-app-context="true">
+      <span>
+        Covers{" "}
+        {visibleApps.map((app, index) => {
+          const key = formatApplicationRef(app)
+          return (
+            <span key={key}>
+              {index > 0 && ", "}
+              {onOpenApplication ? (
+                <button type="button" onClick={() => onOpenApplication(app)} title={`Open ${key} in Paprika Applications`}>
+                  {key}
+                </button>
+              ) : key}
+            </span>
+          )
+        })}
+        {extraCount > 0 && ` and ${extraCount} more`}
+      </span>
       {firingRules.length > 0 && onOpenAlertsForApp && (
-        <>
-          <span className={styles.appContextSep} aria-hidden="true">·</span>
-          <button
-            type="button"
-            className={styles.appContextAlertLink}
-            onClick={() => onOpenAlertsForApp(firstFiringApp)}
-          >
-            <AlertTriangle size={11} aria-hidden="true" />
-            {`${firingRules.length} firing ${firingRules.length === 1 ? "alert" : "alerts"}`}
-          </button>
-        </>
+        <button type="button" className={styles.said} data-firing="" onClick={() => onOpenAlertsForApp(firstFiringApp)}>
+          {`${firingRules.length} firing ${firingRules.length === 1 ? "alert" : "alerts"}`}
+        </button>
       )}
       {activeChartEvents.length > 0 && onOpenEvents && (
-        <>
-          <span className={styles.appContextSep} aria-hidden="true">·</span>
-          <button
-            type="button"
-            className={styles.appContextEventLink}
-            onClick={onOpenEvents}
-          >
-            <CalendarClock size={11} aria-hidden="true" />
-            {`${activeChartEvents.length} timeline ${activeChartEvents.length === 1 ? "event" : "events"}`}
-          </button>
-        </>
+        <button type="button" className={styles.said} onClick={onOpenEvents}>
+          {`${activeChartEvents.length} timeline ${activeChartEvents.length === 1 ? "event" : "events"}`}
+        </button>
       )}
     </div>
+  )
+}
+
+function ShareButton() {
+  const [copied, setCopied] = useState(false)
+  function copy() {
+    void navigator.clipboard?.writeText(window.location.href).catch(() => undefined)
+    setCopied(true)
+    window.setTimeout(() => setCopied(false), 1800)
+  }
+  return (
+    <GammaButton size="sm" variant="quiet" aria-label="Copy shareable dashboard snapshot link" title="Copy a link with the current time range and variables" onClick={copy}>
+      {copied ? "Copied" : "Share"}
+    </GammaButton>
   )
 }
 
 export function renderDashboardHeader(
   actionsRegion: Shell["actionsRegion"],
   applePlatform: Shell["applePlatform"],
+  attention: AttentionStore,
   backend: Shell["backend"],
   busy: Shell["busy"],
   canvasMode: Shell["canvasMode"],
@@ -157,94 +152,77 @@ export function renderDashboardHeader(
     }
   }
 
+  const editControl = phoneShell ? null : managedRecord ? (
+    !editing && (
+      <>
+        <GammaButton size="sm" variant="secondary" onClick={releaseDashboard}>
+          <Unlock size={14} /> Release
+        </GammaButton>
+        <GammaButton size="sm" variant="primary" onClick={editManagedCopy}>
+          <Pencil size={14} /> Edit a copy
+        </GammaButton>
+      </>
+    )
+  ) : editing ? (
+    <GammaButton
+      ref={saveButton}
+      size="sm"
+      variant="primary"
+      aria-keyshortcuts={ariaKeyshortcutsFor("save")}
+      title={hintFor("save", applePlatform)}
+      disabled={busy || !widgetDraftValid}
+      aria-describedby={!widgetDraftValid ? invalidWidgetSaveHintId : undefined}
+      onClick={save}
+    >
+      {busy ? <Loader2 size={14} className={styles.spin} /> : <Save size={14} />} Save
+    </GammaButton>
+  ) : (
+    <GammaButton
+      size="sm"
+      variant="secondary"
+      iconOnly={compactShell}
+      aria-label={compactShell ? "Edit dashboard" : undefined}
+      title={compactShell ? "Edit dashboard" : undefined}
+      onClick={() => enterEdit()}
+    >
+      {compactShell ? <Pencil size={14} /> : "Edit"}
+    </GammaButton>
+  )
+
   return (
     <div className={styles.pageHeader} data-tooltip-obstacle>
-      <div className={styles.heading}>
-        <div className={styles.headingRow}>
-          {editing ? (
-            <GammaInput
-              ref={titleField}
-              className={styles.titleInput}
-              aria-label="Dashboard title"
-              maxLength={120}
-              value={dashboard.title}
-              onBlur={() => endGroup()}
-              onChange={(e) =>
-                update({ ...dashboard, title: e.target.value }, { group: "dashboard:title" })
-              }
-            />
-          ) : (
-            <h1>{dashboard.title}</h1>
-          )}
-          {!editing && dashboard.description && !compactShell && !isMobile && (
-            <p className={styles.inlineDescription}>{dashboard.description}</p>
-          )}
-        </div>
-        {!editing && coveredApplications.length > 0 && (
-          <DashboardAppContextStrip
-            coveredApplications={coveredApplications}
-            onOpenApplication={onOpenApplication}
-            onOpenAlertsForApp={onOpenAlertsForApp}
-            onOpenEvents={() => openBuilderPanel("events")}
+      <PageHead
+        line={false}
+        title={editing ? (
+          <GammaInput
+            ref={titleField}
+            className={styles.titleInput}
+            aria-label="Dashboard title"
+            maxLength={120}
+            value={dashboard.title}
+            onBlur={() => endGroup()}
+            onChange={(e) =>
+              update({ ...dashboard, title: e.target.value }, { group: "dashboard:title" })
+            }
           />
-        )}
-        {managedRecord && !editing && (
-          <p className={styles.managedNotice}>{`Managed by ${managerName(managedRecord.manager)} from ${managedRecord.source}`}</p>
-        )}
-        {dashboard.description && (compactShell ? (
-          <details className={styles.compactDescription}>
-            <summary>Dashboard context</summary>
-            <p>{dashboard.description}</p>
-          </details>
-        ) : isMobile ? (
-          <ClampedDescription text={dashboard.description} />
-        ) : null)}
-      </div>
-      <div className={styles.actions} ref={actionsRegion}>
-        {!phoneShell && managedRecord && !editing && (
+        ) : dashboard.title}
+        say={compactShell ? undefined : (
           <>
-            <GammaButton size="sm" variant="primary" className={styles.primary} onClick={editManagedCopy}>
-              <Pencil size={13} /> Edit a copy
-            </GammaButton>
-            <GammaButton size="sm" variant="secondary" className={styles.secondary} onClick={releaseDashboard}>
-              <Unlock size={13} /> Release
-            </GammaButton>
+            <DashboardState store={attention} widgets={dashboard.widgets} />
+            {!editing && !isMobile && dashboard.description ? <> <span>{dashboard.description}</span></> : null}
           </>
         )}
-        {!phoneShell && !managedRecord && (
-          editing ? (
-            <GammaButton
-              ref={saveButton}
-              size="sm"
-              variant="primary"
-              className={styles.primary}
-              aria-keyshortcuts={ariaKeyshortcutsFor("save")}
-              title={hintFor("save", applePlatform)}
-              disabled={busy || !widgetDraftValid}
-              aria-describedby={!widgetDraftValid ? invalidWidgetSaveHintId : undefined}
-              onClick={save}
-            >
-              {busy ? <Loader2 size={14} className={styles.spin} /> : <Save size={14} />} Save
-            </GammaButton>
-          ) : (
-            <GammaButton
-              size="sm"
-              variant="secondary"
-              iconOnly={compactShell}
-              aria-label={compactShell ? "Edit dashboard" : undefined}
-              title={compactShell ? "Edit dashboard" : undefined}
-              className={styles.secondary}
-              onClick={() => enterEdit()}
-            >
-              <Pencil size={13} />
-              {!compactShell && " Edit"}
-            </GammaButton>
-          )
+        actions={
+          <div className={styles.actions} ref={actionsRegion}>
+        {!phoneShell && !editing && historyAvailable && (
+          <GammaButton size="sm" variant="quiet" data-panel-opener="history" onClick={() => openBuilderPanel("history")}>History</GammaButton>
         )}
+        {!phoneShell && <ShareButton />}
+        {editControl}
         <GammaActionMenu
           label="Dashboard settings"
           openerName="dashboard-settings"
-          trigger={<Settings size={15} aria-hidden="true" />}
+          trigger={<MoreHorizontal size={18} aria-hidden="true" />}
           triggerProps={{ "data-dashboard-settings": "true", title: "Dashboard settings" }}
           className={styles.settingsCogButton}
           disabled={importingBundle}
@@ -272,13 +250,36 @@ export function renderDashboardHeader(
               inspectQueries: () => setInspectingQueries((value) => !value),
               refresh: changeViewRefresh,
               shortcuts: () => setShortcutsOpen(true),
-              setTheme,
+              setTheme: hostBridge.hostMenu ? undefined : setTheme,
               toggleDense: () => setDense(!dense),
               copyLink,
             },
           )}
         />
-      </div>
+          </div>
+        }
+      />
+      {(coveredApplications.length > 0 || managedRecord || dashboard.description) && !editing && (
+        <div className={styles.about}>
+          {coveredApplications.length > 0 && (
+            <DashboardAppContextStrip
+              coveredApplications={coveredApplications}
+              onOpenApplication={onOpenApplication}
+              onOpenAlertsForApp={onOpenAlertsForApp}
+              onOpenEvents={() => openBuilderPanel("events")}
+            />
+          )}
+          {managedRecord && <p className={styles.managedNotice}>{`Managed by ${managerName(managedRecord.manager)} from ${managedRecord.source}`}</p>}
+          {dashboard.description && (compactShell ? (
+            <details className={styles.compactDescription}>
+              <summary>Dashboard context</summary>
+              <p>{dashboard.description}</p>
+            </details>
+          ) : isMobile ? (
+            <ClampedDescription text={dashboard.description} />
+          ) : null)}
+        </div>
+      )}
     </div>
   )
 }

@@ -34,7 +34,7 @@ try {
   await library.getByRole("button", { name: "Close widget library" }).click();
   await page.getByRole("button", { name: "Edit Current monitor observations", exact: true }).click();
   const editor = page.getByRole("region", { name: "Widget editor" });
-  await editor.getByRole("tab", { name: "Style" }).click();
+  await editor.getByRole("tab", { name: "Look" }).click();
   await editor.getByLabel("Threshold 1 label", { exact: true }).fill("Down for review");
   await editor.getByRole("button", { name: "Apply changes", exact: true }).click();
   await grid.getByRole("button", { name: /Down for review/ }).first().waitFor();

@@ -78,10 +78,10 @@ export function resolveColumnThresholds(style: Pick<TableCellStyle, "thresholds"
   return style?.thresholds ?? widgetThresholds
 }
 
-// Match the scoped Gamma panel and series tokens (guarded by the palette test). Series slot 3 is the default record colour.
+// Match the scoped Gamma panel and series tokens (guarded by the palette test). The ink slot is the default record colour.
 const tableThemes = {
-  light: { background: "#ffffff", color: seriesHex(5, "light") },
-  dark: { background: "#131a21", color: seriesHex(5, "dark") },
+  light: { background: "#f7f7f5", color: seriesHex(0, "light") },
+  dark: { background: "#0f1115", color: seriesHex(0, "dark") },
 }
 
 /** Retain an authored hue, changing only its rendered text tone when needed. */
@@ -113,7 +113,7 @@ export function tableTextPalette(theme: "light" | "dark", background?: string, t
     else if (background === undefined) colors.set(paint, statusToken(threshold.status!, "-text"))
     else colors.set(paint, tableTextColor(statusHex(theme, threshold.status!, "-text"), surface))
   }
-  colors.set(color ?? "var(--gamma-chart-6)", tableTextColor(color ?? tableThemes[theme].color, surface))
+  colors.set(color ?? "var(--gamma-chart-1)", tableTextColor(color ?? tableThemes[theme].color, surface))
   return colors
 }
 
@@ -330,7 +330,7 @@ export function StyledRecordCell({
   const finite = typeof value === "number" && Number.isFinite(value)
   const unit = style.unit ?? (column.unit === "percent" ? "%" : column.unit ?? "")
   const threshold = finite ? thresholdForValue(value, thresholds) : undefined
-  const fill = thresholdPaint(threshold) ?? color ?? "var(--gamma-chart-6)"
+  const fill = thresholdPaint(threshold) ?? color ?? "var(--gamma-chart-1)"
   const isBar = style.display === "bar" || style.display === "bar-segments"
   const geometry = finite && isBar ? tableBarGeometry(value, style.min!, style.max!) : undefined
   const shown = finite && style.unit !== undefined ? (unit ? valueCellText(value, unit, decimals) : recordNumberText(value, unit, column.key, decimals)) : formatted
@@ -346,7 +346,7 @@ export function StyledRecordCell({
       : background && threshold ? thresholdInk(threshold) : undefined
 
   const effectiveGaugeMode: "basic" | "gradient" | "lcd" | "segments" = gaugeMode
-    ?? (style.display === "bar-segments" ? "segments" : style.barColorMode === "value" ? "basic" : "gradient")
+    ?? (style.display === "bar-segments" ? "segments" : style.barColorMode === "gradient" ? "gradient" : "basic")
   const barFraction = geometry ? geometry.end : 0
   const basicColors = basicBarColors(fill)
   const gradientBg = buildGradientBarBackground(thresholds)

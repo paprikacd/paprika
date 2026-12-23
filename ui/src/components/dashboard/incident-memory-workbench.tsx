@@ -1,69 +1,49 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
 
 import { IntelligenceService } from "@/gen/paprika/intelligence/v1/intelligence_connect"
 import type {
-  IncidentMemoryWorkspace,
   InvestigationTemplateDraft,
   PrecedentCaseRecord,
 } from "@/gen/paprika/intelligence/v1/intelligence_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Facts, Section } from "@/components/line/section"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { createTransport } from "@/lib/transport"
-import type { StatusTone } from "@/lib/status-tone"
+import { cn } from "@/lib/utils"
+
+import { likeWords, MemoryLikeness, percent } from "./memory-likeness"
+import { Id, More, Notice, plainFacts, TABLE_CELL, TABLE_HEAD } from "./page-bits"
+import { ReadState, useRead } from "./use-read"
+import { ViewTabs } from "./view-tabs"
 
 interface IncidentMemoryWorkbenchProps {
   namespace: string
   project: string
 }
 
-function analogyTone(strength: string): StatusTone {
-  switch (strength) {
-    case "strong":
-      return "healthy"
-    case "weakened":
-      return "degraded"
-    case "invalidated":
-      return "failed"
-    default:
-      return "pending"
-  }
-}
+type Tab = "again" | "why" | "left"
 
+/** Past incidents that look like this one, and what was different about each. */
 export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWorkbenchProps) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
-  const [workspace, setWorkspace] = useState<IncidentMemoryWorkspace | null>(null)
-  const [selectedId, setSelectedId] = useState<string>("")
+  const read = useCallback(
+    async () =>
+      (await client.getIncidentMemory({ namespace, project, incidentCaseId: "", selectedPrecedentId: "" }))
+        .workspace,
+    [client, namespace, project]
+  )
+  const { value: workspace, loading, error, reload } = useRead(read, "Failed to load incident memory")
+  const [chosenId, setSelectedId] = useState<string>("")
+  const [tab, setTab] = useState<Tab>("again")
   const [draft, setDraft] = useState<InvestigationTemplateDraft | null>(null)
   const [busy, setBusy] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const res = await client.getIncidentMemory({
-          namespace,
-          project,
-          incidentCaseId: "",
-          selectedPrecedentId: "",
-        })
-        if (!cancelled && res.workspace) {
-          setWorkspace(res.workspace)
-          setSelectedId(res.workspace.selectedPrecedentId || res.workspace.retrievedPrecedents[0]?.caseId || "")
-        }
-      } catch (err) {
-        if (!cancelled) setErrorBanner(err instanceof Error ? err.message : "Failed to load incident memory")
-      }
-    }
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [client, namespace, project])
+  const selectedId = chosenId || workspace?.selectedPrecedentId || ""
 
   const selectedPrecedent: PrecedentCaseRecord | null = useMemo(
     () => workspace?.retrievedPrecedents.find((p) => p.caseId === selectedId) ?? workspace?.retrievedPrecedents[0] ?? null,
@@ -90,193 +70,229 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
   }, [client, namespace, project, selectedPrecedent, workspace])
 
   if (!workspace) {
-    return <div className="h-48 animate-pulse border border-rule bg-inset" />
+    return (
+      <>
+        <PageHead title="Memory" line={false} />
+        <ReadState
+          what="past incidents"
+          loading={loading}
+          error={error}
+          onRetry={() => void reload()}
+        />
+      </>
+    )
   }
 
+  const patterns = Object.entries(workspace.clusterCounts)
+  const leftOut = (
+    <>
+      <p>
+        {workspace.excludedCount === 0
+          ? "Nothing was left out."
+          : `${workspace.excludedCount} ${workspace.excludedCount === 1 ? "was" : "were"} left out, because you may not see ${workspace.excludedCount === 1 ? "it" : "them"} or ${workspace.excludedCount === 1 ? "it has" : "they have"} expired.`}
+      </p>
+      <p className="pt-2 text-note text-muted-foreground">{workspace.authorizationFilterNote}</p>
+    </>
+  )
+
+  if (!selectedPrecedent) {
+    return (
+      <>
+        <PageHead
+          title="Memory"
+          say={
+            workspace.currentCaseId
+              ? `Nothing to hold ${workspace.currentCaseId} against yet.`
+              : "No incident is kept here yet."
+          }
+          line={false}
+        />
+        <LineState kind="empty" title="Nothing to look back on" className="mt-6">
+          Every incident Paprika keeps is remembered here: what changed, who felt it and how it
+          ended. When something like it happens again, the two are laid side by side.
+        </LineState>
+        {workspace.excludedCount > 0 ? <div className="pt-8">{leftOut}</div> : null}
+      </>
+    )
+  }
+
+  const now = workspace.currentFingerprint
+  const words = likeWords(selectedPrecedent.analogyStrength)
+  const rows = [
+    ["Application", now?.application, selectedPrecedent.application],
+    ["What changed", now?.changeSummary, selectedPrecedent.changeSummary],
+    ["Waiting", now?.applicationWait, selectedPrecedent.applicationWait],
+    ["Database", now?.databaseSummary, selectedPrecedent.databaseSummary],
+    ["Who felt it", now?.affectedCohort, selectedPrecedent.affectedCohort],
+    ["How it ended", now?.recordedOutcome, selectedPrecedent.recordedOutcome],
+  ] as const
+  const said = (value: string | undefined) => (value ? plainFacts(value) : "Not recorded")
+
   return (
-    <div className="space-y-4">
-      <Blueprint>
-        <BoardHeader
-          index="STUDY 13 · INCIDENT MEMORY"
-          title={workspace.headline}
-          meta={`${workspace.currentCaseId || "Live fleet"} · ${workspace.excludedCount} excluded`}
-        />
-        <div className="space-y-3 p-4">
-          <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-xs text-neutral-700 md:grid-cols-2">
-            <p>
-              <span className="font-mono font-semibold text-foreground uppercase">Non-prediction boundary: </span>
-              {workspace.nonPredictionNotice}
-            </p>
-            <p>
-              <span className="font-mono font-semibold text-foreground uppercase">Authorization filter: </span>
-              {workspace.authorizationFilterNote}
-            </p>
-          </div>
+    <div>
+      <PageHead
+        title="This has happened before"
+        say={`${selectedPrecedent.caseId} is ${percent(selectedPrecedent.similarityScore)}% like ${workspace.currentCaseId || "this one"}. It ended with: ${plainFacts(selectedPrecedent.recordedOutcome)}. That is a record, not a promise.`}
+        line={false}
+        actions={
+          <ConsoleButton tone="primary" disabled={busy} onClick={() => void handlePromoteTemplate()}>
+            {busy ? "Making a draft" : "Investigate from this one"}
+          </ConsoleButton>
+        }
+      />
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {Object.entries(workspace.clusterCounts).map(([cluster, count]) => (
-              <div key={cluster} className="border border-rule bg-card p-2.5 text-xs">
-                <span className="block font-semibold text-foreground">{cluster}</span>
-                <span className="font-mono text-[11px] text-neutral-600">{count} retained cases</span>
-              </div>
+      <MemoryLikeness
+        current={workspace.currentCaseId || "This one"}
+        cases={workspace.retrievedPrecedents}
+        selected={selectedPrecedent.caseId}
+        onSelect={(caseId) => {
+          setSelectedId(caseId)
+          setDraft(null)
+        }}
+      />
+
+      {errorBanner ? (
+        <Notice tone="fail" className="pt-4">
+          {errorBanner}
+        </Notice>
+      ) : null}
+      {draft ? (
+        <Notice tone="good" className="pt-4">
+          <p className="font-semibold">
+            The draft {draft.templateId} is made. It is not published and does not start by itself.
+          </p>
+          <ol className="list-decimal pt-1 pl-5 text-(--text-secondary)">
+            {draft.requiredObservations.map((item) => (
+              <li key={item}>{item.replace(/^\d+\.\s*/, "")}</li>
             ))}
-          </div>
+          </ol>
+          <p className="pt-1 text-note text-muted-foreground">
+            Kept as <Id>{draft.checklistOwnerRef}</Id> and <Id>{draft.workflowDraftOwner}</Id>
+          </p>
+        </Notice>
+      ) : null}
 
-          {errorBanner ? (
-            <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-              {errorBanner}
-            </div>
-          ) : null}
-        </div>
-      </Blueprint>
-
-      {/* Keyboard-accessible precedent comparison table */}
-      <Blueprint>
-        <BoardHeader
-          index="EXPLAINED PRECEDENT COMPARISON"
-          title="Current incident vs authorized retained cases"
-          meta={`Contrast: ${workspace.quality?.contrastInc219VsInc187Ok ? "Verified" : "Unverified"} · Leaks: ${workspace.quality?.hindsightLeakageCount ?? 0}`}
-        />
-        <div className="overflow-x-auto p-4">
-          <table className="w-full border-collapse text-left text-xs">
+      <div className="mt-6 grid items-start gap-x-10 gap-y-9 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Section
+          title={`${workspace.currentCaseId || "This one"} beside ${selectedPrecedent.caseId}`}
+          actions={<StatusPill tone={words.mark} label={words.label} />}
+        >
+          <table className="w-full table-fixed">
             <thead>
-              <tr className="border-b border-rule font-mono text-[11px] text-neutral-600">
-                <th className="py-2 pr-3">Case</th>
-                <th className="py-2 pr-3">Analogy</th>
-                <th className="py-2 pr-3">Change</th>
-                <th className="py-2 pr-3">Application wait</th>
-                <th className="py-2 pr-3">Database</th>
-                <th className="py-2 pr-3">Affected cohort</th>
-                <th className="py-2">Recorded outcome (past only)</th>
+              <tr className="border-b border-rule-strong">
+                <th scope="col" className={cn(TABLE_HEAD, "w-[24%]")}>
+                  <span className="sr-only">What is compared</span>
+                </th>
+                <th scope="col" className={TABLE_HEAD}>Now</th>
+                <th scope="col" className={TABLE_HEAD}>Then</th>
               </tr>
             </thead>
             <tbody>
-              {workspace.currentFingerprint && workspace.currentFingerprint.caseId ? (
-                <tr className="border-b border-rule bg-inset/50 font-medium">
-                  <td className="py-2 pr-3 font-mono font-semibold text-foreground">
-                    {workspace.currentFingerprint.caseId} (CURRENT)
-                  </td>
-                  <td className="py-2 pr-3">
-                    <StatusPill tone="progressing" label="open case" />
-                  </td>
-                  <td className="py-2 pr-3 font-mono">{workspace.currentFingerprint.changeSummary}</td>
-                  <td className="py-2 pr-3 font-mono font-semibold">{workspace.currentFingerprint.applicationWait}</td>
-                  <td className="py-2 pr-3 font-mono">{workspace.currentFingerprint.databaseSummary}</td>
-                  <td className="py-2 pr-3">{workspace.currentFingerprint.affectedCohort}</td>
-                  <td className="py-2 font-mono">{workspace.currentFingerprint.recordedOutcome}</td>
+              {rows.map(([label, current, then]) => (
+                <tr key={label} className="border-b border-rule last:border-b-0">
+                  <th scope="row" className={cn(TABLE_CELL, "text-left font-normal text-muted-foreground")}>
+                    {label}
+                  </th>
+                  <td className={cn(TABLE_CELL, "break-words text-foreground")}>{said(current)}</td>
+                  <td className={cn(TABLE_CELL, "break-words text-foreground")}>{said(then)}</td>
                 </tr>
-              ) : null}
-              {workspace.retrievedPrecedents.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-4 text-center text-neutral-600">
-                    No retained historical incident cases available for comparison in this scope yet.
-                  </td>
-                </tr>
-              ) : null}
-              {workspace.retrievedPrecedents.map((p) => {
-                const isSelected = selectedPrecedent?.caseId === p.caseId
-                return (
-                  <tr key={p.caseId} className={`border-b border-rule/60 ${isSelected ? "bg-primary/5" : ""}`}>
-                    <td className="py-2 pr-3">
-                      <button
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          setSelectedId(p.caseId)
-                          setDraft(null)
-                        }}
-                        className="font-mono font-semibold text-foreground underline-offset-2 hover:underline focus:outline-2 focus:outline-primary"
-                      >
-                        {p.caseId}
-                      </button>
-                      <span className="block font-mono text-[10px] text-neutral-500">{p.sourceCaptureId}</span>
-                    </td>
-                    <td className="py-2 pr-3">
-                      <StatusPill tone={analogyTone(p.analogyStrength)} label={p.analogyStrength} />
-                    </td>
-                    <td className="py-2 pr-3 font-mono">{p.changeSummary}</td>
-                    <td className="py-2 pr-3 font-mono font-semibold">{p.applicationWait}</td>
-                    <td className="py-2 pr-3 font-mono">{p.databaseSummary}</td>
-                    <td className="py-2 pr-3">{p.affectedCohort}</td>
-                    <td className="py-2 text-neutral-700">{p.recordedOutcome}</td>
-                  </tr>
-                )
-              })}
+              ))}
             </tbody>
           </table>
-        </div>
-      </Blueprint>
+          {workspace.retrievedPrecedents.length > 1 ? (
+            <More label={`All ${workspace.retrievedPrecedents.length} past incidents`} className="pt-2">
+              <div className="relative overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-rule-strong">
+                      {["Incident", "What changed", "Waiting", "Database", "Who felt it", "How it ended"].map((head) => (
+                        <th key={head} scope="col" className={TABLE_HEAD}>
+                          {head}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {workspace.retrievedPrecedents.map((item) => (
+                      <tr key={item.caseId} className="border-b border-rule text-note last:border-b-0">
+                        <th scope="row" className={cn(TABLE_CELL, "text-left font-medium text-foreground")}>
+                          {item.caseId}
+                        </th>
+                        <td className={TABLE_CELL}>{said(item.changeSummary)}</td>
+                        <td className={TABLE_CELL}>{said(item.applicationWait)}</td>
+                        <td className={TABLE_CELL}>{said(item.databaseSummary)}</td>
+                        <td className={TABLE_CELL}>{said(item.affectedCohort)}</td>
+                        <td className={TABLE_CELL}>{said(item.recordedOutcome)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </More>
+          ) : null}
+          <p className="pt-3 text-note text-muted-foreground">{workspace.nonPredictionNotice}</p>
+        </Section>
 
-      {selectedPrecedent ? (
-        <Blueprint>
-          <BoardHeader
-            index={`${selectedPrecedent.caseId} · RETAINED EVIDENCE & ANALOGY BREAKDOWN`}
-            title={`Analogy strength: ${selectedPrecedent.analogyStrength} (similarity ${(selectedPrecedent.similarityScore * 100).toFixed(0)}%)`}
-            meta={`Evidence: ${selectedPrecedent.evidenceCompleteness}`}
+        <section aria-label="Before you do the same" className="min-w-0 border-t-2 border-line pt-1">
+          <ViewTabs
+            label="Before you do the same"
+            tabs={[
+              { value: "again" as const, label: "Check again today", count: selectedPrecedent.recheckToday.length },
+              { value: "why" as const, label: "Alike or not" },
+              { value: "left" as const, label: "Left out", count: workspace.excludedCount },
+            ]}
+            value={tab}
+            onValueChange={setTab}
+            className="mb-1 gap-5"
           />
-          <div className="space-y-4 p-4 text-xs">
-            <div className="grid gap-3 md:grid-cols-3">
-              <div className="space-y-1.5 border border-rule bg-card p-3">
-                <p className="font-mono text-label font-semibold text-emerald-800 uppercase">Why this case matches</p>
-                <ul className="list-disc space-y-1 pl-4 text-neutral-800">
-                  {selectedPrecedent.matchReasons.map((r) => (
-                    <li key={r}>{r}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="space-y-1.5 border border-red-200 bg-red-50/40 p-3">
-                <p className="font-mono text-label font-semibold text-red-900 uppercase">
-                  Material differences (weakening / invalidating)
-                </p>
-                <ul className="list-disc space-y-1 pl-4 text-red-950">
-                  {selectedPrecedent.materialDifferences.map((d) => (
-                    <li key={d}>{d}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="space-y-1.5 border border-rule bg-inset/40 p-3">
-                <p className="font-mono text-label font-semibold text-steel-700 uppercase">Recheck today &amp; provenance</p>
-                <ul className="list-disc space-y-1 pl-4 text-neutral-800">
-                  {selectedPrecedent.recheckToday.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-                <p className="pt-1 font-mono text-[11px] text-neutral-600">
-                  Config diff: {selectedPrecedent.configDiffSummary}
-                </p>
-                <p className="font-mono text-[11px] text-neutral-600">
-                  Receipt: {selectedPrecedent.interventionReceipt}
-                </p>
-              </div>
+          {tab === "again" ? (
+            <>
+              <Points items={selectedPrecedent.recheckToday} none="Nothing in particular." />
+              <Facts
+                className="pt-4 text-note"
+                items={[
+                  { label: "Setting", value: plainFacts(selectedPrecedent.configDiffSummary) },
+                  { label: "Receipt", value: selectedPrecedent.interventionReceipt ? <Id>{selectedPrecedent.interventionReceipt}</Id> : "" },
+                  { label: "Capture", value: selectedPrecedent.sourceCaptureId ? <Id>{selectedPrecedent.sourceCaptureId}</Id> : "" },
+                  { label: "Evidence", value: selectedPrecedent.evidenceCompleteness === "complete" ? "All of it was kept" : `Kept: ${selectedPrecedent.evidenceCompleteness || "not known"}` },
+                ].filter((item) => item.value)}
+              />
+            </>
+          ) : null}
+          {tab === "why" ? (
+            <>
+              <h3 className="pt-1 font-cond text-count leading-6 font-semibold">Why they are alike</h3>
+              <Points items={selectedPrecedent.matchReasons} none="Nothing was written down." />
+              <h3 className="pt-4 font-cond text-count leading-6 font-semibold">What is different</h3>
+              <Points items={selectedPrecedent.materialDifferences} none="Nothing was found." />
+            </>
+          ) : null}
+          {tab === "left" ? (
+            <div className="pt-1">
+              {leftOut}
+              {patterns.length > 0 ? (
+                <>
+                  <h3 className="pt-4 pb-1 font-cond text-count leading-6 font-semibold">Kept so far</h3>
+                  <Facts items={patterns.map(([label, count]) => ({ label, value: String(count) }))} />
+                </>
+              ) : null}
             </div>
-
-            <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
-              <ConsoleButton tone="primary" disabled={busy} onClick={() => void handlePromoteTemplate()}>
-                {busy ? "Creating draft…" : "Create investigation template draft"}
-              </ConsoleButton>
-              <span className="font-mono text-[11px] text-neutral-600">
-                Creates an editable unpublished draft (published=false, auto_enabled=false) reusing #234 checklist &amp; #266 workflow owners.
-              </span>
-            </div>
-
-            {draft ? (
-              <div role="status" className="space-y-2 border border-emerald-300 bg-emerald-50/60 p-3">
-                <p className="font-mono text-xs font-semibold text-emerald-950">
-                  Created template draft {draft.templateId} — published={String(draft.published)}, auto_enabled={String(draft.autoEnabled)}
-                </p>
-                <p className="font-mono text-[11px] text-emerald-900">
-                  Owners: {draft.checklistOwnerRef} · {draft.workflowDraftOwner}
-                </p>
-                <ol className="list-decimal space-y-0.5 pl-4 text-emerald-950">
-                  {draft.requiredObservations.map((obs) => (
-                    <li key={obs}>{obs}</li>
-                  ))}
-                </ol>
-              </div>
-            ) : null}
-          </div>
-        </Blueprint>
-      ) : null}
+          ) : null}
+        </section>
+      </div>
     </div>
+  )
+}
+
+function Points({ items, none }: { items: readonly string[]; none: string }) {
+  if (items.length === 0) return <p className="pt-1 text-(--text-secondary)">{none}</p>
+  return (
+    <ul>
+      {items.map((item) => (
+        <li key={item} className="border-b border-rule py-2 last:border-b-0">
+          {plainFacts(item)}
+        </li>
+      ))}
+    </ul>
   )
 }

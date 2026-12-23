@@ -5,7 +5,8 @@ import { EXAMPLE_STORAGE_KEY, writeExampleWorkspace } from "../example-storage"
 import { documentFingerprint } from "../fingerprint"
 import { loadProviderCatalog } from "../client"
 import { lockBodyScroll } from "../gamma/scroll-lock"
-import { useHostBridge } from "../platform/host-bridge"
+import { useHostBridge, type InsightsHostBridge } from "../platform/host-bridge"
+import { readInsightsPanel } from "../places"
 import { usePortalContainer } from "../platform/portal-container"
 import { describeIgnoredLink, resolveLinkView } from "../drilldown"
 import { RepositoryWorkspace, loadRepositoryWorkspace } from "./lazy-panels"
@@ -13,6 +14,9 @@ import { initialNavigation } from "./navigation"
 import { sourceFailureReason } from "./source-catalog"
 import type { AfterTileActions } from "./types"
 import type { WidgetSnapshots } from "../snapshot-store"
+
+/** An address that names a place rather than a dashboard stays as it is while the workspace starts behind that place. */
+const namesPlace = (bridge: InsightsHostBridge) => bridge.routing !== "memory" && readInsightsPanel(location.search) !== null
 
 export function useWorkspaceBoot(
   acceptCatalog: AfterTileActions["acceptCatalog"],
@@ -100,7 +104,7 @@ export function useWorkspaceBoot(
     const linked = resolveLinkView(sample, link, rejected)
     let viewError = error
     try {
-      applyView(linked.state, error ? "keep" : "load", { example: true })
+      applyView(linked.state, error || namesPlace(bridge) ? "keep" : "load", { example: true })
     } catch (cause) {
       // A link that parses but cannot be written back keeps its value on screen, and the address keeps the link.
       showView(linked.state)
@@ -148,7 +152,7 @@ export function useWorkspaceBoot(
         setMode("live")
         // The fetched document is authoritative: values it no longer declares are dropped, not thrown.
         const linked = resolveLinkView(active.dashboard, { ...initial.link, dashboardId: active.dashboard.id }, initial.rejected)
-        applyView(linked.state, initial.error ? "keep" : "load")
+        applyView(linked.state, initial.error || namesPlace(bridge) ? "keep" : "load")
         setLinkNotice(describeIgnoredLink(linked.ignored))
         setError(initial.error)
       })

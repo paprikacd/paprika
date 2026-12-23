@@ -41,15 +41,16 @@ test("the palette opens on the keyboard shortcut and closes on Escape", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0)
 })
 
-test("the freshness tooltip explains the polling cadence", async ({ page }) => {
+test("the freshness tooltip explains how the console stays current", async ({ page }) => {
   await page.goto("/dashboard/")
-  const chip = page.getByText(/polled|polling|refreshing/).first()
+  // The words change with the connection: the fixture has a live stream, and polling stands in until it opens.
+  const chip = page.locator("header").getByText(/^(live|polled .+|polling.*|refreshing)$/)
   await expect(chip).toBeVisible()
   await chip.hover()
 
   const tooltip = page.getByRole("tooltip")
   await expect(tooltip).toBeVisible()
-  await expect(tooltip).toContainText(/polls/i)
+  await expect(tooltip).toContainText(/live fleet stream|console polls/i)
 
   const box = (await tooltip.boundingBox())!
   const viewport = page.viewportSize()!
@@ -65,7 +66,7 @@ test("the freshness tooltip explains the polling cadence", async ({ page }) => {
  */
 test("the detail rail divider states and changes the split", async ({ page }) => {
   await page.goto("/dashboard/")
-  const attention = page.getByRole("region", { name: "03 Needs attention" })
+  const attention = page.getByRole("region", { name: "Needs you", exact: true })
   const href = await attention
     .getByRole("listitem")
     .first()

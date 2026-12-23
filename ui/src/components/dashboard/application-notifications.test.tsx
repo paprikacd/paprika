@@ -92,12 +92,14 @@ describe("ApplicationNotifications", () => {
 
     expect(await screen.findByText("prod-alerts")).toBeInTheDocument()
     expect(screen.queryByText("pipeline-only")).not.toBeInTheDocument()
-    expect(screen.getByText("min interval 5m")).toBeInTheDocument()
+    expect(screen.getByText(/At most once every 5m/)).toBeInTheDocument()
     expect(screen.getByText(/hooks\.slack\.com/)).toBeInTheDocument()
     // Must not leak secret webhook token paths
     expect(screen.queryByText(/SECRETTOKEN/)).not.toBeInTheDocument()
     expect(screen.getByText("Delivered")).toBeInTheDocument()
-    expect(screen.getAllByText("Failed").length).toBeGreaterThanOrEqual(2)
+    expect(screen.getByText("Failed")).toBeInTheDocument()
+    // The state that triggered the message stands beside where it went.
+    expect(screen.getByText(", Failed")).toBeInTheDocument()
     expect(screen.getByText("SMTP dial timeout")).toBeInTheDocument()
   })
 
@@ -131,7 +133,7 @@ describe("ApplicationNotifications", () => {
     )
 
     expect(
-      await screen.findByText(/No NotificationConfig subscriptions target applications/),
+      await screen.findByText(/No NotificationConfig in prod is about applications or releases/),
     ).toBeInTheDocument()
   })
 })

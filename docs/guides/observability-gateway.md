@@ -833,22 +833,22 @@ fields.
 ## Managing providers in the console
 
 The dashboard's **Observability** page (`/dashboard/observability/`, listed
-under *Sources* in the sidebar) renders three boards:
+under *Sources* in the sidebar) has three parts:
 
-- **Provider library** — every provider type the gateway can connect to
+- **Yours**: every `ObservabilityProvider` (name, type, signals,
+  endpoint, state). A provider that was discovered says "found by itself".
+  States map to the console's status tones.
+- **Kinds**: every provider type the gateway can connect to
   (OSS + GCP + AWS), served from the gateway's catalog: vendor, category,
-  signals, and a one-line summary per type.
-- **Providers** — every `ObservabilityProvider` (name, type, signals,
-  endpoint, state, discovery provenance). Discovered providers carry a
-  DISCOVERED pill; states map to the console's status tones.
-- **Tool usage** — per-tool call/error counters maintained by the gateway's
+  signals, and a one-line summary per type. **Add a source** opens it.
+- **What agents asked**: per-tool call/error counters maintained by the gateway's
   usage tracker and served from its authenticated `/observe/api/usage`
   endpoint. The api-server proxies it over `GetObservabilityUsage` (minting
   a short-lived `paprika-observability` token per call); when the gateway is
   not deployed the board renders the canonical "not configured" sentence
   instead of zeros.
 
-Selecting **Set up** on a library card opens the onboarding wizard. Its
+Selecting **Set up** beside a kind opens its form. Its
 **Validate configuration** action calls `ValidateObservabilityProvider` for offline
 syntax checks and does not establish backend access. **Create provider** is a
 separate administrative operation that creates the provider CR and, when explicitly

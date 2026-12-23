@@ -3,10 +3,7 @@
 import { useEffect } from "react"
 
 import type { DataSourceMap } from "@/components/fleet/data-sources"
-import type {
-  FleetApplicationSummary,
-  FleetCapability,
-} from "@/lib/fleet-client"
+import type { FleetApplicationSummary } from "@/lib/fleet-client"
 import type {
   FleetApplicationIdentity,
   FleetFocusCoordinator,
@@ -28,46 +25,8 @@ export interface ApplicationCollectionProps {
   getResultsHeadingTarget: () => FleetFocusTarget | null
   /** The boot-time capability probe. Absent means: assume nothing. */
   sources: DataSourceMap | undefined
-}
-
-/**
- * The authorized actions a row may offer. They stay disabled here: the fleet
- * list is a place to find the thing, and every mutation is confirmed on the
- * application's own screen.
- */
-export function ApplicationCapabilityActions({
-  identity,
-  capabilities,
-}: {
-  identity: NamespacedKey
-  capabilities: readonly FleetCapability[]
-}) {
-  const key = identityKey(identity)
-  const actions: readonly { capability: FleetCapability; label: string; short: string }[] = [
-    { capability: "application_sync", label: `Sync ${key}`, short: "Sync" },
-    { capability: "release_rollback", label: `Roll back ${key}`, short: "Roll back" },
-    { capability: "gate_approve", label: `Approve gate for ${key}`, short: "Approve" },
-    { capability: "pipeline_retry", label: `Retry pipeline for ${key}`, short: "Retry" },
-  ]
-  const visible = actions.filter((action) => capabilities.includes(action.capability))
-  if (visible.length === 0) return null
-
-  return (
-    <span className="flex flex-wrap gap-1">
-      {visible.map((action) => (
-        <button
-          key={action.capability}
-          type="button"
-          aria-label={action.label}
-          disabled
-          title="Open the application detail to perform this authorized action"
-          className="inline-flex h-5.5 items-center rounded-[2px] border border-rule bg-card px-1.5 text-meta whitespace-nowrap text-neutral-800 disabled:cursor-not-allowed disabled:opacity-80"
-        >
-          {action.short}
-        </button>
-      ))}
-    </span>
-  )
+  /** When the rows were read; ages are counted from here. */
+  now?: number
 }
 
 export function useApplicationFocusAdapter({

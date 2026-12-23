@@ -17,7 +17,7 @@ const callbacks = () => editorProps({ widget: timeseries });
 function openStyle(widget: Widget) {
   const handlers = callbacks();
   render(<WidgetEditor {...handlers} widget={widget} providers={providers} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   return handlers;
 }
 function choose(label: string, option: string) {
@@ -36,7 +36,7 @@ describe("time-series rendering controls", () => {
     expect(screen.getByRole("button", { name: "Add reference line" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Y-axis unit" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Inspector side" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     expect(screen.getByRole("combobox", { name: "Inspector side" })).toBeInTheDocument();
   });
 
@@ -48,7 +48,7 @@ describe("time-series rendering controls", () => {
     // Axis styling stays in Style; inspector placement belongs with its tooltip.
     expect(screen.getByRole("combobox", { name: "Y-axis unit" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Inspector side" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     expect(screen.getByRole("combobox", { name: "Inspector side" })).toBeInTheDocument();
   });
 
@@ -87,7 +87,7 @@ describe("time-series rendering controls", () => {
     const { onApply } = openStyle(timeseries);
     choose("Y-axis unit", "Caption above the plot");
     expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ options: expect.objectContaining({ axisUnit: "caption" }) }));
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     choose("Inspector side", "Below");
     expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ options: expect.objectContaining({ tooltipPlacement: "bottom", axisUnit: "caption" }) }));
   });
@@ -97,7 +97,7 @@ describe("time-series rendering controls", () => {
     const { onApply } = openStyle({ ...timeseries, options: { ...options, showGrid: false } });
     fireEvent.click(screen.getByRole("button", { name: "Reset appearance" }));
     expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({ query: "up", providerId: "production", layout: timeseries.layout, options }));
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     expect(screen.getByRole("switch", { name: "Show tooltips" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("switch", { name: "Show tooltips" }));
     expect(screen.getByRole("combobox", { name: "Inspector side" })).toHaveTextContent("Below");
@@ -109,7 +109,7 @@ describe("time-series rendering controls", () => {
     const handlers = callbacks();
     const onDraftValidityChange = vi.fn();
     render(<WidgetEditor {...handlers} onDraftValidityChange={onDraftValidityChange} widget={timeseries} providers={providers} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     fireEvent.change(screen.getByLabelText("Maximum width (px)"), { target: { value: "420" } });
     const validCalls = handlers.onApply.mock.calls.length;
     fireEvent.change(screen.getByLabelText("Maximum width (px)"), { target: { value: "999" } });
@@ -129,7 +129,7 @@ describe("widget editor while shared sources load", () => {
         <WidgetEditor {...callbacks()} widget={timeseries} providers={[]} />
       </SourceStatusContext.Provider>,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Query" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Question" }));
     return screen.getByLabelText("Data source");
   }
 

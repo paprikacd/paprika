@@ -22,162 +22,6 @@ const TraceLogWorkbench = lazy(() => import("./trace-log-workbench").then(module
 
 export { TraceFetcherProvider, useTraceFetcher, type Span, type TraceColorMode } from "./trace-fetcher"
 
-/** Build a deterministic multi-service span tree for any trace summary when the backend returns no span rows. */
-export function buildSyntheticSpans(trace: {
-  traceId: string
-  service?: string
-  operation?: string
-  startTime: number
-  durationMs: number
-  status?: string
-}): Span[] {
-  const rootService = trace.service || "edge-gateway"
-  const rootOp = trace.operation || "HTTP GET /api/v1/request"
-  const start = Number.isFinite(trace.startTime) ? trace.startTime : Date.now() - 30_000
-  const total = Math.max(4, Number.isFinite(trace.durationMs) ? trace.durationMs : 42)
-  const failed = /^(error|fail|failed|failure|status_code_error)$/i.test((trace.status ?? "").trim())
-  let hash = 0
-  for (let i = 0; i < trace.traceId.length; i++) hash = ((hash << 5) - hash + trace.traceId.charCodeAt(i)) | 0
-  const jitter = (n: number) => 0.88 + (((Math.abs(hash + n * 31) % 24)) / 100)
-  const id = (n: number) => `${trace.traceId.slice(0, 8)}0${n.toString(16).padStart(7, "0")}`
-  const r = (ms: number) => Math.max(0.2, Number(ms.toFixed(2)))
-  const k8sStart = start + total * 0.02
-  const k8sDur = r(total * 0.16 * jitter(2))
-  const ghStart = start + total * 0.06
-  const ghDur = r(total * 0.22 * jitter(5))
-  const authStart = start + total * 0.1
-  const authDur = r(total * 0.14 * jitter(1))
-  const coreStart = start + total * 0.15
-  const coreDur = r(total * 0.74)
-  const cacheStart = coreStart + total * 0.04
-  const cacheDur = r(total * 0.1 * jitter(2))
-  const dbStart = cacheStart + cacheDur + total * 0.02
-  const dbDur = r(total * 0.28 * jitter(3))
-  const rpcStart = dbStart + dbDur * 0.5
-  const rpcDur = r(total * 0.26 * jitter(4))
-  const hookStart = rpcStart + rpcDur * 0.42
-  const hookDur = r(Math.max(1.2, Math.min(total * 0.14, start + total - hookStart - 0.5)))
-  const serStart = Math.max(coreStart + coreDur - total * 0.08, rpcStart + rpcDur * 0.78)
-  const serDur = r(Math.max(0.6, start + total - serStart))
-
-  return [
-    {
-      spanId: id(1),
-      service: rootService,
-      operation: rootOp,
-      startTime: start,
-      durationMs: r(total),
-      status: failed ? "error" : "ok",
-      attributes: [
-        { key: "http.method", value: "GET" },
-        { key: "http.status_code", value: failed ? "503" : "200" },
-        { key: "net.peer.region", value: "us-east-1" },
-      ],
-    },
-    {
-      spanId: id(9),
-      parentSpanId: id(1),
-      service: "kube-apiserver",
-      operation: `PATCH apps/v1/deployments/${rootService}`,
-      startTime: k8sStart,
-      durationMs: k8sDur,
-      status: "ok",
-      attributes: [
-        { key: "rpc.system", value: "kubernetes" },
-        { key: "k8s.cluster.name", value: "prod-us-east" },
-        { key: "k8s.namespace.name", value: "production" },
-      ],
-    },
-    {
-      spanId: id(10),
-      parentSpanId: id(1),
-      service: "github-api",
-      operation: "GET api.github.com/repos/paprikacd/paprika",
-      startTime: ghStart,
-      durationMs: ghDur,
-      status: "ok",
-      attributes: [
-        { key: "http.host", value: "api.github.com" },
-        { key: "peer.service", value: "github" },
-        { key: "http.method", value: "GET" },
-      ],
-    },
-    {
-      spanId: id(2),
-      parentSpanId: id(1),
-      service: "auth-service",
-      operation: "JWT.verifySession",
-      startTime: authStart,
-      durationMs: authDur,
-      status: "ok",
-      attributes: [{ key: "auth.strategy", value: "oidc-jwks" }],
-    },
-    {
-      spanId: id(3),
-      parentSpanId: id(1),
-      service: rootService === "checkout" ? "order-engine" : "checkout",
-      operation: "ProcessRequest",
-      startTime: coreStart,
-      durationMs: coreDur,
-      status: failed ? "error" : "ok",
-      attributes: [{ key: "rpc.system", value: "grpc" }],
-    },
-    {
-      spanId: id(4),
-      parentSpanId: id(3),
-      service: "redis-cache",
-      operation: "GET session:profile",
-      startTime: cacheStart,
-      durationMs: cacheDur,
-      status: "ok",
-      attributes: [{ key: "db.system", value: "redis" }, { key: "cache.hit", value: "true" }],
-    },
-    {
-      spanId: id(5),
-      parentSpanId: id(3),
-      service: "postgres-primary",
-      operation: "SELECT ledger_entries",
-      startTime: dbStart,
-      durationMs: dbDur,
-      status: failed && Math.abs(hash) % 2 === 0 ? "error" : "ok",
-      attributes: [{ key: "db.system", value: "postgresql" }, { key: "db.rows", value: "18" }],
-    },
-    {
-      spanId: id(6),
-      parentSpanId: id(3),
-      service: "stripe-gateway",
-      operation: "AuthorizeSettlement",
-      startTime: rpcStart,
-      durationMs: rpcDur,
-      status: failed && Math.abs(hash) % 2 === 1 ? "error" : "ok",
-      attributes: [
-        { key: "http.host", value: "api.stripe.com" },
-        { key: "peer.service", value: "stripe" },
-      ],
-    },
-    {
-      spanId: id(7),
-      parentSpanId: id(6),
-      service: "event-bus",
-      operation: "PublishAuditEvent",
-      startTime: hookStart,
-      durationMs: hookDur,
-      status: "ok",
-      attributes: [{ key: "messaging.system", value: "kafka" }],
-    },
-    {
-      spanId: id(8),
-      parentSpanId: id(1),
-      service: rootService,
-      operation: "SerializeResponse",
-      startTime: serStart,
-      durationMs: serDur,
-      status: "ok",
-      attributes: [{ key: "http.response_content_length", value: "4218" }],
-    },
-  ]
-}
-
 const probeFailures = new Map([
   ["connection_refused", "Connection refused"],
   ["http_error", "HTTP probe failed"],
@@ -269,6 +113,24 @@ export function filterTraceRows(rows: ReturnType<typeof traceRows>, text: string
   // Rebuild connectors for the visible tree so a filtered-out sibling never
   // leaves a branch apparently continuing to a row that is not displayed.
   return { rows: retained.length === rows.length ? rows : traceRows(retained.map(row => row.span)), matches }
+}
+
+/** The span whose own work took longest: its duration less the time its recorded children were running. */
+export function longestOwnWork(rows: ReturnType<typeof traceRows>): { span: Span; ownMs: number } | undefined {
+  const children = new Map<string, Span[]>()
+  for (const { span, linked } of rows) if (linked && span.parentSpanId) children.set(span.parentSpanId, [...(children.get(span.parentSpanId) ?? []), span])
+  let longest: { span: Span; ownMs: number } | undefined
+  for (const { span } of rows) {
+    const end = span.startTime + span.durationMs
+    let covered = 0, reached = span.startTime
+    for (const child of [...(children.get(span.spanId) ?? [])].sort((a, b) => a.startTime - b.startTime)) {
+      const from = Math.max(reached, child.startTime), to = Math.min(end, child.startTime + child.durationMs)
+      if (to > from) { covered += to - from; reached = to }
+    }
+    const ownMs = span.durationMs - covered
+    if (!longest || ownMs > longest.ownMs) longest = { span, ownMs }
+  }
+  return longest
 }
 
 export type WaterfallDensity = "standard" | "compact" | "dense"
@@ -422,17 +284,19 @@ export function TraceWaterfall({
     const effectiveHeight = panelHeight > 0 ? panelHeight - (hasFilterSummary ? 18 : 0) : 0
     return computeWaterfallFit(Math.max(1, filtered.rows.length), effectiveHeight)
   }, [fitHeight, panelHeight, filtered.rows.length, hasFilterSummary])
-  if (!fetchTrace && !fallbackSpans?.length) return null
+  if (!fetchTrace && !fallbackSpans?.length) return <div className={styles.state}>The spans of this trace cannot be read from here.</div>
   if (current?.error && !fallbackSpans?.length) return <div role="alert" className={styles.state}>Trace detail unavailable: {current.error}</div>
   if (fetchTrace && !current?.result && !fallbackSpans?.length) return <div role="status" className={styles.state}>Loading trace spans…</div>
   const invalidCount = (current?.result?.spans?.length ?? 0) - fetchedSpans.length
   if (!spans.length) return <div className={styles.state}>{invalidCount ? `${invalidCount} ${invalidCount === 1 ? "span has" : "spans have"} invalid timing; no spans can be displayed.` : "No recorded spans for this trace."}</div>
   const from = Math.min(...spans.map(span => span.startTime)), to = Math.max(...spans.map(span => span.startTime + span.durationMs)), observedExtent = Math.max(to - from, 0), extent = Math.max(observedExtent, 0.001)
+  // A trace cut short, or of one span, cannot say where its time went.
+  const longest = fitHeight || current?.result?.truncated || invalidCount || rows.length < 2 ? undefined : longestOwnWork(rows)
   const spanColor = (span: Span): string => {
     if (colorMode === "status") {
-      if (span.status === "error") return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)"
-      if (span.durationMs / extent >= 0.45) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)"
-      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)"
+      if (span.status === "error") return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #7f0a12)"
+      if (span.durationMs / extent >= 0.45) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #986111)"
+      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #4b9864)"
     }
     if (colorMode === "duration") {
       if (thresholds?.length) {
@@ -441,9 +305,9 @@ export function TraceWaterfall({
         if (paint) return paint
       }
       const ratio = span.durationMs / extent
-      if (ratio >= 0.5) return "var(--gamma-status-critical, #b83b32)"
-      if (ratio >= 0.25) return "var(--gamma-status-warning, #b57b1c)"
-      return "var(--gamma-status-ok, #2e7d52)"
+      if (ratio >= 0.5) return "var(--gamma-status-critical, #7f0a12)"
+      if (ratio >= 0.25) return "var(--gamma-status-warning, #986111)"
+      return "var(--gamma-status-ok, #4b9864)"
     }
     return serviceColors.get(span.service) ?? seriesSlot(0, palette)
   }
@@ -476,6 +340,7 @@ export function TraceWaterfall({
         <header>
           <strong>Trace waterfall</strong>
           <span>{rows.length} spans · {milliseconds(observedExtent)} ms observed · color by {colorMode}</span>
+          {longest && longest.ownMs > 0 && <p>{Math.round(longest.ownMs / extent * 100)}% of the time went to <strong>{longest.span.operation || "an unnamed span"}</strong> in {longest.span.service || "an unknown service"}, not counting the spans inside it.</p>}
         </header>
         <div className={styles.tools}>
           <GammaInput size="sm" type="search" aria-label="Filter trace spans" placeholder="Filter spans…" maxLength={120} value={activeFilter.text} onChange={event => setFilter({ ...activeFilter, text: event.target.value })} />
@@ -495,7 +360,7 @@ export function TraceWaterfall({
     <ol className={styles.rows}>{filtered.rows.map(({span, depth, guides, linked, last, orphan, unresolved, hasChildren, outcome}) => {
       const color = spanColor(span)
       const resolvedIcon = resolveTraceIcon(span, iconConfig)
-      return <li key={span.spanId} className={styles.row} style={{ "--trace-service-color": color } as CSSProperties} data-span-id={span.spanId} data-parent-span-id={span.parentSpanId} data-parent-context={!filtered.matches.has(span.spanId) || undefined}>
+      return <li key={span.spanId} className={styles.row} style={{ "--trace-service-color": color } as CSSProperties} data-span-id={span.spanId} data-parent-span-id={span.parentSpanId} data-chosen={(selection?.traceId === traceId && selection.spanId === span.spanId) || undefined} data-parent-context={!filtered.matches.has(span.spanId) || undefined}>
       <div className={styles.name} style={{ paddingInlineStart: `${depth * 14 + 14}px` }}>
         {guides.map((active, index) => active && <span key={index} aria-hidden="true" data-trace-guide className={styles.treeGuide} style={{ left: `${index * 14 + 7}px` }} />)}
         {linked && <span aria-hidden="true" data-trace-branch data-last={last || undefined} className={styles.treeBranch} style={{ left: `${(depth - 1) * 14 + 7}px` }} />}

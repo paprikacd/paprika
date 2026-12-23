@@ -44,7 +44,7 @@ function Seg<T extends string>({
       aria-label={label}
       data-slot="seg"
       className={cn(
-        "inline-flex h-[22px] overflow-hidden border border-rule",
+        "inline-flex h-[30px] max-w-full overflow-x-auto rounded-[4px] border border-rule-strong bg-card [scrollbar-width:none] pointer-coarse:h-11",
         className
       )}
     >
@@ -59,19 +59,19 @@ function Seg<T extends string>({
             disabled={option.disabled}
             onClick={() => onValueChange(option.value)}
             className={cn(
-              "inline-flex h-full cursor-pointer items-center gap-1 border-0 border-l border-rule px-[9px] text-micro font-semibold whitespace-nowrap first:border-l-0",
+              "inline-flex h-full cursor-pointer items-center gap-1.5 border-0 border-l border-rule px-[11px] text-note font-medium whitespace-nowrap first:border-l-0",
               "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
               "disabled:cursor-not-allowed disabled:opacity-45",
               selected
                 ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:bg-foreground/[0.07]"
+                : "text-(--text-secondary) hover:bg-inset hover:text-foreground"
             )}
           >
             {option.label}
             {option.hint ? (
               <span
                 className={cn(
-                  "font-mono text-meta font-normal",
+                  "font-normal tabular-nums",
                   selected ? "opacity-80" : "opacity-70"
                 )}
               >

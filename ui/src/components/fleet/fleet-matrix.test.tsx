@@ -67,7 +67,7 @@ describe("FleetMatrix", () => {
     const grid = screen.getByRole("table", { name: "Fleet matrix" })
     const rows = within(grid).getAllByRole("row")
     expect(
-      within(rows[1]).getByText("5 targets · 1 unhealthy"),
+      within(rows[1]).getByText("5 targets, 1 unhealthy"),
     ).toBeInTheDocument()
     // Axis totals are stated in targets, which are the only counts that can
     // be added up across cells without double counting an application.
@@ -108,7 +108,7 @@ describe("FleetMatrix", () => {
     expect(container.querySelectorAll("*").length).toBeLessThan(200)
     expect(screen.getByText("9,904")).toBeInTheDocument()
     expect(
-      screen.getByText("10,000 targets · 96 unhealthy"),
+      screen.getByText("10,000 targets, 96 unhealthy"),
     ).toBeInTheDocument()
   })
 
@@ -118,10 +118,15 @@ describe("FleetMatrix", () => {
     expect(screen.getByText("Degraded 1, Healthy 4")).toBeInTheDocument()
   })
 
+  it("does not call a target healthy that is still settling", () => {
+    render(<FleetMatrix result={result} />)
+    expect(screen.getByText("2 targets, none unhealthy")).toBeInTheDocument()
+  })
+
   it("says an intersection is empty rather than drawing a zero", () => {
     render(<FleetMatrix result={result} />)
 
-    expect(screen.getAllByText("no targets")).toHaveLength(2)
+    expect(screen.getAllByText("None")).toHaveLength(2)
     expect(screen.queryByText("0")).not.toBeInTheDocument()
   })
 
@@ -136,7 +141,7 @@ describe("FleetMatrix", () => {
     )
 
     const link = screen.getByRole("link", {
-      name: /prod · prod-eu-1 — 5 targets · 1 unhealthy\. Degraded 1, Healthy 4/,
+      name: /prod on prod-eu-1: 5 targets, 1 unhealthy\. Degraded 1, Healthy 4/,
     })
     // next/link normalises the trailing slash away in the DOM;
     // `trailingSlash: true` restores it in the export.
@@ -169,7 +174,7 @@ describe("FleetMatrix", () => {
     ).toBeInTheDocument()
     expect(screen.getAllByRole("row")).toHaveLength(6)
     expect(
-      screen.getByText(/Showing 5 of 30 rows and 1 of 1 columns/),
+      screen.getByText(/5 of 30 rows and 1 of 1 column\./),
     ).toBeInTheDocument()
   })
 
@@ -181,7 +186,7 @@ describe("FleetMatrix", () => {
     )
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "No populated intersections",
+      "Nothing meets here",
     )
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
   })

@@ -6,7 +6,9 @@ import { getSessionSnapshot } from "@/lib/browser-session"
 
 // The real console host: page.tsx, the real browser-session module and the real
 // client. Only fetch, Next's routing and Next's dynamic import are replaced.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }))
+// The router is one object for the life of the page, as Next's is.
+const router = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock("next/navigation", () => ({ useRouter: () => router, useSearchParams: () => new URLSearchParams(window.location.search) }))
 vi.mock("next/dynamic", async () => {
   const mod = await import("@paprika/insights-ui/app")
   return { default: () => mod.default }

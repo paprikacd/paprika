@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -6,6 +6,7 @@ import {
   RunbookEvidenceChecklist,
   type RunbookChecklistClient,
 } from "@/components/dashboard/runbook-evidence-checklist"
+import { runbookSay } from "@/components/dashboard/runbook-words"
 import {
   RunbookChecklistCounts,
   RunbookChecklistDetail,
@@ -155,24 +156,31 @@ describe("RunbookEvidenceChecklist", () => {
       />
     )
 
-    await screen.findByText("Runbook evidence checklist")
-    expect(screen.getByText("2 verified")).toBeInTheDocument()
-    expect(screen.getByText("1 in progress")).toBeInTheDocument()
-    expect(screen.getByText("1 blocked")).toBeInTheDocument()
-    expect(screen.getByText("1 pending")).toBeInTheDocument()
-    expect(screen.getByText("0.4%")).toBeInTheDocument()
-    expect(screen.getByText("6.2%")).toBeInTheDocument()
-    expect(screen.getByText("svc-checkout")).toBeInTheDocument()
+    await screen.findByRole("heading", { name: "Runbook evidence checklist" })
+    const steps = within(screen.getByRole("list", { name: "Runbook evidence checklist" })).getAllByRole("listitem")
+    const stops = screen.getAllByRole("button", { pressed: false }).filter((stop) => /^\d\. /.test(stop.textContent ?? "") || /^\d/.test(stop.textContent ?? ""))
+    expect(stops).toHaveLength(4)
+    expect(steps[0]).toHaveTextContent(/Confirm impact.*Checked, .*Not signed/)
+    expect(steps[1]).toHaveTextContent(/Identify release.*Checked/)
+
+    // The step in progress is open, with what is known about it.
+    const open = screen.getByRole("group", { name: "Step 3, Compare cohorts" })
+    const cohorts = within(open).getByRole("list", { name: /Candidate cohort error rate/ })
+    expect(cohorts).toHaveTextContent(/Baseline0\.4 % failed400 of 100,000 requests/)
+    expect(cohorts).toHaveTextContent(/Candidate6\.2 % failed6,200 of 100,000 requests/)
+    expect(within(open).getByText("svc-checkout")).toBeInTheDocument()
 
     // Select blocked step 4 -> approval bypass is unavailable!
     const user = userEvent.setup()
     await user.click(screen.getAllByText("Evaluate rollback")[0])
-    expect(screen.getByText(/Approval cannot be bypassed from the checklist/i)).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /mark verified/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/Owner approval required\. That cannot be skipped from here/i)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /mark as checked|mark in progress/i })).not.toBeInTheDocument()
 
     // Explicit bounded diagnostic read surfaces candidate evidence.
-    await user.click(screen.getByRole("button", { name: /inspect evidence/i }))
+    await user.click(screen.getByRole("button", { name: "Look at it" }))
     expect(await screen.findByText("Readiness probe failed on checkout-api")).toBeInTheDocument()
+    // Looking keeps nothing by itself.
+    expect(client.saveRunbookChecklist).not.toHaveBeenCalled()
   })
 
   it("preserves stale recorded revision verbatim and records separate operator attestation", async () => {
@@ -207,16 +215,28 @@ describe("RunbookEvidenceChecklist", () => {
       />
     )
 
-    await screen.findByText("Recorded proof is stale")
+    await screen.findByText("This evidence is too old")
     expect(screen.getByText("f7b4d6a")).toBeInTheDocument()
 
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText("Attestation note"), "Reviewed cohort ratio")
-    await user.click(screen.getByRole("button", { name: /^attest$/i }))
+    await user.type(screen.getByLabelText("A note with your name"), "Reviewed cohort ratio")
+    await user.click(screen.getByRole("button", { name: "Sign" }))
     await waitFor(() => {
       expect(saveMock).toHaveBeenCalledWith(
         expect.objectContaining({ checklistId: "chk-f19u", expectedRevision: 2 })
       )
     })
+    // The signature is written beside the check, and does not turn it into a pass.
+    const saved = saveMock.mock.calls[0][0].steps[2]
+    expect(saved.attestationState).toBe(RunbookStepAttestationState.ATTESTED)
+    expect(saved.attestationNote).toBe("Reviewed cohort ratio")
+    expect(saved.verificationState).toBe(RunbookStepVerificationState.IN_PROGRESS)
+  })
+
+  it("says how far it is and what holds it up", () => {
+    expect(runbookSay(buildCanonicalF19Checklist())).toBe("2 of 5 steps checked, 0 signed. Step 4 is blocked.")
+    expect(runbookSay(buildCanonicalF19Checklist(true))).toBe(
+      "2 of 5 steps checked, 0 signed. Step 3 needs fresh evidence. Step 4 is blocked."
+    )
   })
 })

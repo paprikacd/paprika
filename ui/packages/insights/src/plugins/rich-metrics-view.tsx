@@ -56,6 +56,8 @@ import chartEntrance from "../chart-entrance.module.css";
 
 // The 24-step heat ramp, lowest density first. Fallbacks are the light-theme values.
 import { getDensityRamp } from "../density-palette";
+import { DEFAULT_AREA_OPACITY } from "../chart-kit/geometry";
+import { MARKS, seriesLineWidth } from "../chart-kit/defaults";
 import { thresholdForValue, gridDashArray } from "../chart-renderer-shared";
 import { thresholdPaint } from "../status";
 import { composedTarget, useShortcutTarget } from "../platform/portal-container";
@@ -684,7 +686,7 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
       key: `ref-${i}`,
       value: refLine.value,
       label: refLine.label ?? formatMetric(refLine.value, widget.unit, false, widget.options?.decimals),
-      color: refLine.color ?? "var(--gamma-status-warning, #b57b1c)",
+      color: refLine.color ?? "var(--gamma-status-warning, #986111)",
       dashed: true,
     })),
     ...(widget.options?.thresholds ?? [])
@@ -693,7 +695,7 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
         key: `thr-${i}`,
         value: t.value,
         label: t.label ?? formatMetric(t.value, widget.unit, false, widget.options?.decimals),
-        color: thresholdPaint(t) ?? "var(--gamma-status-warning, #b57b1c)",
+        color: thresholdPaint(t) ?? "var(--gamma-status-warning, #986111)",
         dashed: true,
       })),
   ], [widget.options?.referenceLines, widget.options?.thresholds, widget.unit, widget.options?.decimals]);
@@ -888,22 +890,22 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
             accessible summary and keyboard navigation into exact observations;
             exposing hundreds of SVG titles as images makes that path unusable. */}
         <g clipPath={`url(#${id}-clip)`} aria-hidden="true" data-metric-marks>{/* One entering group per plot: the prior overlay and every series draw in as one clip. The caps keep their own fade. */}<g className={chartEntrance.revealMarks}>{previousPlot?.tracks.map((track, index) => <g key={`prior-${index}`} data-prior-series={prior[index].index} pointerEvents="none" aria-hidden="true">
-          {segments(track.cells).map((segment, part) => <path key={part} data-prior-path d={`M${segment.map(cell => `${number(x(cell.timestamp))},${number(y(cell.upper!))}`).join("L")}`} fill="none" stroke={color(prior[index].index)} strokeWidth={widget.options?.lineWidth ?? 1.6} strokeDasharray="5 4" strokeOpacity={.8} />)}
+          {segments(track.cells).map((segment, part) => <path key={part} data-prior-path d={`M${segment.map(cell => `${number(x(cell.timestamp))},${number(y(cell.upper!))}`).join("L")}`} fill="none" stroke={color(prior[index].index)} strokeWidth={widget.options?.lineWidth ?? MARKS.line} strokeDasharray="5 4" strokeOpacity={.8} />)}
         </g>)}{data.tracks.map((track, index) => <g key={index} data-series={track.name}>
           {bars ? track.cells.map((cell, column) => {
             const bar = barAt(column);
-            const barRad = widget.options?.barRadius ?? 1.5;
+            const barRad = widget.options?.barRadius ?? MARKS.barRadius;
             if (cell.upper === null || cell.lower === null) {
               // An incomplete column draws only the stack of its reporting tracks. A missing or not-started track has no bar here.
               const part = data.columns[column].partial.find(entry => entry.index === index);
               if (!part) return null;
-              return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(part.lower), y(part.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(part.upper) - y(part.lower)))} rx={barRad} ry={barRad} fill={color(index)} fillOpacity={.82} data-raw-value={cell.value ?? "unknown"} data-partial-stack="true"><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
+              return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(part.lower), y(part.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(part.upper) - y(part.lower)))} rx={barRad} ry={barRad} fill={color(index)}  data-raw-value={cell.value ?? "unknown"} data-partial-stack="true"><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
             }
-            return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(cell.lower), y(cell.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(cell.upper) - y(cell.lower)))} rx={barRad} ry={barRad} fill={color(index)} fillOpacity={.82} data-raw-value={cell.value ?? "unknown"}><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
+            return <rect key={cell.timestamp} x={bar.x} y={Math.min(y(cell.lower), y(cell.upper))} width={bar.width} height={Math.max(cell.value === 0 ? 1 : .5, Math.abs(y(cell.upper) - y(cell.lower)))} rx={barRad} ry={barRad} fill={color(index)}  data-raw-value={cell.value ?? "unknown"}><title>{track.name}: {formatMetric(cell.value!, widget.unit, false, widget.options?.decimals)} · {stamp(cell.timestamp)}</title></rect>;
           }) : segments(track.cells).map((segment, part) => {
             const forward = segment.map(cell => `${number(x(cell.timestamp))},${number(y(cell.upper!))}`), back = segment.toReversed().map(cell => `${number(x(cell.timestamp))},${number(y(cell.lower!))}`);
-            const areaOpacity = widget.options?.fillOpacity ?? (directional ? .20 : .45);
-            return <g key={part}><path d={`M${forward.join("L")}L${back.join("L")}Z`} fill={color(index)} fillOpacity={areaOpacity} /><path d={`M${forward.join("L")}`} fill="none" stroke={color(index)} strokeWidth={widget.options?.lineWidth ?? 1.7} strokeLinejoin="round" />{segment.length === 1 && <circle cx={x(segment[0].timestamp)} cy={y(segment[0].upper!)} r={2.5} fill={color(index)} />}</g>;
+            const areaOpacity = widget.options?.fillOpacity ?? (directional ? DEFAULT_AREA_OPACITY : 1);
+            return <g key={part}><path d={`M${forward.join("L")}L${back.join("L")}Z`} fill={color(index)} fillOpacity={areaOpacity} /><path d={`M${forward.join("L")}`} fill="none" stroke={color(index)} strokeWidth={widget.options?.lineWidth ?? (directional ? seriesLineWidth(index, 0) : 1.25)} strokeLinejoin="round" />{segment.length === 1 && <circle cx={x(segment[0].timestamp)} cy={y(segment[0].upper!)} r={2.5} fill={color(index)} />}</g>;
           })}
         </g>)}</g>{bars && <g className={chartEntrance.fadeMarks}>{data.columns.map((column, index) => {
           // One cap per incomplete column, however many series are missing. A single missing series sets its colour.
@@ -918,7 +920,7 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
           return <g key={refLine.key} data-static-threshold="" pointerEvents="none" aria-hidden="true">
             <line x1={left} x2={width - right} y1={ly} y2={ly} stroke="var(--widget-background, var(--gamma-bg))" strokeWidth={3} strokeOpacity={0.75} />
             <line x1={left} x2={width - right} y1={ly} y2={ly} stroke={refLine.color} strokeWidth={1.6} strokeDasharray={refLine.dashed ? "5 4" : undefined} />
-            <text x={width - right - 4} y={labelY} textAnchor="end" style={{ fill: refLine.color, fontSize: "9.5px", fontWeight: 600 }}>{refLine.label}</text>
+            <text x={width - right - 4} y={labelY} textAnchor="end" style={{ fill: refLine.color, fontSize: "12px", fontWeight: 600 }}>{refLine.label}</text>
           </g>;
         })}
         {annotations.map((event, index) => <g key={`${event.timestamp}-${index}`} aria-hidden="true">

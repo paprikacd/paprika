@@ -6,7 +6,11 @@ import { useMemo } from "react"
 
 import { FleetStateNotice } from "@/components/fleet/fleet-states"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Roster, RosterCell, RosterHead, RosterName, rosterNameClass, RosterRow } from "@/components/line/roster"
+import { Section } from "@/components/line/section"
+import { consoleButtonClass } from "@/components/ui/console-button"
 import { useConnection } from "@/lib/connection-context"
 import type { FleetFacetBucket } from "@/lib/fleet-client"
 import {
@@ -88,91 +92,47 @@ export function RepositoriesView() {
     [fleet.applicationFacets]
   )
 
-  return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Repositories
-        </h1>
-      </header>
+  const largest = sources.reduce((most, facet) => (facet.count > most ? facet.count : most), 0n)
 
-      <FleetStateNotice status={fleet.status} />
+  return <>
+    <PageHead title="Repositories" line={!!result && sources.length > 0} say={result ? sourcesSay(result.total, sources) : undefined}
+      actions={<Link href="/dashboard/applications/" className={consoleButtonClass()}>All applications</Link>}/>
+    {fleet.status === "ready" ? null : <div className="pt-6"><FleetStateNotice status={fleet.status}/></div>}
+    {result && (sources.length === 0
+      ? <LineState kind="empty" title="No application in this scope says where it comes from" className="mt-6"/>
+      : <>
+        <Roster label="Applications by source type">
+          <thead><tr><RosterHead className="w-[34%]">Kind of source</RosterHead><RosterHead>Applications</RosterHead><RosterHead end>Count</RosterHead></tr></thead>
+          <tbody>{sources.map(facet => <RosterRow key={facet.label}>
+            <RosterName><SourceName state={state} facet={facet}/></RosterName>
+            <RosterCell><span aria-hidden="true" className="block h-2 bg-inset"><span className="block h-full bg-chart-2" style={{ width: `${largest ? (100 * Number(facet.count)) / Number(largest) : 0}%` }}/></span></RosterCell>
+            <RosterCell end>{counter.format(facet.count)}</RosterCell>
+          </RosterRow>)}</tbody>
+        </Roster>
+        <p className="pt-4 text-note text-muted-foreground">Counted from the fleet index, generation {result.indexGeneration.toString()}.</p>
+      </>)}
+    <Section title="There is no list of repositories" className="mt-8 max-w-[860px]">
+      <p className="text-(--text-secondary)">
+        A repository is something an application names, not something Paprika keeps a list of. Counting the ones on screen
+        would give a number that changes with the page, so it is left out. Open an application to see its repository and the
+        revision it runs.
+      </p>
+    </Section>
+  </>
+}
 
-      {result ? (
-        <Blueprint>
-          <BoardHeader
-            index="01"
-            title="Where the fleet deploys from"
-            meta={`${counter.format(result.total)} applications · gen ${result.indexGeneration.toString()}`}
-          />
-          {sources.length === 0 ? (
-            <p role="status" className="px-3.5 py-6 text-reason text-muted-foreground">
-              No application in this scope reports a source type.
-            </p>
-          ) : (
-            <table
-              aria-label="Applications by source type"
-              className="w-full border-collapse text-left"
-            >
-              <thead>
-                <tr className="bg-inset">
-                  <th
-                    scope="col"
-                    className="border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
-                  >
-                    Source type
-                  </th>
-                  <th
-                    scope="col"
-                    className="border-b border-rule-strong px-3.5 py-1.5 text-right font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
-                  >
-                    Applications
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sources.map((facet) => (
-                  <tr
-                    key={facet.label}
-                    className="border-b border-rule-soft last:border-b-0"
-                  >
-                    <th scope="row" className="px-3.5 py-2 font-normal">
-                      <SourceName state={state} facet={facet} />
-                    </th>
-                    <td className="px-3.5 py-2 text-right font-mono text-console tabular-nums">
-                      {counter.format(facet.count)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Blueprint>
-      ) : null}
+/** Where most of it comes from, in one sentence. */
+export function sourcesSay(total: bigint, sources: readonly FleetFacetBucket[]) {
+  const count = `${counter.format(total)} ${total === 1n ? "application" : "applications"}`
+  if (!sources.length) return `${count} in this scope.`
+  const top = sources.reduce((a, b) => (b.count > a.count ? b : a))
+  if (sources.length === 1) return `${count}, all from ${sourceLabel(top)}.`
+  return `${count} from ${sources.length} kinds of source. ${counter.format(top.count)} come from ${sourceLabel(top)}.`
+}
 
-      <div className="mt-4">
-        <Blueprint>
-          <BoardHeader index="02" title="Repository inventory" />
-          <div role="status" className="px-3.5 py-5">
-            <p className="max-w-prose text-reason text-neutral-800">
-              Paprika has no repository inventory: a repository is a property of
-              an application, not an object this API lists. Rather than count
-              distinct repositories from whichever applications happen to be
-              loaded — a number that would change with the page size — the
-              console reports the source of each application on its own record.
-            </p>
-            <p className="mt-2 font-mono text-meta text-muted-foreground">
-              Open an application to see its source type, repository and
-              resolved revision.
-            </p>
-          </div>
-        </Blueprint>
-      </div>
-    </div>
-  )
+function sourceLabel(facet: FleetFacetBucket) {
+  const source = asFleetSource(facet.value)
+  return source ? SOURCE_LABELS[source] : facet.label
 }
 
 /**
@@ -189,13 +149,8 @@ function SourceName({
   facet: FleetFacetBucket
 }) {
   const source = asFleetSource(facet.value)
-  const label = source ? SOURCE_LABELS[source] : facet.label
   if (!source) {
-    return (
-      <span className="font-cond text-name font-semibold tracking-[0.02em]">
-        {label}
-      </span>
-    )
+    return <span className="font-cond text-[20px] leading-6 font-semibold">{facet.label}</span>
   }
   const params = serializeFleetQuery(
     mergeFleetQuery(state, { view: "table", sources: [source] })
@@ -203,9 +158,9 @@ function SourceName({
   return (
     <Link
       href={`/dashboard/applications/?${params.toString()}`}
-      className="font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
+      className={rosterNameClass}
     >
-      {label}
+      {SOURCE_LABELS[source]}
     </Link>
   )
 }

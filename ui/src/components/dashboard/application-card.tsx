@@ -28,7 +28,7 @@ function PhaseTimeline({ phase }: { phase: string }) {
         const isPast = i < currentIdx
         const isFailed = failedPhases.has(phase) && i === currentIdx
         let dotClass = "bg-muted-foreground/20"
-        if (isPast) dotClass = "bg-emerald-500"
+        if (isPast) dotClass = "bg-status-healthy-text"
         if (isActive && !isFailed) dotClass = "bg-primary animate-pulse"
         if (isFailed) dotClass = "bg-destructive"
 
@@ -58,7 +58,7 @@ function SyncWindowBadge({
     <Link
       href={href}
       title={cond.message || "Inspect sync window schedule and rules"}
-      className="inline-flex items-center gap-1 rounded-[2px] bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-500 border border-amber-500/20 hover:bg-amber-500/20"
+      className="inline-flex items-center gap-1 rounded-[4px] bg-status-degraded-fill px-1.5 py-0.5 text-meta font-medium text-status-degraded-text border border-status-degraded-line hover:bg-status-degraded-fill"
     >
       <Clock className="size-3" />
       {label}
@@ -89,8 +89,8 @@ function PromotionBadge({
       title={cond.message || "Inspect promotion candidate and verification state"}
       className={
         failed
-          ? "inline-flex items-center gap-1 rounded-[2px] bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive border border-destructive/20 hover:bg-destructive/20"
-          : "inline-flex items-center gap-1 rounded-[2px] bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-500 border border-amber-500/20 hover:bg-amber-500/20"
+          ? "inline-flex items-center gap-1 rounded-[4px] bg-destructive/10 px-1.5 py-0.5 text-meta font-medium text-destructive border border-destructive/20 hover:bg-destructive/20"
+          : "inline-flex items-center gap-1 rounded-[4px] bg-status-degraded-fill px-1.5 py-0.5 text-meta font-medium text-status-degraded-text border border-status-degraded-line hover:bg-status-degraded-fill"
       }
     >
       <AlertTriangle className="size-3" />
@@ -102,15 +102,15 @@ function PromotionBadge({
 function SourceIcon({ type }: { type: string }) {
   switch (type) {
     case "git":
-      return <GitBranch className="size-3.5 text-emerald-500" />
+      return <GitBranch className="size-3.5 text-status-healthy-text" />
     case "s3":
-      return <Database className="size-3.5 text-blue-500" />
+      return <Database className="size-3.5 text-status-progressing-text" />
     case "helm":
-      return <Package className="size-3.5 text-violet-500" />
+      return <Package className="size-3.5 text-status-missing-text" />
     case "inline":
-      return <Package className="size-3.5 text-amber-500" />
+      return <Package className="size-3.5 text-status-degraded-text" />
     case "oci":
-      return <Container className="size-3.5 text-sky-500" />
+      return <Container className="size-3.5 text-status-progressing-text" />
     default:
       return <Package className="size-3.5 text-muted-foreground" />
   }
@@ -158,14 +158,14 @@ function SourceInfo({ source }: { source?: Application["source"] }) {
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2.5 py-2">
+      <div className="flex items-center gap-1.5 rounded-[4px] bg-inset px-2.5 py-2">
         <SourceIcon type={type} />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-medium text-muted-foreground">{label}</p>
-          <p className="truncate font-mono text-xs font-medium">{lines[0] || "—"}</p>
+          <p className="text-meta font-medium text-muted-foreground">{label}</p>
+          <p className="truncate font-mono text-note font-medium">{lines[0] || "—"}</p>
         </div>
         {source.pollInterval && (
-          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono text-muted-foreground">
+          <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-meta font-mono text-muted-foreground">
             {source.pollInterval}
           </span>
         )}
@@ -173,14 +173,14 @@ function SourceInfo({ source }: { source?: Application["source"] }) {
       {lines.length > 1 && (
         <div className="pl-1 space-y-0.5">
           {lines.slice(1).map((line, i) => (
-            <p key={i} className="truncate font-mono text-[11px] text-muted-foreground">{line}</p>
+            <p key={i} className="truncate font-mono text-meta text-muted-foreground">{line}</p>
           ))}
         </div>
       )}
       {source.secretRef && (
         <div className="flex items-center gap-1 pl-1">
           <AlertCircle className="size-3 text-warning" />
-          <span className="text-[10px] text-warning">uses secret: {source.secretRef}</span>
+          <span className="text-meta text-warning">uses secret: {source.secretRef}</span>
         </div>
       )}
     </div>
@@ -190,19 +190,19 @@ function SourceInfo({ source }: { source?: Application["source"] }) {
 function SourceHashInfo({ application }: { application: Application }) {
   if (!application.sourceHash && !application.sourceRevision) return null
   return (
-    <div className="flex items-center gap-2 rounded-[2px] bg-inset px-2 py-1.5">
-      <CheckCircle2 className="size-3 shrink-0 text-emerald-500" />
+    <div className="flex items-center gap-2 rounded-[4px] bg-inset px-2 py-1.5">
+      <CheckCircle2 className="size-3 shrink-0 text-status-healthy-text" />
       <div className="min-w-0 flex-1">
         {application.sourceHash && (
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-muted-foreground">hash</span>
-            <code className="truncate text-[11px] font-mono">{application.sourceHash.slice(0, 16)}</code>
+            <span className="text-meta text-muted-foreground">hash</span>
+            <code className="truncate text-meta font-mono">{application.sourceHash.slice(0, 16)}</code>
           </div>
         )}
         {application.sourceRevision && (
           <div className="flex items-center gap-1.5">
-            <span className="text-[10px] text-muted-foreground">rev</span>
-            <code className="truncate text-[11px] font-mono">{application.sourceRevision.slice(0, 12)}</code>
+            <span className="text-meta text-muted-foreground">rev</span>
+            <code className="truncate text-meta font-mono">{application.sourceRevision.slice(0, 12)}</code>
           </div>
         )}
       </div>
@@ -212,15 +212,15 @@ function SourceHashInfo({ application }: { application: Application }) {
 
 function HealthIndicator({ health }: { health: string }) {
   const config: Record<string, { icon: typeof Heart; color: string; label: string }> = {
-    Healthy: { icon: Heart, color: "text-emerald-500", label: "Healthy" },
+    Healthy: { icon: Heart, color: "text-status-healthy-text", label: "Healthy" },
     Degraded: { icon: XCircle, color: "text-destructive", label: "Degraded" },
-    Progressing: { icon: Activity, color: "text-amber-500", label: "Progressing" },
+    Progressing: { icon: Activity, color: "text-status-degraded-text", label: "Progressing" },
     Unknown: { icon: AlertCircle, color: "text-muted-foreground", label: "Unknown" },
   }
   const { icon: Icon, color, label } = config[health] ?? config.Unknown
 
   return (
-    <span className={`inline-flex items-center gap-1 text-[11px] font-medium ${color}`}>
+    <span className={`inline-flex items-center gap-1 text-meta font-medium ${color}`}>
       <Icon className="size-3" />
       {label}
     </span>
@@ -231,9 +231,9 @@ function HealthChecksList({ checks }: { checks: Application["healthChecks"] }) {
   if (!checks || checks.length === 0) return null
 
   const statusColor: Record<string, string> = {
-    Healthy: "text-emerald-500",
+    Healthy: "text-status-healthy-text",
     Degraded: "text-destructive",
-    Progressing: "text-amber-500",
+    Progressing: "text-status-degraded-text",
     Unknown: "text-muted-foreground",
   }
   const statusIcon: Record<string, typeof CheckCircle2> = {
@@ -249,23 +249,23 @@ function HealthChecksList({ checks }: { checks: Application["healthChecks"] }) {
         const Icon = statusIcon[check.status] ?? AlertCircle
         const color = statusColor[check.status] ?? "text-muted-foreground"
         return (
-          <div key={check.name} className="flex items-start gap-1.5 rounded-[2px] bg-inset px-2 py-1.5">
+          <div key={check.name} className="flex items-start gap-1.5 rounded-[4px] bg-inset px-2 py-1.5">
             <Icon className={`mt-0.5 size-3 shrink-0 ${color}`} />
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <span className="truncate font-mono text-[11px] font-medium">{check.name}</span>
-                <span className={`shrink-0 text-[10px] font-medium ${color}`}>{check.status}</span>
+                <span className="truncate font-mono text-meta font-medium">{check.name}</span>
+                <span className={`shrink-0 text-meta font-medium ${color}`}>{check.status}</span>
               </div>
               {check.message && (
-                <p className="truncate text-[10px] text-muted-foreground">{check.message}</p>
+                <p className="truncate text-meta text-muted-foreground">{check.message}</p>
               )}
               {check.httpStatusCode > 0 && (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-meta text-muted-foreground">
                   HTTP {check.httpStatusCode}
                 </p>
               )}
               {check.checkedAt && (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="text-meta text-muted-foreground">
                   {new Date(Number(check.checkedAt) * 1000).toLocaleTimeString()}
                 </p>
               )}
@@ -281,8 +281,8 @@ function ResourceSyncList({ resources }: { resources: Application["resources"] }
   if (!resources || resources.length === 0) return null
 
   const statusColor: Record<string, string> = {
-    Synced: "text-emerald-500",
-    OutOfSync: "text-amber-500",
+    Synced: "text-status-healthy-text",
+    OutOfSync: "text-status-degraded-text",
     Missing: "text-destructive",
     Pruned: "text-muted-foreground",
   }
@@ -296,18 +296,18 @@ function ResourceSyncList({ resources }: { resources: Application["resources"] }
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-medium text-muted-foreground">Resources</span>
-        <span className="text-[10px] text-muted-foreground tabular-nums">{resources.length} total</span>
+        <span className="text-meta font-medium text-muted-foreground">Resources</span>
+        <span className="text-meta text-muted-foreground tabular-nums">{resources.length} total</span>
       </div>
       {resources.map((r) => {
         const Icon = statusIcon[r.status] ?? AlertCircle
         const color = statusColor[r.status] ?? "text-muted-foreground"
         return (
-          <div key={`${r.kind}/${r.name}`} className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2 py-1">
+          <div key={`${r.kind}/${r.name}`} className="flex items-center gap-1.5 rounded-[4px] bg-inset px-2 py-1">
             <Icon className={`size-3 shrink-0 ${color}`} />
-            <span className="text-[10px] font-mono text-muted-foreground">{r.kind}</span>
-            <span className="text-[10px] font-medium">{r.name}</span>
-            <span className={`ml-auto text-[10px] font-medium ${color}`}>{r.status}</span>
+            <span className="text-meta font-mono text-muted-foreground">{r.kind}</span>
+            <span className="text-meta font-medium">{r.name}</span>
+            <span className={`ml-auto text-meta font-medium ${color}`}>{r.status}</span>
           </div>
         )
       })}
@@ -319,9 +319,9 @@ function ResourceHealthList({ healths }: { healths: Application["resourceHealth"
   if (!healths || healths.length === 0) return null
 
   const healthColor: Record<string, string> = {
-    Healthy: "text-emerald-500",
+    Healthy: "text-status-healthy-text",
     Degraded: "text-destructive",
-    Progressing: "text-amber-500",
+    Progressing: "text-status-degraded-text",
     Unknown: "text-muted-foreground",
     Missing: "text-destructive",
   }
@@ -336,19 +336,19 @@ function ResourceHealthList({ healths }: { healths: Application["resourceHealth"
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-medium text-muted-foreground">Resource Health</span>
-        <span className="text-[10px] text-muted-foreground tabular-nums">{healths.length} resources</span>
+        <span className="text-meta font-medium text-muted-foreground">Resource Health</span>
+        <span className="text-meta text-muted-foreground tabular-nums">{healths.length} resources</span>
       </div>
       {healths.map((h) => {
         const Icon = healthIcon[h.health] ?? AlertCircle
         const color = healthColor[h.health] ?? "text-muted-foreground"
         return (
-          <div key={`${h.kind}/${h.name}`} className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2 py-1">
+          <div key={`${h.kind}/${h.name}`} className="flex items-center gap-1.5 rounded-[4px] bg-inset px-2 py-1">
             <Icon className={`size-3 shrink-0 ${color}`} />
-            <span className="text-[10px] font-mono text-muted-foreground">{h.kind}</span>
-            <span className="text-[10px] font-medium">{h.name}</span>
-            {h.message && <span className="text-[10px] text-muted-foreground truncate flex-1">{h.message}</span>}
-            <span className={`ml-auto text-[10px] font-medium ${color}`}>{h.health}</span>
+            <span className="text-meta font-mono text-muted-foreground">{h.kind}</span>
+            <span className="text-meta font-medium">{h.name}</span>
+            {h.message && <span className="text-meta text-muted-foreground truncate flex-1">{h.message}</span>}
+            <span className={`ml-auto text-meta font-medium ${color}`}>{h.health}</span>
           </div>
         )
       })}
@@ -379,7 +379,7 @@ function SyncButton({ application, onSynced }: { application: Application; onSyn
       <button
         onClick={handleSync}
         disabled={syncing}
-        className="flex items-center gap-1.5 rounded-[2px] border border-rule-faint bg-background px-2.5 py-1.5 text-xs font-medium text-foreground transition-[background-color,box-shadow] hover:bg-accent hover:text-accent-foreground active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-[4px] border border-rule-faint bg-background px-2.5 py-1.5 text-note font-medium text-foreground transition-[background-color,box-shadow] hover:bg-accent hover:text-accent-foreground active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50"
       >
         {syncing ? (
           <Loader2 className="size-3 animate-spin" />
@@ -389,7 +389,7 @@ function SyncButton({ application, onSynced }: { application: Application; onSyn
         {syncing ? "Syncing..." : "Re-sync"}
       </button>
       {error && (
-        <span className="text-[10px] text-destructive">{error}</span>
+        <span className="text-meta text-destructive">{error}</span>
       )}
     </div>
   )
@@ -404,13 +404,13 @@ function StagePill({ stage }: { stage: Application["stages"][number] }) {
   }
   return (
     <div
-      className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs ${phaseColor[stage.phase] ?? "bg-muted text-muted-foreground border-rule-faint"}`}
+      className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-note ${phaseColor[stage.phase] ?? "bg-muted text-muted-foreground border-rule-faint"}`}
     >
-      <span className="flex size-4 items-center justify-center rounded-full bg-background text-[10px] font-semibold ring-1 ring-inset ring-border">
+      <span className="flex size-4 items-center justify-center rounded-full bg-background text-meta font-semibold ring-1 ring-inset ring-border">
         {stage.ring}
       </span>
       <span className="font-mono">{stage.name}</span>
-      <span className="text-[10px] opacity-70">{stage.phase}</span>
+      <span className="text-meta opacity-70">{stage.phase}</span>
     </div>
   )
 }
@@ -444,12 +444,12 @@ function ApprovalGateButton({ application, onApproved }: { application: Applicat
           <button
             onClick={() => handleApprove(gate.name)}
             disabled={approving}
-            className="flex items-center gap-1.5 rounded-[2px] bg-primary px-2.5 py-1.5 text-xs font-medium text-primary-foreground transition-[background-color,box-shadow] hover:bg-primary/90 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-[4px] bg-primary px-2.5 py-1.5 text-note font-medium text-primary-foreground transition-[background-color,box-shadow] hover:bg-primary/90 active:scale-[0.96] disabled:pointer-events-none disabled:opacity-50"
           >
             {approving ? <Loader2 className="size-3 animate-spin" /> : <CheckCircle2 className="size-3" />}
             {approving ? "Approving..." : `Approve ${gate.name}`}
           </button>
-          {error && <span className="text-[10px] text-destructive">{error}</span>}
+          {error && <span className="text-meta text-destructive">{error}</span>}
         </div>
       ))}
     </div>
@@ -461,7 +461,7 @@ function AnalysisSummary({ results }: { results?: Application["analysisResults"]
   const failed = results.filter((r) => !r.passed).length
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[11px] text-muted-foreground">Analysis</span>
+      <span className="text-meta text-muted-foreground">Analysis</span>
       <Badge className={`gap-1 ${failed > 0 ? "bg-destructive/10 text-destructive border-destructive/20" : "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"}`}>
         {failed > 0 ? <XCircle className="size-3" /> : <CheckCircle2 className="size-3" />}
         {results.length - failed}/{results.length}
@@ -479,13 +479,13 @@ function PolicySummary({ results }: { results?: PolicyResult[] }) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[11px] text-muted-foreground">Policies</span>
-      <Badge className="gap-1 bg-emerald-500/10 text-emerald-500 border-emerald-500/20">
+      <span className="text-meta text-muted-foreground">Policies</span>
+      <Badge className="gap-1 bg-status-healthy-fill text-status-healthy-text border-status-healthy-line">
         <CheckCircle2 className="size-3" />
         {pass}
       </Badge>
       {warning > 0 && (
-        <Badge className="gap-1 bg-amber-500/10 text-amber-500 border-amber-500/20">
+        <Badge className="gap-1 bg-status-degraded-fill text-status-degraded-text border-status-degraded-line">
           <AlertTriangle className="size-3" />
           {warning}
         </Badge>
@@ -512,7 +512,7 @@ export function ApplicationCard({ application, release, onSynced }: { applicatio
             <h3 className="truncate font-mono text-sm font-medium group-hover:text-primary">
               {application.name}
             </h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-note text-muted-foreground">
               ns/{application.namespace}
             </p>
           </Link>
@@ -529,7 +529,7 @@ export function ApplicationCard({ application, release, onSynced }: { applicatio
             {onSynced && <SyncButton application={application} onSynced={onSynced} />}
             <Link
               href={detailHref}
-              className="inline-flex items-center gap-1 rounded-[2px] border border-rule-faint bg-background px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              className="inline-flex items-center gap-1 rounded-[4px] border border-rule-faint bg-background px-2 py-1 text-meta font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               View
               <ArrowRight className="size-3" />
@@ -544,21 +544,21 @@ export function ApplicationCard({ application, release, onSynced }: { applicatio
 
         <div className="grid grid-cols-2 gap-2">
           {application.currentStage && (
-            <div className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2.5 py-2">
+            <div className="flex items-center gap-1.5 rounded-[4px] bg-inset px-2.5 py-2">
               <Package className="size-3.5 text-muted-foreground" />
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] text-muted-foreground">Stage</p>
-                <p className="truncate font-mono text-xs font-medium">
+                <p className="text-meta text-muted-foreground">Stage</p>
+                <p className="truncate font-mono text-note font-medium">
                   {application.currentStage}
                 </p>
               </div>
             </div>
           )}
-          <div className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2.5 py-2">
+          <div className="flex items-center gap-1.5 rounded-[4px] bg-inset px-2.5 py-2">
             <ExternalLink className="size-3.5 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] text-muted-foreground">Strategy</p>
-              <p className="truncate font-mono text-xs font-medium">
+              <p className="text-meta text-muted-foreground">Strategy</p>
+              <p className="truncate font-mono text-note font-medium">
                 {application.strategy || "—"}
               </p>
             </div>
@@ -566,11 +566,11 @@ export function ApplicationCard({ application, release, onSynced }: { applicatio
         </div>
 
         {application.releaseRef && (
-          <div className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2.5 py-2">
+          <div className="flex items-center gap-1.5 rounded-[4px] bg-inset px-2.5 py-2">
             <Target className="size-3.5 text-muted-foreground" />
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] text-muted-foreground">Release</p>
-              <p className="truncate font-mono text-xs font-medium">{application.releaseRef}</p>
+              <p className="text-meta text-muted-foreground">Release</p>
+              <p className="truncate font-mono text-note font-medium">{application.releaseRef}</p>
             </div>
           </div>
         )}
@@ -584,10 +584,10 @@ export function ApplicationCard({ application, release, onSynced }: { applicatio
 
         {application.revision && (
           <div className="flex items-center gap-1.5">
-            <code className="rounded bg-inset px-1.5 py-0.5 text-[11px] font-mono text-muted-foreground">
+            <code className="rounded bg-inset px-1.5 py-0.5 text-meta font-mono text-muted-foreground">
               @{application.revision.slice(0, 7)}
             </code>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-meta text-muted-foreground">
               {application.syncPolicy === "Auto" ? "auto-sync" : "manual"}
             </span>
           </div>

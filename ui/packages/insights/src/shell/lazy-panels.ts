@@ -30,6 +30,10 @@ export const EventsManagerPanel = lazy(() =>
   import("../events-manager-panel").then((module) => ({ default: module.EventsManagerPanel })),
 )
 
+export const DashboardsHome = lazy(() =>
+  import("../dashboards-home").then((module) => ({ default: module.DashboardsHome })),
+)
+
 export const EventsView = lazy(() =>
   import("../events-view").then((module) => ({ default: module.EventsView })),
 )

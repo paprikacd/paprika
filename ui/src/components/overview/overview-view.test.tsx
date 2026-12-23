@@ -245,31 +245,31 @@ beforeEach(() => {
 })
 
 describe("OverviewView — data-state gating", () => {
-  it("omits the source triggers board entirely when nothing records events", async () => {
+  it("leaves out what arrived when nothing records events", async () => {
     const client = fakeClient()
     renderOverview(client)
 
-    await screen.findByRole("region", { name: "02 Health posture" })
-    expect(screen.queryByRole("region", { name: /Source triggers/ })).toBeNull()
+    await screen.findByRole("region", { name: "Health" })
+    expect(screen.queryByRole("heading", { name: "Arriving" })).toBeNull()
     expect(client.calls.listSourceEvents).toBeUndefined()
   })
 
-  it("renders the source triggers board once a recorder exists", async () => {
+  it("heads the line with what arrived once a recorder exists", async () => {
     renderOverview(fakeClient({ [DataClass.SOURCE_EVENTS]: DataState.OK }))
 
     expect(await screen.findByText("acme/checkout-api → main")).toBeDefined()
     expect(
-      screen.getByRole("region", { name: "05 Source triggers" })
+      screen.getByRole("heading", { name: "Arriving" })
     ).toBeDefined()
   })
 
-  it("omits the clusters board when no cluster projection exists", async () => {
+  it("leaves out the room left when no cluster projection exists", async () => {
     const client = fakeClient()
     renderOverview(client)
 
-    await screen.findByRole("region", { name: "02 Health posture" })
+    await screen.findByRole("region", { name: "Health" })
     expect(
-      screen.queryByRole("region", { name: /Clusters · capacity/ })
+      screen.queryByRole("region", { name: "Room left" })
     ).toBeNull()
     expect(client.calls.listClusters).toBeUndefined()
   })
@@ -283,28 +283,30 @@ describe("OverviewView — data-state gating", () => {
     )
 
     const board = await screen.findByRole("region", {
-      name: "06 Clusters · capacity",
+      name: "Room left",
     })
     expect(
       await within(board).findByText("node listing is denied for this cluster")
     ).toBeDefined()
-    expect(within(board).getByText("24")).toBeDefined()
-    expect(within(board).getByText("— / 61.2 / 72.0 cores")).toBeDefined()
-    expect(within(board).getByText("used unavailable")).toBeDefined()
+    expect(within(board).getByText(/24 apps, 31 targets/)).toBeDefined()
+    expect(within(board).getByText("10.8 cores free")).toBeDefined()
+    expect(
+      within(board).getByText("use not reported, 61.2 reserved, of 72.0")
+    ).toBeDefined()
     expect(within(board).queryByText(/0 nodes/)).toBeNull()
     expect(within(board).queryByText(/0 pods/)).toBeNull()
   })
 
-  it("omits the lifecycle board when no lifecycle projection exists", async () => {
+  it("leaves out the phases when no lifecycle projection exists", async () => {
     renderOverview(fakeClient())
 
-    await screen.findByRole("region", { name: "02 Health posture" })
+    await screen.findByRole("region", { name: "Health" })
     expect(
-      screen.queryByRole("region", { name: /Application lifecycle/ })
+      screen.queryByRole("group", { name: "By phase" })
     ).toBeNull()
   })
 
-  it("greys the lifecycle board with the server's reason when it cannot answer", async () => {
+  it("greys the phases with the server's reason when it cannot answer", async () => {
     renderOverview(
       fakeClient(
         { [DataClass.LIFECYCLE]: DataState.NOT_AVAILABLE },
@@ -312,13 +314,13 @@ describe("OverviewView — data-state gating", () => {
       )
     )
 
-    const board = await screen.findByRole("region", {
-      name: "01 Application lifecycle",
+    const board = await screen.findByRole("group", {
+      name: "By phase",
     })
     expect(
       within(board).getByText("the pipeline projection is offline")
     ).toBeDefined()
-    expect(within(board).queryByRole("heading", { name: "Source" })).toBeNull()
+    expect(within(board).queryByRole("listitem")).toBeNull()
   })
 
   it("rolls real lifecycle vectors up into per-phase figures", async () => {
@@ -326,8 +328,8 @@ describe("OverviewView — data-state gating", () => {
       fakeClient({ [DataClass.LIFECYCLE]: DataState.OK }, { lifecycle: true })
     )
 
-    const board = await screen.findByRole("region", {
-      name: "01 Application lifecycle",
+    const board = await screen.findByRole("group", {
+      name: "By phase",
     })
     expect(
       await within(board).findByText(
@@ -345,35 +347,33 @@ describe("OverviewView — data-state gating", () => {
     const client = fakeClient()
     renderOverview(client)
 
-    await screen.findByRole("region", { name: "04 Rollouts" })
-    expect(screen.queryByRole("group", { name: "Rollout window" })).toBeNull()
+    await screen.findByRole("region", { name: "Moving" })
+    expect(screen.queryByRole("group", { name: "Rollouts to show" })).toBeNull()
     expect(client.calls.listRolloutHistory).toBeUndefined()
   })
 
   it("offers the recent-rollouts tab once a recorder exists", async () => {
     renderOverview(fakeClient({ [DataClass.ROLLOUT_HISTORY]: DataState.OK }))
 
-    const tabs = await screen.findByRole("group", { name: "Rollout window" })
-    expect(within(tabs).getByRole("button", { name: /Recent/ })).toBeDefined()
+    const tabs = await screen.findByRole("group", { name: "Rollouts to show" })
+    expect(within(tabs).getByRole("button", { name: "This week" })).toBeDefined()
   })
 })
 
 describe("OverviewView — fleet figures", () => {
   it("reports health counts from the server's own buckets", async () => {
     renderOverview(fakeClient())
-    const user = userEvent.setup()
 
-    await screen.findByText("Showing 1 of 6 ranked by blast radius.")
-    const format = screen.getByRole("group", {
-      name: "Health posture format",
-    })
-    await user.click(within(format).getByRole("button", { name: "Bars" }))
-
+    await screen.findByText(/1 of 6, sorted by how much each one affects/)
+    const format = screen.getByRole("group", { name: "Show health as" })
     expect(
-      screen.getByRole("link", { name: "Healthy — 41 of 57 applications" })
+      within(format).getByRole("button", { name: "Counts" })
+    ).toHaveAttribute("aria-pressed", "true")
+    expect(
+      screen.getByRole("link", { name: "Healthy: 41 of 57 applications" })
     ).toBeDefined()
     expect(
-      screen.getByRole("link", { name: "Failed — 2 of 57 applications" })
+      screen.getByRole("link", { name: "Failed: 2 of 57 applications" })
     ).toBeDefined()
   })
 
@@ -381,7 +381,7 @@ describe("OverviewView — fleet figures", () => {
     renderOverview(fakeClient())
 
     const footnote = await screen.findByText(
-      "Showing 1 of 6 ranked by blast radius."
+      /1 of 6, sorted by how much each one affects/
     )
     expect(footnote).toBeDefined()
   })
@@ -395,61 +395,80 @@ describe("OverviewView — scope", () => {
     })
     renderOverview(client, scoped)
 
-    await screen.findByText("Showing 1 of 6 ranked by blast radius.")
+    await screen.findByText(/1 of 6, sorted by how much each one affects/)
 
     expect(client.scopes[0].projects).toEqual([
       { namespace: "payments", name: "core" },
     ])
     expect(
       screen
-        .getByRole("link", { name: "Open inventory" })
+        .getByRole("link", { name: "Open all 57 applications" })
         .getAttribute("href")
     ).toContain("project=payments%2Fcore")
   })
 })
 
-describe("OverviewView — customise and collapse", () => {
-  it("removes a board from the page when it is switched off", async () => {
+describe("OverviewView — arrange", () => {
+  it("takes a part off the page when it is switched off, and brings it back", async () => {
     renderOverview(fakeClient())
     const user = userEvent.setup()
 
-    await screen.findByText("Showing 1 of 6 ranked by blast radius.")
-    await user.click(screen.getByRole("button", { name: "Customise" }))
+    await screen.findByText(/1 of 6, sorted by how much each one affects/)
+    await user.click(screen.getByRole("button", { name: "Arrange" }))
 
-    const chip = screen.getByRole("button", { name: "Needs attention" })
+    const chip = screen.getByRole("button", { name: "Needs you" })
     expect(chip.getAttribute("aria-pressed")).toBe("true")
     await user.click(chip)
 
     await waitFor(() => {
       expect(
-        screen.queryByRole("region", { name: "03 Needs attention" })
+        screen.queryByRole("region", { name: "Needs you" })
       ).toBeNull()
     })
 
-    await user.click(screen.getByRole("button", { name: "Reset to default" }))
+    await user.click(screen.getByRole("button", { name: "Show all" }))
     expect(
-      await screen.findByRole("region", { name: "03 Needs attention" })
+      await screen.findByRole("region", { name: "Needs you" })
+    ).toBeDefined()
+  })
+})
+
+describe("OverviewView — the drawing", () => {
+  it("draws the applications in scope and says how many it leaves out", async () => {
+    renderOverview(fakeClient())
+
+    const drawing = await screen.findByRole("region", {
+      name: "Applications, by the stage they run in",
+    })
+    expect(
+      within(drawing).getByRole("link", { name: "checkout-api degraded" })
+    ).toBeDefined()
+    expect(
+      within(drawing).getByText(/The 1 that matter most, of 57 applications/)
     ).toBeDefined()
   })
 
-  it("collapses a board without removing its header", async () => {
-    renderOverview(fakeClient())
-    const user = userEvent.setup()
-
-    await screen.findByText("Showing 1 of 6 ranked by blast radius.")
-    const board = screen.getByRole("region", { name: "03 Needs attention" })
-
-    await user.click(
-      within(board).getByRole("button", {
-        name: "Collapse Needs attention board",
-      })
+  it("says which counts are the whole fleet's when the page is narrowed", async () => {
+    renderOverview(
+      fakeClient(),
+      mergeFleetQuery(DEFAULT_FLEET_QUERY, { namespaces: ["payments"] })
     )
 
-    expect(
-      within(board).queryByText("Showing 1 of 6 ranked by blast radius.")
-    ).toBeNull()
-    expect(
-      within(board).getByRole("button", { name: "Expand Needs attention board" })
-    ).toBeDefined()
+    expect(await screen.findByText(/across the whole fleet/)).toBeDefined()
+  })
+
+  it("shows the line cut, not an empty fleet, when the index does not answer", async () => {
+    const client = fakeClient()
+    client.getSystemStatus = async () => {
+      throw new Error("unavailable")
+    }
+    client.queryApplications = client.getSystemStatus as never
+    renderOverview(client)
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The fleet index is not answering"
+    )
+    expect(screen.queryByText("Nothing needs you.")).toBeNull()
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Overview")
   })
 })

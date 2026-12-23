@@ -1,18 +1,23 @@
 "use client"
 
-import { Loader2 } from "lucide-react"
+import { useState } from "react"
 
 import type { ArtifactRef, Step, StepStatus } from "@/gen/paprika/v1/api_pb"
 import {
   formatDuration,
   phaseLabel,
-  phaseTone,
+  phaseMark,
   stepElapsedMs,
 } from "@/app/dashboard/pipelines/pipeline-model"
 import { ArtifactCard } from "@/components/dashboard/artifact-card"
-import { Button } from "@/components/ui/button"
+import { LogPane } from "@/components/dashboard/log-pane"
+import { ViewTabs } from "@/components/dashboard/view-tabs"
+import { Facts } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { cn } from "@/lib/utils"
+
+type StepView = "log" | "made" | "setup"
 
 interface StepDetailPanelProps {
   step: Step | null
@@ -23,7 +28,7 @@ interface StepDetailPanelProps {
   onSkip: () => void
   /** Overrides default step-phase retry button disabled state. */
   retryDisabled?: boolean
-  /** Overrides default "Retry step" button text (e.g. "Review retry"). */
+  /** Overrides default button text. */
   retryLabel?: string
   /** Optional contextual explanation shown below actions (e.g. cancelled pipeline semantics). */
   retryHint?: string | null
@@ -34,7 +39,7 @@ interface StepDetailPanelProps {
    * cannot supply it — the segment is then absent rather than zeroed.
    */
   resourceLabel?: string | null
-  /** Renders the "Full logs" action when the caller can widen the tail. */
+  /** Renders the "Whole log" action when the caller can widen the tail. */
   onLoadFullLogs?: () => void
   showingFullLogs?: boolean
   /** Clock for a running step's elapsed time. */
@@ -60,7 +65,7 @@ export function StepDetailPanel({
   onRetry,
   onSkip,
   retryDisabled,
-  retryLabel = "Retry step",
+  retryLabel = "Try this step again",
   retryHint,
   actionError,
   resourceLabel,
@@ -71,157 +76,141 @@ export function StepDetailPanel({
   artifactDownloadUrls,
   className,
 }: StepDetailPanelProps) {
+  const [view, setView] = useState<StepView>("log")
+
   if (!step) {
     return (
-      <div
-        className={cn(
-          "flex h-full items-center justify-center p-6 text-console text-muted-foreground",
-          className
-        )}
-      >
-        Select a step to view details
-      </div>
+      <p className={cn("border-t-2 border-line pt-3 text-(--text-secondary)", className)}>
+        Choose a step to see its log.
+      </p>
     )
   }
 
   const phase = status?.phase ?? ""
   const elapsed = nowMs ? stepElapsedMs(status, nowMs) : null
-  const startedLabel = formatStepTimestamp(status?.startedAt)
-  const completedLabel = formatStepTimestamp(status?.completedAt)
-  const meta = [
-    step.image,
-    resourceLabel ?? "",
-    elapsed === null ? "" : formatDuration(elapsed),
-  ].filter(Boolean)
+  const started = formatStepTimestamp(status?.startedAt)
+  const finished = formatStepTimestamp(status?.completedAt)
+  const took = elapsed === null ? null : formatDuration(elapsed)
+  const made = artifacts ?? []
 
   const isRetryDisabled =
     retryDisabled !== undefined
       ? retryDisabled
       : phase !== "Failed" && phase !== "Skipped"
 
+  const facts = [
+    { label: "Image", value: step.image, mono: true },
+    { label: "Runs after", value: step.depends.join(", ") || "Nothing, it starts the run" },
+    { label: "May use", value: resourceLabel },
+    { label: "Started", value: started },
+    { label: "Finished", value: finished },
+    { label: "Took", value: finished ? took : null },
+  ]
+    .filter((fact) => fact.value)
+    .map(({ label, value, mono }) => ({
+      label,
+      value: mono ? <span className="font-mono text-note break-all">{value}</span> : value,
+    }))
+
   return (
-    <div className={cn("flex min-h-0 flex-col", className)}>
-      <div className="border-b border-rule px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="min-w-0 truncate font-cond text-board font-semibold tracking-[0.02em] text-foreground">
-            {step.name}
-          </h3>
-          <StatusPill tone={phaseTone(phase)} label={phaseLabel(phase)} />
-        </div>
-        {meta.length > 0 ? (
-          <p className="mt-1 truncate font-mono text-meta text-neutral-600">
-            {meta.join(" · ")}
-          </p>
-        ) : null}
-        {startedLabel ? (
-          <p
-            data-testid="step-timing-metrics"
-            className="mt-1 font-mono text-meta text-neutral-600 tabular-nums"
-          >
-            Started {startedLabel}
-            {completedLabel ? ` · Finished ${completedLabel}` : " · In progress"}
-          </p>
-        ) : null}
+    <section
+      aria-label={`Step ${step.name}`}
+      className={cn("flex min-w-0 flex-col border-t-2 border-line pt-3", className)}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <h2 className="min-w-0 font-cond text-board leading-7 font-semibold break-words">
+          {step.name}
+        </h2>
+        <StatusPill
+          tone={phaseMark(phase)}
+          label={phase === "Running" && took ? `Running for ${took}` : phaseLabel(phase)}
+          className="mr-auto"
+        />
+        <ViewTabs
+          label={`About ${step.name}`}
+          tabs={[
+            { value: "log", label: "Log" },
+            { value: "made", label: "Made", count: made.length },
+            { value: "setup", label: "Setup" },
+          ]}
+          value={view}
+          onValueChange={setView}
+          className="gap-5"
+        />
       </div>
 
-      <section
-        aria-labelledby="step-log-heading"
-        className="min-h-0 border-b border-rule bg-ink-surface"
-      >
-        <h4 id="step-log-heading" className="sr-only">
-          Logs for {step.name}
-        </h4>
-        {logsLoading ? (
-          <p className="flex items-center gap-2 p-3 font-mono text-note text-ink-muted">
-            <Loader2 aria-hidden className="size-3 animate-spin" />
-            Loading logs…
-          </p>
-        ) : logs ? (
-          <pre
-            tabIndex={0}
-            className="m-0 max-h-[280px] overflow-auto p-[11px] font-mono text-note leading-[1.7] whitespace-pre-wrap text-log-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink-accent"
-          >
-            {logs}
-          </pre>
-        ) : (
-          <p className="p-3 font-mono text-note text-ink-faint">
-            No logs available
-          </p>
-        )}
-      </section>
-
-      <div className="flex flex-wrap items-center gap-1.5 px-3 py-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-note"
-          disabled={isRetryDisabled}
-          onClick={onRetry}
-        >
-          {retryLabel}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          className="text-note"
-          disabled={phase !== "" && phase !== "Pending"}
-          onClick={onSkip}
-        >
-          Skip
-        </Button>
-        {onLoadFullLogs ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-note text-primary"
-            disabled={showingFullLogs}
-            onClick={onLoadFullLogs}
-          >
-            {showingFullLogs ? "Showing full logs" : "Full logs"}
-          </Button>
-        ) : null}
-      </div>
-
-      {actionError ? (
-        <div
-          role="alert"
-          className="border-t border-status-failed-line bg-status-failed-fill px-3 py-2 text-meta text-status-failed-text"
-        >
-          {actionError}
-        </div>
-      ) : null}
-
-      {retryHint ? (
-        <p className="border-t border-rule/70 bg-inset/40 px-3 py-1.5 text-meta text-neutral-600">
-          {retryHint}
-        </p>
-      ) : null}
-
-      {artifacts && artifacts.length > 0 ? (
-        <section
-          aria-label={`Outputs for ${step.name}`}
-          data-testid="step-artifacts-section"
-          className="border-t border-rule"
-        >
-          <div className="flex items-center justify-between border-b border-rule-soft bg-inset px-3 py-1.5">
-            <h4 className="font-mono text-kicker tracking-[0.12em] text-neutral-700 uppercase">
-              Step outputs
-            </h4>
-            <span className="font-mono text-meta text-neutral-600">
-              {artifacts.length}
-            </span>
-          </div>
-          <ul className="list-none">
-            {artifacts.map((artifact) => (
-              <ArtifactCard
-                key={`${artifact.producingStep}/${artifact.name}`}
-                artifact={artifact}
-                downloadUrl={artifactDownloadUrls?.get(artifact.name)}
-              />
-            ))}
-          </ul>
+      {view === "log" ? (
+        <section aria-label={`Log of ${step.name}`} className="mt-3 flex flex-col">
+          {logsLoading ? (
+            <p className="min-h-[220px] bg-inset px-[18px] py-3.5 text-muted-foreground">
+              Reading the log
+            </p>
+          ) : logs ? (
+            <LogPane text={logs} className="max-h-[420px] min-h-[220px]" />
+          ) : (
+            <p className="min-h-[220px] bg-inset px-[18px] py-3.5 text-muted-foreground">
+              No log for this step.
+            </p>
+          )}
         </section>
       ) : null}
-    </div>
+
+      {view === "made" ? (
+        <section
+          aria-label={`What ${step.name} made`}
+          data-testid="step-artifacts-section"
+          className="mt-2 min-h-[220px]"
+        >
+          {made.length === 0 ? (
+            <p className="pt-2 text-(--text-secondary)">This step made nothing to keep.</p>
+          ) : (
+            <ul>
+              {made.map((artifact) => (
+                <ArtifactCard
+                  key={`${artifact.producingStep}/${artifact.name}`}
+                  artifact={artifact}
+                  downloadUrl={artifactDownloadUrls?.get(artifact.name)}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      {view === "setup" ? (
+        <div data-testid="step-setup" className="mt-3 min-h-[220px]">
+          <Facts items={facts} />
+          {step.script ? (
+            <pre className="mt-3.5 overflow-auto bg-inset px-3.5 py-3 font-mono text-note leading-5 break-words whitespace-pre-wrap">
+              {step.script}
+            </pre>
+          ) : null}
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2.5 pt-3.5">
+        <ConsoleButton disabled={isRetryDisabled} onClick={onRetry}>
+          {retryLabel}
+        </ConsoleButton>
+        <ConsoleButton disabled={phase !== "" && phase !== "Pending"} onClick={onSkip}>
+          Skip it
+        </ConsoleButton>
+        {onLoadFullLogs ? (
+          <ConsoleButton disabled={showingFullLogs} onClick={onLoadFullLogs}>
+            {showingFullLogs ? "This is the whole log" : "Whole log"}
+          </ConsoleButton>
+        ) : null}
+        {retryHint ? (
+          <span className="min-w-0 flex-1 basis-60 text-note text-muted-foreground">
+            {retryHint}
+          </span>
+        ) : null}
+      </div>
+      {actionError ? (
+        <p role="alert" className="pt-2.5 text-console text-status-failed-text">
+          {actionError}
+        </p>
+      ) : null}
+    </section>
   )
 }

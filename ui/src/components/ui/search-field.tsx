@@ -35,7 +35,7 @@ export interface SearchFieldProps
 }
 
 /**
- * Gamma Search field, adapted to the console's paper/steel vocabulary.
+ * The console's search field.
  *
  * A labelled native search input with a clear action that returns focus to the
  * field, and — when the caller passes `onSearch` — an explicit search action
@@ -98,13 +98,13 @@ export function SearchField({
         className={cn(
           "flex w-full min-w-0 items-center gap-2",
           variant === "field" &&
-            "h-[34px] border border-rule bg-card px-2.5 focus-within:border-ring",
+            "h-9 rounded-[4px] border border-input bg-card px-[11px] focus-within:outline-2 focus-within:outline-offset-1 focus-within:outline-ring pointer-coarse:h-11",
           disabled && "opacity-55"
         )}
       >
         <Search
-          className="size-3.5 shrink-0 text-neutral-600"
-          strokeWidth={1.5}
+          className="size-4 shrink-0 text-muted-foreground"
+          strokeWidth={1.75}
           aria-hidden="true"
         />
         <label
@@ -112,7 +112,7 @@ export function SearchField({
           className={cn(
             hideLabel
               ? "sr-only"
-              : "flex-none font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase"
+              : "flex-none text-note text-muted-foreground"
           )}
         >
           {label}
@@ -131,7 +131,7 @@ export function SearchField({
           aria-describedby={describedBy}
           className={cn(
             "min-w-0 flex-1 border-0 bg-transparent text-console",
-            "placeholder:text-neutral-500",
+            "placeholder:text-muted-foreground",
             "[&::-webkit-search-cancel-button]:appearance-none",
             variant === "field"
               ? "outline-none"
@@ -145,8 +145,8 @@ export function SearchField({
             disabled={disabled || readOnly}
             onClick={clear}
             className={cn(
-              "inline-flex size-[22px] flex-none cursor-pointer items-center justify-center border-0 bg-transparent",
-              "text-neutral-600 hover:bg-inset hover:text-foreground",
+              "inline-flex size-[22px] flex-none cursor-pointer items-center justify-center rounded-[4px] border-0 bg-transparent",
+              "text-muted-foreground hover:bg-inset hover:text-foreground",
               "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
               "pointer-coarse:size-11",
               "disabled:cursor-not-allowed"
@@ -162,8 +162,8 @@ export function SearchField({
             disabled={disabled}
             onClick={() => onSearch(current)}
             className={cn(
-              "inline-flex h-[22px] flex-none cursor-pointer items-center border border-rule bg-card px-2",
-              "font-cond text-note font-semibold tracking-[0.04em]",
+              "inline-flex h-[22px] flex-none cursor-pointer items-center rounded-[4px] border border-rule-strong bg-card px-2",
+              "text-note font-medium",
               "hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
               "pointer-coarse:h-11",
               "disabled:cursor-not-allowed"

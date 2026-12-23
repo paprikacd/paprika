@@ -32,7 +32,7 @@ function deferred<T>() {
 }
 
 const plotted = (container: HTMLElement) => container.querySelector("svg.ts-chart");
-const line = (container: HTMLElement) => container.querySelector('g.ts-chart__line path[stroke-width="1.8"]')?.getAttribute("d") ?? null;
+const line = (container: HTMLElement) => container.querySelector('g.ts-chart__line path[stroke-width="2.5"], g.ts-chart__line path[stroke-width="1.75"]')?.getAttribute("d") ?? null;
 
 afterEach(() => {
   viewport.width = 1200;

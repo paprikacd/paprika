@@ -30,7 +30,7 @@ describe("series colour identity in drawn charts", () => {
     const first = render(<WidgetVisualization widget={timeseries(overview)} result={{ series: overview }} />);
     const firstColours = strokesByName(first.container, overview);
     first.unmount();
-    const budget = [sample("checkout", 9)];
+    const budget = [sample("checkout", 9), sample("zeta", 4)];
     const second = render(<WidgetVisualization widget={timeseries(budget)} result={{ series: budget }} />);
     const checkout = '{service="checkout"}';
     expect(strokesByName(second.container, budget)[checkout]).toBe(firstColours[checkout]);
@@ -91,7 +91,9 @@ describe("series colour identity in drawn charts", () => {
   // (insights-series-identity). Here the stat and the time series ask the same helper, so they must agree.
   it("gives a stat's series the colour its time series gets, and an unlabelled series the first slot", () => {
     const stat: Widget = { id: "checkout-rate", title: "Checkout rate", type: "stat", providerId: "prom", query: "rate", unit: "req/s", layout: { x: 0, y: 0, w: 4, h: 3 }, options: { showSparkline: true } };
-    expect(widgetSeriesColors([sample("checkout", 9)], stat)[0].color).toBe(slotOf(service("checkout")));
+    expect(widgetSeriesColors([sample("checkout", 9), sample("worker", 3)], stat)[0].color).toBe(slotOf(service("checkout")));
+    // On its own there is nothing to tell it apart from, so it is ink.
+    expect(widgetSeriesColors([sample("checkout", 9)], stat)[0].color).toBe(seriesSlot(0));
     expect(widgetSeriesColors([{ name: "Value", labels: {}, points: [] }], stat)[0].color).toBe(seriesSlot(0));
   });
 

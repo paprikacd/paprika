@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
-import { FacetToolbar } from "@/components/fleet/facet-toolbar"
+import { FilterPanel, FleetSearch } from "@/components/fleet/facet-toolbar"
 import type { FleetFacetBucket } from "@/lib/fleet-client"
 import { DEFAULT_FLEET_QUERY, type FleetQueryState } from "@/lib/fleet-query"
 
@@ -26,29 +26,29 @@ const facets = [
   facet("source_type", "helm", "Helm", 33),
 ]
 
-describe("FacetToolbar", () => {
-  it("names each chip with its server-counted bucket", () => {
-    render(<FacetToolbar state={state()} facets={facets} onPatch={vi.fn()} />)
+describe("FilterPanel", () => {
+  it("names each entry with its server-counted bucket", () => {
+    render(<FilterPanel state={state()} facets={facets} onPatch={vi.fn()} />)
 
     expect(
       screen.getByRole("button", { name: "Degraded, 4 applications" }),
     ).toHaveAttribute("aria-pressed", "false")
     expect(
-      screen.getByRole("button", { name: "Out of sync, 8 applications" }),
+      screen.getByRole("button", { name: "Differs from Git, 8 applications" }),
     ).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Helm, 33 applications" })).toBeInTheDocument()
   })
 
-  it("renders no chip for a dimension the index reported nothing for", () => {
-    render(<FacetToolbar state={state()} facets={[]} onPatch={vi.fn()} />)
+  it("renders no entry for a dimension the index reported nothing for", () => {
+    render(<FilterPanel state={state()} facets={[]} onPatch={vi.fn()} />)
 
-    expect(screen.getByText("No facets in this scope")).toBeInTheDocument()
+    expect(screen.getByText("There is nothing to filter by here.")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /applications$/ })).not.toBeInTheDocument()
   })
 
   it("adds a facet to its own query field when pressed", () => {
     const onPatch = vi.fn()
-    render(<FacetToolbar state={state()} facets={facets} onPatch={onPatch} />)
+    render(<FilterPanel state={state()} facets={facets} onPatch={onPatch} />)
 
     fireEvent.click(screen.getByRole("button", { name: "Degraded, 4 applications" }))
 
@@ -58,7 +58,7 @@ describe("FacetToolbar", () => {
   it("removes an active facet and shows it as pressed", () => {
     const onPatch = vi.fn()
     render(
-      <FacetToolbar
+      <FilterPanel
         state={state({ health: ["degraded"] })}
         facets={facets}
         onPatch={onPatch}
@@ -72,17 +72,17 @@ describe("FacetToolbar", () => {
     expect(onPatch).toHaveBeenCalledWith({ health: [] })
   })
 
-  it("clears every facet dimension at once", () => {
+  it("clears every filter at once", () => {
     const onPatch = vi.fn()
     render(
-      <FacetToolbar
+      <FilterPanel
         state={state({ health: ["degraded"], sync: ["out_of_sync"] })}
         facets={facets}
         onPatch={onPatch}
       />,
     )
 
-    fireEvent.click(screen.getByRole("button", { name: "Clear 2 facets" }))
+    fireEvent.click(screen.getByRole("button", { name: "Clear 2 filters" }))
 
     expect(onPatch).toHaveBeenCalledWith({
       health: [],
@@ -98,7 +98,7 @@ describe("FacetToolbar", () => {
     vi.useFakeTimers()
     try {
       const onPatch = vi.fn()
-      render(<FacetToolbar state={state()} facets={facets} onPatch={onPatch} />)
+      render(<FleetSearch value="" onPatch={onPatch} />)
 
       const input = screen.getByRole("searchbox", {
         name: "Filter applications by name, project, cluster or revision",
@@ -122,7 +122,7 @@ describe("FacetToolbar", () => {
       facet("stage", "rare", "rare", 1),
     ]
     render(
-      <FacetToolbar state={state({ stages: ["rare"] })} facets={many} onPatch={vi.fn()} />,
+      <FilterPanel state={state({ stages: ["rare"] })} facets={many} onPatch={vi.fn()} />,
     )
 
     expect(screen.getByRole("button", { name: "rare, 1 applications" })).toHaveAttribute(
@@ -131,18 +131,5 @@ describe("FacetToolbar", () => {
     )
     // Bounded: the long tail past the cap never reaches the DOM.
     expect(screen.queryByRole("button", { name: "stage-7, 93 applications" })).not.toBeInTheDocument()
-  })
-
-  it("reports the scope summary it is given", () => {
-    render(
-      <FacetToolbar
-        state={state()}
-        facets={facets}
-        onPatch={vi.fn()}
-        summary="100 loaded / 10000 indexed"
-      />,
-    )
-
-    expect(screen.getByText("100 loaded / 10000 indexed")).toBeInTheDocument()
   })
 })

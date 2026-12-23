@@ -44,17 +44,17 @@ function renderPanel(options: { client?: HistoryClient; canRestore?: boolean; on
 }
 
 describe("DashboardHistory", () => {
-  it("lists revisions newest first with who, when, source and message", async () => {
+  it("lists revisions oldest first with who, when, source and message", async () => {
     const { container } = renderPanel()
-    const list = await screen.findByRole("list", { name: "Revisions, newest first" })
+    const list = await screen.findByRole("list", { name: "Revisions, oldest first" })
     const items = within(list).getAllByRole("button")
     expect(items).toHaveLength(2)
-    expect(items[0]).toHaveTextContent("Revision 2")
-    expect(items[0]).toHaveTextContent("Current")
-    expect(items[0]).toHaveTextContent("Ada")
-    expect(items[0]).toHaveTextContent("Add latency")
-    expect(items[1]).toHaveTextContent("Revision 1")
-    expect(items[1]).toHaveTextContent("Earliest saved version")
+    expect(items[1]).toHaveTextContent("Revision 2")
+    expect(items[1]).toHaveTextContent("Current")
+    expect(items[1]).toHaveTextContent("Ada")
+    expect(items[1]).toHaveTextContent("Add latency")
+    expect(items[0]).toHaveTextContent("Revision 1")
+    expect(items[0]).toHaveTextContent("Earliest saved version")
     expect(container.querySelector("ol")?.textContent).not.toContain("undefined")
   })
 
@@ -64,16 +64,16 @@ describe("DashboardHistory", () => {
       { number: 1, etag: '"terraform"', source: "REVISION_SOURCE_TERRAFORM", createdAtUnixMs: "1699999999000", widgetCount: 1, title: "Dashboard A", restoredFrom: 0, savedQueries: [], driftedSavedQueries: [], sizeBytes: 120 },
     ]
     renderPanel({ client: client({ listRevisions: vi.fn(async () => revisionList(applied)) }) })
-    const list = await screen.findByRole("list", { name: "Revisions, newest first" })
+    const list = await screen.findByRole("list", { name: "Revisions, oldest first" })
     const items = within(list).getAllByRole("button")
-    expect(items[0]).toHaveTextContent("CLI")
-    expect(items[1]).toHaveTextContent("Terraform")
+    expect(items[1]).toHaveTextContent("CLI")
+    expect(items[0]).toHaveTextContent("Terraform")
   })
 
   it("shows the empty state when the dashboard has no revisions", async () => {
     renderPanel({ client: client({ listRevisions: vi.fn(async () => revisionList([])) }) })
     expect(await screen.findByText(/No revisions yet/)).toBeInTheDocument()
-    expect(screen.queryByRole("list", { name: "Revisions, newest first" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("list", { name: "Revisions, oldest first" })).not.toBeInTheDocument()
   })
 
   it("shows an error with a retry when the list cannot be read", async () => {
@@ -83,7 +83,7 @@ describe("DashboardHistory", () => {
     renderPanel({ client: client({ listRevisions }) })
     expect(await screen.findByRole("alert")).toHaveTextContent("Insights is down")
     fireEvent.click(screen.getByRole("button", { name: "Try again" }))
-    expect(await screen.findByRole("list", { name: "Revisions, newest first" })).toBeInTheDocument()
+    expect(await screen.findByRole("list", { name: "Revisions, oldest first" })).toBeInTheDocument()
     expect(listRevisions).toHaveBeenCalledTimes(2)
   })
 
@@ -91,11 +91,19 @@ describe("DashboardHistory", () => {
     const fetched = client()
     renderPanel({ client: fetched })
     fireEvent.click(await screen.findByRole("button", { name: /Revision 1/ }))
-    expect(await screen.findByRole("heading", { name: "Preview of revision 1" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: /^\d+ changes$/ })).toBeInTheDocument()
     expect(fetched.getRevision).toHaveBeenCalledWith("a", 1, expect.any(AbortSignal))
     expect(screen.getByText(/Title: Dashboard A → Dashboard A \(early\)/)).toBeInTheDocument()
     expect(screen.getByRole("list", { name: "Widget changes" })).toHaveTextContent("Removed: Request latency")
     expect(fetched.restoreRevision).not.toHaveBeenCalled()
+  })
+
+  it("opens on what the last save changed, once", async () => {
+    const fetched = client()
+    renderPanel({ client: fetched })
+    expect(await screen.findByRole("button", { name: "Restore revision 1" })).toBeInTheDocument()
+    expect(fetched.getRevision).toHaveBeenCalledOnce()
+    expect(screen.getByRole("list", { name: "Layout" })).toHaveTextContent("Request latencyNew")
   })
 
   it("marks the current revision and offers no restore for it", async () => {
@@ -225,7 +233,7 @@ describe("DashboardHistory", () => {
     fireEvent.click(screen.getByRole("button", { name: "Restore revision 1" }))
     const drift = "Saved queries are not restored. 2 saved queries changed since revision 1: Request latency, gone."
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(`Restored revision 1 as revision 3. ${drift}`))
-    expect(within(screen.getByRole("list", { name: "Revisions, newest first" })).getByRole("button", { name: /Revision 3/ })).toHaveTextContent(drift)
+    expect(within(screen.getByRole("list", { name: "Revisions, oldest first" })).getByRole("button", { name: /Revision 3/ })).toHaveTextContent(drift)
     view.unmount()
   })
 
@@ -247,7 +255,7 @@ describe("DashboardHistory", () => {
     fireEvent.click(await screen.findByRole("button", { name: /Revision 1/ }))
     fireEvent.click(await screen.findByRole("button", { name: "Restore revision 1" }))
     fireEvent.click(screen.getByRole("button", { name: "Restore revision 1" }))
-    await waitFor(() => expect(screen.getByRole("heading", { name: "History" })).toHaveFocus())
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Dashboard A history" })).toHaveFocus())
   })
 
   it("computes widget changes by ID and title", () => {
@@ -300,22 +308,27 @@ describe("DashboardHistory", () => {
     )
 
     fireEvent.click(await screen.findByRole("button", { name: /Revision 12/ }))
-    expect(await screen.findByText(/Schematic definition previews only/)).toBeInTheDocument()
-    expect(screen.getByText(/Semantic changes \(3 total · 2 data · 1 appearance\)/)).toBeInTheDocument()
+    expect(await screen.findByText(/not the readings it showed then/)).toBeInTheDocument()
+    const counts = () => within(screen.getByRole("group", { name: "Filter semantic changes" })).getAllByRole("button").map((button) => button.textContent)
+    expect(screen.getByRole("heading", { name: "3 changes" })).toBeInTheDocument()
+    expect(counts()).toEqual(["All3", "Data2", "Looks1"])
+    expect(within(screen.getByRole("list", { name: "Layout" })).getByRole("listitem")).toHaveAttribute("data-mark", "changed")
+    fireEvent.click(screen.getByRole("button", { name: "Definition" }))
+    expect(within(screen.getByRole("table", { name: "Definition" })).getByRole("row", { name: "Time window 30 minutes 60 minutes" })).toHaveAttribute("data-changed")
 
     // Compare explicitly against Revision 13
     fireEvent.change(screen.getByRole("combobox", { name: "Compare revision with" }), { target: { value: "13" } })
-    expect(await screen.findByText(/Semantic changes \(3 total · 2 data · 1 appearance\)/)).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "3 changes" })).toBeInTheDocument()
 
     // Filter to Data only (2 changes) then Appearance only (1 change)
     const filterGroup = screen.getByRole("group", { name: "Filter semantic changes" })
-    fireEvent.click(within(filterGroup).getByRole("button", { name: "Data" }))
+    fireEvent.click(within(filterGroup).getByRole("button", { name: /^Data/ }))
     expect(within(screen.getByRole("list", { name: "Semantic changes" })).getAllByRole("listitem")).toHaveLength(2)
 
-    fireEvent.click(within(filterGroup).getByRole("button", { name: "Appearance" }))
+    fireEvent.click(within(filterGroup).getByRole("button", { name: /^Looks/ }))
     const appearanceList = within(screen.getByRole("list", { name: "Semantic changes" })).getAllByRole("listitem")
     expect(appearanceList).toHaveLength(1)
-    expect(appearanceList[0]).toHaveTextContent("#2563eb → #0d9488")
+    expect(appearanceList[0]).toHaveTextContent("#2563eb#0d9488")
 
     // Clicking Focus panel focuses the affected widget on the canvas
     fireEvent.click(within(appearanceList[0]).getByRole("button", { name: /Focus panel/ }))
@@ -351,6 +364,6 @@ describe("DashboardHistory", () => {
     )
     fireEvent.click(await screen.findByRole("button", { name: /Revision 1/ }))
     expect(await screen.findByRole("note")).toHaveTextContent("Missing data sources in this workspace: prom-legacy")
-    expect(screen.getByText(/References 1 saved query \(Latency query\). Restoring a dashboard does not restore or mutate saved-query definitions./)).toBeInTheDocument()
+    expect(screen.getByText(/It uses 1 saved query \(Latency query\)\. Restoring a dashboard leaves saved queries as they are now\./)).toBeInTheDocument()
   })
 })

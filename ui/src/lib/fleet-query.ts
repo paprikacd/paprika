@@ -157,7 +157,7 @@ export const DEFAULT_FLEET_QUERY: FleetQueryState = {
   q: "",
   sort: "name",
   direction: "asc",
-  view: "treemap",
+  view: "table",
   group: "project",
   rows: "project",
   columns: "cluster",

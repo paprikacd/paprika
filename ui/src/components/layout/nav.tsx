@@ -22,8 +22,8 @@ export function Nav() {
         <Link href="/" className="flex min-h-11 items-center gap-2.5" aria-label="Paprika">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/paprika-mark.png" alt="" className="size-6 object-contain" />
-          <span className="font-cond text-[19px] leading-none font-bold tracking-[0.14em]">
-            PAPRIKA
+          <span className="font-cond text-[19px] leading-none font-bold">
+            Paprika
           </span>
         </Link>
 
@@ -32,7 +32,7 @@ export function Nav() {
             <div className="flex items-center gap-2">
               <Link
                 href="/login"
-                className="flex min-h-11 items-center gap-1.5 px-2 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase transition-colors hover:text-foreground"
+                className="flex min-h-11 items-center gap-1.5 px-2 text-meta text-neutral-600 transition-colors hover:text-foreground"
               >
                 <User className="size-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">{user.name}</span>

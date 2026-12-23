@@ -11,7 +11,7 @@ vi.mock("@/lib/use-application-data", () => ({
 
 import { GetApplicationSyncWindowsResponse } from "@/gen/paprika/v1/api_pb"
 
-import { ApplicationSyncWindows } from "./application-sync-windows"
+import { ApplicationSyncWindows, deployHoursSay } from "./application-sync-windows"
 
 function renderWithQuery(ui: React.ReactElement) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -171,35 +171,49 @@ describe("ApplicationSyncWindows", () => {
       />
     )
 
-    expect(screen.getByText("Blocked by window rules")).toBeTruthy()
     expect(screen.getByText(/does not indicate release readiness/i)).toBeTruthy()
 
-    const inspector = screen.getByLabelText("Selected sync window interval details")
+    const inspector = screen.getByRole("region", { name: "Selected stretch of deploy hours" })
     // Default selection is the interval containing Now (14:15-14:40).
+    expect(within(inspector).getByRole("heading", { name: "Closed" })).toBeTruthy()
     expect(within(inspector).getByText(/Blocked by block rule #2/)).toBeTruthy()
-    expect(within(inspector).getByText(/Single transition hint/)).toBeTruthy()
-    // Next eligible is 15:15-16:00 (04:15-05:00 UTC), not 14:45.
-    expect(within(inspector).getByText(/04:15–05:00 UTC/)).toBeTruthy()
+    // One rule ends at 14:45, which is not the same as opening.
+    expect(within(inspector).getByText(/14:45 .*when one rule starts or ends\. It may still stay closed/)).toBeTruthy()
+    // Next eligible is 15:15-16:00, not 14:45.
+    expect(within(inspector).getByText("Next opens").nextSibling).toHaveTextContent(/15:15 to 16:00/)
 
-    // Select the 15:15-16:00 eligible interval without executing any action.
-    const table = screen.getByRole("table")
-    const rows = within(table).getAllByRole("row")
-    await user.click(rows[rows.length - 1])
-
+    // Select the 15:15-16:00 stretch on the road without executing any action.
+    const road = screen.getByRole("group", { name: "Deploy hours ahead" })
+    const stretches = within(road).getAllByRole("button")
+    expect(stretches).toHaveLength(5)
+    await user.click(stretches[4])
+    expect(within(inspector).getByRole("heading", { name: "Open" })).toBeTruthy()
     expect(within(inspector).getByText(/Eligible by window rules: within allow rule #1/)).toBeTruthy()
+    expect(within(inspector).getByText(/04:15 to 05:00 UTC/)).toBeTruthy()
     expect(onManualSync).not.toHaveBeenCalled()
 
-    // Toggle to Timeline view derived from the same evaluator intervals.
-    await user.click(screen.getByRole("button", { name: "Show interval timeline" }))
-    expect(screen.getByRole("group", { name: "Sync window forecast timeline" })).toBeTruthy()
+    // The list holds the same stretches from the same evaluator intervals.
+    await user.click(screen.getByRole("button", { name: "List" }))
+    const rows = within(screen.getByRole("table")).getAllByRole("row")
+    expect(rows).toHaveLength(6)
+    await user.click(within(rows[2]).getByRole("button"))
+    expect(within(inspector).getByText(/Blocked by block rule #2/)).toBeTruthy()
 
-    // Expand transitions considered.
-    await user.click(screen.getByRole("button", { name: /Transitions considered \(4\)/i }))
+    await user.click(screen.getByRole("button", { name: "Changes ahead 4" }))
     expect(screen.getByText("block rule #3 (40 14 * * *) ends")).toBeTruthy()
 
-    // Authorized manual sync action is explicit and only invoked on click.
-    await user.click(screen.getByRole("button", { name: "Run authorized manual sync" }))
+    // The separately authorized manual sync is explicit and only runs on a press.
+    await user.click(screen.getByRole("button", { name: "Sync production now anyway" }))
     expect(onManualSync).toHaveBeenCalledTimes(1)
+  })
+
+  it("says whether deploys may go now and when that changes", () => {
+    const data = makeOverlappingBlocksFixture()
+    expect(deployHoursSay(data)).toBe("production is closed for deploys. It opens in 50 min.")
+    data.nextEligible = undefined
+    expect(deployHoursSay(data)).toBe("production is closed for deploys, and does not open in the time shown.")
+    data.valid = false
+    expect(deployHoursSay(data)).toContain("not valid")
   })
 
   it("shows exact validation errors and zero fabricated forecast when configuration is invalid", () => {
@@ -243,9 +257,9 @@ describe("ApplicationSyncWindows", () => {
       <ApplicationSyncWindows namespace="payments" name="checkout" initialData={invalid} />
     )
 
-    expect(screen.getByRole("alert")).toHaveTextContent(/Forecast unavailable due to invalid sync-window configuration/i)
+    expect(screen.getByRole("alert")).toHaveTextContent(/cannot be worked out until these are fixed/i)
     expect(screen.getByRole("alert")).toHaveTextContent(/Mars\/Phobos/)
     expect(screen.queryByRole("table")).toBeNull()
-    expect(screen.queryByText(/Next eligible/i)).toBeNull()
+    expect(screen.queryByText(/Next opens/i)).toBeNull()
   })
 })

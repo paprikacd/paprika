@@ -8,7 +8,7 @@ import { operationalLinkBrand, OperationalLinkIcon } from "./operational-link-ic
 afterEach(cleanup)
 it("keeps recovered failure evidence available and expands its dependency and response details", async () => {
   render(<RecentCheckIssues application={new Application({ healthChecks: [{ name: "internal-deepcheck", status: "Healthy", recentFailures: [{ checkedAt: 1800000000n, status: "Degraded", reason: "UnexpectedStatus", httpStatusCode: 503, durationMillis: 82n, message: "Expected HTTP 200, received HTTP 503", httpBody: JSON.stringify({checks:[{name:"frontend_backend",ok:true,latency:"2ms"},{name:"database_app",ok:false,error:"dependency unavailable"}]}) }] }] })} />)
-  expect(screen.getByText(/including after recovery/)).toBeVisible()
+  expect(screen.getByText(/also after it recovers/)).toBeVisible()
   await userEvent.click(screen.getByText("Unexpected HTTP status"))
   expect(screen.getByText("Expected HTTP 200, received HTTP 503")).toBeVisible()
   const dependencies = screen.getByLabelText("Dependency check results")
@@ -23,10 +23,10 @@ it("does not invent diagnostics for historical counts", () => {
 })
 it("renders non-JSON, truncated and HTML responses as plain text", async () => {
   render(<ProbeResponse body={'<script>alert("no")</script>'} truncated />)
-  await userEvent.click(screen.getByText("Captured response · excerpt"))
+  await userEvent.click(screen.getByText("Captured response, first part"))
   expect(screen.getByText('<script>alert("no")</script>')).toBeVisible()
   expect(document.querySelector('script')).toBeNull()
-  expect(screen.getByText(/Response truncated/)).toBeVisible()
+  expect(screen.getByText(/Cut to the length that is kept/)).toBeVisible()
   expect(responseEvidence('{"checks":[null,{"name":"bad","ok":"false"}]}').checks).toEqual([])
 })
 it("chooses brands for custom Grafana hosts and GitHub without accepting lookalike GitHub domains", () => {

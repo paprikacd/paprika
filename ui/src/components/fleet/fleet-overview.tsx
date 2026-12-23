@@ -69,7 +69,7 @@ export function FleetOverview({
     <section aria-labelledby="fleet-overview-title" className="space-y-4">
       <div className="flex flex-col gap-3 border-b border-rule pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.18em] text-primary">
+          <p className="text-[0.625rem] font-semibold text-primary">
             Authorized fleet
           </p>
           <h2 id="fleet-overview-title" className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
@@ -92,14 +92,14 @@ export function FleetOverview({
           <h3 id="fleet-health-title" className="text-sm font-semibold text-foreground">
             Fleet health posture
           </h3>
-          <span className="font-mono text-xs tabular-nums text-muted-foreground">
+          <span className="font-mono text-note tabular-nums text-muted-foreground">
             {total.toString()} applications
           </span>
         </div>
         <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 xl:grid-cols-6">
           {healthOrder.map((health) => (
             <div key={health} className="bg-background px-4 py-4">
-              <span className="block text-xs capitalize text-muted-foreground">
+              <span className="block text-note capitalize text-muted-foreground">
                 {healthLabel(health)}
               </span>
               <strong className="mt-1 block font-mono text-xl font-semibold tabular-nums text-foreground">
@@ -113,7 +113,7 @@ export function FleetOverview({
       <div className="grid gap-4 xl:grid-cols-2">
         <section aria-labelledby="active-change-title" className="border border-rule bg-card">
           <div className="border-b border-rule px-4 py-3 sm:px-5">
-            <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <p className="text-[0.625rem] font-semibold text-muted-foreground">
               Change surface
             </p>
             <h3 id="active-change-title" className="mt-1 text-sm font-semibold text-foreground">
@@ -132,7 +132,7 @@ export function FleetOverview({
 
         <section aria-labelledby="connection-failures-title" className="border border-rule bg-card">
           <div className="border-b border-rule px-4 py-3 sm:px-5">
-            <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            <p className="text-[0.625rem] font-semibold text-muted-foreground">
               Dependency posture
             </p>
             <h3 id="connection-failures-title" className="mt-1 text-sm font-semibold text-foreground">
@@ -154,7 +154,7 @@ export function FleetOverview({
       <section aria-labelledby="attention-title" className="border border-rule bg-card">
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-rule px-4 py-3 sm:px-5">
           <div>
-            <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-primary">
+            <p className="text-[0.625rem] font-semibold text-primary">
               Server-ranked impact
             </p>
             <h3 id="attention-title" className="mt-1 text-sm font-semibold text-foreground">
@@ -163,7 +163,7 @@ export function FleetOverview({
           </div>
           <Link
             href={queueHref}
-            className="min-h-11 content-center text-xs font-semibold text-primary hover:underline"
+            className="min-h-11 content-center text-note font-semibold text-primary hover:underline"
           >
             Open full queue
           </Link>
@@ -193,7 +193,7 @@ export function FleetOverview({
                         {identity.namespace}/{identity.name} · {attentionReason(application)}
                       </span>
                     </span>
-                    <span className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                    <span className="text-[0.625rem] font-semibold text-muted-foreground">
                       {application.health.replaceAll("_", " ")}
                     </span>
                   </Link>

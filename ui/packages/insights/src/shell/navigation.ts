@@ -3,6 +3,18 @@ import { type RejectedLinkPart } from "../drilldown"
 import { type DuplicatePlacement } from "../layout-edit"
 import { readDashboardLink } from "../dashboard-view"
 import type { InsightsHostBridge } from "../platform/host-bridge"
+import { isInsightsPanel, type InsightsPanel } from "../places"
+import type { Shell } from "./types"
+
+/** Whether the panel takes the whole page in place of the dashboard, rather than standing beside its canvas. */
+export function isFullView(panel: Shell["panel"]): boolean {
+  return panel === "history" || isInsightsPanel(panel)
+}
+
+/** The addressed place the workspace shows, or null while it shows a dashboard. */
+export function placeOf(panel: Shell["panel"], exploring: boolean): InsightsPanel | null {
+  return exploring ? "explore" : isInsightsPanel(panel) ? panel : null
+}
 
 /** The notice phrase for where a copy settled. A copy the compactor lifted out of its row says nothing about its neighbour. */
 export function placementPhrase(placement: DuplicatePlacement): string {

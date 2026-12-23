@@ -11,12 +11,12 @@ const one = (value: number, timestamp = 1_000_000): QueryResult => ({ series: [{
 const widgetWith = (options: Widget["options"]) => ({ ...base, options }) as unknown as Widget;
 
 describe("stat status chip", () => {
-  it("names a warning band with its glyph, label and status word, and is not interactive", () => {
+  it("names a warning band with its shape, label and status word, and is not interactive", () => {
     const { container } = render(<WidgetVisualization widget={widgetWith({ thresholds: [{ value: 0, status: "ok" }, { value: 1, status: "warning", label: "Elevated" }] })} result={one(1.6)} />);
     const chip = container.querySelector('[data-stat-chip="warning"]');
     expect(chip).toHaveAttribute("data-status", "warning");
     expect(chip).toHaveTextContent("Elevated");
-    expect(chip?.querySelector('[aria-hidden="true"]')).toHaveTextContent("!");
+    expect(chip?.querySelector('[aria-hidden="true"]')).toHaveAttribute("data-shape", "warning");
     // The status word is announced once, even when a custom label is shown.
     expect(chip?.textContent).toContain("Warning: ");
     expect(chip?.querySelector("button, a, [role]")).toBeNull();
@@ -157,13 +157,18 @@ describe("stat trend and freshness", () => {
   });
 });
 
-describe("heatmap critical frame", () => {
-  it("frames only critical cells", () => {
+describe("heatmap status marks", () => {
+  it("puts the state's shape in a cell with words, and frames a critical cell that has none", () => {
     const series = [
       { name: "down", labels: {}, points: [{ timestamp: 1, value: 0 }] },
       { name: "up", labels: {}, points: [{ timestamp: 1, value: 1 }] },
     ];
-    const { container } = render(<WidgetVisualization widget={{ ...base, type: "heatmap", options: { thresholds: [{ value: 0, status: "critical", label: "Unhealthy" }, { value: 1, status: "warning", label: "Degraded" }, { value: 2, status: "ok", label: "Healthy" }] } } as never} result={{ series }} />);
+    const thresholds = [{ value: 0, status: "critical", label: "Unhealthy" }, { value: 1, status: "warning", label: "Degraded" }, { value: 2, status: "ok", label: "Healthy" }];
+    const words = render(<WidgetVisualization widget={{ ...base, type: "heatmap", options: { thresholds } } as never} result={{ series }} />);
+    expect([...words.container.querySelectorAll("[data-heatmap-cell]")].map(cell => cell.querySelector("[data-shape]")?.getAttribute("data-shape"))).toEqual(["critical", "warning"]);
+    expect(words.container.querySelector("[data-status-stroke]")).toBeNull();
+    words.unmount();
+    const { container } = render(<WidgetVisualization widget={{ ...base, type: "heatmap", options: { showLabels: false, showValues: false, thresholds: [{ value: 0, status: "critical", label: "Unhealthy" }, { value: 1, status: "warning", label: "Degraded" }, { value: 2, status: "ok", label: "Healthy" }] } } as never} result={{ series }} />);
     const cells = [...container.querySelectorAll("[data-heatmap-cell]")];
     expect(cells.map(cell => cell.getAttribute("data-status-stroke"))).toEqual(["critical", null]);
     expect(cells[0].getAttribute("style") ?? "").toContain("--status-stroke-color");

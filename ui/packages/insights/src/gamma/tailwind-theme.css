@@ -2,23 +2,25 @@
    read, so a class such as text-gamma-muted and var(--gamma-muted) always agree. The custom properties are declared
    by gamma-theme.module.css on .scope; the fallbacks are the light values, the ones the modules use today. */
 @theme inline {
-  --color-gamma-ink: var(--gamma-ink, #27332e);
-  --color-gamma-muted: var(--gamma-muted, #52636f);
-  --color-gamma-bg: var(--gamma-bg, #ffffff);
-  --color-gamma-page: var(--gamma-page, #f2f5f5);
-  --color-gamma-border: var(--gamma-border, #d9e2e5);
+  --color-gamma-ink: var(--gamma-ink, #0f1115);
+  --color-gamma-muted: var(--gamma-muted, #5f636b);
+  --color-gamma-bg: var(--gamma-bg, #f7f7f5);
+  --color-gamma-page: var(--gamma-page, #f7f7f5);
+  --color-gamma-border: var(--gamma-border, #d2d2d1);
   /* A hairline is a border colour: --gamma-hairline is the 1px width, so the colour follows the border token. */
-  --color-gamma-hairline: var(--gamma-border, #d9e2e5);
-  --color-gamma-accent: var(--gamma-accent, #b65332);
+  --color-gamma-hairline: var(--gamma-border, #d2d2d1);
+  --color-gamma-accent: var(--gamma-accent, #0f1115);
   --color-gamma-danger: var(--gamma-danger, #b4473d);
-  --color-gamma-chart-grid: var(--gamma-chart-grid, #e4ebed);
-  --color-gamma-chart-axis: var(--gamma-chart-axis, #52636f);
+  --color-gamma-chart-grid: var(--gamma-chart-grid, #e2e1de);
+  --color-gamma-chart-axis: var(--gamma-chart-axis, #5f636b);
 
-  --radius-gamma-small: var(--gamma-radius-small, 4px);
-  --radius-gamma-control: var(--gamma-radius-control, 5px);
-  --radius-gamma-panel: var(--gamma-radius-panel, 6px);
+  --radius-gamma-small: var(--gamma-radius-small, 3px);
+  --radius-gamma-control: var(--gamma-radius-control, 4px);
+  --radius-gamma-panel: var(--gamma-radius-panel, 4px);
   --radius-gamma-pill: var(--gamma-radius-pill, 999px);
 
+  --color-gamma-action: var(--gamma-action, #d5401f);
+  --font-gamma-name: var(--gamma-font-name, sans-serif);
   --font-gamma-ui: var(--gamma-font-ui, sans-serif);
   --font-gamma-code: var(--gamma-font-code, monospace);
 }

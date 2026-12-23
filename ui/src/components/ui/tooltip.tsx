@@ -36,7 +36,7 @@ const GAP = 6
 const EDGE = 8
 
 /**
- * Gamma Tooltip, adapted to the console's paper/steel vocabulary.
+ * The console's tooltip.
  *
  * An annotation, not a panel: it names a truncated value, an icon-only
  * action, or a piece of vocabulary the operator may not know yet. Hover opens
@@ -211,7 +211,7 @@ export function Tooltip({
           data-slot="tooltip-content"
           className={cn(
             "pointer-events-none fixed top-0 left-0 z-100 w-max max-w-[240px]",
-            "border border-rule-strong bg-card px-2 py-1 text-note leading-[1.45] text-foreground shadow-dropdown",
+            "rounded-[4px] bg-inverse px-2.5 py-1.5 text-note leading-[18px] text-on-inverse shadow-dropdown",
             "motion-safe:animate-[tooltip-in_120ms_var(--ease-out-quart)]"
           )}
         >

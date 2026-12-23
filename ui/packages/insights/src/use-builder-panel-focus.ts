@@ -61,7 +61,7 @@ export function useBuilderPanelFocus(identity: string | null, restoreTarget?: ()
     }
     awaitingContent.current = false
     if (deferred && !focusStillAvailable(element, opener.current)) return
-    const target = element.querySelector<HTMLElement>("h2") ?? element
+    const target = element.querySelector<HTMLElement>("h1, h2") ?? element
     target.tabIndex = -1
     element.scrollTop = 0
     target.focus({ preventScroll: true })
