@@ -9,7 +9,7 @@
 }
 .help {
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -49,7 +49,7 @@
 .card > legend,
 .binding > legend {
   padding: 0 5px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--gamma-muted);
   font-weight: 550;
 }
@@ -67,7 +67,7 @@
 }
 .eyebrow {
   color: var(--gamma-muted);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.04em;
 }
 .field {
@@ -75,7 +75,7 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-ink);
 }
 .field > span {
@@ -84,11 +84,11 @@
   gap: 6px;
 }
 .field small {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--gamma-muted);
 }
 .bindingHeader {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
   padding-top: 5px;
   border-top: 1px solid var(--gamma-border);
@@ -120,7 +120,7 @@
   flex-shrink: 0;
 }
 .error {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-danger);
   line-height: 1.6;
   overflow-wrap: anywhere;
@@ -135,7 +135,7 @@
   border: 1px solid var(--gamma-warning-soft);
   border-radius: 6px;
   color: var(--gamma-warning);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 .sectionHeading {
@@ -149,7 +149,7 @@
 .sectionHeading > span {
   margin-left: auto;
   color: var(--gamma-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 .actions {
   flex-wrap: wrap;
@@ -176,7 +176,7 @@
   flex: 0 1 auto;
   max-width: 310px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-ink);
   background: var(--gamma-bg);
   border: 1px solid var(--gamma-border);

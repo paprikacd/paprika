@@ -13,6 +13,7 @@ import { PageCrumbsProvider } from "@/components/layout/page-crumbs"
 import { Sidebar } from "@/components/layout/sidebar"
 import { LineProvider } from "@/components/line/line-link"
 import { SessionNotice } from "@/components/auth/session-notice"
+import { useSamePageLinks } from "@/lib/console-router"
 
 const unchanging = () => () => {}
 
@@ -32,6 +33,7 @@ function useBare(pathname: string): boolean {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  useSamePageLinks()
   const bare = useBare(usePathname())
   if (bare) return <><SessionNotice />{children}</>
 
