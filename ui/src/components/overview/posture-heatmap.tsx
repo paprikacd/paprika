@@ -202,9 +202,9 @@ const GROUP_OPTIONS = [
 ]
 
 const DETAIL_OPTIONS = [
-  { value: "full" as const, label: "Name + target" },
+  { value: "full" as const, label: "Name and target" },
   { value: "name" as const, label: "Name" },
-  { value: "compact" as const, label: "Compact" },
+  { value: "compact" as const, label: "Squares" },
 ]
 
 const LEGEND_TONES: readonly StatusTone[] = [
@@ -250,22 +250,22 @@ export function PostureHeatmap({
     setActive(key)
   }, [])
 
-  const summary = `${group === "none" ? "ungrouped" : `by ${group}`} · ${
-    detail === "full" ? "name + target" : detail === "name" ? "name" : "compact"
+  const summary = `${group === "none" ? "Not grouped" : `By ${group}`}, ${
+    detail === "full" ? "with name and target" : detail === "name" ? "with names" : "as squares"
   }`
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-2.5 border-b border-rule-soft py-1.5 pr-2.5 pl-3.5">
-        <span className="truncate font-mono text-meta text-muted-foreground">
+      <div className="flex items-center justify-between gap-2.5 pb-1">
+        <span className="truncate text-note text-muted-foreground">
           {summary}
         </span>
         <Popover.Root>
           <Popover.Trigger
             aria-label="Heatmap settings"
-            className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-rule bg-card text-muted-foreground hover:bg-inset pointer-coarse:size-11 data-[popup-open]:border-primary data-[popup-open]:bg-scope-active data-[popup-open]:text-steel-800"
+            className="inline-flex size-[30px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-rule-strong bg-card text-foreground hover:bg-inset pointer-coarse:size-11 data-[popup-open]:bg-selected"
           >
-            <Settings2 className="size-3" strokeWidth={1.5} aria-hidden="true" />
+            <Settings2 className="size-4" strokeWidth={1.5} aria-hidden="true" />
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner align="end" sideOffset={4}>
@@ -276,7 +276,7 @@ export function PostureHeatmap({
                   </Popover.Title>
                   <Popover.Close
                     aria-label="Close heatmap settings"
-                    className="cursor-pointer text-neutral-600 hover:text-foreground"
+                    className="cursor-pointer text-muted-foreground hover:text-foreground"
                   >
                     <X className="size-3" strokeWidth={1.5} aria-hidden="true" />
                   </Popover.Close>
@@ -298,8 +298,8 @@ export function PostureHeatmap({
                       className="h-6"
                     />
                     <p className="mt-1.5 text-micro leading-[1.45] text-muted-foreground">
-                      Compact hides names and shows solid colour squares; every
-                      tile keeps its full description for assistive technology.
+                      Squares hide the names. Every one still says what it is to a
+                      screen reader.
                     </p>
                   </div>
                 </div>
@@ -309,24 +309,18 @@ export function PostureHeatmap({
         </Popover.Root>
       </div>
 
-      <div ref={bodyRef} className="flex flex-col gap-3.5 px-3.5 py-3">
+      <div ref={bodyRef} className="flex flex-col gap-3.5">
         {rows.map((row) => (
           <section key={row.key} aria-label={`${row.kicker} ${row.label}`}>
             {group === "none" ? null : (
               <div
-                className={cn(
-                  "flex min-w-0 items-baseline gap-2 border-b pb-1.5",
-                  STATUS_TONES[row.worst].line
-                )}
+                className="flex min-w-0 items-baseline gap-2 border-b border-rule pb-1.5"
               >
-                <span className="text-kicker text-neutral-600">
-                  {row.kicker}
-                </span>
                 <h3 className="font-cond text-name font-semibold whitespace-nowrap">
                   {row.label}
                 </h3>
                 <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
-                  {row.tiles.length} {plural(row.tiles.length, "target")} ·{" "}
+                  {row.tiles.length} {plural(row.tiles.length, "target")},{" "}
                   {row.unhealthy > 0
                     ? `${row.unhealthy} unhealthy`
                     : "all healthy"}
@@ -367,7 +361,7 @@ export function PostureHeatmap({
           </p>
         ) : null}
 
-        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-rule-soft pt-2">
+        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 border-t border-rule pt-2">
           {LEGEND_TONES.map((tone) => (
             <span
               key={tone}
@@ -377,10 +371,10 @@ export function PostureHeatmap({
               {STATUS_TONES[tone].label}
             </span>
           ))}
-          <span className="ml-auto font-mono text-kicker whitespace-nowrap text-neutral-500">
+          <span className="ml-auto text-note text-muted-foreground">
             {shown} {plural(shown, "target")} shown
-            {truncated ? ` · top ${applications.length} by impact` : ""} of{" "}
-            {rankedTotal.toString()} indexed
+            {truncated ? `, from the ${applications.length} that matter most` : ""}, of{" "}
+            {rankedTotal.toString()} {plural(Number(rankedTotal), "application")}
           </span>
         </div>
       </div>
@@ -405,7 +399,7 @@ function HeatTileCell({
 }) {
   const spec = STATUS_TONES[tile.tone]
   const compact = detail === "compact"
-  const description = `${tile.name} · ${tile.cluster || "no cluster"} · ${tile.stage || "no stage"} — ${tile.health}, ${tile.sync}, ${tile.resourceCount} ${plural(tile.resourceCount, "resource")}`
+  const description = `${tile.name} in ${tile.cluster || "no cluster"}, ${tile.stage || "no stage"}: ${tile.health}, ${tile.sync}, ${tile.resourceCount} ${plural(tile.resourceCount, "resource")}`
 
   return (
     <li className="relative inline-flex">
@@ -424,7 +418,7 @@ function HeatTileCell({
             : detail === "name"
               ? "h-8 w-24 justify-center px-1.5 pointer-coarse:h-11"
               : "h-14 w-28 justify-between px-1.5 py-1",
-          compact ? cn(spec.bar, "text-ink-on") : cn(spec.fill, spec.text),
+          compact ? cn(spec.bar, "text-foreground") : cn(spec.fill, "text-foreground"),
           active && "shadow-tile-hover"
         )}
       >
@@ -446,7 +440,7 @@ function HeatTileCell({
         {detail === "full" ? (
           <span
             aria-hidden="true"
-            className="truncate font-mono text-kicker opacity-80"
+            className="truncate text-meta opacity-80"
           >
             {tile.cluster || tile.stage}
           </span>
@@ -470,12 +464,12 @@ function HeatTileCell({
           <span className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 px-2.5 py-1.5 text-note">
             <span className="text-ink-accent">target</span>
             <span className="font-mono">
-              {tile.cluster || "—"} · {tile.stage || "—"}
+              {tile.cluster || "unknown cluster"}, {tile.stage || "unknown stage"}
             </span>
             <span className="text-ink-accent">project</span>
-            <span className="font-mono">{tile.project || "—"}</span>
+            <span className="font-mono">{tile.project || "unknown"}</span>
             <span className="text-ink-accent">namespace</span>
-            <span className="font-mono">{tile.namespace || "—"}</span>
+            <span className="font-mono">{tile.namespace || "unknown"}</span>
             <span className="text-ink-accent">sync</span>
             <span className="font-mono">{tile.sync}</span>
             <span className="text-ink-accent">resources</span>

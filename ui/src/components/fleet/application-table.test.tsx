@@ -118,10 +118,10 @@ describe("ApplicationTable data-state gating", () => {
 
     const table = screen.getByRole("table", { name: "Applications" })
     expect(
-      within(table).queryByRole("columnheader", { name: /cost/i }),
+      within(table).queryByRole("columnheader", { name: /a month/i }),
     ).not.toBeInTheDocument()
     expect(
-      within(table).queryByRole("columnheader", { name: "Lifecycle" }),
+      within(table).queryByRole("columnheader", { name: "Source to verified" }),
     ).not.toBeInTheDocument()
     expect(table).toHaveAttribute("aria-colcount", "7")
     // Not a zero, not a dash, not a "connect a source" placeholder in the row.
@@ -161,7 +161,7 @@ describe("ApplicationTable data-state gating", () => {
     })
 
     const table = screen.getByRole("table", { name: "Applications" })
-    expect(within(table).getByRole("columnheader", { name: "Cost/mo" })).toBeInTheDocument()
+    expect(within(table).getByRole("columnheader", { name: "A month" })).toBeInTheDocument()
     expect(within(table).getByText("$4.1k")).toBeInTheDocument()
     expect(table).toHaveAttribute("aria-colcount", "8")
   })
@@ -174,7 +174,7 @@ describe("ApplicationTable data-state gating", () => {
     })
 
     expect(
-      screen.getByRole("columnheader", { name: "COST/MO EST." }),
+      screen.getByRole("columnheader", { name: "A month, about" }),
     ).toBeInTheDocument()
   })
 
@@ -190,9 +190,9 @@ describe("ApplicationTable data-state gating", () => {
       costs: { state: "not_available", basis: "unspecified", costs: new Map() },
     })
 
-    expect(screen.getByRole("columnheader", { name: "Cost/mo" })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: "A month" })).toBeInTheDocument()
     expect(screen.getByRole("status")).toHaveTextContent(
-      "Cost unavailable — the billing export has not been read yet",
+      "Cost is not available: the billing export has not been read yet",
     )
     expect(
       screen.getByLabelText(
@@ -216,10 +216,10 @@ describe("ApplicationTable data-state gating", () => {
       sources: { lifecycle: { dataClass: "lifecycle", ...source("ok") } },
     })
 
-    expect(screen.getByRole("columnheader", { name: "Lifecycle" })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: "Source to verified" })).toBeInTheDocument()
     expect(
       screen.getByRole("img", {
-        name: "Lifecycle: source · Succeeded, build · Succeeded, test · Failed, render · Succeeded, deploy · Succeeded, verify · Blocked",
+        name: "Source to verified: source: succeeded, build: succeeded, test: failed, render: succeeded, deploy: succeeded, verify: blocked",
       }),
     ).toBeInTheDocument()
   })
@@ -231,7 +231,7 @@ describe("ApplicationTable data-state gating", () => {
     })
 
     expect(
-      screen.queryByRole("columnheader", { name: "Lifecycle" }),
+      screen.queryByRole("columnheader", { name: "Source to verified" }),
     ).not.toBeInTheDocument()
   })
 })
@@ -266,7 +266,7 @@ describe("ApplicationTable row model", () => {
       group: "project",
     })
 
-    expect(screen.getByText("2 apps · 1 unhealthy · 1 drifted")).toBeInTheDocument()
+    expect(screen.getByText("2 applications, 1 unhealthy, 1 differs from Git")).toBeInTheDocument()
 
     const collapse = screen.getByRole("button", { name: "Collapse tenant/core" })
     expect(collapse).toHaveAttribute("aria-expanded", "true")
@@ -287,11 +287,48 @@ describe("ApplicationTable row model", () => {
 
     const row = screen.getByRole("row", { name: "payments/checkout-api" })
     expect(within(row).getByText("Degraded")).toBeInTheDocument()
-    expect(within(row).getByText("Drifted")).toBeInTheDocument()
-    expect(within(row).getByRole("img", { name: "Degraded" })).toBeInTheDocument()
+    expect(within(row).getByText("Differs from Git")).toBeInTheDocument()
   })
 
-  it("offers only the actions the server authorized", () => {
+  it("opens one row at a time in place, from the button or the arrow keys", () => {
+    renderTable({
+      applications: [
+        application("checkout-api", {
+          sync: "out_of_sync",
+          driftCount: 3,
+          attentionLabel: "3 resources out of sync",
+        }),
+        application("ledger-worker"),
+      ],
+    })
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Details of payments/checkout-api" }),
+    )
+    const details = screen.getByRole("row", {
+      name: "Details of payments/checkout-api",
+    })
+    expect(within(details).getByText("3 resources differ")).toBeInTheDocument()
+    expect(
+      within(details).getByRole("link", { name: "Open checkout-api" }),
+    ).toHaveAttribute(
+      "href",
+      expect.stringContaining("namespace=payments&name=checkout-api"),
+    )
+
+    const other = screen.getByRole("row", { name: "payments/ledger-worker" })
+    fireEvent.keyDown(other, { key: "ArrowRight" })
+    expect(
+      screen.queryByRole("row", { name: "Details of payments/checkout-api" }),
+    ).not.toBeInTheDocument()
+    expect(
+      screen.getByRole("row", { name: "Details of payments/ledger-worker" }),
+    ).toHaveTextContent("It is where it should be.")
+    fireEvent.keyDown(other, { key: "ArrowLeft" })
+    expect(screen.queryByRole("row", { name: /^Details of/ })).not.toBeInTheDocument()
+  })
+
+  it("names only the actions the server authorized", () => {
     renderTable({
       applications: [
         application("checkout-api", {
@@ -301,15 +338,13 @@ describe("ApplicationTable row model", () => {
       ],
     })
 
-    const authorized = screen.getByRole("row", { name: "payments/checkout-api" })
-    expect(
-      within(authorized).getByRole("button", { name: "Sync payments/checkout-api" }),
-    ).toBeDisabled()
-    expect(
-      within(authorized).getByRole("button", { name: "Roll back payments/checkout-api" }),
-    ).toBeDisabled()
-    expect(
-      within(screen.getByRole("row", { name: "payments/read-only" })).queryByRole("button"),
-    ).not.toBeInTheDocument()
+    const open = (name: string) => {
+      fireEvent.click(screen.getByRole("button", { name: `Details of payments/${name}` }))
+      return screen.getByRole("row", { name: `Details of payments/${name}` })
+    }
+    expect(open("checkout-api")).toHaveTextContent(
+      "On its page you can sync it and roll it back.",
+    )
+    expect(open("read-only")).not.toHaveTextContent("On its page you can")
   })
 })

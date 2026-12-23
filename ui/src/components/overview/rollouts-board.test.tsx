@@ -44,12 +44,25 @@ describe("isInFlight", () => {
 })
 
 describe("InFlightRollouts", () => {
-  it("reads the ladder, the step and the weight off the rollout itself", () => {
-    render(<InFlightRollouts rollouts={[rollout("checkout-api")]} />)
+  it("reads the band, the step and the weight off the rollout itself", () => {
+    const { container } = render(
+      <InFlightRollouts rollouts={[rollout("checkout-api")]} />
+    )
 
-    expect(screen.getByText("STEP 3 / 4 · PROGRESSING")).toBeDefined()
+    expect(screen.getByText("step 3 of 4")).toBeDefined()
     expect(screen.getByText("25%")).toBeDefined()
-    expect(screen.getByText("1 of 4 canary pods ready")).toBeDefined()
+    expect(
+      screen.getByText("payments, canary, 1 of 4 canary pods ready")
+    ).toBeDefined()
+    expect(
+      container.querySelector('[data-slot="canary-band"]')?.children
+    ).toHaveLength(4)
+  })
+
+  it("gives no weight or pod count to a rollout that has no canary", () => {
+    render(<InFlightRollouts rollouts={[rollout("batch", { canarySteps: [] })]} />)
+    expect(screen.getByText("no canary steps")).toBeDefined()
+    expect(screen.queryByText(/%|pods/)).toBeNull()
   })
 
   it("stays bounded when a fleet-wide promotion is under way", () => {
@@ -58,16 +71,16 @@ describe("InFlightRollouts", () => {
     )
     render(<InFlightRollouts rollouts={many} />)
 
-    expect(screen.getAllByText(/^STEP 3 \/ 4/)).toHaveLength(MAX_IN_FLIGHT_ROWS)
-    expect(screen.getByText("Showing 6 of 40 in flight.")).toBeDefined()
+    expect(screen.getAllByText(/^step 3 of 4/)).toHaveLength(MAX_IN_FLIGHT_ROWS)
+    expect(screen.getByText(/6 of 40 moving/)).toBeDefined()
     expect(
-      screen.getByRole("link", { name: "Open all rollouts →" })
+      screen.getByRole("link", { name: "Open all rollouts" })
     ).toBeDefined()
   })
 
-  it("says the fleet is quiet rather than drawing an empty ladder", () => {
+  it("says the fleet is quiet rather than drawing an empty band", () => {
     render(<InFlightRollouts rollouts={[]} />)
-    expect(screen.getByText("No rollouts in flight.")).toBeDefined()
+    expect(screen.getByText("Nothing is moving.")).toBeDefined()
   })
 })
 
@@ -103,11 +116,11 @@ describe("RecentRollouts", () => {
     )
 
     const row = screen.getByRole("row", { name: /notifications/ })
-    expect(within(row).getByText("Aborted")).toBeDefined()
+    expect(within(row).getByText("Stopped")).toBeDefined()
     expect(within(row).getByText("7m")).toBeDefined()
     expect(within(row).getByText("5h")).toBeDefined()
     expect(
-      within(row).getByText("2 of 6 steps completed")
+      within(row).getByText("r142, 2 of 6 steps, error rate above threshold at 10%")
     ).toBeDefined()
   })
 
@@ -115,7 +128,7 @@ describe("RecentRollouts", () => {
     render(
       <RecentRollouts history={history} now={Date.UTC(2026, 0, 2, 12, 0, 0)} />
     )
-    expect(screen.getByText(/11 sampled/)).toBeDefined()
+    expect(screen.getByText(/of 11 finished, 2 stopped\. Half took under 22m, over 11 measured/)).toBeDefined()
   })
 
   it("withholds the aggregate when the recorder cannot compute one", () => {
@@ -129,9 +142,9 @@ describe("RecentRollouts", () => {
         now={Date.UTC(2026, 0, 2, 12, 0, 0)}
       />
     )
-    expect(screen.queryByText(/median/)).toBeNull()
+    expect(screen.queryByText(/Half took under/)).toBeNull()
     expect(
-      screen.getByText("Rollout statistics are not available from this server.")
+      screen.getByText("This server has no totals for them.")
     ).toBeDefined()
   })
 })

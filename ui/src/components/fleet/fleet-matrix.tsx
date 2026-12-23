@@ -1,7 +1,9 @@
 import Link from "next/link"
-import type { ReactNode } from "react"
+import { useRef, type ReactNode } from "react"
 
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { useLineEntry } from "@/components/line/line-link"
+import { Station } from "@/components/line/station"
+import { StatusGlyph } from "@/components/ui/status-chip"
 import type {
   FleetHealthStatus,
   FleetMatrixCell,
@@ -34,10 +36,16 @@ import { cn } from "@/lib/utils"
  */
 export interface FleetMatrixProps {
   result: FleetMatrixResult
-  /** Names the grid for assistive technology and titles the board. */
+  /** Names the grid for assistive technology. */
   label?: string
-  /** Right-hand board meta. Defaults to the index totals. */
+  /** A fact about the whole grid, above it. Defaults to the index totals. */
   meta?: ReactNode
+  /** Draws the columns as stops on the page's line, with `mark` standing on each. */
+  line?: {
+    mark?: (column: FleetMatrixHeader) => ReactNode
+    /** How tall a mark is, so that the line knows where it runs. */
+    markHeight?: number
+  }
   /** Destination for one populated cell, e.g. the filtered application list. */
   cellHref?: (row: FleetMatrixHeader, column: FleetMatrixHeader) => string
   maxRows?: number
@@ -77,6 +85,7 @@ export function FleetMatrix({
   result,
   label = "Fleet matrix",
   meta,
+  line,
   cellHref,
   maxRows = MAX_ROWS,
   maxColumns = MAX_COLUMNS,
@@ -84,18 +93,14 @@ export function FleetMatrix({
 }: FleetMatrixProps) {
   if (result.cells.length === 0) {
     return (
-      <Blueprint>
-        <BoardHeader title={label} meta={meta ?? indexMeta(result)} />
-        <div role="status" aria-live="polite" className="px-3.5 py-8 text-center">
-          <h3 className="font-cond text-count font-semibold">
-            No populated intersections
-          </h3>
-          <p className="mx-auto mt-1.5 max-w-prose text-reason text-muted-foreground">
-            Every application in scope falls outside this pair of axes. Widen the
-            scope or choose different row and column dimensions.
-          </p>
-        </div>
-      </Blueprint>
+      <div role="status" aria-live="polite" className="py-9">
+        <h2 className="font-cond text-board leading-7 font-semibold">
+          Nothing meets here
+        </h2>
+        <p className="mt-2 max-w-[60ch] text-name leading-[22px] text-(--text-secondary)">
+          No application has both of these. Take off a filter, or pick other rows.
+        </p>
+      </div>
     )
   }
 
@@ -125,26 +130,57 @@ export function FleetMatrix({
     shownRows.length < rows.length || shownColumns.length < columns.length
 
   return (
-    <Blueprint>
-      <BoardHeader title={label} meta={meta ?? indexMeta(result)} />
+    <div className="relative min-w-0">
+      {line ? null : (
+        <p className="pt-3 text-right text-note text-muted-foreground tabular-nums">
+          {meta ?? indexMeta(result)}
+        </p>
+      )}
+      {line ? <LineStart top={line.markHeight ?? 0} /> : null}
       <div className="overflow-x-auto">
         <table aria-label={label} className="w-full border-collapse text-left">
           <thead>
-            <tr>
-              <th scope="col" className="w-32 border border-rule bg-muted p-0">
-                <span className="sr-only">Row</span>
-              </th>
-              {shownColumns.map((column) => (
-                <th
-                  key={column.stableId}
-                  scope="col"
-                  className="min-w-40 border border-rule bg-muted px-3 py-2 align-bottom"
-                >
-                  <span className="block font-cond text-count font-semibold">
-                    {column.label}
+            <tr className="border-b border-rule-strong align-bottom">
+              <th scope="col" className="w-40 min-w-28 p-0">
+                {line ? (
+                  <span aria-hidden="true" className="relative block h-[18px]">
+                    <span className="absolute top-[6.5px] block h-[5px] w-full bg-line" />
                   </span>
-                  <span className="mt-px block font-mono text-meta font-normal text-muted-foreground">
-                    {fmt(columnTargets.get(column.stableId) ?? 0)} targets
+                ) : null}
+                <span
+                  className={cn(
+                    "block pr-3 pb-2 text-note font-medium text-muted-foreground",
+                    // Level with the last line of the headings beside it.
+                    line && "h-16 content-end"
+                  )}
+                >
+                  <span className="sr-only">Rows</span>
+                </span>
+              </th>
+              {shownColumns.map((column, index) => (
+                <th key={column.stableId} scope="col" className="min-w-36 p-0 font-normal">
+                  {line?.mark ? line.mark(column) : null}
+                  {line ? (
+                    <span aria-hidden="true" className="relative block h-[18px]">
+                      <span
+                        className={cn(
+                          "absolute top-[6.5px] block h-[5px] bg-line",
+                          index === shownColumns.length - 1 ? "w-2" : "w-full"
+                        )}
+                      />
+                      <Station className="absolute top-0 left-0" />
+                    </span>
+                  ) : null}
+                  <span className={cn("block pr-3 pb-2", line ? "h-16 pt-2" : "pt-2")}>
+                    <span
+                      title={column.label}
+                      className="block truncate font-cond text-count leading-6 font-semibold"
+                    >
+                      {column.label}
+                    </span>
+                    <span className="block text-note text-muted-foreground">
+                      {counted(columnTargets.get(column.stableId) ?? 0, "target")}
+                    </span>
                   </span>
                 </th>
               ))}
@@ -152,23 +188,20 @@ export function FleetMatrix({
           </thead>
           <tbody>
             {shownRows.map((row) => (
-              <tr key={row.stableId}>
-                <th
-                  scope="row"
-                  className="border border-rule bg-muted px-3 py-2 align-middle"
-                >
-                  <span className="block truncate font-cond text-name font-semibold">
+              <tr key={row.stableId} className="border-b border-rule last:border-b-0">
+                <th scope="row" className="py-2.5 pr-3 align-top font-normal">
+                  <span
+                    title={row.label}
+                    className="block max-w-48 truncate font-cond text-count leading-6 font-semibold"
+                  >
                     {row.label}
                   </span>
-                  <span className="mt-px block font-mono text-meta font-normal text-muted-foreground">
-                    {fmt(rowTargets.get(row.stableId) ?? 0)} targets
+                  <span className="block text-note text-muted-foreground">
+                    {counted(rowTargets.get(row.stableId) ?? 0, "target")}
                   </span>
                 </th>
                 {shownColumns.map((column) => (
-                  <td
-                    key={column.stableId}
-                    className="border border-rule bg-card p-0 align-top"
-                  >
+                  <td key={column.stableId} className="p-0 align-top">
                     <MatrixCell
                       cell={byIntersection.get(
                         intersection(row.stableId, column.stableId)
@@ -187,13 +220,31 @@ export function FleetMatrix({
         </table>
       </div>
       {truncated ? (
-        <p className="border-t border-rule px-3.5 py-2 text-note text-muted-foreground">
-          Showing {fmt(shownRows.length)} of {fmt(rows.length)} rows and{" "}
-          {fmt(shownColumns.length)} of {fmt(columns.length)} columns. Narrow the
-          scope to bring the rest into view.
+        <p className="pt-2.5 text-note text-muted-foreground">
+          {fmt(shownRows.length)} of {counted(rows.length, "row")} and{" "}
+          {fmt(shownColumns.length)} of {counted(columns.length, "column")}. Pick a
+          project or a cluster in the top bar to see the others.
         </p>
       ) : null}
-    </Blueprint>
+    </div>
+  )
+}
+
+/**
+ * Where the menu's line arrives. It sits outside the part that scrolls, so the
+ * line stays whole when a wide map is moved sideways.
+ */
+function LineStart({ top }: { top: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLineEntry(ref)
+  return (
+    <span
+      ref={ref}
+      aria-hidden="true"
+      data-line-entry
+      style={{ top: top + 6.5 }}
+      className="absolute left-0 h-[5px] w-2 bg-line lg:-left-2"
+    />
   )
 }
 
@@ -219,9 +270,7 @@ function MatrixCell({
 }) {
   if (!cell) {
     return (
-      <div className="min-h-row-comfortable px-3 py-2.5">
-        <span className="font-mono text-meta text-neutral-600">no {noun}s</span>
-      </div>
+      <div className="py-2.5 pr-3 text-note text-muted-foreground">None</div>
     )
   }
 
@@ -232,16 +281,20 @@ function MatrixCell({
     .reduce((sum, unit) => sum + unit.count, 0)
   const applications = Number(cell.applicationCount)
   const summary = [
-    applications === total ? null : `${fmt(applications)} apps`,
-    `${fmt(total)} ${noun}${total === 1 ? "" : "s"}`,
-    unhealthy > 0 ? `${fmt(unhealthy)} unhealthy` : "all healthy",
+    applications === total ? null : counted(applications, "app"),
+    counted(total, noun),
+    unhealthy > 0
+      ? `${fmt(unhealthy)} unhealthy`
+      : units.every((unit) => unit.tone === "healthy")
+        ? "all healthy"
+        : "none unhealthy",
   ]
     .filter(Boolean)
-    .join(" · ")
+    .join(", ")
   const mix = units
     .map((unit) => `${STATUS_TONES[unit.tone].label} ${fmt(unit.count)}`)
     .join(", ")
-  const description = `${row.label} · ${column.label} — ${summary}. ${mix}`
+  const description = `${row.label} on ${column.label}: ${summary}. ${mix}`
   const body = (
     <>
       {total <= maxSquares ? (
@@ -255,18 +308,18 @@ function MatrixCell({
           {units.map((unit) => (
             <span key={unit.tone} className="inline-flex items-center gap-1">
               <ToneSquare tone={unit.tone} />
-              <span className="font-mono text-meta tabular-nums text-muted-foreground">
+              <span className="text-note tabular-nums">
                 {fmt(unit.count)}
               </span>
             </span>
           ))}
         </span>
       )}
-      <span className="mt-2 block font-mono text-meta text-neutral-600">
+      <span className="mt-1.5 block text-note text-muted-foreground">
         {summary}
       </span>
       {cell.usedResourceFallback ? (
-        <span className="mt-1 block font-mono text-meta text-neutral-500">
+        <span className="block text-note text-muted-foreground">
           sized by resources
         </span>
       ) : null}
@@ -277,7 +330,7 @@ function MatrixCell({
     // The squares are decorative, so without a link to carry an accessible
     // name the health mix has to be readable as text.
     return (
-      <div className="min-h-row-comfortable px-3 py-2.5">
+      <div className="py-2.5 pr-3">
         {body}
         <span className="sr-only">{mix}</span>
       </div>
@@ -289,7 +342,7 @@ function MatrixCell({
       href={href(row, column)}
       aria-label={description}
       className={cn(
-        "block min-h-row-comfortable px-3 py-2.5 no-underline",
+        "block min-h-11 py-2.5 pr-3 text-foreground no-underline hover:no-underline",
         "hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
       )}
     >
@@ -299,32 +352,19 @@ function MatrixCell({
 }
 
 /**
- * The unit mark. The glyph carries the state as well as the tint, so the mix
- * survives greyscale; the surrounding link or summary names it in words.
+ * The unit mark. Its shape carries the state as well as its colour, so the mix
+ * survives greyscale; the link or the summary around it names it in words.
  */
 function ToneSquare({ tone }: { tone: StatusTone }) {
-  const spec = STATUS_TONES[tone]
-  return (
-    <span
-      aria-hidden
-      data-tone={tone}
-      data-slot="matrix-square"
-      className={cn(
-        "inline-flex size-4 flex-none items-center justify-center border text-meta leading-none font-bold",
-        spec.line,
-        spec.fill,
-        spec.text
-      )}
-    >
-      {spec.glyph}
-    </span>
-  )
+  return <StatusGlyph tone={tone} aria-hidden data-slot="matrix-square" />
+}
+
+function counted(count: number, noun: string): string {
+  return `${fmt(count)} ${noun}${count === 1 ? "" : "s"}`
 }
 
 function indexMeta(result: FleetMatrixResult): string {
-  return `${fmt(result.total)} applications · ${fmt(
-    result.cells.length
-  )} populated cells · gen ${result.indexGeneration.toString()}`
+  return `${counted(Number(result.total), "application")}, index ${result.indexGeneration.toString()}`
 }
 
 function intersection(rowId: string, columnId: string): string {

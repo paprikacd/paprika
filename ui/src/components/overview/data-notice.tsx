@@ -5,7 +5,7 @@ import { formatAge, isStale, isUnavailable } from "./data-state"
 
 /**
  * What a configured-but-unanswerable data class looks like: the server's own
- * sentence, greyed, in the space the numbers would have occupied. The reason
+ * sentence, quiet, in the space the numbers would have occupied. The reason
  * is authored server-side and sanitized there, so it is safe to render.
  */
 function UnavailableNote({
@@ -18,7 +18,7 @@ function UnavailableNote({
   return (
     <p
       className={cn(
-        "text-note leading-[1.45] text-neutral-600 italic",
+        "text-note text-muted-foreground",
         className
       )}
     >
@@ -44,11 +44,11 @@ function StaleBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 border border-status-degraded-line bg-status-degraded-fill px-1.5 text-meta font-semibold text-status-degraded-text",
+        "text-note font-medium text-status-degraded-text",
         className
       )}
     >
-      stale · {formatAge(observedAtUnixMs, now)}
+      from {formatAge(observedAtUnixMs, now)} ago
     </span>
   )
 }

@@ -65,7 +65,7 @@ test("the freshness tooltip explains the polling cadence", async ({ page }) => {
  */
 test("the detail rail divider states and changes the split", async ({ page }) => {
   await page.goto("/dashboard/")
-  const attention = page.getByRole("region", { name: "Needs attention" })
+  const attention = page.getByRole("region", { name: "Needs you", exact: true })
   const href = await attention
     .getByRole("listitem")
     .first()
