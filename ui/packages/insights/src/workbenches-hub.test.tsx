@@ -46,16 +46,59 @@ describe("WorkbenchesHub live wiring and demo gating", () => {
     )
 
     await waitFor(() => {
-      expect(screen.getByText(/No correlated anomalies observed/i)).toBeTruthy()
+      expect(screen.getByText(/Nothing stood out for every service/i)).toBeTruthy()
     })
-    expect(screen.queryByText(/checkout-v2\.18\.4-canary/i)).toBeNull()
-    expect(screen.queryByText(/\$4,505/)).toBeNull()
+    expect(screen.queryByText(/This is an example/i)).toBeNull()
 
-    fireEvent.click(screen.getByRole("tab", { name: /Cloud FinOps/i }))
-    expect(screen.getByText(/No OpenCost provider is configured/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Who pays for what" }))
+    expect(await screen.findByText("No cost source is connected")).toBeTruthy()
+    expect(screen.queryByText(/This is an example/i)).toBeNull()
+    fireEvent.click(screen.getByRole("button", { name: "Workbenches" }))
 
-    fireEvent.click(screen.getByRole("tab", { name: /Synthetic Journeys/i }))
-    expect(screen.getByText(/No Uptime or synthetic journey provider is configured/i)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Walk a journey" }))
+    expect(await screen.findByText("No uptime source is connected")).toBeTruthy()
+  })
+
+  it("shows a view that nothing feeds as an example only when asked, says so, and puts it away again", async () => {
+    const client = createBaseClient()
+    render(
+      <WorkspaceOperationsProvider client={client}>
+        <WorkbenchesHub client={client} providers={[]} />
+      </WorkspaceOperationsProvider>,
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Compare two releases" }))
+    expect(await screen.findByText("Nothing to show yet")).toBeTruthy()
+    expect(screen.queryByText(/v2\.8\.1/)).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: "Show an example" }))
+    expect(screen.getByRole("heading", { level: 1, name: "v2.8.1 against v2.8.0" })).toBeTruthy()
+    expect(screen.getByRole("note").textContent).toMatch(/This is an example/)
+
+    fireEvent.click(screen.getByRole("button", { name: "Close the example" }))
+    expect(screen.queryByText(/v2\.8\.1/)).toBeNull()
+  })
+
+  it("shows what each uptime check last gave, and leaves out what the source does not say", async () => {
+    const query = vi.fn().mockResolvedValue({
+      records: {
+        columns: ["checkId", "checkName", "checkType", "enabled", "serviceId", "serviceName", "status", "observedAt", "responseTimeMs"].map((key) => ({ key, label: key, type: "string" })),
+        rows: [
+          ["c1", "Sign in", "HTTP", true, "s1", "web", "CHECK_STATUS_SUCCESS", "2026-12-23T10:00:00Z", 184],
+          ["c2", "Pay", "HTTP", true, "s1", "web", "CHECK_STATUS_FAILURE", "2026-12-23T10:01:00Z", 900],
+          ["c3", "New one", "HTTP", true, "s1", "web", null, null, null],
+        ],
+      },
+    })
+    const client = createBaseClient({ query })
+    render(
+      <WorkspaceOperationsProvider client={client}>
+        <WorkbenchesHub client={client} providers={[{ id: "observability:prod/up", name: "prod/up", type: "uptime", capabilities: ["records"] }]} />
+      </WorkspaceOperationsProvider>,
+    )
+    fireEvent.click(screen.getByRole("button", { name: "Walk a journey" }))
+    expect(await screen.findByText(/Pay did not get through the last time it ran\. 1 has no result yet\./)).toBeTruthy()
+    const row = screen.getByRole("rowheader", { name: "New one" }).closest("tr")!
+    expect(row.textContent).toBe("New onewebNo resultNot givenNot given")
   })
 
   it("wires live Pyroscope provider to client.compareProfiles", async () => {
@@ -105,8 +148,8 @@ describe("WorkbenchesHub live wiring and demo gating", () => {
       </WorkspaceOperationsProvider>,
     )
 
-    fireEvent.click(screen.getByRole("tab", { name: /Continuous Profiling/i }))
-    fireEvent.click(screen.getByRole("button", { name: /Fetch live comparison/i }))
+    fireEvent.click(screen.getByRole("button", { name: "Compare profiles" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Fetch the live profiles" }))
 
     await waitFor(() => {
       expect(compareProfiles).toHaveBeenCalledTimes(1)

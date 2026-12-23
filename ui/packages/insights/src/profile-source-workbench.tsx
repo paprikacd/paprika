@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { GammaButton } from "./gamma/button";
+import { LineState, PageBody } from "./page/page";
+import { Segments } from "./page/parts";
 import type { ProfileCaptureInput } from "./profile-comparison";
 import { ProfileComparisonView } from "./profile-comparison-view";
 import {
@@ -11,7 +12,9 @@ import {
   type LiveProfilePairRequest,
   type LiveSourceState,
 } from "./profile-source";
-import styles from "./profile-comparison-view.module.css";
+import { BenchHead, Choices, type BenchFrame } from "./workbenches/bench";
+import "./lazy-style-boundary.css?profile-source-workbench";
+import styles from "./profile-source-workbench.module.css";
 
 export interface ProfileSourceWorkbenchProps {
   /** Authorized host-owned live profile fetcher; omit when no live profiling provider is configured. */
@@ -20,6 +23,9 @@ export interface ProfileSourceWorkbenchProps {
   /** Optional imported capture pair kept strictly distinct from live profiling. */
   importedPair?: { control: ProfileCaptureInput; canary: ProfileCaptureInput };
   initialMode?: "live" | "imported";
+  frame?: BenchFrame;
+  /** What to compare, shown as the last section. */
+  settings?: ReactNode;
 }
 
 export function ProfileSourceWorkbench({
@@ -27,6 +33,8 @@ export function ProfileSourceWorkbench({
   liveRequest,
   importedPair,
   initialMode = liveFetcher && liveRequest ? "live" : "imported",
+  frame,
+  settings,
 }: ProfileSourceWorkbenchProps) {
   const [sourceMode, setSourceMode] = useState<"live" | "imported">(initialMode);
   const [liveState, setLiveState] = useState<LiveSourceState>({
@@ -52,7 +60,7 @@ export function ProfileSourceWorkbench({
         setLiveState({
           status: "unavailable",
           pair: null,
-          error: "No authorized live profiling provider is configured.",
+          error: "No profile source is connected.",
           requestKey: profileRequestKey(req),
         });
         return;
@@ -85,7 +93,7 @@ export function ProfileSourceWorkbench({
         const message =
           err instanceof Error && err.message
             ? err.message
-            : "Authorized live profile fetch failed.";
+            : "The source gave no reason.";
         setLiveState((prev) =>
           prev.pair
             ? {
@@ -106,112 +114,84 @@ export function ProfileSourceWorkbench({
     [liveFetcher, cancelInFlight],
   );
 
-  return (
-    <div className={styles.workbench} data-active-source-mode={sourceMode}>
-      <div className={styles.headerRow}>
-        <div className={styles.metricToggle} role="group" aria-label="Profile source mode">
-          <GammaButton
-            size="sm"
-            variant={sourceMode === "live" ? "primary" : "quiet"}
-            aria-pressed={sourceMode === "live"}
-            onClick={() => setSourceMode("live")}
-          >
-            Authorized live source
-          </GammaButton>
-          <GammaButton
-            size="sm"
-            variant={sourceMode === "imported" ? "primary" : "quiet"}
-            aria-pressed={sourceMode === "imported"}
-            disabled={!importedPair}
-            onClick={() => setSourceMode("imported")}
-          >
-            Imported captures
-          </GammaButton>
-        </div>
+  const cancel = () => {
+    cancelInFlight();
+    setLiveState((prev) =>
+      prev.pair
+        ? { status: "stale_error", pair: prev.pair, error: "You stopped it.", requestKey: prev.requestKey }
+        : { status: "idle", pair: null, error: null, requestKey: null },
+    );
+  };
 
-        {sourceMode === "live" && liveRequest && (
-          <div className={styles.metricToggle}>
-            <GammaButton
-              size="sm"
-              variant="primary"
-              disabled={!liveFetcher}
-              onClick={() => void runLiveQuery(liveRequest)}
-            >
-              <RefreshCw size={13} aria-hidden="true" />
-              <span>Fetch live comparison</span>
-            </GammaButton>
-            {liveState.status === "loading" && (
-              <GammaButton
-                size="sm"
-                variant="quiet"
-                onClick={() => {
-                  cancelInFlight();
-                  setLiveState((prev) =>
-                    prev.pair
-                      ? {
-                          status: "stale_error",
-                          pair: prev.pair,
-                          error: "Live profile query cancelled; showing prior scoped capture.",
-                          requestKey: prev.requestKey,
-                        }
-                      : {
-                          status: "idle",
-                          pair: null,
-                          error: null,
-                          requestKey: null,
-                        },
-                  );
-                }}
-              >
-                <X size={13} aria-hidden="true" />
-                <span>Cancel</span>
-              </GammaButton>
-            )}
+  const loading = liveState.status === "loading";
+  const controls =
+    importedPair && liveFetcher ? (
+      <Segments<"live" | "imported">
+        label="Where the profiles come from"
+        value={sourceMode}
+        onChange={setSourceMode}
+        options={[
+          { value: "live", label: "Live" },
+          { value: "imported", label: "Brought in" },
+        ]}
+      />
+    ) : null;
+
+  if (sourceMode === "imported" && importedPair) {
+    return <ProfileComparisonView control={importedPair.control} canary={importedPair.canary} frame={frame} controls={controls} />;
+  }
+
+  const actions = liveRequest ? (
+    <>
+      {loading ? (
+        <GammaButton variant="quiet" onClick={cancel}>
+          Stop
+        </GammaButton>
+      ) : null}
+      <GammaButton variant={liveState.pair ? "secondary" : "primary"} disabled={!liveFetcher} onClick={() => void runLiveQuery(liveRequest)}>
+        Fetch the live profiles
+      </GammaButton>
+    </>
+  ) : null;
+
+  if (liveState.pair) {
+    return (
+      <ProfileComparisonView
+        control={liveState.pair.control}
+        canary={liveState.pair.canary}
+        frame={frame}
+        actions={actions}
+        controls={controls}
+        settings={settings}
+        liveSourceStatus={
+          liveState.status === "stale_error"
+            ? { state: "stale_error", message: `The live profiles could not be read: ${liveState.error} This is the last result that could.` }
+            : { state: liveState.status }
+        }
+      />
+    );
+  }
+
+  return (
+    <section aria-label="Two profiles compared">
+      <BenchHead frame={frame} line={false} title="Where processor time goes" say="Nothing has been compared yet." actions={actions} />
+      {controls ? <Choices>{controls}</Choices> : null}
+      <div className={styles.waiting}>
+        {liveState.status === "unavailable" ? (
+          <div data-testid="live-unavailable-alert">
+            <LineState entry kind="failed" title="The live profiles could not be read">
+              {liveState.error}
+            </LineState>
           </div>
+        ) : loading ? (
+          <LineState entry kind="loading" title="Reading both profiles" />
+        ) : (
+          <LineState entry kind="empty" title={liveFetcher ? "Fetch the profiles to see where time goes" : "No profile source is connected"}>
+            {liveFetcher ? "Paprika reads the last 15 minutes of each side." : "Connect Pyroscope under Sources to compare profiles."}
+          </LineState>
         )}
       </div>
-
-      {sourceMode === "imported" && importedPair ? (
-        <ProfileComparisonView control={importedPair.control} canary={importedPair.canary} />
-      ) : sourceMode === "live" ? (
-        liveState.pair ? (
-          <ProfileComparisonView
-            control={liveState.pair.control}
-            canary={liveState.pair.canary}
-            liveSourceStatus={
-              liveState.status === "stale_error"
-                ? {
-                    state: "stale_error",
-                    message: `Live query failed (${liveState.error}). Showing prior scoped capture (stale).`,
-                  }
-                : { state: liveState.status }
-            }
-          />
-        ) : (
-          <section className={styles.card} aria-label="Live profiling source state">
-            <h3 className={styles.cardTitle}>Authorized live profile source</h3>
-            {liveState.status === "unavailable" ? (
-              <div
-                role="alert"
-                className={`${styles.issueBanner} ${styles.issueBannerBlocking}`}
-                data-testid="live-unavailable-alert"
-              >
-                Live profile source unavailable: {liveState.error}
-              </div>
-            ) : liveState.status === "loading" ? (
-              <p className={styles.notice} role="status">
-                Fetching bounded control and canary captures from authorized provider…
-              </p>
-            ) : (
-              <p className={styles.notice}>
-                {liveFetcher
-                  ? "Select Fetch live comparison to run a bounded authorized profile query."
-                  : "No live profiling source is configured. Switch to Imported captures to inspect saved profile fixtures."}
-              </p>
-            )}
-          </section>
-        )
-      ) : null}
-    </div>
+      {settings ? <PageBody>{settings}</PageBody> : null}
+    </section>
   );
 }

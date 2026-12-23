@@ -1,0 +1,234 @@
+/* Smaller parts the views share: columns, tables, marks, short choices and form fields. */
+.columns {
+  display: grid;
+  grid-template-columns: var(--columns);
+  align-items: start;
+  gap: 32px 40px;
+  min-width: 0;
+}
+.columns > * {
+  min-width: 0;
+}
+.tableWrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+.table th,
+.table td {
+  padding: 9px 20px 9px 0;
+  border-bottom: 1px solid var(--gamma-border);
+  text-align: left;
+  vertical-align: middle;
+}
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+.table thead th {
+  color: var(--gamma-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.table tbody th {
+  font-weight: 500;
+}
+.table [data-num] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.table tr[data-chosen="true"] {
+  background: var(--gamma-accent-soft);
+}
+.table tfoot :is(th, td) {
+  border-bottom: 0;
+  font-weight: 600;
+}
+.table :is(td, th) > button:not([data-gamma-button]) {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.table :is(td, th) > button:not([data-gamma-button]):hover {
+  text-decoration: underline;
+}
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.mark i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gamma-status-ok);
+}
+.mark[data-kind="warn"] {
+  color: var(--gamma-status-warning-text);
+  font-weight: 500;
+}
+.mark[data-kind="warn"] i {
+  width: 12px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--gamma-status-warning);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.mark[data-kind="fail"] {
+  color: var(--gamma-status-critical-text);
+  font-weight: 500;
+}
+.mark[data-kind="fail"] i {
+  border-radius: 0;
+  background: var(--gamma-status-critical);
+  transform: rotate(45deg);
+}
+.mark[data-kind="wait"] i {
+  border: 2px solid var(--gamma-chart-hatch);
+  background: none;
+}
+.mark[data-kind="gone"] i {
+  width: 12px;
+  height: 3px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--gamma-chart-hatch) 5px, transparent 5px 7px, var(--gamma-chart-hatch) 7px);
+}
+.mark[data-kind="live"] {
+  color: var(--gamma-ink);
+  font-weight: 500;
+}
+.mark[data-kind="live"] i {
+  background: var(--gamma-action);
+}
+.segments {
+  display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-button);
+}
+.segments.segments button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  color: var(--gamma-ink);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.segments.segments button + button {
+  border-left: 1px solid var(--gamma-border);
+}
+.segments.segments button:hover {
+  background: var(--gamma-surface-2);
+}
+.segments.segments button[aria-pressed="true"] {
+  background: var(--gamma-accent);
+  color: var(--gamma-accent-ink);
+}
+.segments.segments button:focus-visible,
+.table button:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: -2px;
+}
+.partTabs {
+  margin-bottom: 6px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 16px 24px;
+  min-width: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: var(--gamma-ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+.field[data-wide] {
+  grid-column: 1 / -1;
+}
+.field small {
+  color: var(--gamma-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.field :is(input, select, textarea),
+.control {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control);
+  background: var(--gamma-bg);
+  color: var(--gamma-ink);
+  font-family: var(--gamma-font-ui);
+  font-size: 14px;
+  font-weight: 400;
+}
+.field textarea {
+  min-height: 76px;
+  padding: 8px 10px;
+  font-family: var(--gamma-font-code);
+  font-size: 13px;
+  line-height: 19px;
+  resize: vertical;
+}
+.field :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 1px;
+}
+.madeUp {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin: 16px 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--gamma-border);
+}
+.madeUp p {
+  flex: 1 1 24rem;
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.madeUp b {
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+@media (max-width: 1000px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (pointer: coarse) {
+  .segments.segments button,
+  .field :is(input, select),
+  .table :is(td, th) > button:not([data-gamma-button]) {
+    min-height: 44px;
+  }
+}

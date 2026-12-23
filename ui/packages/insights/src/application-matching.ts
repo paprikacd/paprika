@@ -70,13 +70,14 @@ export interface PaprikaApplicationSummary {
   releaseRef: string
   owner: string
   onCall: string
-  tier: 1 | 2 | 3
+  tier?: 1 | 2 | 3
   sourceType: "git" | "oci" | "helm"
   sourceRepo: string
   sourcePath: string
   cluster: string
-  sloTarget: number
-  sloActual: number
+  /** The goal and how it stands, in percent, only when a source reports them. */
+  sloTarget?: number
+  sloActual?: number
   lifecycle: ApplicationLifecyclePhase[]
   resources: ApplicationResourceItem[]
   healthChecks: ApplicationHealthCheck[]

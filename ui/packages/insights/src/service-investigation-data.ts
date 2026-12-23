@@ -130,17 +130,6 @@ export interface ServiceInvestigationModel {
   };
 }
 
-export const SERVICE_INVESTIGATION_MOBILE_ORDER = [
-  "scope-bar",
-  "latest-strip",
-  "latency-primary",
-  "selected-inspector",
-  "supporting-tracks",
-  "matching-traces",
-] as const;
-
-export type ServiceInvestigationRegionId = (typeof SERVICE_INVESTIGATION_MOBILE_ORDER)[number];
-
 /** Canonical UTC HH:MM formatting for axis ticks and timestamps. */
 export function formatInvestigationTime(timestampMs: number, timeZone = "UTC", withSeconds = false): string {
   const formatter = new Intl.DateTimeFormat("en", {

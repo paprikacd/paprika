@@ -192,7 +192,7 @@ export function MetricInspectorCompare({
       </details>
 
       {before && after ? (
-        <CardinalityComparisonView before={before} after={after} />
+        <CardinalityComparisonView embedded before={before} after={after} />
       ) : (
         <p className={styles.status} role="status">
           Capture a baseline and a comparison, or import a complete JSON capture pair, to see which series came and went and which would merge if a label were dropped. Live metadata stops at {LIVE_BOUNDED_READER_SERIES_CAP.toLocaleString()} series.

@@ -1,8 +1,10 @@
-"use client";
+"use client"
 
-import { useMemo, useRef, useState } from "react";
-import { ExternalLink, Search } from "lucide-react";
-import { GammaButton } from "./gamma/button";
+import { useMemo, useState } from "react"
+import { ExternalLink } from "lucide-react"
+import { GammaButton } from "./gamma/button"
+import { Facts, PageBody, Section } from "./page/page"
+import { Columns, PlainTable, Segments, StateMark } from "./page/parts"
 import {
   evaluateJourneyComparisonEligibility,
   formatStepDuration,
@@ -10,378 +12,215 @@ import {
   getVerifiedTraceLink,
   reconcileJourneyStepDurations,
   summarizeSyntheticJourneys,
+  type JourneyLedgerResult,
   type JourneyScheduleManifest,
+  type JourneyStepRecord,
   type JourneyTraceLink,
   type RecordedJourneyRun,
-} from "./synthetic-journey";
-import styles from "./synthetic-journey-view.module.css";
+} from "./synthetic-journey"
+import { BenchHead, Caution, Choices, Note, SubHead, type BenchFrame } from "./workbenches/bench"
+import { startedAt, tookWords, Tries } from "./workbenches/tries"
+import "./lazy-style-boundary.css?synthetic-journey-view"
+import styles from "./synthetic-journey-view.module.css"
 
 export interface SyntheticJourneyViewProps {
-  runs: readonly RecordedJourneyRun[];
-  scheduleManifest?: JourneyScheduleManifest | null;
-  locationOrder?: readonly string[];
-  initialSelectedRunId?: string;
-  onOpenVerifiedTrace?: (traceLink: JourneyTraceLink, run: RecordedJourneyRun) => void;
+  runs: readonly RecordedJourneyRun[]
+  scheduleManifest?: JourneyScheduleManifest | null
+  locationOrder?: readonly string[]
+  initialSelectedRunId?: string
+  onOpenVerifiedTrace?: (traceLink: JourneyTraceLink, run: RecordedJourneyRun) => void
+  frame?: BenchFrame
 }
 
-export function SyntheticJourneyView({
-  runs,
-  scheduleManifest,
-  locationOrder = [],
-  initialSelectedRunId,
-  onOpenVerifiedTrace,
-}: SyntheticJourneyViewProps) {
-  const ledger = useMemo(
-    () => summarizeSyntheticJourneys(runs, scheduleManifest, locationOrder),
-    [runs, scheduleManifest, locationOrder],
-  );
+const ALL = ""
+const failedStepOf = (run: RecordedJourneyRun) => run.steps.find((step) => step.status === "failed") ?? null
 
-  const [selectedLocation, setSelectedLocation] = useState<string>(
-    () =>
-      runs.find((r) => r.outcome === "failed")?.location ??
-      ledger.locations[0]?.location ??
-      "",
-  );
-  const [selectedRunId, setSelectedRunId] = useState<string>(
-    () =>
-      initialSelectedRunId ??
-      runs.find((r) => r.outcome === "failed")?.runId ??
-      runs[0]?.runId ??
-      "",
-  );
+function sentence(ledger: JourneyLedgerResult, runs: readonly RecordedJourneyRun[]): string {
+  const { executedRuns: ran, failedRuns: failed, missingRuns: missing } = ledger
+  if (ran === 0) return "No try has run yet."
+  const never = missing ? `${missing === 1 ? "one" : missing} never ran` : ""
+  if (failed === 0) return `Yes. All ${ran} tries got through${never ? `, but ${never}` : ""}.`
+  const stops = [...new Set(runs.filter((run) => run.outcome === "failed").map((run) => failedStepOf(run)?.name))]
+  const where = stops.length === 1 && stops[0] ? ` at ${stops[0]}` : ""
+  const word = failed === ran ? "No." : failed / ran <= 0.2 ? "Mostly." : "Often not."
+  return `${word} ${failed} of ${ran} tries stopped${where}${never ? `, and ${never}` : ""}.`
+}
 
-  const evidenceRef = useRef<HTMLElement | null>(null);
+/** The chosen try along its own line, each step as long as it took. Steps it never reached have no length to give. */
+function StepLine({ run }: { run: RecordedJourneyRun }) {
+  const total = Math.max(1, run.elapsedMs)
+  const part = (step: JourneyStepRecord) => (step.durationMs === null ? undefined : `${Math.max(4, (step.durationMs / total) * 100)} 1 0`)
+  return (
+    <ol className={styles.steps} data-testid="journey-step-waterfall">
+      {run.steps.map((step) => (
+        <li key={step.order} data-status={step.status} style={{ flex: part(step) }} data-testid={step.status === "not_run" ? `step-not-run-${step.name}` : undefined}>
+          <b>{step.name}</b>
+          <i aria-hidden="true" />
+          <span>{formatStepDuration(step)}</span>
+          {step.errorMessage || step.errorCode ? <em>{step.errorMessage ?? step.errorCode}</em> : null}
+        </li>
+      ))}
+    </ol>
+  )
+}
 
-  const locationRuns = useMemo(
-    () => runs.filter((r) => !selectedLocation || r.location === selectedLocation),
-    [runs, selectedLocation],
-  );
+function ChosenTry({ run, runs, onOpenVerifiedTrace }: { run: RecordedJourneyRun; runs: readonly RecordedJourneyRun[]; onOpenVerifiedTrace: SyntheticJourneyViewProps["onOpenVerifiedTrace"] }) {
+  const stopped = failedStepOf(run)
+  const good = runs.find((other) => other.outcome === "passed" && other.location === run.location && other.runId !== run.runId)
+  const fair = good ? evaluateJourneyComparisonEligibility(good, run) : null
+  const sums = reconcileJourneyStepDurations(run)
+  const kept = getAuthorizedSanitizedArtifacts(run)
+  const trace = getVerifiedTraceLink(run)
+  return (
+    <Section
+      role="region"
+      aria-label="The chosen try"
+      title={`${run.location}, ${startedAt(run)}`}
+      meta={<StateMark kind={run.outcome === "passed" ? "ok" : "fail"}>{run.outcome === "passed" ? "Through" : stopped ? `Stopped at ${stopped.name}` : "Failed"}</StateMark>}
+      actions={
+        trace ? (
+          onOpenVerifiedTrace ? (
+            <GammaButton size="sm" variant="quiet" onClick={() => onOpenVerifiedTrace(trace, run)}>
+              <ExternalLink size={13} aria-hidden="true" /> Trace {trace.traceId}
+            </GammaButton>
+          ) : (
+            <span className={styles.trace}>
+              Trace <code>{trace.traceId}</code>
+            </span>
+          )
+        ) : null
+      }
+    >
+      <StepLine run={run} />
+      <p className={styles.total} data-testid="selected-run-elapsed">
+        <b>{tookWords(run.elapsedMs)}</b> in all
+      </p>
+      {sums.reconciles ? null : <Caution>{sums.error}</Caution>}
+      {good ? (
+        <div data-testid="healthy-run-comparison">
+          <Note>
+            A good try from {good.location} for comparison, {startedAt(good)}: {good.steps.map(formatStepDuration).join(", ")}. {tookWords(good.elapsedMs)} in all.
+            {fair && !fair.eligible ? ` They are not quite alike: ${fair.mismatches.join(" ")}` : ""}
+          </Note>
+        </div>
+      ) : null}
+      <Columns className={styles.evidence}>
+        <Facts
+          items={[
+            { label: "Outcome", value: run.keyOutcome },
+            { label: "Run", value: <code>{run.runId}</code> },
+            { label: "Journey", value: `${run.journeyId} ${run.journeyVersion}` },
+            { label: "Checked by", value: run.assertionRevision },
+            { label: "Browser", value: `${run.browserVersion}, ${run.runnerVersion}` },
+          ]}
+        />
+        <div data-testid="retained-evidence-panel">
+          <SubHead>What came back</SubHead>
+          {kept.length === 0 ? (
+            <Note>Nothing was kept from this try.</Note>
+          ) : (
+            kept.map((item) => (
+              <div key={item.id}>
+                <p>{item.label}</p>
+                {item.sanitizedPayload ? <pre>{JSON.stringify(item.sanitizedPayload, null, 2)}</pre> : null}
+              </div>
+            ))
+          )}
+        </div>
+      </Columns>
+    </Section>
+  )
+}
 
-  const selectedRun =
-    runs.find((r) => r.runId === selectedRunId) ?? locationRuns[0] ?? runs[0] ?? null;
-
-  const healthyBaseline = useMemo(
-    () =>
-      selectedRun
-        ? runs.find(
-            (r) =>
-              r.outcome === "passed" &&
-              r.location === selectedRun.location &&
-              r.runId !== selectedRun.runId,
-          ) ?? null
-        : null,
-    [runs, selectedRun],
-  );
-
-  const comparisonEligibility = useMemo(
-    () =>
-      selectedRun && healthyBaseline
-        ? evaluateJourneyComparisonEligibility(healthyBaseline, selectedRun)
-        : null,
-    [healthyBaseline, selectedRun],
-  );
-
-  const reconciliation = useMemo(
-    () => (selectedRun ? reconcileJourneyStepDurations(selectedRun) : null),
-    [selectedRun],
-  );
-
-  const failedStep = selectedRun?.steps.find((s) => s.status === "failed") ?? null;
-  const artifacts = selectedRun ? getAuthorizedSanitizedArtifacts(selectedRun) : [];
-  const verifiedTrace = selectedRun ? getVerifiedTraceLink(selectedRun) : null;
-  const maxTimelineMs = Math.max(1, selectedRun?.elapsedMs ?? 1);
+/** A scripted visit made again and again: whether it got through, how long it took, and where it stopped. */
+export function SyntheticJourneyView({ runs, scheduleManifest, locationOrder, initialSelectedRunId, onOpenVerifiedTrace, frame }: SyntheticJourneyViewProps) {
+  const ledger = useMemo(() => summarizeSyntheticJourneys(runs, scheduleManifest, locationOrder), [runs, scheduleManifest, locationOrder])
+  const [place, setPlace] = useState(ALL)
+  const [picked, setPicked] = useState(initialSelectedRunId ?? null)
+  const failures = runs.filter((run) => run.outcome === "failed")
+  const chosen = runs.find((run) => run.runId === picked) ?? failures[0] ?? runs[0] ?? null
+  const shown = place === ALL ? runs : runs.filter((run) => run.location === place)
+  const places = place === ALL ? ledger.locations : ledger.locations.filter((item) => item.location === place)
+  const journeys = [...new Set(runs.map((run) => run.journeyId))]
+  const next = failures.length > 0 ? failures[(failures.findIndex((run) => run.runId === chosen?.runId) + 1) % failures.length]! : null
 
   return (
-    <section
-      className={styles.workbench}
-      aria-label="Synthetic journey monitoring"
-      data-traffic-class={ledger.trafficClass}
-      data-schedule-coverage-known={ledger.scheduleCoverageKnown ? "true" : "false"}
-    >
-      <header className={styles.headerRow}>
-        <div className={styles.titleGroup}>
-          <h2 className={styles.title}>Synthetic journey monitoring</h2>
-          <span className={styles.badge}>Imported recorded runs</span>
-          <span
-            className={`${styles.badge} ${styles.testTrafficBadge}`}
-            data-testid="test-traffic-badge"
-          >
-            Test traffic
-          </span>
-        </div>
-        <GammaButton
-          size="sm"
-          variant="primary"
-          onClick={() => evidenceRef.current?.focus()}
-        >
-          <Search size={13} aria-hidden="true" />
-          <span>Inspect failed step</span>
-        </GammaButton>
-      </header>
-
-      <div className={styles.layoutGrid}>
-        <div className={styles.mainColumn}>
-          <div className={styles.topCards}>
-            <section className={styles.card} aria-label="Location ledger">
-              <h3 className={styles.cardTitle}>Location ledger</h3>
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th scope="col">Location</th>
-                      <th scope="col" className={styles.numCell}>Passed</th>
-                      <th scope="col" className={styles.numCell}>Failed</th>
-                      <th scope="col" className={styles.numCell}>Missing</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {ledger.locations.map((loc) => (
-                      <tr
-                        key={loc.location}
-                        className={loc.location === selectedLocation ? styles.rowSelected : undefined}
-                      >
-                        <td>
-                          <button
-                            type="button"
-                            className={styles.selectBtn}
-                            onClick={() => {
-                              setSelectedLocation(loc.location);
-                              const firstInLoc =
-                                runs.find((r) => r.location === loc.location && r.outcome === "failed") ??
-                                runs.find((r) => r.location === loc.location);
-                              if (firstInLoc) setSelectedRunId(firstInLoc.runId);
-                            }}
-                          >
-                            {loc.location}
-                          </button>
-                        </td>
-                        <td className={styles.numCell}>{loc.passed}</td>
-                        <td className={styles.numCell}>{loc.failed > 0 ? loc.failed : "—"}</td>
-                        <td className={styles.numCell}>
-                          {loc.missing === null ? "Unknown" : loc.missing > 0 ? loc.missing : "—"}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-
-            <section className={styles.card} aria-label="Run totals" data-testid="journey-totals">
-              <h3 className={styles.cardTitle}>Totals</h3>
-              <dl className={styles.kvList}>
-                <dt>Scheduled</dt>
-                <dd>{ledger.scheduledRuns !== null ? ledger.scheduledRuns : "Unknown"}</dd>
-                <dt>Executed</dt>
-                <dd>{ledger.executedRuns}</dd>
-                <dt>Passed</dt>
-                <dd>{ledger.passedRuns}</dd>
-                <dt>Failed</dt>
-                <dd>{ledger.failedRuns}</dd>
-                <dt>Missing</dt>
-                <dd>{ledger.missingRuns !== null ? ledger.missingRuns : "Coverage unknown"}</dd>
-              </dl>
-              {!ledger.scheduleCoverageKnown && (
-                <p className={styles.notice} data-testid="missing-schedule-notice">
-                  No schedule manifest supplied; missing-run coverage is unknown.
-                </p>
-              )}
-            </section>
-          </div>
-
-          {/* Recorded runs in selected location */}
-          <section className={styles.card} aria-label="Recorded runs">
-            <h3 className={styles.cardTitle}>
-              Recorded runs ({selectedLocation || "All locations"})
-            </h3>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
+    <section aria-label="A scripted visit" data-traffic-class={ledger.trafficClass} data-schedule-coverage-known={ledger.scheduleCoverageKnown ? "true" : "false"}>
+      <BenchHead
+        frame={frame}
+        line={false}
+        title={journeys.length === 1 ? `Can people get through ${journeys[0]}?` : "Can people get through?"}
+        say={sentence(ledger, runs)}
+        actions={
+          next && (failures.length > 1 || next !== chosen) ? (
+            <GammaButton
+              onClick={() => {
+                setPicked(next.runId)
+                if (place !== ALL) setPlace(next.location)
+              }}
+            >
+              Next failed try
+            </GammaButton>
+          ) : null
+        }
+      />
+      <Choices>
+        {ledger.locations.length > 1 ? (
+          <Segments
+            label="Place"
+            value={place}
+            onChange={setPlace}
+            options={[{ value: ALL, label: "All places" }, ...ledger.locations.map((item) => ({ value: item.location, label: item.location }))]}
+          />
+        ) : null}
+        <span data-testid="test-traffic-badge">Test traffic, not people</span>
+        <span data-testid="journey-totals">
+          {ledger.scheduledRuns === null ? "How many were due is not known" : `${ledger.scheduledRuns} due`}, {ledger.executedRuns} ran, {ledger.passedRuns} through, {ledger.failedRuns} failed,{" "}
+          {ledger.missingRuns === null ? "missing ones not known" : `${ledger.missingRuns} did not run`}
+        </span>
+      </Choices>
+      {ledger.scheduleCoverageKnown ? null : <Note data-testid="missing-schedule-notice">The source does not say how often this should run, so a try that never ran would not show here.</Note>}
+      <Tries runs={shown} places={places} chosen={chosen?.runId ?? null} onChoose={(run) => setPicked(run.runId)} />
+      <PageBody>
+        <Columns widths="minmax(0, 1.7fr) minmax(0, 1fr)">
+          {chosen ? <ChosenTry run={chosen} runs={runs} onOpenVerifiedTrace={onOpenVerifiedTrace} /> : <Note>No try has run yet.</Note>}
+          <Section title="Tries" meta={`${shown.length}`}>
+            <div className={styles.list}>
+              <PlainTable label="Every try">
                 <thead>
                   <tr>
-                    <th scope="col">Run ID</th>
-                    <th scope="col">Status</th>
-                    <th scope="col" className={styles.numCell}>Total time</th>
-                    <th scope="col">Key outcome</th>
+                    <th scope="col">Started</th>
+                    <th scope="col">From</th>
+                    <th scope="col">Outcome</th>
+                    <th scope="col" data-num>
+                      Took
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {locationRuns.slice(0, 8).map((run) => {
-                    const isSelected = run.runId === selectedRun?.runId;
-                    return (
-                      <tr
-                        key={run.runId}
-                        className={isSelected ? styles.rowSelected : undefined}
-                      >
-                        <td>
-                          <button
-                            type="button"
-                            className={styles.selectBtn}
-                            aria-pressed={isSelected}
-                            onClick={() => setSelectedRunId(run.runId)}
-                          >
-                            {run.runId}
-                          </button>
-                        </td>
-                        <td>{run.outcome === "passed" ? "Passed" : "Failed"}</td>
-                        <td className={styles.numCell}>
-                          {run.elapsedMs.toLocaleString("en-US")} ms
-                        </td>
-                        <td>{run.keyOutcome}</td>
-                      </tr>
-                    );
-                  })}
+                  {[...shown].reverse().map((run) => (
+                    <tr key={run.runId} data-chosen={run.runId === chosen?.runId}>
+                      <td>
+                        <button type="button" aria-pressed={run.runId === chosen?.runId} onClick={() => setPicked(run.runId)}>
+                          {startedAt(run)}
+                        </button>
+                      </td>
+                      <td>{run.location}</td>
+                      <td>
+                        <StateMark kind={run.outcome === "passed" ? "ok" : run.outcome === "failed" ? "fail" : "wait"}>
+                          {run.outcome === "passed" ? "Through" : run.outcome === "failed" ? "Failed" : "Did not run"}
+                        </StateMark>
+                      </td>
+                      <td data-num>{run.outcome === "missing" ? "" : tookWords(run.elapsedMs)}</td>
+                    </tr>
+                  ))}
                 </tbody>
-              </table>
+              </PlainTable>
             </div>
-          </section>
-
-          {/* Execution timeline (step waterfall) */}
-          {selectedRun && (
-            <section
-              className={styles.card}
-              aria-label="Execution timeline"
-              data-testid="journey-step-waterfall"
-            >
-              <h3 className={styles.cardTitle}>
-                Execution timeline (selected run: {selectedRun.runId})
-              </h3>
-              <div>
-                {selectedRun.steps.map((step) => {
-                  const leftPct =
-                    step.offsetMs !== null ? (step.offsetMs / maxTimelineMs) * 100 : 0;
-                  const widthPct =
-                    step.durationMs !== null ? (step.durationMs / maxTimelineMs) * 100 : 0;
-                  return (
-                    <div key={`${selectedRun.runId}-${step.order}`} className={styles.waterfallRow}>
-                      <span>
-                        {step.order}. {step.name}
-                      </span>
-                      <span>{formatStepDuration(step)}</span>
-                      <div className={styles.waterfallTrack}>
-                        {step.status === "not_run" ? (
-                          <div className={styles.notRunBar} data-testid={`step-not-run-${step.name}`}>
-                            Not run
-                          </div>
-                        ) : (
-                          <div
-                            className={styles.waterfallBar}
-                            data-status={step.status}
-                            style={{
-                              left: `${leftPct.toFixed(2)}%`,
-                              width: `${Math.max(2, widthPct).toFixed(2)}%`,
-                            }}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div data-testid="selected-run-elapsed">
-                Total elapsed time: <strong>{selectedRun.elapsedMs.toLocaleString("en-US")} ms</strong>
-                {reconciliation && !reconciliation.reconciles && ` (${reconciliation.error})`}
-              </div>
-            </section>
-          )}
-        </div>
-
-        {/* Right rail: Selected failed-step inspector & sanitized retained evidence */}
-        <aside
-          ref={evidenceRef}
-          tabIndex={-1}
-          role="region"
-          aria-label="Failed step and retained evidence inspector"
-          className={styles.railColumn}
-        >
-          {selectedRun && (
-            <>
-              <section className={styles.card} data-testid="selected-step-inspector">
-                <h3 className={styles.cardTitle}>
-                  {failedStep ? `Failed step: ${failedStep.name}` : `Run ${selectedRun.runId}`}
-                </h3>
-                <dl className={styles.kvList}>
-                  <dt>Run ID</dt>
-                  <dd>{selectedRun.runId}</dd>
-                  <dt>Location</dt>
-                  <dd>{selectedRun.location}</dd>
-                  <dt>Status</dt>
-                  <dd>{selectedRun.outcome === "passed" ? "Passed" : "Failed"}</dd>
-                  <dt>Outcome</dt>
-                  <dd>{selectedRun.keyOutcome}</dd>
-                  <dt>Journey / Runner</dt>
-                  <dd>
-                    {selectedRun.journeyVersion} · {selectedRun.runnerVersion} ·{" "}
-                    {selectedRun.browserVersion}
-                  </dd>
-                  <dt>Assertions</dt>
-                  <dd>{selectedRun.assertionRevision}</dd>
-                  {failedStep && (
-                    <>
-                      <dt>Step time</dt>
-                      <dd>{formatStepDuration(failedStep)}</dd>
-                    </>
-                  )}
-                  <dt>Total elapsed</dt>
-                  <dd>{selectedRun.elapsedMs.toLocaleString("en-US")} ms</dd>
-                </dl>
-
-                {verifiedTrace && (
-                  <GammaButton
-                    size="sm"
-                    variant="quiet"
-                    onClick={() => onOpenVerifiedTrace?.(verifiedTrace, selectedRun)}
-                  >
-                    <ExternalLink size={13} aria-hidden="true" />
-                    <span>Verified trace {verifiedTrace.traceId}</span>
-                  </GammaButton>
-                )}
-              </section>
-
-              {healthyBaseline && (
-                <section className={styles.card} data-testid="healthy-run-comparison">
-                  <h3 className={styles.cardTitle}>
-                    Successful-run comparison ({healthyBaseline.location})
-                  </h3>
-                  <p className={styles.notice}>
-                    Example completed total:{" "}
-                    <strong>{healthyBaseline.elapsedMs.toLocaleString("en-US")} ms</strong> (
-                    {healthyBaseline.steps.map((s) => formatStepDuration(s)).join(" + ")})
-                  </p>
-                  {comparisonEligibility && !comparisonEligibility.eligible && (
-                    <p className={styles.notice}>
-                      Comparison eligibility warning: {comparisonEligibility.mismatches.join(" ")}
-                    </p>
-                  )}
-                </section>
-              )}
-
-              <section className={styles.card} data-testid="retained-evidence-panel">
-                <h3 className={styles.cardTitle}>Retained evidence (sanitized)</h3>
-                {artifacts.length > 0 ? (
-                  artifacts.map((art) => (
-                    <div key={art.id}>
-                      <p className={styles.notice} style={{ marginBottom: 6 }}>
-                        {art.label}
-                      </p>
-                      {art.sanitizedPayload && (
-                        <pre className={styles.codeBlock}>
-                          {JSON.stringify(art.sanitizedPayload, null, 2)}
-                        </pre>
-                      )}
-                    </div>
-                  ))
-                ) : (
-                  <p className={styles.notice}>No authorized sanitized artifacts retained for this run.</p>
-                )}
-                <p className={styles.notice}>
-                  Read-only recorded run inspection (Test traffic). Runner provisioning and native
-                  browser execution are outside this slice.
-                </p>
-              </section>
-            </>
-          )}
-        </aside>
-      </div>
+          </Section>
+        </Columns>
+        <Note>These tries are only read here. Starting or changing one is done where it is set up.</Note>
+      </PageBody>
     </section>
-  );
+  )
 }

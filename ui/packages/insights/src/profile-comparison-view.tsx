@@ -1,7 +1,8 @@
-"use client";
+"use client"
 
-import { useMemo, useState } from "react";
-import { GammaButton } from "./gamma/button";
+import { useMemo, useState, type ReactNode } from "react"
+import { Facts, PageBody, Section } from "./page/page"
+import { Columns, PlainTable, Segments, TabbedSection } from "./page/parts"
 import {
   compareProfiles,
   formatCpuSeconds,
@@ -11,364 +12,319 @@ import {
   formatSignedPercent,
   formatSignedPercentagePoints,
   type ProfileCaptureInput,
+  type ProfileComparisonResult,
+  type ProfileFrameComparisonRow,
   type ProfileNormalizationMode,
-} from "./profile-comparison";
-import styles from "./profile-comparison-view.module.css";
+} from "./profile-comparison"
+import { BenchHead, Caution, Choices, Figure, Note, type BenchFrame } from "./workbenches/bench"
+import { CallBlocks, type BlockSide } from "./workbenches/call-blocks"
+import "./lazy-style-boundary.css?profile-comparison-view"
+import styles from "./profile-comparison-view.module.css"
 
 export interface ProfileComparisonViewProps {
-  control: ProfileCaptureInput;
-  canary: ProfileCaptureInput;
-  initialNormalization?: ProfileNormalizationMode;
-  initialSelectedFrame?: string;
-  /** Optional notice when live profiling failed and prior scoped or imported data is shown. */
+  control: ProfileCaptureInput
+  canary: ProfileCaptureInput
+  initialNormalization?: ProfileNormalizationMode
+  initialSelectedFrame?: string
+  /** Set when an older result is shown because a newer one could not be read. */
   liveSourceStatus?: {
-    state: "idle" | "loading" | "ready" | "stale_error" | "unavailable";
-    message?: string;
-  };
+    state: "idle" | "loading" | "ready" | "stale_error" | "unavailable"
+    message?: string
+  }
+  frame?: BenchFrame
+  actions?: ReactNode
+  /** Choices about the source, shown beside the view's own. */
+  controls?: ReactNode
+  /** A last section, such as what to compare. */
+  settings?: ReactNode
 }
 
+const SOURCE_WORDS: Record<ProfileComparisonResult["sourceKind"], string> = {
+  imported: "Brought in, not live",
+  live: "Read from the live source",
+  mixed: "One brought in, one live",
+}
+
+const MEASURES: { value: ProfileNormalizationMode; label: string; words: string }[] = [
+  { value: "share", label: "Share", words: "Share of all samples, in points" },
+  { value: "cpu_time", label: "Time", words: "Samples and processor seconds" },
+  { value: "per_request", label: "Each request", words: "Milliseconds for each request" },
+]
+
+const plus = (n: number) => `${n > 0 ? "+" : ""}${n.toLocaleString("en-US")}`
+const both = (a: ReactNode, b: ReactNode, change: ReactNode) => (
+  <>
+    {a}, then {b} ({change})
+  </>
+)
+
+const subjectOf = (capture: ProfileCaptureInput) => (capture.profileType === "cpu" ? "processor time" : capture.profileType === "goroutines" ? "goroutines" : "memory")
+
+function sentence(result: ProfileComparisonResult): string {
+  const { control, canary, totals } = result
+  if (!result.compatible) return "These two profiles measure different things, so there is no difference to give."
+  const each = totals.perRequestChangePercent
+  const change = each ?? totals.relativeCpuChangePercent
+  if (change === null) return `${control.label} has no samples to compare with.`
+  const what = `${subjectOf(canary)}${each === null ? "" : " for each request"}`
+  if (Math.abs(change) < 0.05) return `${canary.label} uses as much ${what} as ${control.label}.`
+  const top = [...result.exclusiveRows].sort((a, b) => (change > 0 ? b.deltaCpuSeconds - a.deltaCpuSeconds : a.deltaCpuSeconds - b.deltaCpuSeconds))[0]
+  const uses = `${canary.label} uses ${Math.abs(Number(change.toFixed(1)))}% ${change > 0 ? "more" : "less"} ${what} than ${control.label}.`
+  return top ? `${uses} Most of the ${change > 0 ? "growth" : "drop"} is in ${top.frameLabel}.` : uses
+}
+
+function measured(row: ProfileFrameComparisonRow, mode: ProfileNormalizationMode) {
+  if (mode === "share")
+    return {
+      was: formatSharePct(row.controlSharePercent),
+      now: formatSharePct(row.canarySharePercent),
+      change: plus(Number(row.deltaSharePercentagePoints.toFixed(1))),
+      delta: row.deltaSharePercentagePoints,
+    }
+  if (mode === "per_request")
+    return {
+      was: formatMsPerRequest(row.controlMsPerRequest),
+      now: formatMsPerRequest(row.canaryMsPerRequest),
+      change: row.deltaMsPerRequest === null ? "Not known" : `${plus(row.deltaMsPerRequest)} ms`,
+      delta: row.deltaMsPerRequest ?? 0,
+    }
+  return {
+    was: `${row.controlExclusiveSamples} samples`,
+    now: `${row.canaryExclusiveSamples} samples`,
+    change: formatSignedCpuSeconds(row.deltaCpuSeconds),
+    delta: row.deltaCpuSeconds,
+  }
+}
+
+function Functions({
+  result,
+  mode,
+  chosen,
+  onChoose,
+}: {
+  result: ProfileComparisonResult
+  mode: ProfileNormalizationMode
+  chosen: string | null
+  onChoose: (row: ProfileFrameComparisonRow) => void
+}) {
+  const rows = result.exclusiveRows.map((row) => ({ row, ...measured(row, mode) })).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
+  const most = Math.max(1e-9, ...rows.map((item) => Math.abs(item.delta)))
+  const { totals } = result
+  return (
+    <PlainTable label="Every function, its own time">
+      <thead>
+        <tr>
+          <th scope="col">Function</th>
+          <th scope="col" className={styles.barHead}>
+            <span>less</span>
+            <span>more</span>
+          </th>
+          <th scope="col" data-num>
+            Before
+          </th>
+          <th scope="col" data-num>
+            After
+          </th>
+          <th scope="col" data-num>
+            Difference
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(({ row, was, now, change, delta }) => (
+          <tr key={row.frameKey} data-chosen={row.frameKey === chosen}>
+            <td>
+              <button type="button" aria-pressed={row.frameKey === chosen} onClick={() => onChoose(row)}>
+                <code>{row.frameLabel}</code>
+              </button>
+              {row.unmatchedIn ? <small className={styles.only}>{row.unmatchedIn === "control" ? "Not there before" : "Not there after"}</small> : null}
+            </td>
+            <td className={styles.barCell}>
+              <i data-kind={delta < 0 ? "less" : "more"} style={{ width: `${(Math.abs(delta) / most) * 48}%` }} />
+            </td>
+            <td data-num>{was}</td>
+            <td data-num>{now}</td>
+            <td data-num>
+              <b>{change}</b>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr data-testid="exclusive-totals-row">
+          <th scope="row">All of it</th>
+          <td className={styles.barCell} />
+          <td data-num>
+            {totals.controlExclusiveSamples.toLocaleString("en-US")} samples, {formatCpuSeconds(totals.controlCpuSeconds)}
+          </td>
+          <td data-num>
+            {totals.canaryExclusiveSamples.toLocaleString("en-US")} samples, {formatCpuSeconds(totals.canaryCpuSeconds)}
+          </td>
+          <td data-num>{formatSignedPercent(totals.relativeCpuChangePercent)}</td>
+        </tr>
+      </tfoot>
+    </PlainTable>
+  )
+}
+
+function ThisFunction({ row }: { row: ProfileFrameComparisonRow }) {
+  return (
+    <div data-testid="selected-frame-inspector">
+      <h3 className={styles.chosen}>
+        <code>{row.frameLabel}</code>
+      </h3>
+      <Facts
+        items={[
+          {
+            label: "Its own time",
+            value: both(formatCpuSeconds(row.controlCpuSeconds), formatCpuSeconds(row.canaryCpuSeconds), formatSignedCpuSeconds(row.deltaCpuSeconds)),
+          },
+          { label: "Change", value: formatSignedPercent(row.relativeCpuChangePercent) },
+          { label: "Samples", value: both(row.controlExclusiveSamples, row.canaryExclusiveSamples, plus(row.deltaExclusiveSamples)) },
+          {
+            label: "Share",
+            value: (
+              <>
+                {formatSharePct(row.controlSharePercent)}, then {formatSharePct(row.canarySharePercent)}{" "}
+                <span className={styles.quiet}>{formatSignedPercentagePoints(row.deltaSharePercentagePoints, true)}</span>
+              </>
+            ),
+          },
+          { label: "With what it calls", value: `${row.controlInclusiveSamples}, then ${row.canaryInclusiveSamples} samples` },
+          ...(row.rawAddress ? [{ label: "Address", value: <code>{row.rawAddress}</code> }] : []),
+          { label: "Called through", value: <code data-testid="selected-call-path">{row.callPath.join(" / ")}</code> },
+        ]}
+      />
+    </div>
+  )
+}
+
+function HowMeasured({ result, mode }: { result: ProfileComparisonResult; mode: ProfileNormalizationMode }) {
+  const { control, canary } = result
+  return (
+    <>
+      <Facts
+        items={[
+          { label: "Before", value: `${control.label}, ${control.sourceLabel}` },
+          { label: "After", value: `${canary.label}, ${canary.sourceLabel}` },
+          { label: "Shown as", value: MEASURES.find((item) => item.value === mode)!.words },
+          { label: "Recorded for", value: `${control.captureDurationSeconds} s, then ${canary.captureDurationSeconds} s` },
+          { label: "Requests", value: `${control.requests?.toLocaleString("en-US") ?? "Not reported"}, then ${canary.requests?.toLocaleString("en-US") ?? "not reported"}` },
+          { label: "One sample is", value: `${control.sampleWeightMs} ms, then ${canary.sampleWeightMs} ms` },
+        ]}
+      />
+      <Note>
+        Each function&apos;s own time adds up to the whole.{" "}
+        {result.inclusiveParentRows.length > 0 ? `${result.inclusiveParentRows.map((row) => row.frameLabel).slice(0, 6).join(", ")} only call others, so they are not in the table.` : ""}
+      </Note>
+    </>
+  )
+}
+
+/** Two profiles of the same program: which functions take more of the processor, and which take less. */
 export function ProfileComparisonView({
   control,
   canary,
-  initialNormalization = "cpu_time",
-  initialSelectedFrame = "Decode",
+  initialNormalization = "share",
+  initialSelectedFrame,
   liveSourceStatus,
+  frame,
+  actions,
+  controls,
+  settings,
 }: ProfileComparisonViewProps) {
-  const result = useMemo(() => compareProfiles(control, canary), [control, canary]);
-  const [mode, setMode] = useState<ProfileNormalizationMode>(initialNormalization);
-  const [selectedFrameKey, setSelectedFrameKey] = useState<string>(
-    () =>
-      result.exclusiveRows.find((r) => r.frameKey === initialSelectedFrame)?.frameKey ??
-      result.exclusiveRows[0]?.frameKey ??
-      "",
-  );
-
-  const selectedRow =
-    result.exclusiveRows.find((r) => r.frameKey === selectedFrameKey) ??
-    result.exclusiveRows[0] ??
-    null;
-
-  const sourceBadgeText =
-    result.sourceKind === "imported"
-      ? "Imported captures (not live)"
-      : result.sourceKind === "live"
-        ? "Authorized live source"
-        : "Mixed source (imported + live)";
-
-  const measureLabel =
-    mode === "cpu_time"
-      ? "CPU time (seconds)"
-      : mode === "per_request"
-        ? "CPU per request (ms/request)"
-        : "Share of exclusive samples (% / percentage points)";
+  const result = useMemo(() => compareProfiles(control, canary), [control, canary])
+  const [mode, setMode] = useState(initialNormalization)
+  const [side, setSide] = useState<BlockSide>("difference")
+  const [picked, setPicked] = useState<string | null>(null)
+  const { totals } = result
+  const change = totals.perRequestChangePercent ?? totals.relativeCpuChangePercent
+  const biggest = [...result.exclusiveRows].sort((a, b) => Math.abs(b.deltaCpuSeconds) - Math.abs(a.deltaCpuSeconds))[0]
+  const chosen =
+    result.exclusiveRows.find((row) => row.frameKey === picked) ?? result.exclusiveRows.find((row) => row.frameKey === initialSelectedFrame) ?? biggest ?? null
 
   return (
-    <section
-      className={styles.workbench}
-      aria-label="CPU profile comparison"
-      data-compatible={result.compatible ? "true" : "false"}
-      data-source-kind={result.sourceKind}
-      data-normalization={mode}
-    >
-      <header className={styles.headerRow}>
-        <div className={styles.titleGroup}>
-          <h2 className={styles.title}>CPU profile comparison</h2>
-          <span className={styles.sourceBadge} data-testid="profile-source-badge">
-            {sourceBadgeText}
-          </span>
-        </div>
-        <div className={styles.metricToggle} role="group" aria-label="Normalization basis">
-          <GammaButton
-            size="sm"
-            variant={mode === "cpu_time" ? "primary" : "quiet"}
-            aria-pressed={mode === "cpu_time"}
-            onClick={() => setMode("cpu_time")}
-          >
-            CPU time
-          </GammaButton>
-          <GammaButton
-            size="sm"
-            variant={mode === "per_request" ? "primary" : "quiet"}
-            aria-pressed={mode === "per_request"}
-            disabled={!result.perRequestAvailable}
-            onClick={() => setMode("per_request")}
-          >
-            Per request
-          </GammaButton>
-          <GammaButton
-            size="sm"
-            variant={mode === "share" ? "primary" : "quiet"}
-            aria-pressed={mode === "share"}
-            onClick={() => setMode("share")}
-          >
-            Share
-          </GammaButton>
-        </div>
-      </header>
-
-      {liveSourceStatus && (liveSourceStatus.state === "stale_error" || liveSourceStatus.state === "unavailable") && (
-        <div
-          role="alert"
-          className={`${styles.issueBanner} ${styles.issueBannerBlocking}`}
-          data-testid="live-source-status-banner"
-        >
-          {liveSourceStatus.message ??
-            (liveSourceStatus.state === "stale_error"
-              ? "Live profile query failed; displaying prior scoped result (stale)."
-              : "Live profiling source is unavailable.")}
-        </div>
-      )}
-
-      {result.issues.map((issue, idx) => (
-        <div
-          key={`${issue.code}-${idx}`}
-          role={issue.severity === "blocking" ? "alert" : "status"}
-          className={`${styles.issueBanner} ${
-            issue.severity === "blocking" ? styles.issueBannerBlocking : ""
-          }`}
-          data-testid={`profile-issue-${issue.code}`}
-        >
+    <section aria-label="Two profiles compared" data-compatible={result.compatible ? "true" : "false"} data-source-kind={result.sourceKind} data-normalization={mode}>
+      <BenchHead frame={frame} line={!result.compatible} title={`Where ${subjectOf(canary)} goes`} say={sentence(result)} actions={actions} />
+      <Choices>
+        {result.compatible ? (
+          <Segments<BlockSide>
+            label="Which profile to draw"
+            value={side}
+            onChange={setSide}
+            options={[
+              { value: "difference", label: "Difference" },
+              { value: "canary", label: "After" },
+              { value: "control", label: "Before" },
+            ]}
+          />
+        ) : null}
+        {controls}
+        {frame?.example ? null : <span data-testid="profile-source-badge">{SOURCE_WORDS[result.sourceKind]}</span>}
+      </Choices>
+      {liveSourceStatus?.state === "stale_error" || liveSourceStatus?.state === "unavailable" ? (
+        <Caution stop data-testid="live-source-status-banner">
+          {liveSourceStatus.message ?? "The live source could not be read. This is the last result that could."}
+        </Caution>
+      ) : null}
+      {result.issues.map((issue) => (
+        <Caution key={issue.code} stop={issue.severity === "blocking"} data-testid={`profile-issue-${issue.code}`}>
           {issue.message}
-        </div>
+        </Caution>
       ))}
-
-      <div className={styles.layoutGrid}>
-        <div className={styles.mainColumn}>
-          <section className={styles.card} aria-label="Capture context">
-            <h3 className={styles.cardTitle}>Capture context</h3>
-            <dl className={styles.kvList}>
-              <dt>Source</dt>
-              <dd>
-                {control.sourceLabel} / {canary.sourceLabel}
-              </dd>
-              <dt>Normalization</dt>
-              <dd data-testid="active-normalization-label">{measureLabel}</dd>
-              <dt>Duration</dt>
-              <dd>
-                {control.captureDurationSeconds}s control · {canary.captureDurationSeconds}s canary
-              </dd>
-              <dt>Requests</dt>
-              <dd>
-                {control.requests?.toLocaleString("en-US") ?? "Unavailable"} control ·{" "}
-                {canary.requests?.toLocaleString("en-US") ?? "Unavailable"} canary
-              </dd>
-              <dt>Sample weight</dt>
-              <dd>
-                {control.sampleWeightMs} ms/sample · {canary.sampleWeightMs} ms/sample
-              </dd>
-            </dl>
-          </section>
-
-          {result.compatible ? (
-            <>
-              <section className={styles.card} aria-label="Differential profile exclusive ledger">
-                <h3 className={styles.cardTitle}>Differential profile (exclusive)</h3>
-                <div className={styles.tableWrap}>
-                  <table className={styles.table}>
-                    <thead>
-                      <tr>
-                        <th scope="col">Frame</th>
-                        <th scope="col" className={styles.numCell}>Control</th>
-                        <th scope="col" className={styles.numCell}>Canary</th>
-                        <th scope="col" className={styles.numCell}>Δ (Canary − Control)</th>
-                        <th scope="col" className={styles.numCell}>
-                          {mode === "share" ? "Δ (share)" : "Δ (%)"}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {result.exclusiveRows.map((row) => {
-                        const isSelected = row.frameKey === selectedRow?.frameKey;
-                        const ctrlPrimary =
-                          mode === "cpu_time"
-                            ? `${row.controlExclusiveSamples} samples`
-                            : mode === "per_request"
-                              ? formatMsPerRequest(row.controlMsPerRequest)
-                              : formatSharePct(row.controlSharePercent);
-                        const ctrlSub =
-                          mode === "cpu_time"
-                            ? `= ${formatCpuSeconds(row.controlCpuSeconds)}`
-                            : `${row.controlExclusiveSamples} samples`;
-                        const canPrimary =
-                          mode === "cpu_time"
-                            ? `${row.canaryExclusiveSamples} samples`
-                            : mode === "per_request"
-                              ? formatMsPerRequest(row.canaryMsPerRequest)
-                              : formatSharePct(row.canarySharePercent);
-                        const canSub =
-                          mode === "cpu_time"
-                            ? `= ${formatCpuSeconds(row.canaryCpuSeconds)}`
-                            : `${row.canaryExclusiveSamples} samples`;
-                        const deltaPrimary =
-                          mode === "cpu_time"
-                            ? `${row.deltaExclusiveSamples >= 0 ? "+" : ""}${row.deltaExclusiveSamples} samples`
-                            : mode === "per_request"
-                              ? row.deltaMsPerRequest !== null
-                                ? `${row.deltaMsPerRequest >= 0 ? "+" : ""}${row.deltaMsPerRequest} ms/request`
-                                : "Unavailable"
-                              : formatSignedPercentagePoints(row.deltaSharePercentagePoints, false);
-                        const deltaSub =
-                          mode === "cpu_time" ? `(${formatSignedCpuSeconds(row.deltaCpuSeconds)})` : null;
-                        const deltaCol =
-                          mode === "share"
-                            ? formatSignedPercentagePoints(row.deltaSharePercentagePoints, true)
-                            : formatSignedPercent(row.relativeCpuChangePercent);
-
-                        return (
-                          <tr
-                            key={row.frameKey}
-                            className={styles.frameRow}
-                            data-selected={isSelected ? "true" : "false"}
-                          >
-                            <td>
-                              <button
-                                type="button"
-                                className={styles.frameBtn}
-                                aria-pressed={isSelected}
-                                onClick={() => setSelectedFrameKey(row.frameKey)}
-                              >
-                                {row.frameLabel}
-                                {row.rawAddress && (
-                                  <span className={styles.subValue}>raw {row.rawAddress}</span>
-                                )}
-                                {row.unmatchedIn && (
-                                  <span className={styles.subValue}>
-                                    unmatched in {row.unmatchedIn}
-                                  </span>
-                                )}
-                              </button>
-                            </td>
-                            <td className={styles.numCell}>
-                              {ctrlPrimary}
-                              <span className={styles.subValue}>{ctrlSub}</span>
-                            </td>
-                            <td className={styles.numCell}>
-                              {canPrimary}
-                              <span className={styles.subValue}>{canSub}</span>
-                            </td>
-                            <td className={styles.numCell}>
-                              {deltaPrimary}
-                              {deltaSub && <span className={styles.subValue}>{deltaSub}</span>}
-                            </td>
-                            <td className={styles.numCell}>{deltaCol}</td>
-                          </tr>
-                        );
-                      })}
-
-                      <tr className={styles.totalRow} data-testid="exclusive-totals-row">
-                        <td>Total (exclusive reconciled)</td>
-                        <td className={styles.numCell}>
-                          {result.totals.controlExclusiveSamples} samples
-                          <span className={styles.subValue}>
-                            = {formatCpuSeconds(result.totals.controlCpuSeconds)}
-                          </span>
-                        </td>
-                        <td className={styles.numCell}>
-                          {result.totals.canaryExclusiveSamples} samples
-                          <span className={styles.subValue}>
-                            = {formatCpuSeconds(result.totals.canaryCpuSeconds)}
-                          </span>
-                        </td>
-                        <td className={styles.numCell}>
-                          {result.totals.deltaExclusiveSamples >= 0 ? "+" : ""}
-                          {result.totals.deltaExclusiveSamples} samples
-                          <span className={styles.subValue}>
-                            ({formatSignedCpuSeconds(result.totals.deltaCpuSeconds)})
-                          </span>
-                        </td>
-                        <td className={styles.numCell}>
-                          {formatSignedPercent(result.totals.relativeCpuChangePercent)}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <p className={styles.notice}>
-                  Exclusive attribution totals reconcile across leaf/self samples; inclusive parent
-                  frames are not summed as disjoint costs.
-                </p>
-              </section>
-
-              <div className={styles.perRequestStrip} data-testid="estimated-cpu-per-request">
-                <span className={styles.cardTitle}>Estimated CPU</span>
-                <div className={styles.perReqMetric}>
-                  <span className={styles.perReqLabel}>Control</span>
-                  <span className={styles.perReqValue}>
-                    {formatMsPerRequest(result.totals.controlMsPerRequest)}
-                  </span>
-                </div>
-                <div className={styles.perReqMetric}>
-                  <span className={styles.perReqLabel}>Canary</span>
-                  <span className={styles.perReqValue}>
-                    {formatMsPerRequest(result.totals.canaryMsPerRequest)}
-                  </span>
-                </div>
-                <div className={styles.perReqMetric}>
-                  <span className={styles.perReqLabel}>Change</span>
-                  <span className={styles.perReqValue}>
-                    {formatSignedPercent(result.totals.perRequestChangePercent)}
-                  </span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <section className={styles.card} aria-label="Blocked comparison">
-              <h3 className={styles.cardTitle}>Comparison blocked</h3>
-              <p className={styles.notice}>
-                Numerical differential accounting is withheld because the selected captures have
-                incompatible profile types or units.
+      {result.compatible ? (
+        <>
+          <CallBlocks control={control} canary={canary} rows={result.exclusiveRows} side={side} chosen={chosen?.frameKey ?? null} onChoose={(row) => setPicked(row.frameKey)} />
+          <div className={styles.whole} data-testid="estimated-cpu-per-request">
+            <Figure value={formatSignedPercent(change)} size={80}>
+              {totals.perRequestChangePercent === null
+                ? `in all. ${formatCpuSeconds(totals.controlCpuSeconds)} before, ${formatCpuSeconds(totals.canaryCpuSeconds)} after`
+                : `for each request. ${formatMsPerRequest(totals.controlMsPerRequest)} before, ${formatMsPerRequest(totals.canaryMsPerRequest)} after`}
+            </Figure>
+            {side === "difference" ? (
+              <p className={styles.key}>
+                <span data-kind="more">grew</span>
+                <span data-kind="less">shrank</span>
+                <span data-kind="same">about the same</span>
               </p>
-            </section>
-          )}
-        </div>
-
-        {/* Right rail: Selected call-path differential detail */}
-        <aside className={styles.railColumn} role="region" aria-label="Selected frame inspector">
-          {result.compatible && selectedRow ? (
-            <section className={styles.card} data-testid="selected-frame-inspector">
-              <h3 className={styles.cardTitle}>
-                {selectedRow.frameLabel} · Differential detail (exclusive)
-              </h3>
-              <dl className={styles.kvList}>
-                <dt>Control</dt>
-                <dd>
-                  {selectedRow.controlExclusiveSamples} samples ={" "}
-                  {formatCpuSeconds(selectedRow.controlCpuSeconds)}
-                </dd>
-                <dt>Canary</dt>
-                <dd>
-                  {selectedRow.canaryExclusiveSamples} samples ={" "}
-                  {formatCpuSeconds(selectedRow.canaryCpuSeconds)}
-                </dd>
-                <dt>Δ (samples)</dt>
-                <dd>
-                  {selectedRow.deltaExclusiveSamples >= 0 ? "+" : ""}
-                  {selectedRow.deltaExclusiveSamples} samples
-                </dd>
-                <dt>Δ (CPU time)</dt>
-                <dd>{formatSignedCpuSeconds(selectedRow.deltaCpuSeconds)}</dd>
-                <dt>Δ (CPU %)</dt>
-                <dd>{formatSignedPercent(selectedRow.relativeCpuChangePercent)}</dd>
-                <dt>Share (control)</dt>
-                <dd>{formatSharePct(selectedRow.controlSharePercent)}</dd>
-                <dt>Share (canary)</dt>
-                <dd>{formatSharePct(selectedRow.canarySharePercent)}</dd>
-                <dt>Δ (share)</dt>
-                <dd>{formatSignedPercentagePoints(selectedRow.deltaSharePercentagePoints, true)}</dd>
-                <dt>Inclusive (with children)</dt>
-                <dd>
-                  {selectedRow.controlInclusiveSamples} → {selectedRow.canaryInclusiveSamples} samples
-                </dd>
-              </dl>
-
-              <h4 className={styles.cardTitle}>Call path</h4>
-              <div className={styles.callPath} data-testid="selected-call-path">
-                {selectedRow.callPath.join(" → ")}
-              </div>
-            </section>
-          ) : null}
-        </aside>
-      </div>
+            ) : null}
+          </div>
+        </>
+      ) : null}
+      <PageBody>
+        {result.compatible ? (
+          <Columns widths="minmax(0, 1.8fr) minmax(0, 1fr)">
+            <Section
+              title="Every function, its own time"
+              actions={
+                <Segments
+                  label="Measure"
+                  value={mode}
+                  onChange={setMode}
+                  options={MEASURES.filter((item) => item.value !== "per_request" || result.perRequestAvailable)}
+                />
+              }
+            >
+              <p className={styles.measure} data-testid="active-normalization-label">
+                {MEASURES.find((item) => item.value === mode)!.words}
+              </p>
+              <Functions result={result} mode={mode} chosen={chosen?.frameKey ?? null} onChoose={(row) => setPicked(row.frameKey)} />
+            </Section>
+            <TabbedSection
+              label="About this profile"
+              tabs={[
+                { id: "function", label: "This function", content: chosen ? <ThisFunction row={chosen} /> : <Note>No function took any time.</Note> },
+                { id: "measured", label: "How it was measured", content: <HowMeasured result={result} mode={mode} /> },
+              ]}
+            />
+          </Columns>
+        ) : (
+          <Section title="How they were measured">
+            <HowMeasured result={result} mode={mode} />
+          </Section>
+        )}
+        {settings}
+      </PageBody>
     </section>
-  );
+  )
 }
