@@ -24,6 +24,8 @@ const server = createServer(async (req, res) => {
     const path = new URL(req.url, "http://localhost").pathname
     if (path.startsWith("/paprika.v1.PaprikaService/")) {
       const method = basename(path)
+      // The console's live feeds are framed, not JSON. This fixture has none, so the page keeps to reading on a timer.
+      if (req.headers["content-type"]?.startsWith("application/connect+")) { req.resume(); res.writeHead(404).end(); return }
       let raw = ""
       for await (const chunk of req) raw += chunk
       const input = JSON.parse(raw || "{}")
