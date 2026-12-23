@@ -22,9 +22,25 @@ function stopName({ label, stateLabel, note = "" }: FlowStop): string {
   return [label, said ? "" : stateLabel, note].filter(Boolean).join(", ")
 }
 
+/** How a piece of track is known: seen, only written down, or a guess. */
+export type FlowTie = "solid" | "dashed" | "dotted"
+
+const TIE_ORDER: readonly FlowTie[] = ["dotted", "dashed", "solid"]
+
+const TIE_DASH: Record<FlowTie, string | undefined> = {
+  solid: undefined,
+  dashed: "12 7",
+  dotted: "0.1 9",
+}
+
 /** The line has been there. */
 function reached(state: StationState): boolean {
   return state !== "next"
+}
+
+/** "lint and test", or how many when that would be a list. */
+function before(names: readonly string[]): string {
+  return names.length > 3 ? `${names.length} others` : [...new Set(names)].join(" and ")
 }
 
 /** The first piece of track, where the line from the menu arrives. */
@@ -54,6 +70,7 @@ export function FlowTrack({
   onSelect,
   label,
   entry = true,
+  tieOf,
   className,
   ...props
 }: {
@@ -63,6 +80,11 @@ export function FlowTrack({
   label: string
   /** Off for a flow further down, which does not take the line from the menu. */
   entry?: boolean
+  /**
+   * For a drawing of what is tied to what, where nothing runs along the line:
+   * how each tie is known. `from` is null for the piece that leads in.
+   */
+  tieOf?: (from: string | null, to: string) => FlowTie
   className?: string
 } & Omit<React.ComponentProps<"div">, "onSelect">) {
   // Only the shape of the flow moves the drawing; time and state do not.
@@ -83,12 +105,14 @@ export function FlowTrack({
   const lines = [
     ...(entry || placed.entries.length > 1 ? placed.entries : []).map((way) => ({
       key: `>${way.to}`,
+      from: null,
       ...way,
     })),
     ...placed.links.map((link) => ({ key: `${link.from}>${link.to}`, ...link })),
   ].map((line) => ({
     ...line,
-    solid: reached(byId.get(line.to)?.state ?? "next"),
+    solid: tieOf !== undefined || reached(byId.get(line.to)?.state ?? "next"),
+    tie: tieOf?.(line.from, line.to) ?? "solid",
   }))
 
   return (
@@ -120,13 +144,17 @@ export function FlowTrack({
             ))}
           {lines
             .filter((line) => line.solid)
+            // A surer tie goes on top where two share a piece of track.
+            .sort((a, b) => TIE_ORDER.indexOf(a.tie) - TIE_ORDER.indexOf(b.tie))
             .map((line) => (
               <path
                 key={line.key}
                 data-flow-link="done"
                 d={line.path}
-                className="stroke-line"
-                strokeWidth={5}
+                className={line.tie === "dotted" ? "stroke-ahead" : "stroke-line"}
+                strokeWidth={line.tie === "dashed" ? 3 : 5}
+                strokeDasharray={TIE_DASH[line.tie]}
+                strokeLinecap={line.tie === "dotted" ? "round" : undefined}
                 vectorEffect="non-scaling-stroke"
               />
             ))}
@@ -140,7 +168,7 @@ export function FlowTrack({
           const previous = placed.stops[index - 1]?.id
           const branch =
             stop.after.length > 1 || (stop.after.length === 1 && stop.after[0] !== previous)
-              ? `after ${stop.after.join(" and ")}`
+              ? `after ${before(stop.after.map((id) => byId.get(id)?.label ?? id))}`
               : ""
           return (
             <button
@@ -166,7 +194,8 @@ export function FlowTrack({
                 className={cn(
                   "absolute top-0.5 left-0 block max-w-full truncate pb-2 font-cond text-[22px] leading-[26px] font-semibold group-hover:underline max-sm:static max-sm:pb-0 max-sm:text-[20px]",
                   stop.state === "next" ? "text-muted-foreground" : "text-foreground",
-                  on && "underline decoration-[3px] underline-offset-4",
+                  on && "underline decoration-[3px]",
+                  on && (stop.state === "live" ? "underline-offset-1" : "underline-offset-4"),
                 )}
               >
                 {stop.label}

@@ -533,12 +533,11 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
             title={failedToRead ? "The workflows did not load." : "No workflow here yet"}
             className="mt-6"
             action={
-              <>
-                {failedToRead ? (
-                  <ConsoleButton onClick={() => void loadInitial()}>Try again</ConsoleButton>
-                ) : null}
-                {newWorkflow}
-              </>
+              failedToRead ? (
+                <ConsoleButton onClick={() => void loadInitial()}>Try again</ConsoleButton>
+              ) : (
+                newWorkflow
+              )
             }
           >
             {failedToRead ? (

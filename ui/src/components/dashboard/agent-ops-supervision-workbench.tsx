@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
 
 import { IntelligenceService } from "@/gen/paprika/intelligence/v1/intelligence_connect"
@@ -9,61 +9,109 @@ import type {
   AgentOpsSupervisionBoard,
   SpecialistWorkStream,
 } from "@/gen/paprika/intelligence/v1/intelligence_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Facts, Section } from "@/components/line/section"
 import { ConsoleButton } from "@/components/ui/console-button"
-import { StatusPill } from "@/components/ui/status-chip"
+import { StatusPill, type MarkTone } from "@/components/ui/status-chip"
+import type { StationState } from "@/components/line/station"
 import { createTransport } from "@/lib/transport"
-import type { StatusTone } from "@/lib/status-tone"
+
+import { FlowTrack, type FlowStop } from "./flow-track"
+import { Id, Notice, plainWords } from "./page-bits"
+import { ReadState, useRead } from "./use-read"
 
 interface AgentOpsSupervisionWorkbenchProps {
   namespace: string
   project: string
 }
 
-function streamTone(state: string): StatusTone {
-  switch (state) {
-    case "completed":
-      return "healthy"
-    case "running":
-    case "comparing":
-      return "progressing"
-    case "blocked":
-    case "paused":
-    case "open":
-      return "degraded"
-    case "cancelled":
-      return "failed"
-    default:
-      return "pending"
-  }
+const WORK: Record<string, { mark: MarkTone; station: StationState; label: string; said: string }> = {
+  completed: { mark: "healthy", station: "done", label: "Done", said: "done" },
+  running: { mark: "live", station: "live", label: "Working", said: "working" },
+  comparing: { mark: "live", station: "live", label: "Comparing", said: "comparing" },
+  blocked: { mark: "degraded", station: "warn", label: "Waiting", said: "waiting" },
+  paused: { mark: "degraded", station: "warn", label: "Paused", said: "paused" },
+  open: { mark: "degraded", station: "warn", label: "Open", said: "open" },
+  cancelled: { mark: "unknown", station: "fail", label: "Stopped", said: "stopped" },
 }
 
+const workWords = (state: string) =>
+  WORK[state] ?? {
+    mark: "pending" as const,
+    station: "next" as const,
+    label: plainWords(state || "not known"),
+    said: plainWords(state || "not known").toLowerCase(),
+  }
+
+const STEERED = {
+  pause_run: "They are paused.",
+  redirect_scope: "They have 4 more questions.",
+  cancel_branch: "It is stopped.",
+}
+
+const READING = "\u0000reading"
+const MORE = 4
+
+/** "3 at work on it. 2 done, 1 working. 8 of 12 questions spent." */
+export function supervisionSentence(board: AgentOpsSupervisionBoard): string {
+  const counts = new Map<string, number>()
+  for (const stream of board.streams) {
+    const said = workWords(stream.state).said
+    counts.set(said, (counts.get(said) ?? 0) + 1)
+  }
+  const parts = [...counts].map(([said, count]) => `${count} ${said}`).join(", ")
+  const spent =
+    board.queryBudgetLimit > 0
+      ? ` ${board.queryBudgetUsed} of ${board.queryBudgetLimit} questions spent.`
+      : ""
+  return `${parts.charAt(0).toUpperCase()}${parts.slice(1)}.${spent}`
+}
+
+function streamStops(board: AgentOpsSupervisionBoard): FlowStop[] {
+  const streams = board.streams.map((stream): FlowStop => {
+    const words = workWords(stream.state)
+    return {
+      id: stream.streamId,
+      label: stream.role === "Bounded Agent" || stream.role === "Workflow Run" ? stream.taskTitle : stream.role,
+      after: [],
+      state: words.station,
+      stateLabel: words.label,
+      note: words.label,
+    }
+  })
+  // Without an incident there is no one finding that all of it leads to.
+  if (!board.incidentCaseId) return streams
+  return [
+    ...streams,
+    {
+      id: READING,
+      label: "Our best reading",
+      after: streams.map((stream) => stream.id),
+      state: "next",
+      stateLabel: "still open",
+      note: "Still open",
+    },
+  ]
+}
+
+/** Several agents on one question: what each found, and where they disagree. */
 export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSupervisionWorkbenchProps) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
-  const [board, setBoard] = useState<AgentOpsSupervisionBoard | null>(null)
-  const [selectedId, setSelectedId] = useState<string>("")
+  const read = useCallback(
+    async () => (await client.getAgentOpsBoard({ namespace, project, incidentCaseId: "" })).board,
+    [client, namespace, project]
+  )
+  const { value: board, setValue: setBoard, loading, error, reload } = useRead(
+    read,
+    "Failed to load agent operations board"
+  )
+  const [chosenId, setSelectedId] = useState<string>("")
   const [busyAction, setBusyAction] = useState<string | null>(null)
   const [statusNote, setStatusNote] = useState<string | null>(null)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const res = await client.getAgentOpsBoard({ namespace, project, incidentCaseId: "" })
-        if (!cancelled && res.board) {
-          setBoard(res.board)
-          setSelectedId(res.board.selectedWorkItemId || res.board.conflicts[0]?.conflictId || res.board.streams[0]?.streamId || "")
-        }
-      } catch (err) {
-        if (!cancelled) setErrorBanner(err instanceof Error ? err.message : "Failed to load agent operations board")
-      }
-    }
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [client, namespace, project])
+  const selectedId =
+    chosenId || board?.selectedWorkItemId || board?.conflicts[0]?.conflictId || board?.streams[0]?.streamId || ""
 
   const handleCreateSamplingComparison = useCallback(
     async (conflict: AgentEvidenceConflict) => {
@@ -80,7 +128,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           setSelectedId(res.createdStream?.streamId || res.board.selectedWorkItemId)
         }
         setStatusNote(
-          `Created bounded sampling-window comparison task ${res.createdStream?.linkedAgentTaskId ?? ""} (${conflict.leftLabel} vs ${conflict.rightLabel}); cumulative budget ${res.board?.queryBudgetUsed ?? 0}/${res.board?.queryBudgetLimit ?? 0}.`
+          `An agent compares the two now, task ${res.createdStream?.linkedAgentTaskId ?? ""}. ${res.board?.queryBudgetUsed ?? 0} of ${res.board?.queryBudgetLimit ?? 0} questions spent.`
         )
         setErrorBanner(null)
       } catch (err) {
@@ -89,7 +137,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         setBusyAction(null)
       }
     },
-    [client, namespace, project, board]
+    [client, namespace, project, board, setBoard]
   )
 
   const handleSteer = useCallback(
@@ -107,7 +155,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         })
         if (res.board) setBoard(res.board)
         setStatusNote(
-          `Applied ${action.replace("_", " ")} — cumulative budget ${res.board?.queryBudgetUsed ?? 0}/${res.board?.queryBudgetLimit ?? 0} (in-flight work & uncertain effects preserved).`
+          `${STEERED[action]} What was on its way may still land, and what was found is kept.`
         )
         setErrorBanner(null)
       } catch (err) {
@@ -116,11 +164,11 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         setBusyAction(null)
       }
     },
-    [client, namespace, project, board]
+    [client, namespace, project, board, setBoard]
   )
 
   const selectedStream: SpecialistWorkStream | null = useMemo(
-    () => board?.streams.find((s) => s.streamId === selectedId) ?? null,
+    () => board?.streams.find((s) => s.streamId === selectedId) ?? board?.streams[0] ?? null,
     [board, selectedId]
   )
   const selectedConflict: AgentEvidenceConflict | null = useMemo(
@@ -129,191 +177,237 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
   )
 
   if (!board) {
-    return <div className="h-48 animate-pulse border border-rule bg-inset" />
+    return (
+      <>
+        <PageHead title="Agents" line={false} />
+        <ReadState
+          what="the agents"
+          loading={loading}
+          error={error}
+          onRetry={() => void reload()}
+        />
+      </>
+    )
   }
 
+  if (board.streams.length === 0) {
+    return (
+      <>
+        <PageHead title="Agents" say="No agent is working on an incident." line={false} />
+        <LineState kind="empty" title="Nobody is looking into anything" className="mt-6">
+          When an incident is looked into, each agent on it gets a line of its own here, with what it
+          found and what it spent. Agents that work inside a pipeline are under Pipelines.
+        </LineState>
+        {errorBanner ? (
+          <Notice tone="fail" className="pt-6">
+            {errorBanner}
+          </Notice>
+        ) : null}
+      </>
+    )
+  }
+
+  const words = selectedStream ? workWords(selectedStream.state) : null
+  const run = workWords(board.runState === "active" ? "running" : board.runState)
+  const share = board.queryBudgetLimit > 0 ? board.queryBudgetUsed / board.queryBudgetLimit : null
+  const done = board.streams.filter((stream) => stream.state === "completed").length
+  const scores = board.evaluation
+  // The live board sends zeros here until somebody has scored a run.
+  const scored = scores
+    ? scores.operatorCorrectionBurdenScore > 0 || scores.evidenceRetrievalClicks > 0
+    : false
+
   return (
-    <div className="space-y-4">
-      <Blueprint>
-        <BoardHeader
-          title="Agents at work — incident supervision"
-          meta={`${board.incidentCaseId || "Live fleet"} · Query budget ${board.queryBudgetUsed}/${board.queryBudgetLimit}`}
-        />
-        <div className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="space-y-0.5">
-              <p className="text-sm font-semibold text-foreground">{board.objective}</p>
-              <p className="font-mono text-note text-neutral-600">
-                Scope: {board.scope?.application} · {board.scope?.environment}/{board.scope?.cluster} · Snapshot {board.snapshotLabel} · Continuations: {board.continuationCount}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <StatusPill tone={streamTone(board.runState)} label={board.runState} />
-              <ConsoleButton
-                tone="secondary"
-                disabled={busyAction !== null}
-                onClick={() => void handleSteer("pause_run")}
-              >
-                Pause run
-              </ConsoleButton>
-              <ConsoleButton
-                tone="secondary"
-                disabled={busyAction !== null}
-                onClick={() => void handleSteer("redirect_scope", "", 4, "Compare canary vs stable connection pool waits")}
-              >
-                Change scope (+4 budget)
-              </ConsoleButton>
-            </div>
-          </div>
+    <div>
+      <PageHead
+        title={
+          board.incidentCaseId
+            ? `${board.streams.length} ${board.streams.length === 1 ? "agent" : "agents"}, one question`
+            : "Agents"
+        }
+        say={supervisionSentence(board)}
+        line={false}
+        actions={
+          <>
+            <ConsoleButton
+              disabled={busyAction !== null}
+              onClick={() =>
+                void handleSteer("redirect_scope", "", MORE, "Compare canary vs stable connection pool waits")
+              }
+            >
+              Give them {MORE} more
+            </ConsoleButton>
+            <ConsoleButton disabled={busyAction !== null} onClick={() => void handleSteer("pause_run")}>
+              Pause them all
+            </ConsoleButton>
+          </>
+        }
+      />
 
-          <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-note text-neutral-700 md:grid-cols-2">
-            <p>{board.budgetNotice}</p>
-            <p>{board.conflictNotice}</p>
-          </div>
+      <FlowTrack
+        stops={streamStops(board)}
+        selected={selectedStream?.streamId ?? null}
+        onSelect={(id) => {
+          if (id !== READING) setSelectedId(id)
+        }}
+        label="Agents at work"
+        className="mt-6"
+      />
 
-          {errorBanner ? (
-            <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-3 py-2 text-note text-status-failed-text">
-              {errorBanner}
-            </div>
-          ) : null}
+      {statusNote ? (
+        <Notice tone="good" className="pt-3 font-medium">
+          {statusNote}
+        </Notice>
+      ) : null}
+      {errorBanner ? (
+        <Notice tone="fail" className="pt-3">
+          {errorBanner}
+        </Notice>
+      ) : null}
 
-          {statusNote ? (
-            <p role="status" aria-live="polite" className="border border-rule bg-card px-3 py-2 font-mono text-note text-neutral-700">
-              {statusNote}
-            </p>
-          ) : null}
-        </div>
-      </Blueprint>
-
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-        {/* Specialist Work Ledger (stable ordering & coordinates) */}
-        <Blueprint>
-          <BoardHeader
-            title="Specialist investigation streams"
-            meta={`Graph positions locked · ${board.streams.length} streams`}
-          />
-          <div className="divide-y divide-rule p-3">
-            {board.streams.length === 0 ? (
-              <p className="p-4 text-note text-neutral-600">
-                No active specialist agent streams or workflow runs in this scope.
-              </p>
-            ) : null}
-            {board.streams.map((st) => {
-              const isSelected = selectedId === st.streamId
-              return (
-                <div
-                  key={st.streamId}
-                  className={`flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between ${
-                    isSelected ? "bg-primary/5" : ""
-                  }`}
+      <div className="mt-6 grid items-start gap-x-10 gap-y-9 lg:grid-cols-2 xl:grid-cols-3">
+        {selectedStream && words ? (
+          <Section
+            title={selectedStream.role}
+            actions={<StatusPill tone={words.mark} label={words.label} />}
+          >
+            <p className="text-[17px] leading-[25px] text-pretty">{selectedStream.taskTitle}</p>
+            <p className="pt-1 text-(--text-secondary)">{selectedStream.outputSummary}</p>
+            <Facts
+              className="mt-3 border-t border-rule pt-3 text-note"
+              items={[
+                { label: "Evidence", value: selectedStream.outputEvidenceId ? <Id>{selectedStream.outputEvidenceId}</Id> : "" },
+                { label: "Reads from", value: selectedStream.sourceIdentity ? <Id>{selectedStream.sourceIdentity}</Id> : "" },
+                {
+                  label: selectedStream.role === "Workflow Run" ? "Steps" : "Questions",
+                  value:
+                    selectedStream.role === "Workflow Run"
+                      ? String(selectedStream.queriesUsed)
+                      : `${selectedStream.queriesUsed} of ${selectedStream.queryBudgetLimit} spent`,
+                },
+                { label: "May still land", value: selectedStream.inFlightPreserved ? "What it asked last" : "" },
+                {
+                  label: "Not settled",
+                  value:
+                    selectedStream.uncertainEffectIds.length > 0 ? (
+                      <Id>{selectedStream.uncertainEffectIds.join(", ")}</Id>
+                    ) : (
+                      ""
+                    ),
+                },
+                { label: "Task", value: selectedStream.linkedAgentTaskId ? <Id>{selectedStream.linkedAgentTaskId}</Id> : "" },
+                { label: "Run", value: selectedStream.linkedRunId ? <Id>{selectedStream.linkedRunId}</Id> : "" },
+              ].filter((item) => item.value)}
+            />
+            {selectedStream.state === "running" || selectedStream.state === "paused" ? (
+              <div className="flex flex-wrap items-center gap-3 pt-4">
+                <ConsoleButton
+                  tone="destructive"
+                  disabled={busyAction !== null}
+                  onClick={() => void handleSteer("cancel_branch", selectedStream.streamId)}
                 >
-                  <button
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setSelectedId(st.streamId)}
-                    className="min-w-0 flex-1 text-left focus:outline-2 focus:outline-primary"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-label font-semibold text-steel-700">{st.role}</span>
-                      <StatusPill tone={streamTone(st.state)} label={st.state} />
-                      {st.outputEvidenceId ? (
-                        <span className="border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta font-semibold text-foreground">
-                          {st.outputEvidenceId}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-1 text-note font-semibold text-foreground">{st.taskTitle}</p>
-                    <p className="text-note text-neutral-700">{st.outputSummary}</p>
-                    <p className="mt-0.5 font-mono text-meta text-neutral-500">
-                      Task: {st.linkedAgentTaskId} · Source: {st.sourceIdentity} · Queries: {st.queriesUsed}/{st.queryBudgetLimit}
-                      {st.inFlightPreserved ? " · in-flight preserved" : ""}
-                    </p>
-                  </button>
-                  <div className="flex shrink-0 flex-wrap gap-1.5">
-                    {st.state === "running" || st.state === "paused" ? (
-                      <ConsoleButton
-                        tone="destructive"
-                        disabled={busyAction !== null}
-                        onClick={() => void handleSteer("cancel_branch", st.streamId)}
-                      >
-                        Cancel branch
-                      </ConsoleButton>
-                    ) : null}
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </Blueprint>
-
-        {/* Right: Findings & Explicit Disagreement / Sampling Comparison */}
-        <div className="min-w-0 space-y-4">
-          <Blueprint>
-            <BoardHeader title={board.leadingHypothesisSummary} meta={board.incidentCaseId || namespace || "fleet"} />
-            <div className="space-y-2 p-3 text-note">
-              <div className="grid grid-cols-2 gap-2 font-mono text-meta">
-                <div className="border border-rule bg-inset/40 p-2">
-                  <span className="block text-meta text-neutral-600">Correction burden</span>
-                  <span className="font-semibold text-foreground">{board.evaluation?.operatorCorrectionBurdenScore.toFixed(2)}</span>
-                </div>
-                <div className="border border-rule bg-inset/40 p-2">
-                  <span className="block text-meta text-neutral-600">Retrieval clicks</span>
-                  <span className="font-semibold text-foreground">{board.evaluation?.evidenceRetrievalClicks}</span>
-                </div>
+                  Stop this one
+                </ConsoleButton>
+                <span className="text-note text-muted-foreground">What it found so far is kept.</span>
               </div>
-              {selectedStream ? (
-                <div className="space-y-1 border border-rule bg-card p-2.5">
-                  <p className="text-meta font-semibold text-steel-700">Selected stream</p>
-                  <p className="font-semibold text-foreground">{selectedStream.role} · {selectedStream.taskTitle}</p>
-                  <p className="font-mono text-meta text-neutral-600">Run: {selectedStream.linkedRunId} · Task: {selectedStream.linkedAgentTaskId}</p>
-                  {selectedStream.uncertainEffectIds.length > 0 ? (
-                    <p className="font-mono text-meta text-status-degraded-text">
-                      Preserved uncertain effects: {selectedStream.uncertainEffectIds.join(", ")}
-                    </p>
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-          </Blueprint>
+            ) : null}
+          </Section>
+        ) : null}
 
-          {selectedConflict ? (
-            <Blueprint>
-              <BoardHeader
-                title={selectedConflict.title}
-                meta={`Receipt: ${selectedConflict.sourceReceiptStatus}`}
+        {selectedConflict ? (
+          <Section
+            title={selectedConflict.title}
+            actions={
+              <StatusPill
+                tone={workWords(selectedConflict.status).mark}
+                label={workWords(selectedConflict.status).label}
               />
-              <div className="space-y-3 p-3 text-note">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-note">
-                  <span className="border border-status-degraded-line bg-status-degraded-fill px-2 py-1 font-semibold text-status-degraded-text">
-                    {selectedConflict.leftLabel}
-                  </span>
-                  <span className="text-neutral-500">vs</span>
-                  <span className="border border-status-degraded-line bg-status-degraded-fill px-2 py-1 font-semibold text-status-degraded-text">
-                    {selectedConflict.rightLabel}
-                  </span>
-                  <StatusPill tone={streamTone(selectedConflict.status)} label={selectedConflict.status} />
-                </div>
-                <p className="text-neutral-700">{selectedConflict.description}</p>
-                <ul className="space-y-1 border border-rule bg-inset/40 p-2 font-mono text-meta">
-                  {selectedConflict.affectedMetricRows.map((row) => (
-                    <li key={row}>{row}</li>
-                  ))}
-                </ul>
-                <div className="flex flex-wrap gap-1.5">
-                  <ConsoleButton
-                    tone="primary"
-                    disabled={busyAction !== null || selectedConflict.status === "comparing"}
-                    onClick={() => void handleCreateSamplingComparison(selectedConflict)}
-                  >
-                    {selectedConflict.status === "comparing"
-                      ? `Comparing (${selectedConflict.comparisonTaskId})`
-                      : "Compare sampling windows"}
-                  </ConsoleButton>
-                </div>
-              </div>
-            </Blueprint>
-          ) : null}
-        </div>
+            }
+          >
+            <div className="flex items-center gap-3 pt-1 pb-3">
+              <b className="font-cond text-count leading-6 font-semibold">{selectedConflict.leftLabel}</b>
+              <i aria-hidden="true" className="h-[3px] min-w-6 flex-1 bg-status-degraded-line" />
+              <b className="font-cond text-count leading-6 font-semibold">{selectedConflict.rightLabel}</b>
+            </div>
+            <p className="text-(--text-secondary)">{selectedConflict.description}</p>
+            <ul className="pt-2 text-note">
+              {selectedConflict.affectedMetricRows.map((row) => (
+                <li key={row} className="border-b border-rule py-2 last:border-b-0">
+                  {row}
+                </li>
+              ))}
+            </ul>
+            {selectedConflict.resolutionSummary ? <p>{selectedConflict.resolutionSummary}</p> : null}
+            <div className="flex flex-wrap items-center gap-3 pt-3">
+              <ConsoleButton
+                disabled={busyAction !== null || selectedConflict.status === "comparing"}
+                onClick={() => void handleCreateSamplingComparison(selectedConflict)}
+              >
+                {selectedConflict.status === "comparing" ? "An agent is on it" : "Put an agent on it"}
+              </ConsoleButton>
+              <span className="text-note text-muted-foreground">
+                {selectedConflict.comparisonTaskId ? (
+                  <Id>{selectedConflict.comparisonTaskId}</Id>
+                ) : (
+                  "Both answers stay until someone compares them."
+                )}
+              </span>
+            </div>
+          </Section>
+        ) : (
+          <Section title="Do they agree?">
+            <p className="text-(--text-secondary)">
+              Nobody has found anything that another one contradicts. If they do, both answers stay
+              here until someone compares them.
+            </p>
+          </Section>
+        )}
+
+        <Section title="This run" actions={<StatusPill tone={run.mark} label={run.label} />}>
+          <p className="text-[17px] leading-[25px] text-pretty">{board.objective}</p>
+          {share === null ? null : (
+            <Bar
+              label="Questions"
+              value={`${board.queryBudgetUsed} of ${board.queryBudgetLimit}`}
+              share={share}
+            />
+          )}
+          <Bar
+            label="Finished"
+            value={`${done} of ${board.streams.length}`}
+            share={done / board.streams.length}
+          />
+          <Facts
+            className="pt-4 text-note"
+            items={[
+              { label: "Best reading", value: board.incidentCaseId ? board.leadingHypothesisSummary : "" },
+              { label: "Incident", value: board.incidentCaseId },
+              { label: "Looks at", value: board.scope?.application },
+              { label: "Taken at", value: board.snapshotLabel },
+              {
+                label: "Given more",
+                value: board.continuationCount === 0 ? "Never" : board.continuationCount === 1 ? "Once" : `${board.continuationCount} times`,
+              },
+              { label: "Corrections", value: scored ? `${scores?.operatorCorrectionBurdenScore.toFixed(2)} a finding` : "Not scored" },
+              { label: "Clicks to proof", value: scored ? String(scores?.evidenceRetrievalClicks) : "" },
+            ].filter((item) => item.value)}
+          />
+          <p className="pt-4 text-note text-muted-foreground">{board.budgetNotice}</p>
+        </Section>
+      </div>
+    </div>
+  )
+}
+
+function Bar({ label, value, share }: { label: string; value: string; share: number }) {
+  return (
+    <div className="pt-3">
+      <p className="flex justify-between text-note">
+        {label}
+        <b className="font-medium tabular-nums">{value}</b>
+      </p>
+      <div aria-hidden="true" className="mt-1.5 h-1.5 bg-inset">
+        <div className="h-full bg-line" style={{ width: `${Math.min(1, share) * 100}%` }} />
       </div>
     </div>
   )

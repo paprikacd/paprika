@@ -62,9 +62,20 @@ describe("AI Operations intelligence workbenches (#270-#273)", () => {
     })
 
     render(<LivingSystemAtlasWorkbench namespace="production" project="commerce" />)
-    expect(await screen.findByText("The change is isolated to the canary pool.")).toBeInTheDocument()
-    expect(screen.getAllByText(/inferred impact \(dotted\)/i).length).toBeGreaterThanOrEqual(1)
+    expect(await screen.findByText(/The change is isolated to the canary pool\./)).toBeInTheDocument()
     expect(screen.getByText(/Missing telemetry stays unknown/i)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /^Telemetry missing, Not heard from/ })).toBeInTheDocument()
+    // The ties of the chosen part keep what was seen apart from a guess.
+    expect(screen.getByRole("button", { name: /Observed call.*Seen/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Inferred impact.*A guess/ })).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("button", { name: "Table" }))
+    expect(screen.getAllByRole("row")).toHaveLength(3)
+    await user.click(screen.getByRole("button", { name: /^10:08 UTC/ }))
+    expect(mockClient.getTemporalSystemAtlas).toHaveBeenLastCalledWith(
+      expect.objectContaining({ mode: "historical", selectedTimeLabel: "10:08" }),
+    )
   })
 
   it("renders #271 Recovery Rehearsal plans A/B/C and prepares #267 handoff without dispatching", async () => {
@@ -125,9 +136,13 @@ describe("AI Operations intelligence workbenches (#270-#273)", () => {
 
     const user = userEvent.setup()
     render(<RecoveryRehearsalWorkbench namespace="production" project="commerce" />)
-    expect(await screen.findByText(/\[A\] Restore pool configuration/i)).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: /Prepare #267 handoff/i }))
-    expect(await screen.findByText(/Prepared handoff handoff-INC-284-A/i)).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { level: 1, name: "One way out" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /^Restore pool configuration/ })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText(/Nothing live was touched/)).toBeInTheDocument()
+    expect(screen.getByText("to check")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Prepare the handoff" }))
+    expect(await screen.findByText(/The handoff is ready: handoff-INC-284-A/)).toBeInTheDocument()
+    expect(screen.getByText(/A person starts it under Effects/)).toBeInTheDocument()
   })
 
   it("renders #272 Agent Operations disagreement (Metrics 10:15 vs Traces 10:16:30) and creates comparison task", async () => {
@@ -168,8 +183,9 @@ describe("AI Operations intelligence workbenches (#270-#273)", () => {
     expect(await screen.findByText("First-symptom timestamps differ")).toBeInTheDocument()
     expect(screen.getByText("Metrics 10:15")).toBeInTheDocument()
     expect(screen.getByText("Traces 10:16:30")).toBeInTheDocument()
+    expect(screen.getByText("1 working. 8 of 12 questions spent.")).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Compare sampling windows/i }))
+    await user.click(screen.getByRole("button", { name: "Put an agent on it" }))
     expect((await screen.findAllByText(/agent-compare-window-2/i)).length).toBeGreaterThanOrEqual(1)
   })
 
@@ -209,11 +225,37 @@ describe("AI Operations intelligence workbenches (#270-#273)", () => {
 
     const user = userEvent.setup()
     render(<IncidentMemoryWorkbench namespace="production" project="commerce" />)
-    expect(await screen.findByText("INC-219")).toBeInTheDocument()
-    expect(screen.getByText("INC-187")).toBeInTheDocument()
-    expect(screen.getByText("invalidated")).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: /^INC-219 93% alike/ })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: /^INC-187 41% alike\. Looks alike, is not/ })).toBeInTheDocument()
+    expect(screen.getByText(/That is a record, not a promise/)).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Create investigation template draft/i }))
-    expect(await screen.findByText(/Created template draft tmpl-inc-219-draft/i)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Investigate from this one" }))
+    expect(await screen.findByText(/The draft tmpl-inc-219-draft is made\. It is not published/)).toBeInTheDocument()
+
+    // Another past case brings its own comparison, and drops the draft of the first.
+    await user.click(screen.getByRole("button", { name: /^INC-187/ }))
+    expect(screen.queryByText(/tmpl-inc-219-draft/)).toBeNull()
+    expect(screen.getByRole("heading", { name: "INC-284 beside INC-187" })).toBeInTheDocument()
+  })
+
+  it("keeps every page honest and calm when there is nothing to show", async () => {
+    mockClient.getAgentOpsBoard.mockResolvedValue({ board: { incidentCaseId: "", streams: [], conflicts: [], runState: "idle" } })
+    mockClient.getRecoveryRehearsal.mockResolvedValue({ workspace: { incidentCaseId: "", observedSummary: { applications_in_scope: "4", snapshot_utc: "x" }, candidates: [], fixtureScenarioChecks: [] } })
+    mockClient.getIncidentMemory.mockResolvedValue({ workspace: { currentCaseId: "", clusterCounts: {}, retrievedPrecedents: [], excludedCount: 0 } })
+    mockClient.getTemporalSystemAtlas.mockResolvedValue({ atlas: { nodes: [], edges: [], timeMarkers: [], headline: "" } })
+
+    render(
+      <>
+        <AgentOpsSupervisionWorkbench namespace="" project="" />
+        <RecoveryRehearsalWorkbench namespace="" project="" />
+        <IncidentMemoryWorkbench namespace="" project="" />
+        <LivingSystemAtlasWorkbench namespace="" project="" />
+      </>,
+    )
+    for (const name of ["Nobody is looking into anything", "No way out is needed", "Nothing to look back on", "The map is empty"]) {
+      expect(await screen.findByRole("heading", { name })).toBeInTheDocument()
+    }
+    expect(screen.getByText("Looked at 4 applications.")).toBeInTheDocument()
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 })

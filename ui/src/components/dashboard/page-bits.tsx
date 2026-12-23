@@ -158,3 +158,10 @@ export function workflowStation(status: string | undefined): StationState {
   if (mark === "failed") return "fail"
   return "next"
 }
+
+/** The server writes short facts with signs between them: say them in words. */
+export const plainFacts = (value: string) =>
+  value
+    .replace(/\s*[·—]\s*/g, ", ")
+    .replace(/\s*→\s*/g, " to ")
+    .replace(/≈\s*/g, "about ")
