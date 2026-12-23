@@ -61,7 +61,7 @@ spec:
 ```
 </Step>
 <Step title="Verify readiness and test from Insights">
-Confirm the gateway prober reports `OK`, then open **Insights → Data sources** and click **Test connection** (executes a bounded 5-minute `process_cpu:cpu:nanoseconds:cpu:nanoseconds{}` probe):
+Confirm the gateway prober reports `OK`, then open **Insights → Sources** and click **Test connection** (executes a bounded 5-minute `process_cpu:cpu:nanoseconds:cpu:nanoseconds{}` probe):
 
 ```sh
 kubectl get observabilityproviders -n observability
