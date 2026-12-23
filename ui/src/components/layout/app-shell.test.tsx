@@ -269,7 +269,7 @@ describe("AppShell navigation", () => {
     { label: "Overview", pathname: "/dashboard/" },
     { label: "All pipelines", pathname: "/dashboard/pipelines/" },
     { label: "Workloads", pathname: "/dashboard/workloads/" },
-    { label: "Compute", pathname: "/dashboard/compute/" },
+    { label: "Machines", pathname: "/dashboard/compute/" },
     { label: "Rollouts", pathname: "/dashboard/rollouts/" },
     { label: "Sync & diff", pathname: "/dashboard/diff/" },
     { label: "Fleet map", pathname: "/dashboard/map/" },
