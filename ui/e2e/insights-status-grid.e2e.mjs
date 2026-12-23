@@ -53,9 +53,9 @@ try {
       assert.match(await down.getAttribute("aria-label"), /monitor-001: 0 · Down · Critical/, "A labelled status band names its level in the cell")
       assert.equal(await down.getAttribute("data-status-stroke"), "critical", "A critical cell of 12 px or more keeps its ink frame")
       assert.equal(await healthy.getAttribute("data-status-stroke"), null, "An ok band has no frame")
-      assert.equal(await glyph.innerText(), "×", "The tooltip shows the critical glyph")
-      const offset = await glyph.evaluate(node => { const box = node.getBoundingClientRect(), range = document.createRange(); range.selectNodeContents(node); const text = range.getBoundingClientRect(); return Math.abs((text.left + text.right) / 2 - (box.left + box.right) / 2) + Math.abs((text.top + text.bottom) / 2 - (box.top + box.bottom) / 2) })
-      assert.ok(offset <= 1.5, `The glyph sits in the centre of its mark (${offset.toFixed(2)}px off)`)
+      assert.equal(await glyph.getAttribute("data-shape"), "critical", "The tooltip shows the critical glyph")
+      const mark = await glyph.boundingBox()
+      assert.ok(mark && mark.width >= 7 && mark.height >= 7, `The glyph is drawn at a size that shows its shape (${JSON.stringify(mark)})`)
     } else {
       assert.equal(await cells.nth(1).getAttribute("data-status-stroke"), null, "Hex-only bands get no frame")
       assert.equal(await tooltip.locator("[data-status]").count(), 0, "Hex-only bands show no glyph chip")
