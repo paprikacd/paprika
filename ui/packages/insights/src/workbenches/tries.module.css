@@ -1,0 +1,121 @@
+.scroll {
+  overflow-x: auto;
+  margin: 24px 0 0 -10px;
+  padding-left: 10px;
+}
+.tries {
+  position: relative;
+  display: flex;
+  min-width: min-content;
+  margin-bottom: 28px;
+  border-bottom: 5px solid var(--gamma-ink);
+}
+.tries > [data-line-entry] {
+  margin-top: 2.5px;
+}
+.place {
+  flex: 1 1 0;
+  min-width: 190px;
+  padding-right: 32px;
+}
+.place:last-child {
+  padding-right: 0;
+}
+.place.place h2 {
+  font-family: var(--gamma-font-name);
+  margin: 0;
+  overflow: hidden;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 25px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.place p {
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.stand {
+  position: relative;
+  display: flex;
+  height: 200px;
+  margin-top: 26px;
+}
+.usual {
+  position: absolute;
+  right: 0;
+  left: 0;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--gamma-border);
+  color: var(--gamma-muted);
+  font-size: 12px;
+  line-height: 15px;
+  text-align: right;
+  transform: translate(0, 1px);
+}
+.stand.stand button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 9px;
+  max-width: 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.stand.stand button:hover,
+.stand.stand button[aria-pressed="true"] {
+  background: var(--gamma-accent-soft);
+}
+.stand.stand button:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: -2px;
+}
+.stand i {
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: var(--tall);
+  background: var(--gamma-ink);
+}
+.stand i::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: -3.5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: inherit;
+}
+.stand button[data-outcome="failed"] i {
+  background: var(--gamma-status-critical);
+}
+.stand button[data-outcome="failed"] i::before {
+  top: -6px;
+  left: -5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+.stand em {
+  position: absolute;
+  left: -2.5px;
+  width: 8px;
+  height: 2px;
+  background: inherit;
+}
+.place .times {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}

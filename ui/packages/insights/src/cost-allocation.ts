@@ -144,7 +144,8 @@ function computeUnitComparison(
 }
 
 export function formatCurrencyWhole(amount: number, symbol: string): string {
-  const rounded = Number.isInteger(amount) ? amount.toLocaleString("en-US") : amount.toFixed(2);
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  const rounded = amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return `${symbol}${rounded}`;
 }
 

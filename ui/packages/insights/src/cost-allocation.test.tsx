@@ -51,7 +51,7 @@ describe("CostAllocationView (#225 F08)", () => {
     expect(screen.getByTestId("canary-per-1000-completions")).toHaveTextContent("A$1.407 (+16.8%)");
 
     // Selecting a cell inspects its allocation rule without modifying unallocated totals
-    fireEvent.click(screen.getByRole("button", { name: "Compute unallocated: A$20" }));
+    fireEvent.click(screen.getByRole("button", { name: "Compute, Unclaimed: A$20" }));
     expect(screen.getByTestId("selected-allocation-rule")).toHaveTextContent(/cluster idle kept unallocated/i);
     expect(screen.getByTestId("cost-ledger-totals")).toHaveTextContent("A$48");
   });
@@ -75,7 +75,7 @@ describe("CostAllocationView (#225 F08)", () => {
     expect(res.per1000Completions.available).toBe(false);
 
     render(<CostAllocationView input={zeroFixture} />);
-    expect(screen.getByTestId("control-per-1000-attempts")).toHaveTextContent("Unavailable");
-    expect(screen.getByTestId("canary-per-1000-completions")).toHaveTextContent("Unavailable");
+    expect(screen.getByTestId("control-per-1000-attempts")).toHaveTextContent("Not known");
+    expect(screen.getByTestId("canary-per-1000-completions")).toHaveTextContent("Not known");
   });
 });

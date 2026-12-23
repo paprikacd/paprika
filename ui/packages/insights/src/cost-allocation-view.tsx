@@ -1,295 +1,236 @@
-"use client";
+"use client"
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react"
 import {
   evaluateCostAllocationLedger,
   formatCostIncreasePct,
   formatCurrencyWhole,
   formatUnitCost,
   type CostAllocationLedgerInput,
+  type CostAllocationLedgerResult,
   type CostColumnKey,
   type CostDenominatorMode,
-} from "./cost-allocation";
-import styles from "./cost-allocation-view.module.css";
+} from "./cost-allocation"
+import { Facts, PageBody, Section } from "./page/page"
+import { Columns, PlainTable, Segments } from "./page/parts"
+import { BenchHead, Caution, Note, type BenchFrame } from "./workbenches/bench"
+import { MoneyFlow } from "./workbenches/money-flow"
+import "./lazy-style-boundary.css?cost-allocation-view"
+import styles from "./cost-allocation-view.module.css"
 
 export interface CostAllocationViewProps {
-  input: CostAllocationLedgerInput;
-  initialDenominator?: CostDenominatorMode;
+  input: CostAllocationLedgerInput
+  initialDenominator?: CostDenominatorMode
+  /** What the two sides are called. */
+  names?: { control: string; canary: string }
+  frame?: BenchFrame
+  actions?: ReactNode
 }
 
-export function CostAllocationView({
-  input,
-  initialDenominator = "completions",
-}: CostAllocationViewProps) {
-  const ledger = useMemo(() => evaluateCostAllocationLedger(input), [input]);
-  const [denominator, setDenominator] = useState<CostDenominatorMode>(initialDenominator);
-  const [selectedCell, setSelectedCell] = useState<{
-    category: string;
-    column: CostColumnKey;
-  }>(() => ({
-    category: ledger.rows[1]?.category ?? ledger.rows[0]?.category ?? "",
-    column: "canary",
-  }));
+const BASIS: Record<CostAllocationLedgerResult["basis"], string> = {
+  list_price_allocation: "List prices, shared out by OpenCost",
+  provider_billing: "The provider's bill",
+  synthetic_allocation: "Made up",
+}
 
-  const sym = ledger.currencySymbol;
-  const activeRow =
-    ledger.rows.find((r) => r.category === selectedCell.category) ?? ledger.rows[0] ?? null;
-  const activeCellCost = activeRow ? activeRow[selectedCell.column] : null;
+const DENOMINATORS: { value: CostDenominatorMode; label: string; words: string }[] = [
+  { value: "attempts", label: "Tried", words: "tried" },
+  { value: "completions", label: "Finished", words: "finished" },
+]
 
-  const basisLabel =
-    ledger.basis === "list_price_allocation"
-      ? "List-price allocation (OpenCost)"
-      : ledger.basis === "provider_billing"
-        ? "Provider billing"
-        : "Synthetic allocation";
+function sentence(ledger: CostAllocationLedgerResult, names: { control: string; canary: string }): string {
+  const spent = `${formatCurrencyWhole(ledger.totals.total, ledger.currencySymbol)} in ${ledger.intervalHours} hours.`
+  const per = ledger.per1000Completions.available ? ledger.per1000Completions : ledger.per1000Attempts
+  if (per.available && per.increasePercent !== null) {
+    const size = Math.abs(per.increasePercent).toFixed(1).replace(/\.0$/, "")
+    return `${spent} ${names.canary} costs ${size}% ${per.increasePercent < 0 ? "less" : "more"} than ${names.control} for every 1,000 requests${per === ledger.per1000Completions ? " that finished" : ""}.`
+  }
+  return `${spent} ${formatCurrencyWhole(ledger.totals.unallocated, ledger.currencySymbol)} of it belongs to neither ${names.control} nor ${names.canary}.`
+}
+
+/** What 1,000 requests cost on each side, tried or finished. Both are always written; the choice says which is drawn. */
+function ThousandRequests({
+  ledger,
+  names,
+  initial,
+}: {
+  ledger: CostAllocationLedgerResult
+  names: { control: string; canary: string }
+  initial: CostDenominatorMode
+}) {
+  const [by, setBy] = useState(initial)
+  const symbol = ledger.currencySymbol
+  const drawn = by === "attempts" ? ledger.per1000Attempts : ledger.per1000Completions
+  const most = Math.max(drawn.controlPer1000 ?? 0, drawn.canaryPer1000 ?? 0)
+  const count = (value: number | null) => (value === null || !ledger.outcomes.windowCompatible ? "Not reported" : value.toLocaleString("en-US"))
+  const side = (key: "control" | "canary") => ({
+    name: names[key],
+    drawn: key === "control" ? drawn.controlPer1000 : drawn.canaryPer1000,
+    attempts: count(key === "control" ? ledger.outcomes.controlAttempts : ledger.outcomes.canaryAttempts),
+    completions: count(key === "control" ? ledger.outcomes.controlCompletions : ledger.outcomes.canaryCompletions),
+    perAttempts: key === "control" ? ledger.per1000Attempts.controlPer1000 : ledger.per1000Attempts.canaryPer1000,
+    perCompletions: key === "control" ? ledger.per1000Completions.controlPer1000 : ledger.per1000Completions.canaryPer1000,
+  })
+  const withChange = (key: "control" | "canary", amount: number | null, digits: 2 | 3, change: number | null) =>
+    amount === null ? "Not known" : `${formatUnitCost(amount, symbol, digits)}${key === "canary" ? ` (${formatCostIncreasePct(change, 1)})` : ""}`
 
   return (
-    <section
-      className={styles.workbench}
-      aria-label="Cost allocation and release economics"
-      data-interval-hours={ledger.intervalHours}
-      data-currency={ledger.currency}
-      data-unallocated-excluded="true"
-    >
-      <header className={styles.headerRow}>
-        <div className={styles.titleGroup}>
-          <h2 className={styles.title}>Cost allocation and release economics</h2>
-          <span className={styles.badge} data-testid="cost-window-badge">
-            {ledger.windowLabel}
-          </span>
-        </div>
-      </header>
-
-      <div className={styles.poolBanner} data-testid="unallocated-policy-banner">
-        Separate {ledger.intervalHours}-hour allocation pool in {ledger.currency} ({basisLabel}).{" "}
-        Unallocated {formatCurrencyWhole(ledger.totals.unallocated, sym)} is excluded from both
-        cohort unit-cost ratios.
-      </div>
-
-      <div className={styles.layoutGrid}>
-        <div className={styles.mainColumn}>
-          {/* Reconciled category × cohort ledger */}
-          <section className={styles.card} aria-label="Reconciled cost ledger">
-            <h3 className={styles.cardTitle}>
-              Reconciled ledger ({ledger.intervalHours} hours, {ledger.currency})
-            </h3>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Resource</th>
-                    <th scope="col" className={styles.numCell}>Control</th>
-                    <th scope="col" className={styles.numCell}>Canary</th>
-                    <th scope="col" className={styles.numCell}>Unallocated</th>
-                    <th scope="col" className={styles.numCell}>Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {ledger.rows.map((row) => (
-                    <tr key={row.category}>
-                      <td>{row.category}</td>
-                      {(["control", "canary", "unallocated"] as const).map((col) => {
-                        const pressed =
-                          selectedCell.category === row.category && selectedCell.column === col;
-                        return (
-                          <td key={col} className={styles.numCell}>
-                            <button
-                              type="button"
-                              className={styles.cellBtn}
-                              aria-pressed={pressed}
-                              aria-label={`${row.category} ${col}: ${formatCurrencyWhole(row[col], sym)}`}
-                              onClick={() => setSelectedCell({ category: row.category, column: col })}
-                            >
-                              {formatCurrencyWhole(row[col], sym)}
-                            </button>
-                          </td>
-                        );
-                      })}
-                      <td className={styles.numCell}>{formatCurrencyWhole(row.total, sym)}</td>
-                    </tr>
-                  ))}
-                  <tr className={styles.totalRow} data-testid="cost-ledger-totals">
-                    <td>Total</td>
-                    <td className={styles.numCell}>
-                      {formatCurrencyWhole(ledger.totals.control, sym)}
-                    </td>
-                    <td className={styles.numCell}>
-                      {formatCurrencyWhole(ledger.totals.canary, sym)}
-                    </td>
-                    <td className={styles.numCell}>
-                      {formatCurrencyWhole(ledger.totals.unallocated, sym)}
-                    </td>
-                    <td className={styles.numCell}>
-                      {formatCurrencyWhole(ledger.totals.total, sym)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {/* Cohort unit economics table */}
-          <section className={styles.card} aria-label="Cohort economics" data-testid="cohort-economics-table">
-            <h3 className={styles.cardTitle}>Cohort economics</h3>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Cohort</th>
-                    <th scope="col" className={styles.numCell}>Unique attempts</th>
-                    <th scope="col" className={styles.numCell}>Completions</th>
-                    <th scope="col" className={styles.numCell}>Cost per 1,000 attempts</th>
-                    <th scope="col" className={styles.numCell}>Per 1,000 completions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td>Control</td>
-                    <td className={styles.numCell}>
-                      {ledger.outcomes.controlAttempts !== null
-                        ? ledger.outcomes.controlAttempts.toLocaleString("en-US")
-                        : "Unavailable"}
-                    </td>
-                    <td className={styles.numCell}>
-                      {ledger.outcomes.controlCompletions !== null
-                        ? ledger.outcomes.controlCompletions.toLocaleString("en-US")
-                        : "Unavailable"}
-                    </td>
-                    <td className={styles.numCell} data-testid="control-per-1000-attempts">
-                      {formatUnitCost(ledger.per1000Attempts.controlPer1000, sym, 2)}
-                    </td>
-                    <td
-                      className={styles.numCell}
-                      data-testid="control-per-1000-completions"
-                      title={
-                        ledger.per1000Completions.controlPer1000 !== null
-                          ? formatUnitCost(ledger.per1000Completions.controlPer1000, sym, 6)
-                          : undefined
-                      }
-                    >
-                      {formatUnitCost(ledger.per1000Completions.controlPer1000, sym, 3)}
-                    </td>
-                  </tr>
-                  <tr>
-                    <td>Canary</td>
-                    <td className={styles.numCell}>
-                      {ledger.outcomes.canaryAttempts !== null
-                        ? ledger.outcomes.canaryAttempts.toLocaleString("en-US")
-                        : "Unavailable"}
-                    </td>
-                    <td className={styles.numCell}>
-                      {ledger.outcomes.canaryCompletions !== null
-                        ? ledger.outcomes.canaryCompletions.toLocaleString("en-US")
-                        : "Unavailable"}
-                    </td>
-                    <td className={styles.numCell} data-testid="canary-per-1000-attempts">
-                      {ledger.per1000Attempts.available
-                        ? `${formatUnitCost(ledger.per1000Attempts.canaryPer1000, sym, 2)} (${formatCostIncreasePct(ledger.per1000Attempts.increasePercent, 1)})`
-                        : "Unavailable"}
-                    </td>
-                    <td
-                      className={styles.numCell}
-                      data-testid="canary-per-1000-completions"
-                      title={
-                        ledger.per1000Completions.canaryPer1000 !== null
-                          ? `${formatUnitCost(ledger.per1000Completions.canaryPer1000, sym, 6)} (${formatCostIncreasePct(ledger.per1000Completions.increasePercent, 4)})`
-                          : undefined
-                      }
-                    >
-                      {ledger.per1000Completions.available
-                        ? `${formatUnitCost(ledger.per1000Completions.canaryPer1000, sym, 3)} (${formatCostIncreasePct(ledger.per1000Completions.increasePercent, 1)})`
-                        : "Unavailable"}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-
-        {/* Right rail: Selected cell allocation rule + denominator selector */}
-        <aside className={styles.railColumn} role="region" aria-label="Allocation and basis inspector">
-          <section className={styles.card} data-testid="allocation-basis-inspector">
-            <h3 className={styles.cardTitle}>
-              Allocation and basis · {selectedCell.category} ({selectedCell.column})
-            </h3>
-            <dl className={styles.kvList}>
-              <dt>Selected cell</dt>
-              <dd>
-                {activeCellCost !== null ? formatCurrencyWhole(activeCellCost, sym) : "—"}
-              </dd>
-              <dt>Unallocated pool</dt>
-              <dd>{formatCurrencyWhole(ledger.totals.unallocated, sym)} (excluded from ratios)</dd>
-              <dt>Interval / Currency</dt>
-              <dd>
-                {ledger.intervalHours}h · {ledger.currency} (no monthly rescaling)
-              </dd>
-              <dt>Retries</dt>
-              <dd>{ledger.outcomes.retries}</dd>
-            </dl>
-
-            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-              <legend className={styles.cardTitle} style={{ marginBottom: 4 }}>
-                Denominator
-              </legend>
-              <div className={styles.radioGroup}>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="cost-denominator"
-                    checked={denominator === "attempts"}
-                    onChange={() => setDenominator("attempts")}
-                  />
-                  <span>Attempts</span>
-                </label>
-                <label className={styles.radioLabel}>
-                  <input
-                    type="radio"
-                    name="cost-denominator"
-                    checked={denominator === "completions"}
-                    onChange={() => setDenominator("completions")}
-                  />
-                  <span>Completions</span>
-                </label>
+    <Section title="A thousand requests" actions={<Segments label="Requests that were" value={by} onChange={setBy} options={DENOMINATORS} />} data-testid="cohort-economics-table">
+      {drawn.available ? (
+        <div className={styles.bars}>
+          {(["control", "canary"] as const).map((key) => {
+            const row = side(key)
+            return (
+              <div key={key} data-side={key}>
+                <span>{row.name}</span>
+                <b>{formatUnitCost(row.drawn, symbol, by === "attempts" ? 2 : 3)}</b>
+                <i style={{ width: `${((row.drawn ?? 0) / (most || 1)) * 100}%` }} />
               </div>
-            </fieldset>
+            )
+          })}
+        </div>
+      ) : (
+        <Note>How many requests each side had in this time is not reported, so the cost of one cannot be worked out.</Note>
+      )}
+      <PlainTable label="What a thousand requests cost">
+        <thead>
+          <tr>
+            <th scope="col">Side</th>
+            <th scope="col" data-num>
+              Tried
+            </th>
+            <th scope="col" data-num>
+              A thousand
+            </th>
+            <th scope="col" data-num>
+              Finished
+            </th>
+            <th scope="col" data-num>
+              A thousand
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {(["control", "canary"] as const).map((key) => {
+            const row = side(key)
+            return (
+              <tr key={key}>
+                <th scope="row">{row.name}</th>
+                <td data-num>{row.attempts}</td>
+                <td data-num data-testid={`${key}-per-1000-attempts`}>
+                  {withChange(key, row.perAttempts, 2, ledger.per1000Attempts.increasePercent)}
+                </td>
+                <td data-num>{row.completions}</td>
+                <td data-num data-testid={`${key}-per-1000-completions`}>
+                  {withChange(key, row.perCompletions, 3, ledger.per1000Completions.increasePercent)}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </PlainTable>
+      {drawn.available ? <Note>{ledger.outcomes.retries === 0 ? "None" : ledger.outcomes.retries.toLocaleString("en-US")} of them were tried again. What nobody claims is not in these figures.</Note> : null}
+    </Section>
+  )
+}
 
-            <div
-              className={`${styles.unitBox} ${denominator === "attempts" ? styles.unitBoxActive : ""}`}
-              data-testid="unit-box-attempts"
-            >
-              <strong>Per 1,000 attempts</strong>
-              <span>
-                {ledger.per1000Attempts.available
-                  ? `${formatUnitCost(ledger.per1000Attempts.controlPer1000, sym, 2)} → ${formatUnitCost(ledger.per1000Attempts.canaryPer1000, sym, 2)} (${formatCostIncreasePct(ledger.per1000Attempts.increasePercent, 1)})`
-                  : ledger.per1000Attempts.unavailableReason ?? "Unavailable"}
-              </span>
-            </div>
+/** What two sides of one service cost over the same hours, and what a thousand requests cost on each. */
+export function CostAllocationView({ input, initialDenominator = "completions", names = { control: "Control", canary: "Canary" }, frame, actions }: CostAllocationViewProps) {
+  const ledger = useMemo(() => evaluateCostAllocationLedger(input), [input])
+  const [cell, setCell] = useState<{ category: string; column: CostColumnKey } | null>(null)
+  const symbol = ledger.currencySymbol
+  const money = (amount: number) => formatCurrencyWhole(amount, symbol)
+  const columns: { key: CostColumnKey; name: string }[] = [
+    { key: "control", name: names.control },
+    { key: "canary", name: names.canary },
+    { key: "unallocated", name: "Unclaimed" },
+  ]
+  const row = ledger.rows.find((item) => item.category === cell?.category) ?? ledger.rows[0] ?? null
+  const column = columns.find((item) => item.key === (cell?.column ?? "canary"))!
 
-            <div
-              className={`${styles.unitBox} ${denominator === "completions" ? styles.unitBoxActive : ""}`}
-              data-testid="unit-box-completions"
-            >
-              <strong>Per 1,000 completions</strong>
-              <span>
-                {ledger.per1000Completions.available
-                  ? `${formatUnitCost(ledger.per1000Completions.controlPer1000, sym, 3)} → ${formatUnitCost(ledger.per1000Completions.canaryPer1000, sym, 3)} (${formatCostIncreasePct(ledger.per1000Completions.increasePercent, 1)})`
-                  : ledger.per1000Completions.unavailableReason ?? "Unavailable"}
-              </span>
-            </div>
-
-            {activeRow?.allocationRule && (
-              <p className={styles.notice} data-testid="selected-allocation-rule">
-                <strong>Rule:</strong> {activeRow.allocationRule}
-              </p>
-            )}
-            <p className={styles.notice}>
-              Inspecting a cell never silently reallocates unallocated spend. Allocation estimates
-              are distinct from provider billing and are never rescaled into monthly totals.
-            </p>
-          </section>
-        </aside>
-      </div>
+  return (
+    <section aria-label="What two sides cost" data-interval-hours={ledger.intervalHours} data-currency={ledger.currency} data-unallocated-excluded="true">
+      <BenchHead frame={frame} line={ledger.totals.total <= 0} title="Where the money goes" say={sentence(ledger, names)} actions={actions} />
+      {ledger.reconciles ? null : <Caution>These rows do not add up to the total, so take them with care.</Caution>}
+      <MoneyFlow
+        label={columns.map((item) => `${item.name} ${money(ledger.totals[item.key])}`).join(", ")}
+        total={money(ledger.totals.total)}
+        strands={columns.map((item) => ({
+          id: item.key,
+          name: item.name,
+          amount: ledger.totals[item.key],
+          text: money(ledger.totals[item.key]),
+          unclaimed: item.key === "unallocated",
+          note: item.key === "unallocated" ? "Idle, or shared by both" : undefined,
+        }))}
+      />
+      <PageBody>
+        <Columns widths="minmax(0, 1fr) minmax(0, 1.1fr)">
+          <ThousandRequests ledger={ledger} names={names} initial={initialDenominator} />
+          <Section title={`What those ${ledger.intervalHours} hours cost`} meta={<span data-testid="cost-window-badge">{ledger.windowLabel}</span>}>
+            <PlainTable label="Cost by kind and side">
+              <thead>
+                <tr>
+                  <th scope="col">Spent on</th>
+                  {columns.map((item) => (
+                    <th key={item.key} scope="col" data-num>
+                      {item.name}
+                    </th>
+                  ))}
+                  <th scope="col" data-num>
+                    All
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {ledger.rows.map((item) => (
+                  <tr key={item.category}>
+                    <th scope="row">{item.category}</th>
+                    {columns.map(({ key, name }) => (
+                      <td key={key} data-num>
+                        <button
+                          type="button"
+                          className={styles.cell}
+                          aria-pressed={item === row && key === column.key}
+                          aria-label={`${item.category}, ${name}: ${money(item[key])}`}
+                          onClick={() => setCell({ category: item.category, column: key })}
+                        >
+                          {money(item[key])}
+                        </button>
+                      </td>
+                    ))}
+                    <td data-num>{money(item.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr data-testid="cost-ledger-totals">
+                  <th scope="row">All</th>
+                  {columns.map(({ key }) => (
+                    <td key={key} data-num>
+                      {money(ledger.totals[key])}
+                    </td>
+                  ))}
+                  <td data-num>{money(ledger.totals.total)}</td>
+                </tr>
+              </tfoot>
+            </PlainTable>
+            {row ? (
+              <div className={styles.chosen} data-testid="allocation-basis-inspector">
+                <Facts
+                  items={[
+                    { label: "Chosen", value: `${row.category}, ${column.name}, ${money(row[column.key])}` },
+                    ...(row.allocationRule ? [{ label: "Shared out by", value: <span data-testid="selected-allocation-rule">{row.allocationRule}</span> }] : []),
+                    ...(row.sourceRows?.length ? [{ label: "Read from", value: <code>{row.sourceRows.join(", ")}</code> }] : []),
+                    { label: "Counted as", value: `${BASIS[ledger.basis]}, in ${ledger.currency}` },
+                  ]}
+                />
+              </div>
+            ) : null}
+            <Note>This is a share of the cost over {ledger.intervalHours} hours. It is not a bill, and not a month.</Note>
+          </Section>
+        </Columns>
+      </PageBody>
     </section>
-  );
+  )
 }
