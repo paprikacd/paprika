@@ -3,10 +3,10 @@ version: alpha
 name: Paprika Insights
 description: A compact Gamma workspace for reading telemetry and building observability dashboards.
 colors:
-  primary: "#b65332"
-  background: "#ffffff"
-  surface: "#f5f7f7"
-  ink: "#223139"
+  primary: "#d5401f"
+  background: "#f7f7f5"
+  surface: "#f3f2ef"
+  ink: "#0f1115"
 typography:
   sans:
     fontFamily: "var(--font-sans), system-ui, sans-serif"
@@ -35,26 +35,27 @@ Runtime ownership: `ui/packages/insights/src/gamma/gamma-theme.module.css` is th
 
 ## Colors
 
-Insights supports Light, Dark and System independently of the main shell. Warm white and charcoal surfaces use the same hierarchy, with restrained borders separating controls and plots. Paprika orange identifies primary actions and focus; sage, blue and the remaining chart palette distinguish data series. Axis text has its own legible token, separate from the quieter chart grid. Status colors must have text or accessible context, especially on heatmaps and gauges. The chart tokens (`--gamma-chart-*`) are deliberately separate per scope: light, dark and compact dark each have their own set. Gallery seeds, examples and starters use series roles or these theme tokens, not hard-coded hex values; a hex colour is an override only where it has its own meaning. Normal text needs 4.5:1 contrast and default series strokes need 3:1 against the plot surface. Custom backgrounds receive readable default text; explicit text/background choices are preserved with a warning when they fail the contrast target. Provider identity belongs in the editor or an actionable connection error, not ordinary widget chrome.
+Insights supports Light, Dark and System independently of the main shell. The colours are the console's: warm paper and near-black, with hairlines separating controls and plots. Ink marks what is chosen, red (`--gamma-action`) is for the one primary action and the live thing, and the series palette tells data apart. Axis text has its own legible token, separate from the quieter chart grid. Status colors must have text or accessible context, especially on heatmaps and gauges. The chart tokens (`--gamma-chart-*`) are deliberately separate per scope: light and dark each have their own set. Gallery seeds, examples and starters use series roles or these theme tokens, not hard-coded hex values; a hex colour is an override only where it has its own meaning. Normal text needs 4.5:1 contrast and default series strokes need 3:1 against the plot surface. Custom backgrounds receive readable default text; explicit text/background choices are preserved with a warning when they fail the contrast target. Provider identity belongs in the editor or an actionable connection error, not ordinary widget chrome.
 
 
 ### Status and series vocabulary
 
-- **Statuses** are `ok`, `info`, `warning`, `critical` and `unknown`. A threshold names a status, a six-digit hex colour, or both; a hex colour overrides only the hue of its band. Each status resolves to `--gamma-status-{level}` with `-soft`, `-text` and `-on` companions, in the light, dark and compact-dark scopes that `docs/design/insights/status-tokens.json` mirrors. Start with the lowest meaningful value and the status that applies there, since a reading below the first threshold takes that threshold's status.
+- **Statuses** are `ok`, `info`, `warning`, `critical` and `unknown`. A threshold names a status, a six-digit hex colour, or both; a hex colour overrides only the hue of its band. Each status resolves to `--gamma-status-{level}` with `-soft`, `-text` and `-on` companions, in the light and dark scopes that `docs/design/insights/status-tokens.json` mirrors. Start with the lowest meaningful value and the status that applies there, since a reading below the first threshold takes that threshold's status.
 - **Stat change** (`options.compare`) is information, not status: neutral ink, a glyph and its window (`vs 1 h earlier`), with `better` or `worse` only when `good` is set. It never takes a status colour, and it is kept out of view rather than clipped when it does not fit its card (`docs/design/insights/UX-CONTRACT.md`).
 - **Ranked tables** order rows by a declared status, never by inferred health; `rank` counts toward attention only when set.
-- **Status words never decorate.** A status word, glyph or status frame appears only where an author-set threshold, a status-badge mapping or an attention count sets that status. Every status mark pairs its colour with a glyph and a word. Warning and critical cells also draw an inset frame of 1px and 2px, skipped on cells too small to keep their fill.
-- **Series roles** are `traffic`, `success`, `client-error`, `server-error`, `p50`, `p95` and `p99`. A series colour comes from an authored rule (a hex colour or a role), then a well-known label (2xx/4xx/5xx, quantiles), then the widget colour for a single series, then a hashed slot.
-- **Series palette.** Eight slots in one hue order in every appearance: cyan, indigo, orange, magenta, green, purple, rose and olive. Cyan and indigo come first, so one or two series keep the cyan signal and violet comparison of the compact dark direction. Each slot passes the tests in `insights-theme.contract.test.tsx` (3:1 on every surface, 15 dE2000 from every status mark, adjacent slots 15 dE2000 apart) and the lightness band, chroma floor and colour-vision checks of the palette validator used to choose it. Roles name slots: `p50` 1, `traffic` 2, `client-error` 3, `p99` 4, `success` 5, `p95` 6, `server-error` 7.
+- **Status words never decorate.** A status word, glyph or status frame appears only where an author-set threshold, a status-badge mapping or an attention count sets that status. Every status mark pairs its colour with a shape and a word: a disc for ok, a triangle for a warning, a diamond for critical, a ring for info and a dotted ring for unknown. Filled cells use the calmer `--gamma-cell-*` colours, so a wall of healthy cells stays quiet; a warning or critical cell with no words also draws an inset frame of 1px or 2px where it keeps enough fill.
+- **Series roles** are `traffic`, `success`, `client-error`, `server-error`, `p50`, `p95` and `p99`. A series colour comes from an authored rule (a hex colour or a role), then a well-known label (2xx/4xx/5xx, quantiles), then the widget colour for a single series, then ink for a lone series, then a hashed slot.
+- **Series palette.** Eight slots in one hue order in every appearance: ink, steel, sky, orange, teal, plum, red and olive. Ink comes first, so the line a chart is about reads as text does and the rest step back. Each slot passes the tests in `insights-theme.contract.test.tsx` (contrast on every surface, distance from every status mark and between neighbouring slots). Roles name slots: `p95` 1, `p99` 2, `p50` 3, `client-error` 4, `success` 5, `traffic` 6, `server-error` 7. The named palettes (Paprika, Ocean and the others) are an author's choice, never the default.
+- **How marks are drawn.** With nothing authored: the ink line at 2.5px and the others at 1.75px, straight segments, a hairline level grid with 12px axis text and no frame, flat bars with square corners, flat areas, thresholds dashed and reference lines dotted with their label on them, events as thin upright lines with a small square label. Density and size use the steel ramp. The values live in `ui/packages/insights/src/chart-kit/defaults.ts`, and `internal/insights/render/defaults.go` repeats them for the native renderer; a test compares the two. The app shows the same rules at `?view=charts&guide=1`.
 - **Time-series defaults.** The time axis puts its ticks on round clock times in the dashboard's zone (`timeAxis: "linear"` spaces them evenly instead). Gridlines draw at the full strength of `--gamma-chart-grid`. A lone series with no authored `display` has a light wash under its line; the wash never changes the axis. On panels taller than 260px, from 560px wide the key puts each name beside its reading on one line, and from 880px it shares that line with the chart's actions; the footer's height follows the tile's width, never its content, so plots side by side stay aligned.
 - **Density.** The standard view keeps the 58px row and 16px gap. Tile headers are 32px, table rows keep to their text with a mouse (28px row target; 44px on touch and under 700px), and the page header, toolbar and status line take about 30px less than before. Compact view remains the dense projection.
 - **`seriesColorMode`** is `name` by default, which keys each series to its identity so a colour follows the series; `index` keeps position-based slots.
-- **SLO cards** (`slo-summary`) use the status tokens for their chip and the overflow cue of a negative budget (critical text). The reading stays in ink, and the budget track uses the Gamma surface tokens. The card's state describes its authored objective, not service health (see UX-CONTRACT.md).
+- **SLO cards** (`slo-summary`) use the status tokens for their chip and the overflow cue of a negative budget (critical text). The reading stays in ink, the budget is a thin steel bar on a hairline track, and a firing burn window takes a coloured underline. The card's state describes its authored objective, not service health (see UX-CONTRACT.md).
 - **Hatching** marks missing data. Invalid source data uses a second, warning-toned hatch (`docs/design/insights/UX-CONTRACT.md`). Status colour never uses hatching. Tool-level throttling and capacity errors are described in the Observe skill (`plugins/paprika-observe/skills/paprika-observe/SKILL.md`, Rate limits and capacity).
 
 ## Typography
 
-Use the host's existing sans font through Gamma's UI token. Reserve monospace for code and exact identifiers. Numeric values use tabular figures. Widget titles, values, units and ancillary text have distinct levels without oversized marketing headings. Long series names, labels and trace operations must remain inspectable on touch and keyboard, not only in a browser-native hover title.
+Use the host's existing sans font through Gamma's UI token, and its condensed name face (`--gamma-font-name`, Barlow Condensed in the console) for page names, a single value's figure and the reading in a tooltip. Reserve monospace for code and exact identifiers. Nothing is set under 12px or in capitals. Numeric values use tabular figures. Widget titles, values, units and ancillary text have distinct levels without oversized marketing headings. Long series names, labels and trace operations must remain inspectable on touch and keyboard, not only in a browser-native hover title.
 
 ## Layout
 
@@ -64,22 +65,15 @@ At 600px and below (the phone shell, view mode only) the page header is the titl
 
 ## Elevation & Depth
 
-Use quiet borders for resting data tiles. Menus and tooltips may use Gamma's offset soft shadows to indicate an overlay. No decorative glass, ambient glowing accents or gradient text. Portals retain the scoped theme and viewport collision behavior.
+Use quiet borders for resting data tiles. Only menus and tooltips cast a shadow. A tooltip is a square panel with a hairline, white in light and raised in dark. No glass, glow, gradient grounds or gradient text. Portals retain the scoped theme and viewport collision behavior.
 
 ### Compact view
 
 Compact view is a desktop reading preference for widths from 1024px. It applies in both appearances: the icon rail, the one-row header, the denser grid, and the fine-pointer 24px calendar days and status lanes that keep the reference layout reserved. Light and dark share this layout. Mobile drawers, editing and narrow layouts keep their established geometry. Density is a viewing preference, not a saved dashboard edit, and it is unavailable while editing.
 
-### Compact dark reference palette
+### Compact reference layout
 
-The supplied Edge Watch and Reliability Room images (30 October 2026) are the
-visual authority for the colour of dark, Compact, non-editing desktop views from
-1024px. The canonical Gamma scope uses midnight blue-black surfaces (`#07141b`
-canvas, `#0b1b22` plots), thin blue-gray boundaries, cyan/teal signals and
-violet comparison. Light appearance keeps its standard tokens, accent and status
-colours; Compact view adds no light palette. Standard density and narrow layouts
-keep their existing theme. Portals copy the same tokens and update on density and
-desktop-boundary changes. Explicit authored series colors remain authoritative.
+Compact view keeps the same colours as the standard view in both appearances.
 
 The demo composition follows four Edge stats, traffic/destinations at 8/4,
 geography/outcomes/risk at 4/4/4 and full-width blocked records; Reliability uses
@@ -91,9 +85,7 @@ Keep readable working-desktop typography rather than the small reference pixels.
 Fine-pointer reference views use 24px calendar day targets and state lanes;
 one-month calendars reserve a complete six-week grid and retain their legends.
 Coarse-pointer calendars retain 44px targets and the ordinary taller projection.
-A modest plot-local glow is permitted only when it does not enlarge meaningful
-marks or reduce intersection/label legibility; it is not required, and the default
-implementation uses crisp marks without glow. No ambient or shell glow is allowed.
+Marks carry no glow.
 
 ## Shapes
 
@@ -129,7 +121,7 @@ The richer chart vocabulary includes stacked areas/bars, mirrored directional tr
 
 Time-based plots share the exact observation timestamp through a dashboard-scoped cursor. Hover remains transient; click/tap or Enter pins the inspector; Escape dismisses it. The hover, focus, pin and grace rules are written once in `docs/design/insights/UX-CONTRACT.md` (Observation owner) and implemented by `ui/packages/insights/src/observation-owner.ts`; a new preview uses that hook rather than its own timer. An automatic refresh keeps an open observation on the same series, sample, bucket and time, or day, with its new values, and closes it only when its key is no longer in the result; pins follow the same rule. A manual "Refresh data" currently remounts every widget, so it clears pins and open inspectors (a known gap, not the intended behaviour). Distribution cells are keyed by bucket bounds and timestamp, geo bins by their cell key, and calendar days by their UTC date. Cursors clear on refresh. Details-only charts do not launch extra queries. Query-backed tooltip widgets remain an explicit authoring choice.
 
-The October 2026 component studies in `output/imagegen/` guide presentation, not dashboard schema or invented data. Prefer thin readable lines, low-opacity areas, quiet horizontal grids, compact aligned legends and tabular values. Area charts may use a vertical gradient fill per series that fades to transparent at the baseline; no glow or blur on marks. An observation card should remain beside the selected track where space permits. Its history keeps the selected series' color in both themes; an explicit authored color takes priority. The selected observation and latest history value remain separately labelled. Never invent deltas or combine incompatible units just to reproduce a concept image.
+The October 2026 component studies in `output/imagegen/` guide presentation, not dashboard schema or invented data. Prefer thin readable lines, low-opacity flat areas, quiet horizontal grids, compact aligned legends and tabular values; no gradient, glow or blur on marks. An observation card should remain beside the selected track where space permits. Its history keeps the selected series' color in both themes; an explicit authored color takes priority. The selected observation and latest history value remain separately labelled. Never invent deltas or combine incompatible units just to reproduce a concept image.
 
 Keep motion brief and functional, using Gamma's standard or exponential deceleration. Do not use overshoot or elastic easing. Reduced motion retains visible pending/selected/focus feedback without moving effects. The historic spring token is an alias to the emphasized easing for compatibility. Charts may draw in once on first render (left-to-right reveal, ≤ 700 ms, emphasized easing). Data refreshes never re-animate, values are never interpolated through intermediate states, and reduced motion (OS setting or `data-motion="reduced"`) disables it.
 

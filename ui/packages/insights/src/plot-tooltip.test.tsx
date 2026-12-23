@@ -115,7 +115,7 @@ function hoverLine(chart: HTMLElement, lineIndex: number, fraction = 0.5, offset
   vi.spyOn(chart, "getBoundingClientRect").mockReturnValue(
     new DOMRect(x, y, width, height),
   );
-  const line = chart.querySelectorAll('path[stroke-width="1.8"]')[lineIndex];
+  const line = chart.querySelectorAll('path[stroke-width="2.5"], path[stroke-width="1.75"]')[lineIndex];
   const coordinates = [
     ...line.getAttribute("d")!.matchAll(/[ML]([\d.e+-]+),([\d.e+-]+)/g),
   ];
@@ -698,7 +698,7 @@ describe("point and row tooltip hosts", () => {
     vi.spyOn(chart, "getBoundingClientRect").mockReturnValue(
       new DOMRect(0, 0, 500, 180),
     );
-    const line = chart.querySelector('path[stroke-width="1.8"]');
+    const line = chart.querySelector('path[stroke-width="2.5"], path[stroke-width="1.75"]');
     expect(line).not.toBeNull();
     const coordinates = line!
       .getAttribute("d")!

@@ -91,7 +91,6 @@ export function StatSparkline({
 }) {
   const titleId = useId();
   const descriptionId = useId();
-  const gradientId = useId();
   const tooltipId = useId();
   const [anchor, setAnchor] = useState<SVGSVGElement | null>(null);
   const touchStart = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -216,7 +215,7 @@ export function StatSparkline({
     >
       <title id={titleId}>History for {widget?.options?.tooltipTitle?.trim() || widget?.title || name}</title>
       <desc id={descriptionId}>{summary}{enabled ? " Move across the history to inspect recorded samples. Arrow keys move between samples; Home and End jump; Enter pins; Escape closes." : ""}</desc>
-      <SparklineMarks history={history} gradientId={gradientId} className={chartEntrance.revealSpark} />
+      <SparklineMarks history={history} className={chartEntrance.revealSpark} />
       {events && observations.length > 0 && <EventTicks events={events} range={{ start: observations[0].timestamp, end: observations[observations.length - 1].timestamp }} x={(timestamp) => history.x({ timestamp, value: null })} top={52} bottom={64} />}
       {selected && <g data-stat-cursor="" aria-hidden="true">
         <line x1={history.x(selected)} x2={history.x(selected)} y1="0" y2="64" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />

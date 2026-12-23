@@ -7,14 +7,6 @@
   gap: 8px;
   color: var(--widget-text, var(--gamma-ink));
   font-size: 12px;
-  /* Pale tints of shared series slots 1-6 for pie and treemap tiles (they index modulo six). The share of colour is per theme. */
-  --record-tint: 43%;
-  --record-color-0: color-mix(in srgb, var(--gamma-series-1) var(--record-tint), #ffffff);
-  --record-color-1: color-mix(in srgb, var(--gamma-series-2) var(--record-tint), #ffffff);
-  --record-color-2: color-mix(in srgb, var(--gamma-series-3) var(--record-tint), #ffffff);
-  --record-color-3: color-mix(in srgb, var(--gamma-series-4) var(--record-tint), #ffffff);
-  --record-color-4: color-mix(in srgb, var(--gamma-series-5) var(--record-tint), #ffffff);
-  --record-color-5: color-mix(in srgb, var(--gamma-series-6) var(--record-tint), #ffffff);
 }
 .scroll {
   overflow: auto;
@@ -28,7 +20,7 @@
   align-items: center;
   gap: 5px;
   color: var(--widget-text, var(--gamma-muted));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   flex: 0 0 auto;
 }
@@ -45,7 +37,6 @@
   min-width: 64px;
   min-height: 24px;
   padding: 3px 6px;
-  border-radius: 2px;
   font-variant-numeric: tabular-nums;
 }
 .visualCell:is([data-cell-display="bar"], [data-cell-display="bar-segments"]) { min-width: 148px; padding-inline: 0; gap: 10px; }
@@ -55,17 +46,14 @@
   min-width: 56px;
   height: 16px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--gamma-ink) 9%, transparent);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-ink) 8%, transparent);
+  background: var(--gamma-surface-2);
 }
-.cellBarFill { position: absolute; inset: 0; border-radius: 2px; transition: clip-path 180ms ease; }
+.cellBarFill { position: absolute; inset: 0; transition: clip-path 180ms ease; }
 .cellBarBasicFill {
   position: absolute;
   inset-block: 0;
   border-right: 3px solid transparent;
   border-left: 3px solid transparent;
-  border-radius: 2px;
   box-sizing: border-box;
   transition: width 180ms ease, left 180ms ease;
 }
@@ -77,14 +65,11 @@
   min-width: 56px;
   height: 16px;
   padding: 2px;
-  border-radius: 3px;
   background: color-mix(in srgb, var(--gamma-ink) 8%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-ink) 8%, transparent);
 }
 .cellLcdSeg {
   flex: 1;
   min-width: 2px;
-  border-radius: 1px;
   background: color-mix(in srgb, var(--gamma-ink) 26%, transparent);
   transition: opacity 150ms ease;
 }
@@ -107,9 +92,6 @@
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--gamma-ink) 6%, transparent);
   color: var(--widget-text, var(--gamma-ink));
   line-height: 1.3;
   vertical-align: middle;
@@ -119,11 +101,9 @@
   align-items: center;
   max-width: 100%;
   padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1.35;
-  letter-spacing: 0.01em;
   vertical-align: middle;
 }
 .statusSubtleBadge {
@@ -132,11 +112,9 @@
   gap: 6px;
   max-width: 100%;
   padding: 2px 8px;
-  border-radius: 4px;
   background: color-mix(in srgb, var(--badge-color, var(--gamma-muted)) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--badge-color, var(--gamma-muted)) 32%, transparent);
   color: var(--badge-color, var(--gamma-ink));
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
   vertical-align: middle;
@@ -156,21 +134,21 @@
 .statusBadge[data-status-state="missing"] { color: var(--gamma-muted); }
 .cellReading { flex: 0 0 auto; min-width: 4ch; text-align: right; }
 .cellHistory { display: inline-flex; align-items: center; gap: 8px; min-width: 140px; }
-.cellHistoryPlot { position: relative; display: block; flex: 0 0 88px; width: 88px; height: 24px; overflow: hidden; border-radius: 3px; }
+.cellHistoryPlot { position: relative; display: block; flex: 0 0 88px; width: 88px; height: 24px; overflow: hidden; }
 .cellHistoryPlot [data-stat-sparkline] { position: static; width: 100%; height: 100%; border-radius: 0; }
 .cellHistoryPlot [data-stat-trend] { stroke-opacity: 1; }
 .cellHistoryReading { flex: 1; text-align: right; font-variant-numeric: tabular-nums; }
-.cellHistoryState { color: var(--gamma-muted); font-size: 11px; }
+.cellHistoryState { color: var(--gamma-muted); font-size: 12px; }
 .cellHistoryMeaning { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .recordCellValue { font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.recordCellCode { display: block; font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 11px; line-height: 1.5; padding: 6px 8px; border-radius: 4px; background: color-mix(in srgb, var(--gamma-ink) 5%, transparent); border: 1px solid color-mix(in srgb, var(--gamma-border) 80%, transparent); overflow-wrap: anywhere; white-space: pre-wrap; }
+.recordCellCode { display: block; font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace); font-size: 12px; line-height: 1.5; padding: 6px 8px; background: color-mix(in srgb, var(--gamma-ink) 5%, transparent); border: 1px solid color-mix(in srgb, var(--gamma-border) 80%, transparent); overflow-wrap: anywhere; white-space: pre-wrap; }
 .recordRowContext { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--gamma-border); }
 .recordTooltip { width: min(360px, calc(100vw - 24px)); }
 .wrapper[data-record-table] tbody tr { transition: background-color 120ms ease; }
 .wrapper[data-record-table] tbody tr:hover { background: color-mix(in srgb, var(--gamma-accent, #0f1115) 5%, transparent); }
-.wrapper[data-record-table] td[data-record-cell-row]:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-accent, #0f1115) 35%, transparent); border-radius: 2px; }
+.wrapper[data-record-table] td[data-record-cell-row]:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-accent, #0f1115) 35%, transparent); }
 .wrapper td[data-record-cell-row] svg { pointer-events: none; }
-.cellOverflow { color: var(--gamma-muted); font-size: 10px; }
+.cellOverflow { color: var(--gamma-muted); font-size: 12px; }
 .visualCell[data-cell-missing] { color: var(--gamma-muted); }
 .compactTable td[data-styled-cell] { padding-block: 1px; }
 .compactTable .visualCell { min-height: 20px; padding-block: 2px; }
@@ -190,7 +168,6 @@
   font: inherit;
   cursor: pointer;
   padding: 4px;
-  border-radius: 3px;
 }
 .wrapper:where(:not([data-record-table])) button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--gamma-ink) 7%, transparent);
@@ -211,7 +188,7 @@
   justify-content: space-between;
   gap: 6px 12px;
   flex-shrink: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
 }
 .toolbar input { width: 160px; min-width: 60px; max-width: 100%; }
@@ -241,28 +218,21 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid color-mix(in srgb, var(--gamma-border) 88%, var(--card-accent, var(--gamma-border)));
-  border-left: 3px solid var(--card-accent, var(--gamma-accent));
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 3.5%, var(--gamma-surface, var(--gamma-bg)));
+  border-top: 1px solid var(--gamma-border);
   overflow: hidden;
-  transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
 }
 .cardItem:hover {
-  border-color: color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 55%, var(--gamma-border));
-  transform: translateY(-1px);
-  box-shadow: 0 3px 10px color-mix(in srgb, var(--gamma-ink) 8%, transparent);
+  background: color-mix(in srgb, var(--gamma-ink) 3%, transparent);
 }
 .cardItem[data-featured="true"] {
   grid-column: 1 / -1;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 11%, var(--gamma-surface, var(--gamma-bg))), var(--gamma-surface, var(--gamma-bg)) 68%);
+  border-top: 2px solid var(--gamma-ink);
 }
 .cardBanner {
   height: 52px;
   width: 100%;
   overflow: hidden;
-  background: linear-gradient(125deg, color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 22%, var(--gamma-surface, var(--gamma-bg))), color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 6%, var(--gamma-surface, var(--gamma-bg))));
-  border-bottom: 1px solid color-mix(in srgb, var(--card-accent, var(--gamma-border)) 18%, transparent);
+  background: var(--gamma-surface-2, #efeeea);
 }
 .cardThumbImg {
   width: 100%;
@@ -282,20 +252,18 @@
   line-height: 1;
 }
 .cardBannerTag {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--card-accent, var(--gamma-muted));
 }
 .cardContent {
-  padding: 9px 11px;
+  padding: 9px 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 .cardList[data-card-style="compact"] .cardContent {
-  padding: 6px 9px;
+  padding: 6px 0;
   gap: 3px;
 }
 .cardHeader {
@@ -308,14 +276,11 @@
   flex: 0 0 28px;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 15px;
-  background: color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 14%, transparent);
   color: var(--card-accent, var(--gamma-accent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-accent, var(--gamma-accent)) 24%, transparent);
 }
 .cardList[data-card-style="compact"] .cardAvatar {
   flex: 0 0 22px;
@@ -331,15 +296,13 @@
   gap: 1px;
 }
 .cardTitle {
-  font-size: 13px;
-  line-height: 1.35;
-  font-weight: 600;
+  font: 600 17px/1.25 var(--gamma-font-name);
   color: var(--widget-text, var(--gamma-ink));
   overflow-wrap: break-word;
   word-break: normal;
 }
 .cardItem[data-featured="true"] .cardTitle {
-  font-size: 14.5px;
+  font-size: 20px;
 }
 .cardTitle a {
   color: inherit;
@@ -357,7 +320,7 @@
   flex: 0 0 auto;
 }
 .cardMeta {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
   line-height: 1.3;
 }
@@ -366,21 +329,16 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-size: 10.5px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  background: color-mix(in srgb, var(--card-accent, var(--gamma-muted)) 14%, transparent);
-  color: var(--card-accent, var(--gamma-ink));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--card-accent, var(--gamma-muted)) 28%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--widget-text, var(--gamma-ink));
   white-space: nowrap;
 }
 .cardStatusDot {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: currentColor;
+  background: var(--card-accent, currentColor);
 }
 .cardBody {
   margin: 0;
@@ -390,7 +348,7 @@
   white-space: pre-wrap;
 }
 .cardList[data-card-style="compact"] .cardBody {
-  font-size: 11px;
+  font-size: 12px;
   display: -webkit-box;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
@@ -402,18 +360,17 @@
   justify-content: space-between;
   gap: 8px;
   padding-top: 4px;
-  border-top: 1px dashed color-mix(in srgb, var(--gamma-border) 65%, transparent);
 }
 .cardMetric {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
 }
 .cardMetric b {
   font-variant-numeric: tabular-nums;
-  font-weight: 650;
+  font-weight: 600;
   color: var(--widget-text, var(--gamma-ink));
 }
 .cardAction {
@@ -421,29 +378,15 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 600 !important;
-  color: var(--card-accent, var(--gamma-accent)) !important;
+  color: var(--gamma-accent-text) !important;
   padding: 2px 6px !important;
 }
 .treemap {
   width: 100%;
   min-height: 0;
   flex: 1;
-  /* Pale tints of shared series slots 1-6 for pie and treemap tiles (they index modulo six). The share of colour is per theme. */
-  --record-tint: 43%;
-  --record-color-0: color-mix(in srgb, var(--gamma-series-1) var(--record-tint), #ffffff);
-  --record-color-1: color-mix(in srgb, var(--gamma-series-2) var(--record-tint), #ffffff);
-  --record-color-2: color-mix(in srgb, var(--gamma-series-3) var(--record-tint), #ffffff);
-  --record-color-3: color-mix(in srgb, var(--gamma-series-4) var(--record-tint), #ffffff);
-  --record-color-4: color-mix(in srgb, var(--gamma-series-5) var(--record-tint), #ffffff);
-  --record-color-5: color-mix(in srgb, var(--gamma-series-6) var(--record-tint), #ffffff);
-}
-:global([data-insights-theme="dark"]) .wrapper {
-  --record-tint: 55%;
-}
-:global([data-insights-theme="dark"]) .treemap {
-  --record-tint: 55%;
 }
 .treemap g[role="button"] {
   cursor: pointer;
@@ -471,7 +414,6 @@
   position: relative;
   flex: 1;
   height: 7px;
-  border-radius: 4px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-ink) 14%, transparent);
 }
 .tooltipMeterMarker {
@@ -479,25 +421,24 @@
   top: -2px;
   width: 4px;
   height: 11px;
-  border-radius: 2px;
   transform: translateX(-50%);
   background: var(--gamma-ink, #0f1115);
   box-shadow: 0 0 0 1.5px var(--gamma-surface, #f3f2ef);
 }
 .tooltipMeterLabel {
   flex-shrink: 0;
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
 }
 .tileText {
   font: 12px var(--gamma-font-ui);
-  fill: #23332c;
+  fill: var(--gamma-ink);
   pointer-events: none;
 }
-.treeColorLegend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; flex: 0 0 auto; padding: 6px 3px 2px; font-size: 11px; color: var(--widget-text, var(--gamma-muted)); font-variant-numeric: tabular-nums; }
-.treeColorGradient { width: 96px; height: 8px; border-radius: 3px; background: linear-gradient(90deg, rgb(220, 238, 225), rgb(180, 61, 50)); display: inline-block; }
-.treeSizeNote { opacity: 0.78; font-size: 10.5px; }
+.treeColorLegend { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; flex: 0 0 auto; padding: 6px 3px 2px; font-size: 12px; color: var(--widget-text, var(--gamma-muted)); font-variant-numeric: tabular-nums; }
+.treeColorGradient { width: 96px; height: 8px; display: inline-block; }
+.treeSizeNote { opacity: 0.78; font-size: 12px; }
 .treeMissingKey { display: inline-flex; align-items: center; gap: 4px; }
 .matrix {
   height: 100%;
@@ -507,18 +448,18 @@
 }
 .matrix th {
   max-width: 120px;
-  font-size: 10.5px;
+  font-size: 12px;
   transition: background-color 120ms ease, color 120ms ease;
 }
 .matrix th[data-matrix-crosshair="true"] {
   background: color-mix(in srgb, var(--gamma-accent, #0f1115) 13%, transparent);
   color: var(--gamma-ink);
-  font-weight: 650;
+  font-weight: 600;
 }
 .matrix td {
   text-align: center;
   min-width: 56px;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   transition: background-color 140ms ease, filter 120ms ease, box-shadow 120ms ease;
 }
@@ -537,12 +478,12 @@
 }
 .matrix tbody tr[data-matrix-row-filtered="true"] th {
   box-shadow: inset 2px 0 0 0 var(--gamma-accent, #0f1115);
-  font-weight: 700;
+  font-weight: 600;
 }
 [data-cell-size="compact"] .matrix td {
   min-width: 44px;
   padding: 2px 4px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 [data-cell-size="spacious"] .matrix td {
   min-width: 70px;
@@ -564,7 +505,6 @@
   display: inline-block;
   width: 14px;
   height: 8px;
-  border-radius: 2px;
 }
 .matrixMissingNote {
   opacity: 0.72;
@@ -575,7 +515,7 @@
   gap: 6px 14px;
   max-height: 80px;
   overflow: auto;
-  font-size: 11px;
+  font-size: 12px;
 }
 .legend > span {
   display: inline-flex;
@@ -585,10 +525,9 @@
 .legend i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
 }
 .legend b {
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .pieLegend { max-height: 140px; flex-shrink: 0; scrollbar-width: thin; }
@@ -606,7 +545,7 @@
   min-height: 18px;
 }
 .historyRow > strong {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.3;
   min-width: 0;
@@ -624,7 +563,6 @@
   flex: 1;
   min-width: 0;
   padding: 0;
-  border-radius: 1px;
 }
 /* Compact dashboards share one footer row between record source identities
    and the compare-window action. Wrapping them onto separate rows would leave
@@ -670,7 +608,7 @@
   overflow: visible;
 }
 .recordChart text {
-  font: 10px var(--gamma-font-ui);
+  font: 12px var(--gamma-font-ui);
   fill: var(--gamma-muted);
 }
 .recordChart [role="button"] {
@@ -708,7 +646,7 @@
    spending two resting rows on it. This class is emitted only in reference view. */
 .compactRecordTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .compactRecordTitle h3 { flex: 1; }
-.compactRecordDescription { flex: 0 0 auto; font-size: 11px; color: var(--widget-text, var(--gamma-muted)); }
+.compactRecordDescription { flex: 0 0 auto; font-size: 12px; color: var(--widget-text, var(--gamma-muted)); }
 .compactRecordDescription summary { min-height: 24px; cursor: pointer; line-height: 24px; }
 .compactRecordDescription summary:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 2px; }
 .compactRecordDescription[open] { flex-basis: 100%; }
@@ -725,7 +663,7 @@
 .wrapper[data-record-table] > .note { border-top: 1px solid var(--gamma-chart-grid); padding-top: 4px; }
 
 .srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.rankBar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 11px; color: var(--gamma-muted); }
-.rankNone { color: var(--gamma-muted); font-size: 11px; }
+.rankBar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: var(--gamma-muted); }
+.rankNone { color: var(--gamma-muted); font-size: 12px; }
 .wrapper tr[data-status-rail="warning"] > :first-child { box-shadow: inset 1px 0 0 0 var(--gamma-status-warning); }
 .wrapper tr[data-status-rail="critical"] > :first-child { box-shadow: inset 2px 0 0 0 var(--gamma-status-critical); }

@@ -1,6 +1,5 @@
 "use client"
 
-import { useId } from "react"
 import type { DrilldownContext } from "../drilldown"
 import type { Widget } from "../schema"
 import { ObservationDrilldowns } from "../observation-drilldowns"
@@ -26,7 +25,6 @@ function MiniSparkline({
   unit: string
   formatValue: (value: number | null) => string
 }) {
-  const gradId = useId()
   if (points.length < 2) return null
   const values = points.map((pt) => pt.value)
   const minVal = Math.min(...values)
@@ -67,16 +65,10 @@ function MiniSparkline({
         role="img"
         aria-label={`Trend from ${formatValue(minVal)} to ${formatValue(maxVal)}, latest ${formatValue(latest)}`}
       >
-        <defs>
-          <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={accent} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={accent} stopOpacity="0.02" />
-          </linearGradient>
-        </defs>
         <line x1={padX} y1={padTop} x2={w - padX} y2={padTop} className={styles.subChartGuide} />
         <line x1={padX} y1={h / 2} x2={w - padX} y2={h / 2} className={styles.subChartGuide} />
         <line x1={padX} y1={h - padBottom} x2={w - padX} y2={h - padBottom} className={styles.subChartGuide} />
-        <path d={areaD} fill={`url(#${gradId})`} />
+        <path d={areaD} fill={accent} fillOpacity=".08" />
         <path d={lineD} fill="none" stroke={accent} strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round" />
         <circle cx={lastX} cy={lastY} r={3.2} fill={accent} stroke="var(--gamma-surface, #f3f2ef)" strokeWidth={1.4} />
       </svg>

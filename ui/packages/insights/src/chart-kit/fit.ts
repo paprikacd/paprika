@@ -43,7 +43,7 @@ export interface StatFit {
 /**
  * Heights of the parts in pixels of the card body, each with the gap that comes before it. Measured in the browser on the
  * compact-stat suites' dashboards and a parts dashboard with extra series, at 1512 px: the figure 43.7 to 50.6 px (the
- * regular tier's 44 px reading at line-height 1.15), the stacked change 15.4 px, the caption 14.3 px, the value bar 7 px,
+ * regular tier's 50 px reading on a one-em line), the stacked change 15.4 px, the caption 14.3 px, the value bar 7 px,
  * an extra row 15.9 px and the note 14.3 to 16.5 px. The gap is 10 px in a card without a bar and 6 px in one with a bar;
  * a compact card's gaps are 4 px (6 px with a bar), which the previous layout's CSS set.
  */
@@ -52,7 +52,7 @@ const ONE_ROW_READING_PX = 21;
 const MIN_READING_PX = 12;
 
 export const STAT_LINES = {
-  /** The reading's own line box: 44 px at 1.15 in the regular tier, 32 px at 1.08 in the compact tier. */
+  /** The reading's own line box: 50 px in the regular tier, 34 px in the compact tier, each on a one-em line. */
   readingRegular: 51,
   readingCompact: 35,
   readingOneRow: 23,

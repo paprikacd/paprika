@@ -4,7 +4,7 @@ import { NO_DATA } from "../benign-states";
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { z } from "zod";
 import { DEFAULT_HEATMAP_THRESHOLDS, EmptyState, MetricDetails, ObservationTooltip, seriesName, thresholdForValue } from "../chart-renderers";
-import { thresholdInk, thresholdPaint } from "../status";
+import { cellInk, cellPaint, thresholdPaint } from "../status";
 import { StatusChip, bandReading, statusStrokeLevel, statusStrokeStyle, useTrackSize } from "../status-chip";
 import { formatMetricDetails, type Point, type Series } from "../chart-data";
 import { formatBounds } from "../units";
@@ -132,8 +132,8 @@ export function StatusGrid({ widget, result, onContextChange, embedded }: Widget
           const formattedVal = cell.value === undefined ? NO_DATA : formatMetricDetails(cell.value, widget.unit, widget.options?.decimals);
           const label = `${cell.name}: ${formattedVal} · ${status}`;
           const className = `${styles.cell} ${cell.value === undefined ? styles.unknown : ""} ${maxFields > 0 ? styles.cellCard : ""}`;
-          const color = thresholdPaint(cell.threshold) ?? widget.color ?? "var(--gamma-chart-2)";
-          const ink = cell.value === undefined ? "var(--gamma-ink)" : thresholdInk(cell.threshold);
+          const color = cellPaint(cell.threshold) ?? widget.color ?? "var(--gamma-chart-2)";
+          const ink = cell.value === undefined ? "var(--gamma-ink)" : cellInk(cell.threshold);
           const style = cell.value === undefined ? undefined : { "--status-color": color, "--status-ink": ink, ...statusStrokeStyle(cell.threshold, cellSize) } as CSSProperties;
           const stroke = cell.value === undefined ? undefined : statusStrokeLevel(cell.threshold, cellSize);
           const content = maxFields > 0 ? (
@@ -161,7 +161,7 @@ export function StatusGrid({ widget, result, onContextChange, embedded }: Widget
       {widget.options?.showLegend !== false && <div role="group" aria-label="Monitor status legend" className={styles.legend}>
         {counts.map((threshold, index) => <span key={index}>{threshold.status
           ? <StatusChip status={threshold.status} color={threshold.color} label={threshold.label ?? legendBound(index)} />
-          : <><i style={{ background:thresholdPaint(threshold) }} />{threshold.label ?? legendBound(index)}</>} <b>{threshold.count}</b></span>)}
+          : <><i style={{ background:cellPaint(threshold) }} />{threshold.label ?? legendBound(index)}</>} <b>{threshold.count}</b></span>)}
         <span><i className={styles.unknownKey} />Unknown <b>{unknown}</b></span>
       </div>}
       {all.length > cells.length && <span>Showing {cells.length} of {all.length}</span>}

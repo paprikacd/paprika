@@ -22,6 +22,7 @@ import { useEmbeddedWidget } from "../widget-presentation";
 import { getWidgetDefinition, registerWidgetPlugin, type WidgetRendererProps } from "../widget-registry";
 import { Grid2X2 } from "lucide-react";
 import type { QueryResult, Widget } from "../schema";
+import { DEFAULT_AREA_OPACITY } from "../chart-kit/geometry";
 import styles from "./small-multiples.module.css";
 import { WidgetFooterActions } from "../widget-footer";
 import { seriesShown } from "../benign-states";
@@ -163,7 +164,7 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
     : undefined;
   const showArea = widget.options?.display === "area";
   const areaPath = showArea ? smallMultiplesAreaPath(points, domain) : "";
-  const fillOpacity = Math.max(0.06, Math.min(0.42, widget.options?.fillOpacity ?? 0.2));
+  const fillOpacity = Math.max(0.06, Math.min(0.42, widget.options?.fillOpacity ?? DEFAULT_AREA_OPACITY));
   const stats = useMemo(() => smallMultipleStats(points, selectedIndex >= 0 ? selectedIndex : undefined), [points, selectedIndex]);
   // A singleton observation has no line segment; draw it explicitly without
   // connecting it across missing samples.
@@ -187,11 +188,10 @@ function SmallMultiple({ entry, index, color, displayName, domain, widget, resul
       onPointerLeave={event => owner.leave(event.currentTarget, "pointer")} onClick={event => { const point = pointAt(event as unknown as PointerEvent<SVGSVGElement>); if (point !== undefined) select(point, event.currentTarget); }}>
       <defs>
         <clipPath id={`${id}-plot`}><rect x={left} y={top} width={right-left} height={bottom-top} /></clipPath>
-        {showArea && <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity={fillOpacity} /><stop offset="100%" stopColor={color} stopOpacity={0.02} /></linearGradient>}
       </defs>
       {widget.options?.showGrid !== false && [top, (top + bottom) / 2, bottom].map(y => <line key={y} x1={left} x2={right} y1={y} y2={y} className={styles.gridLine} />)}
       <g clipPath={`url(#${id}-plot)`}>
-        {showArea && areaPath && <path d={areaPath} fill={`url(#${id}-fill)`} data-multiple-area="true" />}
+        {showArea && areaPath && <path d={areaPath} fill={color} fillOpacity={fillOpacity} data-multiple-area="true" />}
         <path d={path} className={styles.line} stroke={color} data-multiple-path="true" />
         {isolated.map(({x,y}, pointIndex) => <circle key={pointIndex} cx={x} cy={y} r="3" fill={color} className={styles.point} data-isolated-sample="true" />)}
         {coordinatesOfSelected !== undefined && <line x1={coordinatesOfSelected.x} x2={coordinatesOfSelected.x} y1={top} y2={bottom} stroke={color} className={styles.crosshair} data-multiple-crosshair="true" />}

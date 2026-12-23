@@ -99,8 +99,8 @@ Any new chart type, plugin `config` field, `options.*` styling control, or Gamma
      - `npm --prefix ui/packages/insights run schema:generate` (if any schema or plugin config changed)
    - If you added a `widget.options.*` field, also update `internal/insights/contract_shapes.go` and `internal/insights/widget_style_options.go`.
 2. **Chart Browser & Style Studio**:
-   - Register icon in `src/chart-browser/chart-icons.ts` and notes/specimens in `src/chart-browser/chart-types.ts`.
-   - Add scenario-aware randomization and summary tokens in `src/chart-browser/style-randomizer.ts` and interactive controls in `src/chart-browser/chart-browser.tsx`.
+   - Draw it in `src/chart-browser/sketch.tsx` and notes/specimens in `src/chart-browser/chart-types.ts`.
+   - Add scenario-aware randomization and summary tokens in `src/chart-browser/style-randomizer.ts` and interactive controls in `src/chart-browser/style-studio.tsx`.
    - Update allowed host plugin-id references in `src/plugin-id-literals.contract.test.ts` if needed.
 3. **Pure-Go Native Renderer Sync (`internal/insights/render/`)**:
    - Implement or update the Go painter (`charts.go`, `charts_extra.go`, or `charts_specialized.go`) honoring the chart's schema `config.*` keys, `options.*` styling, and `AssignSeriesColors` / Gamma tokens.

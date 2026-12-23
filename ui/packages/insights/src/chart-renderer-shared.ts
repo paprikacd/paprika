@@ -100,6 +100,6 @@ export function chartYAxisLayout(values: number[], unit: string, decimals?: numb
   const scale = axisScale(axis, unit, { decimals, count, compact: true, fixedDomain: true });
   const separateUnit = axisUnitIsCaption(scale.unit, axisUnit);
   const labels = [...scale.ticks, axis[0], axis[1]].map(value => scale.label(value, !separateUnit));
-  const width = Math.max(...labels.map(label => label.length)) * 6.5 + 10;
+  const width = Math.max(...labels.map(label => label.length)) * 6.9 + 10;
   return { separateUnit, scale, left: Math.max(40, width) + (axisLabel ? 18 : 0) };
 }

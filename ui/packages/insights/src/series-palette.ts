@@ -11,13 +11,13 @@ export type SeriesRole = (typeof SERIES_ROLES)[number];
 
 /** The 1-based slot each role aliases in gamma-theme.module.css. Two roles never share a slot. */
 export const SERIES_ROLE_SLOT: Readonly<Record<SeriesRole, number>> = {
-  traffic: 1,
+  traffic: 6,
   success: 5,
   "client-error": 4,
   "server-error": 7,
   p50: 3,
-  p95: 2,
-  p99: 6,
+  p95: 1,
+  p99: 2,
 };
 
 export type SeriesTheme = "light" | "dark";

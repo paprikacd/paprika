@@ -3,23 +3,25 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { STATUS_GLYPHS, STATUS_WORDS, StatusChip, bandReading, statusStrokeLevel, statusStrokeStyle } from "./status-chip";
+import { STATUS_WORDS, StatusChip, bandReading, statusStrokeLevel, statusStrokeStyle } from "./status-chip";
 import { statusLevels } from "./status";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
 describe("StatusChip", () => {
-  it.each(statusLevels)("pairs a decorative %s glyph with the status word", level => {
+  it.each(statusLevels)("pairs a decorative %s shape with the status word", level => {
     const { container, unmount } = render(<StatusChip status={level} />);
     const chip = container.querySelector<HTMLElement>("[data-status]")!;
     expect(chip).toHaveAttribute("data-status", level);
-    expect(chip.querySelector('[aria-hidden="true"]')).toHaveTextContent(STATUS_GLYPHS[level]);
+    expect(chip.querySelector('[aria-hidden="true"]')).toHaveAttribute("data-shape", level);
     expect(chip).toHaveTextContent(STATUS_WORDS[level]);
     unmount();
   });
 
-  it("uses the console glyphs for ok, info, warning, critical and unknown", () => {
-    expect(STATUS_GLYPHS).toEqual({ ok: "✓", info: "i", warning: "!", critical: "×", unknown: "?" });
+  it("gives warning and critical a shape no other status has", () => {
+    const css = readFileSync(join(here, "status-chip.module.css"), "utf8");
+    expect(css).toMatch(/\.glyph\[data-shape="warning"\][^}]*clip-path/);
+    expect(css).toMatch(/\.glyph\[data-shape="critical"\][^}]*rotate\(45deg\)/);
   });
 
   it("announces the status word alongside a custom label", () => {
@@ -47,9 +49,8 @@ describe("StatusChip", () => {
   it("takes its mark from a hue override and its text tone from the status token", () => {
     const { container } = render(<StatusChip status="critical" color="#123456" />);
     const chip = container.querySelector<HTMLElement>("[data-status]")!;
-    expect(chip.style.getPropertyValue("--chip-mark")).toBe("#123456");
+    expect(chip.querySelector<HTMLElement>("[data-shape]")!.style.getPropertyValue("--chip-mark")).toBe("#123456");
     expect(chip.style.getPropertyValue("--chip-text")).toBe("var(--gamma-status-critical-text)");
-    expect(chip.style.getPropertyValue("--chip-soft")).toBe("var(--gamma-status-critical-soft)");
   });
 });
 
