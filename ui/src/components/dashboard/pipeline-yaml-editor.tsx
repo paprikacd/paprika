@@ -292,7 +292,7 @@ export function PipelineYAMLEditor({
 
           <div className="flex flex-wrap items-end gap-3 border-b border-rule bg-inset/40 px-4 py-3">
             <label htmlFor={nsInputId} className="flex min-w-[140px] flex-1 flex-col gap-1">
-              <span className="font-mono text-kicker tracking-[0.08em] text-steel-600 uppercase">
+              <span className="text-kicker text-steel-600">
                 Target namespace
               </span>
               <input
@@ -305,7 +305,7 @@ export function PipelineYAMLEditor({
               />
             </label>
             <label htmlFor={projectInputId} className="flex min-w-[140px] flex-1 flex-col gap-1">
-              <span className="font-mono text-kicker tracking-[0.08em] text-steel-600 uppercase">
+              <span className="text-kicker text-steel-600">
                 Project label
               </span>
               <input
@@ -363,7 +363,7 @@ export function PipelineYAMLEditor({
                 onChange={(e) => handleYamlChange(e.target.value)}
                 spellCheck={false}
                 rows={24}
-                className="w-full resize-y border border-rule bg-inset/30 p-3 font-mono text-xs leading-5 text-foreground focus:border-primary focus:outline-none"
+                className="w-full resize-y border border-rule bg-inset/30 p-3 font-mono text-note leading-5 text-foreground focus:border-primary focus:outline-none"
               />
             )}
           </div>
@@ -429,7 +429,7 @@ export function PipelineYAMLEditor({
 
                   {validation.waves.length > 0 ? (
                     <div>
-                      <p className="font-mono text-kicker tracking-[0.08em] text-steel-600 uppercase">
+                      <p className="text-kicker text-steel-600">
                         Topological execution waves
                       </p>
                       <ol className="mt-2 flex flex-col gap-2" aria-label="Execution waves">
@@ -438,7 +438,7 @@ export function PipelineYAMLEditor({
                             key={wave.waveIndex}
                             className="flex flex-wrap items-center gap-2 border border-rule bg-inset/35 px-3 py-2"
                           >
-                            <span className="font-mono text-meta font-semibold text-steel-600 uppercase">
+                            <span className="text-meta font-semibold text-steel-600">
                               Wave {wave.waveIndex}
                             </span>
                             <div className="flex flex-wrap items-center gap-1.5">
@@ -483,7 +483,7 @@ export function PipelineYAMLEditor({
                   {diffLines.length > 0 ? (
                     <pre
                       aria-label="Pipeline YAML unified diff"
-                      className="max-h-72 overflow-auto border border-rule bg-inset/30 p-3 font-mono text-xs leading-5"
+                      className="max-h-72 overflow-auto border border-rule bg-inset/30 p-3 font-mono text-note leading-5"
                     >
                       {diffLines.map((line, i) => (
                         <div

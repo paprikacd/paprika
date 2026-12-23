@@ -178,7 +178,7 @@ describe("ClusterDetailView", () => {
     expect(await screen.findByText("Capacity")).toBeInTheDocument()
     expect(screen.getByText("satellite")).toBeInTheDocument()
     expect(screen.getByText("CPU")).toBeInTheDocument()
-    expect(screen.getByText("MEMORY")).toBeInTheDocument()
+    expect(screen.getByText("Memory")).toBeInTheDocument()
   })
 
   it("renders node pools from the provider projection", async () => {

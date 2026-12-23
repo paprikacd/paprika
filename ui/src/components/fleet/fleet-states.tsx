@@ -76,7 +76,7 @@ export function FleetStateNotice({ status }: FleetStateNoticeProps) {
           : "mx-4 my-8 flex min-h-44 items-center gap-4 border border-rule bg-card px-5 py-6 sm:mx-6 sm:px-7"
       }
     >
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-[2px] border border-rule bg-background text-muted-foreground">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-[4px] border border-rule bg-background text-muted-foreground">
         <Icon
           aria-hidden="true"
           className={status === "loading" ? "size-5 animate-spin motion-reduce:animate-none" : "size-5"}
@@ -84,7 +84,7 @@ export function FleetStateNotice({ status }: FleetStateNoticeProps) {
       </span>
       <span className="min-w-0">
         <strong className="block text-sm font-semibold text-foreground">{state.title}</strong>
-        <span className="mt-1 block text-xs leading-5 text-muted-foreground">{state.detail}</span>
+        <span className="mt-1 block text-note leading-5 text-muted-foreground">{state.detail}</span>
       </span>
     </div>
   )

@@ -445,7 +445,7 @@ export const VirtualStreamRecordList = memo(function VirtualStreamRecordList({
         <div
           data-worker-encoded-bytes={encodedBytes}
           data-worker-decoded-bytes={decodedBytes}
-          className="flex flex-wrap items-center justify-between gap-2 border-t border-rule bg-inset/45 px-3.5 py-1.5 font-mono text-[11px] text-muted-foreground tabular-nums"
+          className="flex flex-wrap items-center justify-between gap-2 border-t border-rule bg-inset/45 px-3.5 py-1.5 font-mono text-meta text-muted-foreground tabular-nums"
         >
           <span>
             Virtualized · {visibleItems.length} DOM rows mounted · {totalMatched.toLocaleString()} of{" "}

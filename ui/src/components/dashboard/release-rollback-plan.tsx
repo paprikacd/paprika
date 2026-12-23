@@ -331,7 +331,7 @@ export function ReleaseRollbackPlanPanel({
                     <div className="flex items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
                       <h3
                         id="current-release-heading"
-                        className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                        className="font-cond text-meta font-semibold text-neutral-700"
                       >
                         Current release
                       </h3>
@@ -386,7 +386,7 @@ export function ReleaseRollbackPlanPanel({
                     <div className="flex items-center justify-between gap-2 border-b border-primary/40 bg-status-progressing-fill/70 px-3 py-1.5">
                       <h3
                         id="restore-snapshot-heading"
-                        className="font-cond text-meta font-semibold tracking-[0.06em] text-status-progressing-text uppercase"
+                        className="font-cond text-meta font-semibold text-status-progressing-text"
                       >
                         Restore snapshot
                       </h3>
@@ -458,7 +458,7 @@ export function ReleaseRollbackPlanPanel({
                             value={selectedRestoreRelease}
                             disabled={loading || submitting || Boolean(receipt)}
                             onChange={(e) => onSelectRestoreRelease(e.target.value)}
-                            className="mt-1 w-full rounded-[2px] border border-rule bg-card px-2 py-1 font-mono text-meta text-neutral-900"
+                            className="mt-1 w-full rounded-[4px] border border-rule bg-card px-2 py-1 font-mono text-meta text-neutral-900"
                           >
                             <option value="">
                               Controller-selected default (
@@ -487,7 +487,7 @@ export function ReleaseRollbackPlanPanel({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
                     <h3
                       id="resource-change-ledger-heading"
-                      className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                      className="font-cond text-meta font-semibold text-neutral-700"
                     >
                       Resource change ledger ({plan.changes.length})
                     </h3>
@@ -548,7 +548,7 @@ export function ReleaseRollbackPlanPanel({
                                   <td className="px-3 py-2 whitespace-nowrap">
                                     <span
                                       className={cn(
-                                        "inline-flex items-center rounded-[2px] border px-1.5 py-px font-mono text-meta font-semibold",
+                                        "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
                                         badge.className
                                       )}
                                     >
@@ -584,7 +584,7 @@ export function ReleaseRollbackPlanPanel({
                                 </span>
                                 <span
                                   className={cn(
-                                    "inline-flex items-center rounded-[2px] border px-1.5 py-px font-mono text-meta font-semibold",
+                                    "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
                                     badge.className
                                   )}
                                 >
@@ -611,7 +611,7 @@ export function ReleaseRollbackPlanPanel({
                   <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
                     <h3
                       id="snapshot-binding-heading"
-                      className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                      className="font-cond text-meta font-semibold text-neutral-700"
                     >
                       Target binding
                     </h3>
@@ -669,7 +669,7 @@ export function ReleaseRollbackPlanPanel({
                     <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
                       <h3
                         id="release-schematic-heading"
-                        className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                        className="font-cond text-meta font-semibold text-neutral-700"
                       >
                         Release schematic
                       </h3>
@@ -692,10 +692,10 @@ export function ReleaseRollbackPlanPanel({
                                 : "border-primary/40 bg-card"
                             )}
                           >
-                            <p className="truncate font-mono text-[11px] font-medium text-neutral-900">
+                            <p className="truncate font-mono text-meta font-medium text-neutral-900">
                               {ch.name}
                             </p>
-                            <p className="truncate text-[10px] text-neutral-500">
+                            <p className="truncate text-meta text-neutral-500">
                               {ch.kind}
                             </p>
                           </div>

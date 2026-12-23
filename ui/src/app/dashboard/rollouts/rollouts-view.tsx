@@ -220,13 +220,13 @@ function InFlightTable({
         </caption>
         <thead>
           <tr className="border-b border-rule-strong bg-muted">
-            <Head className="w-full max-w-0 text-left">ROLLOUT</Head>
-            <Head>TARGET</Head>
-            <Head>STRATEGY</Head>
-            <Head className="text-right">STEP</Head>
-            <Head className="text-right">WEIGHT</Head>
-            <Head>PHASE</Head>
-            <Head className="text-right">ACTIONS</Head>
+            <Head className="w-full max-w-0 text-left">Rollout</Head>
+            <Head>Target</Head>
+            <Head>Strategy</Head>
+            <Head className="text-right">Step</Head>
+            <Head className="text-right">Weight</Head>
+            <Head>Phase</Head>
+            <Head className="text-right">Actions</Head>
           </tr>
         </thead>
         <tbody>
@@ -240,7 +240,7 @@ function InFlightTable({
                 <td className="w-full max-w-0 px-3.5 py-2">
                   <Link
                     href={`/dashboard/rollouts/detail/?namespace=${encodeURIComponent(rollout.namespace)}&name=${encodeURIComponent(rollout.name)}`}
-                    className="block truncate font-cond text-name font-semibold tracking-[0.02em]"
+                    className="block truncate font-cond text-name font-semibold"
                   >
                     {rollout.name}
                   </Link>
@@ -374,7 +374,7 @@ function Head({
     <th
       scope="col"
       className={cn(
-        "h-7 px-3.5 font-mono text-kicker font-normal tracking-[0.14em] whitespace-nowrap text-muted-foreground",
+        "h-7 px-3.5 text-kicker font-normal whitespace-nowrap text-muted-foreground",
         className ?? "text-left",
       )}
     >

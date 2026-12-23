@@ -161,7 +161,7 @@ export function LifecycleBoard({
               <div className="flex items-baseline justify-between gap-2">
                 <span
                   className={cn(
-                    "font-mono text-kicker tracking-[0.16em]",
+                    "text-kicker",
                     spec.text
                   )}
                 >
@@ -173,7 +173,7 @@ export function LifecycleBoard({
                   </span>
                 ) : null}
               </div>
-              <h3 className="mt-1.5 font-cond text-name font-semibold tracking-[0.08em] uppercase">
+              <h3 className="mt-1.5 font-cond text-name font-semibold">
                 {phase.label}
               </h3>
               <p

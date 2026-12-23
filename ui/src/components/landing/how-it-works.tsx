@@ -73,7 +73,7 @@ export function HowItWorks() {
       <div className="mx-auto max-w-7xl px-6">
         <div className="mx-auto max-w-2xl text-center">
           <motion.p
-            className="mb-3 text-xs font-semibold uppercase tracking-widest text-primary"
+            className="mb-3 text-note font-semibold text-primary"
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -127,7 +127,7 @@ export function HowItWorks() {
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-primary/70">
+                    <span className="text-meta font-semibold text-primary/70">
                       Step {i + 1}
                     </span>
                     <h3 className="text-base font-semibold">{step.title}</h3>
@@ -139,7 +139,7 @@ export function HowItWorks() {
 
                 <div className="w-full shrink-0 md:w-80">
                   <div className="overflow-x-auto rounded-lg border border-border/40 bg-card p-4">
-                    <pre className="text-[11px] leading-relaxed font-mono text-foreground/80">
+                    <pre className="text-meta leading-relaxed font-mono text-foreground/80">
                       <code>{step.code}</code>
                     </pre>
                   </div>

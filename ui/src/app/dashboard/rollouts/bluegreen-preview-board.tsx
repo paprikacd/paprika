@@ -178,7 +178,7 @@ export function BlueGreenPreviewBoard({
             className="flex min-w-0 flex-col gap-2 border border-status-healthy-line bg-status-healthy-fill/35 px-3.5 py-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-kicker font-semibold tracking-[0.1em] text-status-healthy-text uppercase">
+              <span className="text-kicker font-semibold text-status-healthy-text">
                 Active service · 100% live traffic
               </span>
               <span className="font-mono text-meta tabular-nums text-foreground">
@@ -208,7 +208,7 @@ export function BlueGreenPreviewBoard({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 className={
-                  "font-mono text-kicker font-semibold tracking-[0.1em] uppercase " +
+                  "text-kicker font-semibold " +
                   (view.stage === "preview"
                     ? "text-status-progressing-text"
                     : view.stage === "draining"

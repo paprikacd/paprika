@@ -82,24 +82,24 @@ export function ApplicationSetRollingSync({
         ) : (
           <>
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-[2px] border border-rule bg-inset px-3 py-2">
-                <p className="font-mono text-meta tracking-[0.08em] text-muted-foreground uppercase">
+              <div className="rounded-[4px] border border-rule bg-inset px-3 py-2">
+                <p className="text-meta text-muted-foreground">
                   Active step
                 </p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
                   Step {progress.step}
                 </p>
               </div>
-              <div className="rounded-[2px] border border-rule bg-inset px-3 py-2">
-                <p className="font-mono text-meta tracking-[0.08em] text-muted-foreground uppercase">
+              <div className="rounded-[4px] border border-rule bg-inset px-3 py-2">
+                <p className="text-meta text-muted-foreground">
                   Pending apps
                 </p>
                 <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
                   {progress.pending.length}
                 </p>
               </div>
-              <div className="rounded-[2px] border border-rule bg-inset px-3 py-2">
-                <p className="font-mono text-meta tracking-[0.08em] text-muted-foreground uppercase">
+              <div className="rounded-[4px] border border-rule bg-inset px-3 py-2">
+                <p className="text-meta text-muted-foreground">
                   Health gate
                 </p>
                 <p className="mt-1 truncate font-mono text-sm font-semibold">
@@ -109,7 +109,7 @@ export function ApplicationSetRollingSync({
             </div>
 
             {progress.waitingFor ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[2px] border border-status-degraded-line bg-status-degraded-fill px-3 py-2.5 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-3 py-2.5 text-sm">
                 <div className="flex items-center gap-2 text-status-degraded-text">
                   <Clock3 className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
@@ -123,7 +123,7 @@ export function ApplicationSetRollingSync({
                   return (
                     <Link
                       href={appDetailHref(ref)}
-                      className="font-mono text-xs font-semibold text-primary underline-offset-2 hover:underline"
+                      className="font-mono text-note font-semibold text-primary underline-offset-2 hover:underline"
                     >
                       Inspect {ref.display}
                     </Link>
@@ -133,7 +133,7 @@ export function ApplicationSetRollingSync({
             ) : null}
 
             <div>
-              <h3 className="font-cond text-label font-semibold tracking-[0.06em] uppercase text-muted-foreground">
+              <h3 className="font-cond text-label font-semibold text-muted-foreground">
                 Pending applications ({progress.pending.length})
               </h3>
               {progress.pending.length === 0 ? (
@@ -152,7 +152,7 @@ export function ApplicationSetRollingSync({
                       >
                         <Link
                           href={appDetailHref(ref)}
-                          className="font-mono text-xs font-medium text-foreground hover:text-primary hover:underline"
+                          className="font-mono text-note font-medium text-foreground hover:text-primary hover:underline"
                         >
                           {ref.display}
                         </Link>

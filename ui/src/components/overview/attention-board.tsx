@@ -190,7 +190,7 @@ export function AttentionBoard({
                 <span className="flex items-baseline gap-1.5">
                   <Link
                     href={applicationHref(identity)}
-                    className="truncate font-cond text-count font-semibold tracking-[0.02em] text-foreground"
+                    className="truncate font-cond text-count font-semibold text-foreground"
                   >
                     {name}
                   </Link>
@@ -209,7 +209,7 @@ export function AttentionBoard({
                 href={action.href}
                 aria-label={`${action.label} — ${name}`}
                 className={cn(
-                  "inline-flex h-6 min-h-6 w-full items-center justify-center rounded-[2px] border bg-card text-micro font-semibold tracking-[0.02em] no-underline hover:bg-inset hover:no-underline pointer-coarse:h-11",
+                  "inline-flex h-6 min-h-6 w-full items-center justify-center rounded-[4px] border bg-card text-micro font-semibold no-underline hover:bg-inset hover:no-underline pointer-coarse:h-11",
                   spec.line,
                   spec.text
                 )}

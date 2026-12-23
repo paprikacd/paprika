@@ -142,11 +142,11 @@ export function ApplicationNotifications({
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
                     {cfg.rateLimit?.minInterval ? (
-                      <span className="rounded-[2px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-muted-foreground">
+                      <span className="rounded-[4px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-muted-foreground">
                         min interval {cfg.rateLimit.minInterval}
                       </span>
                     ) : null}
-                    <span className="rounded-[2px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-muted-foreground">
+                    <span className="rounded-[4px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-muted-foreground">
                       {cfg.destinations.length}{" "}
                       {cfg.destinations.length === 1 ? "destination" : "destinations"}
                     </span>
@@ -164,7 +164,7 @@ export function ApplicationNotifications({
                       return (
                         <span
                           key={`${cfg.name}-trigger-${idx}`}
-                          className="rounded-[2px] border border-rule bg-inset px-2 py-0.5 font-mono text-meta text-neutral-700"
+                          className="rounded-[4px] border border-rule bg-inset px-2 py-0.5 font-mono text-meta text-neutral-700"
                         >
                           on {parts.join(" · ")}
                         </span>
@@ -181,7 +181,7 @@ export function ApplicationNotifications({
                       return (
                         <li
                           key={`${cfg.name}-dest-${dest.name}`}
-                          className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-card px-2 py-1 font-mono text-meta"
+                          className="inline-flex items-center gap-1.5 rounded-[4px] border border-rule bg-card px-2 py-1 font-mono text-meta"
                         >
                           <Icon className="size-3 text-muted-foreground" aria-hidden="true" />
                           <span className="font-semibold text-foreground">{dest.name}</span>
@@ -195,7 +195,7 @@ export function ApplicationNotifications({
                 ) : null}
 
                 <div>
-                  <p className="font-mono text-meta tracking-[0.06em] text-muted-foreground uppercase">
+                  <p className="text-meta text-muted-foreground">
                     Recent deliveries
                   </p>
                   {deliveries.length === 0 ? (

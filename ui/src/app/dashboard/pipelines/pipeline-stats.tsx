@@ -34,7 +34,7 @@ export function PipelineStatStrip({
           key={cell.key}
           className="min-w-[132px] flex-1 bg-card px-3.5 py-2.5"
         >
-          <dt className="font-mono text-kicker tracking-[0.14em] text-neutral-600 uppercase">
+          <dt className="text-kicker text-neutral-600">
             {cell.label}
           </dt>
           <dd className="mt-0.5">
@@ -58,7 +58,7 @@ export function PipelineStatStrip({
                   {cell.value}
                 </span>
                 {cell.staleObservedAtMs ? (
-                  <span className="ml-1.5 border border-status-degraded-line bg-status-degraded-fill px-1 align-middle text-kicker font-semibold tracking-[0.08em] text-status-degraded-text uppercase">
+                  <span className="ml-1.5 border border-status-degraded-line bg-status-degraded-fill px-1 align-middle text-kicker font-semibold text-status-degraded-text">
                     Stale {formatDuration(Math.max(0, nowMs - cell.staleObservedAtMs))}
                   </span>
                 ) : null}

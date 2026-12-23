@@ -33,7 +33,7 @@ function NamespacePicker({ namespace }: {namespace: string}) {
     window.history.replaceState(null, "", url)
   }
   return <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-    <label className="grid gap-1 text-xs font-medium">Namespace
+    <label className="grid gap-1 text-note font-medium">Namespace
       <input placeholder="All namespaces" pattern="[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?" maxLength={63} value={input}
         onChange={event => setInput(event.target.value)} className="h-9 w-48 border border-rule bg-card px-2 font-mono text-sm" />
     </label>
@@ -177,7 +177,7 @@ function ComputeInventory({namespace}: {namespace: string}) {
                           <strong className="break-all text-sm">{worker.name}</strong>
                           <StatusPill tone={worker.health === "Not ready" ? "degraded" : tone(worker.health)} label={worker.health}/>
                         </div>
-                        <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+                        <dl className="grid gap-x-4 gap-y-1 text-note sm:grid-cols-2">
                           <div><dt className="inline text-muted-foreground">Allocatable </dt><dd className="inline">{cpu(worker.allocatableCpuMillicores)} · {memory(worker.allocatableMemoryBytes)} · {worker.allocatablePods} Pods</dd></div>
                           <div><dt className="inline text-muted-foreground">{group.id === "kubernetes" ? "Node usage" : "Worker VM usage"} </dt><dd className="inline">{cpu(worker.usage?.cpuMillicores)} · {memory(worker.usage?.memoryBytes)}</dd></div>
                           {worker.hourlyRate && <div><dt className="inline text-muted-foreground">Rate / hour </dt><dd className="inline">{charge(worker.hourlyRate)}</dd></div>}
@@ -213,7 +213,7 @@ function PodRow({ item, showNamespace, selected, onSelect }: {item: ComputePod; 
   return <li><button aria-pressed={selected} onClick={() => onSelect(item.uid)}
     className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-3 text-left hover:bg-inset aria-pressed:bg-inset">
     <span className="min-w-0 break-all"><strong className="block text-sm">{showNamespace && `${item.namespace}/`}{item.name}</strong>
-      <span className="text-xs text-muted-foreground">{item.worker || "Awaiting placement"} · {item.containers.length} {item.containers.length === 1 ? "container" : "containers"}{item.startupMillis !== undefined && " · Started in " + startupDuration(Number(item.startupMillis))}</span></span>
+      <span className="text-note text-muted-foreground">{item.worker || "Awaiting placement"} · {item.containers.length} {item.containers.length === 1 ? "container" : "containers"}{item.startupMillis !== undefined && " · Started in " + startupDuration(Number(item.startupMillis))}</span></span>
     <StatusPill tone={tone(item.ready ? "Ready" : item.phase)} label={item.ready ? "Ready" : item.phase}/>
   </button></li>
 }

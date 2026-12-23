@@ -110,7 +110,7 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                   role="tab"
                   aria-selected={mode === m}
                   onClick={() => setMode(m)}
-                  className={`border px-3 py-1.5 font-mono text-label uppercase ${
+                  className={`border px-3 py-1.5 font-mono text-label ${
                     mode === m
                       ? "border-primary bg-primary/10 font-semibold text-foreground"
                       : "border-rule bg-card text-neutral-600 hover:text-foreground"
@@ -125,7 +125,7 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                 type="button"
                 aria-pressed={viewMode === "map"}
                 onClick={() => setViewMode("map")}
-                className={`border px-2.5 py-1.5 font-mono text-label uppercase ${
+                className={`border px-2.5 py-1.5 font-mono text-label ${
                   viewMode === "map" ? "border-primary bg-primary/10 font-semibold text-foreground" : "border-rule bg-card text-neutral-600"
                 }`}
               >
@@ -135,7 +135,7 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                 type="button"
                 aria-pressed={viewMode === "table"}
                 onClick={() => setViewMode("table")}
-                className={`border px-2.5 py-1.5 font-mono text-label uppercase ${
+                className={`border px-2.5 py-1.5 font-mono text-label ${
                   viewMode === "table" ? "border-primary bg-primary/10 font-semibold text-foreground" : "border-rule bg-card text-neutral-600"
                 }`}
               >
@@ -145,14 +145,14 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
           </div>
 
           {atlas?.hypotheticalOverlay ? (
-            <div role="status" className="border border-purple-300 bg-purple-50 px-3 py-2 text-xs text-purple-950">
-              <span className="font-mono font-semibold uppercase">Hypothetical scenario overlay: </span>
+            <div role="status" className="border border-status-missing-line bg-status-missing-fill px-3 py-2 text-note text-status-missing-text">
+              <span className="font-semibold">Hypothetical scenario overlay: </span>
               {atlas.scenarioBoundaryNote}
             </div>
           ) : null}
 
           {errorBanner ? (
-            <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+            <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-3 py-2 text-note text-status-failed-text">
               {errorBanner}
             </div>
           ) : null}
@@ -169,14 +169,14 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
               meta={`${atlas.mode === "live" ? "Live" : atlas.mode} · ${atlas.selectedTimeLabel} UTC · ${atlas.nodes.length} services · ${atlas.edges.length} links`}
             />
             <div className="space-y-4 p-4">
-              <p className="font-mono text-xs text-neutral-600">{atlas.coverageNote}</p>
+              <p className="font-mono text-note text-neutral-600">{atlas.coverageNote}</p>
               {/* Historical Time Lens bar preserving spatial orientation & selected identity */}
               <section aria-label="Historical time lens" className="space-y-2 border border-rule bg-inset/50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono text-label font-semibold text-steel-700 uppercase">
+                  <p className="text-label font-semibold text-steel-700">
                     Historical time lens (preserves spatial coordinates &amp; selected service)
                   </p>
-                  <span className="font-mono text-[11px] text-neutral-600">
+                  <span className="font-mono text-meta text-neutral-600">
                     Selected: {selectedNode?.name ?? atlas.selectedIdentityId} · {atlas.selectedTimeLabel} UTC
                   </span>
                 </div>
@@ -196,9 +196,9 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                           isSelected ? "border-primary bg-card font-semibold" : "border-rule bg-card/60 hover:bg-card"
                         }`}
                       >
-                        <span className="block font-mono text-xs text-steel-700">{tm.timeLabel} UTC</span>
-                        <span className="block text-xs text-foreground">{tm.title}</span>
-                        <span className="block text-[11px] font-normal text-neutral-600">{tm.detail}</span>
+                        <span className="block font-mono text-note text-steel-700">{tm.timeLabel} UTC</span>
+                        <span className="block text-note text-foreground">{tm.title}</span>
+                        <span className="block text-meta font-normal text-neutral-600">{tm.detail}</span>
                       </button>
                     )
                   })}
@@ -220,7 +220,7 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                         />
                       </div>
                     ) : (
-                      <div className="border border-rule bg-card p-6 text-center text-xs text-neutral-600">
+                      <div className="border border-rule bg-card p-6 text-center text-note text-neutral-600">
                         No live applications or clusters observed in this scope yet.
                       </div>
                     )
@@ -229,19 +229,19 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                   {/* Equivalent accessible ordered relationship table */}
                   <section aria-label="Ordered dependency relationships" className="border border-rule bg-card p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-                      <h2 className="font-mono text-label font-semibold text-steel-700 uppercase">
+                      <h2 className="text-label font-semibold text-steel-700">
                         Ordered service relationships ({atlas.edges.length})
                       </h2>
-                      <div className="flex flex-wrap gap-2 font-mono text-[10px] text-neutral-600">
+                      <div className="flex flex-wrap gap-2 font-mono text-meta text-neutral-600">
                         <span>─── Observed call (solid)</span>
                         <span>- - - Declared dependency (dashed)</span>
                         <span>· · · Inferred impact (dotted)</span>
                       </div>
                     </div>
                     <div className="mt-2 overflow-x-auto">
-                      <table className="w-full border-collapse text-left text-xs">
+                      <table className="w-full border-collapse text-left text-note">
                         <thead>
-                          <tr className="border-b border-rule font-mono text-[11px] text-neutral-600">
+                          <tr className="border-b border-rule font-mono text-meta text-neutral-600">
                             <th className="py-1.5 pr-3">Path</th>
                             <th className="py-1.5 pr-3">Kind / Style</th>
                             <th className="py-1.5 pr-3">Telemetry</th>
@@ -265,13 +265,13 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                                     {e.fromServiceId.replace("svc-", "")} → {e.toServiceId.replace("svc-", "")}
                                   </button>
                                 </td>
-                                <td className="py-1.5 pr-3 font-mono text-[11px]">
+                                <td className="py-1.5 pr-3 font-mono text-meta">
                                   {e.kind.replace("_", " ")} ({e.lineStyle})
                                 </td>
                                 <td className="py-1.5 pr-3">
                                   <StatusPill tone={telemetryTone(e.telemetryState)} label={e.telemetryState} />
                                 </td>
-                                <td className="py-1.5 text-[11px] text-neutral-700">{e.coverageSummary}</td>
+                                <td className="py-1.5 text-meta text-neutral-700">{e.coverageSummary}</td>
                               </tr>
                             )
                           })}
@@ -284,30 +284,30 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                 {/* Right inspector retaining incident scope */}
                 <aside aria-label="Atlas path and service inspector" className="min-w-0 space-y-3">
                   {selectedNode ? (
-                    <div className="space-y-2 border border-rule bg-card p-3 text-xs">
+                    <div className="space-y-2 border border-rule bg-card p-3 text-note">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-mono text-label font-semibold text-steel-700 uppercase">
+                        <p className="text-label font-semibold text-steel-700">
                           Service · {selectedNode.domainGroup}
                         </p>
                         <StatusPill tone={telemetryTone(selectedNode.telemetryState)} label={selectedNode.telemetryState} />
                       </div>
                       <h3 className="font-cond text-base font-semibold text-foreground">{selectedNode.name}</h3>
-                      <p className="font-mono text-[11px] text-neutral-600">
+                      <p className="font-mono text-meta text-neutral-600">
                         Owner: {selectedNode.ownerTeam} · Rev: {selectedNode.activeRevision || "—"}
                       </p>
-                      <p className="font-mono text-xs font-semibold text-steel-800">{selectedNode.primaryReading}</p>
+                      <p className="font-mono text-note font-semibold text-steel-800">{selectedNode.primaryReading}</p>
                       {selectedNode.telemetryNote ? (
-                        <p className="border border-amber-200 bg-amber-50/70 p-2 text-[11px] text-amber-950">
+                        <p className="border border-status-degraded-line bg-status-degraded-fill p-2 text-meta text-status-degraded-text">
                           {selectedNode.telemetryNote}
                         </p>
                       ) : null}
                       {selectedNode.cohorts.length > 0 ? (
                         <div className="space-y-1.5 border-t border-rule pt-2">
-                          <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+                          <p className="text-meta font-semibold text-neutral-600">
                             Revision cohorts ({atlas.selectedTimeLabel} UTC)
                           </p>
                           {selectedNode.cohorts.map((ch) => (
-                            <div key={`${ch.cohort}-${ch.revision}`} className="border border-rule bg-inset/40 p-2 font-mono text-[11px]">
+                            <div key={`${ch.cohort}-${ch.revision}`} className="border border-rule bg-inset/40 p-2 font-mono text-meta">
                               <div className="font-semibold text-foreground">
                                 {ch.cohort} {ch.revision} · {ch.trafficPct}%
                               </div>
@@ -324,28 +324,28 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                   ) : null}
 
                   {selectedEdge ? (
-                    <div className="space-y-1.5 border border-rule bg-card p-3 text-xs">
-                      <p className="font-mono text-label font-semibold text-steel-700 uppercase">
+                    <div className="space-y-1.5 border border-rule bg-card p-3 text-note">
+                      <p className="text-label font-semibold text-steel-700">
                         Selected path evidence
                       </p>
                       <p className="font-semibold text-foreground">{selectedEdge.label}</p>
-                      <p className="font-mono text-[11px] text-neutral-600">
+                      <p className="font-mono text-meta text-neutral-600">
                         Style: {selectedEdge.lineStyle} · Kind: {selectedEdge.kind.replace("_", " ")}
                       </p>
-                      <p className="font-mono text-[11px] text-neutral-600">Source: {selectedEdge.sourceIdentity}</p>
-                      <p className="font-mono text-[11px] text-neutral-600">Window: {selectedEdge.windowSummary}</p>
-                      <p className="font-mono text-[11px] text-neutral-600">Cohort: {selectedEdge.cohortScope}</p>
-                      <p className="text-[11px] text-neutral-700">{selectedEdge.coverageSummary}</p>
+                      <p className="font-mono text-meta text-neutral-600">Source: {selectedEdge.sourceIdentity}</p>
+                      <p className="font-mono text-meta text-neutral-600">Window: {selectedEdge.windowSummary}</p>
+                      <p className="font-mono text-meta text-neutral-600">Cohort: {selectedEdge.cohortScope}</p>
+                      <p className="text-meta text-neutral-700">{selectedEdge.coverageSummary}</p>
                       <div className="flex flex-wrap gap-2 pt-1">
                         <Link
                           href="/dashboard/pipelines/intelligence/"
-                          className="border border-rule bg-inset px-2.5 py-1 font-mono text-[11px] text-foreground hover:bg-card"
+                          className="border border-rule bg-inset px-2.5 py-1 font-mono text-meta text-foreground hover:bg-card"
                         >
                           Open incident cases →
                         </Link>
                         <Link
                           href="/dashboard/pipelines/intelligence/recovery/"
-                          className="border border-rule bg-inset px-2.5 py-1 font-mono text-[11px] text-foreground hover:bg-card"
+                          className="border border-rule bg-inset px-2.5 py-1 font-mono text-meta text-foreground hover:bg-card"
                         >
                           Rehearse recovery →
                         </Link>
@@ -353,8 +353,8 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
                     </div>
                   ) : null}
 
-                  <div className="space-y-1 border border-rule bg-inset/50 p-3 text-[11px] text-neutral-700">
-                    <p className="font-mono font-semibold text-foreground uppercase">Atlas invariants</p>
+                  <div className="space-y-1 border border-rule bg-inset/50 p-3 text-meta text-neutral-700">
+                    <p className="font-semibold text-foreground">Atlas invariants</p>
                     <p>{atlas.workflowBoundaryNote}</p>
                     <p>{atlas.missingTelemetryNotice}</p>
                   </div>
@@ -400,14 +400,14 @@ function AtlasTopologySVG({
       className="h-auto w-full min-w-[680px] bg-inset/20"
     >
       {/* Domain boundary lanes */}
-      <rect x={8} y={10} width={298} height={240} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={16} y={24} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">EDGE · TRAFFIC</text>
-      <rect x={314} y={10} width={366} height={240} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={322} y={24} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">COMMERCE · BUSINESS SERVICES</text>
-      <rect x={688} y={10} width={162} height={340} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={696} y={24} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">DATA · STATE</text>
-      <rect x={314} y={260} width={366} height={90} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={322} y={274} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">PLATFORM · FOUNDATION</text>
+      <rect x={8} y={10} width={298} height={240} rx={4} fill="none" stroke="var(--ahead)" strokeDasharray="3 3" />
+      <text x={16} y={24} fontSize={9} fontFamily="var(--font-mono)" fill="var(--foreground)">Edge, traffic</text>
+      <rect x={314} y={10} width={366} height={240} rx={4} fill="none" stroke="var(--ahead)" strokeDasharray="3 3" />
+      <text x={322} y={24} fontSize={9} fontFamily="var(--font-mono)" fill="var(--foreground)">Commerce, business services</text>
+      <rect x={688} y={10} width={162} height={340} rx={4} fill="none" stroke="var(--ahead)" strokeDasharray="3 3" />
+      <text x={696} y={24} fontSize={9} fontFamily="var(--font-mono)" fill="var(--foreground)">Data, state</text>
+      <rect x={314} y={260} width={366} height={90} rx={4} fill="none" stroke="var(--ahead)" strokeDasharray="3 3" />
+      <text x={322} y={274} fontSize={9} fontFamily="var(--font-mono)" fill="var(--foreground)">Platform, foundation</text>
 
       {edges.map((e) => {
         const from = nodeMap.get(e.fromServiceId)
@@ -419,7 +419,7 @@ function AtlasTopologySVG({
         const y2 = to.y + cardH / 2
         const isSelected = e.edgeId === selectedEdgeId
         const stroke =
-          e.kind === "inferred_impact" ? "#7c3aed" : e.telemetryState === "unknown" ? "#d97706" : "#0f4c81"
+          e.kind === "inferred_impact" ? "var(--status-missing-text)" : e.telemetryState === "unknown" ? "var(--status-degraded-text)" : "var(--status-progressing-text)"
         const dash = e.lineStyle === "dashed" ? "6 4" : e.lineStyle === "dotted" ? "2 4" : undefined
         return (
           <line
@@ -440,8 +440,8 @@ function AtlasTopologySVG({
       {nodes.map((n) => {
         const isSelected = n.serviceId === selectedServiceId
         const isUnknown = n.telemetryState === "unknown"
-        const border = isSelected ? "#0f4c81" : isUnknown ? "#d97706" : "#94a3b8"
-        const fill = isSelected ? "#eff6ff" : isUnknown ? "#fffbeb" : "#ffffff"
+        const border = isSelected ? "var(--status-progressing-text)" : isUnknown ? "var(--status-degraded-text)" : "var(--ahead)"
+        const fill = isSelected ? "var(--status-progressing-fill)" : isUnknown ? "var(--status-degraded-fill)" : "var(--card)"
         return (
           <g
             key={n.serviceId}
@@ -468,13 +468,13 @@ function AtlasTopologySVG({
               strokeWidth={isSelected ? 2 : 1.2}
               strokeDasharray={isUnknown ? "4 3" : undefined}
             />
-            <text x={8} y={18} fontSize={10.5} fontWeight="700" fill="#0f172a">
+            <text x={8} y={18} fontSize={10.5} fontWeight="700" fill="var(--foreground)">
               {n.name}
             </text>
-            <text x={8} y={33} fontSize={8.5} fontFamily="ui-monospace, monospace" fill="#475569">
+            <text x={8} y={33} fontSize={8.5} fontFamily="var(--font-mono)" fill="var(--foreground)">
               {n.ownerTeam}
             </text>
-            <text x={8} y={46} fontSize={8.5} fontFamily="ui-monospace, monospace" fill={isUnknown ? "#b45309" : "#0c4a6e"}>
+            <text x={8} y={46} fontSize={8.5} fontFamily="var(--font-mono)" fill={isUnknown ? "var(--status-degraded-text)" : "var(--status-progressing-text)"}>
               {n.primaryReading.slice(0, 22)}
             </text>
           </g>

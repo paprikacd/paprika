@@ -101,28 +101,28 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
           meta={`${workspace.currentCaseId || "Live fleet"} · ${workspace.excludedCount} excluded`}
         />
         <div className="space-y-3 p-4">
-          <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-xs text-neutral-700 md:grid-cols-2">
+          <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-note text-neutral-700 md:grid-cols-2">
             <p>
-              <span className="font-mono font-semibold text-foreground uppercase">Non-prediction boundary: </span>
+              <span className="font-semibold text-foreground">Non-prediction boundary: </span>
               {workspace.nonPredictionNotice}
             </p>
             <p>
-              <span className="font-mono font-semibold text-foreground uppercase">Authorization filter: </span>
+              <span className="font-semibold text-foreground">Authorization filter: </span>
               {workspace.authorizationFilterNote}
             </p>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {Object.entries(workspace.clusterCounts).map(([cluster, count]) => (
-              <div key={cluster} className="border border-rule bg-card p-2.5 text-xs">
+              <div key={cluster} className="border border-rule bg-card p-2.5 text-note">
                 <span className="block font-semibold text-foreground">{cluster}</span>
-                <span className="font-mono text-[11px] text-neutral-600">{count} retained cases</span>
+                <span className="font-mono text-meta text-neutral-600">{count} retained cases</span>
               </div>
             ))}
           </div>
 
           {errorBanner ? (
-            <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+            <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-3 py-2 text-note text-status-failed-text">
               {errorBanner}
             </div>
           ) : null}
@@ -136,9 +136,9 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
           meta={`Contrast: ${workspace.quality?.contrastInc219VsInc187Ok ? "Verified" : "Unverified"} · Leaks: ${workspace.quality?.hindsightLeakageCount ?? 0}`}
         />
         <div className="overflow-x-auto p-4">
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="w-full border-collapse text-left text-note">
             <thead>
-              <tr className="border-b border-rule font-mono text-[11px] text-neutral-600">
+              <tr className="border-b border-rule font-mono text-meta text-neutral-600">
                 <th className="py-2 pr-3">Case</th>
                 <th className="py-2 pr-3">Analogy</th>
                 <th className="py-2 pr-3">Change</th>
@@ -187,7 +187,7 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
                       >
                         {p.caseId}
                       </button>
-                      <span className="block font-mono text-[10px] text-neutral-500">{p.sourceCaptureId}</span>
+                      <span className="block font-mono text-meta text-neutral-500">{p.sourceCaptureId}</span>
                     </td>
                     <td className="py-2 pr-3">
                       <StatusPill tone={analogyTone(p.analogyStrength)} label={p.analogyStrength} />
@@ -211,37 +211,37 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
             title={`Analogy strength: ${selectedPrecedent.analogyStrength} (similarity ${(selectedPrecedent.similarityScore * 100).toFixed(0)}%)`}
             meta={`${selectedPrecedent.caseId} · Evidence: ${selectedPrecedent.evidenceCompleteness}`}
           />
-          <div className="space-y-4 p-4 text-xs">
+          <div className="space-y-4 p-4 text-note">
             <div className="grid gap-3 md:grid-cols-3">
               <div className="space-y-1.5 border border-rule bg-card p-3">
-                <p className="font-mono text-label font-semibold text-emerald-800 uppercase">Why this case matches</p>
+                <p className="text-label font-semibold text-status-healthy-text">Why this case matches</p>
                 <ul className="list-disc space-y-1 pl-4 text-neutral-800">
                   {selectedPrecedent.matchReasons.map((r) => (
                     <li key={r}>{r}</li>
                   ))}
                 </ul>
               </div>
-              <div className="space-y-1.5 border border-red-200 bg-red-50/40 p-3">
-                <p className="font-mono text-label font-semibold text-red-900 uppercase">
+              <div className="space-y-1.5 border border-status-failed-line bg-status-failed-fill p-3">
+                <p className="text-label font-semibold text-status-failed-text">
                   Material differences (weakening / invalidating)
                 </p>
-                <ul className="list-disc space-y-1 pl-4 text-red-950">
+                <ul className="list-disc space-y-1 pl-4 text-status-failed-text">
                   {selectedPrecedent.materialDifferences.map((d) => (
                     <li key={d}>{d}</li>
                   ))}
                 </ul>
               </div>
               <div className="space-y-1.5 border border-rule bg-inset/40 p-3">
-                <p className="font-mono text-label font-semibold text-steel-700 uppercase">Recheck today &amp; provenance</p>
+                <p className="text-label font-semibold text-steel-700">Recheck today &amp; provenance</p>
                 <ul className="list-disc space-y-1 pl-4 text-neutral-800">
                   {selectedPrecedent.recheckToday.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                <p className="pt-1 font-mono text-[11px] text-neutral-600">
+                <p className="pt-1 font-mono text-meta text-neutral-600">
                   Config diff: {selectedPrecedent.configDiffSummary}
                 </p>
-                <p className="font-mono text-[11px] text-neutral-600">
+                <p className="font-mono text-meta text-neutral-600">
                   Receipt: {selectedPrecedent.interventionReceipt}
                 </p>
               </div>
@@ -251,20 +251,20 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
               <ConsoleButton tone="primary" disabled={busy} onClick={() => void handlePromoteTemplate()}>
                 {busy ? "Creating draft…" : "Create investigation template draft"}
               </ConsoleButton>
-              <span className="font-mono text-[11px] text-neutral-600">
+              <span className="font-mono text-meta text-neutral-600">
                 Creates an editable unpublished draft (published=false, auto_enabled=false) reusing #234 checklist &amp; #266 workflow owners.
               </span>
             </div>
 
             {draft ? (
-              <div role="status" className="space-y-2 border border-emerald-300 bg-emerald-50/60 p-3">
-                <p className="font-mono text-xs font-semibold text-emerald-950">
+              <div role="status" className="space-y-2 border border-status-healthy-line bg-status-healthy-fill p-3">
+                <p className="font-mono text-note font-semibold text-status-healthy-text">
                   Created template draft {draft.templateId} — published={String(draft.published)}, auto_enabled={String(draft.autoEnabled)}
                 </p>
-                <p className="font-mono text-[11px] text-emerald-900">
+                <p className="font-mono text-meta text-status-healthy-text">
                   Owners: {draft.checklistOwnerRef} · {draft.workflowDraftOwner}
                 </p>
-                <ol className="list-decimal space-y-0.5 pl-4 text-emerald-950">
+                <ol className="list-decimal space-y-0.5 pl-4 text-status-healthy-text">
                   {draft.requiredObservations.map((obs) => (
                     <li key={obs}>{obs}</li>
                   ))}

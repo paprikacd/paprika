@@ -128,29 +128,29 @@ function resourceStatusLabel(status: PreflightResourceStatus): string {
 function ResourceStatusIcon({ status }: { status: PreflightResourceStatus }) {
   switch (status) {
     case PreflightResourceStatus.ADMISSION_PASSED:
-      return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      return <CheckCircle2 className="h-4 w-4 shrink-0 text-status-healthy-text" aria-hidden="true" />
     case PreflightResourceStatus.REVIEW:
-      return <Clock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+      return <Clock className="h-4 w-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
     case PreflightResourceStatus.BLOCKED:
-      return <XCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+      return <XCircle className="h-4 w-4 shrink-0 text-status-failed-text" aria-hidden="true" />
     case PreflightResourceStatus.UNCHANGED:
-      return <Circle className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+      return <Circle className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
     default:
-      return <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+      return <AlertTriangle className="h-4 w-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
   }
 }
 
 function CapabilityIcon({ state }: { state: PreflightCapabilityState }) {
   switch (state) {
     case PreflightCapabilityState.SUPPORTED:
-      return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      return <CheckCircle2 className="h-4 w-4 shrink-0 text-status-healthy-text" aria-hidden="true" />
     case PreflightCapabilityState.UNSUPPORTED:
     case PreflightCapabilityState.FAILED:
-      return <XCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+      return <XCircle className="h-4 w-4 shrink-0 text-status-failed-text" aria-hidden="true" />
     case PreflightCapabilityState.UNREACHABLE:
-      return <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+      return <AlertTriangle className="h-4 w-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
     default:
-      return <Circle className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+      return <Circle className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
   }
 }
 
@@ -159,12 +159,12 @@ function ResourceKindIcon({ kind }: { kind: string }) {
     case "Service":
     case "Ingress":
     case "NetworkPolicy":
-      return <Network className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+      return <Network className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
     case "ConfigMap":
     case "Secret":
-      return <FileCode2 className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+      return <FileCode2 className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
     default:
-      return <Box className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+      return <Box className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
   }
 }
 
@@ -175,23 +175,23 @@ function PreflightSchematic({ resource }: { resource: PreflightResourceEntry }) 
   const isUpdate = resource.action === PreflightOperationAction.UPDATE
 
   const outcomeStroke = isPrune
-    ? "#64748b"
+    ? "var(--muted-foreground)"
     : isProtected
-      ? "#d97706"
+      ? "var(--status-degraded-text)"
       : isCreate
-        ? "#059669"
+        ? "var(--status-healthy-text)"
         : isUpdate
-          ? "#0284c7"
-          : "#94a3b8"
+          ? "var(--status-progressing-text)"
+          : "var(--ahead)"
   const outcomeFill = isPrune
-    ? "#f8fafc"
+    ? "var(--surface-inset)"
     : isProtected
-      ? "#fffbeb"
+      ? "var(--status-degraded-fill)"
       : isCreate
-        ? "#ecfdf5"
+        ? "var(--status-healthy-fill)"
         : isUpdate
-          ? "#f0f9ff"
-          : "#f8fafc"
+          ? "var(--status-progressing-fill)"
+          : "var(--surface-inset)"
   const dash = isPrune || isCreate ? "5 4" : undefined
   const outcomeLabel =
     isUpdate && resource.actionableFieldCount > 0
@@ -199,8 +199,8 @@ function PreflightSchematic({ resource }: { resource: PreflightResourceEntry }) 
       : actionLabel(resource.action)
 
   return (
-    <div className="rounded-md border border-border bg-muted/30 p-3">
-      <div className="mb-1 text-[11px] font-medium text-muted-foreground">Schematic</div>
+    <div className="rounded-[4px] border border-border bg-muted/30 p-3">
+      <div className="mb-1 text-meta font-medium text-muted-foreground">Schematic</div>
       <svg
         viewBox="0 0 320 132"
         className="mx-auto h-auto w-full max-w-[320px]"
@@ -213,8 +213,8 @@ function PreflightSchematic({ resource }: { resource: PreflightResourceEntry }) 
           width="216"
           height="46"
           rx="6"
-          fill="#ffffff"
-          stroke="#475569"
+          fill="var(--card)"
+          stroke="var(--muted-foreground)"
           strokeWidth="1.25"
         />
         <text
@@ -223,7 +223,7 @@ function PreflightSchematic({ resource }: { resource: PreflightResourceEntry }) 
           textAnchor="middle"
           fontSize="12"
           fontWeight="600"
-          fill="#0f172a"
+          fill="var(--foreground)"
         >
           {resource.kind}
         </text>
@@ -233,7 +233,7 @@ function PreflightSchematic({ resource }: { resource: PreflightResourceEntry }) 
           textAnchor="middle"
           fontSize="11.5"
           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-          fill="#334155"
+          fill="var(--foreground)"
         >
           {resource.name.length > 28 ? `${resource.name.slice(0, 27)}…` : resource.name}
         </text>
@@ -242,7 +242,7 @@ function PreflightSchematic({ resource }: { resource: PreflightResourceEntry }) 
           y1="54"
           x2="160"
           y2="80"
-          stroke="#64748b"
+          stroke="var(--muted-foreground)"
           strokeWidth="1.25"
           strokeDasharray="4 3"
         />
@@ -263,7 +263,7 @@ function PreflightSchematic({ resource }: { resource: PreflightResourceEntry }) 
           textAnchor="middle"
           fontSize="12.5"
           fontWeight="600"
-          fill="#0f172a"
+          fill="var(--foreground)"
         >
           {outcomeLabel}
         </text>
@@ -434,11 +434,11 @@ export function DeploymentPreflightWorkbench({
     return (
       <Blueprint className={cn("p-6", className)}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5 text-sm text-rose-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 text-sm text-status-failed-text">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-failed-text" aria-hidden="true" />
             <div>
               <div className="font-semibold">Unable to compute deployment preflight</div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-note text-muted-foreground">
                 {preflightQuery.error instanceof Error
                   ? preflightQuery.error.message
                   : "Check application target connectivity and authorization, then retry."}
@@ -461,7 +461,7 @@ export function DeploymentPreflightWorkbench({
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div>
             <div className="font-semibold">Deployment preflight unavailable</div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-note text-muted-foreground">
               {data.unavailableReason || "Control-plane Kubernetes access is not configured."}
             </p>
           </div>
@@ -532,7 +532,7 @@ export function DeploymentPreflightWorkbench({
             <h2 className="truncate text-lg font-semibold tracking-tight text-foreground">
               Deployment preflight: {name} {data.candidateVersion}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-muted-foreground">
               <span>
                 Plan: <span className="font-mono font-medium text-foreground">{data.planId || "—"}</span>
               </span>
@@ -550,10 +550,10 @@ export function DeploymentPreflightWorkbench({
 
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-card px-2.5 py-1.5 text-note font-medium text-foreground"
               data-testid="preflight-no-changes-badge"
             >
-              <Circle className="h-3 w-3 text-slate-400" aria-hidden="true" />
+              <Circle className="h-3 w-3 text-neutral-400" aria-hidden="true" />
               No changes applied
             </span>
             <Button
@@ -579,9 +579,9 @@ export function DeploymentPreflightWorkbench({
               onClick={() => setIncludeAdmission((prev) => !prev)}
               aria-pressed={includeAdmission}
               className={cn(
-                "rounded-md border px-2.5 py-1.5 text-xs transition-colors",
+                "rounded-[4px] border px-2.5 py-1.5 text-note transition-colors",
                 includeAdmission
-                  ? "border-sky-600 bg-sky-50 font-semibold text-sky-950"
+                  ? "border-status-progressing-line bg-status-progressing-fill font-semibold text-status-progressing-text"
                   : "border-border bg-card font-medium text-muted-foreground hover:text-foreground"
               )}
             >
@@ -604,7 +604,7 @@ export function DeploymentPreflightWorkbench({
 
         {stages.length > 1 ? (
           <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
-            <span className="mr-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="mr-1 text-meta font-medium text-muted-foreground">
               Stage
             </span>
             {stages.map((st) => {
@@ -617,9 +617,9 @@ export function DeploymentPreflightWorkbench({
                   type="button"
                   onClick={() => setSelectedStage(st)}
                   className={cn(
-                    "rounded-md border px-2.5 py-1 text-xs transition-colors",
+                    "rounded-[4px] border px-2.5 py-1 text-note transition-colors",
                     active
-                      ? "border-sky-600 bg-sky-50 font-semibold text-sky-950"
+                      ? "border-status-progressing-line bg-status-progressing-fill font-semibold text-status-progressing-text"
                       : "border-border bg-card font-medium text-muted-foreground hover:text-foreground"
                   )}
                 >
@@ -631,7 +631,7 @@ export function DeploymentPreflightWorkbench({
         ) : null}
 
         {exportNotice ? (
-          <div className="mt-2.5 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-950">
+          <div className="mt-2.5 rounded-[4px] border border-status-progressing-line bg-status-progressing-fill px-3 py-1.5 text-note text-status-progressing-text">
             {exportNotice}
           </div>
         ) : null}
@@ -640,22 +640,22 @@ export function DeploymentPreflightWorkbench({
       {/* Blockers banner — mixed evidence never hides blockers behind admission passes */}
       {data.blockers.length > 0 ? (
         <div
-          className="rounded-lg border border-rose-300 bg-rose-50/90 px-4 py-3 text-rose-950"
+          className="rounded-lg border border-status-failed-line bg-status-failed-fill px-4 py-3 text-status-failed-text"
           role="alert"
           data-testid="preflight-blockers"
         >
           <div className="flex items-start gap-2.5">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-status-failed-text" aria-hidden="true" />
             <div className="min-w-0 space-y-1">
-              <div className="text-xs font-semibold uppercase tracking-wide text-rose-900">
+              <div className="text-note font-semibold text-status-failed-text">
                 Preflight blockers ({data.blockers.length})
               </div>
-              <ul className="list-disc space-y-0.5 pl-4 text-xs leading-relaxed">
+              <ul className="list-disc space-y-0.5 pl-4 text-note leading-relaxed">
                 {data.blockers.map((blocker, idx) => (
                   <li key={`${idx}-${blocker}`}>{blocker}</li>
                 ))}
               </ul>
-              <p className="text-[11px] text-rose-800">
+              <p className="text-meta text-status-failed-text">
                 Server admission passes do not override unsupported target capabilities or enforced local policy failures.
               </p>
             </div>
@@ -670,12 +670,12 @@ export function DeploymentPreflightWorkbench({
           {/* CAPABILITY card */}
           <Blueprint>
             <BoardHeader
-              title="CAPABILITY"
+              title="Capability"
               meta={`${data.target?.clusterMode || "direct"} target`}
             />
             <div className="p-4">
-              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <Layers className="h-4 w-4 shrink-0 text-slate-600" aria-hidden="true" />
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-note text-muted-foreground">
+                <Layers className="h-4 w-4 shrink-0 text-neutral-600" aria-hidden="true" />
                 <span className="font-semibold text-foreground">Target operations</span>
                 <span className="text-border">|</span>
                 <span>
@@ -687,11 +687,11 @@ export function DeploymentPreflightWorkbench({
                 {capabilities.map((cap) => (
                   <div
                     key={cap.operation}
-                    className="rounded-md border border-border bg-muted/20 p-2.5"
+                    className="rounded-[4px] border border-border bg-muted/20 p-2.5"
                     data-testid={`capability-${cap.operation}`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold capitalize text-foreground">
+                      <span className="text-note font-semibold capitalize text-foreground">
                         {cap.operation}
                       </span>
                       <StatusPill
@@ -699,19 +699,19 @@ export function DeploymentPreflightWorkbench({
                         label={capabilityLabel(cap.state)}
                       />
                     </div>
-                    <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                    <p className="mt-1.5 text-meta leading-snug text-muted-foreground">
                       {cap.detail}
                     </p>
                   </div>
                 ))}
               </div>
               {data.target && data.target.managementPolicies.length > 0 ? (
-                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5 text-[11px] text-muted-foreground">
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-border pt-2.5 text-meta text-muted-foreground">
                   <span className="font-medium text-foreground">Management policies:</span>
                   {data.target.managementPolicies.map((pol) => (
                     <span
                       key={pol}
-                      className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-foreground"
+                      className="rounded border border-border bg-card px-1.5 py-0.5 font-mono text-meta text-foreground"
                     >
                       {pol}
                     </span>
@@ -724,20 +724,20 @@ export function DeploymentPreflightWorkbench({
           {/* RESOURCE PLAN card */}
           <Blueprint>
             <BoardHeader
-              title={`RESOURCE PLAN (${data.resources.length})`}
+              title={`Resource plan (${data.resources.length})`}
               meta={`${createCount}C · ${updateCount}U · ${pruneCount}P`}
             />
             {data.resources.length === 0 ? (
-              <div className="p-4 text-xs text-muted-foreground">
+              <div className="p-4 text-note text-muted-foreground">
                 No sync resources found in the candidate manifest set.
               </div>
             ) : (
               <>
                 {/* Desktop table */}
                 <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full border-collapse text-left text-note">
                     <thead>
-                      <tr className="border-b border-border bg-muted/30 text-[11px] font-medium text-muted-foreground">
+                      <tr className="border-b border-border bg-muted/30 text-meta font-medium text-muted-foreground">
                         <th className="px-4 py-2.5">Operation</th>
                         <th className="px-3 py-2.5">Resource</th>
                         <th className="px-3 py-2.5">Action</th>
@@ -754,7 +754,7 @@ export function DeploymentPreflightWorkbench({
                             onClick={() => setSelectedKey(key)}
                             className={cn(
                               "cursor-pointer transition-colors hover:bg-muted/40",
-                              isSelected && "bg-sky-50/90 shadow-[inset_3px_0_0_0_#0284c7]"
+                              isSelected && "bg-status-progressing-fill shadow-[inset_3px_0_0_0_var(--route-line)]"
                             )}
                             data-testid={`preflight-row-${r.name}`}
                           >
@@ -767,7 +767,7 @@ export function DeploymentPreflightWorkbench({
                             <td className="px-3 py-2.5 font-mono text-foreground">
                               <div className="truncate">{r.name}</div>
                               {r.namespace ? (
-                                <div className="text-[10px] text-muted-foreground">{r.namespace}</div>
+                                <div className="text-meta text-muted-foreground">{r.namespace}</div>
                               ) : null}
                             </td>
                             <td className="px-3 py-2.5 font-medium text-foreground">
@@ -799,23 +799,23 @@ export function DeploymentPreflightWorkbench({
                         className={cn(
                           "flex w-full items-start justify-between gap-2 px-3.5 py-3 text-left transition-colors",
                           isSelected
-                            ? "bg-sky-50/90 shadow-[inset_3px_0_0_0_#0284c7]"
+                            ? "bg-status-progressing-fill shadow-[inset_3px_0_0_0_var(--route-line)]"
                             : "bg-card hover:bg-muted/40"
                         )}
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+                          <div className="flex items-center gap-1.5 text-note font-semibold text-foreground">
                             <ResourceKindIcon kind={r.kind} />
                             <span>{r.kind}</span>
                           </div>
-                          <div className="truncate font-mono text-xs text-muted-foreground">
+                          <div className="truncate font-mono text-note text-muted-foreground">
                             {r.name}
                           </div>
-                          <div className="text-[11px] font-medium text-foreground">
+                          <div className="text-meta font-medium text-foreground">
                             {actionLabel(r.action)}
                           </div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-foreground">
+                        <div className="flex shrink-0 items-center gap-1 text-meta font-medium text-foreground">
                           <ResourceStatusIcon status={r.status} />
                           <span>{resourceStatusLabel(r.status)}</span>
                         </div>
@@ -831,7 +831,7 @@ export function DeploymentPreflightWorkbench({
           {data.hooks.length > 0 ? (
             <Blueprint>
               <BoardHeader
-                title={`DECLARED HOOKS (${data.hooks.length})`}
+                title={`Declared hooks (${data.hooks.length})`}
                 meta="Not run in preflight"
               />
               <div className="divide-y divide-border">
@@ -841,18 +841,18 @@ export function DeploymentPreflightWorkbench({
                     className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
+                      <div className="flex flex-wrap items-center gap-2 text-note">
+                        <span className="rounded border border-border bg-muted/40 px-1.5 py-0.5 font-mono text-meta font-semibold text-foreground">
                           {h.phase}
                         </span>
                         <span className="font-semibold text-foreground">
                           {h.kind}/{h.name}
                         </span>
-                        <span className="text-[11px] text-muted-foreground">
+                        <span className="text-meta text-muted-foreground">
                           deletePolicy: {h.deletePolicy}
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">{h.capabilityDetail}</p>
+                      <p className="text-meta text-muted-foreground">{h.capabilityDetail}</p>
                     </div>
                     <StatusPill
                       tone={capabilityTone(h.capabilityState)}
@@ -868,12 +868,12 @@ export function DeploymentPreflightWorkbench({
           {/* LOCAL POLICY FINDINGS (explicitly separate from Kubernetes server admission) */}
           <Blueprint>
             <BoardHeader
-              title={`LOCAL POLICY (${data.localPolicyFindings.length})`}
+              title={`Local policy (${data.localPolicyFindings.length})`}
               meta="CEL · separate from admission"
             />
             {data.localPolicyFindings.length === 0 ? (
-              <div className="flex items-center gap-2 px-4 py-3 text-xs text-muted-foreground">
-                <ShieldCheck className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+              <div className="flex items-center gap-2 px-4 py-3 text-note text-muted-foreground">
+                <ShieldCheck className="h-4 w-4 shrink-0 text-neutral-400" aria-hidden="true" />
                 No local CEL policy checks matched this candidate manifest bundle.
               </div>
             ) : (
@@ -884,16 +884,16 @@ export function DeploymentPreflightWorkbench({
                     className="flex flex-col gap-1.5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
                   >
                     <div className="min-w-0 space-y-0.5">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <div className="flex flex-wrap items-center gap-2 text-note">
                         <span className="font-mono font-semibold text-foreground">
                           {f.policyName}
                         </span>
-                        <span className="text-[11px] uppercase text-muted-foreground">
+                        <span className="text-meta text-muted-foreground">
                           {f.severity} · {f.action}
                         </span>
                       </div>
                       {f.message ? (
-                        <p className="text-[11px] text-muted-foreground">{f.message}</p>
+                        <p className="text-meta text-muted-foreground">{f.message}</p>
                       ) : null}
                     </div>
                     <StatusPill
@@ -913,20 +913,20 @@ export function DeploymentPreflightWorkbench({
           {selectedResource ? (
             <Blueprint className="p-4" data-testid="preflight-inspector">
               <div className="flex items-start gap-2.5 border-b border-border pb-3">
-                <div className="mt-0.5 rounded-md border border-border bg-muted/40 p-1.5">
+                <div className="mt-0.5 rounded-[4px] border border-border bg-muted/40 p-1.5">
                   <ResourceKindIcon kind={selectedResource.kind} />
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-foreground">
                     {actionLabel(selectedResource.action)}
                   </h3>
-                  <p className="truncate font-mono text-xs text-muted-foreground">
+                  <p className="truncate font-mono text-note text-muted-foreground">
                     {selectedResource.kind}: {selectedResource.name}
                   </p>
                 </div>
               </div>
 
-              <dl className="mt-3 space-y-2 text-xs">
+              <dl className="mt-3 space-y-2 text-note">
                 <div className="grid grid-cols-3 gap-2">
                   <dt className="text-muted-foreground">Operation</dt>
                   <dd className="col-span-2 font-mono font-medium text-foreground">
@@ -958,7 +958,7 @@ export function DeploymentPreflightWorkbench({
                 {selectedResource.pruneProtectionReason ? (
                   <div className="grid grid-cols-3 gap-2">
                     <dt className="text-muted-foreground">Prune policy</dt>
-                    <dd className="col-span-2 text-amber-900">
+                    <dd className="col-span-2 text-status-degraded-text">
                       {selectedResource.pruneProtectionReason}
                     </dd>
                   </div>
@@ -975,11 +975,11 @@ export function DeploymentPreflightWorkbench({
 
               {/* EVIDENCE section (explicit mixed evidence — never conflated) */}
               <div className="mt-4 border-t border-border pt-3">
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 text-meta font-semibold text-muted-foreground">
                   Evidence
                 </div>
-                <div className="divide-y divide-border rounded-md border border-border bg-card">
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                <div className="divide-y divide-border rounded-[4px] border border-border bg-card">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-note">
                     <div className="flex items-center gap-2 font-medium text-foreground">
                       <CapabilityIcon
                         state={
@@ -992,7 +992,7 @@ export function DeploymentPreflightWorkbench({
                       {admissionEvidenceSummary}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-note">
                     <div className="flex items-center gap-2 font-medium text-foreground">
                       <CapabilityIcon
                         state={data.hooksCapability?.state ?? PreflightCapabilityState.NOT_CHECKED}
@@ -1001,7 +1001,7 @@ export function DeploymentPreflightWorkbench({
                     </div>
                     <span className="text-right text-muted-foreground">{hookEvidenceSummary}</span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-note">
                     <div className="flex items-center gap-2 font-medium text-foreground">
                       <CapabilityIcon
                         state={
@@ -1016,22 +1016,22 @@ export function DeploymentPreflightWorkbench({
                       )}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 px-3 py-2 text-note">
                     <div className="flex items-center gap-2 font-medium text-foreground">
                       {data.localPolicyFailedCount > 0 ? (
-                        <XCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+                        <XCircle className="h-4 w-4 shrink-0 text-status-failed-text" aria-hidden="true" />
                       ) : data.localPolicyFindings.some((f) => !f.passed) ? (
                         <AlertTriangle
-                          className="h-4 w-4 shrink-0 text-amber-600"
+                          className="h-4 w-4 shrink-0 text-status-degraded-text"
                           aria-hidden="true"
                         />
                       ) : data.localPolicyFindings.length > 0 ? (
                         <CheckCircle2
-                          className="h-4 w-4 shrink-0 text-emerald-600"
+                          className="h-4 w-4 shrink-0 text-status-healthy-text"
                           aria-hidden="true"
                         />
                       ) : (
-                        <Circle className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                        <Circle className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
                       )}
                       <span>Local policy</span>
                     </div>
@@ -1039,7 +1039,7 @@ export function DeploymentPreflightWorkbench({
                   </div>
                 </div>
                 {selectedResource.admissionDetail ? (
-                  <p className="mt-1.5 text-[11px] text-muted-foreground">
+                  <p className="mt-1.5 text-meta text-muted-foreground">
                     Selected resource admission: {selectedResource.admissionDetail}
                   </p>
                 ) : null}
@@ -1047,7 +1047,7 @@ export function DeploymentPreflightWorkbench({
 
               {/* SCHEMATIC section */}
               <div className="mt-4 border-t border-border pt-3">
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 text-meta font-semibold text-muted-foreground">
                   Schematic
                 </div>
                 <PreflightSchematic resource={selectedResource} />
@@ -1056,28 +1056,28 @@ export function DeploymentPreflightWorkbench({
               {/* Field-level diff when Update has changed fields */}
               {selectedResource.fields.length > 0 ? (
                 <div className="mt-4 border-t border-border pt-3">
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="mb-2 text-meta font-semibold text-muted-foreground">
                     Changed fields ({selectedResource.changedFieldCount})
                   </div>
                   <div className="space-y-1.5">
                     {selectedResource.fields.map((f) => (
                       <div
                         key={f.path}
-                        className="rounded border border-border bg-muted/20 px-2.5 py-1.5 text-[11px]"
+                        className="rounded border border-border bg-muted/20 px-2.5 py-1.5 text-meta"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="break-all font-mono font-semibold text-foreground">
                             {f.path}
                           </span>
                           {f.ignored ? (
-                            <span className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 text-[10px] text-muted-foreground">
+                            <span className="shrink-0 rounded border border-border bg-card px-1.5 py-0.5 text-meta text-muted-foreground">
                               Ignored
                             </span>
                           ) : null}
                         </div>
-                        <div className="mt-1 grid grid-cols-2 gap-2 font-mono text-[10px]">
-                          <div className="break-all text-rose-800">- {f.live || "(absent)"}</div>
-                          <div className="break-all text-emerald-800">
+                        <div className="mt-1 grid grid-cols-2 gap-2 font-mono text-meta">
+                          <div className="break-all text-status-failed-text">- {f.live || "(absent)"}</div>
+                          <div className="break-all text-status-healthy-text">
                             + {f.desired || "(absent)"}
                           </div>
                         </div>
@@ -1091,9 +1091,9 @@ export function DeploymentPreflightWorkbench({
 
           {/* Plan binding & point-in-time honesty card */}
           <Blueprint>
-            <BoardHeader title="PLAN BINDING" meta={data.planId || "snapshot"} />
-            <div className="space-y-2.5 p-4 text-xs">
-              <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+            <BoardHeader title="Plan binding" meta={data.planId || "snapshot"} />
+            <div className="space-y-2.5 p-4 text-note">
+              <div className="flex items-center gap-2 text-meta text-muted-foreground">
                 <Fingerprint className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span>Immutable binding hashes for later execution revalidation</span>
               </div>
@@ -1107,7 +1107,7 @@ export function DeploymentPreflightWorkbench({
                   <CopyField value={data.configHash || ""} label="config hash" className="max-w-[200px]" />
                 </div>
               </div>
-              <div className="space-y-1.5 border-t border-border pt-2.5 text-[11px] leading-relaxed text-muted-foreground">
+              <div className="space-y-1.5 border-t border-border pt-2.5 text-meta leading-relaxed text-muted-foreground">
                 <p>{data.pointInTimeNotice}</p>
                 <p>{data.revalidationNotice}</p>
               </div>

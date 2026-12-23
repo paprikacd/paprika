@@ -113,7 +113,7 @@ export function RolloutDecisionEvidenceBoard({
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-3.5 py-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-cond text-lg font-semibold tracking-[0.01em] text-foreground">
+              <h2 className="font-cond text-lg font-semibold text-foreground">
                 Rollout decision evidence
               </h2>
               <span className="inline-flex items-center gap-1.5 rounded border border-rule bg-muted px-2 py-0.5 font-mono text-meta text-foreground">
@@ -167,7 +167,7 @@ export function RolloutDecisionEvidenceBoard({
         {historyOpen || receipts.length > 1 ? (
           <div className="border-t border-rule-soft bg-card px-3.5 py-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-mono text-kicker tracking-[0.12em] text-muted-foreground uppercase">
+              <div className="flex items-center gap-1.5 text-kicker text-muted-foreground">
                 <History className="size-3.5" aria-hidden="true" />
                 Durable receipts ({receipts.length} retained
                 {evidence.retentionLimit ? ` / cap ${evidence.retentionLimit}` : ""})
@@ -195,7 +195,7 @@ export function RolloutDecisionEvidenceBoard({
                       className={cn(
                         "inline-flex items-center gap-1.5 rounded border px-2 py-1 text-left font-mono text-meta transition-colors",
                         isActive
-                          ? "border-sky-600 bg-sky-50 font-semibold text-sky-950"
+                          ? "border-status-progressing-line bg-status-progressing-fill font-semibold text-status-progressing-text"
                           : "border-rule bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                       )}
                     >
@@ -205,7 +205,7 @@ export function RolloutDecisionEvidenceBoard({
                       <span className="text-muted-foreground">·</span>
                       <span>{authorityShortLabel(item.authority)}</span>
                       {idx === 0 ? (
-                        <span className="rounded bg-muted px-1 text-[10px] text-foreground">
+                        <span className="rounded bg-muted px-1 text-meta text-foreground">
                           latest
                         </span>
                       ) : null}
@@ -302,33 +302,33 @@ export function RolloutDecisionEvidenceBoard({
                       <tr className="border-b border-rule-strong bg-muted">
                         <th
                           scope="col"
-                          className="h-7 px-3.5 text-left font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground"
+                          className="h-7 px-3.5 text-left text-kicker font-normal text-muted-foreground"
                         >
-                          CHECK
+                          Check
                         </th>
                         <th
                           scope="col"
-                          className="h-7 px-3.5 text-left font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground"
+                          className="h-7 px-3.5 text-left text-kicker font-normal text-muted-foreground"
                         >
-                          THRESHOLD
+                          Threshold
                         </th>
                         <th
                           scope="col"
-                          className="h-7 px-3.5 text-left font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground"
+                          className="h-7 px-3.5 text-left text-kicker font-normal text-muted-foreground"
                         >
-                          OBSERVED
+                          Observed
                         </th>
                         <th
                           scope="col"
-                          className="h-7 px-3.5 text-left font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground"
+                          className="h-7 px-3.5 text-left text-kicker font-normal text-muted-foreground"
                         >
-                          AUTHORITY
+                          Authority
                         </th>
                         <th
                           scope="col"
-                          className="h-7 px-3.5 text-right font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground"
+                          className="h-7 px-3.5 text-right text-kicker font-normal text-muted-foreground"
                         >
-                          DECISION
+                          Decision
                         </th>
                       </tr>
                     </thead>
@@ -342,7 +342,7 @@ export function RolloutDecisionEvidenceBoard({
                             className={cn(
                               "cursor-pointer border-b border-rule-soft transition-colors",
                               isSelected
-                                ? "bg-sky-50/90"
+                                ? "bg-status-progressing-fill"
                                 : "hover:bg-muted/50",
                             )}
                           >
@@ -393,7 +393,7 @@ export function RolloutDecisionEvidenceBoard({
                         aria-pressed={isSelected}
                         className={cn(
                           "block w-full px-3.5 py-3 text-left transition-colors",
-                          isSelected ? "bg-sky-50/90" : "bg-card",
+                          isSelected ? "bg-status-progressing-fill" : "bg-card",
                         )}
                       >
                         <div className="flex items-center justify-between gap-2">
@@ -423,7 +423,7 @@ export function RolloutDecisionEvidenceBoard({
           {/* OVERALL BAR */}
           <Blueprint>
             <div className="flex flex-wrap items-center gap-3 px-3.5 py-2.5">
-              <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-foreground uppercase">
+              <span className="text-kicker font-semibold text-foreground">
                 Overall
               </span>
               <StatusPill tone={outcomeTone} label={outcomeLabel} />
@@ -569,7 +569,7 @@ function SelectedCheckInspector({
 
       {/* CHECK SCHEMATIC */}
       <div className="border-t border-rule px-3.5 py-3">
-        <h4 className="font-mono text-kicker font-semibold tracking-[0.14em] text-foreground uppercase">
+        <h4 className="text-kicker font-semibold text-foreground">
           Check schematic
         </h4>
         <div className="mt-2 rounded border border-rule-soft bg-muted/40 p-2.5">
@@ -579,7 +579,7 @@ function SelectedCheckInspector({
 
       {/* EVIDENCE SUMMARY */}
       <div className="border-t border-rule px-3.5 py-3">
-        <h4 className="font-mono text-kicker font-semibold tracking-[0.14em] text-foreground uppercase">
+        <h4 className="text-kicker font-semibold text-foreground">
           Evidence summary
         </h4>
         <p className="mt-1.5 text-note leading-relaxed text-foreground">
@@ -613,10 +613,10 @@ function CheckSchematic({ check }: { check: RolloutCheckEvidenceView }) {
 
   const dotFill =
     check.outcome === RolloutCheckOutcome.PASS
-      ? "#15803d"
+      ? "var(--status-healthy-text)"
       : check.outcome === RolloutCheckOutcome.FAIL
-        ? "#dc2626"
-        : "#b45309"
+        ? "var(--status-failed-text)"
+        : "var(--status-degraded-text)"
 
   return (
     <svg
@@ -628,9 +628,9 @@ function CheckSchematic({ check }: { check: RolloutCheckEvidenceView }) {
       <text
         x="8"
         y="14"
-        fill="#64748b"
+        fill="var(--muted-foreground)"
         fontSize="10"
-        fontFamily="ui-monospace, monospace"
+        fontFamily="var(--font-mono)"
       >
         Schematic
       </text>
@@ -639,7 +639,7 @@ function CheckSchematic({ check }: { check: RolloutCheckEvidenceView }) {
         y1="36"
         x2="300"
         y2="36"
-        stroke="#94a3b8"
+        stroke="var(--ahead)"
         strokeWidth="1.5"
       />
       <line
@@ -647,7 +647,7 @@ function CheckSchematic({ check }: { check: RolloutCheckEvidenceView }) {
         y1="26"
         x2={thresholdX}
         y2="46"
-        stroke="#0f172a"
+        stroke="var(--route-line)"
         strokeWidth="2"
       />
       <circle cx={observedX} cy="36" r="5.5" fill={dotFill} />
@@ -655,9 +655,9 @@ function CheckSchematic({ check }: { check: RolloutCheckEvidenceView }) {
         x={thresholdX}
         y="61"
         textAnchor="middle"
-        fill="#334155"
+        fill="var(--foreground)"
         fontSize="10"
-        fontFamily="ui-monospace, monospace"
+        fontFamily="var(--font-mono)"
       >
         {formatThreshold(check)}
       </text>
@@ -669,7 +669,7 @@ function CheckSchematic({ check }: { check: RolloutCheckEvidenceView }) {
           fill={dotFill}
           fontSize="10"
           fontWeight="600"
-          fontFamily="ui-monospace, monospace"
+          fontFamily="var(--font-mono)"
         >
           {formatObservedCompact(check)}
         </text>
@@ -681,7 +681,7 @@ function CheckSchematic({ check }: { check: RolloutCheckEvidenceView }) {
           fill={dotFill}
           fontSize="10"
           fontWeight="600"
-          fontFamily="ui-monospace, monospace"
+          fontFamily="var(--font-mono)"
         >
           {formatObservedCompact(check)}
         </text>
@@ -775,14 +775,14 @@ function AuthorityBadge({ authority }: { authority: RolloutDecisionAuthority }) 
   const label = authorityShortLabel(authority)
   const cls =
     authority === RolloutDecisionAuthority.HUMAN_APPROVAL
-      ? "border-sky-300 bg-sky-50 text-sky-800"
+      ? "border-status-progressing-line bg-status-progressing-fill text-status-progressing-text"
       : authority === RolloutDecisionAuthority.DRY_RUN
-        ? "border-amber-300 bg-amber-50 text-amber-800"
+        ? "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
         : "border-rule bg-muted text-muted-foreground"
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono text-[11px] leading-none",
+        "inline-flex shrink-0 items-center rounded border px-1.5 py-0.5 font-mono text-meta leading-none",
         cls,
       )}
     >

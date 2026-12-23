@@ -275,7 +275,7 @@ function AgentRow({
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="font-mono text-kicker tracking-[0.14em] text-muted-foreground uppercase">{label}</dt>
+      <dt className="text-kicker text-muted-foreground">{label}</dt>
       <dd className="mt-0.5 text-reason break-words text-foreground">{children}</dd>
     </div>
   )

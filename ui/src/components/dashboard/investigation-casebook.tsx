@@ -158,7 +158,7 @@ function SchematicServiceContext({
   return (
     <div className="border border-rule bg-card">
       <div className="border-b border-rule px-3.5 py-2">
-        <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-800 uppercase">
+        <span className="text-kicker font-semibold text-neutral-800">
           Schematic service context
         </span>
       </div>
@@ -173,7 +173,7 @@ function SchematicServiceContext({
             x="10"
             y="18"
             fontSize="10"
-            fill="#64748B"
+            fill="var(--muted-foreground)"
             fontFamily="ui-sans-serif, system-ui, sans-serif"
           >
             Schematic
@@ -186,8 +186,8 @@ function SchematicServiceContext({
             width="120"
             height="30"
             rx="4"
-            fill="#EDF2F7"
-            stroke="#94A3B8"
+            fill="var(--surface-inset)"
+            stroke="var(--ahead)"
             strokeWidth="1.2"
           />
           <text
@@ -196,17 +196,17 @@ function SchematicServiceContext({
             textAnchor="middle"
             fontSize="11"
             fontWeight="600"
-            fill="#1E293B"
+            fill="var(--foreground)"
             fontFamily="ui-monospace, SFMono-Regular, monospace"
           >
             {root.slice(0, 16)}
           </text>
 
           {/* Connector lines */}
-          <line x1="160" y1="44" x2="160" y2="62" stroke="#64748B" strokeWidth="1.2" />
-          <line x1="84" y1="62" x2="236" y2="62" stroke="#64748B" strokeWidth="1.2" />
-          <line x1="84" y1="62" x2="84" y2="76" stroke="#64748B" strokeWidth="1.2" />
-          <line x1="236" y1="62" x2="236" y2="76" stroke="#64748B" strokeWidth="1.2" />
+          <line x1="160" y1="44" x2="160" y2="62" stroke="var(--muted-foreground)" strokeWidth="1.2" />
+          <line x1="84" y1="62" x2="236" y2="62" stroke="var(--muted-foreground)" strokeWidth="1.2" />
+          <line x1="84" y1="62" x2="84" y2="76" stroke="var(--muted-foreground)" strokeWidth="1.2" />
+          <line x1="236" y1="62" x2="236" y2="76" stroke="var(--muted-foreground)" strokeWidth="1.2" />
 
           {/* Child service boxes */}
           {children.map((child, idx) => {
@@ -219,8 +219,8 @@ function SchematicServiceContext({
                   width="132"
                   height="30"
                   rx="4"
-                  fill="#F8FAFC"
-                  stroke="#94A3B8"
+                  fill="var(--surface-inset)"
+                  stroke="var(--ahead)"
                   strokeWidth="1.2"
                 />
                 <text
@@ -229,7 +229,7 @@ function SchematicServiceContext({
                   textAnchor="middle"
                   fontSize="10.5"
                   fontWeight="500"
-                  fill="#1E293B"
+                  fill="var(--foreground)"
                   fontFamily="ui-monospace, SFMono-Regular, monospace"
                 >
                   {child.slice(0, 18)}
@@ -544,7 +544,7 @@ export function InvestigationCasebook({
                   aria-label="Select saved casebook"
                   value={activeCaseId}
                   onChange={(e) => void openCase(e.target.value)}
-                  className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                  className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
                 >
                   {summaries.map((s) => (
                     <option key={s.caseId} value={s.caseId}>
@@ -563,7 +563,7 @@ export function InvestigationCasebook({
                   type="button"
                   onClick={() => void handleCompareWithCurrent()}
                   disabled={comparing}
-                  className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 font-mono text-meta font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 font-mono text-meta font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
                 >
                   <Search className="size-3.5" />
                   {comparing ? "Comparing…" : "Compare with current"}
@@ -606,7 +606,7 @@ export function InvestigationCasebook({
                 required
                 value={captureTitle}
                 onChange={(e) => setCaptureTitle(e.target.value)}
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
               />
             </label>
             <label className="flex flex-col gap-1 font-mono text-kicker text-neutral-700 sm:col-span-5">
@@ -616,7 +616,7 @@ export function InvestigationCasebook({
                 value={captureNarrative}
                 onChange={(e) => setCaptureNarrative(e.target.value)}
                 placeholder="Context for follow-up analysis…"
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
               />
             </label>
             <div className="flex items-end gap-2 sm:col-span-2">
@@ -628,13 +628,13 @@ export function InvestigationCasebook({
                   max={1440}
                   value={captureWindowMins}
                   onChange={(e) => setCaptureWindowMins(e.target.value)}
-                  className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                  className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
                 />
               </label>
               <button
                 type="submit"
                 disabled={saving}
-                className="border border-primary bg-primary px-2.5 py-1 font-mono text-meta font-medium text-white hover:bg-primary/90 disabled:opacity-60"
+                className="border border-primary bg-primary px-2.5 py-1 font-mono text-meta font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
               >
                 Save
               </button>
@@ -725,7 +725,7 @@ export function InvestigationCasebook({
                 {/* CASE MANIFEST CARD */}
                 <div className="border border-rule bg-card">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <h3 className="text-kicker font-semibold text-neutral-900">
                       Case: {detail.title}
                     </h3>
                     <span className="font-mono text-kicker text-neutral-600">
@@ -809,7 +809,7 @@ export function InvestigationCasebook({
                 {/* NARRATIVE CARD (EDITABLE) */}
                 <div className="border border-rule bg-card">
                   <div className="flex items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Narrative
                     </span>
                     {!isReadOnlySchema ? (
@@ -836,13 +836,13 @@ export function InvestigationCasebook({
                           aria-label="Editable investigation narrative"
                           value={narrativeDraft}
                           onChange={(e) => setNarrativeDraft(e.target.value)}
-                          className="w-full border border-rule-strong bg-white p-2 text-note text-foreground"
+                          className="w-full border border-rule-strong bg-card p-2 text-note text-foreground"
                         />
                         <div className="flex justify-end">
                           <button
                             type="submit"
                             disabled={saving}
-                            className="border border-primary bg-primary px-3 py-1 font-mono text-meta font-medium text-white hover:bg-primary/90 disabled:opacity-60"
+                            className="border border-primary bg-primary px-3 py-1 font-mono text-meta font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                           >
                             Save narrative
                           </button>
@@ -860,7 +860,7 @@ export function InvestigationCasebook({
                 {/* NOTES (EDITABLE) — strictly separated note types */}
                 <div className="border border-rule bg-card">
                   <div className="flex items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Notes (editable)
                     </span>
                     {!isReadOnlySchema ? (
@@ -868,7 +868,7 @@ export function InvestigationCasebook({
                         type="button"
                         onClick={() => setShowAddNote((v) => !v)}
                         aria-expanded={showAddNote}
-                        className="inline-flex items-center gap-1 border border-rule-strong bg-white px-2.5 py-1 font-mono text-kicker font-medium text-neutral-800 hover:bg-inset"
+                        className="inline-flex items-center gap-1 border border-rule-strong bg-card px-2.5 py-1 font-mono text-kicker font-medium text-neutral-800 hover:bg-inset"
                       >
                         <Plus className="size-3" />
                         Add note
@@ -891,7 +891,7 @@ export function InvestigationCasebook({
                               Number(e.target.value) as CasebookNoteKind
                             )
                           }
-                          className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                          className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
                         >
                           <option value={String(CasebookNoteKind.OBSERVATION)}>
                             Observation
@@ -916,13 +916,13 @@ export function InvestigationCasebook({
                           value={newNoteBody}
                           onChange={(e) => setNewNoteBody(e.target.value)}
                           placeholder="Record observation, hypothesis, or follow-up action…"
-                          className="border border-rule-strong bg-white px-2 py-1 text-note text-foreground"
+                          className="border border-rule-strong bg-card px-2 py-1 text-note text-foreground"
                         />
                       </label>
                       <button
                         type="submit"
                         disabled={saving}
-                        className="border border-primary bg-primary px-3 py-1 font-mono text-meta font-medium text-white hover:bg-primary/90 disabled:opacity-60"
+                        className="border border-primary bg-primary px-3 py-1 font-mono text-meta font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                       >
                         Save note
                       </button>
@@ -948,7 +948,7 @@ export function InvestigationCasebook({
                             <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
                               <span
                                 className={cn(
-                                  "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-kicker font-medium",
+                                  "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-[4px] border px-2 py-0.5 font-mono text-kicker font-medium",
                                   meta.badgeClass
                                 )}
                               >
@@ -979,7 +979,7 @@ export function InvestigationCasebook({
                 {/* CAPTURED EVIDENCE (SELECTED) — immutable evidence table + mobile cards */}
                 <div className="border border-rule bg-card">
                   <div className="flex items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Captured evidence (selected)
                     </span>
                     <span className="font-mono text-kicker text-neutral-500">
@@ -1007,7 +1007,7 @@ export function InvestigationCasebook({
                             <th
                               key={heading}
                               scope="col"
-                              className="border-b border-rule-strong px-3 py-1.5 font-mono text-kicker font-normal tracking-[0.1em] text-muted-foreground uppercase"
+                              className="border-b border-rule-strong px-3 py-1.5 text-kicker font-normal text-muted-foreground"
                             >
                               {heading}
                             </th>
@@ -1221,7 +1221,7 @@ export function InvestigationCasebook({
                 {/* RESULTS / IMMUTABILITY NOTICE */}
                 <div className="border border-rule bg-card">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Results
                     </span>
                     <span className="inline-flex items-center gap-1 font-mono text-kicker text-neutral-700">

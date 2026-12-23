@@ -169,7 +169,7 @@ export const FlightRecorderBoard = memo(function FlightRecorderBoard({
                     />
                     <span
                       className={cn(
-                        "font-mono text-[10px] font-semibold uppercase tracking-[0.04em]",
+                        "text-meta font-semibold",
                         cap.triggerKind === CaptureTriggerKind.CEL_RULE
                           ? "bg-primary/10 px-1.5 py-px text-primary"
                           : "text-muted-foreground",
@@ -185,7 +185,7 @@ export const FlightRecorderBoard = memo(function FlightRecorderBoard({
                       {cap.title}
                     </button>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-neutral-600 tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-meta text-neutral-600 tabular-nums">
                     {cap.entity?.namespace && cap.entity?.application ? (
                       <Link
                         href={`/dashboard/application/?namespace=${encodeURIComponent(cap.entity.namespace)}&name=${encodeURIComponent(cap.entity.application)}&tab=health`}
@@ -226,7 +226,7 @@ export const FlightRecorderBoard = memo(function FlightRecorderBoard({
                     onClick={() => onTogglePin(cap.id, !cap.pinned)}
                     title={cap.pinned ? "Unpin capsule (allow persistent LRU eviction)" : "Pin capsule (protect from LRU eviction)"}
                     className={cn(
-                      "inline-flex h-7 cursor-pointer items-center gap-1 border px-2 font-mono text-[11px]",
+                      "inline-flex h-7 cursor-pointer items-center gap-1 border px-2 font-mono text-meta",
                       cap.pinned
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-rule bg-card text-foreground hover:bg-inset",
@@ -239,7 +239,7 @@ export const FlightRecorderBoard = memo(function FlightRecorderBoard({
                     type="button"
                     disabled={isLoading}
                     onClick={() => (isSelected ? onCloseCapsule() : onInspectCapsule(cap.id))}
-                    className="h-7 cursor-pointer border border-rule bg-card px-2.5 font-mono text-[11px] font-semibold text-foreground hover:bg-inset"
+                    className="h-7 cursor-pointer border border-rule bg-card px-2.5 font-mono text-meta font-semibold text-foreground hover:bg-inset"
                   >
                     {isLoading ? "Loading…" : isSelected ? "Close" : "Inspect"}
                   </button>
@@ -312,11 +312,11 @@ function CapsuleInspectorDrawer({
             <Radio className="size-3.5 text-steel-700" />
             <span className="font-mono text-note font-bold text-foreground">{summary.id}</span>
             <StatusPill tone={severityTone(summary.severity)} label={severityLabel(summary.severity)} />
-            <span className="font-mono text-[11px] text-neutral-600">
+            <span className="font-mono text-meta text-neutral-600">
               {formatClockMs(summary.windowStartMs)} → {formatClockMs(summary.windowEndMs)}
             </span>
           </div>
-          <p className="break-words border border-rule bg-card px-2.5 py-1.5 font-mono text-[11px] text-foreground">
+          <p className="break-words border border-rule bg-card px-2.5 py-1.5 font-mono text-meta text-foreground">
             {summary.brief}
           </p>
         </div>
@@ -325,7 +325,7 @@ function CapsuleInspectorDrawer({
           <button
             type="button"
             onClick={handleCopyBrief}
-            className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-foreground hover:bg-inset"
+            className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-foreground hover:bg-inset"
           >
             {copied ? <Check className="size-3 text-status-healthy-text" /> : <Copy className="size-3" />}
             {copied ? "Copied" : "Copy brief"}
@@ -344,14 +344,14 @@ function CapsuleInspectorDrawer({
       {/* Suspect Changes ("What Changed?") + Causal Chain */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="min-w-0 border border-rule bg-card p-2.5">
-          <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
+          <div className="mb-1.5 flex items-center gap-1.5 text-meta font-semibold text-neutral-600">
             <GitBranch className="size-3" />
             <span>What Changed? — Ranked Suspect Changes ({summary.suspectChanges.length})</span>
           </div>
           {summary.suspectChanges.length === 0 ? (
             <p className="text-meta text-muted-foreground">No recent rollout or resource changes observed in the preceding 15m.</p>
           ) : (
-            <ul className="space-y-1.5 font-mono text-[11px]">
+            <ul className="space-y-1.5 font-mono text-meta">
               {summary.suspectChanges.map((ch, i) => (
                 <li key={`${ch.timestampMs}-${i}`} className="border border-rule bg-inset/60 px-2 py-1">
                   <div className="flex flex-wrap items-center justify-between gap-1">
@@ -370,15 +370,15 @@ function CapsuleInspectorDrawer({
         </div>
 
         <div className="min-w-0 border border-rule bg-card p-2.5">
-          <div className="mb-1.5 flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
+          <div className="mb-1.5 flex items-center gap-1.5 text-meta font-semibold text-neutral-600">
             <Server className="size-3" />
             <span>Causal Chain ({capsule.causalEdges.length}) & Live Snapshots ({capsule.resourceSnapshots.length})</span>
           </div>
           {capsule.causalEdges.length > 0 ? (
-            <ul className="space-y-1 font-mono text-[11px]">
+            <ul className="space-y-1 font-mono text-meta">
               {capsule.causalEdges.map((edge, i) => (
                 <li key={`${edge.fromStage}-${edge.toStage}-${i}`} className="flex items-start gap-1.5">
-                  <span className="flex-none border border-rule bg-inset px-1 py-px text-[10px] uppercase text-steel-800">
+                  <span className="flex-none border border-rule bg-inset px-1 py-px text-meta text-steel-800">
                     {edge.fromStage} → {edge.toStage}
                   </span>
                   <span className="min-w-0 break-words text-foreground">{edge.description}</span>
@@ -390,11 +390,11 @@ function CapsuleInspectorDrawer({
           )}
           {capsule.novelLogTemplates.length > 0 ? (
             <div className="mt-2 border-t border-rule pt-1.5">
-              <div className="font-mono text-[10px] font-semibold uppercase text-neutral-600">
+              <div className="text-meta font-semibold text-neutral-600">
                 Novel Error Templates
               </div>
               {capsule.novelLogTemplates.slice(0, 3).map((tpl) => (
-                <div key={tpl.hash} className="truncate font-mono text-[11px] text-status-failed-text">
+                <div key={tpl.hash} className="truncate font-mono text-meta text-status-failed-text">
                   ×{tpl.count} {tpl.sample}
                 </div>
               ))}
@@ -414,7 +414,7 @@ function CapsuleInspectorDrawer({
                 key={`${link.kind}-${link.href}-${idx}`}
                 href={href}
                 prefetch={false}
-                className="inline-flex h-6 items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-steel-800 hover:bg-inset"
+                className="inline-flex h-6 items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-steel-800 hover:bg-inset"
               >
                 {link.label}
               </Link>
@@ -426,7 +426,7 @@ function CapsuleInspectorDrawer({
       {/* Pre / Post-Trigger Lossless Timeline Scrubber */}
       <div className="border border-rule bg-card">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset/50 px-2.5 py-1.5">
-          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-neutral-600">
+          <span className="text-meta font-semibold text-neutral-600">
             Captured Lossless Timeline ({filteredRecords.length} records)
           </span>
           <div className="inline-flex border border-rule bg-card p-0.5" role="group" aria-label="Capsule timeline window">
@@ -443,7 +443,7 @@ function CapsuleInspectorDrawer({
                 aria-pressed={phaseFilter === tab.id}
                 onClick={() => setPhaseFilter(tab.id)}
                 className={cn(
-                  "h-5 cursor-pointer px-2 font-mono text-[10px] font-medium",
+                  "h-5 cursor-pointer px-2 font-mono text-meta font-medium",
                   phaseFilter === tab.id ? "bg-primary text-primary-foreground" : "text-neutral-600 hover:text-foreground",
                 )}
               >
@@ -452,16 +452,16 @@ function CapsuleInspectorDrawer({
             ))}
           </div>
         </div>
-        <div className="max-h-60 divide-y divide-rule overflow-y-auto font-mono text-[11px]">
+        <div className="max-h-60 divide-y divide-rule overflow-y-auto font-mono text-meta">
           {filteredRecords.slice(0, 80).map((rec, idx) => (
             <div key={`${rec.id}-${idx}`} className="flex flex-wrap items-center gap-2 px-2.5 py-1">
               <span className="flex-none text-neutral-500 tabular-nums">{formatClockMs(rec.timestampMs)}</span>
-              <span className="flex-none border border-rule bg-inset px-1 text-[10px] uppercase text-neutral-700">
+              <span className="flex-none border border-rule bg-inset px-1 text-meta text-neutral-700">
                 {signalShortLabel(rec.signal)}
               </span>
               <span className="min-w-0 flex-1 truncate text-foreground">{rec.summary}</span>
               {rec.traceId ? (
-                <span className="flex-none text-[10px] text-steel-700">trace:{rec.traceId.slice(0, 8)}</span>
+                <span className="flex-none text-meta text-steel-700">trace:{rec.traceId.slice(0, 8)}</span>
               ) : null}
             </div>
           ))}

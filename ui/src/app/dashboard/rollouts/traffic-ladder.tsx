@@ -49,9 +49,9 @@ export function TrafficLadder({ rollout }: { rollout: Rollout }) {
           <div className="flex items-center gap-3">
             <span
               id={splitLabelId}
-              className="w-14 flex-none font-mono text-meta tracking-[0.12em] text-neutral-600"
+              className="w-14 flex-none text-meta text-neutral-600"
             >
-              TRAFFIC
+              Traffic
             </span>
             <div
               role="group"
@@ -62,7 +62,7 @@ export function TrafficLadder({ rollout }: { rollout: Rollout }) {
                 style={{ width: `${split.stablePercent}%` }}
                 className="flex min-w-0 items-center overflow-hidden bg-neutral-200 pl-[9px]"
               >
-                <span className="truncate font-cond text-console font-semibold tracking-[0.05em]">
+                <span className="truncate font-cond text-console font-semibold">
                   {`STABLE ${split.stablePercent}%`}
                   {split.stableRs ? ` · ${split.stableRs}` : ""}
                   {` · ${pods(split.stableReadyReplicas)}`}
@@ -72,7 +72,7 @@ export function TrafficLadder({ rollout }: { rollout: Rollout }) {
                 style={{ width: `${split.canaryPercent}%` }}
                 className="flex min-w-0 items-center overflow-hidden bg-primary pl-[9px]"
               >
-                <span className="truncate font-cond text-console font-semibold tracking-[0.05em] text-primary-foreground">
+                <span className="truncate font-cond text-console font-semibold text-primary-foreground">
                   {`CANARY ${split.canaryPercent}%`}
                 </span>
               </div>
@@ -118,7 +118,7 @@ function LadderColumn({ step }: { step: LadderStep }) {
           label={`Step ${step.n}: ${tone.label}`}
         />
       </div>
-      <div className="mt-[3px] font-mono text-meta tracking-[0.1em] text-status-pending-text">
+      <div className="mt-[3px] text-meta text-status-pending-text">
         STEP {step.n}
       </div>
       <div className="mt-0.5 text-note text-muted-foreground">{step.note}</div>

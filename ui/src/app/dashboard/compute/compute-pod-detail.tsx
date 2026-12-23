@@ -43,7 +43,7 @@ export function ComputePodDetail({ target, onClose, initialTab = "Containers" }:
       <span className="break-all text-sm">{runtimeName(pod.runtime)}{pod.runtime && ` · ${providerName(pod.provider)}`}{pod.worker && ` · ${pod.worker}`}</span>
       <ConsoleButton onClick={onClose}>Close</ConsoleButton>
     </div>
-    {pod.startupMillis !== undefined && <p className="px-3 pb-2 text-xs text-muted-foreground">
+    {pod.startupMillis !== undefined && <p className="px-3 pb-2 text-note text-muted-foreground">
       {pod.controllerKind && pod.controllerKind + " · "}Startup {startupDuration(Number(pod.startupMillis))}
       {pod.scheduledMillis !== undefined && pod.scheduledMillis <= pod.startupMillis && <>
         {" · To scheduled "}{startupDuration(Number(pod.scheduledMillis))}
@@ -60,14 +60,14 @@ export function ComputePodDetail({ target, onClose, initialTab = "Containers" }:
       {tab === "Containers" && <ul className="divide-y divide-rule">
         {pod.containers.map(item => <li key={item.name} className="space-y-1 py-2">
           <div className="flex flex-wrap justify-between gap-2"><strong>{item.name}</strong><StatusPill label={item.ready ? "Ready" : "Not ready"} tone={item.ready ? "healthy" : "pending"}/></div>
-          <p className="break-all font-mono text-xs">{item.image}</p>
+          <p className="break-all font-mono text-note">{item.image}</p>
           <dl className="grid grid-cols-2 gap-1 text-sm">
             <div><dt className="text-muted-foreground">CPU</dt><dd>{cpu(item.usage?.cpuMillicores)}</dd></div>
             <div><dt className="text-muted-foreground">Memory</dt><dd>{memory(item.usage?.memoryBytes)}</dd></div>
             <div><dt className="text-muted-foreground">Restarts</dt><dd>{item.restartCount}</dd></div>
             <div><dt className="text-muted-foreground">Sample</dt><dd>{timestamp(item.usage?.observedAt ?? "")}</dd></div>
           </dl>
-          {item.containerId && <p className="break-all font-mono text-xs text-muted-foreground">{item.containerId}</p>}
+          {item.containerId && <p className="break-all font-mono text-note text-muted-foreground">{item.containerId}</p>}
         </li>)}
       </ul>}
       {tab === "Logs" && <>
@@ -79,7 +79,7 @@ export function ComputePodDetail({ target, onClose, initialTab = "Containers" }:
         </div>
         {logs.isFetching && !logs.data && <p role="status" className="text-sm">Loading logs…</p>}
         {logs.isError && <p role="alert" className="text-sm text-status-failed-text">{logs.error.message}</p>}
-        {logs.data?.logsState === "available" && <pre aria-label="Container logs" className="max-h-96 overflow-auto whitespace-pre-wrap break-words border border-rule bg-inset p-3 text-xs">{logs.data.logTail || "No log lines yet."}</pre>}
+        {logs.data?.logsState === "available" && <pre aria-label="Container logs" className="max-h-96 overflow-auto whitespace-pre-wrap break-words border border-rule bg-inset p-3 text-note">{logs.data.logTail || "No log lines yet."}</pre>}
         {logs.data && logs.data.logsState !== "available" && <p className="text-sm text-muted-foreground">Logs are currently unavailable.</p>}
       </>}
       {tab === "Trace" && (pod.traceId ? <ComputeTrace key={pod.traceId} traceId={pod.traceId} createdAt={pod.createdAt}/> : <p className="text-sm text-muted-foreground">No provisioning trace has been recorded for this Pod.</p>)}
@@ -98,7 +98,7 @@ function ComputeTrace({ traceId, createdAt }: {traceId: string; createdAt: strin
   const [revision, setRevision] = useState(0)
   const providerId = chosen || sources[0]?.id || ""
   return <>
-    <p className="break-all font-mono text-xs">{traceId}</p>
+    <p className="break-all font-mono text-note">{traceId}</p>
     {catalogue.isPending && <p role="status" className="text-sm">Loading trace sources…</p>}
     {catalogue.isError && <p role="alert" className="text-sm text-status-failed-text">{catalogue.error.message}</p>}
     {catalogue.isSuccess && !providerId && <p className="text-sm">Connect a trace source in Insights to open this waterfall.</p>}

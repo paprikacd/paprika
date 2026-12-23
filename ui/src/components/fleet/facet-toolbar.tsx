@@ -113,7 +113,7 @@ export function FacetToolbar({
                 sources: [],
               })
             }
-            className="inline-flex h-6 cursor-pointer items-center rounded-[2px] border border-rule bg-card px-2 text-note text-steel-700 hover:bg-inset pointer-coarse:h-11"
+            className="inline-flex h-6 cursor-pointer items-center rounded-[4px] border border-rule bg-card px-2 text-note text-steel-700 hover:bg-inset pointer-coarse:h-11"
           >
             Clear {activeCount} facet{activeCount === 1 ? "" : "s"}
           </button>
@@ -143,7 +143,7 @@ function FacetChipButton({
       aria-label={`${chip.label}, ${chip.count.toString()} applications`}
       onClick={onToggle}
       className={cn(
-        "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-[2px] border px-2.5 text-note pointer-coarse:h-11",
+        "inline-flex h-6 cursor-pointer items-center gap-1.5 rounded-[4px] border px-2.5 text-note pointer-coarse:h-11",
         chip.selected
           ? "border-primary bg-selected text-steel-800"
           : "border-rule bg-card text-muted-foreground hover:bg-inset"

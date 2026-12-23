@@ -68,11 +68,11 @@ const MIX_ORDER: readonly StatusTone[] = [
 ]
 
 const GROUP_KICKERS: Record<HeatGroup, string> = {
-  none: "FLEET",
-  project: "PROJECT",
-  cluster: "CLUSTER",
-  stage: "STAGE",
-  namespace: "NAMESPACE",
+  none: "Fleet",
+  project: "Project",
+  cluster: "Cluster",
+  stage: "Stage",
+  namespace: "Namespace",
 }
 
 function groupKeyFor(
@@ -263,7 +263,7 @@ export function PostureHeatmap({
         <Popover.Root>
           <Popover.Trigger
             aria-label="Heatmap settings"
-            className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[2px] border border-rule bg-card text-muted-foreground hover:bg-inset pointer-coarse:size-11 data-[popup-open]:border-primary data-[popup-open]:bg-scope-active data-[popup-open]:text-steel-800"
+            className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-rule bg-card text-muted-foreground hover:bg-inset pointer-coarse:size-11 data-[popup-open]:border-primary data-[popup-open]:bg-scope-active data-[popup-open]:text-steel-800"
           >
             <Settings2 className="size-3" strokeWidth={1.5} aria-hidden="true" />
           </Popover.Trigger>
@@ -271,7 +271,7 @@ export function PostureHeatmap({
             <Popover.Positioner align="end" sideOffset={4}>
               <Popover.Popup className="z-[76] w-64 border border-rule-strong bg-card shadow-popover">
                 <div className="flex items-center justify-between border-b border-rule px-3 py-1.5">
-                  <Popover.Title className="font-cond text-label font-semibold tracking-[0.05em] uppercase">
+                  <Popover.Title className="font-cond text-label font-semibold">
                     Heatmap settings
                   </Popover.Title>
                   <Popover.Close
@@ -319,10 +319,10 @@ export function PostureHeatmap({
                   STATUS_TONES[row.worst].line
                 )}
               >
-                <span className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
+                <span className="text-kicker text-neutral-600">
                   {row.kicker}
                 </span>
-                <h3 className="font-cond text-name font-semibold tracking-[0.03em] whitespace-nowrap">
+                <h3 className="font-cond text-name font-semibold whitespace-nowrap">
                   {row.label}
                 </h3>
                 <span className="min-w-0 flex-1 truncate text-note text-muted-foreground">
@@ -437,7 +437,7 @@ function HeatTileCell({
             aria-hidden="true"
             className="flex items-center justify-between gap-1"
           >
-            <span className="truncate font-cond text-console font-semibold tracking-[0.02em]">
+            <span className="truncate font-cond text-console font-semibold">
               {tile.name}
             </span>
             <span className="flex-none text-note font-bold">{spec.glyph}</span>
@@ -462,7 +462,7 @@ function HeatTileCell({
           )}
         >
           <span className="flex items-center justify-between gap-2.5 border-b border-ink-rule px-2.5 py-2">
-            <span className="font-cond text-name font-semibold tracking-[0.02em]">
+            <span className="font-cond text-name font-semibold">
               {tile.name}
             </span>
             <StatusPill tone={tile.tone} className="bg-card" />

@@ -58,7 +58,7 @@ export const PipelineDAGNode = memo(function PipelineDAGNode({
       />
       <StatusGlyph tone={data.tone} label={data.phaseLabel} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-cond text-label leading-tight font-semibold tracking-[0.03em]">
+        <span className="block truncate font-cond text-label leading-tight font-semibold">
           {data.label}
         </span>
         {data.meta ? (

@@ -54,7 +54,7 @@ export function RolloutLog({
                   className="self-center"
                 />
                 <span className="min-w-0 flex-1 text-note leading-normal text-neutral-800">
-                  <span className="font-mono text-meta tracking-[0.06em] text-neutral-600">
+                  <span className="text-meta text-neutral-600">
                     {entry.type}
                   </span>{" "}
                   {entry.text}

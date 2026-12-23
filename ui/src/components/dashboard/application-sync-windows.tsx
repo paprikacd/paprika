@@ -252,7 +252,7 @@ export function ApplicationSyncWindows({
           <div className="flex flex-wrap items-center justify-end gap-2">
             {data.availableStages.length > 1 ? (
               <label className="inline-flex items-center gap-1.5 text-micro text-muted-foreground">
-                <span className="font-mono uppercase tracking-[0.08em]">Stage</span>
+                <span className="">Stage</span>
                 <select
                   aria-label="Inspect stage sync windows"
                   value={stageOverride || data.stage}
@@ -339,7 +339,7 @@ export function ApplicationSyncWindows({
           {/* Left column: Interval agenda (non-scaled default) or timeline + agenda */}
           <div className="min-w-0">
             <div className="flex items-center justify-between border-b border-rule-soft px-3.5 py-2">
-              <h3 className="font-mono text-kicker uppercase tracking-[0.14em] text-muted-foreground">
+              <h3 className="text-kicker text-muted-foreground">
                 Interval agenda ({formatZoneAbbrev(data.evaluatedAtUnixMs, tz)})
               </h3>
               <span className="font-mono text-meta text-muted-foreground tabular-nums">
@@ -368,13 +368,13 @@ export function ApplicationSyncWindows({
                 </caption>
                 <thead>
                   <tr className="border-b border-rule-strong bg-muted text-left">
-                    <th scope="col" className="px-3.5 py-1.5 font-mono text-kicker font-normal uppercase tracking-[0.14em] text-muted-foreground">
+                    <th scope="col" className="px-3.5 py-1.5 text-kicker font-normal text-muted-foreground">
                       Interval
                     </th>
-                    <th scope="col" className="px-3.5 py-1.5 font-mono text-kicker font-normal uppercase tracking-[0.14em] text-muted-foreground">
+                    <th scope="col" className="px-3.5 py-1.5 text-kicker font-normal text-muted-foreground">
                       Active policy
                     </th>
-                    <th scope="col" className="px-3.5 py-1.5 font-mono text-kicker font-normal uppercase tracking-[0.14em] text-muted-foreground">
+                    <th scope="col" className="px-3.5 py-1.5 text-kicker font-normal text-muted-foreground">
                       Status
                     </th>
                   </tr>
@@ -510,7 +510,7 @@ export function ApplicationSyncWindows({
             </div>
 
             <div className="space-y-2 border-t border-rule-soft pt-3">
-              <h4 className="font-mono text-kicker uppercase tracking-[0.14em] text-muted-foreground">
+              <h4 className="text-kicker text-muted-foreground">
                 Window summary
               </h4>
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 text-note">
@@ -578,7 +578,7 @@ export function ApplicationSyncWindows({
                   type="button"
                   aria-expanded={showTransitions}
                   onClick={() => setShowTransitions((prev) => !prev)}
-                  className="flex w-full cursor-pointer items-center justify-between text-left font-mono text-kicker uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground"
+                  className="flex w-full cursor-pointer items-center justify-between text-left text-kicker text-muted-foreground hover:text-foreground"
                 >
                   <span>Transitions considered ({data.transitions.length})</span>
                   <span>{showTransitions ? "Hide" : "Show"}</span>
@@ -648,7 +648,7 @@ function RulesLedger({
 }) {
   return (
     <div className="space-y-2">
-      <h4 className="font-mono text-kicker uppercase tracking-[0.14em] text-muted-foreground">
+      <h4 className="text-kicker text-muted-foreground">
         Window rules ({rules.length})
       </h4>
       {rules.length === 0 ? (

@@ -303,7 +303,7 @@ export function IncidentIntelligenceWorkbench({
                   type="button"
                   aria-pressed={viewMode === "canvas"}
                   onClick={() => setViewMode("canvas")}
-                  className={`border px-2.5 py-1.5 font-mono text-label uppercase ${
+                  className={`border px-2.5 py-1.5 font-mono text-label ${
                     viewMode === "canvas"
                       ? "border-primary bg-primary/10 font-semibold text-foreground"
                       : "border-rule bg-card text-neutral-600 hover:text-foreground"
@@ -315,7 +315,7 @@ export function IncidentIntelligenceWorkbench({
                   type="button"
                   aria-pressed={viewMode === "ledger"}
                   onClick={() => setViewMode("ledger")}
-                  className={`border px-2.5 py-1.5 font-mono text-label uppercase ${
+                  className={`border px-2.5 py-1.5 font-mono text-label ${
                     viewMode === "ledger"
                       ? "border-primary bg-primary/10 font-semibold text-foreground"
                       : "border-rule bg-card text-neutral-600 hover:text-foreground"
@@ -327,25 +327,25 @@ export function IncidentIntelligenceWorkbench({
             ) : null}
           </div>
 
-          <div className="grid gap-2 border border-rule bg-inset/60 p-3 text-xs text-neutral-700 md:grid-cols-2">
+          <div className="grid gap-2 border border-rule bg-inset/60 p-3 text-note text-neutral-700 md:grid-cols-2">
             <p>
-              <span className="font-mono font-semibold text-foreground uppercase">Evidence boundary: </span>
+              <span className="font-semibold text-foreground">Evidence boundary: </span>
               {notices.hypothesis}
             </p>
             <p>
-              <span className="font-mono font-semibold text-foreground uppercase">Effect boundary: </span>
+              <span className="font-semibold text-foreground">Effect boundary: </span>
               {notices.operational}
             </p>
           </div>
 
           {errorBanner ? (
-            <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+            <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-3 py-2 text-note text-status-failed-text">
               {errorBanner}
             </div>
           ) : null}
 
           {statusNote ? (
-            <p role="status" aria-live="polite" className="border border-rule bg-card px-3 py-2 font-mono text-xs text-neutral-700">
+            <p role="status" aria-live="polite" className="border border-rule bg-card px-3 py-2 font-mono text-note text-neutral-700">
               {statusNote}
             </p>
           ) : null}
@@ -399,21 +399,21 @@ export function IncidentIntelligenceWorkbench({
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill tone="degraded" label={activeCase.workingTheoryLabel || "Working theory"} />
-                  <span className="font-mono text-xs text-neutral-600">
+                  <span className="font-mono text-note text-neutral-600">
                     Window: {formatUtcTime(activeCase.windowStartUnixMs)} – {formatUtcTime(activeCase.windowEndExclusiveUnixMs)}
                   </span>
                   {activeCase.scope?.cluster ? (
-                    <span className="font-mono text-xs text-neutral-600">
+                    <span className="font-mono text-note text-neutral-600">
                       Cluster: {activeCase.scope.cluster}
                     </span>
                   ) : null}
                   {activeCase.linkedCasebookId ? (
-                    <span className="font-mono text-xs text-steel-700">
+                    <span className="font-mono text-note text-steel-700">
                       Capture: {activeCase.linkedCasebookId}
                     </span>
                   ) : null}
                 </div>
-                <p className="font-mono text-xs text-neutral-700">
+                <p className="font-mono text-note text-neutral-700">
                   {activeCase.comparisonsComplete} comparisons complete · {activeCase.openQuestionsCount} question open
                 </p>
               </div>
@@ -422,7 +422,7 @@ export function IncidentIntelligenceWorkbench({
               {activeCase.revisions.length > 0 ? (
                 <section aria-label="Hypothesis revisions" className="space-y-2 border border-rule bg-inset/50 p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-mono text-label font-semibold tracking-[0.08em] text-steel-700 uppercase">
+                    <p className="text-label font-semibold text-steel-700">
                       Revision history &amp; leading hypothesis shifts
                     </p>
                     <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Incident revisions">
@@ -449,14 +449,14 @@ export function IncidentIntelligenceWorkbench({
                     </div>
                   </div>
                   {activeRevision ? (
-                    <div className="space-y-1 text-xs text-neutral-700">
+                    <div className="space-y-1 text-note text-neutral-700">
                       <p>
                         <span className="font-semibold text-foreground">
                           {activeRevision.leadingChanged ? "Material shift explained: " : "Revision note: "}
                         </span>
                         {activeRevision.materialChangeReason}
                       </p>
-                      <p className="font-mono text-[11px] text-neutral-600">
+                      <p className="font-mono text-meta text-neutral-600">
                         Known evidence at v{activeRevision.revision}:{" "}
                         {activeRevision.knownEvidenceIds.length > 0
                           ? activeRevision.knownEvidenceIds.join(", ")
@@ -474,7 +474,7 @@ export function IncidentIntelligenceWorkbench({
               <div className="grid gap-4 lg:grid-cols-[180px_minmax(0,1fr)_360px]">
                 {/* Left timeline rail */}
                 <aside aria-label="Incident timeline" className="border border-rule bg-card p-3">
-                  <h2 className="font-mono text-label font-semibold tracking-[0.1em] text-steel-700 uppercase">
+                  <h2 className="text-label font-semibold text-steel-700">
                     Timeline
                   </h2>
                   <ol className="mt-3 space-y-3 border-l-2 border-rule pl-3">
@@ -492,8 +492,8 @@ export function IncidentIntelligenceWorkbench({
                             <span className="block font-mono text-label font-semibold text-steel-700">
                               {ev.timeLabel}
                             </span>
-                            <span className="block text-xs font-semibold text-foreground">{ev.title}</span>
-                            <span className="block text-[11px] text-neutral-600">{ev.detail}</span>
+                            <span className="block text-note font-semibold text-foreground">{ev.title}</span>
+                            <span className="block text-meta text-neutral-600">{ev.detail}</span>
                           </button>
                         </li>
                       )
@@ -504,10 +504,10 @@ export function IncidentIntelligenceWorkbench({
                 {/* Center: Evidence Canvas OR Keyboard-First Ordered Evidence Ledger */}
                 <section aria-label="Evidence surface" className="min-w-0 border border-rule bg-card p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-                    <h2 className="font-mono text-label font-semibold tracking-[0.1em] text-steel-700 uppercase">
+                    <h2 className="text-label font-semibold text-steel-700">
                       {viewMode === "canvas" ? "Evidence canvas" : "Ordered evidence ledger"}
                     </h2>
-                    <span className="font-mono text-[11px] text-neutral-600">
+                    <span className="font-mono text-meta text-neutral-600">
                       Select any claim to inspect exact trace, diff, cohort, or receipt
                     </span>
                   </div>
@@ -550,7 +550,7 @@ export function IncidentIntelligenceWorkbench({
                               </span>
                               <div className="flex items-center gap-1">
                                 {!known ? (
-                                  <span className="border border-rule bg-inset px-1.5 py-0.5 font-mono text-[10px] text-neutral-600">
+                                  <span className="border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-neutral-600">
                                     After Rev v{activeRevision?.revision}
                                   </span>
                                 ) : null}
@@ -558,13 +558,13 @@ export function IncidentIntelligenceWorkbench({
                               </div>
                             </div>
                             {ev.displayValue ? (
-                              <span className="font-mono text-xs font-semibold text-steel-800">
+                              <span className="font-mono text-note font-semibold text-steel-800">
                                 {ev.displayValue}
                               </span>
                             ) : null}
-                            <span className="text-xs text-neutral-600">{ev.summary}</span>
+                            <span className="text-note text-neutral-600">{ev.summary}</span>
                             {ev.population ? (
-                              <span className="font-mono text-[11px] text-neutral-500">
+                              <span className="font-mono text-meta text-neutral-500">
                                 Population: {ev.population}
                                 {ev.revision ? ` · ${ev.revision}` : ""}
                               </span>
@@ -579,10 +579,10 @@ export function IncidentIntelligenceWorkbench({
                 {/* Right: Versioned Hypothesis Ledger */}
                 <section aria-label="Hypothesis ledger" className="min-w-0 space-y-2.5 border border-rule bg-card p-3">
                   <div className="flex items-center justify-between border-b border-rule pb-2">
-                    <h2 className="font-mono text-label font-semibold tracking-[0.1em] text-steel-700 uppercase">
+                    <h2 className="text-label font-semibold text-steel-700">
                       Hypothesis ledger
                     </h2>
-                    <span className="font-mono text-[11px] text-neutral-600">
+                    <span className="font-mono text-meta text-neutral-600">
                       {activeCase.hypotheses.length} competing
                     </span>
                   </div>
@@ -610,7 +610,7 @@ export function IncidentIntelligenceWorkbench({
                             }
                             className="flex w-full flex-wrap items-center justify-between gap-2 p-3 text-left focus:outline-2 focus:outline-primary"
                           >
-                            <span className="font-mono text-xs font-semibold text-foreground">
+                            <span className="font-mono text-note font-semibold text-foreground">
                               {String(hyp.rank).padStart(2, "0")} {hyp.title}
                             </span>
                             <div className="flex flex-wrap items-center gap-1">
@@ -620,12 +620,12 @@ export function IncidentIntelligenceWorkbench({
                           </button>
 
                           {expanded ? (
-                            <div className="space-y-3 border-t border-rule px-3 py-3 text-xs">
+                            <div className="space-y-3 border-t border-rule px-3 py-3 text-note">
                               <p className="text-neutral-700">{hyp.mechanismSummary}</p>
 
                               {/* Supporting observations */}
                               <div>
-                                <p className="font-mono text-[11px] font-semibold text-foreground uppercase">
+                                <p className="text-meta font-semibold text-foreground">
                                   Supporting observations ({hyp.supportingEvidenceIds.length})
                                 </p>
                                 {hyp.supportingEvidenceIds.length === 0 ? (
@@ -657,7 +657,7 @@ export function IncidentIntelligenceWorkbench({
 
                               {/* Contradictions */}
                               <div>
-                                <p className="font-mono text-[11px] font-semibold text-red-800 uppercase">
+                                <p className="text-meta font-semibold text-status-failed-text">
                                   Contradictions ({hyp.contradictingEvidenceIds.length})
                                 </p>
                                 {hyp.contradictingEvidenceIds.length === 0 ? (
@@ -671,7 +671,7 @@ export function IncidentIntelligenceWorkbench({
                                           <button
                                             type="button"
                                             onClick={(e) => openEvidence(evId, e.currentTarget)}
-                                            className="w-full border border-red-200 bg-red-50/70 px-2 py-1.5 text-left text-red-900 hover:bg-red-50 focus:outline-2 focus:outline-primary"
+                                            className="w-full border border-status-failed-line bg-status-failed-fill px-2 py-1.5 text-left text-status-failed-text hover:bg-status-failed-fill focus:outline-2 focus:outline-primary"
                                           >
                                             <span className="font-mono font-semibold">{evId}</span>{" "}
                                             {ev ? `${ev.title} (${ev.displayValue || ev.summary})` : evId}
@@ -686,14 +686,14 @@ export function IncidentIntelligenceWorkbench({
                               {/* Missing evidence */}
                               {hyp.missingEvidence.length > 0 ? (
                                 <div>
-                                  <p className="font-mono text-[11px] font-semibold text-amber-800 uppercase">
+                                  <p className="text-meta font-semibold text-status-degraded-text">
                                     Missing evidence ({hyp.missingEvidence.length})
                                   </p>
                                   <ul className="mt-1 space-y-1">
                                     {hyp.missingEvidence.map((m) => (
-                                      <li key={m.itemId} className="border border-amber-200 bg-amber-50/60 px-2 py-1.5 text-amber-950">
+                                      <li key={m.itemId} className="border border-status-degraded-line bg-status-degraded-fill px-2 py-1.5 text-status-degraded-text">
                                         <span className="font-semibold">{m.description}</span>
-                                        <span className="block text-[11px] text-amber-900">{m.reason}</span>
+                                        <span className="block text-meta text-status-degraded-text">{m.reason}</span>
                                       </li>
                                     ))}
                                   </ul>
@@ -703,16 +703,16 @@ export function IncidentIntelligenceWorkbench({
                               {/* Next discriminating test & actions */}
                               {hyp.nextDiscriminatingTest ? (
                                 <div className="space-y-2 border border-rule bg-inset/60 p-2.5">
-                                  <p className="font-mono text-[11px] font-semibold text-steel-700 uppercase">
+                                  <p className="text-meta font-semibold text-steel-700">
                                     Next discriminating test
                                   </p>
                                   <p className="font-semibold text-foreground">
                                     {hyp.nextDiscriminatingTest.question}
                                   </p>
-                                  <p className="font-mono text-[11px] text-neutral-600">
+                                  <p className="font-mono text-meta text-neutral-600">
                                     Action: {hyp.nextDiscriminatingTest.actionId}@{hyp.nextDiscriminatingTest.actionVersion}
                                   </p>
-                                  <p className="text-[11px] text-neutral-700">
+                                  <p className="text-meta text-neutral-700">
                                     Expected signal: {hyp.nextDiscriminatingTest.expectedSignal}
                                   </p>
                                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -736,7 +736,7 @@ export function IncidentIntelligenceWorkbench({
                               {/* Test executions (pending tests NEVER appear as completed support) */}
                               {hyp.testExecutions.length > 0 ? (
                                 <div>
-                                  <p className="font-mono text-[11px] font-semibold text-foreground uppercase">
+                                  <p className="text-meta font-semibold text-foreground">
                                     Dispatched tests ({hyp.testExecutions.length})
                                   </p>
                                   <ul className="mt-1 space-y-1">
@@ -748,8 +748,8 @@ export function IncidentIntelligenceWorkbench({
                                           </span>
                                           <StatusPill tone={epistemicTone(ex.status)} label={ex.status} />
                                         </div>
-                                        <p className="mt-0.5 text-[11px] text-neutral-700">{ex.resultSummary}</p>
-                                        <p className="mt-0.5 font-mono text-[10px] text-neutral-600">
+                                        <p className="mt-0.5 text-meta text-neutral-700">{ex.resultSummary}</p>
+                                        <p className="mt-0.5 font-mono text-meta text-neutral-600">
                                           {ex.countsAsSupport
                                             ? `Completed support (${ex.producedEvidenceId})`
                                             : "Excluded from completed supporting evidence"}
@@ -780,7 +780,7 @@ export function IncidentIntelligenceWorkbench({
               >
                 <div className="flex flex-wrap items-start justify-between gap-2 border-b border-rule pb-3">
                   <div>
-                    <p className="font-mono text-label text-steel-700 uppercase">
+                    <p className="text-label text-steel-700">
                       Exact evidence · {selectedEvidence.evidenceId} · {selectedEvidence.kind.replace("_", " ")}
                     </p>
                     <h3
@@ -799,9 +799,9 @@ export function IncidentIntelligenceWorkbench({
                   </div>
                 </div>
 
-                <div className="mt-3 space-y-3 text-xs">
+                <div className="mt-3 space-y-3 text-note">
                   <p className="text-neutral-800">{selectedEvidence.summary}</p>
-                  <div className="flex flex-wrap gap-3 font-mono text-[11px] text-neutral-600">
+                  <div className="flex flex-wrap gap-3 font-mono text-meta text-neutral-600">
                     <span>Observed: {formatUtcTime(selectedEvidence.observedAtUnixMs)}</span>
                     {selectedEvidence.population ? <span>Population: {selectedEvidence.population}</span> : null}
                     {selectedEvidence.revision ? <span>Revision: {selectedEvidence.revision}</span> : null}
@@ -816,7 +816,7 @@ export function IncidentIntelligenceWorkbench({
                   {/* Trace detail */}
                   {selectedEvidence.trace ? (
                     <div className="space-y-2 border border-rule bg-inset/40 p-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-note">
                         <span className="font-semibold text-foreground">
                           Trace {selectedEvidence.trace.traceId} · {selectedEvidence.trace.operation}
                         </span>
@@ -834,16 +834,16 @@ export function IncidentIntelligenceWorkbench({
                             title={`${seg.label}: ${seg.durationMs} ${seg.unit}`}
                             className={
                               seg.category === "wait"
-                                ? "bg-sky-600"
+                                ? "bg-status-progressing-text"
                                 : seg.category === "query"
-                                  ? "bg-emerald-600"
+                                  ? "bg-status-healthy-text"
                                   : "bg-neutral-300"
                             }
                           />
                         ))}
                       </div>
                       <div className="overflow-x-auto">
-                        <table className="w-full border-collapse font-mono text-[11px]">
+                        <table className="w-full border-collapse font-mono text-meta">
                           <thead>
                             <tr className="border-b border-rule text-left text-neutral-600">
                               <th className="py-1 pr-3">Segment</th>
@@ -869,21 +869,21 @@ export function IncidentIntelligenceWorkbench({
 
                   {/* Config diff detail */}
                   {selectedEvidence.configDiff ? (
-                    <div className="space-y-2 border border-rule bg-inset/40 p-3 font-mono text-xs">
+                    <div className="space-y-2 border border-rule bg-inset/40 p-3 font-mono text-note">
                       <p className="font-semibold text-foreground">
                         {selectedEvidence.configDiff.targetResource} ({selectedEvidence.configDiff.baseRevision} →{" "}
                         {selectedEvidence.configDiff.revision})
                       </p>
                       {selectedEvidence.configDiff.entries.map((entry) => (
                         <div key={entry.key} className="space-y-1 border border-rule bg-card p-2">
-                          <div className="bg-red-50 px-2 py-0.5 text-red-900">
+                          <div className="bg-status-failed-fill px-2 py-0.5 text-status-failed-text">
                             - {entry.key} = {entry.beforeValue}
                           </div>
-                          <div className="bg-emerald-50 px-2 py-0.5 text-emerald-900">
+                          <div className="bg-status-healthy-fill px-2 py-0.5 text-status-healthy-text">
                             + {entry.key} = {entry.afterValue}
                           </div>
                           {entry.source ? (
-                            <p className="text-[11px] text-neutral-600">Source: {entry.source}</p>
+                            <p className="text-meta text-neutral-600">Source: {entry.source}</p>
                           ) : null}
                         </div>
                       ))}
@@ -893,11 +893,11 @@ export function IncidentIntelligenceWorkbench({
                   {/* Cohort comparison detail */}
                   {selectedEvidence.cohortComparison ? (
                     <div className="space-y-2 border border-rule bg-inset/40 p-3">
-                      <p className="font-mono text-xs font-semibold text-foreground">
+                      <p className="font-mono text-note font-semibold text-foreground">
                         {selectedEvidence.cohortComparison.metricName}
                       </p>
                       <div className="overflow-x-auto">
-                        <table className="w-full border-collapse font-mono text-xs">
+                        <table className="w-full border-collapse font-mono text-note">
                           <thead>
                             <tr className="border-b border-rule text-left text-neutral-600">
                               <th className="py-1.5 pr-3">Population</th>
@@ -926,7 +926,7 @@ export function IncidentIntelligenceWorkbench({
                         </table>
                       </div>
                       {selectedEvidence.cohortComparison.comparisonNote ? (
-                        <p className="text-[11px] text-neutral-600">
+                        <p className="text-meta text-neutral-600">
                           {selectedEvidence.cohortComparison.comparisonNote}
                         </p>
                       ) : null}
@@ -935,17 +935,17 @@ export function IncidentIntelligenceWorkbench({
 
                   {/* Query receipt detail */}
                   {selectedEvidence.queryReceipt ? (
-                    <div className="space-y-1.5 border border-rule bg-inset/40 p-3 font-mono text-xs">
+                    <div className="space-y-1.5 border border-rule bg-inset/40 p-3 font-mono text-note">
                       <p className="font-semibold text-foreground">
                         Receipt {selectedEvidence.queryReceipt.receiptId} · {selectedEvidence.queryReceipt.provider}
                       </p>
-                      <pre className="overflow-x-auto border border-rule bg-card p-2 text-[11px] whitespace-pre-wrap text-neutral-800">
+                      <pre className="overflow-x-auto border border-rule bg-card p-2 text-meta whitespace-pre-wrap text-neutral-800">
                         {selectedEvidence.queryReceipt.query}
                       </pre>
-                      <p className="text-[11px] text-neutral-700">
+                      <p className="text-meta text-neutral-700">
                         Result: {selectedEvidence.queryReceipt.resultSummary}
                       </p>
-                      <p className="text-[11px] text-neutral-600">
+                      <p className="text-meta text-neutral-600">
                         Coverage: {selectedEvidence.queryReceipt.coverageSummary} · Query time:{" "}
                         {String(selectedEvidence.queryReceipt.durationMs)} ms
                       </p>
@@ -964,7 +964,7 @@ export function IncidentIntelligenceWorkbench({
 function MetricCell({ label, value, ok }: { label: string; value: string; ok: boolean }) {
   return (
     <div className="border border-rule bg-card p-2.5">
-      <p className="font-mono text-[10px] tracking-[0.06em] text-neutral-600 uppercase">{label}</p>
+      <p className="text-meta text-neutral-600">{label}</p>
       <p className={`mt-1 font-mono text-sm font-semibold ${ok ? "text-emerald-800" : "text-red-800"}`}>
         {value}
       </p>
@@ -1028,13 +1028,13 @@ function EvidenceCanvasSVG({
     >
       <defs>
         <marker id="inc-arrow-solid" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--foreground)" />
         </marker>
         <marker id="inc-arrow-inferred" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--status-missing-text)" />
         </marker>
         <marker id="inc-arrow-contra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c" />
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--status-failed-text)" />
         </marker>
       </defs>
 
@@ -1045,7 +1045,7 @@ function EvidenceCanvasSVG({
         const { x1, y1, x2, y2 } = edgeGeometry(from, to)
         const isInferred = edge.relationKind === "inferred_mechanism"
         const isContra = edge.relationKind === "contradiction"
-        const stroke = isContra ? "#b91c1c" : isInferred ? "#7c3aed" : "#475569"
+        const stroke = isContra ? "var(--status-failed-text)" : isInferred ? "var(--status-missing-text)" : "var(--muted-foreground)"
         const marker = isContra
           ? "url(#inc-arrow-contra)"
           : isInferred
@@ -1069,7 +1069,7 @@ function EvidenceCanvasSVG({
       {nodes.map((node) => {
         const isSelected = selectedEvidenceId === node.evidenceId
         const isKnown = knownEvidence.has(node.evidenceId)
-        const strokeColor = isSelected ? "#0f4c81" : "#94a3b8"
+        const strokeColor = isSelected ? "var(--status-progressing-text)" : "var(--ahead)"
         return (
           <g
             key={node.nodeId}
@@ -1092,20 +1092,20 @@ function EvidenceCanvasSVG({
               width={cardWidth}
               height={cardHeight}
               rx={3}
-              fill={isSelected ? "#eff6ff" : "#ffffff"}
+              fill={isSelected ? "var(--status-progressing-fill)" : "var(--card)"}
               stroke={strokeColor}
               strokeWidth={isSelected ? 2 : 1.2}
             />
-            <text x={10} y={20} fontSize={11} fontWeight="700" fill="#0f172a">
+            <text x={10} y={20} fontSize={11} fontWeight="700" fill="var(--foreground)">
               {node.title}
             </text>
-            <text x={10} y={35} fontSize={9.5} fontFamily="ui-monospace, monospace" fill="#475569">
+            <text x={10} y={35} fontSize={9.5} fontFamily="var(--font-mono)" fill="var(--foreground)">
               {node.subtitle}
             </text>
-            <text x={10} y={58} fontSize={15} fontWeight="700" fontFamily="ui-monospace, monospace" fill="#0c4a6e">
+            <text x={10} y={58} fontSize={15} fontWeight="700" fontFamily="var(--font-mono)" fill="var(--status-progressing-text)">
               {node.primaryReading}
             </text>
-            <text x={10} y={74} fontSize={9.5} fontFamily="ui-monospace, monospace" fill="#334155">
+            <text x={10} y={74} fontSize={9.5} fontFamily="var(--font-mono)" fill="var(--foreground)">
               {node.secondaryReading}
             </text>
           </g>
@@ -1119,7 +1119,7 @@ function EvidenceCanvasSVG({
         const { x1, y1, x2, y2 } = edgeGeometry(from, to)
         const isInferred = edge.relationKind === "inferred_mechanism"
         const isContra = edge.relationKind === "contradiction"
-        const stroke = isContra ? "#b91c1c" : isInferred ? "#7c3aed" : "#475569"
+        const stroke = isContra ? "var(--status-failed-text)" : isInferred ? "var(--status-missing-text)" : "var(--muted-foreground)"
         const midX = (x1 + x2) / 2
         const midY = (y1 + y2) / 2
         const label = edge.label.length > 19 ? `${edge.label.slice(0, 18)}…` : edge.label
@@ -1131,7 +1131,7 @@ function EvidenceCanvasSVG({
               width={116}
               height={17}
               rx={2}
-              fill="#ffffff"
+              fill="var(--card)"
               stroke={stroke}
               strokeWidth={0.7}
             />
@@ -1140,7 +1140,7 @@ function EvidenceCanvasSVG({
               y={midY + 2.5}
               textAnchor="middle"
               fontSize={9}
-              fontFamily="ui-monospace, monospace"
+              fontFamily="var(--font-mono)"
               fill={stroke}
             >
               {label}

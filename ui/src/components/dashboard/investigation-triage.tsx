@@ -127,7 +127,7 @@ export function InvestigationTriage({
 
       {supportingSignals.length > 0 ? (
         <div className="px-3.5 py-3">
-          <p className="font-mono text-kicker tracking-[0.14em] text-muted-foreground uppercase">
+          <p className="text-kicker text-muted-foreground">
             Additional signals
           </p>
           <ul className="mt-1.5 grid list-none gap-1.5 md:grid-cols-2">
@@ -165,7 +165,7 @@ function InvestigationResourceRow({
       <div className="min-w-0">
         <div className="flex items-center gap-2">
           <Microscope className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="font-mono text-kicker tracking-[0.08em] text-neutral-600">
+          <span className="text-kicker text-neutral-600">
             {resource.kind.toUpperCase()}
           </span>
           <span className="min-w-0 truncate font-cond text-label font-semibold">

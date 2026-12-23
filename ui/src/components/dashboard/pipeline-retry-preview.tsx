@@ -310,7 +310,7 @@ export function PipelineRetryPreviewPanel({
                   <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
                     <h3
                       id="retry-scope-heading"
-                      className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                      className="font-cond text-meta font-semibold text-neutral-700"
                     >
                       Retry scope
                     </h3>
@@ -361,7 +361,7 @@ export function PipelineRetryPreviewPanel({
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
                     <h3
                       id="retry-ledger-heading"
-                      className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                      className="font-cond text-meta font-semibold text-neutral-700"
                     >
                       Execution ledger ({preview.steps.length})
                     </h3>
@@ -420,7 +420,7 @@ export function PipelineRetryPreviewPanel({
                                   </span>
                                 )}
                                 {step.selected ? (
-                                  <span className="rounded-[2px] border border-status-progressing-line bg-card px-1 py-px font-mono text-[10px] font-semibold text-status-progressing-text uppercase">
+                                  <span className="rounded-[4px] border border-status-progressing-line bg-card px-1 py-px text-meta font-semibold text-status-progressing-text">
                                     Selected
                                   </span>
                                 ) : null}
@@ -438,7 +438,7 @@ export function PipelineRetryPreviewPanel({
                             <td className="px-3 py-2 whitespace-nowrap">
                               <span
                                 className={cn(
-                                  "inline-flex items-center rounded-[2px] border px-1.5 py-px font-mono text-meta font-semibold",
+                                  "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
                                   dispositionBadgeClass(step.disposition)
                                 )}
                               >
@@ -481,7 +481,7 @@ export function PipelineRetryPreviewPanel({
                             />
                             <span
                               className={cn(
-                                "inline-flex items-center rounded-[2px] border px-1.5 py-px font-mono text-meta font-semibold",
+                                "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
                                 dispositionBadgeClass(step.disposition)
                               )}
                             >
@@ -508,7 +508,7 @@ export function PipelineRetryPreviewPanel({
                   <div className="flex items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
                     <h3
                       id="stop-check-heading"
-                      className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                      className="font-cond text-meta font-semibold text-neutral-700"
                     >
                       Stop-check
                     </h3>
@@ -581,7 +581,7 @@ export function PipelineRetryPreviewPanel({
                   <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
                     <h3
                       id="execution-impact-heading"
-                      className="font-cond text-meta font-semibold tracking-[0.06em] text-neutral-700 uppercase"
+                      className="font-cond text-meta font-semibold text-neutral-700"
                     >
                       Execution impact
                     </h3>
@@ -606,7 +606,7 @@ export function PipelineRetryPreviewPanel({
                         <span className="max-w-[84px] truncate text-meta font-medium text-neutral-900">
                           {step.name}
                         </span>
-                        <span className="font-mono text-[10px] text-neutral-600 uppercase">
+                        <span className="text-meta text-neutral-600">
                           {dispositionLabel(step.disposition)}
                         </span>
                       </div>

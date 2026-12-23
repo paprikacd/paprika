@@ -156,7 +156,7 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
               : !filtered.length ? <EmptyState compact title={unsupportedScope ? "Clear cluster or stage scope to see compute workloads." : scoped.length ? "No workloads match these filters." : "No workloads in this scope."}
                 action={scoped.length > 0 ? <ConsoleButton onClick={clearFilters}>Clear inventory filters</ConsoleButton> : undefined}/>
               : <table aria-label="Workload inventory" className="w-full table-fixed text-left">
-                <thead className="border-b border-rule bg-inset text-xs text-muted-foreground"><tr>
+                <thead className="border-b border-rule bg-inset text-note text-muted-foreground"><tr>
                   <th scope="col" className="w-[65%] px-3 py-2 font-medium sm:w-[46%]">Workload / project</th>
                   <th scope="col" className="hidden px-2 py-2 font-medium sm:table-cell">Provider</th>
                   <th scope="col" className="px-3 py-2 text-right font-medium">Phase</th>
@@ -168,11 +168,11 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
                       <button ref={w.uid === selectedUid ? selection : undefined} aria-label={w.name} aria-pressed={active} onClick={() => openWorkload(w)}
                         className="flex min-h-11 w-full flex-col items-start justify-center gap-0.5 py-2.5 text-left [overflow-wrap:anywhere] after:absolute after:inset-0 hover:cursor-pointer focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">
                         <span className="text-sm font-semibold text-steel-800">{w.name}</span>
-                        <span className="font-mono text-xs text-muted-foreground">{namespace === w.namespace ? w.project : `${w.namespace}/${w.project}`}</span>
-                        <span className="text-xs text-muted-foreground sm:hidden">{placement(w)}</span>
+                        <span className="font-mono text-note text-muted-foreground">{namespace === w.namespace ? w.project : `${w.namespace}/${w.project}`}</span>
+                        <span className="text-note text-muted-foreground sm:hidden">{placement(w)}</span>
                       </button>
                     </td>
-                    <td className="hidden px-2 text-sm [overflow-wrap:anywhere] sm:table-cell">{placement(w)}{w.region && <p className="font-mono text-xs text-muted-foreground">{w.region}</p>}</td>
+                    <td className="hidden px-2 text-sm [overflow-wrap:anywhere] sm:table-cell">{placement(w)}{w.region && <p className="font-mono text-note text-muted-foreground">{w.region}</p>}</td>
                     <td className="px-3 text-right"><StatusPill tone={tone(w.phase)} label={w.phase}/></td>
                   </tr>
                 })}</tbody>

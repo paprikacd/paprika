@@ -40,7 +40,7 @@ export const ContagionRadarStrip = memo(function ContagionRadarStrip({
           <span className="min-w-0 break-words font-mono text-meta font-medium text-foreground sm:truncate">
             {primary.title}
           </span>
-          <span className="flex flex-wrap items-center gap-1 font-mono text-[11px] text-neutral-600 tabular-nums">
+          <span className="flex flex-wrap items-center gap-1 font-mono text-meta text-neutral-600 tabular-nums">
             {primary.affectedClusters.map((hit, idx) => (
               <span key={hit.cluster} className="inline-flex items-center gap-1">
                 {idx > 0 ? <ArrowRight className="size-2.5 text-status-failed-text" /> : null}
@@ -59,7 +59,7 @@ export const ContagionRadarStrip = memo(function ContagionRadarStrip({
             <button
               type="button"
               onClick={() => onInspectCapsule(primary.capsuleIds[0])}
-              className="h-6 cursor-pointer border border-rule bg-card px-2 font-mono text-[11px] font-medium text-steel-800 hover:border-steel-700"
+              className="h-6 cursor-pointer border border-rule bg-card px-2 font-mono text-meta font-medium text-steel-800 hover:border-steel-700"
             >
               Capsule {primary.capsuleIds[0].slice(-8)}
             </button>
@@ -69,7 +69,7 @@ export const ContagionRadarStrip = memo(function ContagionRadarStrip({
               type="button"
               aria-expanded={expanded}
               onClick={() => setExpanded((v) => !v)}
-              className="inline-flex h-6 cursor-pointer items-center gap-1 font-mono text-[11px] font-medium text-status-failed-text hover:underline"
+              className="inline-flex h-6 cursor-pointer items-center gap-1 font-mono text-meta font-medium text-status-failed-text hover:underline"
             >
               {expanded ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
               {expanded ? "Hide" : `+${remaining} more`}
@@ -92,7 +92,7 @@ export const ContagionRadarStrip = memo(function ContagionRadarStrip({
                     {alert.title}
                   </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-neutral-600 tabular-nums">
+                <div className="flex flex-wrap items-center gap-1.5 font-mono text-meta text-neutral-600 tabular-nums">
                   {alert.affectedClusters.map((hit, idx) => (
                     <span key={hit.cluster} className="inline-flex items-center gap-1">
                       {idx > 0 ? <ArrowRight className="size-2.5 text-status-failed-text" /> : null}
@@ -114,7 +114,7 @@ export const ContagionRadarStrip = memo(function ContagionRadarStrip({
                       key={capId}
                       type="button"
                       onClick={() => onInspectCapsule(capId)}
-                      className="h-6 cursor-pointer border border-rule bg-card px-2 font-mono text-[11px] font-medium text-steel-800 hover:border-steel-700"
+                      className="h-6 cursor-pointer border border-rule bg-card px-2 font-mono text-meta font-medium text-steel-800 hover:border-steel-700"
                     >
                       Capsule {capId.slice(-8)}
                     </button>

@@ -196,17 +196,17 @@ export function ResourceDetailPanel({
         <div className="border-b border-rule bg-card px-4 py-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-mono text-meta tracking-[0.12em] text-neutral-600">
+              <p className="text-meta text-neutral-600">
                 {resource.kind.toUpperCase()}
               </p>
               <h2
                 id={titleId}
-                className="mt-0.5 font-cond text-weight font-semibold tracking-[0.02em]"
+                className="mt-0.5 font-cond text-weight font-semibold"
               >
                 {resource.name}
               </h2>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground">
                   <StatusGlyph
                     tone={healthTone}
                     label={`${STATUS_TONES[healthTone].label} health`}
@@ -214,7 +214,7 @@ export function ResourceDetailPanel({
                   />
                   {STATUS_TONES[healthTone].label}
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-[4px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground">
                   <StatusGlyph
                     tone={syncTone}
                     label={`${resourceSyncLabel(resource.syncStatus)} sync`}
@@ -225,7 +225,7 @@ export function ResourceDetailPanel({
                 {tags.map((tag) => (
                   <span
                     key={tag}
-                    className="max-w-56 truncate rounded-[2px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground"
+                    className="max-w-56 truncate rounded-[4px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground"
                   >
                     {tag}
                   </span>
@@ -507,7 +507,7 @@ function ResourceDriftIgnoreSection({
       className="space-y-2.5 border border-rule bg-card px-3 py-2.5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-cond text-note font-semibold tracking-[0.06em] uppercase">
+        <h3 className="font-cond text-note font-semibold">
           Drift explanations &amp; ignore rules
         </h3>
         {detail?.lastAppliedBy ? (
@@ -566,7 +566,7 @@ function ResourceDriftIgnoreSection({
 
       {ignoreRules.length > 0 ? (
         <div className="space-y-1.5 border-t border-rule pt-2">
-          <p className="font-mono text-meta text-muted-foreground uppercase">
+          <p className="text-meta text-muted-foreground">
             Active ignore rules ({ignoreRules.length})
           </p>
           <ul className="space-y-1.5 list-none">

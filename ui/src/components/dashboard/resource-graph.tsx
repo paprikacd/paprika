@@ -123,17 +123,17 @@ const ResourceFlowNode = memo(function ResourceFlowNode({ data }: { data: Resour
         <StatusGlyph tone={data.tone} label={`${spec.label} health`} className="absolute -right-1 -bottom-1 size-3.5 rounded-full bg-card" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-mono text-meta tracking-[0.08em] text-neutral-600">
+        <span className="block text-meta text-neutral-600">
           {data.kind}
         </span>
-        <span className="block truncate font-cond text-console font-semibold tracking-[0.02em]">
+        <span className="block truncate font-cond text-console font-semibold">
           {data.name}
         </span>
       </span>
       {data.badge ? (
         <span
           className={cn(
-            "flex-none rounded-[2px] border px-[5px] py-px font-mono text-kicker",
+            "flex-none rounded-[4px] border px-[5px] py-px font-mono text-kicker",
             spec.line,
             spec.fill,
             spec.text

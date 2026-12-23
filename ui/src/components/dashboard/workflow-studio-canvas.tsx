@@ -23,22 +23,22 @@ interface EdgeSpec {
 }
 
 const KIND_BADGE: Record<string, { label: string; border: string; bg: string; text: string }> = {
-  trigger: { label: "TRIGGER", border: "#2f7d5b", bg: "#eef7f2", text: "#1f5a40" },
-  action: { label: "ACTION", border: "#2b6cb0", bg: "#eef5fc", text: "#1e4e8c" },
-  agent: { label: "AGENT", border: "#6b46c1", bg: "#f4f0fd", text: "#4f2fa0" },
-  condition: { label: "CONDITION", border: "#b7791f", bg: "#fdf7eb", text: "#8c5a12" },
-  wait: { label: "WAIT", border: "#9c4221", bg: "#fdf2ec", text: "#7b341e" },
-  fan_in: { label: "FAN-IN", border: "#2c7a7b", bg: "#edf8f8", text: "#225e5f" },
-  verify: { label: "VERIFY", border: "#2f855a", bg: "#eef8f2", text: "#226644" },
-  group: { label: "GROUP", border: "#718096", bg: "#f7fafc", text: "#4a5568" },
+  trigger: { label: "Trigger", border: "var(--status-healthy-text)", bg: "var(--status-healthy-fill)", text: "var(--status-healthy-text)" },
+  action: { label: "Action", border: "var(--status-progressing-text)", bg: "var(--status-progressing-fill)", text: "var(--status-progressing-text)" },
+  agent: { label: "Agent", border: "var(--status-missing-text)", bg: "var(--status-missing-fill)", text: "var(--status-missing-text)" },
+  condition: { label: "Condition", border: "var(--status-degraded-text)", bg: "var(--status-degraded-fill)", text: "var(--status-degraded-text)" },
+  wait: { label: "Wait", border: "var(--status-degraded-text)", bg: "var(--status-degraded-fill)", text: "var(--status-degraded-text)" },
+  fan_in: { label: "Fan-in", border: "var(--status-healthy-text)", bg: "var(--status-healthy-fill)", text: "var(--status-healthy-text)" },
+  verify: { label: "Verify", border: "var(--status-healthy-text)", bg: "var(--status-healthy-fill)", text: "var(--status-healthy-text)" },
+  group: { label: "Group", border: "var(--ahead)", bg: "var(--surface-inset)", text: "var(--foreground)" },
 }
 
 const EDGE_STYLE: Record<EdgeSpec["tone"], { stroke: string; dash?: string; labelBg: string; labelText: string }> = {
-  required: { stroke: "#64748b", labelBg: "#f8fafc", labelText: "#334155" },
-  optional: { stroke: "#94a3b8", dash: "5 4", labelBg: "#f8fafc", labelText: "#475569" },
-  true: { stroke: "#2f855a", labelBg: "#eef8f2", labelText: "#1f5a40" },
-  false: { stroke: "#b83232", labelBg: "#fdf2f2", labelText: "#9b1c1c" },
-  unknown: { stroke: "#b7791f", dash: "6 4", labelBg: "#fdf7eb", labelText: "#8c5a12" },
+  required: { stroke: "var(--muted-foreground)", labelBg: "var(--surface-inset)", labelText: "var(--foreground)" },
+  optional: { stroke: "var(--ahead)", dash: "5 4", labelBg: "var(--surface-inset)", labelText: "var(--foreground)" },
+  true: { stroke: "var(--status-healthy-text)", labelBg: "var(--status-healthy-fill)", labelText: "var(--status-healthy-text)" },
+  false: { stroke: "var(--status-failed-text)", labelBg: "var(--status-failed-fill)", labelText: "var(--status-failed-text)" },
+  unknown: { stroke: "var(--status-degraded-text)", dash: "6 4", labelBg: "var(--status-degraded-fill)", labelText: "var(--status-degraded-text)" },
 }
 
 function nodePosition(node: WorkflowNodeSpecProto, index: number): { x: number; y: number } {
@@ -168,19 +168,19 @@ export function WorkflowStudioCanvas({
       >
         <defs>
           <marker id="wf-arrow-required" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted-foreground)" />
           </marker>
           <marker id="wf-arrow-optional" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--ahead)" />
           </marker>
           <marker id="wf-arrow-true" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2f855a" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--status-healthy-text)" />
           </marker>
           <marker id="wf-arrow-false" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b83232" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--status-failed-text)" />
           </marker>
           <marker id="wf-arrow-unknown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b7791f" />
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--status-degraded-text)" />
           </marker>
         </defs>
 
@@ -267,11 +267,11 @@ export function WorkflowStudioCanvas({
                 width={STUDIO_NODE_W}
                 height={STUDIO_NODE_H}
                 rx={4}
-                fill="#ffffff"
-                stroke={hasDiag ? "#c53030" : selected ? "#1d4ed8" : badge.border}
+                fill="var(--card)"
+                stroke={hasDiag ? "var(--status-failed-text)" : selected ? "var(--status-progressing-text)" : badge.border}
                 strokeWidth={selected ? 2.2 : 1.2}
               />
-              <rect x={0} y={0} width={5} height={STUDIO_NODE_H} rx={2} fill={hasDiag ? "#c53030" : badge.border} />
+              <rect x={0} y={0} width={5} height={STUDIO_NODE_H} rx={2} fill={hasDiag ? "var(--status-failed-text)" : badge.border} />
               <rect x={12} y={8} width={66} height={16} rx={2} fill={badge.bg} />
               <text
                 x={16}
@@ -288,7 +288,7 @@ export function WorkflowStudioCanvas({
                   x={STUDIO_NODE_W - 10}
                   y={19}
                   textAnchor="end"
-                  fill="#64748b"
+                  fill="var(--muted-foreground)"
                   fontSize={9}
                   fontFamily="ui-monospace, SFMono-Regular, monospace"
                 >
@@ -298,7 +298,7 @@ export function WorkflowStudioCanvas({
               <text
                 x={12}
                 y={38}
-                fill="#0f172a"
+                fill="var(--foreground)"
                 fontSize={12}
                 fontWeight={600}
               >
@@ -307,7 +307,7 @@ export function WorkflowStudioCanvas({
               <text
                 x={12}
                 y={54}
-                fill="#475569"
+                fill="var(--foreground)"
                 fontSize={10}
                 fontFamily="ui-monospace, SFMono-Regular, monospace"
               >

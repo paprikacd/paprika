@@ -26,8 +26,8 @@ const CONNECT_DESCRIPTION = "An application is asking to connect to Paprika."
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-      <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
-      <span className="font-mono text-xs break-all text-foreground sm:text-right">
+      <span className="shrink-0 text-note text-muted-foreground">{label}</span>
+      <span className="font-mono text-note break-all text-foreground sm:text-right">
         {value}
       </span>
     </div>
@@ -319,7 +319,7 @@ function ConsentHandler() {
           <InfoRow label="Application" value={clientId} />
           <InfoRow label="Will redirect to" value={redirectUri} />
           {clientName ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-note text-muted-foreground">
               Applications choose their own names, and Paprika doesn’t check them. Allow this only if you just
               started connecting it.
             </p>
@@ -344,11 +344,11 @@ function ConsentHandler() {
               <div className="flex flex-wrap items-center gap-2">
                 <p className="text-sm font-medium">Read fleet data</p>
                 <Badge variant="outline">paprika:read</Badge>
-                <span className="text-xs font-medium text-entry-accent">
+                <span className="text-note font-medium text-entry-accent">
                   Granted
                 </span>
               </div>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-note text-muted-foreground">
                 View applications, clusters, pipelines, rollouts and
                 releases.
               </p>
@@ -370,14 +370,14 @@ function ConsentHandler() {
                     </p>
                     <Badge variant="outline">paprika:write</Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-note text-muted-foreground">
                     Requested by {clientId}. Off by default — you decide.
                   </p>
                 </div>
               </label>
 
               {grantWrite && (
-                <p className="bg-warning/10 px-2.5 py-2 text-xs text-warning animate-in fade-in duration-200">
+                <p className="bg-warning/10 px-2.5 py-2 text-note text-warning animate-in fade-in duration-200">
                   This lets {clientId} sync applications, approve or reject
                   deployment gates, roll back releases, and control
                   pipelines and rollouts — promoting, aborting, cancelling,
@@ -390,7 +390,7 @@ function ConsentHandler() {
         </div>
 
         {submitError && (
-          <p role="alert" className="border border-status-failed-line bg-status-failed-fill px-2.5 py-2 text-xs text-status-failed-text">
+          <p role="alert" className="border border-status-failed-line bg-status-failed-fill px-2.5 py-2 text-note text-status-failed-text">
             {submitError}
           </p>
         )}

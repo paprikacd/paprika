@@ -409,25 +409,25 @@ export function AgentTaskWorkbench({
                 {/* Cumulative Budget Accounting Strip */}
                 <div className="mt-3 grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-4">
                   <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Tool queries</span>
+                    <span className="block text-neutral-600">Tool queries</span>
                     <strong className="text-console text-foreground">
                       {taskDetail.accounting?.spentToolQueries ?? 0} / {taskDetail.accounting?.totalToolQueries ?? 0}
                     </strong>
                   </div>
                   <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Model calls</span>
+                    <span className="block text-neutral-600">Model calls</span>
                     <strong className="text-console text-foreground">
                       {taskDetail.accounting?.spentModelCalls ?? 0} / {taskDetail.accounting?.totalModelCalls ?? 0}
                     </strong>
                   </div>
                   <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Iterations</span>
+                    <span className="block text-neutral-600">Iterations</span>
                     <strong className="text-console text-foreground">
                       {taskDetail.accounting?.spentIterations ?? 0} / {taskDetail.accounting?.totalIterations ?? 0}
                     </strong>
                   </div>
                   <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Time / Continuations</span>
+                    <span className="block text-neutral-600">Time / Continuations</span>
                     <strong className="text-console text-foreground">
                       {taskDetail.accounting?.spentDurationSeconds ?? 0}s / {taskDetail.accounting?.totalDurationSeconds ?? 0}s (×{taskDetail.accounting?.continuationCount ?? 0})
                     </strong>
@@ -439,7 +439,7 @@ export function AgentTaskWorkbench({
               <div className="grid grid-cols-1 gap-3 p-4 xl:grid-cols-3">
                 {/* Column 1: Typed Hypotheses & PlanRef */}
                 <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                  <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                  <h3 className="text-kicker font-semibold text-steel-700">
                     Typed hypotheses & PlanRef
                   </h3>
                   {taskDetail.hypotheses.length === 0 ? (
@@ -482,7 +482,7 @@ export function AgentTaskWorkbench({
 
                 {/* Column 2: Source Health & Missing Observations */}
                 <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                  <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                  <h3 className="text-kicker font-semibold text-steel-700">
                     Source health & missing observations
                   </h3>
                   <ul className="space-y-1.5">
@@ -521,7 +521,7 @@ export function AgentTaskWorkbench({
 
                 {/* Column 3: Server-Enforced Tool Call Trace */}
                 <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                  <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                  <h3 className="text-kicker font-semibold text-steel-700">
                     Observable tool call trace
                   </h3>
                   {taskDetail.toolCalls.length === 0 ? (

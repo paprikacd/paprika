@@ -775,7 +775,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                     className={cn(
                       "h-[26px] cursor-pointer px-2 font-mono text-meta font-medium tabular-nums",
                       active
-                        ? "bg-card text-foreground shadow-2xs"
+                        ? "bg-card text-foreground"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -914,7 +914,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                             className={cn(
                               "h-7 cursor-pointer px-2.5 font-cond text-meta font-medium transition-colors",
                               active
-                                ? "bg-card text-foreground shadow-2xs"
+                                ? "bg-card text-foreground"
                                 : "text-muted-foreground hover:text-foreground",
                             )}
                           >
@@ -925,7 +925,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5" aria-label="Quick query horizon filters">
-                      <span className="font-mono text-[10px] text-muted-foreground uppercase tracking-[0.05em]">
+                      <span className="text-meta text-muted-foreground">
                         Quick:
                       </span>
                       {QUICK_QUERY_CHIPS.map((chip) => {
@@ -938,7 +938,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                             aria-pressed={active}
                             onClick={() => setSearch((prev) => toggleQueryToken(prev, chip.token))}
                             className={cn(
-                              "cursor-pointer rounded-xs px-1.5 py-0.5 font-mono text-[11px] transition-colors",
+                              "cursor-pointer rounded-xs px-1.5 py-0.5 font-mono text-meta transition-colors",
                               active
                                 ? "bg-primary font-semibold text-primary-foreground"
                                 : "bg-inset/80 text-neutral-700 hover:bg-inset hover:text-foreground",
@@ -1246,7 +1246,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
               />
               <div className="grid grid-cols-1 divide-y divide-rule lg:grid-cols-[minmax(0,1.4fr)_minmax(20rem,1fr)] lg:divide-x lg:divide-y-0">
                 <div className="min-w-0">
-                  <div className="flex items-center justify-between border-b border-rule bg-inset/50 px-3.5 py-1.5 font-mono text-meta text-muted-foreground uppercase tracking-[0.06em]">
+                  <div className="flex items-center justify-between border-b border-rule bg-inset/50 px-3.5 py-1.5 text-meta text-muted-foreground">
                     <span>Dynamic attention targets</span>
                     <span>{feed.focusTargets.length} tracked</span>
                   </div>
@@ -1260,7 +1260,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                   />
                 </div>
                 <div className="min-w-0">
-                  <div className="flex items-center justify-between border-b border-rule bg-inset/50 px-3.5 py-1.5 font-mono text-meta text-muted-foreground uppercase tracking-[0.06em]">
+                  <div className="flex items-center justify-between border-b border-rule bg-inset/50 px-3.5 py-1.5 text-meta text-muted-foreground">
                     <span>Bounded horizon telemetry</span>
                     <span>seq #{feed.lastSequence.toString()}</span>
                   </div>

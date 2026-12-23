@@ -131,7 +131,7 @@ export function HookTimeline({ hooks }: { hooks: readonly HookStatus[] }) {
   return (
     <section aria-label="Hook and sync-wave timeline" className="space-y-3 pt-1">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-cond text-label font-semibold tracking-[0.06em] uppercase">
+        <h4 className="font-cond text-label font-semibold">
           Hook &amp; sync-wave timeline
         </h4>
         <ol
@@ -145,7 +145,7 @@ export function HookTimeline({ hooks }: { hooks: readonly HookStatus[] }) {
                   →
                 </span>
               ) : null}
-              <span className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta">
+              <span className="inline-flex items-center gap-1 rounded-[4px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta">
                 <StatusGlyph tone={group.tone} label={`${group.phase} ${group.tone}`} className="size-3" />
                 <span>{group.phase}</span>
                 <span className="text-neutral-600">
@@ -188,7 +188,7 @@ export function HookTimeline({ hooks }: { hooks: readonly HookStatus[] }) {
                 {group.waves.map((waveGroup) => (
                   <div key={`${group.phase}-wave-${waveGroup.wave}`} className="px-3 py-2.5">
                     {showWaveHeaders ? (
-                      <p className="mb-2 inline-flex items-center rounded-[2px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-neutral-700">
+                      <p className="mb-2 inline-flex items-center rounded-[4px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-neutral-700">
                         Wave {waveGroup.wave}
                       </p>
                     ) : null}
@@ -214,7 +214,7 @@ export function HookTimeline({ hooks }: { hooks: readonly HookStatus[] }) {
                                 </span>
                               ) : null}
                               {!showWaveHeaders && (hook.syncWave ?? 0) !== 0 ? (
-                                <span className="rounded-[2px] border border-rule bg-inset px-1 py-px font-mono text-meta text-neutral-700">
+                                <span className="rounded-[4px] border border-rule bg-inset px-1 py-px font-mono text-meta text-neutral-700">
                                   Wave {hook.syncWave}
                                 </span>
                               ) : null}

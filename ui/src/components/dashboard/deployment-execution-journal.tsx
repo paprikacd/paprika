@@ -156,14 +156,14 @@ function EventStatusIcon({ status }: { status: ExecutionJournalEventStatus }) {
   switch (status) {
     case ExecutionJournalEventStatus.PASSED:
     case ExecutionJournalEventStatus.ELIGIBLE:
-      return <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      return <CheckCircle2 className="h-4 w-4 shrink-0 text-status-healthy-text" aria-hidden="true" />
     case ExecutionJournalEventStatus.FAILED:
     case ExecutionJournalEventStatus.ABORTED:
-      return <XCircle className="h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+      return <XCircle className="h-4 w-4 shrink-0 text-status-failed-text" aria-hidden="true" />
     case ExecutionJournalEventStatus.PENDING:
-      return <Clock className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+      return <Clock className="h-4 w-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
     default:
-      return <Clock className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+      return <Clock className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden="true" />
   }
 }
 
@@ -178,8 +178,8 @@ function ApplicationCompositionSchematic({
   const extra = Math.max(0, components.length - 2)
 
   return (
-    <div className="rounded-md border border-border bg-muted/30 p-3">
-      <div className="mb-1 text-[11px] font-medium text-muted-foreground">Schematic</div>
+    <div className="rounded-[4px] border border-border bg-muted/30 p-3">
+      <div className="mb-1 text-meta font-medium text-muted-foreground">Schematic</div>
       <svg
         viewBox="0 0 320 136"
         className="mx-auto h-auto w-full max-w-[320px]"
@@ -192,28 +192,28 @@ function ApplicationCompositionSchematic({
           width="152"
           height="36"
           rx="6"
-          fill="#f1f5f9"
-          stroke="#475569"
+          fill="var(--surface-inset)"
+          stroke="var(--muted-foreground)"
           strokeWidth="1.25"
         />
-        <text x="160" y="30" textAnchor="middle" fontSize="12" fontWeight="600" fill="#0f172a">
+        <text x="160" y="30" textAnchor="middle" fontSize="12" fontWeight="600" fill="var(--foreground)">
           {appName.length > 22 ? `${appName.slice(0, 21)}…` : appName}
         </text>
 
         {shown.length === 1 ? (
           <>
-            <line x1="160" y1="44" x2="160" y2="74" stroke="#64748b" strokeWidth="1.25" />
+            <line x1="160" y1="44" x2="160" y2="74" stroke="var(--muted-foreground)" strokeWidth="1.25" />
             <rect
               x="64"
               y="74"
               width="192"
               height="48"
               rx="6"
-              fill="#f8fafc"
-              stroke="#475569"
+              fill="var(--surface-inset)"
+              stroke="var(--muted-foreground)"
               strokeWidth="1.25"
             />
-            <text x="160" y="94" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="#0f172a">
+            <text x="160" y="94" textAnchor="middle" fontSize="11.5" fontWeight="600" fill="var(--foreground)">
               {shown[0].name}
             </text>
             <text
@@ -222,17 +222,17 @@ function ApplicationCompositionSchematic({
               textAnchor="middle"
               fontSize="10.5"
               fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-              fill="#475569"
+              fill="var(--foreground)"
             >
               {shortDigest(shown[0].digest)}
             </text>
           </>
         ) : (
           <>
-            <line x1="160" y1="44" x2="160" y2="60" stroke="#64748b" strokeWidth="1.25" />
-            <line x1="80" y1="60" x2="240" y2="60" stroke="#64748b" strokeWidth="1.25" />
-            <line x1="80" y1="60" x2="80" y2="74" stroke="#64748b" strokeWidth="1.25" />
-            <line x1="240" y1="60" x2="240" y2="74" stroke="#64748b" strokeWidth="1.25" />
+            <line x1="160" y1="44" x2="160" y2="60" stroke="var(--muted-foreground)" strokeWidth="1.25" />
+            <line x1="80" y1="60" x2="240" y2="60" stroke="var(--muted-foreground)" strokeWidth="1.25" />
+            <line x1="80" y1="60" x2="80" y2="74" stroke="var(--muted-foreground)" strokeWidth="1.25" />
+            <line x1="240" y1="60" x2="240" y2="74" stroke="var(--muted-foreground)" strokeWidth="1.25" />
             {shown.map((comp, idx) => {
               const x = idx === 0 ? 10 : 170
               const cx = x + 70
@@ -244,8 +244,8 @@ function ApplicationCompositionSchematic({
                     width="140"
                     height="48"
                     rx="6"
-                    fill="#f8fafc"
-                    stroke="#475569"
+                    fill="var(--surface-inset)"
+                    stroke="var(--muted-foreground)"
                     strokeWidth="1.25"
                   />
                   <text
@@ -254,7 +254,7 @@ function ApplicationCompositionSchematic({
                     textAnchor="middle"
                     fontSize="11"
                     fontWeight="600"
-                    fill="#0f172a"
+                    fill="var(--foreground)"
                   >
                     {comp.name.length > 18 ? `${comp.name.slice(0, 17)}…` : comp.name}
                   </text>
@@ -264,7 +264,7 @@ function ApplicationCompositionSchematic({
                     textAnchor="middle"
                     fontSize="10.5"
                     fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-                    fill="#475569"
+                    fill="var(--foreground)"
                   >
                     {shortDigest(comp.digest)}
                   </text>
@@ -275,7 +275,7 @@ function ApplicationCompositionSchematic({
         )}
       </svg>
       {extra > 0 ? (
-        <div className="mt-1 text-center text-[11px] text-muted-foreground">
+        <div className="mt-1 text-center text-meta text-muted-foreground">
           + {extra} more component{extra === 1 ? "" : "s"}
         </div>
       ) : null}
@@ -419,11 +419,11 @@ export function DeploymentExecutionJournal({
     return (
       <Blueprint className={cn("p-6", className)}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-2.5 text-sm text-rose-900">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+          <div className="flex items-start gap-2.5 text-sm text-status-failed-text">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-status-failed-text" aria-hidden="true" />
             <div>
               <div className="font-semibold">Unable to load deployment execution journal</div>
-              <p className="mt-0.5 text-xs text-muted-foreground">
+              <p className="mt-0.5 text-note text-muted-foreground">
                 {journalQuery.error instanceof Error
                   ? journalQuery.error.message
                   : "Check control-plane access and retry."}
@@ -446,11 +446,11 @@ export function DeploymentExecutionJournal({
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <div className="space-y-1">
             <div className="font-semibold">Execution journal recorder is not configured</div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-note text-muted-foreground">
               {data.unavailableReason ||
                 "Enable --execution-journal-dir on the control plane to persist durable causal execution history."}
             </p>
-            <p className="text-[11px] text-muted-foreground">{data.chronologyNotice}</p>
+            <p className="text-meta text-muted-foreground">{data.chronologyNotice}</p>
           </div>
         </div>
       </Blueprint>
@@ -468,7 +468,7 @@ export function DeploymentExecutionJournal({
             <h2 className="truncate text-lg font-semibold tracking-tight text-foreground">
               Execution journal: {name} / {headerRelease}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-note text-muted-foreground">
               <span>
                 Config:{" "}
                 <span className="font-mono font-medium text-foreground">
@@ -490,10 +490,10 @@ export function DeploymentExecutionJournal({
 
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground"
+              className="inline-flex items-center gap-1.5 rounded-[4px] border border-border bg-card px-2.5 py-1.5 text-note font-medium text-foreground"
               data-testid="journal-recorded-history-badge"
             >
-              <Info className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+              <Info className="h-3.5 w-3.5 text-neutral-500" aria-hidden="true" />
               Recorded history
             </span>
             <Button
@@ -525,7 +525,7 @@ export function DeploymentExecutionJournal({
         </div>
 
         {exportNotice ? (
-          <div className="mt-2.5 rounded-md border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs text-sky-950">
+          <div className="mt-2.5 rounded-[4px] border border-status-progressing-line bg-status-progressing-fill px-3 py-1.5 text-note text-status-progressing-text">
             {exportNotice}
           </div>
         ) : null}
@@ -534,17 +534,17 @@ export function DeploymentExecutionJournal({
       {/* Explicit completeness gaps banner — never guesses missing history */}
       {data.gaps.length > 0 ? (
         <div
-          className="rounded-lg border border-amber-300 bg-amber-50/90 px-4 py-3 text-amber-950"
+          className="rounded-lg border border-status-degraded-line bg-status-degraded-fill px-4 py-3 text-status-degraded-text"
           role="status"
           data-testid="journal-recorder-gaps"
         >
           <div className="flex items-start gap-2.5">
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
             <div className="min-w-0 space-y-1">
-              <div className="text-xs font-semibold uppercase tracking-wide text-amber-900">
+              <div className="text-note font-semibold text-status-degraded-text">
                 Recorder completeness gaps ({data.gaps.length})
               </div>
-              <ul className="list-disc space-y-0.5 pl-4 text-xs">
+              <ul className="list-disc space-y-0.5 pl-4 text-note">
                 {data.gaps.map((g) => (
                   <li key={g.gapId}>
                     <span className="font-mono font-semibold">[{g.reason}]</span>{" "}
@@ -552,7 +552,7 @@ export function DeploymentExecutionJournal({
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-amber-900">
+              <p className="text-meta text-status-degraded-text">
                 Gaps are never backfilled by guessing from current workload health.
               </p>
             </div>
@@ -566,19 +566,19 @@ export function DeploymentExecutionJournal({
         <div className="min-w-0 space-y-4 lg:col-span-7">
           <Blueprint>
             <BoardHeader
-              title="EVENT LEDGER"
+              title="Event ledger"
               meta={`${data.events.length} event${data.events.length === 1 ? "" : "s"}`}
             />
             {data.events.length === 0 ? (
-              <div className="p-4 text-xs text-muted-foreground">
+              <div className="p-4 text-note text-muted-foreground">
                 No execution journal events recorded in this retention window yet.
               </div>
             ) : (
               <>
                 <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full border-collapse text-left text-note">
                     <thead>
-                      <tr className="border-b border-border bg-muted/30 text-[11px] font-medium text-muted-foreground">
+                      <tr className="border-b border-border bg-muted/30 text-meta font-medium text-muted-foreground">
                         <th className="px-4 py-2.5">Time</th>
                         <th className="px-3 py-2.5">Event</th>
                         <th className="px-4 py-2.5">Status</th>
@@ -593,7 +593,7 @@ export function DeploymentExecutionJournal({
                             onClick={() => setSelectedEventId(ev.eventId)}
                             className={cn(
                               "cursor-pointer transition-colors hover:bg-muted/40",
-                              isSelected && "bg-sky-50/90 shadow-[inset_3px_0_0_0_#0284c7]"
+                              isSelected && "bg-status-progressing-fill shadow-[inset_3px_0_0_0_var(--route-line)]"
                             )}
                             data-testid={`journal-row-${ev.eventId}`}
                           >
@@ -611,12 +611,12 @@ export function DeploymentExecutionJournal({
                                   {ev.title}
                                 </span>
                                 {ev.outOfOrder ? (
-                                  <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-900">
+                                  <span className="rounded border border-status-degraded-line bg-status-degraded-fill px-1.5 py-0.5 text-meta font-medium text-status-degraded-text">
                                     Out of order
                                   </span>
                                 ) : null}
                                 {ev.delayed ? (
-                                  <span className="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
+                                  <span className="rounded border border-neutral-300 bg-neutral-100 px-1.5 py-0.5 text-meta font-medium text-neutral-700">
                                     Delayed
                                   </span>
                                 ) : null}
@@ -647,17 +647,17 @@ export function DeploymentExecutionJournal({
                         className={cn(
                           "flex w-full items-start justify-between gap-2 px-3.5 py-3 text-left transition-colors",
                           isSelected
-                            ? "bg-sky-50/90 shadow-[inset_3px_0_0_0_#0284c7]"
+                            ? "bg-status-progressing-fill shadow-[inset_3px_0_0_0_var(--route-line)]"
                             : "bg-card hover:bg-muted/40"
                         )}
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <div className="font-mono text-[11px] text-muted-foreground">
+                          <div className="font-mono text-meta text-muted-foreground">
                             {formatTimeShort(ev.occurredAtUnixMs)} · #{Number(ev.ingestionSeq)}
                           </div>
-                          <div className="text-xs font-semibold text-foreground">{ev.title}</div>
+                          <div className="text-note font-semibold text-foreground">{ev.title}</div>
                         </div>
-                        <div className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-foreground">
+                        <div className="flex shrink-0 items-center gap-1 text-meta font-medium text-foreground">
                           <EventStatusIcon status={ev.status} />
                           <span>{statusLabel(ev.status)}</span>
                         </div>
@@ -668,7 +668,7 @@ export function DeploymentExecutionJournal({
               </>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-4 py-2.5 text-[11px] text-muted-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border bg-muted/20 px-4 py-2.5 text-meta text-muted-foreground">
               <span>
                 Retention limit: <span className="font-mono text-foreground">{data.retentionLimit}</span> ·
                 Evicted: <span className="font-mono text-foreground">{Number(data.evictedCount)}</span>
@@ -681,7 +681,7 @@ export function DeploymentExecutionJournal({
             </div>
           </Blueprint>
 
-          <p className="px-1 text-[11px] leading-relaxed text-muted-foreground">
+          <p className="px-1 text-meta leading-relaxed text-muted-foreground">
             {data.chronologyNotice}
           </p>
         </div>
@@ -691,20 +691,20 @@ export function DeploymentExecutionJournal({
           {selectedEvent ? (
             <Blueprint className="p-4" data-testid="journal-event-inspector">
               <div className="flex items-start gap-2.5 border-b border-border pb-3">
-                <div className="mt-0.5 rounded-md border border-border bg-muted/40 p-1.5">
-                  <Box className="h-4 w-4 text-slate-700" aria-hidden="true" />
+                <div className="mt-0.5 rounded-[4px] border border-border bg-muted/40 p-1.5">
+                  <Box className="h-4 w-4 text-neutral-700" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-base font-semibold text-foreground">
                     Event: {selectedEvent.title}
                   </h3>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-note text-muted-foreground">
                     {categoryTypeLabel(selectedEvent.category)}
                   </p>
                 </div>
               </div>
 
-              <dl className="mt-3 space-y-2 text-xs">
+              <dl className="mt-3 space-y-2 text-note">
                 <div className="grid grid-cols-3 gap-2">
                   <dt className="text-muted-foreground">Time</dt>
                   <dd className="col-span-2 font-mono text-foreground">
@@ -774,7 +774,7 @@ export function DeploymentExecutionJournal({
                       <button
                         type="button"
                         onClick={() => setSelectedEventId(selectedEvent.causalParentId)}
-                        className="font-mono text-sky-700 underline decoration-sky-400 underline-offset-2 hover:text-sky-900"
+                        className="font-mono text-status-progressing-text underline decoration-status-progressing-text underline-offset-2 hover:text-status-progressing-text"
                       >
                         {selectedEvent.causalParentId}
                       </button>
@@ -787,7 +787,7 @@ export function DeploymentExecutionJournal({
               {selectedEvent.resourceRef ? (
                 <div className="mt-4 border-t border-border pt-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <span className="text-meta font-semibold text-muted-foreground">
                       Execution resource
                     </span>
                     <StatusPill
@@ -795,11 +795,11 @@ export function DeploymentExecutionJournal({
                       label={retentionLabel(selectedEvent.resourceRef.retentionState)}
                     />
                   </div>
-                  <div className="font-mono text-xs text-foreground">
+                  <div className="font-mono text-note text-foreground">
                     {selectedEvent.resourceRef.kind}/{selectedEvent.resourceRef.name}
                   </div>
                   {selectedEvent.resourceRef.retentionDetail ? (
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-1 text-meta text-muted-foreground">
                       {selectedEvent.resourceRef.retentionDetail}
                     </p>
                   ) : null}
@@ -808,14 +808,14 @@ export function DeploymentExecutionJournal({
 
               {/* Linked #235 Rollout Decision Receipt */}
               {selectedEvent.linkedReceipt ? (
-                <div className="mt-3 rounded-md border border-border bg-muted/20 p-2.5 text-xs">
+                <div className="mt-3 rounded-[4px] border border-border bg-muted/20 p-2.5 text-note">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-foreground">Linked rollout receipt</span>
                     <Link
                       href={`/dashboard/rollouts/detail/?namespace=${encodeURIComponent(
                         selectedEvent.linkedReceipt.rolloutNamespace
                       )}&name=${encodeURIComponent(selectedEvent.linkedReceipt.rolloutName)}`}
-                      className="inline-flex items-center gap-1 font-mono text-[11px] text-sky-700 hover:underline"
+                      className="inline-flex items-center gap-1 font-mono text-meta text-status-progressing-text hover:underline"
                     >
                       {selectedEvent.linkedReceipt.receiptId}
                       <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -827,7 +827,7 @@ export function DeploymentExecutionJournal({
               {/* APPLICATION COMPOSITION schematic */}
               {selectedEvent.components.length > 0 ? (
                 <div className="mt-4 border-t border-border pt-3">
-                  <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  <div className="mb-2 text-meta font-semibold text-muted-foreground">
                     Application composition
                   </div>
                   <ApplicationCompositionSchematic
@@ -839,10 +839,10 @@ export function DeploymentExecutionJournal({
 
               {/* DETAILS section */}
               <div className="mt-4 border-t border-border pt-3">
-                <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-2 text-meta font-semibold text-muted-foreground">
                   Details
                 </div>
-                <dl className="space-y-1.5 text-xs">
+                <dl className="space-y-1.5 text-note">
                   <div className="grid grid-cols-3 gap-2">
                     <dt className="text-muted-foreground">Result</dt>
                     <dd className="col-span-2 text-foreground">
@@ -877,8 +877,8 @@ export function DeploymentExecutionJournal({
               </div>
 
               {selectedEvent.scopeNote ? (
-                <div className="mt-4 flex items-start gap-2 rounded-md border border-border bg-muted/30 px-3 py-2.5 text-[11px] leading-relaxed text-muted-foreground">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden="true" />
+                <div className="mt-4 flex items-start gap-2 rounded-[4px] border border-border bg-muted/30 px-3 py-2.5 text-meta leading-relaxed text-muted-foreground">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
                   <span>{selectedEvent.scopeNote}</span>
                 </div>
               ) : null}

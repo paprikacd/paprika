@@ -44,7 +44,7 @@ function StaleBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 border border-status-degraded-line bg-status-degraded-fill px-1.5 text-meta font-semibold tracking-[0.04em] text-status-degraded-text uppercase",
+        "inline-flex items-center gap-1 border border-status-degraded-line bg-status-degraded-fill px-1.5 text-meta font-semibold text-status-degraded-text",
         className
       )}
     >

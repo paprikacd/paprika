@@ -120,31 +120,31 @@ function formatUtcTimestamp(unixMs: bigint | number | undefined): string {
 function planStateBadgeClass(state: ReleaseTrainPlanState): string {
   switch (state) {
     case ReleaseTrainPlanState.READY:
-      return "border-emerald-300 bg-emerald-50 text-emerald-900"
+      return "border-status-healthy-line bg-status-healthy-fill text-status-healthy-text"
     case ReleaseTrainPlanState.BLOCKED:
-      return "border-red-300 bg-red-50 text-red-900"
+      return "border-status-failed-line bg-status-failed-fill text-status-failed-text"
     case ReleaseTrainPlanState.STALE:
     case ReleaseTrainPlanState.NEEDS_REVIEW:
     default:
-      return "border-amber-300 bg-amber-50 text-amber-950"
+      return "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
   }
 }
 
 function ReadinessIcon({ readiness }: { readiness: ReleaseTrainMemberReadiness }) {
   switch (readiness) {
     case ReleaseTrainMemberReadiness.READY:
-      return <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      return <CheckCircle2 className="size-4 shrink-0 text-status-healthy-text" aria-hidden="true" />
     case ReleaseTrainMemberReadiness.VERIFYING:
       return <Circle className="size-4 shrink-0 text-steel-500" strokeWidth={2.2} aria-hidden="true" />
     case ReleaseTrainMemberReadiness.BLOCKED_BY_WINDOW:
     case ReleaseTrainMemberReadiness.FAILED:
     case ReleaseTrainMemberReadiness.BLOCKED_BY_DEPENDENCY:
-      return <XCircle className="size-4 shrink-0 text-red-600" aria-hidden="true" />
+      return <XCircle className="size-4 shrink-0 text-status-failed-text" aria-hidden="true" />
     case ReleaseTrainMemberReadiness.AWAITING_APPROVAL:
     case ReleaseTrainMemberReadiness.DRIFTED:
     case ReleaseTrainMemberReadiness.DEGRADED:
     default:
-      return <AlertTriangle className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+      return <AlertTriangle className="size-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
   }
 }
 
@@ -196,28 +196,28 @@ function MemberSchematic({
   const svgHeight = hasUpstream ? 156 : 112
 
   return (
-    <div className="rounded-[2px] border border-rule bg-neutral-50/70 p-3">
-      <p className="mb-2 font-mono text-[10px] tracking-[0.06em] text-neutral-500">Schematic</p>
+    <div className="rounded-[4px] border border-rule bg-neutral-50/70 p-3">
+      <p className="mb-2 text-meta text-neutral-500">Schematic</p>
       <svg
         viewBox={`0 0 310 ${svgHeight}`}
         className="w-full"
         role="img"
         aria-label={`Pinned identity schematic for ${appLabel} and ${releaseLabel}`}
       >
-        <rect x="65" y="10" width="180" height="32" rx="4" fill="#eef2f6" stroke="#8596a8" strokeWidth="1.2" />
-        <text x="155" y="30" textAnchor="middle" fill="#18222f" fontSize="11.5" fontWeight="600" fontFamily="ui-monospace, monospace">
+        <rect x="65" y="10" width="180" height="32" rx="4" fill="var(--surface-inset)" stroke="var(--ahead)" strokeWidth="1.2" />
+        <text x="155" y="30" textAnchor="middle" fill="var(--foreground)" fontSize="11.5" fontWeight="600" fontFamily="var(--font-mono)">
           {appLabel.length > 26 ? `${appLabel.slice(0, 25)}…` : appLabel}
         </text>
-        <line x1="155" y1="42" x2="155" y2="66" stroke="#8596a8" strokeWidth="1.2" />
-        <rect x="75" y="66" width="160" height="32" rx="4" fill="#ffffff" stroke="#8596a8" strokeWidth="1.2" />
-        <text x="155" y="86" textAnchor="middle" fill="#18222f" fontSize="11.5" fontFamily="ui-monospace, monospace">
+        <line x1="155" y1="42" x2="155" y2="66" stroke="var(--ahead)" strokeWidth="1.2" />
+        <rect x="75" y="66" width="160" height="32" rx="4" fill="var(--card)" stroke="var(--ahead)" strokeWidth="1.2" />
+        <text x="155" y="86" textAnchor="middle" fill="var(--foreground)" fontSize="11.5" fontFamily="var(--font-mono)">
           {releaseLabel.length > 24 ? `${releaseLabel.slice(0, 23)}…` : releaseLabel}
         </text>
         {hasUpstream ? (
           <>
-            <line x1="155" y1="98" x2="155" y2="118" stroke="#9aa8b8" strokeDasharray="3 3" strokeWidth="1.1" />
-            <rect x="12" y="118" width="286" height="28" rx="4" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1" />
-            <text x="155" y="135.5" textAnchor="middle" fill="#475569" fontSize="9.5" fontFamily="ui-monospace, monospace">
+            <line x1="155" y1="98" x2="155" y2="118" stroke="var(--ahead)" strokeDasharray="3 3" strokeWidth="1.1" />
+            <rect x="12" y="118" width="286" height="28" rx="4" fill="var(--surface-inset)" stroke="var(--ahead)" strokeWidth="1" />
+            <text x="155" y="135.5" textAnchor="middle" fill="var(--foreground)" fontSize="9.5" fontFamily="var(--font-mono)">
               {(() => {
                 const raw = `${relatedEdges[0].fromName} -> ${relatedEdges[0].toName} (${dependencySourceLabel(relatedEdges[0].source)})`
                 return raw.length > 44 ? `${raw.slice(0, 43)}…` : raw
@@ -526,11 +526,11 @@ export function ReleaseTrainPlanWorkbench({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           {plans.length > 0 ? (
-            <label className="flex items-center gap-1.5 text-xs text-neutral-600">
+            <label className="flex items-center gap-1.5 text-note text-neutral-600">
               <span className="sr-only">Select saved plan</span>
               <select
                 aria-label="Saved release train plans"
-                className="h-8 rounded-[2px] border border-rule bg-card px-2.5 font-mono text-xs text-neutral-900"
+                className="h-8 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note text-neutral-900"
                 value={activePlan ? `${activePlan.namespace}/${activePlan.name}` : ""}
                 onChange={(e) => {
                   const chosen = plans.find((p) => `${p.namespace}/${p.name}` === e.target.value)
@@ -545,14 +545,14 @@ export function ReleaseTrainPlanWorkbench({
               </select>
             </label>
           ) : (
-            <span className="text-xs text-neutral-500">Multi-application version sets</span>
+            <span className="text-note text-neutral-500">Multi-application version sets</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setComposerOpen((v) => !v)}
-            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
+            className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-rule bg-card px-3 text-note font-medium text-neutral-800 hover:bg-neutral-50"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             {composerOpen ? "Close editor" : "Edit / new version set"}
@@ -564,61 +564,61 @@ export function ReleaseTrainPlanWorkbench({
       {composerOpen ? (
         <section
           aria-label="Version-set composer"
-          className="relative rounded-[2px] border border-rule bg-card p-4"
+          className="relative rounded-[4px] border border-rule bg-card p-4"
         >
           <BlueprintMark className="-top-1.5 -left-1.5" />
           <BlueprintMark className="-right-1.5 -bottom-1.5" />
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-cond text-sm font-semibold tracking-[0.06em] text-neutral-900 uppercase">
+              <h2 className="font-cond text-sm font-semibold text-neutral-900">
                 Compose or edit version set
               </h2>
-              <p className="text-xs text-neutral-600">
+              <p className="text-note text-neutral-600">
                 Pin member Applications and declare explicit compatibility assumptions. Changing membership or pins creates a new revision on save.
               </p>
             </div>
-            <span className="rounded-[2px] border border-rule bg-neutral-50 px-2 py-0.5 font-mono text-[11px] text-neutral-600">
+            <span className="rounded-[4px] border border-rule bg-neutral-50 px-2 py-0.5 font-mono text-meta text-neutral-600">
               Planning only
             </span>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <label className="flex flex-col gap-1 text-xs">
+            <label className="flex flex-col gap-1 text-note">
               <span className="font-medium text-neutral-700">Plan name</span>
               <input
                 type="text"
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
                 placeholder="train-2026.11"
-                className="h-8 rounded-[2px] border border-rule bg-white px-2.5 font-mono text-xs text-neutral-900"
+                className="h-8 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note text-neutral-900"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs">
+            <label className="flex flex-col gap-1 text-note">
               <span className="font-medium text-neutral-700">Namespace</span>
               <input
                 type="text"
                 value={draftNamespace}
                 onChange={(e) => setDraftNamespace(e.target.value)}
                 placeholder="production"
-                className="h-8 rounded-[2px] border border-rule bg-white px-2.5 font-mono text-xs text-neutral-900"
+                className="h-8 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note text-neutral-900"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs">
+            <label className="flex flex-col gap-1 text-note">
               <span className="font-medium text-neutral-700">Project scope</span>
               <input
                 type="text"
                 value={draftProject}
                 onChange={(e) => setDraftProject(e.target.value)}
                 placeholder="commerce"
-                className="h-8 rounded-[2px] border border-rule bg-white px-2.5 font-mono text-xs text-neutral-900"
+                className="h-8 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note text-neutral-900"
               />
             </label>
           </div>
 
           <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
             {/* Member selector */}
-            <div className="space-y-2 rounded-[2px] border border-rule bg-neutral-50/50 p-3">
-              <p className="font-mono text-[11px] font-medium tracking-[0.06em] text-neutral-700 uppercase">
+            <div className="space-y-2 rounded-[4px] border border-rule bg-neutral-50/50 p-3">
+              <p className="text-meta font-medium text-neutral-700">
                 Pinned member applications ({draftMembers.length})
               </p>
               <div className="flex gap-2">
@@ -633,12 +633,12 @@ export function ReleaseTrainPlanWorkbench({
                     }
                   }}
                   placeholder="namespace/application or application"
-                  className="h-8 min-w-0 flex-1 rounded-[2px] border border-rule bg-white px-2.5 font-mono text-xs text-neutral-900"
+                  className="h-8 min-w-0 flex-1 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note text-neutral-900"
                 />
                 <button
                   type="button"
                   onClick={handleAddCustomMember}
-                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[2px] border border-rule bg-white px-2.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
+                  className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-[4px] border border-rule bg-card px-2.5 text-note font-medium text-neutral-800 hover:bg-neutral-50"
                 >
                   <Plus className="size-3.5" aria-hidden="true" />
                   Add
@@ -659,10 +659,10 @@ export function ReleaseTrainPlanWorkbench({
                           )
                         }
                         className={cn(
-                          "cursor-pointer rounded-[2px] border px-2 py-0.5 font-mono text-[11px]",
+                          "cursor-pointer rounded-[4px] border px-2 py-0.5 font-mono text-meta",
                           active
                             ? "border-primary bg-primary/10 text-primary"
-                            : "border-rule bg-white text-neutral-700 hover:bg-neutral-100"
+                            : "border-rule bg-card text-neutral-700 hover:bg-neutral-100"
                         )}
                       >
                         {active ? "✓ " : "+ "}
@@ -676,14 +676,14 @@ export function ReleaseTrainPlanWorkbench({
                 {draftMembers.map((key) => (
                   <li
                     key={key}
-                    className="flex items-center justify-between rounded-[2px] border border-rule bg-white px-2.5 py-1 font-mono text-xs text-neutral-800"
+                    className="flex items-center justify-between rounded-[4px] border border-rule bg-card px-2.5 py-1 font-mono text-note text-neutral-800"
                   >
                     <span className="truncate">{key}</span>
                     <button
                       type="button"
                       aria-label={`Remove ${key}`}
                       onClick={() => setDraftMembers((prev) => prev.filter((k) => k !== key))}
-                      className="cursor-pointer text-neutral-400 hover:text-red-600"
+                      className="cursor-pointer text-neutral-400 hover:text-status-failed-text"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                     </button>
@@ -693,9 +693,9 @@ export function ReleaseTrainPlanWorkbench({
             </div>
 
             {/* Compatibility assumption editor */}
-            <div className="space-y-2 rounded-[2px] border border-rule bg-neutral-50/50 p-3">
+            <div className="space-y-2 rounded-[4px] border border-rule bg-neutral-50/50 p-3">
               <div className="flex items-center justify-between">
-                <p className="font-mono text-[11px] font-medium tracking-[0.06em] text-neutral-700 uppercase">
+                <p className="text-meta font-medium text-neutral-700">
                   Declared compatibility assumptions
                 </p>
                 <button
@@ -711,20 +711,20 @@ export function ReleaseTrainPlanWorkbench({
                       },
                     ])
                   }
-                  className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-[2px] border border-rule bg-white px-2 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+                  className="inline-flex h-6 cursor-pointer items-center gap-1 rounded-[4px] border border-rule bg-card px-2 text-meta font-medium text-neutral-700 hover:bg-neutral-50"
                 >
                   <Plus className="size-3" aria-hidden="true" />
                   Add assumption
                 </button>
               </div>
               {draftCompat.length === 0 ? (
-                <p className="text-xs text-neutral-500">
+                <p className="text-note text-neutral-500">
                   No manual compatibility assumptions declared. Observed promotion and ApplicationSet RollingSync edges are discovered automatically.
                 </p>
               ) : (
                 <div className="space-y-2">
                   {draftCompat.map((row, idx) => (
-                    <div key={idx} className="grid grid-cols-1 gap-1.5 rounded-[2px] border border-rule bg-white p-2 sm:grid-cols-12">
+                    <div key={idx} className="grid grid-cols-1 gap-1.5 rounded-[4px] border border-rule bg-card p-2 sm:grid-cols-12">
                       <input
                         type="text"
                         aria-label={`Assumption ${idx + 1} from`}
@@ -735,7 +735,7 @@ export function ReleaseTrainPlanWorkbench({
                           )
                         }
                         placeholder="from app"
-                        className="h-7 rounded-[2px] border border-rule px-2 font-mono text-[11px] sm:col-span-3"
+                        className="h-7 rounded-[4px] border border-rule px-2 font-mono text-meta sm:col-span-3"
                       />
                       <input
                         type="text"
@@ -747,7 +747,7 @@ export function ReleaseTrainPlanWorkbench({
                           )
                         }
                         placeholder="to app"
-                        className="h-7 rounded-[2px] border border-rule px-2 font-mono text-[11px] sm:col-span-3"
+                        className="h-7 rounded-[4px] border border-rule px-2 font-mono text-meta sm:col-span-3"
                       />
                       <select
                         aria-label={`Assumption ${idx + 1} status`}
@@ -761,7 +761,7 @@ export function ReleaseTrainPlanWorkbench({
                             )
                           )
                         }
-                        className="h-7 rounded-[2px] border border-rule px-1.5 text-[11px] sm:col-span-3"
+                        className="h-7 rounded-[4px] border border-rule px-1.5 text-meta sm:col-span-3"
                       >
                         <option value={ReleaseTrainCompatibilityStatus.COMPATIBLE}>Compatible</option>
                         <option value={ReleaseTrainCompatibilityStatus.UNKNOWN}>Unknown</option>
@@ -778,13 +778,13 @@ export function ReleaseTrainPlanWorkbench({
                             )
                           }
                           placeholder="Evidence note"
-                          className="h-7 min-w-0 flex-1 rounded-[2px] border border-rule px-2 text-[11px]"
+                          className="h-7 min-w-0 flex-1 rounded-[4px] border border-rule px-2 text-meta"
                         />
                         <button
                           type="button"
                           aria-label={`Remove assumption ${idx + 1}`}
                           onClick={() => setDraftCompat((prev) => prev.filter((_, i) => i !== idx))}
-                          className="cursor-pointer p-1 text-neutral-400 hover:text-red-600"
+                          className="cursor-pointer p-1 text-neutral-400 hover:text-status-failed-text"
                         >
                           <Trash2 className="size-3.5" aria-hidden="true" />
                         </button>
@@ -801,7 +801,7 @@ export function ReleaseTrainPlanWorkbench({
               type="button"
               disabled={saving || draftMembers.length === 0}
               onClick={() => void handleReviewVersionSet()}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-rule bg-white px-3 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-rule bg-card px-3 text-note font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
             >
               <Search className="size-3.5" aria-hidden="true" />
               Preview draft
@@ -810,7 +810,7 @@ export function ReleaseTrainPlanWorkbench({
               type="button"
               disabled={saving || draftMembers.length === 0 || !draftName.trim()}
               onClick={() => void handleSaveOrRefreshPlan()}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-primary px-3 text-note font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               <Save className="size-3.5" aria-hidden="true" />
               Save version set
@@ -820,35 +820,35 @@ export function ReleaseTrainPlanWorkbench({
       ) : null}
 
       {error ? (
-        <div role="alert" className="rounded-[2px] border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
+        <div role="alert" className="rounded-[4px] border border-status-failed-line bg-status-failed-fill px-3.5 py-2.5 text-note text-status-failed-text">
           {error}
         </div>
       ) : null}
       {statusMessage ? (
-        <div role="status" className="rounded-[2px] border border-steel-300 bg-steel-50 px-3.5 py-2 text-xs text-steel-900">
+        <div role="status" className="rounded-[4px] border border-steel-300 bg-steel-50 px-3.5 py-2 text-note text-steel-900">
           {statusMessage}
         </div>
       ) : null}
 
       {loading && !activePlan ? (
-        <div className="rounded-[2px] border border-rule bg-card p-8 text-center text-sm text-neutral-500">
+        <div className="rounded-[4px] border border-rule bg-card p-8 text-center text-sm text-neutral-500">
           Loading release train plans…
         </div>
       ) : !activePlan ? (
-        <div className="relative rounded-[2px] border border-rule bg-card p-8 text-center">
+        <div className="relative rounded-[4px] border border-rule bg-card p-8 text-center">
           <BlueprintMark className="-top-1.5 -left-1.5" />
           <BlueprintMark className="-right-1.5 -bottom-1.5" />
           <Layers className="mx-auto size-8 text-steel-400" aria-hidden="true" />
           <h2 className="mt-3 font-cond text-lg font-semibold text-neutral-900">
             No release-train version sets saved yet
           </h2>
-          <p className="mx-auto mt-1 max-w-md text-xs text-neutral-600">
+          <p className="mx-auto mt-1 max-w-md text-note text-neutral-600">
             Create a read-only multi-application version set to pin candidate releases, review RollingSync owner batches, and inspect constituent blockers without creating an execution coordinator.
           </p>
           <button
             type="button"
             onClick={() => setComposerOpen(true)}
-            className="mt-4 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] bg-primary px-3.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+            className="mt-4 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-primary px-3.5 text-note font-medium text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             Create version-set plan
@@ -859,7 +859,7 @@ export function ReleaseTrainPlanWorkbench({
           {/* Ruled Plan Header (matching F28U) */}
           <section
             aria-label="Release train plan header"
-            className="relative rounded-[2px] border border-rule bg-card px-4 py-4 sm:px-5"
+            className="relative rounded-[4px] border border-rule bg-card px-4 py-4 sm:px-5"
           >
             <BlueprintMark className="-top-1.5 -left-1.5" />
             <BlueprintMark className="-top-1.5 -right-1.5" />
@@ -874,7 +874,7 @@ export function ReleaseTrainPlanWorkbench({
                   </h2>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 self-start rounded-[2px] border px-2.5 py-0.5 text-xs font-medium sm:self-auto",
+                      "inline-flex items-center gap-1.5 self-start rounded-[4px] border px-2.5 py-0.5 text-note font-medium sm:self-auto",
                       planStateBadgeClass(activePlan.planState)
                     )}
                   >
@@ -883,11 +883,11 @@ export function ReleaseTrainPlanWorkbench({
                   </span>
                 </div>
                 {activePlan.primaryOwnerLabel ? (
-                  <p className="text-xs text-neutral-600">
+                  <p className="text-note text-neutral-600">
                     Owner · <span className="font-medium text-neutral-900">{activePlan.primaryOwnerLabel}</span>
                   </p>
                 ) : null}
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-neutral-600">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-note text-neutral-600">
                   <span>
                     Revision{" "}
                     <strong className="font-mono font-semibold text-neutral-900">
@@ -922,7 +922,7 @@ export function ReleaseTrainPlanWorkbench({
                   type="button"
                   disabled={saving}
                   onClick={() => void handleReviewVersionSet()}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-primary px-3 text-note font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                 >
                   <Search className="size-3.5" aria-hidden="true" />
                   Review version set
@@ -932,7 +932,7 @@ export function ReleaseTrainPlanWorkbench({
                     type="button"
                     disabled={saving}
                     onClick={() => void handleSaveOrRefreshPlan(activePlan.revision)}
-                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-amber-400 bg-amber-50 px-3 text-xs font-medium text-amber-950 hover:bg-amber-100 disabled:opacity-50"
+                    className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-3 text-note font-medium text-status-degraded-text hover:bg-status-degraded-fill disabled:opacity-50"
                   >
                     <RefreshCw className="size-3.5" aria-hidden="true" />
                     Refresh pins (rev {formatRevision(activePlan.revision + 1)})
@@ -941,7 +941,7 @@ export function ReleaseTrainPlanWorkbench({
                 {selectedMember?.links?.overviewUrl ? (
                   <Link
                     href={selectedMember.links.overviewUrl}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-rule bg-card px-3 text-note font-medium text-neutral-800 hover:bg-neutral-50"
                   >
                     <ExternalLink className="size-3.5" aria-hidden="true" />
                     Open member
@@ -950,7 +950,7 @@ export function ReleaseTrainPlanWorkbench({
                 <button
                   type="button"
                   onClick={handleExportPlan}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-rule bg-card px-3 text-note font-medium text-neutral-800 hover:bg-neutral-50"
                 >
                   <Download className="size-3.5" aria-hidden="true" />
                   Export
@@ -963,12 +963,12 @@ export function ReleaseTrainPlanWorkbench({
           {activePlan.planStale || activePlan.planBlockers.length > 0 || activePlan.membershipDrift.length > 0 ? (
             <div
               role="status"
-              className="rounded-[2px] border border-amber-300 bg-amber-50/90 px-4 py-3 text-xs text-amber-950"
+              className="rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-4 py-3 text-note text-status-degraded-text"
             >
               <div className="flex items-start gap-2">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden="true" />
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
                 <div className="min-w-0 space-y-1">
-                  <p className="font-mono text-[11px] font-semibold tracking-[0.06em] uppercase">
+                  <p className="text-meta font-semibold">
                     {activePlan.planStale
                       ? "Pinned version set is stale — refresh to create a new review revision"
                       : "Plan integrity blockers prevent Ready status"}
@@ -996,7 +996,7 @@ export function ReleaseTrainPlanWorkbench({
               {/* VERSION-SET MATRIX */}
               <section
                 aria-label="Version-set matrix"
-                className="relative rounded-[2px] border border-rule bg-card"
+                className="relative rounded-[4px] border border-rule bg-card"
               >
                 <BlueprintMark className="-top-1.5 -left-1.5" />
                 <BlueprintMark className="-top-1.5 -right-1.5" />
@@ -1004,19 +1004,19 @@ export function ReleaseTrainPlanWorkbench({
                 <BlueprintMark className="-right-1.5 -bottom-1.5" />
 
                 <div className="flex items-center justify-between border-b border-rule px-4 py-3">
-                  <h2 className="font-cond text-sm font-bold tracking-[0.06em] text-neutral-950 uppercase">
+                  <h2 className="font-cond text-sm font-bold text-neutral-950">
                     Version-set matrix ({activePlan.members.length})
                   </h2>
-                  <span className="rounded-[2px] border border-rule bg-neutral-50 px-2 py-0.5 font-mono text-[11px] text-neutral-600">
+                  <span className="rounded-[4px] border border-rule bg-neutral-50 px-2 py-0.5 font-mono text-meta text-neutral-600">
                     Planning only
                   </span>
                 </div>
 
                 {/* Desktop Table */}
                 <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full border-collapse text-left text-note">
                     <thead>
-                      <tr className="border-b border-rule bg-neutral-50/70 font-mono text-[11px] font-medium text-neutral-500">
+                      <tr className="border-b border-rule bg-neutral-50/70 font-mono text-meta font-medium text-neutral-500">
                         <th className="px-4 py-2.5">Member</th>
                         <th className="px-3 py-2.5">Version</th>
                         <th className="px-3 py-2.5">Release</th>
@@ -1049,13 +1049,13 @@ export function ReleaseTrainPlanWorkbench({
                                   <div className="flex items-center gap-1.5">
                                     <span className="font-semibold text-neutral-950">{pinned.name}</span>
                                     {member.stale ? (
-                                      <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.2 font-mono text-[10px] text-amber-900">
+                                      <span className="rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-1.5 py-0.2 font-mono text-meta text-status-degraded-text">
                                         Drifted
                                       </span>
                                     ) : null}
                                   </div>
                                   {member.rollingSync ? (
-                                    <span className="font-mono text-[10px] text-neutral-500">
+                                    <span className="font-mono text-meta text-neutral-500">
                                       Step {member.rollingSync.stepIndex} · {member.rollingSync.applicationSetName}
                                     </span>
                                   ) : null}
@@ -1107,17 +1107,17 @@ export function ReleaseTrainPlanWorkbench({
                             <Box className="size-3.5 text-steel-500" aria-hidden="true" />
                             {pinned.name}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-neutral-900">
+                          <span className="inline-flex items-center gap-1 text-note font-medium text-neutral-900">
                             <ReadinessIcon readiness={member.readiness} />
                             {member.readinessLabel || "Unknown"}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-neutral-600">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-meta text-neutral-600">
                           <span>{pinned.version || "—"}</span>
                           <span>·</span>
                           <span>{pinned.releaseName || "—"}</span>
                           {member.stale ? (
-                            <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1 text-[10px] text-amber-900">
+                            <span className="rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-1 text-meta text-status-degraded-text">
                               Drifted
                             </span>
                           ) : null}
@@ -1132,17 +1132,17 @@ export function ReleaseTrainPlanWorkbench({
               {ownerRollingSyncMembers.length > 0 ? (
                 <section
                   aria-label="Owner RollingSync context"
-                  className="rounded-[2px] border border-rule bg-card p-4"
+                  className="rounded-[4px] border border-rule bg-card p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-cond text-xs font-bold tracking-[0.08em] text-neutral-900 uppercase">
+                    <h3 className="font-cond text-note font-bold text-neutral-900">
                       Owner-supplied RollingSync context
                     </h3>
-                    <span className="font-mono text-[10px] text-neutral-500">
+                    <span className="font-mono text-meta text-neutral-500">
                       Read-only controller input
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-neutral-600">
+                  <p className="mt-1 text-note text-neutral-600">
                     {ownerRollingSyncMembers[0].rollingSync?.ownerNote}
                   </p>
                   <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -1152,20 +1152,20 @@ export function ReleaseTrainPlanWorkbench({
                       return (
                         <div
                           key={`${m.pinned.namespace}/${m.pinned.name}`}
-                          className="rounded-[2px] border border-rule bg-neutral-50/70 px-3 py-2 text-xs"
+                          className="rounded-[4px] border border-rule bg-neutral-50/70 px-3 py-2 text-note"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold text-neutral-900">{m.pinned.name}</span>
-                            <span className="font-mono text-[11px] text-steel-700">
+                            <span className="font-mono text-meta text-steel-700">
                               {rs.unmatchedTrailingBatch
                                 ? `Trailing (${rs.stepIndex})`
                                 : `Step ${rs.stepIndex}/${rs.totalSteps}`}
                             </span>
                           </div>
-                          <div className="mt-1 flex flex-wrap gap-x-2 text-[11px] text-neutral-600">
+                          <div className="mt-1 flex flex-wrap gap-x-2 text-meta text-neutral-600">
                             <span>maxUpdate: <strong className="font-mono">{rs.maxUpdate || "100%"}</strong></span>
                             {rs.waitingFor ? (
-                              <span className="text-amber-800">waiting: {rs.waitingFor}</span>
+                              <span className="text-status-degraded-text">waiting: {rs.waitingFor}</span>
                             ) : null}
                           </div>
                         </div>
@@ -1178,24 +1178,24 @@ export function ReleaseTrainPlanWorkbench({
               {/* Observed Dependencies vs Declared Compatibility Assumptions */}
               <section
                 aria-label="Dependencies and compatibility assumptions"
-                className="rounded-[2px] border border-rule bg-card p-4"
+                className="rounded-[4px] border border-rule bg-card p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-cond text-xs font-bold tracking-[0.08em] text-neutral-900 uppercase">
+                  <h3 className="font-cond text-note font-bold text-neutral-900">
                     Observed relationships &amp; declared compatibility ({activePlan.dependencies.length})
                   </h3>
-                  <span className="font-mono text-[10px] text-neutral-500">
+                  <span className="font-mono text-meta text-neutral-500">
                     Observed edges stay distinct from manual claims
                   </span>
                 </div>
                 {activePlan.dependencies.length === 0 ? (
-                  <p className="mt-2 text-xs text-neutral-500">
+                  <p className="mt-2 text-note text-neutral-500">
                     No cross-application promotion edges, RollingSync step orderings, or manual compatibility assumptions recorded for this version set.
                   </p>
                 ) : (
                   <ul className="mt-2.5 divide-y divide-rule border-t border-rule">
                     {activePlan.dependencies.map((edge, idx) => (
-                      <li key={idx} className="flex flex-col gap-1 py-2.5 text-xs sm:flex-row sm:items-center sm:justify-between">
+                      <li key={idx} className="flex flex-col gap-1 py-2.5 text-note sm:flex-row sm:items-center sm:justify-between">
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <GitBranch className="size-3.5 shrink-0 text-steel-500" aria-hidden="true" />
@@ -1204,10 +1204,10 @@ export function ReleaseTrainPlanWorkbench({
                             </span>
                             <span
                               className={cn(
-                                "rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px]",
+                                "rounded-[4px] border px-1.5 py-0.5 font-mono text-meta",
                                 edge.source === ReleaseTrainDependencySource.DECLARED_COMPATIBILITY
                                   ? "border-steel-300 bg-steel-50 text-steel-800"
-                                  : "border-emerald-300 bg-emerald-50 text-emerald-900"
+                                  : "border-status-healthy-line bg-status-healthy-fill text-status-healthy-text"
                               )}
                             >
                               {dependencySourceLabel(edge.source)}
@@ -1215,30 +1215,30 @@ export function ReleaseTrainPlanWorkbench({
                             {edge.source === ReleaseTrainDependencySource.DECLARED_COMPATIBILITY ? (
                               <span
                                 className={cn(
-                                  "rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px]",
+                                  "rounded-[4px] border px-1.5 py-0.5 font-mono text-meta",
                                   edge.compatibilityStatus === ReleaseTrainCompatibilityStatus.COMPATIBLE
-                                    ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                                    ? "border-status-healthy-line bg-status-healthy-fill text-status-healthy-text"
                                     : edge.compatibilityStatus === ReleaseTrainCompatibilityStatus.INCOMPATIBLE
-                                      ? "border-red-300 bg-red-50 text-red-900"
-                                      : "border-amber-300 bg-amber-50 text-amber-900"
+                                      ? "border-status-failed-line bg-status-failed-fill text-status-failed-text"
+                                      : "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
                                 )}
                               >
                                 {compatibilityStatusLabel(edge.compatibilityStatus)}
                               </span>
                             ) : null}
                             {!edge.resolved ? (
-                              <span className="rounded-[2px] border border-red-300 bg-red-50 px-1.5 py-0.5 font-mono text-[10px] text-red-900">
+                              <span className="rounded-[4px] border border-status-failed-line bg-status-failed-fill px-1.5 py-0.5 font-mono text-meta text-status-failed-text">
                                 Unresolved
                               </span>
                             ) : null}
                             {edge.inCycle ? (
-                              <span className="rounded-[2px] border border-red-300 bg-red-50 px-1.5 py-0.5 font-mono text-[10px] text-red-900">
+                              <span className="rounded-[4px] border border-status-failed-line bg-status-failed-fill px-1.5 py-0.5 font-mono text-meta text-status-failed-text">
                                 Cycle
                               </span>
                             ) : null}
                           </div>
                           {edge.note ? (
-                            <p className="mt-0.5 text-[11px] text-neutral-600">{edge.note}</p>
+                            <p className="mt-0.5 text-meta text-neutral-600">{edge.note}</p>
                           ) : null}
                         </div>
                       </li>
@@ -1248,7 +1248,7 @@ export function ReleaseTrainPlanWorkbench({
               </section>
 
               {/* Planning-Only Scope Notice */}
-              <p className="flex items-start gap-2 text-xs text-neutral-500">
+              <p className="flex items-start gap-2 text-note text-neutral-500">
                 <Info className="mt-0.5 size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
                 <span>{activePlan.planningOnlyNotice}</span>
               </p>
@@ -1258,7 +1258,7 @@ export function ReleaseTrainPlanWorkbench({
             {selectedMember?.pinned ? (
               <aside
                 aria-label="Selected member inspector"
-                className="relative rounded-[2px] border border-rule bg-card p-4"
+                className="relative rounded-[4px] border border-rule bg-card p-4"
               >
                 <BlueprintMark className="-top-1.5 -left-1.5" />
                 <BlueprintMark className="-top-1.5 -right-1.5" />
@@ -1271,12 +1271,12 @@ export function ReleaseTrainPlanWorkbench({
                     <h2 className="font-cond text-lg leading-tight font-bold text-neutral-950">
                       {selectedMember.pinned.name}
                     </h2>
-                    <p className="text-xs text-neutral-500">Version-set member</p>
+                    <p className="text-note text-neutral-500">Version-set member</p>
                   </div>
                 </div>
 
                 {/* Pinned Identity Key-Value Table */}
-                <dl className="mt-3 space-y-2 text-xs">
+                <dl className="mt-3 space-y-2 text-note">
                   <div className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-2">
                     <dt className="text-neutral-500">Version</dt>
                     <dd className="font-mono font-medium text-neutral-950">
@@ -1308,7 +1308,7 @@ export function ReleaseTrainPlanWorkbench({
                   {selectedMember.pinned.imageIdentity ? (
                     <div className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-2">
                       <dt className="text-neutral-500">Image</dt>
-                      <dd className="truncate font-mono text-[11px] text-neutral-800" title={selectedMember.pinned.imageIdentity}>
+                      <dd className="truncate font-mono text-meta text-neutral-800" title={selectedMember.pinned.imageIdentity}>
                         {selectedMember.pinned.imageIdentity}
                       </dd>
                     </div>
@@ -1327,7 +1327,7 @@ export function ReleaseTrainPlanWorkbench({
                   </div>
                   <div className="grid grid-cols-[100px_minmax(0,1fr)] items-baseline gap-2">
                     <dt className="text-neutral-500">Observed</dt>
-                    <dd className="font-mono text-[11px] text-neutral-700">
+                    <dd className="font-mono text-meta text-neutral-700">
                       {formatUtcTimestamp(selectedMember.pinned.observedAtUnixMs)}
                     </dd>
                   </div>
@@ -1342,11 +1342,11 @@ export function ReleaseTrainPlanWorkbench({
 
                 {/* Member Pin Drift Callout */}
                 {selectedMember.drift.length > 0 ? (
-                  <div className="mt-4 rounded-[2px] border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950">
-                    <p className="font-mono text-[10px] font-semibold tracking-[0.08em] uppercase">
+                  <div className="mt-4 rounded-[4px] border border-status-degraded-line bg-status-degraded-fill p-2.5 text-note text-status-degraded-text">
+                    <p className="text-meta font-semibold">
                       Pin drift detected ({selectedMember.drift.length})
                     </p>
-                    <ul className="mt-1 space-y-1 text-[11px]">
+                    <ul className="mt-1 space-y-1 text-meta">
                       {selectedMember.drift.map((d, i) => (
                         <li key={i}>
                           <span className="font-mono font-medium">{d.field}:</span>{" "}
@@ -1360,10 +1360,10 @@ export function ReleaseTrainPlanWorkbench({
 
                 {/* Member Context */}
                 <div className="mt-4 border-t border-rule pt-3">
-                  <h3 className="font-mono text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase">
+                  <h3 className="text-meta font-semibold text-neutral-600">
                     Member context
                   </h3>
-                  <dl className="mt-2 space-y-1.5 text-xs">
+                  <dl className="mt-2 space-y-1.5 text-note">
                     <div className="grid grid-cols-[100px_minmax(0,1fr)] gap-2">
                       <dt className="text-neutral-500">Owner</dt>
                       <dd className="font-mono text-neutral-900">
@@ -1393,17 +1393,17 @@ export function ReleaseTrainPlanWorkbench({
                 {/* Constituent Blockers */}
                 {selectedMember.blockers.length > 0 ? (
                   <div className="mt-4 border-t border-rule pt-3">
-                    <h3 className="font-mono text-[10px] font-semibold tracking-[0.12em] text-red-700 uppercase">
+                    <h3 className="text-meta font-semibold text-status-failed-text">
                       Constituent blockers ({selectedMember.blockers.length})
                     </h3>
-                    <ul className="mt-2 space-y-1.5 text-xs">
+                    <ul className="mt-2 space-y-1.5 text-note">
                       {selectedMember.blockers.map((b, i) => (
                         <li
                           key={i}
-                          className="rounded-[2px] border border-red-200 bg-red-50/70 px-2.5 py-2 text-red-950"
+                          className="rounded-[4px] border border-status-failed-line bg-status-failed-fill px-2.5 py-2 text-status-failed-text"
                         >
                           <p className="font-medium">{b.summary}</p>
-                          {b.detail ? <p className="mt-0.5 text-[11px] text-red-900/80">{b.detail}</p> : null}
+                          {b.detail ? <p className="mt-0.5 text-meta text-status-failed-text">{b.detail}</p> : null}
                         </li>
                       ))}
                     </ul>
@@ -1412,7 +1412,7 @@ export function ReleaseTrainPlanWorkbench({
 
                 {/* Schematic */}
                 <div className="mt-4 border-t border-rule pt-3">
-                  <h3 className="mb-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase">
+                  <h3 className="mb-2 text-meta font-semibold text-neutral-600">
                     Schematic
                   </h3>
                   <MemberSchematic member={selectedMember} relatedEdges={selectedMemberEdges} />
@@ -1421,38 +1421,38 @@ export function ReleaseTrainPlanWorkbench({
                 {/* Existing Member Workflow Links ONLY */}
                 {selectedMember.links ? (
                   <div className="mt-4 border-t border-rule pt-3">
-                    <h3 className="mb-2 font-mono text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase">
+                    <h3 className="mb-2 text-meta font-semibold text-neutral-600">
                       Member workflows
                     </h3>
                     <div className="flex flex-wrap gap-1.5">
                       <Link
                         href={selectedMember.links.overviewUrl}
-                        className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-neutral-50 px-2 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-rule bg-neutral-50 px-2 py-1 text-meta font-medium text-neutral-800 hover:bg-neutral-100"
                       >
                         Overview <ExternalLink className="size-3" aria-hidden="true" />
                       </Link>
                       <Link
                         href={selectedMember.links.promotionUrl}
-                        className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-neutral-50 px-2 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-rule bg-neutral-50 px-2 py-1 text-meta font-medium text-neutral-800 hover:bg-neutral-100"
                       >
                         Promotion <ExternalLink className="size-3" aria-hidden="true" />
                       </Link>
                       <Link
                         href={selectedMember.links.preflightUrl}
-                        className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-neutral-50 px-2 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-rule bg-neutral-50 px-2 py-1 text-meta font-medium text-neutral-800 hover:bg-neutral-100"
                       >
                         Preflight <ExternalLink className="size-3" aria-hidden="true" />
                       </Link>
                       <Link
                         href={selectedMember.links.journalUrl}
-                        className="inline-flex items-center gap-1 rounded-[2px] border border-rule bg-neutral-50 px-2 py-1 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                        className="inline-flex items-center gap-1 rounded-[4px] border border-rule bg-neutral-50 px-2 py-1 text-meta font-medium text-neutral-800 hover:bg-neutral-100"
                       >
                         Journal <ExternalLink className="size-3" aria-hidden="true" />
                       </Link>
                       {selectedMember.links.ownerUrl ? (
                         <Link
                           href={selectedMember.links.ownerUrl}
-                          className="inline-flex items-center gap-1 rounded-[2px] border border-steel-300 bg-steel-50 px-2 py-1 text-[11px] font-medium text-steel-900 hover:bg-steel-100"
+                          className="inline-flex items-center gap-1 rounded-[4px] border border-steel-300 bg-steel-50 px-2 py-1 text-meta font-medium text-steel-900 hover:bg-steel-100"
                         >
                           Owner set <ExternalLink className="size-3" aria-hidden="true" />
                         </Link>

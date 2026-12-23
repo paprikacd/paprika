@@ -149,13 +149,13 @@ export function ClustersView({ client }: ClustersViewProps) {
                   <tr className="bg-inset">
                     <th
                       scope="col"
-                      className="border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
+                      className="border-b border-rule-strong px-3.5 py-1.5 text-kicker font-normal text-muted-foreground"
                     >
                       Cluster
                     </th>
                     <th
                       scope="col"
-                      className="border-b border-rule-strong px-3.5 py-1.5 text-right font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
+                      className="border-b border-rule-strong px-3.5 py-1.5 text-right text-kicker font-normal text-muted-foreground"
                     >
                       Applications
                     </th>
@@ -178,7 +178,7 @@ export function ClustersView({ client }: ClustersViewProps) {
                       <th scope="row" className="px-3.5 py-2 font-normal">
                         <Link
                           href={clusterHref(state, facet.object)}
-                          className="block font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
+                          className="block font-cond text-name font-semibold text-foreground no-underline hover:underline"
                         >
                           {facet.label}
                         </Link>
@@ -361,7 +361,7 @@ function ClusterCard({
         <div>
           <Link
             href={clusterDetailHref(cluster)}
-            className="font-cond text-count font-semibold tracking-[0.03em] text-foreground"
+            className="font-cond text-count font-semibold text-foreground"
           >
             {name}
           </Link>
@@ -417,7 +417,7 @@ function ClusterCard({
             <CapacityMeter label="CPU" meter={cluster.capacity.cpu} />
           ) : null}
           {cluster.capacity.memory ? (
-            <CapacityMeter label="MEMORY" meter={cluster.capacity.memory} />
+            <CapacityMeter label="Memory" meter={cluster.capacity.memory} />
           ) : null}
         </div>
       ) : null}
@@ -493,7 +493,7 @@ function NodePools({
   }
   return (
     <div className="mt-2 border-t border-rule-soft pt-2">
-      <p className="font-mono text-kicker tracking-[0.14em] text-neutral-600 uppercase">
+      <p className="text-kicker text-neutral-600">
         {providerType ? `${providerType} node pools` : "node pools"}
       </p>
       <ul className="mt-1 list-none">

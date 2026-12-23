@@ -1019,7 +1019,7 @@ function StaleBadge({ observedAtMs }: { observedAtMs: number }) {
   const age = formatAge(observedAtMs)
   if (!age) return null
   return (
-    <span className="rounded-[2px] border border-status-degraded-line bg-status-degraded-fill px-1.5 py-px font-mono text-kicker text-status-degraded-text">
+    <span className="rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-1.5 py-px font-mono text-kicker text-status-degraded-text">
       stale · {age}
     </span>
   )
@@ -1091,7 +1091,7 @@ function DeliveryTimeline({
                     </span>
                   ) : null}
                 </div>
-                <p className="mt-1.5 font-cond text-label font-semibold tracking-[0.07em] uppercase">
+                <p className="mt-1.5 font-cond text-label font-semibold">
                   {LIFECYCLE_LABELS[phase.phase] ?? "Phase"}
                 </p>
                 <p className="mt-0.5 text-note leading-[1.4] text-muted-foreground">
@@ -1219,7 +1219,7 @@ function MicroButton({
       onClick={onClick}
       aria-pressed={pressed}
       className={cn(
-        "rounded-[2px] border border-rule px-[7px] py-px font-mono text-meta whitespace-nowrap hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "rounded-[4px] border border-rule px-[7px] py-px font-mono text-meta whitespace-nowrap hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         pressed ? "bg-inset text-foreground" : "bg-card text-muted-foreground",
       )}
     >
@@ -1307,7 +1307,7 @@ function RailHeader({
 }) {
   return (
     <div className="flex items-center justify-between border-b border-rule py-1.5 pr-2 pl-3">
-      <h3 className="font-cond text-label font-semibold tracking-[0.06em] uppercase">
+      <h3 className="font-cond text-label font-semibold">
         {title}
       </h3>
       {badge}
@@ -1510,12 +1510,12 @@ function PromotionStages({ application }: { application: Application }) {
               )}
             >
               <div className="flex items-center justify-between">
-                <span className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
+                <span className="text-kicker text-neutral-600">
                   RING {stage.ring}
                 </span>
                 <StatusGlyph tone={tone} label={`${stage.name}: ${stage.phase}`} />
               </div>
-              <p className="mt-1.5 font-cond text-board font-semibold tracking-[0.04em] uppercase">
+              <p className="mt-1.5 font-cond text-board font-semibold">
                 {stage.name}
               </p>
               {stage.release ? (
@@ -1702,7 +1702,7 @@ function Th({ children }: { children: React.ReactNode }) {
   return (
     <th
       scope="col"
-      className="px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
+      className="px-3.5 py-1.5 text-kicker font-normal text-muted-foreground"
     >
       {children}
     </th>

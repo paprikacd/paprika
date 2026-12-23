@@ -267,13 +267,13 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
     <div className="space-y-2 border-b border-rule/80 bg-inset/25 px-3.5 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5" role="group" aria-label="Saved stream views">
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wide text-muted-foreground">
+          <span className="inline-flex items-center gap-1 text-meta text-muted-foreground">
             <Bookmark className="size-3 text-steel-700" />
             Views:
           </span>
 
           {pinnedQueries.length === 0 && queries.length === 0 ? (
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-meta text-muted-foreground">
               No saved views yet — save current filters to reuse in console &amp; MCP
             </span>
           ) : (
@@ -287,7 +287,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                   onClick={() => (active ? onClearActiveQuery() : onApplyQuery(q))}
                   title={`${q.description || summarizeSavedFilter(q)} (ID: ${q.id})`}
                   className={cn(
-                    "inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] transition-colors",
+                    "inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 font-mono text-meta transition-colors",
                     active
                       ? "border-primary bg-primary font-semibold text-primary-foreground"
                       : "border-rule bg-card text-foreground hover:border-steel-700",
@@ -297,7 +297,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                   {q.watchBackground ? (
                     <span
                       className={cn(
-                        "inline-flex items-center gap-0.5 px-1 py-px text-[9px] uppercase tracking-wider",
+                        "inline-flex items-center gap-0.5 px-1 py-px text-meta",
                         active ? "bg-background/20 text-primary-foreground" : "bg-inset text-steel-800",
                       )}
                     >
@@ -390,7 +390,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-neutral-700">
+            <div className="flex flex-wrap items-center gap-4 font-mono text-meta text-neutral-700">
               <label className="inline-flex cursor-pointer items-center gap-1.5">
                 <input
                   type="checkbox"
@@ -414,7 +414,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
 
             <div className="flex items-center gap-2">
               {saveError ? (
-                <span className="font-mono text-[11px] text-destructive">{saveError}</span>
+                <span className="font-mono text-meta text-destructive">{saveError}</span>
               ) : null}
               <ConsoleButton tone="secondary" type="button" onClick={() => setEditorOpen(false)}>
                 Cancel
@@ -440,9 +440,9 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
               placeholder="Filter saved views by name, ID, tag, CRD, or DSL…"
               value={librarySearch}
               onChange={(e) => setLibrarySearch(e.target.value)}
-              className="h-7 min-w-[14rem] flex-1 border border-rule bg-inset/40 px-2 font-mono text-[11px] text-foreground focus:border-steel-700 focus:bg-card focus:outline-none"
+              className="h-7 min-w-[14rem] flex-1 border border-rule bg-inset/40 px-2 font-mono text-meta text-foreground focus:border-steel-700 focus:bg-card focus:outline-none"
             />
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-meta text-muted-foreground">
               Reusable in <code className="text-foreground">tail_stream</code> &amp;{" "}
               <code className="text-foreground">query_stream</code> via <code className="text-foreground">saved_query_id</code>
             </span>
@@ -450,7 +450,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
 
           <div className="divide-y divide-rule/70 border border-rule/80">
             {filteredLibrary.length === 0 ? (
-              <div className="px-3 py-3 font-mono text-[11px] text-muted-foreground">
+              <div className="px-3 py-3 font-mono text-meta text-muted-foreground">
                 No saved views match &ldquo;{librarySearch}&rdquo;.
               </div>
             ) : (
@@ -477,11 +477,11 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                         >
                           {q.name}
                         </button>
-                        <code className="bg-inset px-1 py-px font-mono text-[10px] text-muted-foreground">
+                        <code className="bg-inset px-1 py-px font-mono text-meta text-muted-foreground">
                           {q.id}
                         </code>
                         {q.watchBackground ? (
-                          <span className="inline-flex items-center gap-0.5 border border-steel-700/40 bg-inset px-1.5 py-px font-mono text-[10px] text-steel-800">
+                          <span className="inline-flex items-center gap-0.5 border border-steel-700/40 bg-inset px-1.5 py-px font-mono text-meta text-steel-800">
                             <Radio className="size-2.5" />
                             background CRD watch
                           </span>
@@ -489,18 +489,18 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                         {q.tags.map((t) => (
                           <span
                             key={t}
-                            className="bg-inset/80 px-1.5 py-px font-mono text-[10px] text-neutral-700"
+                            className="bg-inset/80 px-1.5 py-px font-mono text-meta text-neutral-700"
                           >
                             #{t}
                           </span>
                         ))}
                         {q.useCount > 0n ? (
-                          <span className="font-mono text-[10px] text-muted-foreground tabular-nums">
+                          <span className="font-mono text-meta text-muted-foreground tabular-nums">
                             · {q.useCount.toString()} runs
                           </span>
                         ) : null}
                       </div>
-                      <p className="truncate font-mono text-[11px] text-muted-foreground">
+                      <p className="truncate font-mono text-meta text-muted-foreground">
                         {summarizeSavedFilter(q)}
                       </p>
                     </div>
@@ -510,11 +510,11 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                         type="button"
                         onClick={() => handleCopySnippet(`mcp:${q.id}`, buildMCPTailSnippet(q))}
                         title="Copy MCP tail_stream JSON call for this saved_query_id"
-                        className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-neutral-700 hover:border-steel-700 hover:text-foreground"
+                        className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-neutral-700 hover:border-steel-700 hover:text-foreground"
                       >
                         {copiedKey === `mcp:${q.id}` ? (
                           <>
-                            <Check className="size-3 text-emerald-700" />
+                            <Check className="size-3 text-status-healthy-text" />
                             Copied MCP
                           </>
                         ) : (
@@ -529,11 +529,11 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                         type="button"
                         onClick={() => handleCopySnippet(`cli:${q.id}`, buildCLITailCommand(q))}
                         title={`Copy CLI command: ${buildCLITailCommand(q)}`}
-                        className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-neutral-700 hover:border-steel-700 hover:text-foreground"
+                        className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-neutral-700 hover:border-steel-700 hover:text-foreground"
                       >
                         {copiedKey === `cli:${q.id}` ? (
                           <>
-                            <Check className="size-3 text-emerald-700" />
+                            <Check className="size-3 text-status-healthy-text" />
                             Copied CLI
                           </>
                         ) : (
@@ -551,7 +551,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                           setLibraryOpen(false)
                         }}
                         title="Promote this saved filter into an automated CEL Flight Recorder trigger"
-                        className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-steel-800 hover:border-steel-700"
+                        className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-steel-800 hover:border-steel-700"
                       >
                         <Sparkles className="size-3" />
                         CEL trigger

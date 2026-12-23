@@ -123,7 +123,7 @@ function formatUtcFull(unixMs: bigint | number | undefined): string {
 function VerificationIcon({ state }: { state: RunbookStepVerificationState }) {
   switch (state) {
     case RunbookStepVerificationState.VERIFIED:
-      return <CheckCircle2 className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+      return <CheckCircle2 className="size-4 shrink-0 text-status-healthy-text" aria-hidden="true" />
     case RunbookStepVerificationState.IN_PROGRESS:
       return (
         <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-primary" fill="none" aria-hidden="true">
@@ -132,10 +132,10 @@ function VerificationIcon({ state }: { state: RunbookStepVerificationState }) {
       )
     case RunbookStepVerificationState.BLOCKED:
     case RunbookStepVerificationState.FAILED:
-      return <XCircle className="size-4 shrink-0 text-red-600" aria-hidden="true" />
+      return <XCircle className="size-4 shrink-0 text-status-failed-text" aria-hidden="true" />
     case RunbookStepVerificationState.PENDING:
     default:
-      return <Clock className="size-4 shrink-0 text-amber-600" aria-hidden="true" />
+      return <Clock className="size-4 shrink-0 text-status-degraded-text" aria-hidden="true" />
   }
 }
 
@@ -161,15 +161,15 @@ function AttestationBadge({ step }: { step: RunbookChecklistStep }) {
   switch (step.attestationState) {
     case RunbookStepAttestationState.ATTESTED:
       return (
-        <span className="inline-flex items-center gap-1.5 font-medium text-emerald-800">
-          <ShieldCheck className="size-4 shrink-0 text-emerald-600" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 font-medium text-status-healthy-text">
+          <ShieldCheck className="size-4 shrink-0 text-status-healthy-text" aria-hidden="true" />
           <span>{step.attestedBy ? `Attested (${step.attestedBy})` : "Attested"}</span>
         </span>
       )
     case RunbookStepAttestationState.REJECTED:
       return (
-        <span className="inline-flex items-center gap-1.5 font-medium text-red-800">
-          <XCircle className="size-4 shrink-0 text-red-600" aria-hidden="true" />
+        <span className="inline-flex items-center gap-1.5 font-medium text-status-failed-text">
+          <XCircle className="size-4 shrink-0 text-status-failed-text" aria-hidden="true" />
           <span>Rejected</span>
         </span>
       )
@@ -514,7 +514,7 @@ export function RunbookEvidenceChecklist({
     <div className="flex min-w-0 flex-col gap-4">
       {/* Checklist Selector & New Checklist Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+        <div className="flex flex-wrap items-center gap-2 text-note text-neutral-600">
           {summaries.length > 0 ? (
             <label className="flex items-center gap-1.5">
               <span className="sr-only">Select runbook checklist</span>
@@ -525,7 +525,7 @@ export function RunbookEvidenceChecklist({
                   const chosen = summaries.find((c) => c.checklistId === e.target.value)
                   if (chosen) void loadChecklistById(chosen.checklistId, chosen.project)
                 }}
-                className="h-8 rounded-[2px] border border-rule bg-card px-2.5 font-mono text-xs text-neutral-900"
+                className="h-8 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note text-neutral-900"
               >
                 {summaries.map((c) => (
                   <option key={c.checklistId} value={c.checklistId}>
@@ -535,7 +535,7 @@ export function RunbookEvidenceChecklist({
               </select>
             </label>
           ) : (
-            <span className="font-mono text-[11px] text-neutral-500">
+            <span className="font-mono text-meta text-neutral-500">
               Evidence-linked investigation runbooks
             </span>
           )}
@@ -543,7 +543,7 @@ export function RunbookEvidenceChecklist({
         <button
           type="button"
           onClick={() => setCreateOpen((v) => !v)}
-          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
+          className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-rule bg-card px-3 text-note font-medium text-neutral-800 hover:bg-neutral-50"
         >
           <Plus className="size-3.5" aria-hidden="true" />
           {createOpen ? "Close builder" : "New runbook checklist"}
@@ -554,30 +554,30 @@ export function RunbookEvidenceChecklist({
       {createOpen ? (
         <section
           aria-label="Create runbook checklist"
-          className="relative rounded-[2px] border border-rule bg-card p-4"
+          className="relative rounded-[4px] border border-rule bg-card p-4"
         >
           <BlueprintMark className="-top-1.5 -left-1.5" />
           <BlueprintMark className="-right-1.5 -bottom-1.5" />
-          <h3 className="font-cond text-sm font-bold tracking-[0.06em] text-neutral-900 uppercase">
+          <h3 className="font-cond text-sm font-bold text-neutral-900">
             Create versioned runbook checklist
           </h3>
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-xs">
+            <label className="flex flex-col gap-1 text-note">
               <span className="font-medium text-neutral-700">Checklist title</span>
               <input
                 type="text"
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                className="h-8 rounded-[2px] border border-rule bg-white px-2.5 text-xs text-neutral-900"
+                className="h-8 rounded-[4px] border border-rule bg-card px-2.5 text-note text-neutral-900"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs sm:col-span-2">
+            <label className="flex flex-col gap-1 text-note sm:col-span-2">
               <span className="font-medium text-neutral-700">Ordered steps (one per line)</span>
               <textarea
                 rows={4}
                 value={newStepsText}
                 onChange={(e) => setNewStepsText(e.target.value)}
-                className="rounded-[2px] border border-rule bg-white p-2.5 font-mono text-xs text-neutral-900"
+                className="rounded-[4px] border border-rule bg-card p-2.5 font-mono text-note text-neutral-900"
               />
             </label>
           </div>
@@ -586,7 +586,7 @@ export function RunbookEvidenceChecklist({
               type="button"
               disabled={saving}
               onClick={() => void handleCreateChecklist()}
-              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+              className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-primary px-3 text-note font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
               <ListChecks className="size-3.5" aria-hidden="true" />
               Create checklist
@@ -596,35 +596,35 @@ export function RunbookEvidenceChecklist({
       ) : null}
 
       {error ? (
-        <div role="alert" className="rounded-[2px] border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs text-red-900">
+        <div role="alert" className="rounded-[4px] border border-status-failed-line bg-status-failed-fill px-3.5 py-2.5 text-note text-status-failed-text">
           {error}
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="rounded-[2px] border border-steel-300 bg-steel-50 px-3.5 py-2 text-xs text-steel-900">
+        <div role="status" className="rounded-[4px] border border-steel-300 bg-steel-50 px-3.5 py-2 text-note text-steel-900">
           {notice}
         </div>
       ) : null}
 
       {loading && !checklist ? (
-        <div className="rounded-[2px] border border-rule bg-card p-8 text-center text-sm text-neutral-500">
+        <div className="rounded-[4px] border border-rule bg-card p-8 text-center text-sm text-neutral-500">
           Loading runbook evidence checklists…
         </div>
       ) : !checklist ? (
-        <div className="relative rounded-[2px] border border-rule bg-card p-8 text-center">
+        <div className="relative rounded-[4px] border border-rule bg-card p-8 text-center">
           <BlueprintMark className="-top-1.5 -left-1.5" />
           <BlueprintMark className="-right-1.5 -bottom-1.5" />
           <ListChecks className="mx-auto size-8 text-steel-400" aria-hidden="true" />
           <h2 className="mt-3 font-cond text-lg font-semibold text-neutral-900">
             No runbook evidence checklists yet
           </h2>
-          <p className="mx-auto mt-1 max-w-md text-xs text-neutral-600">
+          <p className="mx-auto mt-1 max-w-md text-note text-neutral-600">
             Turn investigator finding playbooks into versioned, evidence-linked checklists with distinct observed verification, operator attestation, and linked workflow state.
           </p>
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
-            className="mt-4 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] bg-primary px-3.5 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+            className="mt-4 inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-primary px-3.5 text-note font-medium text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="size-3.5" aria-hidden="true" />
             Create runbook checklist
@@ -635,7 +635,7 @@ export function RunbookEvidenceChecklist({
           {/* Ruled Header matching F19U */}
           <section
             aria-label="Runbook checklist header"
-            className="relative rounded-[2px] border border-rule bg-card px-4 py-4 sm:px-5"
+            className="relative rounded-[4px] border border-rule bg-card px-4 py-4 sm:px-5"
           >
             <BlueprintMark className="-top-1.5 -left-1.5" />
             <BlueprintMark className="-top-1.5 -right-1.5" />
@@ -647,13 +647,13 @@ export function RunbookEvidenceChecklist({
                 <h2 className="font-cond text-2xl leading-tight font-bold text-neutral-950">
                   {checklist.title}
                 </h2>
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-700">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-note text-neutral-700">
                   <span className="font-mono text-neutral-500">
                     Checklist <strong className="text-neutral-900">{checklist.checklistId}</strong> · def v
                     {checklist.definitionVersion} · rev {checklist.revision}
                   </span>
                   <span className="inline-flex items-center gap-1 font-medium">
-                    <CheckCircle2 className="size-3.5 text-emerald-600" aria-hidden="true" />
+                    <CheckCircle2 className="size-3.5 text-status-healthy-text" aria-hidden="true" />
                     {checklist.counts?.verified ?? 0} verified
                   </span>
                   <span className="inline-flex items-center gap-1 font-medium">
@@ -661,16 +661,16 @@ export function RunbookEvidenceChecklist({
                     {checklist.counts?.inProgress ?? 0} in progress
                   </span>
                   <span className="inline-flex items-center gap-1 font-medium">
-                    <XCircle className="size-3.5 text-red-600" aria-hidden="true" />
+                    <XCircle className="size-3.5 text-status-failed-text" aria-hidden="true" />
                     {checklist.counts?.blocked ?? 0} blocked
                   </span>
                   <span className="inline-flex items-center gap-1 font-medium">
-                    <Clock className="size-3.5 text-amber-600" aria-hidden="true" />
+                    <Clock className="size-3.5 text-status-degraded-text" aria-hidden="true" />
                     {checklist.counts?.pending ?? 0} pending
                   </span>
                   {(checklist.counts?.staleEvidence ?? 0) > 0 ? (
-                    <span className="inline-flex items-center gap-1 rounded-[2px] border border-amber-300 bg-amber-50 px-2 py-0.5 font-mono text-[11px] text-amber-950">
-                      <AlertTriangle className="size-3 text-amber-700" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1 rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-2 py-0.5 font-mono text-meta text-status-degraded-text">
+                      <AlertTriangle className="size-3 text-status-degraded-text" aria-hidden="true" />
                       {checklist.counts?.staleEvidence} stale proof
                     </span>
                   ) : null}
@@ -682,7 +682,7 @@ export function RunbookEvidenceChecklist({
                 <button
                   type="button"
                   onClick={() => setAttachOpen((v) => !v)}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] bg-primary px-3 text-note font-medium text-primary-foreground hover:bg-primary/90"
                 >
                   <Paperclip className="size-3.5" aria-hidden="true" />
                   Attach evidence
@@ -691,7 +691,7 @@ export function RunbookEvidenceChecklist({
                   type="button"
                   disabled={diagnosing || !selectedStep}
                   onClick={() => void handleDiagnosticRead()}
-                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[4px] border border-rule bg-card px-3 text-note font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50"
                 >
                   {diagnosing ? (
                     <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -702,7 +702,7 @@ export function RunbookEvidenceChecklist({
                 </button>
                 <Link
                   href={existingResourceHref}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-rule bg-card px-3 text-note font-medium text-neutral-800 hover:bg-neutral-50"
                 >
                   <ExternalLink className="size-3.5" aria-hidden="true" />
                   Open existing resource
@@ -715,9 +715,9 @@ export function RunbookEvidenceChecklist({
           {attachOpen && selectedStep ? (
             <section
               aria-label="Attach step evidence"
-              className="rounded-[2px] border border-steel-300 bg-steel-50/40 p-4"
+              className="rounded-[4px] border border-steel-300 bg-steel-50/40 p-4"
             >
-              <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-steel-800 uppercase">
+              <p className="text-meta font-semibold text-steel-800">
                 Attach immutable evidence to step {selectedStep.order}: {selectedStep.title}
               </p>
               <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
@@ -727,7 +727,7 @@ export function RunbookEvidenceChecklist({
                   value={evSource}
                   onChange={(e) => setEvSource(e.target.value)}
                   placeholder={`svc-${application}`}
-                  className="h-8 rounded-[2px] border border-rule bg-white px-2.5 font-mono text-xs"
+                  className="h-8 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note"
                 />
                 <input
                   type="text"
@@ -735,7 +735,7 @@ export function RunbookEvidenceChecklist({
                   value={evWindow}
                   onChange={(e) => setEvWindow(e.target.value)}
                   placeholder="current"
-                  className="h-8 rounded-[2px] border border-rule bg-white px-2.5 font-mono text-xs"
+                  className="h-8 rounded-[4px] border border-rule bg-card px-2.5 font-mono text-note"
                 />
                 <input
                   type="text"
@@ -743,18 +743,18 @@ export function RunbookEvidenceChecklist({
                   value={evSummary}
                   onChange={(e) => setEvSummary(e.target.value)}
                   placeholder="Observed error rate or condition summary"
-                  className="h-8 rounded-[2px] border border-rule bg-white px-2.5 text-xs"
+                  className="h-8 rounded-[4px] border border-rule bg-card px-2.5 text-note"
                 />
               </div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-neutral-600">
+                <span className="font-mono text-meta text-neutral-600">
                   Revision pinned: <strong>{checklist.liveRevision || liveRevision || "unpinned"}</strong>
                 </span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setAttachOpen(false)}
-                    className="h-7 cursor-pointer rounded-[2px] border border-rule bg-white px-2.5 text-xs text-neutral-700"
+                    className="h-7 cursor-pointer rounded-[4px] border border-rule bg-card px-2.5 text-note text-neutral-700"
                   >
                     Cancel
                   </button>
@@ -762,7 +762,7 @@ export function RunbookEvidenceChecklist({
                     type="button"
                     disabled={saving || !evSummary.trim()}
                     onClick={() => void handleAttachManualEvidence()}
-                    className="h-7 cursor-pointer rounded-[2px] bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50"
+                    className="h-7 cursor-pointer rounded-[4px] bg-primary px-3 text-note font-medium text-primary-foreground disabled:opacity-50"
                   >
                     Pin evidence
                   </button>
@@ -776,7 +776,7 @@ export function RunbookEvidenceChecklist({
             <div className="min-w-0 space-y-4">
               <section
                 aria-label="Runbook checklist steps"
-                className="relative rounded-[2px] border border-rule bg-card"
+                className="relative rounded-[4px] border border-rule bg-card"
               >
                 <BlueprintMark className="-top-1.5 -left-1.5" />
                 <BlueprintMark className="-top-1.5 -right-1.5" />
@@ -784,19 +784,19 @@ export function RunbookEvidenceChecklist({
                 <BlueprintMark className="-right-1.5 -bottom-1.5" />
 
                 <div className="flex items-center justify-between border-b border-rule px-4 py-3">
-                  <h3 className="font-cond text-sm font-bold tracking-[0.06em] text-neutral-950 uppercase">
+                  <h3 className="font-cond text-sm font-bold text-neutral-950">
                     Runbook checklist ({checklist.steps.length})
                   </h3>
-                  <span className="font-mono text-[11px] text-neutral-500">
+                  <span className="font-mono text-meta text-neutral-500">
                     Verification ≠ Attestation
                   </span>
                 </div>
 
                 {/* Desktop Table */}
                 <div className="hidden overflow-x-auto sm:block">
-                  <table className="w-full border-collapse text-left text-xs">
+                  <table className="w-full border-collapse text-left text-note">
                     <thead>
-                      <tr className="border-b border-rule bg-neutral-50/70 font-mono text-[11px] font-medium text-neutral-500">
+                      <tr className="border-b border-rule bg-neutral-50/70 font-mono text-meta font-medium text-neutral-500">
                         <th className="w-10 px-4 py-2.5">#</th>
                         <th className="px-3 py-2.5">Step</th>
                         <th className="px-3 py-2.5">Verification</th>
@@ -824,7 +824,7 @@ export function RunbookEvidenceChecklist({
                               <div className="flex items-center gap-2">
                                 <span className="font-semibold text-neutral-950">{step.title}</span>
                                 {step.hasStaleEvidence ? (
-                                  <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] text-amber-950">
+                                  <span className="rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-1.5 py-0.5 font-mono text-meta text-status-degraded-text">
                                     Stale proof
                                   </span>
                                 ) : null}
@@ -836,7 +836,7 @@ export function RunbookEvidenceChecklist({
                                 <div className="min-w-0">
                                   <p className="font-medium text-neutral-900">{verificationLabel(step)}</p>
                                   {step.blockedReason ? (
-                                    <p className="text-[11px] text-neutral-600">{step.blockedReason}</p>
+                                    <p className="text-meta text-neutral-600">{step.blockedReason}</p>
                                   ) : null}
                                 </div>
                               </div>
@@ -869,16 +869,16 @@ export function RunbookEvidenceChecklist({
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-neutral-950">
-                            <span className="mr-1.5 font-mono text-xs text-neutral-500">#{step.order}</span>
+                            <span className="mr-1.5 font-mono text-note text-neutral-500">#{step.order}</span>
                             {step.title}
                           </span>
                           {step.hasStaleEvidence ? (
-                            <span className="rounded-[2px] border border-amber-300 bg-amber-50 px-1.5 py-0.5 font-mono text-[10px] text-amber-950">
+                            <span className="rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-1.5 py-0.5 font-mono text-meta text-status-degraded-text">
                               Stale
                             </span>
                           ) : null}
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-note">
                           <span className="inline-flex items-center gap-1.5 font-medium text-neutral-900">
                             <VerificationIcon state={step.verificationState} />
                             {verificationLabel(step)}
@@ -886,7 +886,7 @@ export function RunbookEvidenceChecklist({
                           <AttestationBadge step={step} />
                         </div>
                         {step.blockedReason ? (
-                          <p className="text-[11px] text-red-800">{step.blockedReason}</p>
+                          <p className="text-meta text-status-failed-text">{step.blockedReason}</p>
                         ) : null}
                       </button>
                     )
@@ -898,19 +898,19 @@ export function RunbookEvidenceChecklist({
               {diagnosticResult ? (
                 <section
                   aria-label="Bounded diagnostic read results"
-                  className="rounded-[2px] border border-steel-300 bg-card p-4"
+                  className="rounded-[4px] border border-steel-300 bg-card p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-cond text-xs font-bold tracking-[0.08em] text-steel-900 uppercase">
+                    <h3 className="font-cond text-note font-bold text-steel-900">
                       Bounded diagnostic read (rev {diagnosticResult.observedRevision || "—"})
                     </h3>
-                    <span className="font-mono text-[10px] text-neutral-500">
+                    <span className="font-mono text-meta text-neutral-500">
                       Read-only host query · explicitly attach to record
                     </span>
                   </div>
-                  <p className="mt-1 text-xs text-neutral-700">{diagnosticResult.summary}</p>
+                  <p className="mt-1 text-note text-neutral-700">{diagnosticResult.summary}</p>
                   {diagnosticResult.candidates.length === 0 ? (
-                    <p className="mt-2 text-xs text-neutral-500">
+                    <p className="mt-2 text-note text-neutral-500">
                       No active investigator findings emitted for the target resource.
                     </p>
                   ) : (
@@ -918,10 +918,10 @@ export function RunbookEvidenceChecklist({
                       {diagnosticResult.candidates.map((cand) => (
                         <li
                           key={cand.evidenceId}
-                          className="flex flex-col gap-2 py-2 text-xs sm:flex-row sm:items-center sm:justify-between"
+                          className="flex flex-col gap-2 py-2 text-note sm:flex-row sm:items-center sm:justify-between"
                         >
                           <div className="min-w-0">
-                            <span className="font-mono text-[11px] font-semibold text-steel-700">
+                            <span className="font-mono text-meta font-semibold text-steel-700">
                               {cand.source}
                             </span>
                             <p className="text-neutral-900">{cand.summary}</p>
@@ -930,7 +930,7 @@ export function RunbookEvidenceChecklist({
                             type="button"
                             disabled={saving}
                             onClick={() => void handleAttachCandidateEvidence(cand)}
-                            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[2px] border border-rule bg-neutral-50 px-2.5 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100"
+                            className="inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[4px] border border-rule bg-neutral-50 px-2.5 text-meta font-medium text-neutral-800 hover:bg-neutral-100"
                           >
                             <Paperclip className="size-3" aria-hidden="true" />
                             Attach to step
@@ -943,7 +943,7 @@ export function RunbookEvidenceChecklist({
               ) : null}
 
               {/* Scope Honesty Footnote */}
-              <p className="flex items-start gap-2 text-xs text-neutral-500">
+              <p className="flex items-start gap-2 text-note text-neutral-500">
                 <Info className="mt-0.5 size-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
                 <span>{checklist.scopeNotice}</span>
               </p>
@@ -953,7 +953,7 @@ export function RunbookEvidenceChecklist({
             {selectedStep ? (
               <aside
                 aria-label="Selected step evidence rail"
-                className="relative rounded-[2px] border border-rule bg-card p-4"
+                className="relative rounded-[4px] border border-rule bg-card p-4"
               >
                 <BlueprintMark className="-top-1.5 -left-1.5" />
                 <BlueprintMark className="-top-1.5 -right-1.5" />
@@ -966,7 +966,7 @@ export function RunbookEvidenceChecklist({
                     <h3 className="font-cond text-lg leading-tight font-bold text-neutral-950">
                       {selectedStep.title}
                     </h3>
-                    <p className="text-xs text-neutral-500">
+                    <p className="text-note text-neutral-500">
                       Step {selectedStep.order} of {checklist.steps.length} · Evidence
                     </p>
                   </div>
@@ -975,7 +975,7 @@ export function RunbookEvidenceChecklist({
                 {/* Primary Attached Evidence Metadata */}
                 {primaryEvidence ? (
                   <div className="mt-3 space-y-3">
-                    <dl className="space-y-1.5 text-xs">
+                    <dl className="space-y-1.5 text-note">
                       <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
                         <dt className="text-neutral-500">Source</dt>
                         <dd className="font-mono text-neutral-950">{primaryEvidence.source}</dd>
@@ -990,7 +990,7 @@ export function RunbookEvidenceChecklist({
                       </div>
                       <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-2">
                         <dt className="text-neutral-500">Captured</dt>
-                        <dd className="font-mono text-[11px] text-neutral-700">
+                        <dd className="font-mono text-meta text-neutral-700">
                           {formatUtcFull(primaryEvidence.capturedAtUnixMs)}
                         </dd>
                       </div>
@@ -1005,8 +1005,8 @@ export function RunbookEvidenceChecklist({
                     </dl>
 
                     {primaryEvidence.stale ? (
-                      <div className="rounded-[2px] border border-amber-300 bg-amber-50 p-2.5 text-[11px] text-amber-950">
-                        <p className="font-mono font-semibold uppercase">Recorded proof is stale</p>
+                      <div className="rounded-[4px] border border-status-degraded-line bg-status-degraded-fill p-2.5 text-meta text-status-degraded-text">
+                        <p className="font-semibold">Recorded proof is stale</p>
                         <p className="mt-0.5">{primaryEvidence.staleReason}</p>
                       </div>
                     ) : null}
@@ -1014,18 +1014,18 @@ export function RunbookEvidenceChecklist({
                     {/* COHORT COMPARISON cards matching F19U */}
                     {primaryEvidence.cohortMetrics.length > 0 ? (
                       <div className="border-t border-rule pt-3">
-                        <h4 className="font-mono text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase">
+                        <h4 className="text-meta font-semibold text-neutral-600">
                           Cohort comparison
                         </h4>
-                        <div className="mt-2 rounded-[2px] border border-rule bg-neutral-50/70 p-2.5">
-                          <p className="mb-2 font-mono text-[10px] text-neutral-500">Schematic</p>
+                        <div className="mt-2 rounded-[4px] border border-rule bg-neutral-50/70 p-2.5">
+                          <p className="mb-2 font-mono text-meta text-neutral-500">Schematic</p>
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             {primaryEvidence.cohortMetrics.map((m, idx) => (
                               <div
                                 key={idx}
-                                className="rounded-[2px] border border-steel-300 bg-white px-2.5 py-2 text-center"
+                                className="rounded-[4px] border border-steel-300 bg-card px-2.5 py-2 text-center"
                               >
-                                <p className="text-[11px] leading-snug text-neutral-700">
+                                <p className="text-meta leading-snug text-neutral-700">
                                   {formatNumber(m.failures)} failures / {formatNumber(m.requests)} requests =
                                 </p>
                                 <p className="mt-1 font-mono text-base font-bold text-neutral-950">
@@ -1037,13 +1037,13 @@ export function RunbookEvidenceChecklist({
                         </div>
                       </div>
                     ) : (
-                      <div className="rounded-[2px] border border-rule bg-neutral-50 p-2.5 text-xs text-neutral-800">
+                      <div className="rounded-[4px] border border-rule bg-neutral-50 p-2.5 text-note text-neutral-800">
                         {primaryEvidence.summary}
                       </div>
                     )}
                   </div>
                 ) : (
-                  <p className="mt-3 rounded-[2px] border border-dashed border-rule bg-neutral-50/60 px-3 py-3 text-xs text-neutral-500">
+                  <p className="mt-3 rounded-[4px] border border-dashed border-rule bg-neutral-50/60 px-3 py-3 text-note text-neutral-500">
                     No evidence attached to this step yet. Use <strong>Attach evidence</strong> or{" "}
                     <strong>Inspect evidence</strong> to record observed proof.
                   </p>
@@ -1051,18 +1051,18 @@ export function RunbookEvidenceChecklist({
 
                 {/* VERIFICATION (Observed Condition — Separate State 1) */}
                 <div className="mt-4 border-t border-rule pt-3">
-                  <h4 className="font-mono text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase">
+                  <h4 className="text-meta font-semibold text-neutral-600">
                     Verification
                   </h4>
-                  <div className="mt-2 flex items-center gap-2 text-xs font-medium text-neutral-950">
+                  <div className="mt-2 flex items-center gap-2 text-note font-medium text-neutral-950">
                     <VerificationIcon state={selectedStep.verificationState} />
                     <span>{verificationLabel(selectedStep)}</span>
                   </div>
                   {selectedStep.observedCondition ? (
-                    <p className="mt-1 text-[11px] text-neutral-600">{selectedStep.observedCondition}</p>
+                    <p className="mt-1 text-meta text-neutral-600">{selectedStep.observedCondition}</p>
                   ) : null}
                   {selectedStep.verificationBlocked ? (
-                    <p className="mt-2 rounded-[2px] border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] text-red-900">
+                    <p className="mt-2 rounded-[4px] border border-status-failed-line bg-status-failed-fill px-2.5 py-1.5 text-meta text-status-failed-text">
                       Blocked: {selectedStep.blockedReason || "Owner approval required"}. Approval cannot be bypassed from the checklist.
                     </p>
                   ) : (
@@ -1071,7 +1071,7 @@ export function RunbookEvidenceChecklist({
                         type="button"
                         disabled={saving || selectedStep.verificationState === RunbookStepVerificationState.IN_PROGRESS}
                         onClick={() => void handleUpdateVerification(RunbookStepVerificationState.IN_PROGRESS)}
-                        className="h-7 cursor-pointer rounded-[2px] border border-rule bg-neutral-50 px-2 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
+                        className="h-7 cursor-pointer rounded-[4px] border border-rule bg-neutral-50 px-2 text-meta font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
                       >
                         Mark in progress
                       </button>
@@ -1079,7 +1079,7 @@ export function RunbookEvidenceChecklist({
                         type="button"
                         disabled={saving || selectedStep.verificationState === RunbookStepVerificationState.VERIFIED}
                         onClick={() => void handleUpdateVerification(RunbookStepVerificationState.VERIFIED)}
-                        className="h-7 cursor-pointer rounded-[2px] border border-emerald-300 bg-emerald-50 px-2 text-[11px] font-medium text-emerald-900 hover:bg-emerald-100 disabled:opacity-50"
+                        className="h-7 cursor-pointer rounded-[4px] border border-status-healthy-line bg-status-healthy-fill px-2 text-meta font-medium text-status-healthy-text hover:bg-status-healthy-fill disabled:opacity-50"
                       >
                         Mark verified
                       </button>
@@ -1089,14 +1089,14 @@ export function RunbookEvidenceChecklist({
 
                 {/* OPERATOR ATTESTATION (Distinct Human State 2) */}
                 <div className="mt-4 border-t border-rule pt-3">
-                  <h4 className="font-mono text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase">
+                  <h4 className="text-meta font-semibold text-neutral-600">
                     Operator attestation
                   </h4>
-                  <div className="mt-2 text-xs">
+                  <div className="mt-2 text-note">
                     <AttestationBadge step={selectedStep} />
                   </div>
                   {selectedStep.attestationNote ? (
-                    <p className="mt-1 text-[11px] text-neutral-600">{selectedStep.attestationNote}</p>
+                    <p className="mt-1 text-meta text-neutral-600">{selectedStep.attestationNote}</p>
                   ) : null}
                   {selectedStep.attestationState !== RunbookStepAttestationState.ATTESTED ? (
                     <div className="mt-2 flex gap-1.5">
@@ -1106,13 +1106,13 @@ export function RunbookEvidenceChecklist({
                         value={attestNote}
                         onChange={(e) => setAttestNote(e.target.value)}
                         placeholder="Optional verification note"
-                        className="h-7 min-w-0 flex-1 rounded-[2px] border border-rule bg-white px-2 text-[11px]"
+                        className="h-7 min-w-0 flex-1 rounded-[4px] border border-rule bg-card px-2 text-meta"
                       />
                       <button
                         type="button"
                         disabled={saving}
                         onClick={() => void handleRecordAttestation()}
-                        className="h-7 shrink-0 cursor-pointer rounded-[2px] border border-rule bg-neutral-50 px-2.5 text-[11px] font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
+                        className="h-7 shrink-0 cursor-pointer rounded-[4px] border border-rule bg-neutral-50 px-2.5 text-meta font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
                       >
                         Attest
                       </button>
@@ -1122,14 +1122,14 @@ export function RunbookEvidenceChecklist({
 
                 {/* EXECUTED ACTION (Distinct Third State 3 — Links Only) */}
                 <div className="mt-4 border-t border-rule pt-3">
-                  <h4 className="font-mono text-[10px] font-semibold tracking-[0.12em] text-neutral-600 uppercase">
+                  <h4 className="text-meta font-semibold text-neutral-600">
                     Operational action
                   </h4>
-                  <p className="mt-1.5 text-xs text-neutral-700">
+                  <p className="mt-1.5 text-note text-neutral-700">
                     {actionStateLabel(selectedStep.actionState)}
                   </p>
                   {selectedStep.actionSummary ? (
-                    <p className="mt-0.5 text-[11px] text-neutral-500">{selectedStep.actionSummary}</p>
+                    <p className="mt-0.5 text-meta text-neutral-500">{selectedStep.actionSummary}</p>
                   ) : null}
                 </div>
               </aside>

@@ -59,7 +59,7 @@ function OverviewBoard({
                 type="button"
                 onClick={onHide}
                 aria-label={`Hide ${title} board`}
-                className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[2px] border border-status-failed-line bg-status-failed-fill text-status-failed-text hover:brightness-95 pointer-coarse:size-11"
+                className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-status-failed-line bg-status-failed-fill text-status-failed-text hover:brightness-95 pointer-coarse:size-11"
               >
                 <EyeOff className="size-3" strokeWidth={1.5} aria-hidden="true" />
               </button>
@@ -70,7 +70,7 @@ function OverviewBoard({
               aria-expanded={open}
               aria-controls={bodyId}
               aria-label={`${open ? "Collapse" : "Expand"} ${title} board`}
-              className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[2px] border border-rule bg-card text-muted-foreground hover:bg-inset pointer-coarse:size-11"
+              className="inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[4px] border border-rule bg-card text-muted-foreground hover:bg-inset pointer-coarse:size-11"
             >
               <ChevronDown
                 className={cn(

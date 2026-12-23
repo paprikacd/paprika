@@ -179,13 +179,13 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
   return (
     <div className="space-y-4">
       {errorBanner ? (
-        <div role="alert" className="border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-900">
+        <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-4 py-2.5 text-sm text-status-failed-text">
           {errorBanner}
         </div>
       ) : null}
 
       {statusNote ? (
-        <div role="status" className="border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
+        <div role="status" className="border border-status-healthy-line bg-status-healthy-fill px-4 py-2.5 text-sm text-status-healthy-text">
           {statusNote}
         </div>
       ) : null}
@@ -203,16 +203,16 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
 
         <div className="space-y-3 border-t border-rule p-4">
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-            <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-[11px] text-neutral-700">
+            <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-meta text-neutral-700">
               {notices.preflight}
             </p>
-            <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-[11px] text-neutral-700">
+            <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-meta text-neutral-700">
               {notices.attribution}
             </p>
           </div>
 
           <div>
-            <p className="font-mono text-kicker font-semibold tracking-[0.08em] text-neutral-600 uppercase">
+            <p className="text-kicker font-semibold text-neutral-600">
               Deterministic safety scenario verification (no live cluster mutation)
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -230,9 +230,9 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
           </div>
 
           {scenarioResult ? (
-            <div data-testid="effect-safety-scenario" className="border border-indigo-200 bg-indigo-50/40 p-3 text-xs">
+            <div data-testid="effect-safety-scenario" className="border border-status-progressing-line bg-status-progressing-fill p-3 text-note">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono font-semibold text-indigo-950">
+                <p className="font-mono font-semibold text-status-progressing-text">
                   Scenario: {scenarioResult.scenario}
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -247,13 +247,13 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                 </div>
               </div>
               <p className="mt-1 text-neutral-800">{scenarioResult.summary}</p>
-              <ul className="mt-2 space-y-1 font-mono text-[11px] text-neutral-700">
+              <ul className="mt-2 space-y-1 font-mono text-meta text-neutral-700">
                 {scenarioResult.assertions.map((a, idx) => (
                   <li key={idx}>✓ {a}</li>
                 ))}
               </ul>
               {scenarioResult.compensation ? (
-                <div className="mt-2.5 border border-emerald-300 bg-emerald-50/60 p-2 font-mono text-[11px] text-emerald-950">
+                <div className="mt-2.5 border border-status-healthy-line bg-status-healthy-fill p-2 font-mono text-meta text-status-healthy-text">
                   Separate compensation receipt: <span className="font-semibold">{scenarioResult.compensation.invocationId}</span>{" "}
                   (opKey={scenarioResult.compensation.operationKey} · completion={scenarioResult.compensation.actionCompletion} · recovery={scenarioResult.compensation.recoveryOutcome})
                 </div>
@@ -269,11 +269,11 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
         <div className="min-w-0 lg:col-span-5">
           <Blueprint>
             <div className="p-4">
-              <h2 className="font-mono text-kicker font-semibold tracking-[0.08em] text-neutral-600 uppercase">
+              <h2 className="text-kicker font-semibold text-neutral-600">
                 Persisted effect invocations ({invocations.length})
               </h2>
               {invocations.length === 0 ? (
-                <p className="mt-2 text-xs text-neutral-600">
+                <p className="mt-2 text-note text-neutral-600">
                   No live target-bound effect invocations persisted in <span className="font-mono">{namespace}/{project}</span>. Run any safety scenario above to inspect full reconciliation semantics without mutating a cluster.
                 </p>
               ) : (
@@ -286,13 +286,13 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                           <button
                             type="button"
                             onClick={() => void loadDetail(inv.invocationId)}
-                            className="text-left font-mono text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+                            className="text-left font-mono text-note font-semibold text-foreground underline-offset-2 hover:underline"
                           >
                             {inv.invocationId} · {inv.actionId}@v{inv.actionVersion}
                           </button>
                           <StatusPill tone={phaseTone(inv.phase)} label={inv.phase} />
                         </div>
-                        <p className="mt-1 break-words font-mono text-[11px] text-neutral-600">
+                        <p className="mt-1 break-words font-mono text-meta text-neutral-600">
                           {inv.targetSummary} · opKey={inv.operationKey}
                         </p>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -313,17 +313,17 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
         <div className="min-w-0 lg:col-span-7">
           <Blueprint>
             <div data-testid="effect-invocation-inspector" className="p-4">
-              <h2 className="font-mono text-kicker font-semibold tracking-[0.08em] text-neutral-600 uppercase">
+              <h2 className="text-kicker font-semibold text-neutral-600">
                 Effect binding, receipts &amp; reconciliation inspector
               </h2>
               {inspected ? (
-                <div className="mt-3 space-y-3 text-xs">
+                <div className="mt-3 space-y-3 text-note">
                   <div className="flex flex-wrap items-start justify-between gap-2 border border-rule bg-inset/40 p-3">
                     <div className="min-w-0">
                       <p className="font-mono text-sm font-semibold text-foreground">
                         {inspected.invocationId} · {inspected.actionRef?.actionId}@v{inspected.actionRef?.version}
                       </p>
-                      <p className="mt-0.5 break-all font-mono text-[11px] text-neutral-600">
+                      <p className="mt-0.5 break-all font-mono text-meta text-neutral-600">
                         Operation key: <span className="font-semibold text-foreground">{inspected.operationKey}</span> · intent persisted: {String(inspected.intentPersisted)}
                       </p>
                     </div>
@@ -333,30 +333,30 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                   {/* Three independent outcome axes */}
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                     <div className="border border-rule p-2.5">
-                      <p className="font-mono text-[10px] text-neutral-600 uppercase">1. Action completion</p>
+                      <p className="text-meta text-neutral-600">1. Action completion</p>
                       <div className="mt-1">
                         <StatusPill tone={phaseTone(inspected.actionCompletion)} label={inspected.actionCompletion} />
                       </div>
-                      <p className="mt-1 font-mono text-[10px] text-neutral-600">
+                      <p className="mt-1 font-mono text-meta text-neutral-600">
                         Attribution: {inspected.attribution}
                       </p>
                     </div>
                     <div className="border border-rule p-2.5">
-                      <p className="font-mono text-[10px] text-neutral-600 uppercase">2. Post-change verification</p>
+                      <p className="text-meta text-neutral-600">2. Post-change verification</p>
                       <div className="mt-1">
                         <StatusPill tone={phaseTone(inspected.postChangeVerification)} label={inspected.postChangeVerification} />
                       </div>
                       {inspected.verificationSummary ? (
-                        <p className="mt-1 text-[11px] text-neutral-700">{inspected.verificationSummary}</p>
+                        <p className="mt-1 text-meta text-neutral-700">{inspected.verificationSummary}</p>
                       ) : null}
                     </div>
                     <div className="border border-rule p-2.5">
-                      <p className="font-mono text-[10px] text-neutral-600 uppercase">3. Incident recovery</p>
+                      <p className="text-meta text-neutral-600">3. Incident recovery</p>
                       <div className="mt-1">
                         <StatusPill tone={phaseTone(inspected.recoveryOutcome)} label={inspected.recoveryOutcome} />
                       </div>
                       {inspected.recoverySummary ? (
-                        <p className="mt-1 text-[11px] text-neutral-700">{inspected.recoverySummary}</p>
+                        <p className="mt-1 text-meta text-neutral-700">{inspected.recoverySummary}</p>
                       ) : null}
                     </div>
                   </div>
@@ -364,10 +364,10 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                   {/* Target binding & Job namespace isolation */}
                   {inspected.binding ? (
                     <div className="border border-rule p-3">
-                      <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+                      <p className="text-meta font-semibold text-neutral-600">
                         Bound target, plan hash &amp; namespace isolation
                       </p>
-                      <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 font-mono text-[11px] sm:grid-cols-2">
+                      <dl className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1.5 font-mono text-meta sm:grid-cols-2">
                         <div>
                           <dt className="text-neutral-500">Target</dt>
                           <dd className="break-all text-foreground">
@@ -403,7 +403,7 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                   {inspected.retryClassification ? (
                     <div className="border border-rule bg-inset/30 p-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+                        <p className="text-meta font-semibold text-neutral-600">
                           Retry classification (#244)
                         </p>
                         <StatusPill
@@ -412,7 +412,7 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                         />
                       </div>
                       <p className="mt-1 text-neutral-800">{inspected.retryClassification.reason}</p>
-                      <p className="mt-1 font-mono text-[10px] text-neutral-600">
+                      <p className="mt-1 font-mono text-meta text-neutral-600">
                         Reuses operation key: {String(inspected.retryClassification.reusesOperationKey)} · remaining attempts: {inspected.retryClassification.remainingAttempts}
                       </p>
                     </div>
@@ -420,11 +420,11 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
 
                   {/* Reconcile uncertain effect form for persisted live invocations */}
                   {detail && (detail.phase === "outcome_unknown" || detail.phase === "reconciling") ? (
-                    <div className="space-y-2 border border-amber-300 bg-amber-50/50 p-3">
-                      <p className="font-mono text-[10px] font-semibold text-amber-900 uppercase">
+                    <div className="space-y-2 border border-status-degraded-line bg-status-degraded-fill p-3">
+                      <p className="text-meta font-semibold text-status-degraded-text">
                         Reconcile uncertain outcome before retry
                       </p>
-                      <div className="flex flex-wrap gap-3 text-[11px]">
+                      <div className="flex flex-wrap gap-3 text-meta">
                         <label className="inline-flex items-center gap-1.5">
                           <input
                             type="checkbox"
@@ -456,7 +456,7 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                           value={probeReceiptId}
                           onChange={(e) => setProbeReceiptId(e.target.value)}
                           placeholder="Provider receipt ID (optional)"
-                          className="min-w-[180px] flex-1 border border-rule-strong bg-card px-2 py-1 font-mono text-[11px]"
+                          className="min-w-[180px] flex-1 border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
                         />
                         <ConsoleButton
                           tone="primary"
@@ -472,12 +472,12 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                   {/* Reconciliations & attempts history */}
                   {inspected.reconciliations.length > 0 ? (
                     <div className="border border-rule p-3">
-                      <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+                      <p className="text-meta font-semibold text-neutral-600">
                         Reconciliation decisions ({inspected.reconciliations.length})
                       </p>
                       <ul className="mt-1.5 space-y-1.5">
                         {inspected.reconciliations.map((d, idx) => (
-                          <li key={idx} className="border border-rule bg-inset/40 p-2 text-[11px]">
+                          <li key={idx} className="border border-rule bg-inset/40 p-2 text-meta">
                             <span className="font-mono font-semibold">{d.attribution}</span> →{" "}
                             <span className="font-mono">{d.resultingPhase}</span> (safe_to_retry={String(d.safeToTransportRetry)})
                             <p className="mt-0.5 text-neutral-700">{d.summary}</p>
@@ -488,12 +488,12 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-neutral-600">
+                <p className="mt-2 text-note text-neutral-600">
                   Select a persisted invocation or run any deterministic safety scenario above to inspect target binding, operation keys, receipts, and reconciliation decisions.
                 </p>
               )}
 
-              <div className="mt-4 space-y-1 border-t border-rule pt-3 font-mono text-[11px] text-neutral-600">
+              <div className="mt-4 space-y-1 border-t border-rule pt-3 font-mono text-meta text-neutral-600">
                 <p>{notices.retry}</p>
                 <p>{notices.compensation}</p>
                 <p>{notices.namespaceIsolation}</p>

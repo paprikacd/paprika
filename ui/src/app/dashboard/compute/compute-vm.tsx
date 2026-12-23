@@ -39,14 +39,14 @@ function ResourceRail({ label, used, total, format }: {
   const percent = utilization(used, total)
   const reading = used === undefined ? "Awaiting sample" : format(used)
   return <div className="min-w-0 space-y-1.5">
-    <div className="flex items-center justify-between gap-1.5 text-xs">
+    <div className="flex items-center justify-between gap-1.5 text-note">
       <span className="font-medium">{label}</span>
       {percent !== undefined && <span className="tabular-nums text-muted-foreground">{percent}%</span>}
     </div>
     <div className="h-1.5 overflow-hidden border border-rule bg-inset" aria-hidden>
       {percent !== undefined && <div className={percent >= 90 ? "h-full bg-status-failed-text" : "h-full bg-steel-600"} style={{ width: `${percent}%` }}/>}
     </div>
-    <p className="text-xs leading-snug tabular-nums text-muted-foreground">{reading}{total !== undefined && ` / ${format(total)}`}</p>
+    <p className="text-note leading-snug tabular-nums text-muted-foreground">{reading}{total !== undefined && ` / ${format(total)}`}</p>
   </div>
 }
 
@@ -77,8 +77,8 @@ export function ComputeVMRow({ worker, selected, onSelect }: {worker: ComputeWor
       <button type="button" id={`compute-vm-${worker.name}`} aria-label={`Inspect VM ${worker.name}`}
         aria-pressed={selected} aria-controls={selected ? "compute-vm-detail" : undefined} onClick={onSelect}
         className="group inline-flex min-w-0 items-center gap-2 text-left hover:underline focus-visible:outline-2 focus-visible:outline-offset-2">
-        <span className="min-w-0"><strong className="block break-all text-sm">{worker.name}</strong>{worker.hourlyRate && <span className="block text-xs">{charge(worker.hourlyRate)} / hour</span>}
-          {worker.workerAgent && <span className="text-xs text-muted-foreground">{agentName(worker.workerAgent)}</span>}
+        <span className="min-w-0"><strong className="block break-all text-sm">{worker.name}</strong>{worker.hourlyRate && <span className="block text-note">{charge(worker.hourlyRate)} / hour</span>}
+          {worker.workerAgent && <span className="text-note text-muted-foreground">{agentName(worker.workerAgent)}</span>}
         </span>
         <ArrowRight size={14} className="shrink-0 text-muted-foreground" aria-hidden="true"/>
       </button>
@@ -88,7 +88,7 @@ export function ComputeVMRow({ worker, selected, onSelect }: {worker: ComputeWor
       </div>
     </div>
     <GuestResources worker={worker}/>
-    {worker.assignedPods !== undefined && <p className="text-xs text-muted-foreground">{worker.assignedPods} of {worker.allocatablePods} Pod slots assigned</p>}
+    {worker.assignedPods !== undefined && <p className="text-note text-muted-foreground">{worker.assignedPods} of {worker.allocatablePods} Pod slots assigned</p>}
   </li>
 }
 
@@ -120,8 +120,8 @@ export function ComputeVMDetail({ worker, pods, onClose, onSelectPod }: {
         <p className="text-muted-foreground">{cpu(worker.allocatableCpuMillicores)} · {memory(worker.allocatableMemoryBytes)} · {worker.assignedPods ?? "—"}/{worker.allocatablePods} Pod slots assigned</p>
       </div>
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        {fields.filter(([, value]) => value).map(([key, value]) => <div key={key} className="min-w-0"><dt className="text-xs text-muted-foreground">{key}</dt><dd className="break-all">{value}</dd></div>)}
-        {worker.agentUsage && <div className="col-span-2"><dt className="text-xs text-muted-foreground">Micropod + containerd</dt><dd>{cpu(worker.agentUsage.cpuMillicores)} · {memory(worker.agentUsage.memoryBytes)} RSS</dd></div>}
+        {fields.filter(([, value]) => value).map(([key, value]) => <div key={key} className="min-w-0"><dt className="text-note text-muted-foreground">{key}</dt><dd className="break-all">{value}</dd></div>)}
+        {worker.agentUsage && <div className="col-span-2"><dt className="text-note text-muted-foreground">Micropod + containerd</dt><dd>{cpu(worker.agentUsage.cpuMillicores)} · {memory(worker.agentUsage.memoryBytes)} RSS</dd></div>}
       </dl>
     </div>
     <section aria-label="Assigned workloads" className="border-t border-rule px-4 py-3">

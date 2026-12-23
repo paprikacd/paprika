@@ -314,13 +314,13 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-[11px] text-muted-foreground">Presets:</span>
+              <span className="font-mono text-meta text-muted-foreground">Presets:</span>
               {CEL_TRIGGER_PRESETS.map((preset) => (
                 <button
                   key={preset.label}
                   type="button"
                   onClick={() => applyPreset(preset)}
-                  className="cursor-pointer rounded-sm border border-rule bg-card px-2 py-0.5 font-mono text-[11px] text-neutral-700 transition-colors hover:border-steel-700 hover:text-foreground"
+                  className="cursor-pointer rounded-[4px] border border-rule bg-card px-2 py-0.5 font-mono text-meta text-neutral-700 transition-colors hover:border-steel-700 hover:text-foreground"
                 >
                   {preset.label}
                 </button>
@@ -381,7 +381,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
 
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             <label className="block space-y-1">
-              <span className="block font-cond text-[11px] font-medium text-muted-foreground">Cluster scope</span>
+              <span className="block font-cond text-meta font-medium text-muted-foreground">Cluster scope</span>
               <select
                 aria-label="Trigger cluster scope"
                 value={draft.cluster}
@@ -398,7 +398,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
             </label>
 
             <label className="block space-y-1">
-              <span className="block font-cond text-[11px] font-medium text-muted-foreground">Namespace scope</span>
+              <span className="block font-cond text-meta font-medium text-muted-foreground">Namespace scope</span>
               <select
                 aria-label="Trigger namespace scope"
                 value={draft.namespace}
@@ -415,7 +415,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
             </label>
 
             <label className="block space-y-1">
-              <span className="block font-cond text-[11px] font-medium text-muted-foreground">Application</span>
+              <span className="block font-cond text-meta font-medium text-muted-foreground">Application</span>
               <input
                 type="text"
                 aria-label="Trigger application scope"
@@ -427,7 +427,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
             </label>
 
             <label className="block space-y-1">
-              <span className="block font-cond text-[11px] font-medium text-muted-foreground">Cooldown (sec)</span>
+              <span className="block font-cond text-meta font-medium text-muted-foreground">Cooldown (sec)</span>
               <input
                 type="number"
                 min={5}
@@ -440,7 +440,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
             </label>
 
             <label className="block space-y-1">
-              <span className="block font-cond text-[11px] font-medium text-muted-foreground">Pre-window (sec)</span>
+              <span className="block font-cond text-meta font-medium text-muted-foreground">Pre-window (sec)</span>
               <input
                 type="number"
                 min={0}
@@ -453,7 +453,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
             </label>
 
             <label className="block space-y-1">
-              <span className="block font-cond text-[11px] font-medium text-muted-foreground">Post-window (sec)</span>
+              <span className="block font-cond text-meta font-medium text-muted-foreground">Post-window (sec)</span>
               <input
                 type="number"
                 min={0}
@@ -499,7 +499,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                     : `Invalid CEL: ${testResult.error}`}
                 </span>
                 {testResult.valid ? (
-                  <span className="text-[11px] text-muted-foreground tabular-nums">
+                  <span className="text-meta text-muted-foreground tabular-nums">
                     {(Number(testResult.evalDurationMicros) / 1000).toFixed(2)} ms
                   </span>
                 ) : null}
@@ -510,7 +510,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                   {testResult.matchedRecords.slice(0, 5).map((rec) => (
                     <div
                       key={rec.id || rec.sequence.toString()}
-                      className="flex flex-wrap items-baseline gap-x-2 py-1 text-[11px]"
+                      className="flex flex-wrap items-baseline gap-x-2 py-1 text-meta"
                     >
                       <span className="text-muted-foreground tabular-nums">{formatClockMs(rec.timestampMs)}</span>
                       <span className="font-semibold text-neutral-700">{signalShortLabel(rec.signal)}</span>
@@ -604,7 +604,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                       disabled={saveBusy}
                       onClick={() => handleToggleEnabled(rule)}
                       className={cn(
-                        "inline-flex h-5 cursor-pointer items-center gap-1 rounded-xs px-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.04em] transition-colors",
+                        "inline-flex h-5 cursor-pointer items-center gap-1 rounded-xs px-1.5 text-meta font-semibold transition-colors",
                         rule.enabled
                           ? "bg-status-healthy-fill text-status-healthy-text"
                           : "bg-inset text-muted-foreground",
@@ -624,7 +624,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                       {rule.name}
                     </span>
 
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-meta text-muted-foreground">
                       {scopeLabel(rule)}
                     </span>
 
@@ -632,7 +632,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                       <span
                         key={`${wk.kind}|${wk.apiVersion ?? ""}`}
                         title="K8sStreamer dynamically attaches a PartialObjectMetadata informer and full-status promotion for this CRD"
-                        className="inline-flex h-5 items-center rounded-xs border border-steel-700/35 bg-inset px-1.5 font-mono text-[10px] font-medium text-steel-800"
+                        className="inline-flex h-5 items-center rounded-xs border border-steel-700/35 bg-inset px-1.5 font-mono text-meta font-medium text-steel-800"
                       >
                         watching {wk.kind}
                         {wk.apiVersion ? ` (${wk.apiVersion})` : ""}
@@ -648,7 +648,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                     {rule.expression}
                   </code>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-muted-foreground tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-meta text-muted-foreground tabular-nums">
                     <span>
                       <strong className="text-foreground">{hitCount}</strong>{" "}
                       {hitCount === 1 ? "capture" : "captures"}
@@ -693,7 +693,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                       })
                     }}
                     title="Dry-run this CEL rule against live Horizon buffer"
-                    className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-neutral-700 hover:bg-inset hover:text-foreground"
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-neutral-700 hover:bg-inset hover:text-foreground"
                   >
                     <Play className="size-3" />
                     Test
@@ -702,7 +702,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                     type="button"
                     onClick={() => openEditComposer(rule)}
                     aria-label={`Edit trigger ${rule.name}`}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-neutral-700 hover:bg-inset hover:text-foreground"
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-neutral-700 hover:bg-inset hover:text-foreground"
                   >
                     <Pencil className="size-3" />
                     Edit
@@ -712,7 +712,7 @@ export const RecordingTriggersPanel = memo(function RecordingTriggersPanel({
                     disabled={deleteBusy}
                     onClick={() => void onDeleteTrigger(rule.id)}
                     aria-label={`Delete trigger ${rule.name}`}
-                    className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] text-neutral-600 hover:border-status-failed-line hover:text-status-failed-text disabled:opacity-45"
+                    className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta text-neutral-600 hover:border-status-failed-line hover:text-status-failed-text disabled:opacity-45"
                   >
                     <Trash2 className="size-3" />
                   </button>

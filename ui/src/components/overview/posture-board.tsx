@@ -96,7 +96,7 @@ export function PostureBoard({
               className="grid h-10 grid-cols-[1rem_6rem_2.75rem_minmax(0,1fr)] items-center gap-2.5 border-b border-rule-soft px-3.5 text-foreground no-underline hover:bg-inset hover:no-underline"
             >
               <StatusGlyph tone={tone} label="" aria-hidden="true" />
-              <span className="font-cond text-label font-medium tracking-[0.05em] uppercase">
+              <span className="font-cond text-label font-medium">
                 {spec.label}
               </span>
               <span className="text-right font-cond text-count font-semibold tabular-nums">

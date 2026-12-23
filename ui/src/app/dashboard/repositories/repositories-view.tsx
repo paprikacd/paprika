@@ -115,13 +115,13 @@ export function RepositoriesView() {
                 <tr className="bg-inset">
                   <th
                     scope="col"
-                    className="border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
+                    className="border-b border-rule-strong px-3.5 py-1.5 text-kicker font-normal text-muted-foreground"
                   >
                     Source type
                   </th>
                   <th
                     scope="col"
-                    className="border-b border-rule-strong px-3.5 py-1.5 text-right font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
+                    className="border-b border-rule-strong px-3.5 py-1.5 text-right text-kicker font-normal text-muted-foreground"
                   >
                     Applications
                   </th>
@@ -187,7 +187,7 @@ function SourceName({
   const label = source ? SOURCE_LABELS[source] : facet.label
   if (!source) {
     return (
-      <span className="font-cond text-name font-semibold tracking-[0.02em]">
+      <span className="font-cond text-name font-semibold">
         {label}
       </span>
     )
@@ -198,7 +198,7 @@ function SourceName({
   return (
     <Link
       href={`/dashboard/applications/?${params.toString()}`}
-      className="font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
+      className="font-cond text-name font-semibold text-foreground no-underline hover:underline"
     >
       {label}
     </Link>

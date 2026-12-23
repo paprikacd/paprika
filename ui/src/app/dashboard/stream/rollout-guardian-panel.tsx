@@ -35,11 +35,11 @@ function verdictLabel(v: RolloutVerdict): string {
     case RolloutVerdict.ROLLBACK:
       return "AUTO-ROLLBACK"
     case RolloutVerdict.HOLD:
-      return "HOLD CANARY"
+      return "Hold canary"
     case RolloutVerdict.HEALTHY:
-      return "HEALTHY"
+      return "Healthy"
     default:
-      return "EVALUATING"
+      return "Evaluating"
   }
 }
 
@@ -72,7 +72,7 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
             type="button"
             disabled={busyAction === "wave:trip"}
             onClick={onTripManualBreaker}
-            className="inline-flex h-6 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] font-medium text-foreground hover:bg-inset"
+            className="inline-flex h-6 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta font-medium text-foreground hover:bg-inset"
           >
             <Zap className="size-3 text-status-failed-text" />
             {busyAction === "wave:trip" ? "Halting…" : "Halt fleet wave"}
@@ -103,20 +103,20 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                     )}
                     <StatusPill
                       tone={tripped ? "failed" : "healthy"}
-                      label={tripped ? "WAVE HALTED" : "OVERRIDDEN"}
+                      label={tripped ? "Wave halted" : "Overridden"}
                     />
-                    <span className="border border-rule bg-card px-1.5 py-px font-mono text-[10px] font-semibold uppercase text-neutral-700">
+                    <span className="border border-rule bg-card px-1.5 py-px text-meta font-semibold text-neutral-700">
                       {b.triggerSource}
                     </span>
                     <span className="font-mono text-note font-semibold text-foreground">
                       {b.scopeKey}
                     </span>
-                    <span className="font-mono text-[11px] text-neutral-500 tabular-nums">
+                    <span className="font-mono text-meta text-neutral-500 tabular-nums">
                       <RelativeAge ms={b.updatedAtMs} nowMs={nowMs} />
                     </span>
                   </div>
-                  <p className="font-mono text-[11px] text-foreground">{b.reason}</p>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-neutral-600 tabular-nums">
+                  <p className="font-mono text-meta text-foreground">{b.reason}</p>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-meta text-neutral-600 tabular-nums">
                     {b.affectedClusters.length > 0 ? (
                       <span>
                         affected: <strong className="text-status-failed-text">{b.affectedClusters.join(", ")}</strong>
@@ -142,14 +142,14 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                       <Link
                         href={`/dashboard/application/?namespace=${encodeURIComponent(b.namespace)}&name=${encodeURIComponent(b.application)}&tab=health`}
                         prefetch={false}
-                        className="inline-flex h-7 items-center border border-rule bg-card px-2 font-mono text-[11px] font-medium text-foreground no-underline hover:bg-inset"
+                        className="inline-flex h-7 items-center border border-rule bg-card px-2 font-mono text-meta font-medium text-foreground no-underline hover:bg-inset"
                       >
                         App & metrics
                       </Link>
                       <Link
                         href={insightsAlertsHref({ namespace: b.namespace, name: b.application })}
                         prefetch={false}
-                        className="inline-flex h-7 items-center border border-rule bg-card px-2 font-mono text-[11px] font-medium text-foreground no-underline hover:bg-inset"
+                        className="inline-flex h-7 items-center border border-rule bg-card px-2 font-mono text-meta font-medium text-foreground no-underline hover:bg-inset"
                       >
                         Alerts
                       </Link>
@@ -159,7 +159,7 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                     <button
                       type="button"
                       onClick={() => onInspectCapsule(b.capsuleId)}
-                      className="h-7 cursor-pointer border border-steel-700 bg-card px-2 font-mono text-[11px] font-medium text-steel-800 hover:bg-inset"
+                      className="h-7 cursor-pointer border border-steel-700 bg-card px-2 font-mono text-meta font-medium text-steel-800 hover:bg-inset"
                     >
                       Capsule {b.capsuleId.slice(-8)}
                     </button>
@@ -169,7 +169,7 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                       type="button"
                       disabled={busy}
                       onClick={() => onResetBreaker(b.id)}
-                      className="h-7 cursor-pointer border border-rule bg-card px-2.5 font-mono text-[11px] font-semibold text-foreground hover:bg-inset"
+                      className="h-7 cursor-pointer border border-rule bg-card px-2.5 font-mono text-meta font-semibold text-foreground hover:bg-inset"
                     >
                       {busy ? "Clearing…" : "Override & resume"}
                     </button>
@@ -208,19 +208,19 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                       {g.namespace}/{g.application}
                     </Link>
                     {g.canaryRevision ? (
-                      <span className="border border-rule bg-inset px-1.5 py-px font-mono text-[10px] font-semibold text-neutral-700">
+                      <span className="border border-rule bg-inset px-1.5 py-px font-mono text-meta font-semibold text-neutral-700">
                         {g.canaryRevision}
                       </span>
                     ) : null}
                     {g.canaryWeight > 0 ? (
-                      <span className="font-mono text-[11px] text-neutral-600 tabular-nums">
+                      <span className="font-mono text-meta text-neutral-600 tabular-nums">
                         {g.canaryWeight}% canary
                       </span>
                     ) : null}
-                    <span className="font-mono text-[11px] text-neutral-500">({g.cluster})</span>
+                    <span className="font-mono text-meta text-neutral-500">({g.cluster})</span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-meta tabular-nums">
                     <span className="text-neutral-600">
                       guard score:{" "}
                       <strong
@@ -238,21 +238,21 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                     <Link
                       href={`/dashboard/application/?namespace=${encodeURIComponent(g.namespace)}&name=${encodeURIComponent(g.application)}&tab=health`}
                       prefetch={false}
-                      className="inline-flex h-6 items-center border border-rule bg-card px-2 font-mono text-[11px] font-medium text-foreground no-underline hover:bg-inset"
+                      className="inline-flex h-6 items-center border border-rule bg-card px-2 font-mono text-meta font-medium text-foreground no-underline hover:bg-inset"
                     >
                       App & metrics
                     </Link>
                     <Link
                       href={insightsAlertsHref({ namespace: g.namespace, name: g.application })}
                       prefetch={false}
-                      className="inline-flex h-6 items-center border border-rule bg-card px-2 font-mono text-[11px] font-medium text-foreground no-underline hover:bg-inset"
+                      className="inline-flex h-6 items-center border border-rule bg-card px-2 font-mono text-meta font-medium text-foreground no-underline hover:bg-inset"
                     >
                       Alerts
                     </Link>
                     <Link
                       href={`/dashboard/rollouts/detail/?namespace=${encodeURIComponent(g.namespace)}&name=${encodeURIComponent(`${g.application}-rollout`)}`}
                       prefetch={false}
-                      className="inline-flex h-6 items-center border border-rule bg-card px-2 font-mono text-[11px] font-medium text-foreground no-underline hover:bg-inset"
+                      className="inline-flex h-6 items-center border border-rule bg-card px-2 font-mono text-meta font-medium text-foreground no-underline hover:bg-inset"
                     >
                       Rollout
                     </Link>
@@ -260,7 +260,7 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                       <button
                         type="button"
                         onClick={() => onInspectCapsule(g.capsuleId)}
-                        className="h-6 cursor-pointer border border-steel-700 bg-card px-2 font-mono text-[11px] font-medium text-steel-800 hover:bg-inset"
+                        className="h-6 cursor-pointer border border-steel-700 bg-card px-2 font-mono text-meta font-medium text-steel-800 hover:bg-inset"
                       >
                         Inspect capsule
                       </button>
@@ -270,15 +270,15 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
 
                 {/* 4-Signal Canary vs Stable Differential Grid */}
                 {delta ? (
-                  <div className="grid grid-cols-2 gap-2 font-mono text-[11px] tabular-nums sm:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-2 font-mono text-meta tabular-nums sm:grid-cols-4">
                     <div className="border border-rule bg-inset/50 px-2 py-1">
-                      <div className="text-[10px] uppercase text-neutral-500">Novel canary logs</div>
+                      <div className="text-meta text-neutral-500">Novel canary logs</div>
                       <div className={cn("font-semibold", novelCount > 0 ? "text-status-failed-text" : "text-foreground")}>
                         {novelCount} novel ({delta.canaryLogErrors} vs {delta.stableLogErrors} err)
                       </div>
                     </div>
                     <div className="border border-rule bg-inset/50 px-2 py-1">
-                      <div className="text-[10px] uppercase text-neutral-500">K8s / probe fails</div>
+                      <div className="text-meta text-neutral-500">K8s / probe fails</div>
                       <div
                         className={cn(
                           "font-semibold",
@@ -291,7 +291,7 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                       </div>
                     </div>
                     <div className="border border-rule bg-inset/50 px-2 py-1">
-                      <div className="text-[10px] uppercase text-neutral-500">Trace latency / err</div>
+                      <div className="text-meta text-neutral-500">Trace latency / err</div>
                       <div className="font-semibold text-foreground">
                         {delta.canaryTraceLatencyMs > 0 ? `${Math.round(delta.canaryTraceLatencyMs)}ms` : "—"} vs{" "}
                         {delta.stableTraceLatencyMs > 0 ? `${Math.round(delta.stableTraceLatencyMs)}ms` : "—"} (
@@ -299,7 +299,7 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                       </div>
                     </div>
                     <div className="border border-rule bg-inset/50 px-2 py-1">
-                      <div className="text-[10px] uppercase text-neutral-500">Metric max z-score</div>
+                      <div className="text-meta text-neutral-500">Metric max z-score</div>
                       <div
                         className={cn(
                           "font-semibold",
@@ -313,7 +313,7 @@ export const RolloutGuardianBoard = memo(function RolloutGuardianBoard({
                 ) : null}
 
                 {g.reasons.length > 0 ? (
-                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-status-failed-text">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-meta text-status-failed-text">
                     <ShieldAlert className="size-3.5 flex-none" />
                     <span>{g.reasons.join(" · ")}</span>
                   </div>

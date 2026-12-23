@@ -37,7 +37,7 @@ import type { StatusTone } from "@/lib/status-tone"
 const counter = new Intl.NumberFormat("en-US")
 
 const fieldLabelClass =
-  "font-mono text-kicker uppercase tracking-[0.14em] text-muted-foreground"
+  "text-kicker text-muted-foreground"
 const inputClass =
   "w-full border border-rule bg-background px-3 py-2 font-mono text-note placeholder:text-muted-foreground/60 focus:border-foreground/40 focus:outline-none"
 
@@ -78,7 +78,7 @@ export function ProviderLibrary({ client }: { client: ObservabilityClient }) {
               type="button"
               variant="ghost"
               size="xs"
-              className="font-mono text-kicker uppercase tracking-[0.14em]"
+              className="text-kicker"
               onClick={() => setSelected("")}
             >
               Back to library
@@ -128,14 +128,14 @@ export function ProviderLibrary({ client }: { client: ObservabilityClient }) {
           {entries.map((entry) => (
             <li key={entry.type} className="flex flex-col gap-2 bg-card p-3.5">
               <div className="flex items-start justify-between gap-2">
-                <h3 className="font-cond text-name font-semibold tracking-[0.02em]">
+                <h3 className="font-cond text-name font-semibold">
                   {entry.displayName}
                 </h3>
                 <Button
                   type="button"
                   variant="outline"
                   size="xs"
-                  className="rounded-[2px] font-mono text-kicker uppercase tracking-[0.14em]"
+                  className="rounded-[4px] text-kicker"
                   onClick={() => setSelected(entry.type)}
                 >
                   Set up
@@ -326,7 +326,7 @@ function WizardBody({
       {/* Header: identity, summary, credential shape. */}
       <div className="border-b border-rule px-3.5 py-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-cond text-name font-semibold tracking-[0.02em]">
+          <h3 className="font-cond text-name font-semibold">
             {detail.displayName}
           </h3>
           <StatusPill
@@ -506,7 +506,7 @@ function WizardBody({
               type="button"
               variant="outline"
               size="xs"
-              className="mt-2 rounded-[2px] font-mono text-kicker uppercase tracking-[0.14em]"
+              className="mt-2 rounded-[4px] text-kicker"
               onClick={onCreated}
             >
               View providers
@@ -647,7 +647,7 @@ function CodeBlock({ code }: { code: string }) {
           type="button"
           variant="ghost"
           size="xs"
-          className="font-mono text-kicker uppercase tracking-[0.14em]"
+          className="text-kicker"
           onClick={() => void handleCopy()}
         >
           {copied ? "Copied" : "Copy"}

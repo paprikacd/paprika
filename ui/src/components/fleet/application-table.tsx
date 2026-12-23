@@ -63,35 +63,35 @@ interface ColumnSpec {
 const COLUMN_SPECS: Record<string, ColumnSpec> = {
   application: {
     key: "application",
-    header: "APPLICATION",
+    header: "Application",
     track: "minmax(190px,1.3fr)",
     minPx: 190,
   },
-  project: { key: "project", header: "PROJECT", track: "120px", minPx: 120 },
+  project: { key: "project", header: "Project", track: "120px", minPx: 120 },
   target: {
     key: "target",
-    header: "TARGET",
+    header: "Target",
     track: "minmax(120px,1fr)",
     minPx: 120,
   },
-  health: { key: "health", header: "HEALTH", track: "92px", minPx: 92 },
-  sync: { key: "sync", header: "SYNC", track: "88px", minPx: 88 },
-  lifecycle: { key: "lifecycle", header: "LIFECYCLE", track: "150px", minPx: 150 },
+  health: { key: "health", header: "Health", track: "92px", minPx: 92 },
+  sync: { key: "sync", header: "Sync", track: "88px", minPx: 88 },
+  lifecycle: { key: "lifecycle", header: "Lifecycle", track: "150px", minPx: 150 },
   resources: {
     key: "resources",
-    header: "RES",
+    header: "Res",
     track: "74px",
     minPx: 74,
     align: "right",
   },
   cost: {
     key: "cost",
-    header: "COST/MO",
+    header: "Cost/mo",
     track: "78px",
     minPx: 78,
     align: "right",
   },
-  actions: { key: "actions", header: "ACTIONS", track: "118px", minPx: 118 },
+  actions: { key: "actions", header: "Actions", track: "118px", minPx: 118 },
 }
 
 type TableItem =
@@ -250,7 +250,7 @@ export function ApplicationTable(props: ApplicationTableProps) {
                 role="columnheader"
                 aria-colindex={index + 1}
                 className={cn(
-                  "font-mono text-kicker tracking-[0.14em] text-muted-foreground",
+                  "text-kicker text-muted-foreground",
                   column.align === "right" && "text-right",
                 )}
               >
@@ -358,7 +358,7 @@ function GroupHeaderRow({
           aria-expanded={open}
           aria-label={`${open ? "Collapse" : "Expand"} ${group.label}`}
           onClick={onToggle}
-          className="inline-flex size-5 cursor-pointer items-center justify-center rounded-[2px] border border-rule bg-card text-muted-foreground hover:bg-inset pointer-coarse:size-11"
+          className="inline-flex size-5 cursor-pointer items-center justify-center rounded-[4px] border border-rule bg-card text-muted-foreground hover:bg-inset pointer-coarse:size-11"
         >
           <ChevronDown
             aria-hidden="true"
@@ -371,11 +371,11 @@ function GroupHeaderRow({
         </button>
         <StatusGlyph tone={group.worst} />
         {group.kicker ? (
-          <span className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
+          <span className="text-kicker text-neutral-600">
             {group.kicker}
           </span>
         ) : null}
-        <span className="font-cond text-board font-semibold tracking-[0.03em]">
+        <span className="font-cond text-board font-semibold">
           {group.label}
         </span>
         <span className="text-note text-muted-foreground">{meta}</span>
@@ -476,7 +476,7 @@ function ApplicationRow({
               href={applicationURL(identity, application.attentionResource || undefined)}
               tabIndex={-1}
               onClick={(event) => event.stopPropagation()}
-              className="truncate font-cond text-name font-semibold tracking-[0.02em] hover:underline"
+              className="truncate font-cond text-name font-semibold hover:underline"
             >
               {identity.name}
             </Link>
@@ -502,7 +502,7 @@ function ApplicationRow({
       </span>
 
       <span role="cell" aria-colindex={colIndex.get("target")} className="min-w-0">
-        <span className="block truncate font-cond text-label font-medium tracking-[0.02em]">
+        <span className="block truncate font-cond text-label font-medium">
           {application.currentClusterLabel || "No target"}
         </span>
         <span className="block truncate font-mono text-meta text-neutral-600">

@@ -107,11 +107,11 @@ export function ApplicationAlertsSection({ namespace, name }: { namespace: strin
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase ${alertBadgeClass(rule)}`}
+                  className={`inline-flex items-center border px-1.5 py-0.5 text-meta font-semibold ${alertBadgeClass(rule)}`}
                 >
                   {rule.state === "normal" ? "healthy" : rule.state}
                 </span>
-                <span className="font-mono text-meta uppercase text-muted-foreground">
+                <span className="text-meta text-muted-foreground">
                   {rule.severity}
                 </span>
                 <Link

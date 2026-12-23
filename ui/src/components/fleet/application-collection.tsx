@@ -61,7 +61,7 @@ export function ApplicationCapabilityActions({
           aria-label={action.label}
           disabled
           title="Open the application detail to perform this authorized action"
-          className="inline-flex h-5.5 items-center rounded-[2px] border border-rule bg-card px-1.5 text-meta whitespace-nowrap text-neutral-800 disabled:cursor-not-allowed disabled:opacity-80"
+          className="inline-flex h-5.5 items-center rounded-[4px] border border-rule bg-card px-1.5 text-meta whitespace-nowrap text-neutral-800 disabled:cursor-not-allowed disabled:opacity-80"
         >
           {action.short}
         </button>

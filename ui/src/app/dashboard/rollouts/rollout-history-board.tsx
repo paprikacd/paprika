@@ -96,20 +96,20 @@ function StatsStrip({
   stats: NonNullable<ListRolloutHistoryResponse["stats"]>
 }) {
   const cells: { label: string; value: string }[] = [
-    { label: "COMPLETED", value: stats.total.toString() },
-    { label: "SUCCEEDED", value: stats.succeeded.toString() },
+    { label: "Completed", value: stats.total.toString() },
+    { label: "Succeeded", value: stats.succeeded.toString() },
     {
-      label: "FAILED / ABORTED",
+      label: "Failed / aborted",
       value: (stats.failed + stats.aborted + stats.rolledBack).toString(),
     },
-    { label: "MEDIAN", value: formatDurationMs(stats.medianDurationMs) },
+    { label: "Median", value: formatDurationMs(stats.medianDurationMs) },
     { label: "P90", value: formatDurationMs(stats.p90DurationMs) },
   ]
   return (
     <dl className="grid grid-cols-2 gap-px border-t border-rule bg-rule sm:grid-cols-3 lg:grid-cols-5">
       {cells.map((cell) => (
         <div key={cell.label} className="bg-card px-3.5 py-[9px]">
-          <dt className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
+          <dt className="text-kicker text-neutral-600">
             {cell.label}
           </dt>
           <dd className="mt-0.5 font-cond text-stat font-semibold tabular-nums">
@@ -136,13 +136,13 @@ function HistoryTable({
         </caption>
         <thead>
           <tr className="border-b border-rule-strong bg-muted">
-            <Head>FINISHED</Head>
-            <Head className="w-full max-w-0 text-left">APPLICATION</Head>
-            <Head>STAGE</Head>
-            <Head>STRATEGY</Head>
-            <Head className="text-right">STEPS</Head>
-            <Head className="text-right">TOOK</Head>
-            <Head className="text-right">OUTCOME</Head>
+            <Head>Finished</Head>
+            <Head className="w-full max-w-0 text-left">Application</Head>
+            <Head>Stage</Head>
+            <Head>Strategy</Head>
+            <Head className="text-right">Steps</Head>
+            <Head className="text-right">Took</Head>
+            <Head className="text-right">Outcome</Head>
           </tr>
         </thead>
         <tbody>
@@ -166,7 +166,7 @@ function HistoryTable({
                   )}
                 </td>
                 <td className="w-full max-w-0 px-3.5 py-2">
-                  <span className="block truncate font-cond text-label font-semibold tracking-[0.02em]">
+                  <span className="block truncate font-cond text-label font-semibold">
                     {entry.application?.name || (
                       <span className="sr-only">Not reported</span>
                     )}
@@ -256,7 +256,7 @@ function Head({
     <th
       scope="col"
       className={cn(
-        "h-7 px-3.5 font-mono text-kicker font-normal tracking-[0.14em] whitespace-nowrap text-muted-foreground",
+        "h-7 px-3.5 text-kicker font-normal whitespace-nowrap text-muted-foreground",
         className ?? "text-left",
       )}
     >

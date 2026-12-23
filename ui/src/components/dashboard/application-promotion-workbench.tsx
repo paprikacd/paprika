@@ -362,12 +362,12 @@ function PromotionSchematic({
     : "no accepted release"
 
   return (
-    <div className="rounded-[2px] border border-rule-faint bg-inset p-3">
-      <p className="font-mono text-kicker tracking-[0.06em] text-neutral-600 uppercase">
+    <div className="rounded-[4px] border border-rule-faint bg-inset p-3">
+      <p className="text-kicker text-neutral-600">
         Schematic
       </p>
       <div className="mt-2 flex flex-col items-center">
-        <div className="max-w-full rounded-[2px] border border-rule bg-card px-3 py-1.5 text-center font-mono text-meta font-semibold text-foreground">
+        <div className="max-w-full rounded-[4px] border border-rule bg-card px-3 py-1.5 text-center font-mono text-meta font-semibold text-foreground">
           <span className="break-all">{candidateHeader}</span>
         </div>
         <div className="h-3 w-px bg-rule" aria-hidden="true" />
@@ -376,19 +376,19 @@ function PromotionSchematic({
             className="pointer-events-none absolute top-0 right-1/4 left-1/4 h-px bg-rule"
             aria-hidden="true"
           />
-          <div className="min-w-0 rounded-[2px] border border-rule bg-card px-2 py-1.5 text-center">
+          <div className="min-w-0 rounded-[4px] border border-rule bg-card px-2 py-1.5 text-center">
             <p className="truncate font-mono text-kicker font-semibold text-neutral-700">
               {upstreamName}
             </p>
-            <p className="mt-0.5 truncate font-mono text-[11px] text-neutral-600" title={upstreamSub}>
+            <p className="mt-0.5 truncate font-mono text-meta text-neutral-600" title={upstreamSub}>
               {upstreamSub}
             </p>
           </div>
-          <div className="min-w-0 rounded-[2px] border border-rule bg-card px-2 py-1.5 text-center">
+          <div className="min-w-0 rounded-[4px] border border-rule bg-card px-2 py-1.5 text-center">
             <p className="truncate font-mono text-kicker font-semibold text-neutral-700">
               {targetStage || "target"}
             </p>
-            <p className="mt-0.5 truncate font-mono text-[11px] text-neutral-600" title={targetSub}>
+            <p className="mt-0.5 truncate font-mono text-meta text-neutral-600" title={targetSub}>
               {targetSub}
             </p>
           </div>
@@ -534,7 +534,7 @@ export function ApplicationPromotionWorkbench({
           meta={data.syncPolicy ? `${data.syncPolicy} sync` : undefined}
         />
         <div className="space-y-3 p-4 text-note">
-          <div className="flex items-start gap-2.5 rounded-[2px] border border-rule bg-inset px-3.5 py-3 text-neutral-700">
+          <div className="flex items-start gap-2.5 rounded-[4px] border border-rule bg-inset px-3.5 py-3 text-neutral-700">
             <Info className="mt-0.5 size-4 shrink-0 text-neutral-600" />
             <div>
               <p className="font-semibold text-foreground">
@@ -603,7 +603,7 @@ export function ApplicationPromotionWorkbench({
               className="gap-1.5 text-note"
             />
             {data.syncPolicy ? (
-              <span className="rounded-[2px] border border-rule bg-inset px-2 py-0.5 font-mono text-kicker text-neutral-700">
+              <span className="rounded-[4px] border border-rule bg-inset px-2 py-0.5 font-mono text-kicker text-neutral-700">
                 syncPolicy: {data.syncPolicy}
               </span>
             ) : null}
@@ -654,7 +654,7 @@ export function ApplicationPromotionWorkbench({
 
             <Link
               href={`/dashboard/diff/?namespace=${encodeURIComponent(data.namespace)}&name=${encodeURIComponent(data.name)}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-rule bg-card px-2.5 text-xs font-medium text-foreground no-underline hover:bg-inset"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-rule bg-card px-2.5 text-note font-medium text-foreground no-underline hover:bg-inset"
             >
               <ExternalLink className="size-3.5" />
               Inspect changes
@@ -684,7 +684,7 @@ export function ApplicationPromotionWorkbench({
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-cond text-label font-semibold tracking-[0.04em] text-foreground uppercase">
+                <p className="font-cond text-label font-semibold text-foreground">
                   Authorize exact promotion candidate
                 </p>
                 <p className="text-note text-neutral-700">
@@ -693,9 +693,9 @@ export function ApplicationPromotionWorkbench({
               </div>
             </div>
 
-            <dl className="grid grid-cols-1 gap-2 rounded-[2px] border border-rule bg-card p-3 sm:grid-cols-2">
+            <dl className="grid grid-cols-1 gap-2 rounded-[4px] border border-rule bg-card p-3 sm:grid-cols-2">
               <div className="min-w-0">
-                <dt className="font-mono text-kicker text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Candidate release & UID
                 </dt>
                 <dd className="mt-0.5 font-mono text-meta font-semibold break-all text-foreground">
@@ -703,7 +703,7 @@ export function ApplicationPromotionWorkbench({
                 </dd>
               </div>
               <div className="min-w-0">
-                <dt className="font-mono text-kicker text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Bound target config hash
                 </dt>
                 <dd className="mt-0.5 font-mono text-meta font-semibold break-all text-foreground">
@@ -750,7 +750,7 @@ export function ApplicationPromotionWorkbench({
             <div className="flex items-start gap-2.5">
               <RotateCw className="mt-0.5 size-4 shrink-0 text-status-degraded-text" />
               <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-cond text-label font-semibold tracking-[0.04em] text-foreground uppercase">
+                <p className="font-cond text-label font-semibold text-foreground">
                   Request bounded verification retry ({candidate.attemptsUsed + 1} of {candidate.attemptsLimit})
                 </p>
                 <p className="text-note text-neutral-700">
@@ -878,7 +878,7 @@ export function ApplicationPromotionWorkbench({
             <BoardHeader title="Promotion context" />
             <dl className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2 lg:grid-cols-4">
               <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="font-mono text-kicker text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Application
                 </dt>
                 <dd className="mt-1 truncate font-mono text-note font-semibold text-foreground" title={data.name}>
@@ -889,7 +889,7 @@ export function ApplicationPromotionWorkbench({
                 </dd>
               </div>
               <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="font-mono text-kicker text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Route
                 </dt>
                 <dd className="mt-1 truncate font-mono text-note font-semibold text-foreground" title={data.routeLabel}>
@@ -900,7 +900,7 @@ export function ApplicationPromotionWorkbench({
                 </dd>
               </div>
               <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="font-mono text-kicker text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   From (Accepted)
                 </dt>
                 <dd
@@ -914,7 +914,7 @@ export function ApplicationPromotionWorkbench({
                 </dd>
               </div>
               <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="font-mono text-kicker text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   To (Candidate)
                 </dt>
                 <dd
@@ -941,7 +941,7 @@ export function ApplicationPromotionWorkbench({
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-rule bg-inset font-mono text-kicker text-neutral-600 uppercase">
+                  <tr className="border-b border-rule bg-inset text-kicker text-neutral-600">
                     <th className="px-3.5 py-2 font-semibold">Facet</th>
                     <th className="px-3.5 py-2 font-semibold">
                       Accepted ({data.targetStage || "target"})
@@ -999,9 +999,9 @@ export function ApplicationPromotionWorkbench({
                     </span>
                     <ComparisonResultBadge result={row.result} />
                   </div>
-                  <div className="grid grid-cols-1 gap-1.5 rounded-[2px] bg-inset p-2.5 font-mono text-meta">
+                  <div className="grid grid-cols-1 gap-1.5 rounded-[4px] bg-inset p-2.5 font-mono text-meta">
                     <div className="min-w-0">
-                      <span className="text-kicker text-neutral-600 uppercase">
+                      <span className="text-kicker text-neutral-600">
                         Accepted:{" "}
                       </span>
                       <span className="break-all text-foreground" title={row.acceptedTitle}>
@@ -1009,7 +1009,7 @@ export function ApplicationPromotionWorkbench({
                       </span>
                     </div>
                     <div className="min-w-0">
-                      <span className="text-kicker text-neutral-600 uppercase">
+                      <span className="text-kicker text-neutral-600">
                         Candidate:{" "}
                       </span>
                       <span className="break-all text-foreground" title={row.candidateTitle}>
@@ -1126,7 +1126,7 @@ export function ApplicationPromotionWorkbench({
                     </dd>
                   </div>
                   {activeCheck.detail ? (
-                    <p className="rounded-[2px] border border-rule-faint bg-inset px-2.5 py-2 text-meta leading-relaxed text-neutral-700">
+                    <p className="rounded-[4px] border border-rule-faint bg-inset px-2.5 py-2 text-meta leading-relaxed text-neutral-700">
                       {activeCheck.detail}
                     </p>
                   ) : null}
@@ -1144,7 +1144,7 @@ export function ApplicationPromotionWorkbench({
 
               {/* Full Exact Identity & Binding */}
               <div className="space-y-2 border-t border-rule-faint pt-3">
-                <p className="font-mono text-kicker font-semibold tracking-[0.06em] text-neutral-600 uppercase">
+                <p className="text-kicker font-semibold text-neutral-600">
                   Identity & binding
                 </p>
                 <dl className="space-y-2 text-meta">
@@ -1255,7 +1255,7 @@ export function ApplicationPromotionWorkbench({
 
           {/* Governance boundary note */}
           {data.governanceNotice ? (
-            <p className="rounded-[2px] border border-rule-faint bg-inset px-3 py-2.5 text-kicker leading-relaxed text-muted-foreground">
+            <p className="rounded-[4px] border border-rule-faint bg-inset px-3 py-2.5 text-kicker leading-relaxed text-muted-foreground">
               {data.governanceNotice}
             </p>
           ) : null}

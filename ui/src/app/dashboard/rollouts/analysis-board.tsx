@@ -51,21 +51,21 @@ export function AnalysisBoard({
             <tr className="border-b border-rule-strong bg-muted">
               <th
                 scope="col"
-                className="h-7 px-3.5 text-left font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground"
+                className="h-7 px-3.5 text-left text-kicker font-normal text-muted-foreground"
               >
-                METRIC
+                Metric
               </th>
-              {columns.baseline ? <NumericHead>BASELINE</NumericHead> : null}
-              {columns.canary ? <NumericHead>CANARY</NumericHead> : null}
-              {columns.threshold ? <NumericHead>THRESHOLD</NumericHead> : null}
-              <NumericHead>RESULT</NumericHead>
+              {columns.baseline ? <NumericHead>Baseline</NumericHead> : null}
+              {columns.canary ? <NumericHead>Canary</NumericHead> : null}
+              {columns.threshold ? <NumericHead>Threshold</NumericHead> : null}
+              <NumericHead>Result</NumericHead>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.key} className="border-b border-rule-soft">
                 <td className="w-full max-w-0 px-3.5 py-[9px]">
-                  <span className="block font-cond text-label font-semibold tracking-[0.02em]">
+                  <span className="block font-cond text-label font-semibold">
                     {row.name}
                   </span>
                   {row.query ? (
@@ -128,7 +128,7 @@ function NumericHead({ children }: { children: React.ReactNode }) {
   return (
     <th
       scope="col"
-      className="h-7 px-3.5 text-right font-mono text-kicker font-normal tracking-[0.14em] whitespace-nowrap text-muted-foreground"
+      className="h-7 px-3.5 text-right text-kicker font-normal whitespace-nowrap text-muted-foreground"
     >
       {children}
     </th>

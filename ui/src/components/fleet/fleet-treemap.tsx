@@ -263,18 +263,18 @@ export function FleetTreemap({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-rule pb-4">
         <div>
-          <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-primary">
+          <p className="text-[0.625rem] font-semibold text-primary">
             Impact topology
           </p>
           <h2 className="mt-1 text-lg font-semibold text-foreground">Fleet treemap</h2>
         </div>
-        <p className="font-mono text-xs tabular-nums text-muted-foreground">
+        <p className="font-mono text-note tabular-nums text-muted-foreground">
           {result.total.toString()} applications · generation {result.indexGeneration.toString()}
         </p>
       </div>
 
       {layout.scope.breadcrumbs.length > 0 ? (
-        <p className="mt-3 font-mono text-xs text-muted-foreground">
+        <p className="mt-3 font-mono text-note text-muted-foreground">
           Scope / {layout.scope.breadcrumbs.map((node) => node.label).join(" / ")}
           <span className="ml-2 text-foreground">Press Escape to return.</span>
         </p>
@@ -305,7 +305,7 @@ export function FleetTreemap({
         {tooltip ? (
           <div
             role="tooltip"
-            className="pointer-events-none absolute z-10 max-w-64 border border-rule bg-popover px-3 py-2 text-xs text-popover-foreground shadow-xl"
+            className="pointer-events-none absolute z-10 max-w-64 border border-rule bg-popover px-3 py-2 text-note text-popover-foreground shadow-xl"
             style={{
               left: Math.min(tooltip.x + 12, Math.max(8, viewport.width - 240)),
               top: Math.min(tooltip.y + 12, Math.max(8, viewport.height - 72)),
@@ -329,7 +329,7 @@ export function FleetTreemap({
         </p>
         <p
           id="fleet-treemap-instructions"
-          className="text-xs leading-5 text-muted-foreground sm:max-w-md sm:text-right"
+          className="text-note leading-5 text-muted-foreground sm:max-w-md sm:text-right"
         >
           Use arrows, Home, and End to select. Click or press Enter to open the application.
         </p>

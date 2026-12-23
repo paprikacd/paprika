@@ -886,7 +886,7 @@ describe("StreamView", () => {
     const board = await screen.findByLabelText("Streaming Rollout Guardian and Wave Circuit-Breakers")
     expect(within(board).getByText("AUTO-ROLLBACK")).toBeInTheDocument()
     expect(within(board).getByText("32/100")).toBeInTheDocument()
-    expect(within(board).getByText("WAVE HALTED")).toBeInTheDocument()
+    expect(within(board).getByText("Wave halted")).toBeInTheDocument()
     expect(within(board).getByText("prod-us-east, prod-ap-south")).toBeInTheDocument()
 
     await user.click(within(board).getByRole("button", { name: "Override & resume" }))

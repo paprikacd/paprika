@@ -426,7 +426,7 @@ export function WorkflowRunsPanel({
                   {/* Trigger Dedup, Concurrency & Replay Guarantee Strip */}
                   <div className="mt-3 grid grid-cols-1 gap-px border border-rule bg-rule sm:grid-cols-2 xl:grid-cols-4">
                     <div className="bg-inset p-2.5">
-                      <span className="block font-mono text-kicker text-neutral-600 uppercase">Trigger & dedup</span>
+                      <span className="block text-kicker text-neutral-600">Trigger & dedup</span>
                       <p className="mt-0.5 truncate font-mono text-meta font-semibold text-foreground">
                         {detail.trigger?.sourceEventId} / {detail.trigger?.triggerId}
                       </p>
@@ -435,7 +435,7 @@ export function WorkflowRunsPanel({
                       </p>
                     </div>
                     <div className="bg-inset p-2.5">
-                      <span className="block font-mono text-kicker text-neutral-600 uppercase">Concurrency lock</span>
+                      <span className="block text-kicker text-neutral-600">Concurrency lock</span>
                       <p className="mt-0.5 truncate font-mono text-meta font-semibold text-foreground">
                         {detail.triggerPolicy?.resourceConcurrency || "allow"}
                       </p>
@@ -444,7 +444,7 @@ export function WorkflowRunsPanel({
                       </p>
                     </div>
                     <div className="bg-inset p-2.5">
-                      <span className="block font-mono text-kicker text-neutral-600 uppercase">Pinned agent / model</span>
+                      <span className="block text-kicker text-neutral-600">Pinned agent / model</span>
                       <p className="mt-0.5 truncate font-mono text-meta font-semibold text-foreground">
                         {detail.pinnedAgent ? `${detail.pinnedAgent.modelId} (${detail.pinnedAgent.agentId})` : "No agent step"}
                       </p>
@@ -453,7 +453,7 @@ export function WorkflowRunsPanel({
                       </p>
                     </div>
                     <div className="bg-inset p-2.5">
-                      <span className="block font-mono text-kicker text-neutral-600 uppercase">History replay safety</span>
+                      <span className="block text-kicker text-neutral-600">History replay safety</span>
                       <p className="mt-0.5 font-mono text-meta font-semibold text-status-healthy-text">
                         Reissued calls: {detail.replayPlan?.reissuedCallCount ?? 0}
                       </p>
@@ -480,7 +480,7 @@ export function WorkflowRunsPanel({
 
                   {detail.cancellation ? (
                     <div role="alert" className="mt-3 space-y-1.5 border border-status-failed-line bg-status-failed-fill p-3 text-note text-status-failed-text">
-                      <p className="font-mono text-meta font-semibold uppercase">
+                      <p className="text-meta font-semibold">
                         Cancelled by {detail.cancellation.cancelledBy} · Rollback/compensation: {detail.cancellation.rollbackCompensation}
                       </p>
                       <p>{detail.cancellation.reason || cancelNotice}</p>
@@ -504,7 +504,7 @@ export function WorkflowRunsPanel({
                   <div className="space-y-3 xl:col-span-2">
                     <div className="border border-rule bg-card">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset px-3 py-2">
-                        <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                        <span className="text-kicker font-semibold text-steel-700">
                           Step invocations & 4-tier execution identities
                         </span>
                         <span className="font-mono text-meta text-neutral-600">{replayNotice.slice(0, 56)}…</span>
@@ -544,7 +544,7 @@ export function WorkflowRunsPanel({
                     {/* 3-Valued Branch Decisions & Fan-In Gates */}
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div className="border border-rule bg-card p-3">
-                        <h3 className="flex items-center gap-1.5 font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                        <h3 className="flex items-center gap-1.5 text-kicker font-semibold text-steel-700">
                           <GitBranch className="size-3.5" aria-hidden />
                           3-valued condition decisions
                         </h3>
@@ -573,7 +573,7 @@ export function WorkflowRunsPanel({
                       </div>
 
                       <div className="border border-rule bg-card p-3">
-                        <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                        <h3 className="text-kicker font-semibold text-steel-700">
                           Required & optional fan-in states
                         </h3>
                         {detail.fanIns.length === 0 ? (
@@ -606,7 +606,7 @@ export function WorkflowRunsPanel({
                   {/* Right Column: Active Resumable Waits + Selected Step Attempts */}
                   <div className="space-y-3">
                     <div className="border border-rule bg-card p-3.5">
-                      <h3 className="flex items-center gap-1.5 font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                      <h3 className="flex items-center gap-1.5 text-kicker font-semibold text-steel-700">
                         <Clock className="size-3.5" aria-hidden />
                         Resumable waits ({activeWaits.length} active)
                       </h3>
@@ -653,7 +653,7 @@ export function WorkflowRunsPanel({
 
                     {selectedInvocation ? (
                       <div className="border border-rule bg-card p-3.5">
-                        <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                        <h3 className="text-kicker font-semibold text-steel-700">
                           Step inspector · {selectedInvocation.stepName}
                         </h3>
                         <p className="mt-1 break-all font-mono text-meta text-neutral-600">
@@ -695,7 +695,7 @@ export function WorkflowRunsPanel({
                 {/* Causal Run Event Ledger (#246 Journal Projection) */}
                 <div className="border-t border-rule px-4 py-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                    <h3 className="text-kicker font-semibold text-steel-700">
                       Causal run event ledger (#246 journal projection)
                     </h3>
                     <span className="font-mono text-meta text-neutral-600">

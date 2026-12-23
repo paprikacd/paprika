@@ -264,7 +264,7 @@ export function RunInspectorDrawer({
           </div>
         ) : null}
         {errorNote ? (
-          <p role="alert" className="border border-amber-300 bg-amber-50 px-3 py-2 font-mono text-xs text-amber-950">
+          <p role="alert" className="border border-status-degraded-line bg-status-degraded-fill px-3 py-2 font-mono text-note text-status-degraded-text">
             {errorNote}
           </p>
         ) : null}
@@ -273,19 +273,19 @@ export function RunInspectorDrawer({
           <>
             {/* Explicit separation & runtime derivation notice */}
             <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-[11px] text-neutral-700">
+              <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-meta text-neutral-700">
                 {inspector.draftIsolationNotice}
               </p>
-              <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-[11px] text-neutral-700">
+              <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-meta text-neutral-700">
                 {inspector.availableActions?.derivationNotice}
               </p>
             </div>
 
             {/* Distinct action outcome banners (Test / Fork / Template Draft) */}
             {testResult ? (
-              <div data-testid="run-inspector-test-result" className="border border-amber-300 bg-amber-50/60 p-3 text-xs">
+              <div data-testid="run-inspector-test-result" className="border border-status-degraded-line bg-status-degraded-fill p-3 text-note">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono font-semibold text-amber-950">
+                  <p className="font-mono font-semibold text-status-degraded-text">
                     Test recorded inputs · production_blocked={String(testResult.productionBlocked)} · dispatched_live={testResult.dispatchedLive}
                   </p>
                   <button
@@ -294,13 +294,13 @@ export function RunInspectorDrawer({
                       setTestResult(null)
                       focusReturnRef.current?.focus()
                     }}
-                    className="border border-rule px-2 py-0.5 font-mono text-[11px]"
+                    className="border border-rule px-2 py-0.5 font-mono text-meta"
                   >
                     Dismiss
                   </button>
                 </div>
                 <p className="mt-1 text-neutral-700">{testResult.safetyNotice}</p>
-                <ul className="mt-2 space-y-1 font-mono text-[11px]">
+                <ul className="mt-2 space-y-1 font-mono text-meta">
                   {testResult.steps.map((s) => (
                     <li key={s.nodeId}>
                       {s.nodeId} [{s.kind}]: {s.summary}
@@ -311,28 +311,28 @@ export function RunInspectorDrawer({
             ) : null}
 
             {forkResult ? (
-              <div data-testid="run-inspector-fork-result" className="border border-emerald-300 bg-emerald-50/60 p-3 text-xs">
-                <p className="font-mono font-semibold text-emerald-950">
+              <div data-testid="run-inspector-fork-result" className="border border-status-healthy-line bg-status-healthy-fill p-3 text-note">
+                <p className="font-mono font-semibold text-status-healthy-text">
                   Forked new run: {forkResult.forkedRunId} (from {forkResult.sourceRunId} · {forkResult.freshInvocationCount} fresh invocations)
                 </p>
-                <p className="mt-0.5 text-emerald-900">{forkResult.forkBoundaryNotice}</p>
+                <p className="mt-0.5 text-status-healthy-text">{forkResult.forkBoundaryNotice}</p>
               </div>
             ) : null}
 
             {templateResult ? (
-              <div data-testid="run-inspector-template-result" className="border border-indigo-300 bg-indigo-50/60 p-3 text-xs">
+              <div data-testid="run-inspector-template-result" className="border border-status-progressing-line bg-status-progressing-fill p-3 text-note">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono font-semibold text-indigo-950">
+                  <p className="font-mono font-semibold text-status-progressing-text">
                     Template draft created: {templateResult.draftWorkflowId} r{templateResult.draftRevision} (published={String(templateResult.published)} · auto_enabled={String(templateResult.autoEnabled)})
                   </p>
                   <Link
                     href="/dashboard/pipelines/studio/"
-                    className="border border-indigo-400 bg-card px-2.5 py-1 font-mono text-[11px] font-semibold text-indigo-950"
+                    className="border border-status-progressing-line bg-card px-2.5 py-1 font-mono text-meta font-semibold text-status-progressing-text"
                   >
                     Open in Workflow Studio
                   </Link>
                 </div>
-                <p className="mt-1 text-indigo-900">{templateResult.boundaryNotice}</p>
+                <p className="mt-1 text-status-progressing-text">{templateResult.boundaryNotice}</p>
               </div>
             ) : null}
 
@@ -347,7 +347,7 @@ export function RunInspectorDrawer({
                     role="tab"
                     aria-selected={viewMode === m}
                     onClick={() => setViewMode(m)}
-                    className={`border px-3 py-1 font-mono text-meta uppercase motion-reduce:transition-none ${
+                    className={`border px-3 py-1 font-mono text-meta motion-reduce:transition-none ${
                       viewMode === m
                         ? "border-primary bg-primary/10 font-semibold text-foreground"
                         : "border-rule bg-card text-neutral-600"
@@ -357,7 +357,7 @@ export function RunInspectorDrawer({
                   </button>
                 ))}
               </div>
-              <span className="font-mono text-[11px] text-neutral-600">
+              <span className="font-mono text-meta text-neutral-600">
                 Dispatched live calls by inspector: {inspector.dispatchedLiveCalls} · selection preserved across refresh
               </span>
             </div>
@@ -405,17 +405,17 @@ export function RunInspectorDrawer({
                           width={208}
                           height={64}
                           rx={4}
-                          fill="#ffffff"
-                          stroke={selected ? "#1d4ed8" : "#64748b"}
+                          fill="var(--card)"
+                          stroke={selected ? "var(--status-progressing-text)" : "var(--muted-foreground)"}
                           strokeWidth={selected ? 2.2 : 1.1}
                         />
-                        <text x={10} y={20} fontSize={9} fill="#475569" fontFamily="ui-monospace, monospace" fontWeight={700}>
+                        <text x={10} y={20} fontSize={9} fill="var(--foreground)" fontFamily="var(--font-mono)" fontWeight={700}>
                           {node.kind.toUpperCase()} · {node.status.toUpperCase()}
                         </text>
-                        <text x={10} y={38} fontSize={12} fill="#0f172a" fontWeight={600}>
+                        <text x={10} y={38} fontSize={12} fill="var(--foreground)" fontWeight={600}>
                           {(node.title || node.stepName).slice(0, 24)}
                         </text>
-                        <text x={10} y={53} fontSize={9} fill="#64748b" fontFamily="ui-monospace, monospace">
+                        <text x={10} y={53} fontSize={9} fill="var(--muted-foreground)" fontFamily="var(--font-mono)">
                           ev:{node.evidenceState} · ver:{node.verificationState}
                         </text>
                       </g>
@@ -439,11 +439,11 @@ export function RunInspectorDrawer({
                           type="button"
                           aria-pressed={selected}
                           onClick={() => setSelectedStep(node.stepName)}
-                          className="text-left font-mono text-xs font-semibold text-foreground underline-offset-2 hover:underline"
+                          className="text-left font-mono text-note font-semibold text-foreground underline-offset-2 hover:underline"
                         >
                           #{node.order} {node.title || node.stepName} [{node.kind}]
                         </button>
-                        <p className="mt-0.5 break-all font-mono text-[11px] text-neutral-600">
+                        <p className="mt-0.5 break-all font-mono text-meta text-neutral-600">
                           inv={node.invocationId} · evidence={node.evidenceState} · verify={node.verificationState} · recovery={node.recoveryState}
                         </p>
                       </div>
@@ -459,13 +459,13 @@ export function RunInspectorDrawer({
 
             {/* Selected step inspection tabs: Inputs | Outputs | Attempts | Receipts | Waits */}
             {activeNode ? (
-              <div data-testid="run-inspector-step-detail" className="border border-rule p-3 text-xs">
+              <div data-testid="run-inspector-step-detail" className="border border-rule p-3 text-note">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="font-mono text-sm font-semibold text-foreground">
                       {activeNode.title || activeNode.stepName} ({activeNode.stepName})
                     </p>
-                    <p className="font-mono text-[11px] text-neutral-600">
+                    <p className="font-mono text-meta text-neutral-600">
                       {activeNode.evidenceNote}
                     </p>
                   </div>
@@ -477,7 +477,7 @@ export function RunInspectorDrawer({
                         role="tab"
                         aria-selected={detailTab === tab}
                         onClick={() => setDetailTab(tab)}
-                        className={`border px-2 py-0.5 font-mono text-[11px] uppercase ${
+                        className={`border px-2 py-0.5 font-mono text-[11px] ${
                           detailTab === tab ? "border-primary bg-primary/10 font-semibold" : "border-rule bg-card text-neutral-600"
                         }`}
                       >
@@ -487,7 +487,7 @@ export function RunInspectorDrawer({
                   </div>
                 </div>
 
-                <div className="mt-2.5 border-t border-rule pt-2.5 font-mono text-[11px]">
+                <div className="mt-2.5 border-t border-rule pt-2.5 font-mono text-meta">
                   {detailTab === "inputs" ? (
                     <pre className="overflow-x-auto bg-inset/50 p-2 text-foreground">{activeNode.inputsJson || "{}"}</pre>
                   ) : null}
@@ -543,18 +543,18 @@ export function RunInspectorDrawer({
 
             {/* Linked #221 Casebook captures & #234 Checklists (separate attestation / execution / recovery) */}
             {inspector.linkedArtifacts.length > 0 ? (
-              <div className="border border-rule p-3 text-xs">
-                <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+              <div className="border border-rule p-3 text-note">
+                <p className="text-meta font-semibold text-neutral-600">
                   Linked captures (#221) &amp; evidence checklists (#234) — attestation, execution &amp; recovery kept separate
                 </p>
                 <ul className="mt-2 divide-y divide-rule border border-rule">
                   {inspector.linkedArtifacts.map((art) => (
                     <li key={art.id} className="flex flex-col gap-1.5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
                       <div>
-                        <span className="font-mono text-[10px] text-neutral-500 uppercase">{art.kind}</span>{" "}
+                        <span className="text-meta text-neutral-500">{art.kind}</span>{" "}
                         <span className="font-semibold text-foreground">{art.title}</span>
                       </div>
-                      <div className="flex flex-wrap gap-1.5 font-mono text-[10px]">
+                      <div className="flex flex-wrap gap-1.5 font-mono text-meta">
                         <StatusPill tone="pending" label={`attestation:${art.attestationState}`} />
                         <StatusPill tone={statusTone(art.executionState)} label={`exec:${art.executionState}`} />
                         <StatusPill tone="pending" label={`recovery:${art.recoveryState}`} />
@@ -567,7 +567,7 @@ export function RunInspectorDrawer({
 
             {/* Paged #246 Journal Completeness Footer */}
             {inspector.journalPage ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-rule bg-inset/30 px-3 py-2 font-mono text-[11px]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border border-rule bg-inset/30 px-3 py-2 font-mono text-meta">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusPill
                     tone={statusTone(inspector.journalPage.completeness)}

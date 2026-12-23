@@ -119,7 +119,7 @@ export function InvestigationPanel({
           <div>
             <div className="flex items-center gap-2">
               <Sparkles className="size-4 text-muted-foreground" aria-hidden />
-              <h2 className="font-cond text-count font-semibold tracking-[0.05em] uppercase">
+              <h2 className="font-cond text-count font-semibold">
                 Investigation
               </h2>
             </div>
@@ -158,7 +158,7 @@ export function InvestigationPanel({
               onClick={onClose}
               aria-label="Close investigation"
               data-testid="investigation-close"
-              className="rounded-[2px] p-1.5 text-muted-foreground transition-[color,box-shadow] hover:text-foreground active:scale-[0.96]"
+              className="rounded-[4px] p-1.5 text-muted-foreground transition-[color,box-shadow] hover:text-foreground active:scale-[0.96]"
             >
               <X className="size-4" />
             </button>
@@ -171,7 +171,7 @@ export function InvestigationPanel({
               <Loader2 className="size-5 animate-spin text-muted-foreground" />
             </div>
           ) : error ? (
-            <div className="rounded-[2px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+            <div className="rounded-[4px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               {error}
             </div>
           ) : sorted.length === 0 ? (
@@ -182,7 +182,7 @@ export function InvestigationPanel({
               <CheckCircle2 className="size-6 text-status-healthy-text" />
               <p className="text-chip font-semibold">No issues detected</p>
               {data?.generatedAtMs && (
-                <p className="text-xs text-muted-foreground tabular-nums">
+                <p className="text-note text-muted-foreground tabular-nums">
                   Scanned {countPlugins(plugins)} at{" "}
                   {new Date(Number(data.generatedAtMs)).toLocaleString()}
                 </p>
@@ -246,7 +246,7 @@ export function InvestigationPanel({
                             key={j}
                             className="border border-rule-faint bg-card px-2 py-1 font-mono"
                           >
-                            <span className="text-meta tracking-[0.08em] text-neutral-600 uppercase">
+                            <span className="text-meta text-neutral-600">
                               {e.source}
                             </span>
                             <span className="ml-2">{e.summary}</span>
@@ -262,20 +262,20 @@ export function InvestigationPanel({
                     {f.playbook && f.playbook.length > 0 && (
                       <div className="border-t border-rule-soft bg-background/40 px-3 py-2">
                         <div className="flex items-center justify-between gap-2">
-                          <p className="font-mono text-kicker tracking-[0.14em] text-muted-foreground uppercase">
+                          <p className="text-kicker text-muted-foreground">
                             Suggested fixes
                           </p>
                           <div className="flex items-center gap-3">
                             <Link
                               href={`/dashboard/application/?namespace=${encodeURIComponent(applicationNamespace)}&name=${encodeURIComponent(applicationName)}&tab=casebook`}
-                              className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-primary hover:underline"
+                              className="inline-flex items-center gap-1 font-mono text-meta font-medium text-primary hover:underline"
                             >
                               <BookOpen className="size-3" aria-hidden="true" />
                               Open Casebook
                             </Link>
                             <Link
                               href={`/dashboard/application/?namespace=${encodeURIComponent(applicationNamespace)}&name=${encodeURIComponent(applicationName)}&tab=runbook`}
-                              className="inline-flex items-center gap-1 font-mono text-[10px] font-medium text-primary hover:underline"
+                              className="inline-flex items-center gap-1 font-mono text-meta font-medium text-primary hover:underline"
                             >
                               <ListChecks className="size-3" aria-hidden="true" />
                               Track in Runbook

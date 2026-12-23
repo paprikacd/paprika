@@ -117,7 +117,7 @@ export function RolloutDebugPanel({ rollout }: { rollout: Rollout }) {
 
         {rollout.abRoutes.length > 0 ? (
           <div className="border-t border-rule">
-            <h3 className="px-3.5 pt-2.5 font-cond text-label font-semibold tracking-[0.06em] uppercase">
+            <h3 className="px-3.5 pt-2.5 font-cond text-label font-semibold">
               A/B routes
             </h3>
             <ul className="px-3.5 pt-1 pb-2">

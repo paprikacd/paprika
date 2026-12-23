@@ -138,7 +138,7 @@ export function InFlightRollouts({ rollouts }: { rollouts: readonly Rollout[] })
               <span className="min-w-0">
                 <Link
                   href={rolloutHref(rollout.namespace, rollout.name)}
-                  className="block truncate font-cond text-name font-semibold tracking-[0.02em] text-foreground"
+                  className="block truncate font-cond text-name font-semibold text-foreground"
                 >
                   {rollout.name}
                 </Link>
@@ -165,8 +165,8 @@ export function InFlightRollouts({ rollouts }: { rollouts: readonly Rollout[] })
                     <span className="block font-cond text-canary leading-none font-semibold tabular-nums">
                       {rollout.currentWeight}%
                     </span>
-                    <span className="mt-0.5 block font-mono text-kicker tracking-[0.1em] text-neutral-600">
-                      CANARY WEIGHT
+                    <span className="mt-0.5 block text-kicker text-neutral-600">
+                      Canary weight
                     </span>
                   </>
                 ) : (
@@ -224,7 +224,7 @@ export function RecentRollouts({
                 <th
                   key={label}
                   scope="col"
-                  className="px-2 py-1 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase first:pl-3.5 last:pr-3.5"
+                  className="px-2 py-1 text-kicker font-normal text-muted-foreground first:pl-3.5 last:pr-3.5"
                 >
                   {label}
                 </th>
@@ -281,12 +281,12 @@ function RecentRow({
           {application ? (
             <Link
               href={rolloutHref(application.namespace, name)}
-              className="truncate font-cond text-label font-semibold tracking-[0.02em] text-foreground"
+              className="truncate font-cond text-label font-semibold text-foreground"
             >
               {name}
             </Link>
           ) : (
-            <span className="truncate font-cond text-label font-semibold tracking-[0.02em]">
+            <span className="truncate font-cond text-label font-semibold">
               {name}
             </span>
           )}

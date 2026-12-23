@@ -74,7 +74,7 @@ export function StaleBadge({
 }) {
   const age = formatAge(gate.observedAtUnixMs, now)
   return (
-    <span className="inline-flex items-center gap-[5px] rounded-[2px] border border-status-degraded-line bg-status-degraded-fill px-[7px] py-px text-meta font-semibold tracking-[0.04em] text-status-degraded-text uppercase">
+    <span className="inline-flex items-center gap-[5px] rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-[7px] py-px text-meta font-semibold text-status-degraded-text">
       {age ? `Stale · ${age} old` : "Stale"}
     </span>
   )

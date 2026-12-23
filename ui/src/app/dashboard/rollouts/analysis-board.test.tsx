@@ -31,7 +31,7 @@ describe("AnalysisBoard", () => {
 
     const table = screen.getByRole("table")
     expect(
-      within(table).getByRole("columnheader", { name: "CANARY" }),
+      within(table).getByRole("columnheader", { name: "Canary" }),
     ).toBeInTheDocument()
     expect(within(table).getAllByText("Not reported")).toHaveLength(1)
     expect(within(table).queryByText("0")).not.toBeInTheDocument()

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -215,7 +215,7 @@ describe("RolloutsView", () => {
         name: /rollouts that finished/i,
       }),
     ).toBeInTheDocument()
-    expect(screen.getByText("Succeeded")).toBeInTheDocument()
+    expect(within(screen.getByRole("table")).getByText("Succeeded")).toBeInTheDocument()
     expect(
       screen.getByText(/aggregate over 200 retained records/i),
     ).toBeInTheDocument()

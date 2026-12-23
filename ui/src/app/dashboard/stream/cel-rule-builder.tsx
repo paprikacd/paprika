@@ -458,7 +458,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
             className={cn(
               "inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 font-cond text-meta font-medium",
               mode === "visual"
-                ? "bg-card text-foreground shadow-2xs"
+                ? "bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -473,7 +473,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
             className={cn(
               "inline-flex h-7 cursor-pointer items-center gap-1.5 px-2.5 font-cond text-meta font-medium",
               mode === "code"
-                ? "bg-card text-foreground shadow-2xs"
+                ? "bg-card text-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -482,7 +482,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-2 font-mono text-meta text-muted-foreground">
           <span className="inline-flex items-center gap-1">
             <Database className="size-3 text-steel-700" />
             {loadingSchema
@@ -497,7 +497,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
               onRefreshSchema()
             }}
             title="Re-discover live Kubernetes API resources, CRDs, OpenAPI v3 schemas, and namespaces from attached clusters"
-            className="inline-flex h-6 cursor-pointer items-center gap-1 border border-rule bg-inset/60 px-2 text-[11px] text-neutral-700 hover:bg-inset hover:text-foreground disabled:opacity-50"
+            className="inline-flex h-6 cursor-pointer items-center gap-1 border border-rule bg-inset/60 px-2 text-meta text-neutral-700 hover:bg-inset hover:text-foreground disabled:opacity-50"
           >
             <RefreshCw className={cn("size-3", loadingSchema && "animate-spin")} />
             Refresh K8s API
@@ -512,7 +512,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
             Target cluster CRD, Kubernetes kind, or signal
           </span>
           {selectedType ? (
-            <span className="font-mono text-[11px] text-muted-foreground">
+            <span className="font-mono text-meta text-muted-foreground">
               {selectedType.fieldCount || selectedType.fields.length} schema fields
               {loadingKindSchema === selectedType.kind ? " · loading fields…" : ""}
               {selectedType.clusters.length > 0 ? ` · ${selectedType.clusters.join(", ")}` : ""}
@@ -521,7 +521,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                 : ""}
             </span>
           ) : isCustomCRD ? (
-            <span className="font-mono text-[11px] text-primary">Custom CRD / GVK target</span>
+            <span className="font-mono text-meta text-primary">Custom CRD / GVK target</span>
           ) : null}
         </div>
 
@@ -536,28 +536,28 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               {isCustomCRD ? (
                 <>
-                  <span className="bg-primary/10 px-1.5 py-px font-mono text-[10px] font-semibold uppercase text-primary">
+                  <span className="bg-primary/10 px-1.5 py-px text-meta font-semibold text-primary">
                     Custom CRD
                   </span>
                   <span className="font-mono text-note font-semibold text-foreground">
                     {customKind || "Custom Kind"}
                   </span>
                   {customApiVersion ? (
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-meta text-muted-foreground">
                       {customApiVersion}
                     </span>
                   ) : null}
                 </>
               ) : selectedType ? (
                 <>
-                  <span className="bg-steel-700/10 px-1.5 py-px font-mono text-[10px] font-semibold uppercase text-steel-800">
+                  <span className="bg-steel-700/10 px-1.5 py-px text-meta font-semibold text-steel-800">
                     {categoryBadge(selectedType.category)}
                   </span>
                   <span className="font-mono text-note font-semibold text-foreground">
                     {selectedType.kind}
                   </span>
                   {selectedType.apiVersion ? (
-                    <span className="font-mono text-[11px] text-muted-foreground">
+                    <span className="font-mono text-meta text-muted-foreground">
                       {selectedType.apiVersion}
                     </span>
                   ) : null}
@@ -573,7 +573,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
             <div
               role="listbox"
               aria-label="Cluster CRDs and resource types"
-              className="mt-1 space-y-2 border border-steel-700 bg-card p-2.5 shadow-sm"
+              className="mt-1 space-y-2 border border-steel-700 bg-card p-2.5"
             >
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative min-w-[12rem] flex-1">
@@ -587,7 +587,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                     className="h-7 w-full border border-rule bg-inset/40 pr-2 pl-8 font-mono text-meta text-foreground focus:border-steel-700 focus:outline-none"
                   />
                 </div>
-                <div className="inline-flex flex-wrap gap-1 font-mono text-[11px]">
+                <div className="inline-flex flex-wrap gap-1 font-mono text-meta">
                   {(
                     [
                       ["all", `All (${categoryCounts.all})`],
@@ -632,7 +632,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={cn(
-                              "px-1.5 py-px font-mono text-[10px] font-semibold uppercase",
+                              "px-1.5 py-px text-meta font-semibold",
                               t.category === "cluster_crd"
                                 ? "bg-primary/10 text-primary"
                                 : "bg-steel-700/10 text-steel-800",
@@ -644,17 +644,17 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                             {t.kind}
                           </span>
                           {t.apiVersion ? (
-                            <span className="font-mono text-[11px] text-muted-foreground">
+                            <span className="font-mono text-meta text-muted-foreground">
                               {t.apiVersion}
                             </span>
                           ) : null}
                         </div>
-                        <span className="font-mono text-[10px] text-muted-foreground">
+                        <span className="font-mono text-meta text-muted-foreground">
                           {t.fieldCount || t.fields.length} fields
                         </span>
                       </div>
                       {t.description ? (
-                        <p className="truncate text-[11px] text-muted-foreground">
+                        <p className="truncate text-meta text-muted-foreground">
                           {t.description}
                         </p>
                       ) : null}
@@ -672,7 +672,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                   <span>
                     + Custom CRD / Kind{typeSearch.trim() ? `: "${typeSearch.trim()}"` : "…"}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">any Kind + custom fields</span>
+                  <span className="text-meta text-muted-foreground">any Kind + custom fields</span>
                 </button>
               </div>
             </div>
@@ -682,7 +682,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
         {isCustomCRD ? (
           <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
             <label className="block space-y-0.5">
-              <span className="block font-mono text-[10px] text-muted-foreground">Custom Kind</span>
+              <span className="block font-mono text-meta text-muted-foreground">Custom Kind</span>
               <input
                 type="text"
                 aria-label="Custom CRD kind"
@@ -697,7 +697,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
               />
             </label>
             <label className="block space-y-0.5">
-              <span className="block font-mono text-[10px] text-muted-foreground">
+              <span className="block font-mono text-meta text-muted-foreground">
                 apiVersion (optional)
               </span>
               <input
@@ -723,7 +723,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="font-cond text-meta font-medium text-neutral-700">Conditions</span>
-              <div className="inline-flex border border-rule bg-inset p-0.5 font-mono text-[11px]">
+              <div className="inline-flex border border-rule bg-inset p-0.5 font-mono text-meta">
                 <button
                   type="button"
                   aria-pressed={logic === "and"}
@@ -752,7 +752,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
             <button
               type="button"
               onClick={handleAddCondition}
-              className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-[11px] font-medium text-steel-800 hover:border-steel-700 hover:bg-inset"
+              className="inline-flex h-7 cursor-pointer items-center gap-1 border border-rule bg-card px-2 font-mono text-meta font-medium text-steel-800 hover:border-steel-700 hover:bg-inset"
             >
               <Plus className="size-3" />
               Add condition
@@ -761,7 +761,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
 
           <div className="space-y-2">
             {conditions.length === 0 && loadingKindSchema === selectedType?.kind ? (
-              <div className="border border-rule/80 bg-inset/35 px-3 py-2 font-mono text-[11px] text-muted-foreground">
+              <div className="border border-rule/80 bg-inset/35 px-3 py-2 font-mono text-meta text-muted-foreground">
                 Loading OpenAPI v3 fields for {selectedType?.kind}…
               </div>
             ) : null}
@@ -782,13 +782,13 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
           {/* Live Generated CEL Preview */}
           <div className="space-y-1 border-t border-rule/80 pt-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.05em] text-muted-foreground">
+              <span className="text-meta font-semibold text-muted-foreground">
                 Generated CEL expression
               </span>
               <button
                 type="button"
                 onClick={() => setMode("code")}
-                className="cursor-pointer font-mono text-[11px] text-steel-700 hover:underline"
+                className="cursor-pointer font-mono text-meta text-steel-700 hover:underline"
               >
                 Customize in CEL code →
               </button>
@@ -818,7 +818,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
               type="button"
               onClick={() => setExplorerOpen((v) => !v)}
               aria-expanded={explorerOpen}
-              className="inline-flex cursor-pointer items-center gap-1 font-mono text-[11px] text-steel-700 hover:underline"
+              className="inline-flex cursor-pointer items-center gap-1 font-mono text-meta text-steel-700 hover:underline"
             >
               {explorerOpen ? <ChevronDown className="size-3" /> : <ChevronRight className="size-3" />}
               Browse {selectedType?.kind ?? "cluster"} fields ({selectedType?.fieldCount || activeFields.length})
@@ -881,7 +881,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
               <div
                 role="listbox"
                 aria-label="CEL autocomplete suggestions"
-                className="mt-1 max-h-52 divide-y divide-rule/60 overflow-y-auto border border-steel-700 bg-card shadow-sm"
+                className="mt-1 max-h-52 divide-y divide-rule/60 overflow-y-auto border border-steel-700 bg-card"
               >
                 {completion.items.map((item, idx) => {
                   const selected = idx === safeAcIndex
@@ -896,14 +896,14 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                         applyCompletion(item)
                       }}
                       className={cn(
-                        "flex w-full cursor-pointer items-baseline justify-between gap-2 px-2.5 py-1.5 text-left font-mono text-[11px]",
+                        "flex w-full cursor-pointer items-baseline justify-between gap-2 px-2.5 py-1.5 text-left font-mono text-meta",
                         selected ? "bg-primary text-primary-foreground" : "hover:bg-inset",
                       )}
                     >
                       <span className="min-w-0 truncate font-semibold">{item.label}</span>
                       <span
                         className={cn(
-                          "flex-none truncate text-[10px]",
+                          "flex-none truncate text-meta",
                           selected ? "text-primary-foreground/80" : "text-muted-foreground",
                         )}
                       >
@@ -920,7 +920,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
           {explorerOpen ? (
             <div className="space-y-2 border border-rule bg-inset/40 p-2.5" aria-label="Cluster schema field explorer">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[11px] font-semibold text-foreground">
+                <span className="font-mono text-meta font-semibold text-foreground">
                   {selectedType?.kind ?? (customKind || "Custom")} ({selectedType?.apiVersion || customApiVersion || "stream"}) — click any field to insert
                 </span>
                 <input
@@ -929,12 +929,12 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                   placeholder="Filter fields (e.g. conditions, status, spec)…"
                   value={explorerFieldQuery}
                   onChange={(e) => setExplorerFieldQuery(e.target.value)}
-                  className="h-6 border border-rule bg-card px-2 font-mono text-[11px] text-foreground focus:border-steel-700 focus:outline-none"
+                  className="h-6 border border-rule bg-card px-2 font-mono text-meta text-foreground focus:border-steel-700 focus:outline-none"
                 />
               </div>
               <div className="grid max-h-52 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2">
                 {explorerFields.length === 0 && loadingKindSchema === selectedType?.kind ? (
-                  <span className="col-span-full px-2 py-2 font-mono text-[11px] text-muted-foreground">
+                  <span className="col-span-full px-2 py-2 font-mono text-meta text-muted-foreground">
                     Loading OpenAPI v3 fields for {selectedType?.kind}…
                   </span>
                 ) : null}
@@ -947,22 +947,22 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                       onClick={() => insertFieldAtCursor(field)}
                       className="flex cursor-pointer flex-col items-start gap-0.5 border border-rule bg-card px-2 py-1.5 text-left hover:border-steel-700 hover:bg-inset/50"
                     >
-                      <div className="flex w-full items-center justify-between gap-2 font-mono text-[11px]">
+                      <div className="flex w-full items-center justify-between gap-2 font-mono text-meta">
                         <span className="truncate font-semibold text-steel-800">{field.celExpr}</span>
-                        <span className="flex flex-none items-center gap-1 text-[10px] text-muted-foreground">
+                        <span className="flex flex-none items-center gap-1 text-meta text-muted-foreground">
                           {srcBadge ? <span className="text-primary">{srcBadge}</span> : null}
                           <span>{field.valueType}</span>
                         </span>
                       </div>
                       {field.description ? (
-                        <span className="line-clamp-1 text-[10px] text-muted-foreground">{field.description}</span>
+                        <span className="line-clamp-1 text-meta text-muted-foreground">{field.description}</span>
                       ) : null}
                       {field.enumValues.length > 0 ? (
-                        <span className="truncate font-mono text-[10px] text-neutral-600">
+                        <span className="truncate font-mono text-meta text-neutral-600">
                           enum: {field.enumValues.slice(0, 5).join(", ")}
                         </span>
                       ) : field.exampleValues.length > 0 ? (
-                        <span className="truncate font-mono text-[10px] text-neutral-600">
+                        <span className="truncate font-mono text-meta text-neutral-600">
                           live: {field.exampleValues.slice(0, 4).join(", ")}
                         </span>
                       ) : null}
@@ -1096,7 +1096,7 @@ function ConditionBuilderRow({
                 onChange({ customValueType: e.target.value as CustomFieldValueType })
               }
               title="Value type for this custom field path"
-              className="h-8 flex-none border border-primary/40 bg-card px-1.5 font-mono text-[11px] text-primary"
+              className="h-8 flex-none border border-primary/40 bg-card px-1.5 font-mono text-meta text-primary"
             >
               {CUSTOM_TYPE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -1108,7 +1108,7 @@ function ConditionBuilderRow({
         </div>
 
         {isArrayItem ? (
-          <span className="mt-0.5 block font-mono text-[10px] text-steel-700">
+          <span className="mt-0.5 block font-mono text-meta text-steel-700">
             array match · generates .exists(item, …)
           </span>
         ) : null}
@@ -1117,7 +1117,7 @@ function ConditionBuilderRow({
           <div
             role="listbox"
             aria-label={`Condition ${index + 1} field suggestions`}
-            className="absolute z-20 mt-0.5 max-h-56 w-full divide-y divide-rule/60 overflow-y-auto border border-steel-700 bg-card shadow-sm"
+            className="absolute z-20 mt-0.5 max-h-56 w-full divide-y divide-rule/60 overflow-y-auto border border-steel-700 bg-card"
           >
             {showCustomPathOption ? (
               <button
@@ -1129,12 +1129,12 @@ function ConditionBuilderRow({
                   onChange({ fieldExpr: customTypedPath, customValueType: condition.customValueType ?? "string" })
                   setFieldMenuOpen(false)
                 }}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-primary/5 px-2 py-1.5 text-left font-mono text-[11px] text-primary hover:bg-primary/10"
+                className="flex w-full cursor-pointer items-center justify-between gap-2 bg-primary/5 px-2 py-1.5 text-left font-mono text-meta text-primary hover:bg-primary/10"
               >
                 <span className="truncate font-semibold">
                   + Use custom field: {customTypedPath}
                 </span>
-                <span className="flex-none text-[10px]">custom</span>
+                <span className="flex-none text-meta">custom</span>
               </button>
             ) : null}
 
@@ -1153,15 +1153,15 @@ function ConditionBuilderRow({
                   }}
                   className="flex w-full cursor-pointer flex-col gap-0.5 px-2 py-1.5 text-left hover:bg-inset"
                 >
-                  <div className="flex items-center justify-between gap-2 font-mono text-[11px]">
+                  <div className="flex items-center justify-between gap-2 font-mono text-meta">
                     <span className="truncate font-semibold text-foreground">{f.celExpr}</span>
-                    <span className="flex flex-none items-center gap-1 text-[10px] text-muted-foreground">
+                    <span className="flex flex-none items-center gap-1 text-meta text-muted-foreground">
                       {srcBadge ? <span className="text-primary">{srcBadge}</span> : null}
                       <span>{f.valueType}</span>
                     </span>
                   </div>
                   {f.description ? (
-                    <span className="truncate text-[10px] text-muted-foreground">{f.description}</span>
+                    <span className="truncate text-meta text-muted-foreground">{f.description}</span>
                   ) : null}
                 </button>
               )
@@ -1243,7 +1243,7 @@ function ConditionBuilderRow({
             <div
               role="listbox"
               aria-label={`Condition ${index + 1} value suggestions`}
-              className="absolute z-20 mt-0.5 max-h-44 w-full divide-y divide-rule/60 overflow-y-auto border border-steel-700 bg-card shadow-sm"
+              className="absolute z-20 mt-0.5 max-h-44 w-full divide-y divide-rule/60 overflow-y-auto border border-steel-700 bg-card"
             >
               {filteredValues.map((val) => (
                 <button
@@ -1256,10 +1256,10 @@ function ConditionBuilderRow({
                     onChange({ value: val })
                     setValMenuOpen(false)
                   }}
-                  className="flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left font-mono text-[11px] hover:bg-inset"
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left font-mono text-meta hover:bg-inset"
                 >
                   <span className="truncate font-medium text-foreground">{val}</span>
-                  <span className="flex-none text-[10px] text-muted-foreground">
+                  <span className="flex-none text-meta text-muted-foreground">
                     {selectedField?.enumValues.includes(val) ? "enum" : "live"}
                   </span>
                 </button>

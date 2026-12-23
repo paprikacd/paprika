@@ -177,12 +177,12 @@ function DriftSchematic({
   if (fields.length === 0) return null
   const top = fields.slice(0, 2)
   return (
-    <div className="rounded-[2px] border border-rule-faint bg-inset p-3">
-      <p className="font-mono text-kicker tracking-[0.06em] text-neutral-600 uppercase">
+    <div className="rounded-[4px] border border-rule-faint bg-inset p-3">
+      <p className="text-kicker text-neutral-600">
         Schematic
       </p>
       <div className="mt-2 flex flex-col items-center">
-        <div className="max-w-full rounded-[2px] border border-rule bg-card px-3 py-1.5 text-center font-mono text-meta font-semibold text-foreground">
+        <div className="max-w-full rounded-[4px] border border-rule bg-card px-3 py-1.5 text-center font-mono text-meta font-semibold text-foreground">
           <span className="break-all">{resourceName}</span>
         </div>
         <div className="h-3 w-px bg-rule" aria-hidden="true" />
@@ -201,7 +201,7 @@ function DriftSchematic({
           {top.map((field) => (
             <div
               key={field.path}
-              className="min-w-0 rounded-[2px] border border-rule bg-card px-2 py-1.5 text-center"
+              className="min-w-0 rounded-[4px] border border-rule bg-card px-2 py-1.5 text-center"
             >
               <p
                 className="truncate font-mono text-kicker font-semibold text-neutral-700"
@@ -210,7 +210,7 @@ function DriftSchematic({
                 {shortFieldLabel(field.path)}
               </p>
               <p
-                className="mt-0.5 truncate font-mono text-[11px] text-neutral-600"
+                className="mt-0.5 truncate font-mono text-meta text-neutral-600"
                 title={`${field.desired || "—"} → ${field.live || "—"}`}
               >
                 {field.desired || "—"} → {field.live || "—"}
@@ -321,7 +321,7 @@ export function FleetDriftReview({
       <Blueprint className={className}>
         <BoardHeader title="Fleet drift review" />
         <div className="p-4">
-          <div className="flex items-start gap-2.5 rounded-[2px] border border-rule bg-inset px-3.5 py-3 text-note text-neutral-700">
+          <div className="flex items-start gap-2.5 rounded-[4px] border border-rule bg-inset px-3.5 py-3 text-note text-neutral-700">
             <Info className="mt-0.5 size-4 shrink-0 text-neutral-600" />
             <div>
               <p className="font-semibold text-foreground">
@@ -364,14 +364,14 @@ export function FleetDriftReview({
                 placeholder="Filter app, resource, kind, cluster…"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                className="h-8 w-full min-w-0 rounded-[2px] border border-rule bg-card pr-2.5 pl-8 font-mono text-meta text-foreground placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-ring"
+                className="h-8 w-full min-w-0 rounded-[4px] border border-rule bg-card pr-2.5 pl-8 font-mono text-meta text-foreground placeholder:text-neutral-500 focus-visible:outline-2 focus-visible:outline-ring"
               />
             </label>
             {selectedCluster ? (
               <button
                 type="button"
                 onClick={() => setSelectedCluster("")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-primary/40 bg-primary/10 px-2.5 font-mono text-meta font-semibold text-foreground hover:bg-primary/15"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-primary/40 bg-primary/10 px-2.5 font-mono text-meta font-semibold text-foreground hover:bg-primary/15"
               >
                 cluster: {selectedCluster} ×
               </button>
@@ -395,7 +395,7 @@ export function FleetDriftReview({
             ) : (
               <Link
                 href={openDiffHref}
-                className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-primary bg-primary px-3 text-xs font-medium text-primary-foreground no-underline hover:bg-primary/90"
+                className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-primary bg-primary px-3 text-note font-medium text-primary-foreground no-underline hover:bg-primary/90"
               >
                 <Search className="size-3.5" />
                 Open resource diff
@@ -404,7 +404,7 @@ export function FleetDriftReview({
 
             <Link
               href={reviewExceptionHref}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[2px] border border-rule bg-card px-2.5 text-xs font-medium text-foreground no-underline hover:bg-inset"
+              className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-rule bg-card px-2.5 text-note font-medium text-foreground no-underline hover:bg-inset"
             >
               <ExternalLink className="size-3.5" />
               Review scoped exception
@@ -454,7 +454,7 @@ export function FleetDriftReview({
                         setSelectedCluster(isActive ? "" : cell.clusterLabel)
                       }
                       className={cn(
-                        "flex min-w-0 flex-col items-start rounded-[2px] border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                        "flex min-w-0 flex-col items-start rounded-[4px] border px-3 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
                         isActive
                           ? "border-primary bg-primary/10"
                           : "border-rule bg-card hover:bg-inset"
@@ -505,7 +505,7 @@ export function FleetDriftReview({
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full border-collapse text-left">
                     <thead>
-                      <tr className="border-b border-rule bg-inset font-mono text-kicker text-neutral-600 uppercase">
+                      <tr className="border-b border-rule bg-inset text-kicker text-neutral-600">
                         <th className="px-3.5 py-2 font-semibold">Resource</th>
                         <th className="px-3.5 py-2 font-semibold">Cluster</th>
                         <th className="px-3.5 py-2 font-semibold">Application</th>
@@ -619,7 +619,7 @@ export function FleetDriftReview({
             />
             <div className="space-y-2.5 p-3.5">
               {recurring.length > 0 ? (
-                <ul className="divide-y divide-rule-faint rounded-[2px] border border-rule-faint">
+                <ul className="divide-y divide-rule-faint rounded-[4px] border border-rule-faint">
                   {recurring.map((g) => (
                     <li
                       key={`${g.kind}:${g.fieldPath}:${g.desired}:${g.live}`}
@@ -726,7 +726,7 @@ export function FleetDriftReview({
                 {/* Unavailable / unreachable state */}
                 {selected.detailState !== DataState.OK &&
                 selected.detailState !== DataState.STALE ? (
-                  <div className="flex items-start gap-2 rounded-[2px] border border-status-degraded-line bg-status-degraded-fill px-3 py-2.5 text-meta text-status-degraded-text">
+                  <div className="flex items-start gap-2 rounded-[4px] border border-status-degraded-line bg-status-degraded-fill px-3 py-2.5 text-meta text-status-degraded-text">
                     <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                     <p className="min-w-0 leading-relaxed">
                       {selected.unavailableReason ||
@@ -738,14 +738,14 @@ export function FleetDriftReview({
                 {/* Desired / Observed changes */}
                 {selected.fields.length > 0 ? (
                   <div className="space-y-2 border-t border-rule-faint pt-3">
-                    <p className="font-mono text-kicker font-semibold tracking-[0.06em] text-neutral-600 uppercase">
+                    <p className="text-kicker font-semibold text-neutral-600">
                       Desired / observed changes ({selected.changedFieldCount}
                       {selected.fieldsTruncated ? "+" : ""})
                     </p>
-                    <div className="overflow-x-auto rounded-[2px] border border-rule-faint">
+                    <div className="overflow-x-auto rounded-[4px] border border-rule-faint">
                       <table className="w-full border-collapse text-left text-meta">
                         <thead>
-                          <tr className="border-b border-rule-faint bg-inset font-mono text-kicker text-neutral-600 uppercase">
+                          <tr className="border-b border-rule-faint bg-inset text-kicker text-neutral-600">
                             <th className="px-2 py-1.5 font-semibold">Field</th>
                             <th className="px-2 py-1.5 font-semibold">Desired</th>
                             <th className="px-2 py-1.5 font-semibold">Observed</th>
@@ -764,7 +764,7 @@ export function FleetDriftReview({
                                 <div className="mt-0.5 flex flex-wrap items-center gap-1">
                                   <span
                                     className={cn(
-                                      "rounded-[2px] px-1 py-px font-mono text-[10px]",
+                                      "rounded-[4px] px-1 py-px font-mono text-meta",
                                       f.ignored
                                         ? "bg-inset text-neutral-600"
                                         : "bg-status-degraded-fill text-status-degraded-text"
@@ -774,7 +774,7 @@ export function FleetDriftReview({
                                   </span>
                                   {f.fieldManager ? (
                                     <span
-                                      className="truncate font-mono text-[10px] text-muted-foreground"
+                                      className="truncate font-mono text-meta text-muted-foreground"
                                       title={`managedFields: ${f.fieldManager}`}
                                     >
                                       {f.fieldManager}
@@ -803,7 +803,7 @@ export function FleetDriftReview({
 
                 {/* Ownership */}
                 <div className="space-y-1.5 border-t border-rule-faint pt-3 text-meta">
-                  <p className="font-mono text-kicker font-semibold tracking-[0.06em] text-neutral-600 uppercase">
+                  <p className="text-kicker font-semibold text-neutral-600">
                     Ownership
                   </p>
                   {selected.owner || selected.ownerLabel || selected.onCall ? (
@@ -836,7 +836,7 @@ export function FleetDriftReview({
 
                 {/* Ignore-rule context */}
                 <div className="space-y-1.5 border-t border-rule-faint pt-3 text-meta">
-                  <p className="font-mono text-kicker font-semibold tracking-[0.06em] text-neutral-600 uppercase">
+                  <p className="text-kicker font-semibold text-neutral-600">
                     Ignore-rule context
                   </p>
                   {selected.existingIgnoreRules.length > 0 ? (
@@ -849,7 +849,7 @@ export function FleetDriftReview({
                         {selected.existingIgnoreRules.map((rule, idx) => (
                           <li
                             key={`${rule.kind}-${rule.name}-${idx}`}
-                            className="rounded-[2px] border border-rule-faint bg-inset px-2.5 py-2 text-kicker"
+                            className="rounded-[4px] border border-rule-faint bg-inset px-2.5 py-2 text-kicker"
                           >
                             <p className="font-mono font-semibold break-all text-foreground">
                               {rule.jsonPointers.join(", ")}

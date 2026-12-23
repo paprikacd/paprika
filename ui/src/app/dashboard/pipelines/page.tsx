@@ -366,7 +366,7 @@ function PipelinesList() {
                       aria-pressed={active}
                       onClick={() => setPhaseFilter(chip.id)}
                       className={cn(
-                        "inline-flex items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-note",
+                        "inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-note",
                         active
                           ? "border-primary bg-selected text-steel-800"
                           : "border-rule bg-card text-neutral-700 hover:bg-inset"
@@ -555,12 +555,12 @@ function PipelinesList() {
                             : "descending"
                           : "none"
                       }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
+                      className="py-1.5 pr-3 text-kicker font-normal text-neutral-600"
                     >
                       <button
                         type="button"
                         onClick={() => toggleSort("name")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+                        className="inline-flex items-center gap-1 hover:text-foreground"
                       >
                         Pipeline
                         <ArrowUpDown aria-hidden className="size-3 opacity-60" />
@@ -575,12 +575,12 @@ function PipelinesList() {
                             : "descending"
                           : "none"
                       }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
+                      className="py-1.5 pr-3 text-kicker font-normal text-neutral-600"
                     >
                       <button
                         type="button"
                         onClick={() => toggleSort("phase")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+                        className="inline-flex items-center gap-1 hover:text-foreground"
                       >
                         Phase
                         <ArrowUpDown aria-hidden className="size-3 opacity-60" />
@@ -595,12 +595,12 @@ function PipelinesList() {
                             : "descending"
                           : "none"
                       }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
+                      className="py-1.5 pr-3 text-kicker font-normal text-neutral-600"
                     >
                       <button
                         type="button"
                         onClick={() => toggleSort("steps")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+                        className="inline-flex items-center gap-1 hover:text-foreground"
                       >
                         Steps
                         <ArrowUpDown aria-hidden className="size-3 opacity-60" />
@@ -615,12 +615,12 @@ function PipelinesList() {
                             : "descending"
                           : "none"
                       }
-                      className="py-1.5 pr-3 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
+                      className="py-1.5 pr-3 text-kicker font-normal text-neutral-600"
                     >
                       <button
                         type="button"
                         onClick={() => toggleSort("started")}
-                        className="inline-flex items-center gap-1 uppercase hover:text-foreground"
+                        className="inline-flex items-center gap-1 hover:text-foreground"
                       >
                         Started
                         <ArrowUpDown aria-hidden className="size-3 opacity-60" />
@@ -629,7 +629,7 @@ function PipelinesList() {
                     {runsColumnVisible ? (
                       <th
                         scope="col"
-                        className="py-1.5 pr-3.5 font-mono text-kicker font-normal tracking-[0.14em] text-neutral-600 uppercase"
+                        className="py-1.5 pr-3.5 text-kicker font-normal text-neutral-600"
                       >
                         Last run
                       </th>

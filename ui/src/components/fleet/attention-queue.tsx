@@ -85,16 +85,16 @@ export function AttentionQueue(props: ApplicationCollectionProps) {
           <div
             role="row"
             aria-rowindex={1}
-            className="grid h-7.5 items-center gap-3 px-5.5 font-mono text-kicker tracking-[0.14em] text-muted-foreground"
+            className="grid h-7.5 items-center gap-3 px-5.5 text-kicker text-muted-foreground"
             style={{ gridTemplateColumns: GRID }}
           >
             <span role="columnheader" aria-colindex={1}>#</span>
             <span role="columnheader" aria-colindex={2}>
               <span className="sr-only">Health</span>
             </span>
-            <span role="columnheader" aria-colindex={3}>APPLICATION</span>
-            <span role="columnheader" aria-colindex={4}>TARGET</span>
-            <span role="columnheader" aria-colindex={5}>PROJECT</span>
+            <span role="columnheader" aria-colindex={3}>Application</span>
+            <span role="columnheader" aria-colindex={4}>Target</span>
+            <span role="columnheader" aria-colindex={5}>Project</span>
             <span role="columnheader" aria-colindex={6}>WHY</span>
           </div>
         </div>
@@ -175,12 +175,12 @@ export function AttentionQueue(props: ApplicationCollectionProps) {
                         application.attentionResource || undefined,
                       )}
                       onClick={(event) => event.stopPropagation()}
-                      className="block truncate font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
+                      className="block truncate font-cond text-name font-semibold text-foreground no-underline hover:underline"
                     >
                       {identity.name}
                     </Link>
                   ) : (
-                    <span className="block truncate font-cond text-name font-semibold tracking-[0.02em]">
+                    <span className="block truncate font-cond text-name font-semibold">
                       Unnamed application
                     </span>
                   )}

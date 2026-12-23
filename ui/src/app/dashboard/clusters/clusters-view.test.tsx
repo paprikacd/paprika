@@ -296,7 +296,7 @@ describe("ClustersView", () => {
     )
 
     expect(await screen.findByText("CPU")).toBeInTheDocument()
-    expect(screen.getByText("MEMORY")).toBeInTheDocument()
+    expect(screen.getByText("Memory")).toBeInTheDocument()
     expect(screen.getByText(/satellite · autonomy Failover/)).toBeInTheDocument()
     expect(screen.queryByText(/state not reported/)).not.toBeInTheDocument()
   })

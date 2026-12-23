@@ -84,7 +84,7 @@ function ReplaySchematic({ nodes }: { nodes: readonly string[] }) {
   return (
     <div className="border border-rule bg-card">
       <div className="border-b border-rule px-3.5 py-2">
-        <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+        <span className="text-kicker font-semibold text-neutral-900">
           Schematic
         </span>
       </div>
@@ -99,7 +99,7 @@ function ReplaySchematic({ nodes }: { nodes: readonly string[] }) {
             x="10"
             y="16"
             fontSize="10"
-            fill="#64748B"
+            fill="var(--muted-foreground)"
             fontFamily="ui-sans-serif, system-ui, sans-serif"
           >
             Schematic
@@ -116,8 +116,8 @@ function ReplaySchematic({ nodes }: { nodes: readonly string[] }) {
                   width={boxW}
                   height="28"
                   rx="4"
-                  fill={idx === 1 ? "#EDF2F7" : "#F8FAFC"}
-                  stroke="#94A3B8"
+                  fill={idx === 1 ? "var(--surface-inset)" : "var(--surface-inset)"}
+                  stroke="var(--ahead)"
                   strokeWidth="1.2"
                 />
                 <text
@@ -126,7 +126,7 @@ function ReplaySchematic({ nodes }: { nodes: readonly string[] }) {
                   textAnchor="middle"
                   fontSize="10"
                   fontWeight={idx === 1 ? "600" : "500"}
-                  fill="#1E293B"
+                  fill="var(--foreground)"
                   fontFamily="ui-monospace, SFMono-Regular, monospace"
                 >
                   {label.slice(0, 12)}
@@ -138,12 +138,12 @@ function ReplaySchematic({ nodes }: { nodes: readonly string[] }) {
                       y1="44"
                       x2={x + boxW + gap - 4}
                       y2="44"
-                      stroke="#64748B"
+                      stroke="var(--muted-foreground)"
                       strokeWidth="1.3"
                     />
                     <polygon
                       points={`${x + boxW + gap - 5},40 ${x + boxW + gap},44 ${x + boxW + gap - 5},48`}
-                      fill="#64748B"
+                      fill="var(--muted-foreground)"
                     />
                   </g>
                 ) : null}
@@ -276,7 +276,7 @@ function ReplayTimelineSVG({
         width={playPillW}
         height="22"
         rx="4"
-        fill="#3B6FA0"
+        fill="var(--status-progressing-text)"
       />
       <text
         x={playPillX + playPillW / 2}
@@ -284,7 +284,7 @@ function ReplayTimelineSVG({
         textAnchor="middle"
         fontSize="10.5"
         fontWeight="600"
-        fill="#FFFFFF"
+        fill="var(--muted-foreground)"
         fontFamily="ui-monospace, SFMono-Regular, monospace"
       >
         {formatHHMMSS(playhead)} UTC
@@ -296,7 +296,7 @@ function ReplayTimelineSVG({
         y1={rulerY}
         x2={labelW + plotW}
         y2={rulerY}
-        stroke="#94A3B8"
+        stroke="var(--ahead)"
         strokeWidth="1.2"
       />
       {ticks.map((ts) => {
@@ -308,7 +308,7 @@ function ReplayTimelineSVG({
               y1={rulerY - 6}
               x2={x}
               y2={rulerY}
-              stroke="#94A3B8"
+              stroke="var(--ahead)"
               strokeWidth="1.1"
             />
             <text
@@ -316,7 +316,7 @@ function ReplayTimelineSVG({
               y={rulerY - 12}
               textAnchor="middle"
               fontSize="10"
-              fill="#475569"
+              fill="var(--foreground)"
               fontFamily="ui-monospace, SFMono-Regular, monospace"
             >
               {formatHHMM(ts)}
@@ -336,7 +336,7 @@ function ReplayTimelineSVG({
               y1={tr.y - 3}
               x2={svgW - 8}
               y2={tr.y - 3}
-              stroke="#E2E8F0"
+              stroke="var(--rule)"
               strokeWidth="1"
             />
             <text
@@ -344,7 +344,7 @@ function ReplayTimelineSVG({
               y={tr.y + 22}
               fontSize="11.5"
               fontWeight="600"
-              fill="#0F172A"
+              fill="var(--foreground)"
               fontFamily="ui-sans-serif, system-ui, sans-serif"
             >
               {tr.title}
@@ -353,7 +353,7 @@ function ReplayTimelineSVG({
               x="12"
               y={tr.y + 37}
               fontSize="10"
-              fill="#64748B"
+              fill="var(--muted-foreground)"
               fontFamily="ui-monospace, SFMono-Regular, monospace"
             >
               {tr.subtitle.slice(0, 17)}
@@ -365,8 +365,8 @@ function ReplayTimelineSVG({
               y={tr.y + 2}
               width={plotW}
               height={tr.h - 4}
-              fill="#F8FAFC"
-              stroke="#E2E8F0"
+              fill="var(--surface-inset)"
+              stroke="var(--rule)"
               strokeWidth="0.8"
             />
 
@@ -381,9 +381,9 @@ function ReplayTimelineSVG({
                     y={tr.y + 3}
                     width={gx2 - gx1}
                     height={tr.h - 6}
-                    fill="#FEF3C7"
+                    fill="var(--status-degraded-fill)"
                     fillOpacity="0.85"
-                    stroke="#D97706"
+                    stroke="var(--status-degraded-text)"
                     strokeDasharray="3 2"
                     strokeWidth="1"
                   />
@@ -392,7 +392,7 @@ function ReplayTimelineSVG({
                     y={tr.y + tr.h / 2 + 3}
                     textAnchor="middle"
                     fontSize="9"
-                    fill="#92400E"
+                    fill="var(--status-degraded-text)"
                     fontFamily="ui-monospace, SFMono-Regular, monospace"
                   >
                     gap ({g.signalName.slice(0, 12)})
@@ -409,7 +409,7 @@ function ReplayTimelineSVG({
                   y={tr.y + 2}
                   width={labelW + plotW - playX}
                   height={tr.h - 4}
-                  fill="#E5E9F0"
+                  fill="var(--surface-inset)"
                   fillOpacity="0.9"
                 />
                 {labelW + plotW - playX > 155 ? (
@@ -417,7 +417,7 @@ function ReplayTimelineSVG({
                     x={playX + 12}
                     y={tr.y + tr.h / 2 + 4}
                     fontSize="10"
-                    fill="#475569"
+                    fill="var(--foreground)"
                     fontFamily="ui-sans-serif, system-ui, sans-serif"
                   >
                     After playhead · not yet available
@@ -433,7 +433,7 @@ function ReplayTimelineSVG({
       {metricPoints.length > 1 ? (
         <polyline
           fill="none"
-          stroke="#475569"
+          stroke="var(--muted-foreground)"
           strokeWidth="1.6"
           points={metricPoints.map((p) => `${p.x},${p.y}`).join(" ")}
         />
@@ -444,7 +444,7 @@ function ReplayTimelineSVG({
           cx={p.x}
           cy={p.y}
           r={p.id === selectedRecordId ? 4.5 : 3}
-          fill={p.id === selectedRecordId ? "#2F6396" : "#475569"}
+          fill={p.id === selectedRecordId ? "var(--status-progressing-text)" : "var(--muted-foreground)"}
           className="cursor-pointer"
           onClick={() => onSelectRecord(p.id)}
         />
@@ -462,7 +462,7 @@ function ReplayTimelineSVG({
               y1={midY}
               x2={baseEnd}
               y2={midY}
-              stroke="#2E8540"
+              stroke="var(--status-healthy-text)"
               strokeWidth="2.2"
             />
           )
@@ -488,7 +488,7 @@ function ReplayTimelineSVG({
               y1={y}
               x2={x2}
               y2={y}
-              stroke={isBad ? "#DC2626" : "#2E8540"}
+              stroke={isBad ? "var(--status-failed-text)" : "var(--status-healthy-text)"}
               strokeWidth="2.4"
               className="cursor-pointer"
               onClick={() => ev.record && onSelectRecord(ev.record.recordId)}
@@ -509,7 +509,7 @@ function ReplayTimelineSVG({
               y1={baseY}
               x2={baseEnd}
               y2={baseY}
-              stroke="#3B6FA0"
+              stroke="var(--status-progressing-text)"
               strokeWidth="2"
             />
           )
@@ -522,7 +522,7 @@ function ReplayTimelineSVG({
               y1={baseY}
               x2={Math.min(baseEnd, firstX)}
               y2={baseY}
-              stroke="#3B6FA0"
+              stroke="var(--status-progressing-text)"
               strokeWidth="2"
             />
             {deployRecords.map((ev) => {
@@ -538,7 +538,7 @@ function ReplayTimelineSVG({
                     y1={baseY}
                     x2={x}
                     y2={baseY + 10}
-                    stroke="#3B6FA0"
+                    stroke="var(--status-progressing-text)"
                     strokeWidth="2"
                   />
                   <line
@@ -546,14 +546,14 @@ function ReplayTimelineSVG({
                     y1={baseY + 10}
                     x2={baseEnd}
                     y2={baseY + 10}
-                    stroke="#3B6FA0"
+                    stroke="var(--status-progressing-text)"
                     strokeWidth="2"
                   />
                   <circle
                     cx={x}
                     cy={baseY + 10}
                     r={ev.record?.recordId === selectedRecordId ? 4.5 : 3.2}
-                    fill="#2F6396"
+                    fill="var(--status-progressing-text)"
                   />
                 </g>
               )
@@ -574,7 +574,7 @@ function ReplayTimelineSVG({
               y1={midY}
               x2={lineEnd}
               y2={midY}
-              stroke="#94A3B8"
+              stroke="var(--ahead)"
               strokeWidth="1.2"
             />
             {evidenceRecords.map((ev) => {
@@ -597,10 +597,10 @@ function ReplayTimelineSVG({
                     r={isSelected ? 7.5 : 6}
                     fill={
                       r.status === ReplayEventStatus.FAILURE
-                        ? "#DC2626"
-                        : "#3B6FA0"
+                        ? "var(--status-failed-text)"
+                        : "var(--status-progressing-text)"
                     }
-                    stroke={isSelected ? "#0F172A" : "#FFFFFF"}
+                    stroke={isSelected ? "var(--route-line)" : "var(--background)"}
                     strokeWidth="1.5"
                   />
                   <text
@@ -609,7 +609,7 @@ function ReplayTimelineSVG({
                     textAnchor="middle"
                     fontSize="9"
                     fontWeight="700"
-                    fill="#FFFFFF"
+                    fill="var(--muted-foreground)"
                   >
                     ×
                   </text>
@@ -621,8 +621,8 @@ function ReplayTimelineSVG({
                         cx={Math.min(lineEnd, Math.max(occX + 18, xForMs(obsMs)))}
                         cy={midY}
                         r="6"
-                        fill="#16A34A"
-                        stroke="#FFFFFF"
+                        fill="var(--status-healthy-text)"
+                        stroke="var(--background)"
                         strokeWidth="1.2"
                       />
                       <text
@@ -631,7 +631,7 @@ function ReplayTimelineSVG({
                         textAnchor="middle"
                         fontSize="8.5"
                         fontWeight="700"
-                        fill="#FFFFFF"
+                        fill="var(--card)"
                       >
                         ✓
                       </text>
@@ -645,8 +645,8 @@ function ReplayTimelineSVG({
                         cx={xForMs(recvMs)}
                         cy={midY}
                         r="6.5"
-                        fill="#D97706"
-                        stroke="#FFFFFF"
+                        fill="var(--status-degraded-text)"
+                        stroke="var(--background)"
                         strokeWidth="1.2"
                       />
                       <text
@@ -655,7 +655,7 @@ function ReplayTimelineSVG({
                         textAnchor="middle"
                         fontSize="8.5"
                         fontWeight="700"
-                        fill="#FFFFFF"
+                        fill="var(--muted-foreground)"
                       >
                         ◷
                       </text>
@@ -674,15 +674,15 @@ function ReplayTimelineSVG({
         y1={rulerY}
         x2={playX}
         y2={svgH - 6}
-        stroke="#2F6396"
+        stroke="var(--status-progressing-text)"
         strokeWidth="2"
       />
       <circle
         cx={playX}
         cy={rulerY}
         r="5"
-        fill="#2F6396"
-        stroke="#FFFFFF"
+        fill="var(--status-progressing-text)"
+        stroke="var(--background)"
         strokeWidth="1.5"
       />
     </svg>
@@ -879,7 +879,7 @@ export function IncidentReplay({
                   type="button"
                   onClick={() => setIsPlaying((v) => !v)}
                   aria-label={isPlaying ? "Pause replay" : "Play discrete replay steps"}
-                  className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 font-mono text-meta font-medium text-white hover:bg-primary/90"
+                  className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 font-mono text-meta font-medium text-primary-foreground hover:bg-primary/90"
                 >
                   <span>
                     {isPlaying ? "Playing" : "Paused"} ·{" "}
@@ -958,7 +958,7 @@ export function IncidentReplay({
               <div className="flex flex-col gap-3.5 lg:col-span-8">
                 <div className="border border-rule bg-card">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Replay timeline
                     </span>
                     <span className="font-mono text-kicker text-neutral-600">
@@ -1035,7 +1035,7 @@ export function IncidentReplay({
                 {/* Keyboard-selectable visible events ledger (desktop + 390px mobile) */}
                 <div className="border border-rule bg-card">
                   <div className="border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Visible captured records ({visibleRecords.length})
                     </span>
                   </div>
@@ -1065,7 +1065,7 @@ export function IncidentReplay({
                               )}
                             >
                               <div className="min-w-0">
-                                <span className="font-mono text-kicker text-neutral-500 uppercase">
+                                <span className="text-kicker text-neutral-500">
                                   {trackLabel(r.track)}
                                 </span>
                                 <p className="text-note font-semibold text-foreground">
@@ -1168,7 +1168,7 @@ export function IncidentReplay({
                 {/* EVENT CONTEXT */}
                 <div className="border border-rule bg-card">
                   <div className="border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Event context
                     </span>
                   </div>
@@ -1197,7 +1197,7 @@ export function IncidentReplay({
                 {/* NOTE */}
                 <div className="border border-rule bg-card">
                   <div className="border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-900">
                       Note
                     </span>
                   </div>

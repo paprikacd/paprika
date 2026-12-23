@@ -178,7 +178,7 @@ export function OverviewView({
                   aria-pressed={shown}
                   onClick={() => layout.toggleHidden(board.id)}
                   className={cn(
-                    "inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-note font-semibold pointer-coarse:min-h-11",
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-note font-semibold pointer-coarse:min-h-11",
                     shown
                       ? "border-primary bg-primary text-primary-foreground"
                       : "border-rule bg-card text-muted-foreground line-through"
@@ -196,7 +196,7 @@ export function OverviewView({
           <button
             type="button"
             onClick={layout.reset}
-            className="cursor-pointer rounded-[2px] border border-primary bg-card px-2 py-0.5 text-note text-steel-800 hover:bg-scope-active"
+            className="cursor-pointer rounded-[4px] border border-primary bg-card px-2 py-0.5 text-note text-steel-800 hover:bg-scope-active"
           >
             Reset to default
           </button>

@@ -103,7 +103,7 @@ export function StepDetailPanel({
     <div className={cn("flex min-h-0 flex-col", className)}>
       <div className="border-b border-rule px-3 py-2.5">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="min-w-0 truncate font-cond text-board font-semibold tracking-[0.02em] text-foreground">
+          <h3 className="min-w-0 truncate font-cond text-board font-semibold text-foreground">
             {step.name}
           </h3>
           <StatusPill tone={phaseTone(phase)} label={phaseLabel(phase)} />
@@ -204,7 +204,7 @@ export function StepDetailPanel({
           className="border-t border-rule"
         >
           <div className="flex items-center justify-between border-b border-rule-soft bg-inset px-3 py-1.5">
-            <h4 className="font-mono text-kicker tracking-[0.12em] text-neutral-700 uppercase">
+            <h4 className="text-kicker text-neutral-700">
               Step outputs
             </h4>
             <span className="font-mono text-meta text-neutral-600">

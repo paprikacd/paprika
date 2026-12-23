@@ -152,7 +152,7 @@ function ClusterCell({ cluster }: { cluster: Cluster }) {
       <div className="flex items-center justify-between gap-2.5">
         <Link
           href="/dashboard/map/"
-          className="font-cond text-count font-semibold tracking-[0.03em] text-foreground"
+          className="font-cond text-count font-semibold text-foreground"
         >
           {name}
         </Link>
@@ -190,7 +190,7 @@ function ClusterCell({ cluster }: { cluster: Cluster }) {
             <CapacityMeter label="CPU" meter={capacity.cpu} />
           ) : null}
           {capacity.memory ? (
-            <CapacityMeter label="MEMORY" meter={capacity.memory} />
+            <CapacityMeter label="Memory" meter={capacity.memory} />
           ) : null}
         </div>
       ) : null}

@@ -387,19 +387,19 @@ export function ResourceTree({
           >
             <span
               role="columnheader"
-              className="font-mono text-kicker tracking-[0.14em] text-muted-foreground"
+              className="text-kicker text-muted-foreground"
             >
-              RESOURCE
+              Resource
             </span>
             <span
               role="columnheader"
-              className="font-mono text-kicker tracking-[0.14em] text-muted-foreground"
+              className="text-kicker text-muted-foreground"
             >
-              HEALTH
+              Health
             </span>
             <span
               role="columnheader"
-              className="font-mono text-kicker tracking-[0.14em] text-muted-foreground"
+              className="text-kicker text-muted-foreground"
             >
               SYNC
             </span>
@@ -524,10 +524,10 @@ function ResourceRow({
           tone={healthTone}
           label={`${STATUS_TONES[healthTone].label} health`}
         />
-        <span className="w-[82px] flex-none font-mono text-kicker tracking-[0.08em] text-neutral-600">
+        <span className="w-[82px] flex-none text-kicker text-neutral-600">
           {n.kind.toUpperCase()}
         </span>
-        <span className="font-cond text-label font-semibold tracking-[0.02em] whitespace-nowrap">
+        <span className="font-cond text-label font-semibold whitespace-nowrap">
           {n.name}
         </span>
         {summary ? (

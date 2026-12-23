@@ -15,7 +15,7 @@ function Facts({ rows }: { rows: [string, ReactNode][] }) {
   return <dl className="divide-y divide-rule">{rows.map(([label, value]) =>
     <div key={label} className="grid grid-cols-[minmax(6rem,0.85fr)_minmax(0,1.5fr)] gap-3 py-2">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="break-words text-right font-mono text-xs [overflow-wrap:anywhere]">{value}</dd>
+      <dd className="break-words text-right font-mono text-note [overflow-wrap:anywhere]">{value}</dd>
     </div>)}</dl>
 }
 
@@ -43,7 +43,7 @@ export function WorkloadDetail({ target, client, observation, onAction, onBack }
         <h2 className="min-w-0 font-cond text-2xl leading-tight font-semibold [overflow-wrap:anywhere]">{name}</h2>
         {item && <StatusPill tone={tone(item.phase)} label={item.phase}/>}
       </div>
-      <p className="mt-1 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{namespace} / {target.project}</p>
+      <p className="mt-1 font-mono text-note text-muted-foreground [overflow-wrap:anywhere]">{namespace} / {target.project}</p>
       {item && result && <div className="mt-3 flex flex-wrap items-center gap-2">
         {result.canManage ? <>
           <ConsoleButton disabled={item.phase !== "Ready"} onClick={() => onAction({ kind: "run", target: item })}><Play size={13} aria-hidden/>Submit a run</ConsoleButton>
@@ -57,7 +57,7 @@ export function WorkloadDetail({ target, client, observation, onAction, onBack }
         <h3 className="font-cond text-lg leading-tight font-semibold [overflow-wrap:anywhere]">{adverse.reason || adverse.type}</h3>
       </div>
       {adverse.message && <p className="mt-1 text-sm [overflow-wrap:anywhere]">{adverse.message}</p>}
-      <p className="mt-1 text-xs text-muted-foreground">{adverse.type} · {adverse.status} · {timestamp(adverse.lastTransitionTime)}</p>
+      <p className="mt-1 text-note text-muted-foreground">{adverse.type} · {adverse.status} · {timestamp(adverse.lastTransitionTime)}</p>
     </section>}
     {detail.isError ? <div role="alert" className="p-4"><p className="break-words text-sm text-status-failed-text">{detail.error.message}</p><ConsoleButton className="mt-2" onClick={() => void detail.refetch()}>Retry details</ConsoleButton></div>
       : !item || !result ? <p role="status" className="p-4 text-sm">Loading workload details…</p>
@@ -69,16 +69,16 @@ export function WorkloadDetail({ target, client, observation, onAction, onBack }
         <div className="px-4 py-3">
           {tab === "Overview" && <>
             <h3 className="font-cond text-lg font-semibold">Resource usage</h3>
-            <p className="mt-0.5 mb-2 text-xs text-muted-foreground">{item.usage ? `Provider sample · ${timestamp(item.usage.observedAt)}` : "Awaiting a provider sample."}</p>
+            <p className="mt-0.5 mb-2 text-note text-muted-foreground">{item.usage ? `Provider sample · ${timestamp(item.usage.observedAt)}` : "Awaiting a provider sample."}</p>
             <table aria-label="Requested and measured resources" className="w-full table-fixed text-left text-sm">
-              <thead className="border-y border-rule bg-inset text-xs text-muted-foreground"><tr><th className="p-2 font-medium">Resource</th><th className="p-2 font-medium">Requested</th><th className="p-2 font-medium">Measured</th></tr></thead>
-              <tbody className="divide-y divide-rule"><tr><th className="p-2 font-medium">CPU</th><td className="break-words p-2 font-mono text-xs">{item.requestedCpu}</td><td className="break-words p-2 font-mono text-xs tabular-nums">{cpu(item.usage?.cpuMillicores)}</td></tr>
-                <tr><th className="p-2 font-medium">Memory</th><td className="break-words p-2 font-mono text-xs">{item.requestedMemory}</td><td className="break-words p-2 font-mono text-xs tabular-nums">{memory(item.usage?.memoryBytes)}</td></tr></tbody>
+              <thead className="border-y border-rule bg-inset text-note text-muted-foreground"><tr><th className="p-2 font-medium">Resource</th><th className="p-2 font-medium">Requested</th><th className="p-2 font-medium">Measured</th></tr></thead>
+              <tbody className="divide-y divide-rule"><tr><th className="p-2 font-medium">CPU</th><td className="break-words p-2 font-mono text-note">{item.requestedCpu}</td><td className="break-words p-2 font-mono text-note tabular-nums">{cpu(item.usage?.cpuMillicores)}</td></tr>
+                <tr><th className="p-2 font-medium">Memory</th><td className="break-words p-2 font-mono text-note">{item.requestedMemory}</td><td className="break-words p-2 font-mono text-note tabular-nums">{memory(item.usage?.memoryBytes)}</td></tr></tbody>
             </table>
             <Facts rows={[["Accrued charge", charge(item.usage?.accruedCharge)]]}/>
             {(otherConditions.length > 0 || !adverse) && <h3 className="mt-4 font-cond text-lg font-semibold">Conditions</h3>}
             {otherConditions.length ? <ul className="mt-1 divide-y divide-rule">{otherConditions.map(c =>
-              <li key={c.type} className="py-2"><div className="flex flex-wrap items-baseline justify-between gap-1 text-sm"><strong>{c.type} · {c.status}</strong><span className="text-xs text-muted-foreground">{timestamp(c.lastTransitionTime)}</span></div>
+              <li key={c.type} className="py-2"><div className="flex flex-wrap items-baseline justify-between gap-1 text-sm"><strong>{c.type} · {c.status}</strong><span className="text-note text-muted-foreground">{timestamp(c.lastTransitionTime)}</span></div>
                 <p className="mt-1 break-words text-sm">{c.reason}{c.reason && c.message ? " · " : ""}{c.message}</p></li>)}</ul>
               : !adverse && <p className="py-1 text-sm text-muted-foreground">No conditions reported.</p>}
             {result.runs[0] && <div className="mt-4">
@@ -86,7 +86,7 @@ export function WorkloadDetail({ target, client, observation, onAction, onBack }
               <button onClick={() => setTab("Runs")} className="flex min-h-11 w-full flex-wrap items-center gap-2 text-left text-sm hover:underline">
                 <span className="mr-auto font-medium text-steel-800 [overflow-wrap:anywhere]">{result.runs[0].name}</span>
                 <StatusPill tone={tone(result.runs[0].phase)} label={result.runs[0].phase}/>
-                {result.runs[0].exitCode !== undefined && <span className="font-mono text-xs">Exit {result.runs[0].exitCode}</span>}
+                {result.runs[0].exitCode !== undefined && <span className="font-mono text-note">Exit {result.runs[0].exitCode}</span>}
               </button>
             </div>}
             <details className="mt-3 border-t border-rule">
@@ -101,12 +101,12 @@ export function WorkloadDetail({ target, client, observation, onAction, onBack }
             ["Workload UID", item.uid],
           ]}/></>}
           {tab === "Runs" && <><h3 className="font-cond text-lg font-semibold">Execution history</h3>
-            {result.runs.length ? <><p className="mt-1 text-xs text-muted-foreground">Showing {result.runs.length} of {result.totalRuns}, newest first.</p>
+            {result.runs.length ? <><p className="mt-1 text-note text-muted-foreground">Showing {result.runs.length} of {result.totalRuns}, newest first.</p>
               <ul className="mt-2 divide-y divide-rule">{result.runs.map(run => <li key={run.name} className="py-2.5">
                 <div className="flex flex-wrap items-center justify-between gap-2"><strong className="break-all text-sm">{run.name}</strong><StatusPill tone={tone(run.phase)} label={run.phase}/></div>
-                <p className="mt-1 text-xs text-muted-foreground">{timestamp(run.finishedAt || run.startedAt || run.createdAt)}{run.attempt > 0 ? ` · Attempt ${run.attempt}` : ""}{run.exitCode !== undefined ? ` · Exit ${run.exitCode}` : ""}</p>
+                <p className="mt-1 text-note text-muted-foreground">{timestamp(run.finishedAt || run.startedAt || run.createdAt)}{run.attempt > 0 ? ` · Attempt ${run.attempt}` : ""}{run.exitCode !== undefined ? ` · Exit ${run.exitCode}` : ""}</p>
                 {run.outcomeReason && <p className="mt-1 break-words text-sm">{run.outcomeReason}{run.outcomeMessage ? ` · ${run.outcomeMessage}` : ""}</p>}
-                {run.artifactRefs.length > 0 && <p className="mt-1 break-all text-xs">Artifacts · {run.artifactRefs.join(", ")}</p>}
+                {run.artifactRefs.length > 0 && <p className="mt-1 break-all text-note">Artifacts · {run.artifactRefs.join(", ")}</p>}
               </li>)}</ul></> : <p className="py-2 text-sm text-muted-foreground">No runs recorded for this workload instance.</p>}
           </>}
         </div>

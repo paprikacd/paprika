@@ -143,7 +143,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="space-y-0.5">
               <p className="text-sm font-semibold text-foreground">{board.objective}</p>
-              <p className="font-mono text-xs text-neutral-600">
+              <p className="font-mono text-note text-neutral-600">
                 Scope: {board.scope?.application} · {board.scope?.environment}/{board.scope?.cluster} · Snapshot {board.snapshotLabel} · Continuations: {board.continuationCount}
               </p>
             </div>
@@ -166,19 +166,19 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
             </div>
           </div>
 
-          <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-xs text-neutral-700 md:grid-cols-2">
+          <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-note text-neutral-700 md:grid-cols-2">
             <p>{board.budgetNotice}</p>
             <p>{board.conflictNotice}</p>
           </div>
 
           {errorBanner ? (
-            <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
+            <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-3 py-2 text-note text-status-failed-text">
               {errorBanner}
             </div>
           ) : null}
 
           {statusNote ? (
-            <p role="status" aria-live="polite" className="border border-rule bg-card px-3 py-2 font-mono text-xs text-neutral-700">
+            <p role="status" aria-live="polite" className="border border-rule bg-card px-3 py-2 font-mono text-note text-neutral-700">
               {statusNote}
             </p>
           ) : null}
@@ -194,7 +194,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           />
           <div className="divide-y divide-rule p-3">
             {board.streams.length === 0 ? (
-              <p className="p-4 text-xs text-neutral-600">
+              <p className="p-4 text-note text-neutral-600">
                 No active specialist agent streams or workflow runs in this scope.
               </p>
             ) : null}
@@ -214,17 +214,17 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
                     className="min-w-0 flex-1 text-left focus:outline-2 focus:outline-primary"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-label font-semibold text-steel-700 uppercase">{st.role}</span>
+                      <span className="text-label font-semibold text-steel-700">{st.role}</span>
                       <StatusPill tone={streamTone(st.state)} label={st.state} />
                       {st.outputEvidenceId ? (
-                        <span className="border border-rule bg-inset px-1.5 py-0.5 font-mono text-[10px] font-semibold text-foreground">
+                        <span className="border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta font-semibold text-foreground">
                           {st.outputEvidenceId}
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-xs font-semibold text-foreground">{st.taskTitle}</p>
-                    <p className="text-xs text-neutral-700">{st.outputSummary}</p>
-                    <p className="mt-0.5 font-mono text-[10px] text-neutral-500">
+                    <p className="mt-1 text-note font-semibold text-foreground">{st.taskTitle}</p>
+                    <p className="text-note text-neutral-700">{st.outputSummary}</p>
+                    <p className="mt-0.5 font-mono text-meta text-neutral-500">
                       Task: {st.linkedAgentTaskId} · Source: {st.sourceIdentity} · Queries: {st.queriesUsed}/{st.queryBudgetLimit}
                       {st.inFlightPreserved ? " · in-flight preserved" : ""}
                     </p>
@@ -250,24 +250,24 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         <div className="min-w-0 space-y-4">
           <Blueprint>
             <BoardHeader title={board.leadingHypothesisSummary} meta={board.incidentCaseId || namespace || "fleet"} />
-            <div className="space-y-2 p-3 text-xs">
-              <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
+            <div className="space-y-2 p-3 text-note">
+              <div className="grid grid-cols-2 gap-2 font-mono text-meta">
                 <div className="border border-rule bg-inset/40 p-2">
-                  <span className="block text-[10px] text-neutral-600 uppercase">Correction burden</span>
+                  <span className="block text-meta text-neutral-600">Correction burden</span>
                   <span className="font-semibold text-foreground">{board.evaluation?.operatorCorrectionBurdenScore.toFixed(2)}</span>
                 </div>
                 <div className="border border-rule bg-inset/40 p-2">
-                  <span className="block text-[10px] text-neutral-600 uppercase">Retrieval clicks</span>
+                  <span className="block text-meta text-neutral-600">Retrieval clicks</span>
                   <span className="font-semibold text-foreground">{board.evaluation?.evidenceRetrievalClicks}</span>
                 </div>
               </div>
               {selectedStream ? (
                 <div className="space-y-1 border border-rule bg-card p-2.5">
-                  <p className="font-mono text-[10px] font-semibold text-steel-700 uppercase">Selected stream</p>
+                  <p className="text-meta font-semibold text-steel-700">Selected stream</p>
                   <p className="font-semibold text-foreground">{selectedStream.role} · {selectedStream.taskTitle}</p>
-                  <p className="font-mono text-[11px] text-neutral-600">Run: {selectedStream.linkedRunId} · Task: {selectedStream.linkedAgentTaskId}</p>
+                  <p className="font-mono text-meta text-neutral-600">Run: {selectedStream.linkedRunId} · Task: {selectedStream.linkedAgentTaskId}</p>
                   {selectedStream.uncertainEffectIds.length > 0 ? (
-                    <p className="font-mono text-[11px] text-amber-800">
+                    <p className="font-mono text-meta text-status-degraded-text">
                       Preserved uncertain effects: {selectedStream.uncertainEffectIds.join(", ")}
                     </p>
                   ) : null}
@@ -282,19 +282,19 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
                 title={selectedConflict.title}
                 meta={`Receipt: ${selectedConflict.sourceReceiptStatus}`}
               />
-              <div className="space-y-3 p-3 text-xs">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-                  <span className="border border-amber-300 bg-amber-50 px-2 py-1 font-semibold text-amber-950">
+              <div className="space-y-3 p-3 text-note">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-note">
+                  <span className="border border-status-degraded-line bg-status-degraded-fill px-2 py-1 font-semibold text-status-degraded-text">
                     {selectedConflict.leftLabel}
                   </span>
                   <span className="text-neutral-500">vs</span>
-                  <span className="border border-amber-300 bg-amber-50 px-2 py-1 font-semibold text-amber-950">
+                  <span className="border border-status-degraded-line bg-status-degraded-fill px-2 py-1 font-semibold text-status-degraded-text">
                     {selectedConflict.rightLabel}
                   </span>
                   <StatusPill tone={streamTone(selectedConflict.status)} label={selectedConflict.status} />
                 </div>
                 <p className="text-neutral-700">{selectedConflict.description}</p>
-                <ul className="space-y-1 border border-rule bg-inset/40 p-2 font-mono text-[11px]">
+                <ul className="space-y-1 border border-rule bg-inset/40 p-2 font-mono text-meta">
                   {selectedConflict.affectedMetricRows.map((row) => (
                     <li key={row}>{row}</li>
                   ))}

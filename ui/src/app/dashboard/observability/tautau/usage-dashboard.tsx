@@ -52,7 +52,7 @@ function Trend({ title, data, scale = 1, suffix }: { title: string; data: Series
     </figcaption>
     {data?.length ? <>
       <div role="img" aria-label={title + " over the last 24 hours"} className="mt-4 flex h-20 items-end gap-px border-b border-rule">
-        {data.map(([at, value]) => <div key={at} className="grow rounded-t-sm bg-steel-600 dark:bg-steel-400"
+        {data.map(([at, value]) => <div key={at} className="grow rounded-t-sm bg-steel-600"
           title={date(new Date(at * 1000).toISOString()) + " · " + amount(value * scale) + suffix}
           style={{ height: max > 0 ? Math.max(2, value * scale / max * 100) + "%" : 2 }} />)}
       </div>

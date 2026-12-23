@@ -193,13 +193,13 @@ function ScenarioComparisonChart({
           {
             label: `Allocatable (${comparison.label})`,
             sub: formatQty(comparison.allocatable, unit),
-            stroke: "#3B6FA0",
+            stroke: "var(--status-progressing-text)",
             dashed: true,
           },
           {
             label: `Usable (${comparison.label})`,
             sub: formatQty(comparison.usableCapacity, unit),
-            stroke: "#2F6396",
+            stroke: "var(--status-progressing-text)",
             dashed: false,
           },
         ]
@@ -209,13 +209,13 @@ function ScenarioComparisonChart({
           {
             label: "Allocatable (Baseline)",
             sub: formatQty(baseline.allocatable, unit),
-            stroke: "#7B8898",
+            stroke: "var(--ahead)",
             dashed: true,
           },
           {
             label: "Usable (Baseline)",
             sub: formatQty(baseline.usableCapacity, unit),
-            stroke: "#475569",
+            stroke: "var(--muted-foreground)",
             dashed: false,
           },
         ]
@@ -225,7 +225,7 @@ function ScenarioComparisonChart({
           {
             label: `Demand (aggregate ${statShort})`,
             sub: `${formatQty(aggStart, unit)} + ${formatQty(growth, unit)}/wk`,
-            stroke: "#2E8540",
+            stroke: "var(--status-healthy-text)",
             dashed: false,
           },
         ]
@@ -235,7 +235,7 @@ function ScenarioComparisonChart({
   return (
     <div className="border border-rule bg-card">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-        <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-800 uppercase">
+        <span className="text-kicker font-semibold text-neutral-800">
           Scenario comparison (schematic)
         </span>
         <span className="font-mono text-kicker text-neutral-600">
@@ -256,7 +256,7 @@ function ScenarioComparisonChart({
             y={padT - 10}
             textAnchor="end"
             fontSize="10"
-            fill="#525B66"
+            fill="var(--muted-foreground)"
             fontFamily="ui-monospace, SFMono-Regular, monospace"
           >
             {unit}
@@ -272,7 +272,7 @@ function ScenarioComparisonChart({
                   y1={y}
                   x2={padL + plotW}
                   y2={y}
-                  stroke="#E5E9EF"
+                  stroke="var(--rule)"
                   strokeWidth="1"
                 />
                 <text
@@ -280,7 +280,7 @@ function ScenarioComparisonChart({
                   y={y + 3.5}
                   textAnchor="end"
                   fontSize="10"
-                  fill="#525B66"
+                  fill="var(--muted-foreground)"
                   fontFamily="ui-monospace, SFMono-Regular, monospace"
                 >
                   {tick}
@@ -295,7 +295,7 @@ function ScenarioComparisonChart({
             y1={padT}
             x2={padL}
             y2={padT + plotH}
-            stroke="#9AA4B2"
+            stroke="var(--ahead)"
             strokeWidth="1.2"
           />
           <line
@@ -303,7 +303,7 @@ function ScenarioComparisonChart({
             y1={padT + plotH}
             x2={padL + plotW}
             y2={padT + plotH}
-            stroke="#9AA4B2"
+            stroke="var(--ahead)"
             strokeWidth="1.2"
           />
 
@@ -317,7 +317,7 @@ function ScenarioComparisonChart({
                   y1={padT + plotH}
                   x2={x}
                   y2={padT + plotH + 4}
-                  stroke="#9AA4B2"
+                  stroke="var(--ahead)"
                   strokeWidth="1"
                 />
                 <text
@@ -325,7 +325,7 @@ function ScenarioComparisonChart({
                   y={padT + plotH + 17}
                   textAnchor="middle"
                   fontSize="10"
-                  fill="#525B66"
+                  fill="var(--muted-foreground)"
                   fontFamily="ui-monospace, SFMono-Regular, monospace"
                 >
                   {w.toFixed(1)}
@@ -338,7 +338,7 @@ function ScenarioComparisonChart({
             y={padT + plotH + 17}
             textAnchor="start"
             fontSize="10"
-            fill="#525B66"
+            fill="var(--muted-foreground)"
             fontFamily="ui-monospace, SFMono-Regular, monospace"
           >
             Weeks
@@ -352,7 +352,7 @@ function ScenarioComparisonChart({
                 y1={yForVal(baseline.allocatable)}
                 x2={padL + plotW}
                 y2={yForVal(baseline.allocatable)}
-                stroke="#7B8898"
+                stroke="var(--ahead)"
                 strokeWidth="1.4"
                 strokeDasharray="5 4"
               />
@@ -361,7 +361,7 @@ function ScenarioComparisonChart({
                 y1={yForVal(baseline.usableCapacity)}
                 x2={padL + plotW}
                 y2={yForVal(baseline.usableCapacity)}
-                stroke="#475569"
+                stroke="var(--muted-foreground)"
                 strokeWidth="1.8"
               />
             </>
@@ -375,7 +375,7 @@ function ScenarioComparisonChart({
                 y1={yForVal(comparison.allocatable)}
                 x2={padL + plotW}
                 y2={yForVal(comparison.allocatable)}
-                stroke="#3B6FA0"
+                stroke="var(--status-progressing-text)"
                 strokeWidth="1.6"
                 strokeDasharray="5 4"
               />
@@ -384,7 +384,7 @@ function ScenarioComparisonChart({
                 y1={yForVal(comparison.usableCapacity)}
                 x2={padL + plotW}
                 y2={yForVal(comparison.usableCapacity)}
-                stroke="#2F6396"
+                stroke="var(--status-progressing-text)"
                 strokeWidth="2.1"
               />
             </>
@@ -398,14 +398,14 @@ function ScenarioComparisonChart({
                 y1={yForVal(aggStart)}
                 x2={xForWeek(endWeek)}
                 y2={yForVal(endDemand)}
-                stroke="#2E8540"
+                stroke="var(--status-healthy-text)"
                 strokeWidth="2.4"
               />
               <circle
                 cx={xForWeek(0)}
                 cy={yForVal(aggStart)}
                 r="4"
-                fill="#2E8540"
+                fill="var(--status-healthy-text)"
               />
             </>
           ) : null}
@@ -433,7 +433,7 @@ function ScenarioComparisonChart({
                   y1={cy}
                   x2={cx}
                   y2={padT + plotH}
-                  stroke="#94A3B8"
+                  stroke="var(--ahead)"
                   strokeWidth="1.2"
                   strokeDasharray="3 3"
                 />
@@ -441,8 +441,8 @@ function ScenarioComparisonChart({
                   cx={cx}
                   cy={cy}
                   r="4.2"
-                  fill="#FFFFFF"
-                  stroke={row.isBaseline ? "#1F2937" : "#2F6396"}
+                  fill="var(--card)"
+                  stroke={row.isBaseline ? "var(--route-line)" : "var(--status-progressing-text)"}
                   strokeWidth="2"
                 />
                 <rect
@@ -451,9 +451,9 @@ function ScenarioComparisonChart({
                   width={boxW}
                   height={boxH}
                   rx="3"
-                  fill="#FFFFFF"
+                  fill="var(--card)"
                   fillOpacity="0.96"
-                  stroke="#CBD5E1"
+                  stroke="var(--ahead)"
                   strokeWidth="1"
                 />
                 <text
@@ -461,7 +461,7 @@ function ScenarioComparisonChart({
                   y={baseBoxY + 13}
                   textAnchor="middle"
                   fontSize="9.5"
-                  fill="#475569"
+                  fill="var(--foreground)"
                   fontFamily="ui-sans-serif, system-ui, sans-serif"
                 >
                   Scenario intersection
@@ -472,7 +472,7 @@ function ScenarioComparisonChart({
                   textAnchor="middle"
                   fontSize="9.5"
                   fontWeight="600"
-                  fill="#0F172A"
+                  fill="var(--foreground)"
                   fontFamily="ui-monospace, SFMono-Regular, monospace"
                 >
                   {formatQty(row.usableCapacity, unit)} at{" "}
@@ -501,7 +501,7 @@ function ScenarioComparisonChart({
                   y={y + 3}
                   fontSize="10"
                   fontWeight="600"
-                  fill="#1E293B"
+                  fill="var(--foreground)"
                   fontFamily="ui-sans-serif, system-ui, sans-serif"
                 >
                   {item.label}
@@ -510,7 +510,7 @@ function ScenarioComparisonChart({
                   x={legendX + 28}
                   y={y + 16}
                   fontSize="9.5"
-                  fill="#64748B"
+                  fill="var(--muted-foreground)"
                   fontFamily="ui-monospace, SFMono-Regular, monospace"
                 >
                   {item.sub}
@@ -558,7 +558,7 @@ function CapacitySummaryBars({
   return (
     <div className="border border-rule bg-card">
       <div className="border-b border-rule px-3.5 py-2">
-        <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-800 uppercase">
+        <span className="text-kicker font-semibold text-neutral-800">
           Capacity summary (schematic)
         </span>
       </div>
@@ -586,14 +586,14 @@ function CapacitySummaryBars({
               <div className="w-full">
                 <div
                   style={{ width: `${totalPct}%` }}
-                  className="flex h-7 overflow-hidden border border-rule-strong bg-white"
+                  className="flex h-7 overflow-hidden border border-rule-strong bg-card"
                 >
                   <div
                     style={{ width: `${usableShare}%` }}
                     className={cn(
-                      "flex items-center px-2 font-mono text-[10px] font-medium whitespace-nowrap",
+                      "flex items-center px-2 font-mono text-meta font-medium whitespace-nowrap",
                       highlighted && !row.isBaseline
-                        ? "bg-primary text-white"
+                        ? "bg-primary text-primary-foreground"
                         : "bg-neutral-200 text-neutral-800"
                     )}
                   >
@@ -765,7 +765,7 @@ export function CapacityScenarioPlanner({
               type="button"
               onClick={() => setShowCompareEditor((v) => !v)}
               aria-expanded={showCompareEditor}
-              className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 font-mono text-meta font-medium text-white transition-colors hover:bg-primary/90"
+              className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 font-mono text-meta font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <GitBranch className="size-3.5" />
               Compare scenario
@@ -804,7 +804,7 @@ export function CapacityScenarioPlanner({
                     setDraftAdded("20")
                   }
                 }}
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
               >
                 <option value={String(CapacityResourceKind.CPU)}>CPU (vCPU)</option>
                 <option value={String(CapacityResourceKind.MEMORY)}>Memory (GiB)</option>
@@ -818,7 +818,7 @@ export function CapacityScenarioPlanner({
                 onChange={(e) =>
                   setDraftStat(Number(e.target.value) as CapacityDemandStatistic)
                 }
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
               >
                 <option value={String(CapacityDemandStatistic.AGGREGATE_P95)}>
                   Aggregate p95
@@ -837,7 +837,7 @@ export function CapacityScenarioPlanner({
               <select
                 value={draftWindowHours}
                 onChange={(e) => setDraftWindowHours(e.target.value)}
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
               >
                 <option value="24">24 hours</option>
                 <option value="168">7 days</option>
@@ -854,7 +854,7 @@ export function CapacityScenarioPlanner({
                 step={1}
                 value={draftReserve}
                 onChange={(e) => setDraftReserve(e.target.value)}
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
               />
             </label>
 
@@ -866,7 +866,7 @@ export function CapacityScenarioPlanner({
                 step={0.5}
                 value={draftGrowth}
                 onChange={(e) => setDraftGrowth(e.target.value)}
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
               />
             </label>
 
@@ -879,12 +879,12 @@ export function CapacityScenarioPlanner({
                   step={1}
                   value={draftAdded}
                   onChange={(e) => setDraftAdded(e.target.value)}
-                  className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
+                  className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta text-foreground"
                 />
               </label>
               <button
                 type="submit"
-                className="border border-primary bg-primary px-2.5 py-1 font-mono text-meta font-medium text-white hover:bg-primary/90"
+                className="border border-primary bg-primary px-2.5 py-1 font-mono text-meta font-medium text-primary-foreground hover:bg-primary/90"
               >
                 Apply
               </button>
@@ -915,7 +915,7 @@ export function CapacityScenarioPlanner({
             {/* Distinct Live Quantities Strip (never conflated) */}
             <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="border border-rule bg-inset/40 px-3 py-2">
-                <dt className="font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Allocatable (live)
                 </dt>
                 <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -925,7 +925,7 @@ export function CapacityScenarioPlanner({
                 </dd>
               </div>
               <div className="border border-rule bg-inset/40 px-3 py-2">
-                <dt className="font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Requested (live)
                 </dt>
                 <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -935,7 +935,7 @@ export function CapacityScenarioPlanner({
                 </dd>
               </div>
               <div className="border border-rule bg-inset/40 px-3 py-2">
-                <dt className="font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Current used (live)
                 </dt>
                 <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -945,7 +945,7 @@ export function CapacityScenarioPlanner({
                 </dd>
               </div>
               <div className="border border-rule bg-inset/40 px-3 py-2">
-                <dt className="font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                <dt className="text-kicker text-neutral-600">
                   Aggregate demand ({statShort})
                 </dt>
                 <dd className="mt-0.5 font-mono text-sm font-semibold tabular-nums text-foreground">
@@ -968,7 +968,7 @@ export function CapacityScenarioPlanner({
                 {/* SCENARIOS comparison table (desktop) + stacked cards (mobile) */}
                 <div className="border border-rule bg-card">
                   <div className="border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-800 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-800">
                       Scenarios
                     </span>
                   </div>
@@ -992,7 +992,7 @@ export function CapacityScenarioPlanner({
                             <th
                               key={heading}
                               scope="col"
-                              className="border-b border-rule-strong px-3 py-1.5 font-mono text-kicker font-normal tracking-[0.1em] text-muted-foreground uppercase"
+                              className="border-b border-rule-strong px-3 py-1.5 text-kicker font-normal text-muted-foreground"
                             >
                               {heading}
                             </th>
@@ -1166,7 +1166,7 @@ export function CapacityScenarioPlanner({
 
                   {/* Explicit historical demand contract metadata */}
                   <div className="border-t border-rule bg-inset/40 px-3.5 py-2.5">
-                    <p className="font-mono text-kicker font-semibold tracking-[0.12em] text-neutral-700 uppercase">
+                    <p className="text-kicker font-semibold text-neutral-700">
                       History contract
                     </p>
                     <dl className="mt-1.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-kicker">
@@ -1205,7 +1205,7 @@ export function CapacityScenarioPlanner({
                 {/* SCENARIO INTERSECTIONS radio card */}
                 <div className="border border-rule bg-card">
                   <div className="border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-800 uppercase">
+                    <span className="text-kicker font-semibold text-neutral-800">
                       Scenario intersections
                     </span>
                   </div>

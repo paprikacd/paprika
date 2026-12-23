@@ -226,7 +226,7 @@ export function PipelineRunHistoryBoard({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] border-collapse text-left text-note">
               <thead>
-                <tr className="border-b border-rule bg-inset/50 font-mono text-kicker tracking-[0.08em] text-steel-600 uppercase">
+                <tr className="border-b border-rule bg-inset/50 text-kicker text-steel-600">
                   <th className="px-3.5 py-2 font-medium">Run</th>
                   <th className="px-3 py-2 font-medium">Outcome</th>
                   <th className="px-3 py-2 font-medium">Steps</th>
@@ -301,7 +301,7 @@ export function PipelineRunHistoryBoard({
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   <label className="flex flex-col gap-1">
-                    <span className="font-mono text-kicker tracking-[0.08em] text-steel-600 uppercase">
+                    <span className="text-kicker text-steel-600">
                       Baseline run (A)
                     </span>
                     <select
@@ -318,7 +318,7 @@ export function PipelineRunHistoryBoard({
                     </select>
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="font-mono text-kicker tracking-[0.08em] text-steel-600 uppercase">
+                    <span className="text-kicker text-steel-600">
                       Target run (B)
                     </span>
                     <select
@@ -362,7 +362,7 @@ export function PipelineRunHistoryBoard({
                 <div className="mt-3 overflow-x-auto border border-rule bg-card">
                   <table className="w-full min-w-[520px] border-collapse text-left text-note">
                     <thead>
-                      <tr className="border-b border-rule bg-inset/50 font-mono text-kicker tracking-[0.08em] text-steel-600 uppercase">
+                      <tr className="border-b border-rule bg-inset/50 text-kicker text-steel-600">
                         <th className="px-3 py-1.5 font-medium">Step</th>
                         <th className="px-3 py-1.5 font-medium">Baseline (A)</th>
                         <th className="px-3 py-1.5 font-medium">Target (B)</th>

@@ -612,7 +612,7 @@ export function ActionWorkbench({
                 {/* Executor / Connection / Effect Selector Bar */}
                 <div className="mt-3 grid grid-cols-1 gap-2 border-t border-rule-soft pt-3 sm:grid-cols-3">
                   <div className="border border-rule bg-inset px-2.5 py-1.5">
-                    <span className="block font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                    <span className="block text-kicker text-neutral-600">
                       Executor
                     </span>
                     <span className="font-mono text-note font-medium text-foreground">
@@ -620,7 +620,7 @@ export function ActionWorkbench({
                     </span>
                   </div>
                   <label className="block border border-rule bg-inset px-2.5 py-1.5">
-                    <span className="block font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                    <span className="block text-kicker text-neutral-600">
                       Connection
                     </span>
                     <select
@@ -637,7 +637,7 @@ export function ActionWorkbench({
                     </select>
                   </label>
                   <div className="border border-rule bg-inset px-2.5 py-1.5">
-                    <span className="block font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                    <span className="block text-kicker text-neutral-600">
                       Effect
                     </span>
                     <span className="font-mono text-note font-medium text-foreground">
@@ -695,7 +695,7 @@ export function ActionWorkbench({
                       role="tab"
                       aria-selected={active}
                       onClick={() => setActiveTab(id)}
-                      className={`border-b-2 px-3 py-2 font-mono text-meta tracking-[0.06em] uppercase transition-colors ${
+                      className={`border-b-2 px-3 py-2 font-mono text-meta transition-colors ${
                         active
                           ? "border-primary bg-card font-semibold text-foreground"
                           : "border-transparent text-neutral-600 hover:text-foreground"
@@ -714,7 +714,7 @@ export function ActionWorkbench({
                   {editingDraft ? (
                     <div className="space-y-3 border border-primary/50 bg-inset p-3.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-mono text-meta font-semibold tracking-[0.08em] text-foreground uppercase">
+                        <p className="text-meta font-semibold text-foreground">
                           Draft editor (edits never modify published versions)
                         </p>
                         <button
@@ -830,7 +830,7 @@ export function ActionWorkbench({
                   {/* Active draft validation warnings/errors */}
                   {draftIssues.length > 0 ? (
                     <div role="alert" className="border border-status-failed-line bg-status-failed-fill p-3 text-note text-status-failed-text">
-                      <p className="font-mono text-meta font-semibold uppercase">
+                      <p className="text-meta font-semibold">
                         Draft validation issues ({draftIssues.length}) — publication blocked until resolved
                       </p>
                       <ul className="mt-1.5 list-disc space-y-1 pl-4">
@@ -848,7 +848,7 @@ export function ActionWorkbench({
                   <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
                     {/* Column 1: INPUT CONTRACT & CREDENTIAL REFS */}
                     <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                      <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                      <h3 className="text-kicker font-semibold text-steel-700">
                         Input contract
                       </h3>
                       <ul className="divide-y divide-rule-soft">
@@ -919,7 +919,7 @@ export function ActionWorkbench({
 
                     {/* Column 2: OPERATION PREVIEW / JOB TRANSPORT */}
                     <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                      <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                      <h3 className="text-kicker font-semibold text-steel-700">
                         Operation preview
                       </h3>
                       <div className="space-y-1.5 font-mono text-meta">
@@ -1003,7 +1003,7 @@ export function ActionWorkbench({
 
                     {/* Column 3: RESULT CONTRACT & VERIFICATION */}
                     <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                      <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                      <h3 className="text-kicker font-semibold text-steel-700">
                         Result contract
                       </h3>
                       <div className="overflow-x-auto">
@@ -1056,7 +1056,7 @@ export function ActionWorkbench({
                   {/* Execution Behaviour Capabilities Ledger */}
                   <div className="border border-rule bg-card">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset px-3.5 py-2">
-                      <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
+                      <span className="text-kicker font-semibold text-steel-700">
                         Execution behaviour & declared capabilities
                       </span>
                       <span className="font-mono text-meta text-neutral-700">
@@ -1297,7 +1297,7 @@ export function ActionWorkbench({
                   <div className="overflow-x-auto border border-rule">
                     <table className="w-full border-collapse text-console">
                       <thead>
-                        <tr className="border-b border-rule bg-inset text-left font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
+                        <tr className="border-b border-rule bg-inset text-left text-kicker text-neutral-600">
                           <th className="px-3 py-2 font-normal">Version</th>
                           <th className="px-3 py-2 font-normal">Digest</th>
                           <th className="px-3 py-2 font-normal">Published</th>

@@ -198,7 +198,7 @@ function ClusterDetail({
                 <CapacityMeter label="CPU" meter={cluster.capacity.cpu} />
               ) : null}
               {cluster.capacity.memory ? (
-                <CapacityMeter label="MEMORY" meter={cluster.capacity.memory} />
+                <CapacityMeter label="Memory" meter={cluster.capacity.memory} />
               ) : null}
             </div>
           ) : (
@@ -260,7 +260,7 @@ function ClusterDetail({
                     <th
                       key={heading}
                       scope="col"
-                      className="border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
+                      className="border-b border-rule-strong px-3.5 py-1.5 text-kicker font-normal text-muted-foreground"
                     >
                       {heading}
                     </th>
@@ -330,7 +330,7 @@ function applicationsHref(cluster: Cluster): string {
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="font-mono text-kicker tracking-[0.14em] text-neutral-600 uppercase">
+      <dt className="text-kicker text-neutral-600">
         {label}
       </dt>
       <dd className="font-mono text-note text-foreground">{value}</dd>

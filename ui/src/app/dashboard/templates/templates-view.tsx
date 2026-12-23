@@ -156,7 +156,7 @@ export function TemplatesView({ client }: TemplatesViewProps) {
                     <th scope="row" className="px-3.5 py-2 font-normal">
                       <Link
                         href={detailHref(set)}
-                        className="block font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
+                        className="block font-cond text-name font-semibold text-foreground no-underline hover:underline"
                       >
                         {set.name}
                       </Link>
@@ -193,7 +193,7 @@ export function TemplatesView({ client }: TemplatesViewProps) {
 
 function headClass(alignRight = false): string {
   return [
-    "border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase",
+    "border-b border-rule-strong px-3.5 py-1.5 text-kicker font-normal text-muted-foreground",
     alignRight ? "text-right" : "",
   ]
     .filter(Boolean)

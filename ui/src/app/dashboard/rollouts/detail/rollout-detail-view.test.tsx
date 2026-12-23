@@ -142,13 +142,13 @@ describe("RolloutDetailView", () => {
       name: /analysis checks/i,
     })
     expect(
-      within(table).getByRole("columnheader", { name: "THRESHOLD" }),
+      within(table).getByRole("columnheader", { name: "Threshold" }),
     ).toBeInTheDocument()
     expect(
-      within(table).getByRole("columnheader", { name: "CANARY" }),
+      within(table).getByRole("columnheader", { name: "Canary" }),
     ).toBeInTheDocument()
     expect(
-      within(table).queryByRole("columnheader", { name: "BASELINE" }),
+      within(table).queryByRole("columnheader", { name: "Baseline" }),
     ).not.toBeInTheDocument()
     expect(within(table).getByText("0.04")).toBeInTheDocument()
     expect(within(table).getByText("0.02")).toBeInTheDocument()
@@ -178,7 +178,7 @@ describe("RolloutDetailView", () => {
     render(<RolloutDetailView client={client} />, { wrapper })
 
     expect(
-      await screen.findByRole("columnheader", { name: "BASELINE" }),
+      await screen.findByRole("columnheader", { name: "Baseline" }),
     ).toBeInTheDocument()
     const table = screen.getByRole("table", { name: /analysis checks/i })
     expect(within(table).getByText("0.01")).toBeInTheDocument()

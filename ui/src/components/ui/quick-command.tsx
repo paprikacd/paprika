@@ -203,7 +203,7 @@ export function QuickCommand({
         <Search className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
         <span className="hidden sm:inline">{triggerText}</span>
         {shortcut ? (
-          <kbd className="hidden rounded-[3px] border border-rule px-[5px] py-px font-mono text-[11px] leading-[14px] text-muted-foreground sm:inline">
+          <kbd className="hidden rounded-[4px] border border-rule px-[5px] py-px font-mono text-meta leading-[14px] text-muted-foreground sm:inline">
             {SHORTCUT_LABEL}
           </kbd>
         ) : null}
@@ -245,7 +245,7 @@ export function QuickCommand({
                   "placeholder:text-neutral-500"
                 )}
               />
-              <kbd className="flex-none rounded-[3px] border border-rule px-[5px] py-px font-mono text-[11px] leading-[14px] text-muted-foreground">
+              <kbd className="flex-none rounded-[4px] border border-rule px-[5px] py-px font-mono text-meta leading-[14px] text-muted-foreground">
                 Esc
               </kbd>
             </div>

@@ -200,7 +200,7 @@ export function DriftQueue({
               aria-pressed={active}
               onClick={() => onFilterChange(chip.id)}
               className={cn(
-                "inline-flex min-h-11 items-center gap-1.5 rounded-[2px] border px-2 text-note sm:min-h-0 sm:py-[3px]",
+                "inline-flex min-h-11 items-center gap-1.5 rounded-[4px] border px-2 text-note sm:min-h-0 sm:py-[3px]",
                 active
                   ? "border-primary bg-selected text-steel-800"
                   : "border-rule bg-card text-neutral-700 hover:bg-inset",
@@ -306,7 +306,7 @@ function DriftQueueRow({
       >
         <span className="flex min-w-0 items-center gap-2">
           <StatusGlyph tone={item.tone} label={item.toneLabel} />
-          <span className="font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase">
+          <span className="text-meta text-neutral-600">
             {item.kind}
           </span>
           <span className="flex-1" />
@@ -317,7 +317,7 @@ function DriftQueueRow({
             </span>
           )}
         </span>
-        <span className="mt-0.5 truncate font-cond text-label font-semibold tracking-[0.02em]">
+        <span className="mt-0.5 truncate font-cond text-label font-semibold">
           {item.name}
         </span>
         <span className="truncate text-note text-neutral-700">{item.reason}</span>
@@ -928,12 +928,12 @@ function ResourceDiffPane({
     <section aria-label="Resource diff" className="flex min-w-0 flex-col bg-background">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-rule bg-card px-5 py-2.5">
         <div className="min-w-0">
-          <p className="font-mono text-meta tracking-[0.1em] text-neutral-600 uppercase">
+          <p className="text-meta text-neutral-600">
             {selected.kind} · {selected.namespace || "cluster-scoped"}
           </p>
           <h2
             id={headingId}
-            className="mt-px truncate font-cond text-stat font-semibold tracking-[0.02em]"
+            className="mt-px truncate font-cond text-stat font-semibold"
           >
             {selected.name}
           </h2>
@@ -1038,7 +1038,7 @@ function ApplicationPicker({
     <span className="flex items-center gap-2">
       <label
         htmlFor={id}
-        className="font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase"
+        className="text-kicker text-neutral-600"
       >
         Application
       </label>
@@ -1047,7 +1047,7 @@ function ApplicationPicker({
         value={current}
         disabled={isLoading}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 min-w-56 border border-rule bg-card px-2 font-cond text-label font-semibold tracking-[0.02em] sm:h-7.5"
+        className="h-11 min-w-56 border border-rule bg-card px-2 font-cond text-label font-semibold sm:h-7.5"
       >
         <option value="">
           {isLoading ? "Loading applications…" : "Choose an application"}
@@ -1107,7 +1107,7 @@ function WhyThisDrifted({
       >
         <h3
           id={headingId}
-          className="font-cond text-label font-semibold tracking-[0.06em] uppercase"
+          className="font-cond text-label font-semibold"
         >
           Why this drifted
         </h3>
@@ -1145,7 +1145,7 @@ function WhyThisDrifted({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3
           id={headingId}
-          className="font-cond text-label font-semibold tracking-[0.06em] uppercase"
+          className="font-cond text-label font-semibold"
         >
           Why this drifted
         </h3>
@@ -1188,7 +1188,7 @@ function WhyThisDrifted({
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <label
             htmlFor={reasonInputId}
-            className="font-mono text-meta tracking-[0.06em] text-muted-foreground uppercase"
+            className="text-meta text-muted-foreground"
           >
             Ignore reason
           </label>
@@ -1244,7 +1244,7 @@ function WhyThisDrifted({
       {matchingRules.length > 0 ? (
         <div className="mt-3 border-t border-rule pt-2.5" data-testid="active-ignore-rules">
           <div className="flex items-center justify-between gap-2">
-            <h4 className="font-cond text-note font-semibold tracking-[0.06em] text-neutral-700 uppercase">
+            <h4 className="font-cond text-note font-semibold text-neutral-700">
               Active ignore rules ({matchingRules.length})
             </h4>
           </div>

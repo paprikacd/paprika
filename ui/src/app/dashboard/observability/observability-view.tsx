@@ -158,7 +158,7 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
                     className="border-b border-rule-soft last:border-b-0"
                   >
                     <th scope="row" className="px-3.5 py-2 font-normal">
-                      <span className="block font-cond text-name font-semibold tracking-[0.02em]">
+                      <span className="block font-cond text-name font-semibold">
                         {item.name}
                       </span>
                       <span className="block font-mono text-meta text-muted-foreground">
@@ -325,7 +325,7 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
 
 function cellHeadClass(alignRight = false): string {
   return [
-    "border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase",
+    "border-b border-rule-strong px-3.5 py-1.5 text-kicker font-normal text-muted-foreground",
     alignRight ? "text-right" : "",
   ]
     .filter(Boolean)

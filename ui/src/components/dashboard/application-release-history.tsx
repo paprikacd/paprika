@@ -211,7 +211,7 @@ function Th({ children }: { children: React.ReactNode }) {
   return (
     <th
       scope="col"
-      className="px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
+      className="px-3.5 py-1.5 text-kicker font-normal text-muted-foreground"
     >
       {children}
     </th>

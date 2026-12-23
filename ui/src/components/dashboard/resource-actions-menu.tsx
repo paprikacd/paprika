@@ -326,7 +326,7 @@ export function ResourceActionsMenu({
           <div className="flex max-h-[85vh] w-full max-w-2xl flex-col border border-rule-strong bg-card shadow-drawer">
             <div className="flex items-start justify-between gap-3 border-b border-rule px-4 py-3">
               <div>
-                <p className="font-mono text-meta tracking-[0.1em] text-muted-foreground uppercase">
+                <p className="text-meta text-muted-foreground">
                   {resourceKind} · {resourceNamespace}/{resourceName}
                 </p>
                 <h3 id={previewTitleId} className="mt-0.5 font-cond text-weight font-semibold">
@@ -349,7 +349,7 @@ export function ResourceActionsMenu({
                   <div className="flex flex-col gap-1">
                     <label
                       htmlFor={replicasFieldId}
-                      className="font-mono text-meta tracking-[0.06em] text-muted-foreground uppercase"
+                      className="text-meta text-muted-foreground"
                     >
                       Desired replicas (0–500)
                     </label>
@@ -484,7 +484,7 @@ function ActionIcon({ id }: { id: ResourceActionId }) {
       return (
         <span
           aria-hidden="true"
-          className="mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center font-mono text-[11px] font-bold text-muted-foreground"
+          className="mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center font-mono text-meta font-bold text-muted-foreground"
         >
           ±
         </span>

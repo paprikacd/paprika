@@ -121,7 +121,7 @@ describe("ApplicationTable data-state gating", () => {
       within(table).queryByRole("columnheader", { name: /cost/i }),
     ).not.toBeInTheDocument()
     expect(
-      within(table).queryByRole("columnheader", { name: "LIFECYCLE" }),
+      within(table).queryByRole("columnheader", { name: "Lifecycle" }),
     ).not.toBeInTheDocument()
     expect(table).toHaveAttribute("aria-colcount", "7")
     // Not a zero, not a dash, not a "connect a source" placeholder in the row.
@@ -161,7 +161,7 @@ describe("ApplicationTable data-state gating", () => {
     })
 
     const table = screen.getByRole("table", { name: "Applications" })
-    expect(within(table).getByRole("columnheader", { name: "COST/MO" })).toBeInTheDocument()
+    expect(within(table).getByRole("columnheader", { name: "Cost/mo" })).toBeInTheDocument()
     expect(within(table).getByText("$4.1k")).toBeInTheDocument()
     expect(table).toHaveAttribute("aria-colcount", "8")
   })
@@ -190,7 +190,7 @@ describe("ApplicationTable data-state gating", () => {
       costs: { state: "not_available", basis: "unspecified", costs: new Map() },
     })
 
-    expect(screen.getByRole("columnheader", { name: "COST/MO" })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: "Cost/mo" })).toBeInTheDocument()
     expect(screen.getByRole("status")).toHaveTextContent(
       "Cost unavailable — the billing export has not been read yet",
     )
@@ -216,7 +216,7 @@ describe("ApplicationTable data-state gating", () => {
       sources: { lifecycle: { dataClass: "lifecycle", ...source("ok") } },
     })
 
-    expect(screen.getByRole("columnheader", { name: "LIFECYCLE" })).toBeInTheDocument()
+    expect(screen.getByRole("columnheader", { name: "Lifecycle" })).toBeInTheDocument()
     expect(
       screen.getByRole("img", {
         name: "Lifecycle: source · Succeeded, build · Succeeded, test · Failed, render · Succeeded, deploy · Succeeded, verify · Blocked",
@@ -231,7 +231,7 @@ describe("ApplicationTable data-state gating", () => {
     })
 
     expect(
-      screen.queryByRole("columnheader", { name: "LIFECYCLE" }),
+      screen.queryByRole("columnheader", { name: "Lifecycle" }),
     ).not.toBeInTheDocument()
   })
 })

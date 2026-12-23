@@ -480,21 +480,21 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
   return (
     <div className="space-y-4">
       {errorBanner ? (
-        <div role="alert" className="border border-rose-300 bg-rose-50 px-4 py-2.5 text-sm text-rose-900">
+        <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-4 py-2.5 text-sm text-status-failed-text">
           {errorBanner}
         </div>
       ) : null}
 
       {statusNote ? (
-        <div role="status" className="border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-900">
+        <div role="status" className="border border-status-healthy-line bg-status-healthy-fill px-4 py-2.5 text-sm text-status-healthy-text">
           {statusNote}
         </div>
       ) : null}
 
       {conflictState ? (
-        <div role="alert" className="border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        <div role="alert" className="border border-status-degraded-line bg-status-degraded-fill px-4 py-3 text-sm text-status-degraded-text">
           <p className="font-semibold">Draft revision conflict (server is at r{conflictState.serverRevision})</p>
-          <p className="mt-1 text-xs">{conflictState.message}</p>
+          <p className="mt-1 text-note">{conflictState.message}</p>
           <div className="mt-2.5 flex flex-wrap gap-2">
             <ConsoleButton
               tone="secondary"
@@ -580,7 +580,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
           <div className="flex flex-wrap items-end justify-between gap-3">
             {summaries.length > 0 ? (
               <label className="flex min-w-[200px] flex-col gap-1">
-                <span className="font-mono text-kicker tracking-[0.08em] text-neutral-600 uppercase">Workflow definition</span>
+                <span className="text-kicker text-neutral-600">Workflow definition</span>
                 <select
                   aria-label="Select workflow definition"
                   value={selectedWorkflowId}
@@ -602,7 +602,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
 
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex flex-col gap-1">
-                <span className="font-mono text-kicker tracking-[0.08em] text-neutral-600 uppercase">New workflow ID</span>
+                <span className="text-kicker text-neutral-600">New workflow ID</span>
                 <input
                   type="text"
                   value={newWorkflowId}
@@ -612,7 +612,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="font-mono text-kicker tracking-[0.08em] text-neutral-600 uppercase">Title</span>
+                <span className="text-kicker text-neutral-600">Title</span>
                 <input
                   type="text"
                   value={newWorkflowTitle}
@@ -654,15 +654,15 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                   {busyAction === "propose" ? "Proposing…" : "Draft with AI"}
                 </ConsoleButton>
               </div>
-              <p className="mt-1.5 font-mono text-[11px] text-neutral-600">
+              <p className="mt-1.5 font-mono text-meta text-neutral-600">
                 AI proposals inspect nodes, typed bindings, effect scope, and branches before Apply. Apply edits the draft only; Test, Publish, and Run are separate actions.
               </p>
 
               {proposal ? (
-                <div data-testid="workflow-ai-proposal" className="mt-3 border border-indigo-200 bg-indigo-50/50 p-3">
+                <div data-testid="workflow-ai-proposal" className="mt-3 border border-status-progressing-line bg-status-progressing-fill p-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-mono text-kicker font-semibold tracking-[0.08em] text-indigo-900 uppercase">
+                      <p className="text-kicker font-semibold text-status-progressing-text">
                         AI Graph Diff · {proposal.proposalId} (base r{proposal.baseDraftRevision})
                       </p>
                       <p className="text-sm text-foreground">{proposal.summary}</p>
@@ -676,12 +676,12 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                       </ConsoleButton>
                     </div>
                   </div>
-                  <p className="mt-1.5 text-xs text-indigo-900">{proposal.boundaryNotice}</p>
-                  <ul className="mt-2.5 divide-y divide-indigo-200/70 border border-indigo-200 bg-card">
+                  <p className="mt-1.5 text-note text-status-progressing-text">{proposal.boundaryNotice}</p>
+                  <ul className="mt-2.5 divide-y divide-status-progressing-line border border-status-progressing-line bg-card">
                     {proposal.changes.map((ch, idx) => (
-                      <li key={`${ch.targetId}-${idx}`} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2 text-xs">
+                      <li key={`${ch.targetId}-${idx}`} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2 text-note">
                         <div className="min-w-0 flex-1">
-                          <span className="mr-2 inline-block border border-rule bg-inset px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                          <span className="mr-2 inline-block border border-rule bg-inset px-1.5 py-0.5 text-meta">
                             {ch.category}/{ch.operation}
                           </span>
                           <span className="font-mono font-semibold">{ch.targetId}</span>
@@ -689,7 +689,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                           {ch.detail ? <p className="text-neutral-500">{ch.detail}</p> : null}
                         </div>
                         {ch.riskLevel ? (
-                          <span className="font-mono text-[10px] tracking-[0.06em] text-neutral-600 uppercase">
+                          <span className="text-meta text-neutral-600">
                             risk:{ch.riskLevel}
                           </span>
                         ) : null}
@@ -707,7 +707,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
               <div data-testid="workflow-test-preview" className="px-4 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-mono text-kicker font-semibold tracking-[0.08em] text-amber-800 uppercase">
+                    <p className="text-kicker font-semibold text-status-degraded-text">
                       {testPreview.safetyNotice}
                     </p>
                     <p className="mt-0.5 text-sm text-foreground">
@@ -733,7 +733,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                 </div>
                 <ul className="mt-2.5 divide-y divide-rule border border-rule">
                   {testPreview.steps.map((s) => (
-                    <li key={s.nodeId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-xs">
+                    <li key={s.nodeId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-note">
                       <span className="font-mono font-semibold">
                         {s.nodeId} <span className="font-normal text-neutral-500">[{s.kind}]</span>
                       </span>
@@ -751,7 +751,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
 
           {/* Last Valid Preview Banner whenever draft has validation issues */}
           {(!detail.draftValidation?.valid || sourceParseError) && detail.lastValidSnapshot ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-950">
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-status-degraded-line bg-status-degraded-fill px-4 py-2 text-note text-status-degraded-text">
               <span>
                 Working draft retains invalid edits ({sourceParseError ? "JSON parse error" : `${diagnostics.length} diagnostic(s)`}). Last valid preview preserved at{" "}
                 <span className="font-mono font-semibold">r{detail.lastValidRevision}</span>.
@@ -776,7 +776,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                         role="tab"
                         aria-selected={viewMode === mode}
                         onClick={() => setViewMode(mode)}
-                        className={`border px-3 py-1 font-mono text-meta uppercase ${
+                        className={`border px-3 py-1 font-mono text-meta ${
                           viewMode === mode
                             ? "border-primary bg-primary/10 font-semibold text-foreground"
                             : "border-rule bg-card text-neutral-600 hover:text-foreground"
@@ -790,13 +790,13 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                   {/* Non-drag keyboard-accessible add node palette */}
                   {!showLastValidPreview ? (
                     <div className="flex flex-wrap items-center gap-1">
-                      <span className="mr-1 font-mono text-[11px] text-neutral-600 uppercase">Add:</span>
+                      <span className="mr-1 text-meta text-neutral-600">Add:</span>
                       {NODE_KINDS.map((k) => (
                         <button
                           key={k}
                           type="button"
                           onClick={() => addNodeByKind(k)}
-                          className="border border-rule bg-card px-2 py-0.5 font-mono text-[11px] text-neutral-700 hover:border-rule-strong hover:text-foreground"
+                          className="border border-rule bg-card px-2 py-0.5 font-mono text-meta text-neutral-700 hover:border-rule-strong hover:text-foreground"
                         >
                           +{k.replace("_", "-")}
                         </button>
@@ -815,7 +815,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                         onSelectNode={(id) => setSelectedNodeId(id)}
                         onNudgeNode={nudgeNode}
                       />
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-neutral-600">
+                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-meta text-neutral-600">
                         <span>Persisted coordinates locked · elapsed-time refresh never reruns graph layout.</span>
                         <span>Select a node and press Arrow keys to reposition.</span>
                       </div>
@@ -836,8 +836,8 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono text-xs text-neutral-500">#{index + 1}</span>
-                                <span className="border border-rule bg-inset px-1.5 py-0.5 font-mono text-[10px] uppercase">
+                                <span className="font-mono text-note text-neutral-500">#{index + 1}</span>
+                                <span className="border border-rule bg-inset px-1.5 py-0.5 text-meta">
                                   {node.kind}
                                 </span>
                                 <button
@@ -849,7 +849,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                 </button>
                                 {hasErr ? <StatusPill tone="degraded" label="Diagnostic" /> : null}
                               </div>
-                              <p className="mt-1 break-words font-mono text-[11px] text-neutral-600">
+                              <p className="mt-1 break-words font-mono text-meta text-neutral-600">
                                 id={node.id}
                                 {node.actionRef ? ` · ${node.actionRef.actionId}@v${node.actionRef.version}` : ""}
                                 {node.dependsOn.length > 0 ? ` · after: ${node.dependsOn.join(", ")}` : ""}
@@ -865,7 +865,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                   aria-label={`Move ${node.id} up`}
                                   disabled={index === 0}
                                   onClick={() => reorderNode(node.id, -1)}
-                                  className="border border-rule px-2 py-1 font-mono text-[11px] disabled:opacity-40"
+                                  className="border border-rule px-2 py-1 font-mono text-meta disabled:opacity-40"
                                 >
                                   Up
                                 </button>
@@ -874,14 +874,14 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                   aria-label={`Move ${node.id} down`}
                                   disabled={index === activeDraft.nodes.length - 1}
                                   onClick={() => reorderNode(node.id, 1)}
-                                  className="border border-rule px-2 py-1 font-mono text-[11px] disabled:opacity-40"
+                                  className="border border-rule px-2 py-1 font-mono text-meta disabled:opacity-40"
                                 >
                                   Down
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => setSelectedNodeId(node.id)}
-                                  className="border border-rule px-2 py-1 font-mono text-[11px]"
+                                  className="border border-rule px-2 py-1 font-mono text-meta"
                                 >
                                   Inspect
                                 </button>
@@ -889,7 +889,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                   type="button"
                                   aria-label={`Remove ${node.id}`}
                                   onClick={() => removeNode(node.id)}
-                                  className="border border-rose-200 px-2 py-1 font-mono text-[11px] text-rose-700"
+                                  className="border border-status-failed-line px-2 py-1 font-mono text-meta text-status-failed-text"
                                 >
                                   Remove
                                 </button>
@@ -903,7 +903,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
 
                   {viewMode === "source" ? (
                     <div className="space-y-2">
-                      <label htmlFor="workflow-source-editor" className="block font-mono text-kicker text-neutral-600 uppercase">
+                      <label htmlFor="workflow-source-editor" className="block text-kicker text-neutral-600">
                         Canonical workflow JSON source (edits same draft as Canvas and Outline)
                       </label>
                       <textarea
@@ -913,10 +913,10 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                         readOnly={showLastValidPreview}
                         value={showLastValidPreview && activeDraft ? serializeDraft(activeDraft) : sourceText}
                         onChange={(e) => handleSourceChange(e.target.value)}
-                        className="w-full border border-rule-strong bg-card p-3 font-mono text-xs text-foreground"
+                        className="w-full border border-rule-strong bg-card p-3 font-mono text-note text-foreground"
                       />
                       {sourceParseError ? (
-                        <p role="alert" className="font-mono text-xs text-rose-700">
+                        <p role="alert" className="font-mono text-note text-status-failed-text">
                           Parse error (retained in editor): {sourceParseError}
                         </p>
                       ) : null}
@@ -929,18 +929,18 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
               <Blueprint>
                 <div className="grid grid-cols-1 divide-y divide-rule md:grid-cols-2 md:divide-x md:divide-y-0">
                   <div className="p-4">
-                    <h2 className="font-mono text-kicker font-semibold tracking-[0.08em] text-neutral-600 uppercase">
+                    <h2 className="text-kicker font-semibold text-neutral-600">
                       Validation diagnostics ({diagnostics.length})
                     </h2>
                     {diagnostics.length === 0 ? (
-                      <p className="mt-2 text-xs text-emerald-800">
+                      <p className="mt-2 text-note text-status-healthy-text">
                         All checks passed: node identity, pinned action versions, dependencies, cycles, typed bindings, three-valued branch coverage, and required fan-in evidence.
                       </p>
                     ) : (
                       <ul className="mt-2 space-y-1.5">
                         {diagnostics.map((d, idx) => (
-                          <li key={`${d.code}-${idx}`} className="border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs">
-                            <span className="font-mono font-semibold text-amber-900">[{d.code}]</span>{" "}
+                          <li key={`${d.code}-${idx}`} className="border border-status-degraded-line bg-status-degraded-fill px-2.5 py-1.5 text-note">
+                            <span className="font-mono font-semibold text-status-degraded-text">[{d.code}]</span>{" "}
                             {d.nodeId ? (
                               <button
                                 type="button"
@@ -958,20 +958,20 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                   </div>
 
                   <div className="p-4">
-                    <h2 className="font-mono text-kicker font-semibold tracking-[0.08em] text-neutral-600 uppercase">
+                    <h2 className="text-kicker font-semibold text-neutral-600">
                       Immutable published versions ({detail.publishedVersions.length})
                     </h2>
                     {detail.publishedVersions.length === 0 ? (
-                      <p className="mt-2 text-xs text-neutral-600">
+                      <p className="mt-2 text-note text-neutral-600">
                         No immutable version published yet. Fix diagnostics and click Publish version.
                       </p>
                     ) : (
                       <ul className="mt-2 space-y-1.5">
                         {detail.publishedVersions.map((v) => (
-                          <li key={v.version} className="border border-rule bg-inset/40 px-2.5 py-1.5 font-mono text-xs">
+                          <li key={v.version} className="border border-rule bg-inset/40 px-2.5 py-1.5 font-mono text-note">
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-foreground">v{v.version}</span>
-                              <span className="truncate text-[11px] text-neutral-600">{v.digest.slice(0, 22)}</span>
+                              <span className="truncate text-meta text-neutral-600">{v.digest.slice(0, 22)}</span>
                             </div>
                             {v.releaseNote ? <p className="mt-0.5 font-sans text-neutral-700">{v.releaseNote}</p> : null}
                           </li>
@@ -987,20 +987,20 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
             <div className="min-w-0 lg:col-span-4">
               <Blueprint>
                 <div data-testid="workflow-node-inspector" className="p-4">
-                  <h2 className="font-mono text-kicker font-semibold tracking-[0.08em] text-neutral-600 uppercase">
+                  <h2 className="text-kicker font-semibold text-neutral-600">
                     Node inspector
                   </h2>
                   {selectedNode ? (
-                    <div className="mt-3 space-y-3 text-xs">
+                    <div className="mt-3 space-y-3 text-note">
                       <div>
                         <p className="font-mono text-sm font-semibold text-foreground">{selectedNode.title || selectedNode.id}</p>
-                        <p className="font-mono text-[11px] text-neutral-600">
+                        <p className="font-mono text-meta text-neutral-600">
                           id={selectedNode.id} · kind={selectedNode.kind} · order #{selectedNode.order}
                         </p>
                       </div>
 
                       <label className="block space-y-1">
-                        <span className="font-mono text-[11px] text-neutral-600 uppercase">Title</span>
+                        <span className="text-meta text-neutral-600">Title</span>
                         <input
                           type="text"
                           disabled={showLastValidPreview}
@@ -1011,13 +1011,13 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                               if (n) n.title = e.target.value
                             })
                           }
-                          className="w-full border border-rule-strong bg-card px-2 py-1 text-xs"
+                          className="w-full border border-rule-strong bg-card px-2 py-1 text-note"
                         />
                       </label>
 
                       {selectedNode.kind === "action" || selectedNode.kind === "verify" ? (
                         <div className="space-y-2 border border-rule bg-inset/40 p-2.5">
-                          <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">Pinned action (#263)</p>
+                          <p className="text-meta font-semibold text-neutral-600">Pinned action (#263)</p>
                           <div className="grid grid-cols-3 gap-1.5">
                             <input
                               aria-label="Pinned action ID"
@@ -1034,7 +1034,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                   })
                                 })
                               }
-                              className="col-span-2 border border-rule-strong bg-card px-2 py-1 font-mono text-[11px]"
+                              className="col-span-2 border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
                               placeholder="action-id"
                             />
                             <input
@@ -1053,15 +1053,15 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                   })
                                 })
                               }
-                              className="border border-rule-strong bg-card px-2 py-1 font-mono text-[11px]"
+                              className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
                             />
                           </div>
                         </div>
                       ) : null}
 
                       {selectedNode.kind === "condition" ? (
-                        <div className="space-y-2 border border-amber-300 bg-amber-50/40 p-2.5">
-                          <p className="font-mono text-[10px] font-semibold text-amber-900 uppercase">
+                        <div className="space-y-2 border border-status-degraded-line bg-status-degraded-fill p-2.5">
+                          <p className="text-meta font-semibold text-status-degraded-text">
                             Three-valued condition (unknown separate from false)
                           </p>
                           <input
@@ -1079,12 +1079,12 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                 })
                               })
                             }
-                            className="w-full border border-rule-strong bg-card px-2 py-1 font-mono text-[11px]"
+                            className="w-full border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
                             placeholder="investigate.planReady == true"
                           />
                           {(["trueTarget", "falseTarget", "unknownTarget"] as const).map((field) => (
                             <label key={field} className="block space-y-0.5">
-                              <span className="font-mono text-[10px] text-neutral-700 uppercase">
+                              <span className="text-meta text-neutral-700">
                                 {field === "trueTarget"
                                   ? "True branch target"
                                   : field === "falseTarget"
@@ -1105,7 +1105,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                     })
                                   })
                                 }
-                                className="w-full border border-rule-strong bg-card px-2 py-1 font-mono text-[11px]"
+                                className="w-full border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
                               >
                                 <option value="">-- select target node --</option>
                                 {draft.nodes
@@ -1123,7 +1123,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
 
                       {/* Non-drag upstream connection editor */}
                       <div className="space-y-1.5 border border-rule p-2.5">
-                        <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+                        <p className="text-meta font-semibold text-neutral-600">
                           Authored upstream dependencies
                         </p>
                         <div className="flex flex-wrap gap-1.5">
@@ -1155,7 +1155,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                       {/* Typed input bindings */}
                       <div className="space-y-1.5 border border-rule p-2.5">
                         <div className="flex items-center justify-between">
-                          <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+                          <p className="text-meta font-semibold text-neutral-600">
                             Typed input bindings ({selectedNode.bindings.length})
                           </p>
                           {!showLastValidPreview ? (
@@ -1177,18 +1177,18 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                   )
                                 })
                               }
-                              className="font-mono text-[10px] text-primary underline"
+                              className="font-mono text-meta text-primary underline"
                             >
                               + Add binding
                             </button>
                           ) : null}
                         </div>
                         {selectedNode.bindings.length === 0 ? (
-                          <p className="text-[11px] text-neutral-500">No typed input bindings configured.</p>
+                          <p className="text-meta text-neutral-500">No typed input bindings configured.</p>
                         ) : (
                           <ul className="space-y-1.5">
                             {selectedNode.bindings.map((b, idx) => (
-                              <li key={`${b.inputName}-${idx}`} className="border border-rule bg-inset/40 p-2 font-mono text-[11px]">
+                              <li key={`${b.inputName}-${idx}`} className="border border-rule bg-inset/40 p-2 font-mono text-meta">
                                 <div className="flex items-center justify-between gap-1">
                                   <span className="font-semibold">{b.inputName}</span>
                                   <select
@@ -1201,7 +1201,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
                                         if (n?.bindings[idx]) n.bindings[idx].expectedType = e.target.value
                                       })
                                     }
-                                    className="border border-rule bg-card px-1 py-0.5 text-[10px]"
+                                    className="border border-rule bg-card px-1 py-0.5 text-meta"
                                   >
                                     {FIELD_TYPES.map((ft) => (
                                       <option key={ft} value={ft}>
@@ -1221,29 +1221,29 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
 
                       {/* Deliberate position controls (non-drag accessible) */}
                       <div className="space-y-1.5 border border-rule p-2.5">
-                        <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
+                        <p className="text-meta font-semibold text-neutral-600">
                           Persisted canvas coordinates
                         </p>
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] text-neutral-700">
+                          <span className="font-mono text-meta text-neutral-700">
                             x={selectedNode.position?.x ?? 0}, y={selectedNode.position?.y ?? 0}
                           </span>
                           {!showLastValidPreview ? (
                             <div className="flex gap-1">
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, -20, 0)} className="border border-rule px-1.5 py-0.5 font-mono text-[11px]">←</button>
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 0, -20)} className="border border-rule px-1.5 py-0.5 font-mono text-[11px]">↑</button>
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 0, 20)} className="border border-rule px-1.5 py-0.5 font-mono text-[11px]">↓</button>
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 20, 0)} className="border border-rule px-1.5 py-0.5 font-mono text-[11px]">→</button>
+                              <button type="button" onClick={() => nudgeNode(selectedNode.id, -20, 0)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">←</button>
+                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 0, -20)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">↑</button>
+                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 0, 20)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">↓</button>
+                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 20, 0)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">→</button>
                             </div>
                           ) : null}
                         </div>
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-2 text-xs text-neutral-600">Select a node in Canvas or Outline to inspect.</p>
+                    <p className="mt-2 text-note text-neutral-600">Select a node in Canvas or Outline to inspect.</p>
                   )}
 
-                  <div className="mt-4 space-y-1 border-t border-rule pt-3 font-mono text-[11px] text-neutral-600">
+                  <div className="mt-4 space-y-1 border-t border-rule pt-3 font-mono text-meta text-neutral-600">
                     <p>{draftBoundaryNote}</p>
                     <p>{authoredEdgeNote}</p>
                   </div>

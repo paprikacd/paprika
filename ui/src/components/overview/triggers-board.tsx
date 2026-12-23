@@ -11,13 +11,13 @@ import { BoardEmpty } from "./overview-board"
 import { formatAge, plural } from "./data-state"
 
 const KIND_TAGS: Record<SourceEventKind, string> = {
-  [SourceEventKind.UNSPECIFIED]: "EVENT",
-  [SourceEventKind.GIT_PUSH]: "GIT",
-  [SourceEventKind.GIT_TAG]: "TAG",
-  [SourceEventKind.OCI_PUSH]: "OCI",
+  [SourceEventKind.UNSPECIFIED]: "Event",
+  [SourceEventKind.GIT_PUSH]: "Git",
+  [SourceEventKind.GIT_TAG]: "Tag",
+  [SourceEventKind.OCI_PUSH]: "Oci",
   [SourceEventKind.S3_OBJECT]: "S3",
-  [SourceEventKind.POLL_DETECTED]: "POLL",
-  [SourceEventKind.MANUAL_SYNC]: "SYNC",
+  [SourceEventKind.POLL_DETECTED]: "Poll",
+  [SourceEventKind.MANUAL_SYNC]: "Sync",
 }
 
 const OUTCOME_LABELS: Record<SourceEventOutcome, string> = {
@@ -85,7 +85,7 @@ export function TriggersBoard({
           >
             <span
               className={cn(
-                "inline-flex h-[17px] items-center justify-center rounded-[2px] border border-rule bg-inset font-mono text-kicker tracking-[0.06em]",
+                "inline-flex h-[17px] items-center justify-center rounded-[4px] border border-rule bg-inset text-kicker",
                 bad ? "text-status-failed-text" : "text-steel-700"
               )}
             >

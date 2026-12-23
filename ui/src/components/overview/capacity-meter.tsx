@@ -51,7 +51,7 @@ export function CapacityMeter({
   if (!allocatableReal) {
     return (
       <div>
-        <span className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
+        <span className="text-kicker text-neutral-600">
           {label}
         </span>
         <UnavailableNote
@@ -82,7 +82,7 @@ export function CapacityMeter({
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
+        <span className="text-kicker text-neutral-600">
           {label}
         </span>
         <span className="text-right font-mono text-meta text-neutral-800">

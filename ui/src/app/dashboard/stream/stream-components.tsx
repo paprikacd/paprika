@@ -273,7 +273,7 @@ export const FocusTargetStrip = memo(function FocusTargetStrip({
                     {label}
                   </button>
                   {showClusterBadge && target.cluster ? (
-                    <span className="flex-none font-mono text-[11px] text-muted-foreground">
+                    <span className="flex-none font-mono text-meta text-muted-foreground">
                       {target.cluster}
                     </span>
                   ) : null}
@@ -375,7 +375,7 @@ export const HorizonBudgetPanel = memo(function HorizonBudgetPanel({ horizon }: 
     <div className="flex flex-col gap-3 px-3.5 py-3">
       <div>
         <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-meta tabular-nums">
-          <span className="text-neutral-600 uppercase tracking-[0.06em]">Horizon budget</span>
+          <span className="text-neutral-600">Horizon budget</span>
           <span className="font-medium text-foreground">
             {formatBytes(horizon.usedBytes)} / {formatBytes(horizon.maxBytes)} · {pct}% pressure
           </span>
@@ -443,7 +443,7 @@ export const HorizonBudgetPanel = memo(function HorizonBudgetPanel({ horizon }: 
 
       {horizon.heapInuseBytes > 0 || horizon.cacheBytes > 0 || horizon.goroutines > 0 ? (
         <div
-          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule pt-2 font-mono text-[11px] text-muted-foreground tabular-nums"
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule pt-2 font-mono text-meta text-muted-foreground tabular-nums"
           aria-label="Stream runtime resource footprint"
         >
           <span>
@@ -533,13 +533,13 @@ export const StreamRecordRow = memo(function StreamRecordRow({
           {expanded ? <ChevronDown className="size-3.5" /> : <ChevronRight className="size-3.5" />}
         </span>
 
-        <span className="mt-0.5 hidden w-[76px] flex-none font-mono text-[11px] text-muted-foreground tabular-nums sm:inline">
+        <span className="mt-0.5 hidden w-[76px] flex-none font-mono text-meta text-muted-foreground tabular-nums sm:inline">
           {clock}
         </span>
 
         <StatusGlyph tone={tone} label={severityLabel(record.severity)} className="mt-0.5" />
 
-        <span className="mt-0.5 w-[54px] flex-none font-mono text-[10px] font-semibold tracking-[0.05em] text-neutral-600 uppercase">
+        <span className="mt-0.5 w-[54px] flex-none text-meta font-semibold text-neutral-600">
           {signalShortLabel(record.signal)}
         </span>
 
@@ -547,25 +547,25 @@ export const StreamRecordRow = memo(function StreamRecordRow({
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="font-mono text-meta font-semibold text-foreground">{entityLabel}</span>
             {showClusterBadge && record.entity?.cluster ? (
-              <span className="font-mono text-[11px] text-muted-foreground">
+              <span className="font-mono text-meta text-muted-foreground">
                 {record.entity.cluster}
               </span>
             ) : null}
             {record.entity?.pod && record.entity.pod !== record.entity.application ? (
-              <span className="truncate font-mono text-[11px] text-muted-foreground">
+              <span className="truncate font-mono text-meta text-muted-foreground">
                 {record.entity.pod}
               </span>
             ) : null}
             {record.coalescedCount > 1 ? (
               <span
-                className="font-mono text-[11px] text-muted-foreground tabular-nums"
+                className="font-mono text-meta text-muted-foreground tabular-nums"
                 title="Repeated low-severity records compacted inside the warm query horizon"
               >
                 ×{record.coalescedCount}
               </span>
             ) : null}
             {record.anomalyId && record.signal !== StreamSignalKind.ANOMALY ? (
-              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.04em] text-status-failed-text">
+              <span className="text-meta font-semibold text-status-failed-text">
                 anomaly
               </span>
             ) : null}
@@ -580,7 +580,7 @@ export const StreamRecordRow = memo(function StreamRecordRow({
                   key={badge.key}
                   title={badge.title ?? badge.label}
                   className={cn(
-                    "inline-flex items-center border px-1.5 py-px font-mono text-[10px] leading-[1.35] tabular-nums",
+                    "inline-flex items-center border px-1.5 py-px font-mono text-meta leading-[1.35] tabular-nums",
                     metadataBadgeToneClass(badge.tone),
                   )}
                 >
@@ -718,7 +718,7 @@ export const StreamRecordRow = memo(function StreamRecordRow({
             >
               {meta.groups.map((group) => (
                 <div key={group.id} className="border border-rule bg-inset/45 px-2.5 py-2">
-                  <div className="mb-1.5 font-mono text-[10px] font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  <div className="mb-1.5 text-meta font-semibold text-muted-foreground">
                     {group.title}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -730,7 +730,7 @@ export const StreamRecordRow = memo(function StreamRecordRow({
                           onClick={() => onFilterToken(field.filterToken!)}
                           title={`Click to filter stream by ${field.filterToken}`}
                           className={cn(
-                            "inline-flex cursor-pointer items-baseline gap-1 border px-1.5 py-0.5 font-mono text-[11px] transition-colors hover:border-steel-700",
+                            "inline-flex cursor-pointer items-baseline gap-1 border px-1.5 py-0.5 font-mono text-meta transition-colors hover:border-steel-700",
                             metadataBadgeToneClass(field.tone),
                           )}
                         >
@@ -741,7 +741,7 @@ export const StreamRecordRow = memo(function StreamRecordRow({
                         <span
                           key={field.key}
                           className={cn(
-                            "inline-flex items-baseline gap-1 border px-1.5 py-0.5 font-mono text-[11px]",
+                            "inline-flex items-baseline gap-1 border px-1.5 py-0.5 font-mono text-meta",
                             metadataBadgeToneClass(field.tone),
                           )}
                         >
@@ -758,7 +758,7 @@ export const StreamRecordRow = memo(function StreamRecordRow({
 
           {record.body ? (
             <div className="border border-rule bg-inset/50">
-              <div className="flex items-center justify-between gap-2 border-b border-rule/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-muted-foreground">
+              <div className="flex items-center justify-between gap-2 border-b border-rule/80 px-2.5 py-1 text-meta text-muted-foreground">
                 <span>{meta.parsedJSONEntries ? "Structured JSON payload" : "Event payload"}</span>
                 <div className="flex items-center gap-2">
                   {meta.parsedJSONEntries ? (
@@ -782,7 +782,7 @@ export const StreamRecordRow = memo(function StreamRecordRow({
               </div>
 
               {meta.parsedJSONEntries && !showRawPayload ? (
-                <dl className="grid max-h-52 grid-cols-1 gap-x-4 gap-y-1 overflow-auto px-2.5 py-2 font-mono text-[11px] sm:grid-cols-2">
+                <dl className="grid max-h-52 grid-cols-1 gap-x-4 gap-y-1 overflow-auto px-2.5 py-2 font-mono text-meta sm:grid-cols-2">
                   {meta.parsedJSONEntries.map((entry) => (
                     <div key={entry.key} className="flex min-w-0 items-baseline gap-1.5">
                       <dt className="flex-none text-muted-foreground">{entry.key}:</dt>
@@ -854,7 +854,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
             <StatusPill tone={sevTone} label={severityLabel(anomaly.severity)} />
             <span
               className={cn(
-                "font-mono text-[11px] font-medium uppercase tracking-[0.04em]",
+                "text-meta font-medium",
                 statTone === "failed"
                   ? "text-status-failed-text"
                   : statTone === "healthy"
@@ -864,7 +864,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
             >
               {anomalyStatusLabel(anomaly.status)}
             </span>
-            <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
+            <span className="font-mono text-meta text-muted-foreground tabular-nums">
               {anomaly.detector} · {Math.round(anomaly.confidence * 100)}% · ×{anomaly.occurrenceCount}
               <RelativeAge ms={anomaly.lastSeenMs} nowMs={nowMs} prefix=" · " />
             </span>
@@ -897,7 +897,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
           {anomaly.affectedSignals.length > 0 ? (
             <>
               <span aria-hidden>·</span>
-              <span className="text-[11px] uppercase">
+              <span className="text-meta">
                 {anomaly.affectedSignals.map((sig) => signalShortLabel(sig)).join(", ")}
               </span>
             </>
@@ -905,7 +905,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
           <button
             type="button"
             onClick={() => onFilterEntity(entityKey)}
-            className="inline-flex cursor-pointer items-center gap-0.5 text-[11px] text-steel-700 hover:underline"
+            className="inline-flex cursor-pointer items-center gap-0.5 text-meta text-steel-700 hover:underline"
             title={`Filter stream to ${entityLabel}`}
           >
             <Crosshair className="size-2.5" />
@@ -916,7 +916,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
         <p className="text-note leading-[1.45] text-neutral-800">{anomaly.summary}</p>
 
         {anomaly.causalityHint ? (
-          <div className="bg-inset/75 px-2.5 py-1.5 font-mono text-[11px] text-neutral-700">
+          <div className="bg-inset/75 px-2.5 py-1.5 font-mono text-meta text-neutral-700">
             <span className="font-semibold text-foreground">Causality:</span> {anomaly.causalityHint}
           </div>
         ) : null}
@@ -994,7 +994,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
                 {metaEntries.map(([k, v]) => (
                   <span
                     key={k}
-                    className="border border-rule bg-inset px-1.5 py-px font-mono text-[11px] text-neutral-600"
+                    className="border border-rule bg-inset px-1.5 py-px font-mono text-meta text-neutral-600"
                   >
                     {k}=<span className="text-foreground">{v}</span>
                   </span>
@@ -1006,9 +1006,9 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
               <ol className="divide-y divide-rule border border-rule bg-inset/60">
                 {anomaly.evidence.map((ev, idx) => (
                   <li key={`${ev.timestampMs}-${ev.signal}-${idx}`} className="px-2.5 py-1.5">
-                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+                    <div className="flex flex-wrap items-center gap-1.5 font-mono text-meta text-muted-foreground tabular-nums">
                       <span>{formatClockMs(ev.timestampMs)}</span>
-                      <span className="border border-rule bg-card px-1 text-[10px] font-semibold text-foreground">
+                      <span className="border border-rule bg-card px-1 text-meta font-semibold text-foreground">
                         {signalShortLabel(ev.signal)}
                       </span>
                       {ev.source ? <span>{ev.source}</span> : null}
@@ -1016,7 +1016,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
                     </div>
                     <p className="mt-0.5 text-meta text-foreground">{ev.summary}</p>
                     {ev.detail && ev.detail !== ev.summary ? (
-                      <p className="mt-0.5 break-all font-mono text-[11px] text-muted-foreground">
+                      <p className="mt-0.5 break-all font-mono text-meta text-muted-foreground">
                         {ev.detail}
                       </p>
                     ) : null}

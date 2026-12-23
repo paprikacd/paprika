@@ -17,7 +17,7 @@ type PriceSet = ProviderEvidence["rate"]
 export function ProviderMark({ provider }: { provider: string }) {
   if (!hostedSandboxProviders.some(id => id === provider)) return null
   // eslint-disable-next-line @next/next/no-img-element -- Small bundled provider marks, no external request.
-  return <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brands/${provider}.png`} alt="" width={18} height={18} className="shrink-0 rounded-sm bg-white" />
+  return <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brands/${provider}.png`} alt="" width={18} height={18} className="shrink-0 rounded-[4px] bg-card" />
 }
 
 function Prices({ data }: { data: PriceSet }) {
@@ -135,9 +135,9 @@ export function ProviderComparison({ workers, pods, workloads, chargeError, char
     </>}
     {metric === "Startup" && rows.some(row => row.startup.samples) && <details className="border-t border-rule px-4 py-3">
       <summary className="cursor-pointer font-semibold text-steel-700">Startup by controller</summary>
-      <p className="my-2 text-xs text-muted-foreground">Stage p95s use Pods with a scheduling timestamp. Each percentile is independent. Select a slow Pod to inspect it.</p>
+      <p className="my-2 text-note text-muted-foreground">Stage p95s use Pods with a scheduling timestamp. Each percentile is independent. Select a slow Pod to inspect it.</p>
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[46rem] text-left text-xs">
+        <table className="w-full min-w-[46rem] text-left text-note">
           <caption className="sr-only">Current Pod startup by provider, runtime and controller</caption>
           <thead><tr>{["Provider / runtime", "Controller", "Timed", "Startup p50 / p95", "With stages", "To scheduled p95", "After placement p95", "Slowest Pod"].map(title =>
             <th key={title} scope="col" className="px-1 py-2 font-medium text-muted-foreground">{title}</th>)}</tr></thead>

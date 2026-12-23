@@ -85,7 +85,7 @@ export function AuthorizationApproved({
       <Button className="w-full" type="button" onClick={onContinue}>
         Continue to application
       </Button>
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="mt-3 text-note text-muted-foreground">
         Your application will confirm when the connection is complete.
       </p>
     </section>

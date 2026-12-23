@@ -32,7 +32,7 @@ function SkeletonCard() {
             <div className="h-4 w-32 rounded bg-muted animate-pulse" />
             <div className="h-3 w-24 rounded bg-muted animate-pulse" />
           </div>
-          <div className="h-5 w-20 rounded-[2px] bg-muted animate-pulse" />
+          <div className="h-5 w-20 rounded-[4px] bg-muted animate-pulse" />
         </div>
       </CardContent>
     </Card>
@@ -78,7 +78,7 @@ function ApplicationSetList() {
       <PageBody>
 
       {error && (
-        <div className="rounded-[2px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+        <div className="rounded-[4px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -92,11 +92,11 @@ function ApplicationSetList() {
       ) : sets.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-            <div className="flex size-12 items-center justify-center rounded-[2px] bg-muted">
+            <div className="flex size-12 items-center justify-center rounded-[4px] bg-muted">
               <FolderTree className="size-5 text-muted-foreground" />
             </div>
             <p className="text-sm font-medium">No application sets yet</p>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-note text-muted-foreground">
               Create an ApplicationSet resource to generate Applications from templates
             </p>
           </CardContent>
@@ -116,18 +116,18 @@ function ApplicationSetList() {
                       <h3 className="truncate font-mono text-sm font-medium group-hover:text-primary">
                         {set.name}
                       </h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-note text-muted-foreground">
                         ns/{set.namespace}
                       </p>
                     </div>
                     <StatusBadge status={set.phase} />
                   </div>
 
-                  <div className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2.5 py-2">
+                  <div className="flex items-center gap-1.5 rounded-[4px] bg-inset px-2.5 py-2">
                     <Rocket className="size-3.5 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] text-muted-foreground">Applications</p>
-                      <p className="truncate font-mono text-xs font-medium">
+                      <p className="text-meta text-muted-foreground">Applications</p>
+                      <p className="truncate font-mono text-note font-medium">
                         {set.applications}
                       </p>
                     </div>
@@ -136,7 +136,7 @@ function ApplicationSetList() {
                   {isRollingSyncActive(set.rollingSync) && set.rollingSync ? (
                     <div
                       data-testid={`applicationset-rollingsync-badge-${set.name}`}
-                      className="flex flex-wrap items-center justify-between gap-1.5 rounded-[2px] border border-rule bg-inset px-2.5 py-1.5 font-mono text-[11px]"
+                      className="flex flex-wrap items-center justify-between gap-1.5 rounded-[4px] border border-rule bg-inset px-2.5 py-1.5 font-mono text-meta"
                     >
                       <span className="font-semibold text-foreground">
                         RollingSync · Step {set.rollingSync.step}
@@ -151,7 +151,7 @@ function ApplicationSetList() {
 
                   <Link
                     href={detailHref}
-                    className="inline-flex w-full items-center justify-center gap-1 rounded-[2px] border border-rule-faint bg-background px-2 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="inline-flex w-full items-center justify-center gap-1 rounded-[4px] border border-rule-faint bg-background px-2 py-1.5 text-note font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                   >
                     View
                     <ArrowRight className="size-3" />

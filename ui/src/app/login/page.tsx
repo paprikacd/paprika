@@ -137,7 +137,7 @@ export default function LoginPage() {
       {!configuration && !configError ? <EntryOptionsSkeleton /> : null}
       {configuration?.oidc.enabled && <div className="space-y-3">
         <button type="button" disabled={!!busy} onClick={() => void beginLogin()} className={primaryButton}>
-          {configuration.oidc.provider === "google" && <span className="flex size-6 items-center justify-center rounded-sm bg-white"><GoogleIcon /></span>}
+          {configuration.oidc.provider === "google" && <span className="flex size-6 items-center justify-center rounded-[4px] bg-card"><GoogleIcon /></span>}
           {rememberedOIDC ? `Continue as ${accountName}` : `Continue with ${configuration.oidc.label}`}
         </button>
         {rememberedOIDC && <button type="button" disabled={!!busy} onClick={() => void beginLogin(true)} className={`${textButton} block w-full text-center`}>Use another account</button>}
