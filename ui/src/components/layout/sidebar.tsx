@@ -1,9 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { LogOut, Menu, X } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { LogOut, Menu as MenuIcon, X } from "lucide-react"
+import { Suspense, useEffect, useRef, useState } from "react"
 
 import { BrandMark } from "@/components/layout/brand"
 import {
@@ -13,6 +13,8 @@ import {
   type NavigationItem,
   type NavigationPosition,
 } from "@/components/layout/navigation"
+import { useLeave } from "@/components/layout/leave-guard"
+import { usePublishedStopNotes } from "@/components/layout/page-crumbs"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
 
@@ -22,9 +24,22 @@ const focusableSelector = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",")
 
+/** The menu reads the address's query too, so it opts out of prerendering; without one it is already right. */
 export function Sidebar() {
+  return (
+    <Suspense fallback={<Menu search="" />}>
+      <MenuAtAddress />
+    </Suspense>
+  )
+}
+
+function MenuAtAddress() {
+  return <Menu search={useSearchParams().toString()} />
+}
+
+function Menu({ search }: { search: string }) {
   const pathname = normalizePathname(usePathname())
-  const position = navigationPosition(pathname)
+  const position = navigationPosition(pathname, search)
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [hash, setHash] = useState("")
@@ -138,7 +153,7 @@ export function Sidebar() {
           aria-expanded={drawerOpen}
           onClick={() => setDrawerOpen(true)}
         >
-          <Menu className="size-5" strokeWidth={1.5} aria-hidden="true" />
+          <MenuIcon className="size-5" strokeWidth={1.5} aria-hidden="true" />
         </button>
       </header>
 
@@ -282,6 +297,7 @@ function SidebarItem({
 }) {
   const inside = position.item?.href === item.href
   const here = inside && !position.stop
+  const notes = usePublishedStopNotes()
   return (
     <>
       <Link
@@ -332,6 +348,11 @@ function SidebarItem({
                 )}
               >
                 {stop.label}
+                {notes[stop.href] ? (
+                  <span className="ml-auto pl-2 text-meta font-medium text-status-failed-text">
+                    {notes[stop.href]}
+                  </span>
+                ) : null}
                 {current ? (
                   <CurrentStop desktop={!roomy} />
                 ) : (
@@ -374,6 +395,7 @@ function BrandLink() {
 
 function SidebarFootnote({ roomy }: { roomy?: boolean }) {
   const { user, isLoading, logout } = useAuth()
+  const leave = useLeave()
   if (isLoading || !user) return null
 
   const name = user.name || user.email || "Signed in"
@@ -401,7 +423,7 @@ function SidebarFootnote({ roomy }: { roomy?: boolean }) {
         )}
         aria-label="Sign out"
         title="Sign out"
-        onClick={logout}
+        onClick={() => leave("/login/", logout)}
       >
         <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
       </button>

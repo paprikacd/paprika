@@ -100,7 +100,7 @@ import { GammaActionMenu, type GammaActionMenuItem } from "./gamma/action-menu";
 import { LinkContextCaption, SeriesLinkPicker } from "./widget-link-context";
 import recordStyles from "./plugins/records.module.css";
 import { queryConnectionKey, queryFields, type QueryFieldSnapshot } from "./query-connections";
-import { AttentionStoreProvider, SampleAsOfProvider, settledRequestEnd, useAttentionPublisher, useSampleAsOf } from "./attention-store";
+import { AttentionStoreProvider, type AttentionStore, SampleAsOfProvider, settledRequestEnd, useAttentionPublisher, useSampleAsOf } from "./attention-store";
 import { AttentionStrip, type AutoRefresh } from "./attention-strip";
 import { useReadingPause } from "./reading-pause";
 import { isAttentionLevel, widgetAttention, WidgetAttentionContext, type AttentionFailure } from "./widget-attention";
@@ -812,6 +812,7 @@ const Tile = memo(function Tile({
       data-attention={attention.state}
       data-stale={dated || undefined}
       data-shared-sample={sharesSample || undefined}
+      data-own-ground={tileBackground ? "" : undefined}
       data-compact-stat={widget.type === "stat" && widget.layout.h === 1 ? "true" : undefined}
       aria-label={widget.title}
       style={
@@ -1023,7 +1024,10 @@ export function DashboardCanvas({
   variables,
   sidePanelOpen = false,
   snapshots,
+  attention,
 }: {
+  /** The store the tiles publish their attention to, when the page reads it too. */
+  attention?: AttentionStore;
   dashboard: Dashboard;
   active?: boolean;
   providers: Provider[];
@@ -1335,7 +1339,7 @@ export function DashboardCanvas({
   return (
     <DashboardEventsContext.Provider value={dashboardEvents}>
     <DashboardTimeZoneProvider timeZone={dashboard.timeZone}>
-    <AttentionStoreProvider>
+    <AttentionStoreProvider shared={attention}>
     <SampleAsOfProvider>
     <TooltipQueryProvider
       fetcher={tooltipFetcher}

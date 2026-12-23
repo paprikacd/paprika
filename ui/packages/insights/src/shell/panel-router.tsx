@@ -8,6 +8,7 @@ import type { Shell } from "./types"
 import type { ManagedRecord } from "../client"
 import type { PreflightSampleFetcher } from "../target-preflight"
 import type { ApplicationRef } from "../application-unification"
+import { isFullView } from "./navigation"
 
 export function renderPanelRouter(
   acceptCatalog: Shell["acceptCatalog"],
@@ -19,6 +20,7 @@ export function renderPanelRouter(
   busy: Shell["busy"],
   client: Shell["client"],
   close: Shell["close"],
+  leaveView: () => void,
   dashboard: Shell["dashboard"],
   dashboards: Shell["dashboards"],
   deleteDashboard: Shell["deleteDashboard"],
@@ -71,7 +73,7 @@ export function renderPanelRouter(
     <aside
       ref={builderPanel}
       tabIndex={-1}
-      className={`${styles.panel} ${(panel === "source" || panel === "examples" || panel === "history") && widePanel ? styles.widePanel : ""}`}
+      className={isFullView(panel) ? styles.viewPanel : `${styles.panel} ${(panel === "source" || panel === "examples") && widePanel ? styles.widePanel : ""}`}
       aria-label="Builder panel"
     >
       {panel === "examples" && (workspaceFailed ? (
@@ -164,14 +166,14 @@ export function renderPanelRouter(
         </LazyPanelBoundary>
       )}
       {panel === "providers" && (
-        <LazyPanelBoundary label="Data sources" unsaved={dirty || widgetDraftDirty} onClose={close}>
+        <LazyPanelBoundary label="Data sources" unsaved={dirty || widgetDraftDirty} onClose={leaveView}>
           <Suspense fallback={<p className={styles.loading} role="status">Loading data sources…</p>}>
             <ProviderManager
               client={client}
               providers={providers}
               unsupportedProviders={unsupportedProviders}
               example={backend.example}
-              onClose={close}
+              onClose={leaveView}
               onExplore={exploreProvider}
               loadCatalog={refreshCatalog}
               onChange={(catalog) => {
@@ -226,8 +228,8 @@ export function renderPanelRouter(
                 enterEdit()
               }}
               onDetailsEnd={endGroup}
-              onDuplicate={duplicateDashboard}
-              onDelete={deleteDashboard}
+              onDuplicate={() => void duplicateDashboard()}
+              onDelete={() => deleteDashboard()}
               onImportBundle={importBundle}
               onReviewBundle={reviewBundle}
               validateDocument={client.validate}

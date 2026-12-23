@@ -34,6 +34,7 @@ import {
   parseHostLocation,
   routeToInsightsInitialView,
   type HostRouteState,
+  type WorkspacePanelSlug,
 } from "./host/host-routes"
 
 function readInitialRoute(): HostRouteState {
@@ -319,7 +320,7 @@ function PaprikaHostShell({ engine }: { engine: MockInsightsEngine }) {
 
   const handleWorkspaceRouteSync = useCallback(
     (info: {
-      panel: "alerts" | "logs" | "workbenches" | "events" | null
+      panel: WorkspacePanelSlug | null
       dashboardId: string
       variables: Record<string, string | string[]>
       alertId: string | null

@@ -8,6 +8,7 @@ import { GammaButton } from "../gamma/button"
 import { GammaInput } from "../gamma/input"
 import { useWorkspaceOperations } from "../workspace-events-context"
 import { preloadExamples } from "./lazy-panels"
+import { isFullView } from "./navigation"
 import type { Shell } from "./types"
 
 function SidebarOpsLinks({
@@ -40,15 +41,7 @@ function SidebarOpsLinks({
       >
         <BellRing size={16} /> Alerts{" "}
         <span
-          style={
-            firingCount > 0
-              ? {
-                  background: "var(--gamma-status-critical-soft, rgba(220, 38, 38, 0.14))",
-                  color: "var(--gamma-status-critical-text, #7f0a12)",
-                  fontWeight: 700,
-                }
-              : undefined
-          }
+          data-firing={firingCount > 0 ? "" : undefined}
           title={firingCount > 0 ? `${firingCount} firing alert${firingCount === 1 ? "" : "s"}` : `${ruleCount} configured rules`}
         >
           {firingCount > 0 ? `${firingCount} firing` : ruleCount}
@@ -130,7 +123,7 @@ export function renderInsightsSidebar(
   sidebarShown: Shell["sidebarShown"],
   widgetDraftDirty: Shell["widgetDraftDirty"],
 ) {
-  const fullWorkspaceView = panel === "alerts" || panel === "logs" || panel === "workbenches" || panel === "events"
+  const fullWorkspaceView = isFullView(panel)
   return (
     !focusedWidget && (isMobile ? drawerOpen : sidebarShown) && (
       <aside
@@ -174,11 +167,11 @@ export function renderInsightsSidebar(
           </span>
           Insights<span className={styles.previewTag}>preview</span>
         </div>
-        <div className={styles.sideLabel}>WORKSPACE</div>
+        <div className={styles.sideLabel}>Workspace</div>
         <GammaButton size="sm" variant="quiet"
           className={styles.sideLink}
           title={compactShell ? "Dashboards — expand navigation to choose a dashboard" : undefined}
-          aria-current={!exploring && !fullWorkspaceView ? "page" : undefined}
+          aria-current={!exploring && (!fullWorkspaceView || panel === "dashboards" || panel === "history") ? "page" : undefined}
           disabled={importingBundle}
           onClick={() => {
             setExploring(false)
@@ -227,7 +220,7 @@ export function renderInsightsSidebar(
           }}
         ><ChartColumn size={16} /> Chart types <span>{widgetDefinitions.length + getWidgetPlugins().length}</span></GammaButton>
         <div className={styles.sideSection}>
-          <span className={styles.sideLabel}>YOUR DASHBOARDS</span>
+          <span className={styles.sideLabel}>Your dashboards</span>
           <GammaButton iconOnly size="sm" variant="quiet"
             className={styles.iconButton}
             aria-label="New dashboard"

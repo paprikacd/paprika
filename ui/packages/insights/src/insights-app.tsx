@@ -1,6 +1,6 @@
 "use client"
 
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useMemo, useState } from "react"
 import "./gamma/action-menu"
 import type { InsightsClient } from "./client"
 import "./layout-compaction"
@@ -57,8 +57,10 @@ import "./drilldown"
 import "./layout-edit"
 
 import "./dashboard-view"
-import { useHostBridge } from "./platform/host-bridge"
-import { WorkspaceOperationsProvider } from "./workspace-events-context"
+import { useHostBridge, type InsightsHostBridge } from "./platform/host-bridge"
+import type { InsightsPanel, InsightsPlace } from "./places"
+import { bridgeBasePath } from "./platform/host-bridge"
+import { useWorkspaceOperations, WorkspaceOperationsProvider } from "./workspace-events-context"
 import {
   resolveApplicationsForDashboard,
   type ApplicationRef,
@@ -70,8 +72,10 @@ import {
   resolveEventTargets,
   type FocusableEventLike,
 } from "./incident-focus"
+import { createAttentionStore } from "./attention-store"
 import type { ObservationWindow } from "./time-window"
-import { AlertingView, EventsView, LogExplorerView, ShortcutList, WorkbenchesHub } from "./shell/lazy-panels"
+import type { Dashboard } from "./schema"
+import { AlertingView, DashboardsHome, EventsView, LogExplorerView, ShortcutList, WorkbenchesHub } from "./shell/lazy-panels"
 import { NO_VARIABLES } from "./shell/constants"
 import { useWorkspace } from "./shell/use-workspace"
 import { useWorkspaceBackend, type InsightsCacheOptions } from "./shell/workspace-backend"
@@ -86,12 +90,15 @@ import { useDashboardData } from "./shell/use-dashboard-data"
 import { usePanels } from "./shell/use-panels"
 import { useDocumentActions } from "./shell/use-document-actions"
 import { useViewActions } from "./shell/use-view-actions"
+import { usePlace } from "./shell/use-place"
+import { isFullView } from "./shell/navigation"
+import { renderExplorerView } from "./shell/explorer-view"
 import { renderPanelRouter } from "./shell/panel-router"
 import { renderUnavailableScreen } from "./shell/unavailable-screen"
 import { renderLoadingScreen } from "./shell/loading-screen"
 import { renderCanvasArea } from "./shell/canvas-area"
 import { renderWorkspaceNotices } from "./shell/workspace-notices"
-import { renderDashboardToolbar } from "./shell/dashboard-toolbar"
+import { renderDashboardToolbar, TimeLine } from "./shell/dashboard-toolbar"
 import { renderDashboardHeader } from "./shell/dashboard-header"
 import { renderDashboardTopbar } from "./shell/dashboard-topbar"
 import { renderInsightsSidebar } from "./shell/insights-sidebar"
@@ -113,15 +120,20 @@ export interface InsightsAppProps {
   applications?: readonly ApplicationRef[]
   /** Optional rich Paprika application summaries (releases, lifecycle, resources) for Alert Detail drilldown. */
   applicationSummaries?: readonly PaprikaApplicationSummary[]
-  /** Optional full-workspace or builder panel to open as soon as the workspace finishes booting. */
-  initialPanel?: "alerts" | "logs" | "workbenches" | "events" | null
+  /**
+   * The place the host's address names (?panel=…), or null for a dashboard. The workspace opens it once it is ready and
+   * again whenever it changes, so a host that follows its address moves the workspace by passing the new name.
+   */
+  initialPanel?: InsightsPanel | null
   /** Optional application filter to pre-select when opening the Alerts view. */
   initialAlertApp?: ApplicationRef | null
   /** Optional specific alert rule ID to open directly in Alert Detail view. */
   initialAlertId?: string | null
   /** Optional callback invoked when the active workspace panel, dashboard, variables, time window, or selected alert changes. */
   onRouteSync?: (route: {
-    panel: "alerts" | "logs" | "workbenches" | "events" | null
+    panel: InsightsPanel | null
+    /** The address of the place itself, for a host whose own address still names another one. */
+    address: string
     dashboardId: string
     variables: Record<string, string | string[]>
     alertId: string | null
@@ -130,6 +142,10 @@ export interface InsightsAppProps {
     to?: string
     refresh?: string
   }) => void
+  /** Names the place for a host that shows it in its own bar. */
+  onPlaceChange?: (place: InsightsPlace) => void
+  /** How many alerts are firing, for a host whose menu carries the Alerts stop. Called whenever the count changes. */
+  onFiringAlerts?: (count: number) => void
   /** Embed mode: one widget of the linked dashboard, read-only, with none of the workspace around it. */
   embed?: EmbedRequest | null
   /** "charts" opens the chart browser in place of the workspace: every chart type, drawn with sample data. */
@@ -142,16 +158,30 @@ export interface InsightsAppProps {
 // The chart browser opens only from its own address, so its code and the example library stay out of the first view.
 const ChartBrowser = lazy(() => import("./chart-browser/chart-browser"))
 
+/** Where the chart browser's "Dashboards" goes: the dashboard it was opened from, or the host's list of them. */
+function chartsReturnHref(example: boolean, bridge: InsightsHostBridge): string {
+  if (!bridge.hostMenu || new URLSearchParams(window.location.search).has("from")) return dashboardsHref(example)
+  return `${bridgeBasePath(bridge)}?panel=dashboards${example ? "&example=1" : ""}`
+}
+
 export default function InsightsApp({ embed, view, ...props }: InsightsAppProps) {
+  const bridge = useHostBridge()
   // Embed mode and the chart browser are decided before the workspace mounts, so neither runs the workspace's loads or effects.
   if (embed) return <EmbedView client={props.client} embed={embed} />
   if (view === "charts")
     return (
       <Suspense fallback={<p role="status" className="p-10 text-sm text-muted-foreground">Opening chart types…</p>}>
-        <ChartBrowser dashboardsHref={dashboardsHref(props.initialExample === true)} exampleHref={exampleDashboardHref} />
+        <ChartBrowser dashboardsHref={chartsReturnHref(props.initialExample === true, bridge)} exampleHref={exampleDashboardHref} />
       </Suspense>
     )
   return <InsightsWorkspace {...props} />
+}
+
+/** Tells the host how many alerts are firing. The count lives in the operations context, below the workspace. */
+function FiringAlerts({ onChange }: { onChange: (count: number) => void }) {
+  const { firingAlertCount } = useWorkspaceOperations()
+  useEffect(() => onChange(firingAlertCount), [firingAlertCount, onChange])
+  return null
 }
 
 const NO_APPLICATIONS: readonly ApplicationRef[] = []
@@ -169,6 +199,8 @@ function InsightsWorkspace({
   initialAlertApp = null,
   initialAlertId = null,
   onRouteSync,
+  onPlaceChange,
+  onFiringAlerts,
   cache,
 }: Omit<InsightsAppProps, "embed" | "view">) {
   const hostBridge = useHostBridge()
@@ -710,6 +742,8 @@ function InsightsWorkspace({
     widgetDraftDirty,
   )
 
+  // The charts say how they stand here, and the head of the page reads it.
+  const [attention] = useState(createAttentionStore)
   const [alertAppFilter, setAlertAppFilter] = useState<ApplicationRef | null>(initialAlertApp ?? null)
   const [prevInitialAlertApp, setPrevInitialAlertApp] = useState(initialAlertApp)
   if (initialAlertApp !== prevInitialAlertApp) {
@@ -723,46 +757,32 @@ function InsightsWorkspace({
     setPrevInitialAlertId(initialAlertId)
     setSelectedAlertId(initialAlertId ?? null)
   }
-  const appliedInitialPanel = useRef(false)
-
-  useEffect(() => {
-    if (!initialPanel || appliedInitialPanel.current) return
-    if (mode === "loading" || mode === "unavailable") return
-    appliedInitialPanel.current = true
-    openBuilderPanel(initialPanel)
-  }, [initialPanel, mode, openBuilderPanel])
-
-  useEffect(() => {
-    if (!onRouteSync || mode === "loading" || mode === "unavailable") return
-    // Wait until initialPanel has been applied on first boot before syncing route
-    if (initialPanel && !appliedInitialPanel.current) return
-    const routePanel =
-      panel === "alerts" || panel === "logs" || panel === "workbenches" || panel === "events"
-        ? panel
-        : null
-    onRouteSync({
-      panel: routePanel,
-      dashboardId: dashboard.id,
-      variables: variableValues,
-      alertId: routePanel === "alerts" ? selectedAlertId : null,
-      range: currentRoute?.range,
-      from: currentRoute?.customTimeRange?.from,
-      to: currentRoute?.customTimeRange?.to,
-      refresh: currentRoute?.refresh !== undefined ? String(currentRoute.refresh) : undefined,
-    })
-  }, [
-    onRouteSync,
-    mode,
+  usePlace(
+    backend,
+    close,
+    confirmation,
+    currentRoute,
+    dashboard,
+    dirty,
+    explorerDirty,
+    exploring,
+    focusedWidget,
+    importingBundle,
     initialPanel,
+    mode,
+    navigateFromChart,
+    onPlaceChange,
+    onRouteSync,
+    openQueryExplorer,
     panel,
-    dashboard.id,
-    variableValues,
+    panelOpener,
     selectedAlertId,
-    currentRoute?.range,
-    currentRoute?.customTimeRange?.from,
-    currentRoute?.customTimeRange?.to,
-    currentRoute?.refresh,
-  ])
+    setExploring,
+    setMessage,
+    showPanel,
+    variableValues,
+    widgetDraftDirty,
+  )
 
   const coveredApplications = useMemo(
     () => resolveApplicationsForDashboard(dashboard, applications, variableValues),
@@ -814,16 +834,29 @@ function InsightsWorkspace({
     void openDashboard(target, nextState)
   }
 
+  const hosted = hostBridge.hostMenu === true
   if (mode === "loading")
     return (
-      renderLoadingScreen(resolvedTheme)
+      renderLoadingScreen(resolvedTheme, hosted)
     )
   if (mode === "unavailable")
     return (
-      renderUnavailableScreen(enterExample, error, exampleStarting, resolvedTheme, setMode, setRetry, workspaceFailed)
+      renderUnavailableScreen(enterExample, error, exampleStarting, resolvedTheme, setMode, setRetry, workspaceFailed, hosted)
     )
 
-  const fullWorkspaceView = panel === "alerts" || panel === "events" || panel === "logs" || panel === "workbenches"
+  const fullView = isFullView(panel)
+  // Where a full view's "Dashboards" goes: the list of them in a host with a menu, the open dashboard beside our own.
+  const leaveView = hosted ? () => openBuilderPanel("dashboards") : close
+  // A chart being edited waits under Explore, so leaving Explore goes back to it.
+  const leaveExplorer = hosted && panel !== "widget" ? leaveView : () => setExploring(false)
+  const openWithPanel = async (item: Dashboard, next: "history" | "source" | "manage") => {
+    if (await openDashboard(item)) openBuilderPanel(next)
+  }
+  const notices = renderWorkspaceNotices(backend, bannerRetry, busy, client, dashboard, dashboards, error, fetcher, importingBundle, inspectingQueries, linkNotice, message, messageAction, openDashboard, reloadRemoteDashboard, remoteDashboard, retrySources, returnTo, saveFindings, scheduledFetcher, selectWidget, setError, setInspectingQueries, setLinkNotice, setMessage, setMessageAction, setReturnTo, sourceNoticeRef, sources, syncError)
+  const besideCanvas = panel === "history" || panel === "providers" || !fullView
+  const builder = panel && panel !== "widget" && besideCanvas && !exploring
+    ? renderPanelRouter(acceptCatalog, addWidget, applyDocument, applyRestoredDocument, backend, builderPanel, busy, client, close, leaveView, dashboard, dashboards, deleteDashboard, dirty, duplicateDashboard, endGroup, enterEdit, exploreProvider, importBundle, importingBundle, managedRecord, markGalleryMounted, markManageMounted, markProvidersMounted, markSourceMounted, openBuilderPanel, panel, providers, refreshCatalog, refreshSavedQueries, reviewBundle, saved, savedQueries, selectDashboardTime, selectWidget, setLibraryRevision, setQueryRevision, setSourceRequest, syncVariableDefinitions, unsupportedProviders, update, variableCatalog, widePanel, widgetDraftDirty, workspace, workspaceFailed, applications, coveredApplications, onOpenApplication)
+    : null
 
   return (
     <WorkspaceOperationsProvider
@@ -837,6 +870,7 @@ function InsightsWorkspace({
       onOpenApplication={onOpenApplication}
       onOpenAlert={handleOpenAlertById}
     >
+    {onFiringAlerts && <FiringAlerts onChange={onFiringAlerts} />}
     <SavedQueryLibraryProvider queries={savedQueries} variables={dashboard.variables ?? NO_VARIABLES} values={variableValues} loading={queriesLoading} error={queriesError} onOpenExplorer={openQueryExplorer} onRefresh={refreshSavedQueries} onDeclareVariable={declareVariable} dashboardId={dashboard.id}>
     <ReadingPauseProvider
       paused={readingPaused}
@@ -848,7 +882,7 @@ function InsightsWorkspace({
       }}
     >
     <SourceStatusContext.Provider value={sourceContext}>
-    <div ref={layoutRoot} className={`${styles.root} ${gammaTheme.scope}`} data-insights-theme={resolvedTheme} data-density={dense && !editing ? "compact" : "standard"} data-compact-shell={compactShell || undefined} data-phone-shell={phoneShell || undefined} data-widget-focus={focusedWidget || undefined}>
+    <div ref={layoutRoot} className={`${styles.root} ${gammaTheme.scope}`} data-insights-theme={resolvedTheme} data-density={dense && !editing ? "compact" : "standard"} data-compact-shell={compactShell || undefined} data-phone-shell={phoneShell || undefined} data-widget-focus={focusedWidget || undefined} data-host-menu={hosted || undefined}>
       <GammaConfirmation request={confirmation.request} onResolve={confirmation.resolve} />
       {drawerOpen && (
         <button type="button"
@@ -860,7 +894,40 @@ function InsightsWorkspace({
       )}
       {renderInsightsSidebar(backend, bundleImportActive, close, compactNavigationExpanded, compactShell, confirmation, createDashboard, dashboard, dashboards, dirty, drawerOpen, explorerDirty, exploring, focusedWidget, importingBundle, isMobile, managed, mobileSidebar, moveDashboard, navigation, onBack, openBuilderPanel, openDashboard, openQueryExplorer, panel, providers, savedQueries, search, setExploring, setMobileSidebar, setReturnTo, setSearch, sidebarShown, widgetDraftDirty)}
       <div className={styles.workspace} data-density={dense && !editing && canvasMode === "wide" ? "compact" : "standard"} inert={drawerOpen || undefined}>
-        {renderDashboardTopbar(compactNavigationExpanded, compactShell, dashboard, dashboards, drawerOpen, explorerOpened, explorerSource, exploring, isMobile, libraryClient, mobileSidebar, navigationToggle, openDashboard, panel, panelHidden, providers, queriesError, queriesLoaded, queriesLoading, savedQueries, setCompactNavigationExpanded, setExplorerDirty, setExploring, setLibraryRevision, setMobileSidebar, setPanelHidesSidebar, setSidebar, setSidebarOverride, sidebar, sidebarShown, updateSavedQueries, linkSavedQuery, variableValues)}
+        {!hosted && renderDashboardTopbar(compactNavigationExpanded, compactShell, dashboard, drawerOpen, exploring, isMobile, mobileSidebar, navigationToggle, panel, panelHidden, setCompactNavigationExpanded, setMobileSidebar, setPanelHidesSidebar, setSidebar, setSidebarOverride, sidebar, sidebarShown)}
+        <div className={styles.page}>
+        {renderExplorerView(explorerOpened, explorerSource, exploring, leaveExplorer, libraryClient, providers, queriesError, queriesLoaded, queriesLoading, savedQueries, setExplorerDirty, setLibraryRevision, updateSavedQueries, linkSavedQuery)}
+        {panel === "dashboards" && !exploring && (
+          <section className={styles.viewPanel} aria-label="Dashboard library">
+            <Suspense fallback={<p className={styles.loading} role="status">Loading dashboards…</p>}>
+              <DashboardsHome
+                dashboards={dashboards}
+                managed={managed}
+                unsaved={dirty ? dashboard.title : undefined}
+                environment={backend.copy.environment}
+                environmentDetail={backend.copy.environmentDetail(providers.length)}
+                notices={notices}
+                busy={busy || importingBundle}
+                historyAvailable={historyAvailable}
+                startersAvailable={!!client.listStarters && !!client.getStarter}
+                onReturn={() => void openDashboard(dashboard, currentRoute)}
+                onOpen={async (item) => { if (await openDashboard(item)) setReturnTo(null) }}
+                onNew={createDashboard}
+                onMove={moveDashboard}
+                onDuplicate={(item) => void duplicateDashboard(item)}
+                onDelete={(item) => void deleteDashboard(item)}
+                onOpenPanel={(item, next) => void openWithPanel(item, next)}
+                onExamples={() => openBuilderPanel("examples")}
+                onStarters={() => openBuilderPanel("starters")}
+                onSource={() => openBuilderPanel("source")}
+                onManage={() => openBuilderPanel("manage")}
+                onAlerts={() => openBuilderPanel("alerts")}
+                onExplore={() => void openQueryExplorer()}
+                onLogs={() => openBuilderPanel("logs")}
+              />
+            </Suspense>
+          </section>
+        )}
         {panel === "alerts" && !exploring && (
           <section className={styles.explorerArea} aria-label="Alerts and SLO rules">
             <Suspense fallback={<p className={styles.loading} role="status">Loading alerting…</p>}>
@@ -874,7 +941,7 @@ function InsightsWorkspace({
                 onSelectedAlertChange={setSelectedAlertId}
                 onOpenApplication={onOpenApplication}
                 onOpenDashboard={handleOpenDashboardFromAlert}
-                onClose={close}
+                onClose={leaveView}
               />
             </Suspense>
           </section>
@@ -888,7 +955,7 @@ function InsightsWorkspace({
                 onOpenApplication={onOpenApplication}
                 onOpenDashboard={handleOpenDashboardFromAlert}
                 onOpenAlert={handleOpenAlertById}
-                onClose={close}
+                onClose={leaveView}
               />
             </Suspense>
           </section>
@@ -896,28 +963,29 @@ function InsightsWorkspace({
         {panel === "logs" && !exploring && (
           <section className={styles.explorerArea} aria-label="Log Explorer">
             <Suspense fallback={<p className={styles.loading} role="status">Loading log explorer…</p>}>
-              <LogExplorerView client={client} onClose={close} />
+              <LogExplorerView client={client} onClose={leaveView} />
             </Suspense>
           </section>
         )}
         {panel === "workbenches" && !exploring && (
           <section className={styles.explorerArea} aria-label="Deep Workbenches">
             <Suspense fallback={<p className={styles.loading} role="status">Loading workbenches…</p>}>
-              <WorkbenchesHub client={client} providers={providers} onClose={close} />
+              <WorkbenchesHub client={client} providers={providers} onClose={leaveView} />
             </Suspense>
           </section>
         )}
-        <section ref={workspaceRegion} tabIndex={-1} hidden={exploring || fullWorkspaceView} aria-label="Dashboard workspace">
-        {renderDashboardHeader(actionsRegion, applePlatform, backend, busy, canvasMode, changeViewRefresh, compactShell, currentRoute, dashboard, dense, editing, endGroup, enterEdit, focusTitleOnEdit, historyAvailable, importingBundle, inspectingQueries, invalidWidgetSaveHintId, isMobile, openBuilderPanel, panel, phoneShell, save, saveButton, setDense, setError, setInspectingQueries, setMessage, setShortcutsOpen, setTheme, theme, titleField, update, variableValues, viewDashboard, widgetDraftValid, managedRecord, editManagedCopy, releaseDashboard, hostBridge, coveredApplications, onOpenApplication, onOpenAlertsForApp)}
+        {fullView && builder}
+        <section ref={workspaceRegion} tabIndex={-1} hidden={exploring || fullView} aria-label="Dashboard workspace">
+        {renderDashboardHeader(actionsRegion, applePlatform, attention, backend, busy, canvasMode, changeViewRefresh, compactShell, currentRoute, dashboard, dense, editing, endGroup, enterEdit, focusTitleOnEdit, historyAvailable, importingBundle, inspectingQueries, invalidWidgetSaveHintId, isMobile, openBuilderPanel, panel, phoneShell, save, saveButton, setDense, setError, setInspectingQueries, setMessage, setShortcutsOpen, setTheme, theme, titleField, update, variableValues, viewDashboard, widgetDraftValid, managedRecord, editManagedCopy, releaseDashboard, hostBridge, coveredApplications, onOpenApplication, onOpenAlertsForApp)}
         {renderDashboardToolbar(advanceEnd, applePlatform, applyDashboardVariables, canRedo, canUndo, changeViewRange, changeViewRefresh, dashboard, declareVariable, editing, importingBundle, inspectingQueries, invalidWidgetSaveHintId, openBuilderPanel, panel, phoneShell, range, redo, resetViewRange, setInspectingQueries, setLibraryRevision, setQueryRevision, setRefreshedAt, setViewAsDefault, undo, variableLoaders, variableValues, viewDashboard, viewDiffers, widgetDraftValid)}
-        {renderWorkspaceNotices(backend, bannerRetry, busy, client, dashboard, dashboards, error, fetcher, importingBundle, inspectingQueries, linkNotice, message, messageAction, openDashboard, reloadRemoteDashboard, remoteDashboard, retrySources, returnTo, saveFindings, scheduledFetcher, selectWidget, setError, setInspectingQueries, setLinkNotice, setMessage, setMessageAction, setReturnTo, sourceNoticeRef, sources, syncError)}
+        {panel !== "dashboards" && notices}
+        {!focusedWidget && <TimeLine range={range} live={!viewDashboard.customTimeRange} />}
         <div className={styles.workArea}>
-          {renderCanvasArea(alignedEnd, autoTick, backend, builderClient, builderPanel, busy, canvasMode, client, close, compactShell, currentWidget, dashboard, dashboards, dense, dirty, drilldown, duplicateTile, editing, editingWidget, enterEdit, exitEdit, exploring, fetcher, finePointer, focusedWidget, importingBundle, latestDocument, layoutUpdate, leaveWidget, markEditorMounted, noticeWithUndo, openBuilderPanel, panel, phoneViewport, previewWidget, providers, queryFieldSnapshot, queryResultSnapshot, range, registerChartCommands, removeTile, save, saveDocument, saveLatest, scheduledFetcher, selectDashboardContext, selectDashboardTime, selectWidget, selected, setCanvasMode, setError, setMessage, setMessageAction, setQueryFieldSnapshot, setQueryResultSnapshot, setShortcutsOpen, setWidgetDraftDirty, setWidgetDraftValid, setWidgetPreview, update, variableValues, viewDashboard, widgetDraftDirty, widgetDraftValid, widgetOpener)}
-          {panel && panel !== "widget" && !fullWorkspaceView && (
-            renderPanelRouter(acceptCatalog, addWidget, applyDocument, applyRestoredDocument, backend, builderPanel, busy, client, close, dashboard, dashboards, deleteDashboard, dirty, duplicateDashboard, endGroup, enterEdit, exploreProvider, importBundle, importingBundle, managedRecord, markGalleryMounted, markManageMounted, markProvidersMounted, markSourceMounted, openBuilderPanel, panel, providers, refreshCatalog, refreshSavedQueries, reviewBundle, saved, savedQueries, selectDashboardTime, selectWidget, setLibraryRevision, setQueryRevision, setSourceRequest, syncVariableDefinitions, unsupportedProviders, update, variableCatalog, widePanel, widgetDraftDirty, workspace, workspaceFailed, applications, coveredApplications, onOpenApplication)
-          )}
+          {renderCanvasArea(alignedEnd, attention, autoTick, backend, builderClient, builderPanel, busy, canvasMode, client, close, compactShell, currentWidget, dashboard, dashboards, dense, dirty, drilldown, duplicateTile, editing, editingWidget, enterEdit, exitEdit, exploring, fetcher, finePointer, focusedWidget, importingBundle, latestDocument, layoutUpdate, leaveWidget, markEditorMounted, noticeWithUndo, openBuilderPanel, openDashboard, panel, phoneViewport, previewWidget, providers, queryFieldSnapshot, queryResultSnapshot, range, registerChartCommands, removeTile, save, saveDocument, saveLatest, scheduledFetcher, selectDashboardContext, selectDashboardTime, selectWidget, selected, setCanvasMode, setError, setMessage, setMessageAction, setQueryFieldSnapshot, setQueryResultSnapshot, setShortcutsOpen, setWidgetDraftDirty, setWidgetDraftValid, setWidgetPreview, update, variableValues, viewDashboard, widgetDraftDirty, widgetDraftValid, widgetOpener)}
+          {!fullView && builder}
         </div>
         </section>
+        </div>
       </div>
     {shortcutsOpen && <Suspense fallback={null}><ShortcutList isMac={applePlatform} onClose={() => setShortcutsOpen(false)} /></Suspense>}
     </div>

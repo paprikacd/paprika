@@ -63,8 +63,51 @@ export const NAVIGATION: readonly NavigationSection[] = [
       },
       {
         label: "Insights",
-        href: "/dashboard/insights/",
+        href: "/dashboard/insights/?panel=dashboards",
         description: "Dashboards, saved queries and metrics",
+        // One page with several places in it, so its stops differ by what follows the path.
+        stops: [
+          {
+            label: "Dashboards",
+            href: "/dashboard/insights/?panel=dashboards",
+            description: "Every dashboard, by folder",
+          },
+          {
+            label: "Explore",
+            href: "/dashboard/insights/?panel=explore",
+            description: "Ask a data source a question and save it",
+          },
+          {
+            label: "Logs",
+            href: "/dashboard/insights/?panel=logs",
+            description: "Search log lines",
+          },
+          {
+            label: "Events",
+            href: "/dashboard/insights/?panel=events",
+            description: "Releases, incidents and notes on one timeline",
+          },
+          {
+            label: "Alerts",
+            href: "/dashboard/insights/?panel=alerts",
+            description: "What is firing, and the rules that watch",
+          },
+          {
+            label: "Workbenches",
+            href: "/dashboard/insights/?panel=workbenches",
+            description: "Root cause, releases, profiles, cost and journeys",
+          },
+          {
+            label: "Sources",
+            href: "/dashboard/insights/?panel=providers",
+            description: "Where Insights reads its metrics, traces and records",
+          },
+          {
+            label: "Chart types",
+            href: "/dashboard/insights/?view=charts",
+            description: "Every way to draw a signal, with sample data",
+          },
+        ],
       },
       {
         label: "Intelligence",
@@ -218,8 +261,13 @@ export function normalizePathname(pathname: string): string {
   return pathname === "/" ? pathname : pathname.replace(/\/+$/, "")
 }
 
+function split(href: string): { path: string; query: URLSearchParams } {
+  const [path, query = ""] = href.split("?")
+  return { path: normalizePathname(path), query: new URLSearchParams(query) }
+}
+
 function owns(stop: NavigationStop, pathname: string): boolean {
-  const href = normalizePathname(stop.href)
+  const { path: href } = split(stop.href)
   if (href === "/dashboard") return pathname === href
   // One application, and one application set, belong to the lists they open from.
   if (href === "/dashboard/applications") {
@@ -232,32 +280,32 @@ function owns(stop: NavigationStop, pathname: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`)
 }
 
-/** The longest route wins, so Intelligence is not mistaken for Pipelines. */
-function closest<T extends NavigationStop>(
-  stops: readonly T[],
-  pathname: string,
-): T | undefined {
-  return stops
-    .filter((stop) => owns(stop, pathname))
-    .sort((a, b) => b.href.length - a.href.length)[0]
-}
-
 export interface NavigationPosition {
   item?: NavigationItem
   /** The smaller stop inside the item, when it has any. */
   stop?: NavigationStop
 }
 
-export function navigationPosition(rawPathname: string): NavigationPosition {
+/**
+ * The stop an address belongs to. The longest route wins, so Intelligence is
+ * not mistaken for Pipelines. Stops that share a route are told apart by their
+ * query; an address that names none of them belongs to the first.
+ */
+export function navigationPosition(
+  rawPathname: string,
+  search: string | URLSearchParams = "",
+): NavigationPosition {
   const pathname = normalizePathname(rawPathname)
-  const candidates = NAVIGATION.flatMap((section) => section.items).flatMap(
-    (item) =>
-      (item.stops ?? [item]).map((stop) => ({ ...stop, item, stop })),
-  )
-  const match = closest(candidates, pathname)
-  if (!match) return {}
-  return {
-    item: match.item,
-    stop: match.item.stops ? match.stop : undefined,
-  }
+  const asked = new URLSearchParams(search)
+  const matches = (stop: NavigationStop) =>
+    Array.from(split(stop.href).query).every(([key, value]) => asked.get(key) === value)
+  const found = NAVIGATION.flatMap((section) => section.items)
+    .flatMap((item) => (item.stops ?? [item]).map((stop) => ({ item, stop })))
+    .filter(({ stop }) => owns(stop, pathname))
+    .sort((a, b) => split(b.stop.href).path.length - split(a.stop.href).path.length)
+  const longest = found[0]
+  if (!longest) return {}
+  const onRoute = found.filter(({ stop }) => split(stop.href).path === split(longest.stop.href).path)
+  const match = onRoute.find(({ stop }) => matches(stop)) ?? longest
+  return { item: match.item, stop: match.item.stops ? match.stop : undefined }
 }

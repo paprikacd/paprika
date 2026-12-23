@@ -151,7 +151,7 @@
 .select.select[data-size="sm"] {
   min-height: 32px;
   padding: 6px 9px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .input.input::placeholder {
   color: var(--gamma-muted);
@@ -262,7 +262,7 @@
   overflow-wrap: anywhere;
 }
 .option small {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--gamma-muted);
   font-weight: 400;
@@ -471,7 +471,7 @@
 .menuGroupLabel {
   padding: 8px 10px 2px;
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
 }
