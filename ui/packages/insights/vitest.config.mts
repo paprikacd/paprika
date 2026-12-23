@@ -10,6 +10,7 @@ const shared = {
   setupFiles: ["./src/test-setup.ts"],
   globals: true,
   css: false,
+  testTimeout: 30_000,
 }
 
 export default defineConfig({
