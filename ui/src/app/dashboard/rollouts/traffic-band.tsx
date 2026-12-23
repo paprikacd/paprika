@@ -37,7 +37,7 @@ export function TrafficBand({ rollout, now }: { rollout: Rollout; now: number })
 
   return (
     <section aria-label="Traffic by step" className="mt-[18px]">
-      <div className="overflow-x-auto [scrollbar-width:thin] lg:-ml-2">
+      <div className="relative overflow-x-auto [scrollbar-width:thin] lg:-ml-2">
         <div className="flex min-w-max sm:min-w-0">
           <div className="hidden w-[76px] flex-none pt-[85px] sm:block" aria-hidden="true">
             <div ref={entryRef} data-line-entry className="h-[170px]">

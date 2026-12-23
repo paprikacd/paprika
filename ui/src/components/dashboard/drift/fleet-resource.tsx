@@ -128,7 +128,7 @@ export function FleetResource({
 
 function FieldTable({ entry }: { entry: FleetDriftResourceEntry }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full border-collapse text-left text-note">
         <caption className="sr-only">Fields that differ from Git</caption>
         <thead>
