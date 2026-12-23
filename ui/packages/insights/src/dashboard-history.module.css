@@ -1,0 +1,438 @@
+.word {
+  color: var(--gamma-muted);
+}
+.hint,
+.quiet {
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.hint {
+  margin-top: 8px;
+}
+.notice,
+.failed {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 21px;
+}
+.failed {
+  color: var(--gamma-danger);
+}
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.confirm > p:first-child {
+  flex: 1 1 24rem;
+  margin: 0;
+  font-size: 15px;
+  line-height: 21px;
+}
+.confirm .hint {
+  flex-basis: 100%;
+  margin: 0;
+}
+.state {
+  margin-top: 24px;
+}
+/* Each version is a stop: its number over the line and its day under it. The line itself is one rule behind them, so a
+   history longer than the page scrolls along it. */
+.line {
+  position: relative;
+  margin: 4px 0 0 -8px;
+}
+.track {
+  position: absolute;
+  top: 60px;
+  right: 0;
+  left: 0;
+  height: 5px;
+  background: var(--gamma-ink);
+}
+.line ol {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0 0 4px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.line li {
+  position: relative;
+  flex: 0 1 82px;
+  min-width: 68px;
+}
+.line li[data-between]::before {
+  content: "";
+  position: absolute;
+  top: 60px;
+  left: 13px;
+  width: 100%;
+  height: 5px;
+  background: var(--gamma-action);
+}
+.line li button {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--gamma-muted);
+  text-align: left;
+  white-space: nowrap;
+}
+.number {
+  position: absolute;
+  bottom: 49px;
+  left: 4px;
+  font-family: var(--gamma-font-name);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.line li button i {
+  position: absolute;
+  top: 54px;
+  left: 4px;
+  width: 17px;
+  height: 17px;
+  border: 5px solid var(--gamma-ink);
+  border-radius: 50%;
+  background: var(--gamma-page);
+}
+.line li time {
+  position: absolute;
+  top: 79px;
+  left: 4px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.line li button:hover,
+.line li[data-end] button {
+  color: var(--gamma-ink);
+}
+.line li[data-end] .number {
+  font-size: 52px;
+  line-height: 52px;
+  letter-spacing: -0.8px;
+}
+.line li[data-end] time {
+  font-weight: 500;
+}
+.line li[data-between]:not([data-end]) i {
+  border-color: var(--gamma-action);
+}
+.line li[data-now] i {
+  border-color: var(--gamma-action);
+  background: var(--gamma-action);
+}
+.line li button:focus-visible {
+  outline-offset: -2px;
+}
+.sides {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 32px;
+  margin-top: 24px;
+}
+.sides > div:not(.compare) {
+  flex: 0 1 380px;
+  min-width: 0;
+}
+.sideName {
+  margin: 0;
+  font-family: var(--gamma-font-name);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.arrow {
+  flex: none;
+  width: 48px;
+  height: 28px;
+}
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.compare label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+}
+.compare select {
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--gamma-border);
+  border-radius: var(--gamma-radius-control);
+  background: var(--gamma-bg);
+  color: var(--gamma-ink);
+  font-size: 14px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 32px 40px;
+  margin-top: 20px;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 2px solid var(--gamma-ink);
+}
+.columnHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
+  min-height: 32px;
+}
+.columnHead h2 {
+  margin: 0;
+  font-family: var(--gamma-font-name);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 13px;
+}
+.key i {
+  width: 14px;
+  height: 11px;
+  border-radius: 2px;
+}
+.key i:not(:first-child) {
+  margin-left: 10px;
+}
+.key [data-mark="new"] {
+  background: var(--gamma-ink);
+}
+.key [data-mark="changed"] {
+  border: 2px solid var(--gamma-ink);
+}
+.key [data-mark="gone"] {
+  border: 2px dashed var(--gamma-danger);
+}
+.map {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map li {
+  position: absolute;
+  padding: 3px;
+}
+.map li > div,
+.gone li {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 5px 9px;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  background: var(--gamma-surface-2);
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.map li > div {
+  height: 100%;
+}
+.map span,
+.map small,
+.gone span {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map small,
+.gone small {
+  color: inherit;
+  font-size: 12px;
+}
+.map li[data-mark="new"] > div {
+  background: var(--gamma-ink);
+  color: var(--gamma-page);
+}
+.map li[data-mark="changed"] > div {
+  border-color: var(--gamma-ink);
+  color: var(--gamma-ink);
+}
+.map li[data-highlighted] > div,
+.gone li[data-highlighted] {
+  outline: 2px solid var(--gamma-accent-text);
+  outline-offset: 1px;
+}
+.gone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0 3px;
+  list-style: none;
+}
+.gone li {
+  max-width: 100%;
+  border: 2px dashed var(--gamma-danger);
+  background: none;
+}
+.definitions {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+  table-layout: fixed;
+}
+.definitions :is(th, td) {
+  padding: 9px 12px 9px 0;
+  border-bottom: 1px solid var(--gamma-border);
+  color: var(--gamma-muted);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.definitions thead th {
+  font-size: 13px;
+  font-weight: 500;
+}
+.definitions tr[data-changed] td {
+  color: var(--gamma-ink);
+  font-weight: 500;
+}
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.changes li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--gamma-border);
+}
+.changes li > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.changes li > div button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gamma-ink);
+  font-family: var(--gamma-font-name) !important;
+  font-size: 20px !important;
+  font-weight: 600 !important;
+  line-height: 24px !important;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.changes li > div button:is(:hover, [aria-pressed="true"]) {
+  color: var(--gamma-accent-text);
+}
+.changes li > div span {
+  flex: none;
+  color: var(--gamma-muted);
+  font-size: 13px;
+}
+.changes p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+.changes :is(del, ins) {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.changes del {
+  color: var(--gamma-muted);
+  text-decoration: line-through;
+}
+.changes li:is([data-change-domain="Query"], [data-change-domain="Source"]) :is(del, ins) {
+  font-family: var(--gamma-font-code);
+}
+.changes li > [data-gamma-button] {
+  min-height: 28px;
+  margin-left: -10px;
+}
+.after {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.after :is(p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.after p:first-child,
+.after strong {
+  color: var(--gamma-ink);
+}
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .line {
+    margin-left: -4px;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare {
+    margin-left: 0;
+  }
+}
+@media (pointer: coarse) {
+  .compare select {
+    min-height: 44px;
+  }
+}

@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
   margin: 14px 0;
 }
 .manager label > input,
@@ -14,8 +14,7 @@
   min-width: 0;
 }
 .manager {
-  padding: 25px 21px;
-  background: var(--gamma-surface);
+  padding: 10px 2px 20px;
   color: var(--gamma-ink);
 }
 .manager fieldset {
@@ -27,18 +26,20 @@
   opacity: 0.5;
 }
 .manager section + section {
-  border-top: 1px solid var(--gamma-border);
-  margin-top: 24px;
-  padding-top: 22px;
+  border-top: 2px solid var(--gamma-ink);
+  margin-top: 28px;
+  padding-top: 12px;
 }
 .manager h3 {
-  font-size: 13px;
+  font-family: var(--gamma-font-name);
+  font-size: 20px;
   font-weight: 600;
+  line-height: 24px;
 }
 .manager p {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--gamma-muted);
-  line-height: 1.7;
+  line-height: 18px;
 }
 .manager textarea {
   --gamma-field-min-height: 160px;
@@ -47,7 +48,7 @@
   min-height: 160px;
   resize: none;
   font-family: var(--font-mono), monospace;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .manager .description {
@@ -55,7 +56,7 @@
   --gamma-field-font: var(--gamma-font-ui);
   min-height: 65px;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
 }
 .row {
   display: flex;
@@ -76,10 +77,5 @@
   border-radius: var(--gamma-radius-control);
   border: 1px solid var(--gamma-border);
   color: var(--gamma-danger);
-  font-size: 11px;
-}
-@media (max-width: 700px) {
-  .manager {
-    padding: 22px 17px;
-  }
+  font-size: 13px;
 }

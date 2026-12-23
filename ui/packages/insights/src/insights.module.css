@@ -168,18 +168,26 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 9px;
+  min-height: 36px;
+  padding: 0 11px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-control);
-  background: var(--gamma-surface);
   color: var(--gamma-muted);
 }
-.search input {
-  min-width: 0;
+.search.search.search input {
   width: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
   outline: none;
-  background: transparent;
-  font-size: 13px !important;
+  background: none;
+  box-shadow: none;
+  font-size: 14px !important;
+}
+.search:focus-within {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 1px;
 }
 .dashboardList {
   padding-top: 8px;
@@ -972,6 +980,7 @@
   margin-top: 2px;
   color: var(--gamma-muted);
   font-size: 13px;
+  font-weight: 400;
   line-height: 18px;
 }
 .sourceTools {

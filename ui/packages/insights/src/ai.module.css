@@ -1,9 +1,8 @@
 .panel {
   color: var(--gamma-ink);
-  background: var(--gamma-surface);
-  font-size: 13px;
-  line-height: 1.5;
-  padding: 25px 21px;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 10px 2px 20px;
 }
 .heading {
   display: flex;
@@ -21,19 +20,19 @@
 }
 .heading h2 {
   margin: 0;
+  font-family: var(--gamma-font-name);
   font-size: 24px;
-  font-weight: 550;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
+  font-weight: 600;
+  line-height: 28px;
 }
 .intro {
   color: var(--gamma-muted);
-  margin: 9px 0 23px;
-  font-size: 12px;
+  margin: 6px 0 20px;
+  font-size: 14px;
 }
 .step {
-  padding: 20px 0;
-  border-top: 1px solid var(--gamma-border);
+  padding: 12px 0 28px;
+  border-top: 2px solid var(--gamma-ink);
   display: grid;
   gap: 11px;
 }
@@ -42,21 +41,16 @@
   align-items: center;
   gap: 9px;
   margin: 0 0 5px;
-  font-size: 13px;
-  font-weight: 650;
+  font-family: var(--gamma-font-name);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
 }
 .step h3 > span {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 22px;
-  width: 22px;
-  border-radius: 50%;
-  background: var(--gamma-surface-2);
-  font-size: 11px;
+  color: var(--gamma-muted);
 }
 .step label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 .panel textarea {
@@ -69,7 +63,7 @@
 }
 .hint {
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.55;
   margin: 0;
 }
@@ -102,25 +96,22 @@
 }
 .formats {
   display: flex;
-  gap: 4px;
-  padding: 4px;
+  overflow: hidden;
+  border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-control);
-  background: var(--gamma-surface-2);
 }
 .formats button {
   flex: 1;
   padding: 6px 10px;
   border: 0;
-  border-radius: var(--gamma-radius-small);
   color: var(--gamma-muted);
   background: transparent;
-  font-size: 11px;
-  font-weight: 550;
+  font-size: 13px;
+  font-weight: 500;
 }
 .formats button[aria-pressed="true"] {
-  background: var(--gamma-bg);
-  color: var(--gamma-ink);
-  box-shadow: var(--gamma-shadow-low);
+  background: var(--gamma-accent);
+  color: var(--gamma-accent-ink);
 }
 .panel .source {
   --gamma-field-min-height: 190px;
@@ -132,12 +123,8 @@
   color: var(--gamma-muted);
 }
 .review {
-  border: 1px solid var(--gamma-border);
-  background: var(--gamma-success-soft);
-  border-radius: var(--gamma-radius-control);
-  padding: 11px;
   color: var(--gamma-success);
-  font-size: 11px;
+  font-size: 13px;
 }
 .review > div {
   display: flex;
@@ -152,30 +139,22 @@
 }
 .error {
   color: var(--gamma-danger);
-  background: var(--gamma-danger-soft);
-  padding: 10px;
-  border-radius: var(--gamma-radius-control);
-  font-size: 11px;
+  font-size: 13px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   margin: 0;
 }
 .notice {
   color: var(--gamma-success);
-  font-size: 11px;
+  font-size: 13px;
   margin: 0;
 }
 .footer {
   border-top: 1px solid var(--gamma-border);
   padding-top: 19px;
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.65;
-}
-@media (max-width: 700px) {
-  .panel {
-    padding: 22px 17px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .panel button {

@@ -53,7 +53,7 @@ export function WidgetLibrary({
     <section className={styles.inspector} aria-label="Widget library">
       <div className={styles.panelHeading}>
         <div>
-          <h2>Find your perspective</h2>
+          <h2>Add a chart</h2>
         </div>
         <GammaButton iconOnly size="sm" variant="quiet" className={styles.iconButton} aria-label="Close widget library" onClick={onClose}>
           <X size={18} />

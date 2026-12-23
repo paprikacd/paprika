@@ -1083,7 +1083,7 @@ it("applies and saves the chart from the action on the unapplied-chart notice", 
       "Untitled dashboard",
     )
     expect(
-      screen.getByRole("heading", { name: "Find your perspective" }),
+      screen.getByRole("heading", { name: "Add a chart" }),
     ).toBeInTheDocument()
     expect(screen.getByText("Unsaved changes")).toBeInTheDocument()
     expect(screen.queryByText("Dashboard saved.")).not.toBeInTheDocument()
