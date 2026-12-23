@@ -40,11 +40,6 @@ export function BreadcrumbTrail({
                 index < items.length - 2 && "max-sm:hidden",
               )}
             >
-              {index > 0 ? (
-                <span aria-hidden="true">
-                  /
-                </span>
-              ) : null}
               {item.href && !current ? (
                 <Link
                   href={item.href}
@@ -60,6 +55,7 @@ export function BreadcrumbTrail({
                   {item.label}
                 </span>
               )}
+              {current ? null : <span aria-hidden="true">/</span>}
             </li>
           )
         })}
