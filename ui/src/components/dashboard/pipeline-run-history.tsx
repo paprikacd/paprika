@@ -1,20 +1,28 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
-import { CopyPlus, GitCompareArrows, RotateCcw } from "lucide-react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import {
   PipelineRunOutcome,
   type PipelineRunStep,
   type PipelineRunSummary,
 } from "@/gen/paprika/v1/api_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { Button } from "@/components/ui/button"
+import { Section } from "@/components/line/section"
+import { Station } from "@/components/line/station"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
-import type { StatusTone } from "@/lib/status-tone"
-import { formatDuration, phaseLabel, phaseTone } from "@/app/dashboard/pipelines/pipeline-model"
+import {
+  formatDuration,
+  phaseLabel,
+  phaseMark,
+  runOutcomeLabel,
+  runOutcomeTone,
+  usualDurationMs,
+} from "@/app/dashboard/pipelines/pipeline-model"
 import { cn } from "@/lib/utils"
+
+import { ViewTabs } from "./view-tabs"
 
 export interface StepRunComparison {
   readonly stepName: string
@@ -31,34 +39,8 @@ export interface PipelineRunComparison {
   readonly steps: readonly StepRunComparison[]
 }
 
-export function runOutcomeLabel(outcome: PipelineRunOutcome): string {
-  switch (outcome) {
-    case PipelineRunOutcome.SUCCEEDED:
-      return "Succeeded"
-    case PipelineRunOutcome.FAILED:
-      return "Failed"
-    case PipelineRunOutcome.CANCELLED:
-      return "Cancelled"
-    default:
-      return "Unknown"
-  }
-}
-
-export function runOutcomeTone(outcome: PipelineRunOutcome): StatusTone {
-  switch (outcome) {
-    case PipelineRunOutcome.SUCCEEDED:
-      return "healthy"
-    case PipelineRunOutcome.FAILED:
-      return "failed"
-    case PipelineRunOutcome.CANCELLED:
-      return "unknown"
-    default:
-      return "pending"
-  }
-}
-
 export function formatDurationDelta(deltaMs: number | null): string {
-  if (deltaMs === null || !Number.isFinite(deltaMs)) return "—"
+  if (deltaMs === null || !Number.isFinite(deltaMs)) return "Not timed"
   if (Math.abs(deltaMs) < 1000) return "0s"
   const sign = deltaMs > 0 ? "+" : "-"
   return `${sign}${formatDuration(Math.abs(deltaMs))}`
@@ -126,28 +108,37 @@ function runKey(run: PipelineRunSummary, index: number): string {
   return run.identity?.name || `run-${run.runNumber.toString()}-${index}`
 }
 
-function runOptionLabel(run: PipelineRunSummary, index: number): string {
-  const num = run.runNumber > BigInt(0) ? `#${run.runNumber.toString()}` : `#${index + 1}`
-  const name = run.identity?.name ? ` · ${run.identity.name}` : ""
-  return `${num}${name} (${runOutcomeLabel(run.outcome)})`
+function runName(run: PipelineRunSummary, index: number): string {
+  return run.runNumber > BigInt(0) ? run.runNumber.toString() : `${index + 1}`
 }
 
-function formatRunFinished(unixMs: bigint): string {
+function runTook(durationMs: bigint): string {
+  return durationMs > BigInt(0) ? formatDuration(Number(durationMs)) : "Not timed"
+}
+
+function runFinished(unixMs: bigint): string {
   const value = Number(unixMs)
-  if (!Number.isFinite(value) || value <= 0) return "—"
-  const d = new Date(value)
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleString()
+  return Number.isFinite(value) && value > 0 ? new Date(value).toLocaleString() : ""
+}
+
+interface KeyedRun {
+  key: string
+  name: string
+  run: PipelineRunSummary
 }
 
 export interface PipelineRunHistoryBoardProps {
   pipelineNamespace: string
   pipelineName: string
+  /** Newest first. */
   runs: readonly PipelineRunSummary[]
   canRetryInPlace?: boolean
   onSelectStep?: (stepName: string) => void
   onOpenRetryStep?: (stepName: string) => void
+  className?: string
 }
 
+/** The runs on record: how long each took, any two side by side, or all of them. */
 export function PipelineRunHistoryBoard({
   pipelineNamespace,
   pipelineName,
@@ -155,309 +146,424 @@ export function PipelineRunHistoryBoard({
   canRetryInPlace = false,
   onSelectStep,
   onOpenRetryStep,
+  className,
 }: PipelineRunHistoryBoardProps) {
-  const [baselineKey, setBaselineKey] = useState<string>("")
-  const [targetKey, setTargetKey] = useState<string>("")
-  const [compareOpen, setCompareOpen] = useState<boolean>(true)
+  const [baselineKey, setBaselineKey] = useState("")
+  const [targetKey, setTargetKey] = useState("")
+  const [view, setView] = useState<"compare" | "all">("compare")
 
-  const keyedRuns = useMemo(
-    () => runs.map((run, idx) => ({ key: runKey(run, idx), run, idx })),
-    [runs]
+  const keyed = useMemo(
+    () =>
+      runs.map(
+        (run, index): KeyedRun => ({
+          key: runKey(run, index),
+          name: runName(run, index),
+          run,
+        }),
+      ),
+    [runs],
   )
-
-  const effectiveTarget = useMemo(() => {
-    if (keyedRuns.length === 0) return null
-    return keyedRuns.find((r) => r.key === targetKey) ?? keyedRuns[0]
-  }, [keyedRuns, targetKey])
-
-  const effectiveBaseline = useMemo(() => {
-    if (keyedRuns.length < 2) return null
-    return keyedRuns.find((r) => r.key === baselineKey) ?? keyedRuns[1]
-  }, [keyedRuns, baselineKey])
-
-  const comparison = useMemo(() => {
-    if (!effectiveBaseline || !effectiveTarget) return null
-    return comparePipelineRuns(effectiveBaseline.run, effectiveTarget.run)
-  }, [effectiveBaseline, effectiveTarget])
+  const target = keyed.find((item) => item.key === targetKey) ?? keyed[0]
+  // Left alone, a run is held against the one before it.
+  const before = target ? keyed[keyed.indexOf(target) + 1] : undefined
+  const baseline =
+    keyed.find((item) => item.key === baselineKey && item !== target) ??
+    before ??
+    keyed.find((item) => item !== target)
 
   const cloneHref = `/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipelineNamespace)}&name=${encodeURIComponent(pipelineName)}&clone=1`
 
-  return (
-    <Blueprint>
-      <BoardHeader
-        title="Run history"
-        meta={
-          runs.length === 0
-            ? "No completed runs recorded"
-            : `${runs.length} recorded ${runs.length === 1 ? "run" : "runs"}`
-        }
-        actions={
-          runs.length >= 2 ? (
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              onClick={() => setCompareOpen((open) => !open)}
-              aria-expanded={compareOpen}
-            >
-              <GitCompareArrows aria-hidden className="size-3.5" />
-              {compareOpen ? "Hide comparison" : "Compare runs"}
-            </Button>
-          ) : undefined
-        }
-      />
-
-      {runs.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 text-note text-muted-foreground">
-          <span>
-            No completed executions recorded yet for{" "}
-            <span className="font-mono text-foreground">{pipelineName}</span>.
-          </span>
-          <Link
-            href={cloneHref}
-            className="inline-flex items-center gap-1.5 border border-rule bg-card px-2.5 py-1 font-mono text-meta text-foreground hover:bg-inset"
-          >
-            <CopyPlus aria-hidden className="size-3.5" />
-            Clone &amp; re-run YAML
+  if (!target) {
+    return (
+      <Section title="Runs so far" className={className}>
+        <p className="pt-1 text-(--text-secondary)">No run of this pipeline has ended yet.</p>
+        <div className="pt-3.5">
+          <Link href={cloneHref} className={consoleButtonClass()}>
+            Copy and run
           </Link>
         </div>
+      </Section>
+    )
+  }
+
+  const showing = baseline ? view : "all"
+
+  return (
+    <Section
+      title="Runs so far"
+      meta={
+        runs.length === 1
+          ? "One on record"
+          : `The last ${runs.length}, oldest first. A longer line took longer.`
+      }
+      className={className}
+    >
+      <RunLines
+        items={keyed}
+        selectedKey={target.key}
+        onSelect={(key) => {
+          setTargetKey(key)
+          setView("compare")
+        }}
+      />
+
+      {baseline ? (
+        <ViewTabs
+          label="Runs"
+          tabs={[
+            { value: "compare", label: "Compare two" },
+            { value: "all", label: "All of them", count: runs.length },
+          ]}
+          value={view}
+          onValueChange={setView}
+          className="mt-3"
+        />
+      ) : null}
+
+      {showing === "compare" && baseline ? (
+        <CompareRuns
+          keyed={keyed}
+          baseline={baseline}
+          target={target}
+          onBaseline={setBaselineKey}
+          onTarget={setTargetKey}
+          onSelectStep={onSelectStep}
+        />
       ) : (
-        <div className="divide-y divide-rule">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse text-left text-note">
-              <thead>
-                <tr className="border-b border-rule bg-inset/50 text-kicker text-steel-600">
-                  <th className="px-3.5 py-2 font-medium">Run</th>
-                  <th className="px-3 py-2 font-medium">Outcome</th>
-                  <th className="px-3 py-2 font-medium">Steps</th>
-                  <th className="px-3 py-2 font-medium">Duration</th>
-                  <th className="px-3 py-2 font-medium">Triggered by</th>
-                  <th className="px-3 py-2 font-medium">Finished</th>
-                  <th className="px-3.5 py-2 text-right font-medium">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-rule/70">
-                {keyedRuns.map(({ key, run, idx }) => {
-                  const failedStep = run.steps.find((s) => s.phase === "Failed")
-                  return (
-                    <tr key={key} className="hover:bg-inset/35">
-                      <td className="px-3.5 py-2.5 font-mono text-foreground">
-                        <div className="font-medium">
-                          {run.runNumber > BigInt(0) ? `#${run.runNumber.toString()}` : `#${idx + 1}`}
-                        </div>
-                        {run.identity?.name ? (
-                          <div className="text-meta text-muted-foreground">{run.identity.name}</div>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-2.5">
-                        <StatusPill
-                          tone={runOutcomeTone(run.outcome)}
-                          label={runOutcomeLabel(run.outcome)}
-                        />
-                      </td>
-                      <td className="px-3 py-2.5 font-mono tabular-nums text-foreground">
-                        {run.stepsSucceeded}/{run.stepsTotal}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono tabular-nums text-foreground">
-                        {run.durationMs > BigInt(0) ? formatDuration(Number(run.durationMs)) : "—"}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-muted-foreground">
-                        {run.triggeredBy || "controller"}
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-meta text-muted-foreground">
-                        {formatRunFinished(run.finishedAtUnixMs)}
-                      </td>
-                      <td className="px-3.5 py-2.5 text-right">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          {canRetryInPlace && failedStep && onOpenRetryStep ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              type="button"
-                              onClick={() => onOpenRetryStep(failedStep.name)}
-                            >
-                              <RotateCcw aria-hidden className="size-3" />
-                              Retry {failedStep.name}
-                            </Button>
-                          ) : null}
-                          <Link
-                            href={cloneHref}
-                            className="inline-flex items-center gap-1 border border-rule bg-card px-2 py-1 font-mono text-meta text-foreground hover:bg-inset"
-                          >
-                            <CopyPlus aria-hidden className="size-3" />
-                            Clone
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+        <AllRuns
+          keyed={keyed}
+          canRetryInPlace={canRetryInPlace}
+          onOpenRetryStep={onOpenRetryStep}
+          cloneHref={cloneHref}
+        />
+      )}
+    </Section>
+  )
+}
+
+const LONGEST = 116
+
+/** Every run hangs from the rule by the time it took. Press one to compare it. */
+function RunLines({
+  items,
+  selectedKey,
+  onSelect,
+}: {
+  items: readonly KeyedRun[]
+  selectedKey: string
+  onSelect: (key: string) => void
+}) {
+  const oldestFirst = [...items].reverse()
+  const longest = Math.max(1, ...items.map(({ run }) => Number(run.durationMs)))
+  const usual = usualDurationMs(items.map((item) => item.run))
+  // On a narrow page the newest runs are the ones to see first.
+  const scrollRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = scrollRef.current
+    if (element) element.scrollLeft = element.scrollWidth
+  }, [])
+  return (
+    <div ref={scrollRef} className="overflow-x-auto pt-3">
+      <div role="group" aria-label="Runs by time taken" className="relative min-w-fit">
+        {usual !== null && items.length > 2 ? (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 border-t-[1.5px] border-dashed border-ahead text-note text-muted-foreground"
+            style={{ top: 28 + (usual / longest) * LONGEST }}
+          >
+            <span className="absolute top-1 left-0 bg-background pr-2">
+              usual, {formatDuration(usual)}
+            </span>
           </div>
+        ) : null}
+        <div className="relative flex min-h-[176px] pl-[104px]">
+          <i aria-hidden="true" className="absolute inset-x-0 top-7 h-0.5 bg-line" />
+          {oldestFirst.map(({ key, name, run }) => {
+            const on = key === selectedKey
+            const failed = run.outcome === PipelineRunOutcome.FAILED
+            const cancelled = run.outcome === PipelineRunOutcome.CANCELLED
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                aria-label={`Run ${name}, ${runOutcomeLabel(run.outcome).toLowerCase()}, ${runTook(run.durationMs)}`}
+                onClick={() => onSelect(key)}
+                className="group flex min-w-9 flex-1 cursor-pointer flex-col items-center focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+              >
+                <span
+                  className={cn(
+                    "h-7 leading-6 tabular-nums group-hover:underline",
+                    on
+                      ? "font-cond text-count font-semibold text-foreground"
+                      : "text-note text-muted-foreground",
+                  )}
+                >
+                  {name}
+                </span>
+                <i
+                  aria-hidden="true"
+                  className={cn("flex-none bg-line", on ? "w-[9px]" : "w-[5px]")}
+                  style={{ height: Math.max(6, (Number(run.durationMs) / longest) * LONGEST) }}
+                />
+                {failed || cancelled ? (
+                  <Station state={failed ? "fail" : "next"} className="-mt-0.5" />
+                ) : (
+                  <i
+                    aria-hidden="true"
+                    className={cn("h-[5px] flex-none bg-line", on ? "w-[21px]" : "w-[15px]")}
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+    </div>
+  )
+}
 
-          {compareOpen && comparison && effectiveBaseline && effectiveTarget ? (
-            <div className="bg-inset/25 px-4 py-3.5" data-testid="pipeline-run-comparison">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="flex flex-col gap-1">
-                    <span className="text-kicker text-steel-600">
-                      Baseline run (A)
-                    </span>
-                    <select
-                      aria-label="Baseline run"
-                      value={effectiveBaseline.key}
-                      onChange={(e) => setBaselineKey(e.target.value)}
-                      className="h-8 border border-rule bg-card px-2 font-mono text-note text-foreground"
-                    >
-                      {keyedRuns.map((item) => (
-                        <option key={item.key} value={item.key}>
-                          {runOptionLabel(item.run, item.idx)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-1">
-                    <span className="text-kicker text-steel-600">
-                      Target run (B)
-                    </span>
-                    <select
-                      aria-label="Target run"
-                      value={effectiveTarget.key}
-                      onChange={(e) => setTargetKey(e.target.value)}
-                      className="h-8 border border-rule bg-card px-2 font-mono text-note text-foreground"
-                    >
-                      {keyedRuns.map((item) => (
-                        <option key={item.key} value={item.key}>
-                          {runOptionLabel(item.run, item.idx)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
+const HEAD = "h-9 pr-4 text-left text-note font-medium whitespace-nowrap text-muted-foreground"
+const CELL = "h-10 pr-4 text-(--text-secondary)"
+const SELECT =
+  "h-9 max-w-full min-w-40 rounded-[4px] border border-input bg-card px-2.5 text-console font-normal pointer-coarse:h-11"
 
-                <div className="flex flex-wrap items-center gap-2 font-mono text-meta">
-                  <span className="text-muted-foreground">Outcome:</span>
-                  <span className="text-foreground">
-                    {runOutcomeLabel(comparison.baseline.outcome)} →{" "}
-                    {runOutcomeLabel(comparison.target.outcome)}
-                  </span>
-                  <span className="text-muted-foreground">· Total delta:</span>
-                  <span
+function CompareRuns({
+  keyed,
+  baseline,
+  target,
+  onBaseline,
+  onTarget,
+  onSelectStep,
+}: {
+  keyed: readonly KeyedRun[]
+  baseline: KeyedRun
+  target: KeyedRun
+  onBaseline: (key: string) => void
+  onTarget: (key: string) => void
+  onSelectStep?: (stepName: string) => void
+}) {
+  const comparison = comparePipelineRuns(baseline.run, target.run)
+  const picker = (label: string, value: string, onChange: (key: string) => void) => (
+    <label className="grid min-w-0 gap-1.5 text-note font-medium">
+      {label}
+      <select value={value} onChange={(event) => onChange(event.target.value)} className={SELECT}>
+        {keyed.map((item) => (
+          <option key={item.key} value={item.key}>
+            Run {item.name}, {runOutcomeLabel(item.run.outcome).toLowerCase()}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+  return (
+    <div data-testid="pipeline-run-comparison">
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-3 pt-2">
+        {picker("Run", target.key, onTarget)}
+        {picker("Against", baseline.key, onBaseline)}
+        <p className="pb-2 text-(--text-secondary)">
+          {comparisonSentence(comparison)}
+        </p>
+      </div>
+      {comparison.steps.length > 0 ? (
+        <div className="overflow-x-auto pt-2">
+          <table className="w-full border-collapse">
+            <caption className="sr-only">
+              Run {target.name} against run {baseline.name}, step by step
+            </caption>
+            <thead>
+              <tr className="border-b border-rule-strong">
+                <th scope="col" className={HEAD}>
+                  Step
+                </th>
+                <th scope="col" className={HEAD}>
+                  Run {baseline.name}
+                </th>
+                <th scope="col" className={HEAD}>
+                  Run {target.name}
+                </th>
+                <th scope="col" className={HEAD}>
+                  Change
+                </th>
+                <th scope="col" className={cn(HEAD, "pr-0 text-right")}>
+                  Time
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {comparison.steps.map((row) => (
+                <tr key={row.stepName} className="border-b border-rule last:border-b-0">
+                  <th scope="row" className="h-10 pr-4 text-left font-normal">
+                    {onSelectStep ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectStep(row.stepName)}
+                        className="cursor-pointer font-cond text-count leading-6 font-semibold hover:underline"
+                      >
+                        {row.stepName}
+                      </button>
+                    ) : (
+                      <span className="font-cond text-count leading-6 font-semibold">
+                        {row.stepName}
+                      </span>
+                    )}
+                  </th>
+                  <td className={CELL}>
+                    <StepResult step={row.baseline} />
+                  </td>
+                  <td className={CELL}>
+                    <StepResult step={row.target} />
+                  </td>
+                  <td
                     className={cn(
-                      "tabular-nums font-semibold",
-                      comparison.durationDeltaMs !== null && comparison.durationDeltaMs < -1000
-                        ? "text-status-healthy-text"
-                        : comparison.durationDeltaMs !== null && comparison.durationDeltaMs > 1000
-                          ? "text-status-degraded-text"
-                          : "text-foreground"
+                      CELL,
+                      "text-note",
+                      row.outcomeChange === "regressed" && "text-status-failed-text",
+                      row.outcomeChange === "changed" && "text-status-degraded-text",
                     )}
                   >
-                    {formatDurationDelta(comparison.durationDeltaMs)}
-                  </span>
-                </div>
-              </div>
-
-              {comparison.steps.length > 0 ? (
-                <div className="mt-3 overflow-x-auto border border-rule bg-card">
-                  <table className="w-full min-w-[520px] border-collapse text-left text-note">
-                    <thead>
-                      <tr className="border-b border-rule bg-inset/50 text-kicker text-steel-600">
-                        <th className="px-3 py-1.5 font-medium">Step</th>
-                        <th className="px-3 py-1.5 font-medium">Baseline (A)</th>
-                        <th className="px-3 py-1.5 font-medium">Target (B)</th>
-                        <th className="px-3 py-1.5 font-medium">Outcome delta</th>
-                        <th className="px-3 py-1.5 text-right font-medium">Duration delta</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-rule/70">
-                      {comparison.steps.map((row) => (
-                        <tr key={row.stepName} className="hover:bg-inset/30">
-                          <td className="px-3 py-2 font-mono">
-                            {onSelectStep ? (
-                              <button
-                                type="button"
-                                onClick={() => onSelectStep(row.stepName)}
-                                className="text-left text-primary hover:underline"
-                              >
-                                {row.stepName}
-                              </button>
-                            ) : (
-                              <span className="text-foreground">{row.stepName}</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            {row.baseline ? (
-                              <div className="flex items-center gap-2">
-                                <StatusPill
-                                  tone={phaseTone(row.baseline.phase)}
-                                  label={phaseLabel(row.baseline.phase)}
-                                />
-                                <span className="font-mono text-meta tabular-nums text-muted-foreground">
-                                  {row.baseline.durationMs > BigInt(0)
-                                    ? formatDuration(Number(row.baseline.durationMs))
-                                    : "—"}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="font-mono text-meta text-muted-foreground">—</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2">
-                            {row.target ? (
-                              <div className="flex items-center gap-2">
-                                <StatusPill
-                                  tone={phaseTone(row.target.phase)}
-                                  label={phaseLabel(row.target.phase)}
-                                />
-                                <span className="font-mono text-meta tabular-nums text-muted-foreground">
-                                  {row.target.durationMs > BigInt(0)
-                                    ? formatDuration(Number(row.target.durationMs))
-                                    : "—"}
-                                </span>
-                              </div>
-                            ) : (
-                              <span className="font-mono text-meta text-muted-foreground">—</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 font-mono text-meta">
-                            {row.outcomeChange === "improved" ? (
-                              <span className="text-status-healthy-text">Recovered</span>
-                            ) : row.outcomeChange === "regressed" ? (
-                              <span className="text-status-failed-text">Regressed</span>
-                            ) : row.outcomeChange === "added" ? (
-                              <span className="text-primary">Added step</span>
-                            ) : row.outcomeChange === "removed" ? (
-                              <span className="text-muted-foreground">Removed step</span>
-                            ) : row.outcomeChange === "changed" ? (
-                              <span className="text-status-degraded-text">Changed</span>
-                            ) : (
-                              <span className="text-muted-foreground">Unchanged</span>
-                            )}
-                          </td>
-                          <td className="px-3 py-2 text-right font-mono text-meta tabular-nums">
-                            <span
-                              className={cn(
-                                row.durationDeltaMs !== null && row.durationDeltaMs < -1000
-                                  ? "text-status-healthy-text"
-                                  : row.durationDeltaMs !== null && row.durationDeltaMs > 1000
-                                    ? "text-status-degraded-text"
-                                    : "text-muted-foreground"
-                              )}
-                            >
-                              {formatDurationDelta(row.durationDeltaMs)}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+                    {CHANGE_WORDS[row.outcomeChange]}
+                  </td>
+                  <td className={cn(CELL, "pr-0 text-right text-note tabular-nums")}>
+                    {row.durationDeltaMs === null ? null : <Delta ms={row.durationDeltaMs} />}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+      ) : null}
+    </div>
+  )
+}
+
+function comparisonSentence({ baseline, target, durationDeltaMs }: PipelineRunComparison): string {
+  const was = runOutcomeLabel(baseline.outcome).toLowerCase()
+  const is = runOutcomeLabel(target.outcome).toLowerCase()
+  const outcome = was === is ? `Both ${was}.` : `It ${was} before and ${is} here.`
+  if (durationDeltaMs === null) return outcome
+  if (Math.abs(durationDeltaMs) < 1000) return `${outcome} They took as long as each other.`
+  return `${outcome} This one took ${formatDuration(Math.abs(durationDeltaMs))} ${durationDeltaMs > 0 ? "longer" : "less"}.`
+}
+
+const CHANGE_WORDS: Record<StepRunComparison["outcomeChange"], string> = {
+  improved: "Recovered",
+  regressed: "Broke",
+  added: "New step",
+  removed: "Step is gone",
+  changed: "Changed",
+  unchanged: "Same",
+}
+
+function StepResult({ step }: { step: PipelineRunStep | null }) {
+  if (!step) return <span className="text-note text-muted-foreground">Not in this run</span>
+  return (
+    <span className="flex flex-wrap items-center gap-x-2">
+      <StatusPill tone={phaseMark(step.phase)} label={phaseLabel(step.phase)} />
+      {step.durationMs > BigInt(0) ? (
+        <span className="text-note tabular-nums">{formatDuration(Number(step.durationMs))}</span>
+      ) : null}
+    </span>
+  )
+}
+
+function Delta({ ms }: { ms: number }) {
+  return (
+    <span
+      className={cn(
+        "font-medium tabular-nums",
+        ms > 1000 ? "text-status-degraded-text" : "text-foreground",
       )}
-    </Blueprint>
+    >
+      {formatDurationDelta(ms)}
+    </span>
+  )
+}
+
+function AllRuns({
+  keyed,
+  canRetryInPlace,
+  onOpenRetryStep,
+  cloneHref,
+}: {
+  keyed: readonly KeyedRun[]
+  canRetryInPlace: boolean
+  onOpenRetryStep?: (stepName: string) => void
+  cloneHref: string
+}) {
+  return (
+    <div className="overflow-x-auto pt-2">
+      <table className="w-full border-collapse">
+        <caption className="sr-only">Runs on record, newest first</caption>
+        <thead>
+          <tr className="border-b border-rule-strong">
+            <th scope="col" className={HEAD}>
+              Run
+            </th>
+            <th scope="col" className={HEAD}>
+              State
+            </th>
+            <th scope="col" className={cn(HEAD, "hidden sm:table-cell")}>
+              Steps
+            </th>
+            <th scope="col" className={HEAD}>
+              Took
+            </th>
+            <th scope="col" className={cn(HEAD, "hidden md:table-cell")}>
+              Started by
+            </th>
+            <th scope="col" className={cn(HEAD, "hidden md:table-cell")}>
+              Ended
+            </th>
+            <th scope="col" className={cn(HEAD, "pr-0")}>
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {keyed.map(({ key, name, run }) => {
+            const failedStep = run.steps.find((step) => step.phase === "Failed")
+            return (
+              <tr key={key} className="border-b border-rule last:border-b-0">
+                <th scope="row" className="h-11 py-1.5 pr-4 text-left font-normal">
+                  <span className="font-cond text-count leading-6 font-semibold">{name}</span>
+                  {run.identity?.name ? (
+                    <span className="block font-mono text-meta break-all text-muted-foreground">
+                      {run.identity.name}
+                    </span>
+                  ) : null}
+                </th>
+                <td className={CELL}>
+                  <StatusPill
+                    tone={runOutcomeTone(run.outcome)}
+                    label={runOutcomeLabel(run.outcome)}
+                  />
+                </td>
+                <td className={cn(CELL, "hidden tabular-nums sm:table-cell")}>
+                  {run.stepsSucceeded} of {run.stepsTotal}
+                </td>
+                <td className={cn(CELL, "tabular-nums")}>{runTook(run.durationMs)}</td>
+                <td className={cn(CELL, "hidden md:table-cell")}>
+                  {run.triggeredBy || "the controller"}
+                </td>
+                <td className={cn(CELL, "hidden whitespace-nowrap tabular-nums md:table-cell")}>
+                  {runFinished(run.finishedAtUnixMs)}
+                </td>
+                <td className="py-1 text-right whitespace-nowrap">
+                  {canRetryInPlace && failedStep && onOpenRetryStep ? (
+                    <ConsoleButton tone="quiet" onClick={() => onOpenRetryStep(failedStep.name)}>
+                      Try {failedStep.name} again
+                    </ConsoleButton>
+                  ) : null}
+                  <Link href={cloneHref} className={consoleButtonClass("quiet")}>
+                    Copy and run
+                  </Link>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }

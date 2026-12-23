@@ -35,7 +35,7 @@ describe("PipelineYAMLEditor", () => {
     expect(out).toContain("name: deploy-web-rerun-abc12")
   })
 
-  it("validates YAML, previews DAG waves, computes dry-run diff, and applies only after confirm", async () => {
+  it("checks the YAML, shows the waves, compares it with live, and applies only after that", async () => {
     const user = userEvent.setup()
 
     const validResp = new ValidatePipelineYAMLResponse({
@@ -73,18 +73,18 @@ describe("PipelineYAMLEditor", () => {
 
     render(<PipelineYAMLEditor />)
 
-    await user.click(screen.getByRole("button", { name: /Validate & preview DAG/i }))
+    await user.click(screen.getByRole("button", { name: "Check it" }))
     expect(await screen.findByText("Wave 1")).toBeInTheDocument()
     expect(screen.getByText("Wave 2")).toBeInTheDocument()
-    expect(screen.getByText("parallel")).toBeInTheDocument()
+    expect(screen.getByText(", side by side")).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Dry-run diff/i }))
-    expect(await screen.findByLabelText("Pipeline YAML unified diff")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Compare with live" }))
+    expect(await screen.findByLabelText("Changes against what is live")).toBeInTheDocument()
     expect(mockClient.applyPipelineYAML).toHaveBeenCalledWith(
       expect.objectContaining({ confirm: false })
     )
 
-    const confirmBtn = screen.getByRole("button", { name: /Confirm & apply Pipeline/i })
+    const confirmBtn = screen.getByRole("button", { name: "Apply it" })
     expect(confirmBtn).toBeEnabled()
     await user.click(confirmBtn)
 
@@ -93,7 +93,7 @@ describe("PipelineYAMLEditor", () => {
         expect.objectContaining({ confirm: true })
       )
     )
-    expect(await screen.findByRole("link", { name: /Open Pipeline detail/i })).toHaveAttribute(
+    expect(await screen.findByRole("link", { name: "Open the pipeline" })).toHaveAttribute(
       "href",
       "/dashboard/pipelines/detail?namespace=default&name=build-and-verify"
     )
@@ -120,8 +120,8 @@ describe("PipelineYAMLEditor", () => {
     )
 
     render(<PipelineYAMLEditor />)
-    await user.click(screen.getByRole("button", { name: /Dry-run diff/i }))
+    await user.click(screen.getByRole("button", { name: "Compare with live" }))
     expect(await screen.findByText(/cycle detected/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: /Confirm & apply Pipeline/i })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Apply it" })).toBeDisabled()
   })
 })

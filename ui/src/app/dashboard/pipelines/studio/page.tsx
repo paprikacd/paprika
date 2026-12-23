@@ -5,13 +5,13 @@ import { useSearchParams } from "next/navigation"
 
 import { WorkflowStudio } from "@/components/dashboard/workflow-studio"
 import { parseFleetQuery } from "@/lib/fleet-query"
-import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
+import { PageLoading } from "@/components/line/page-head"
 
 export default function PipelineStudioPage() {
   return (
     <Suspense
       fallback={
-        <PageLoading title="Studio">Loading</PageLoading>
+        <PageLoading title="Studio">Reading the workflows</PageLoading>
       }
     >
       <PipelineStudioContent />
@@ -25,15 +25,5 @@ function PipelineStudioContent() {
   const namespace = query.namespaces.length === 1 ? query.namespaces[0] : "paprika-system"
   const project = query.projects.length === 1 ? query.projects[0].name : "default"
 
-  return (
-    <div>
-      <PageHead
-        title="Studio"
-        say="Draw a workflow, check it, and publish it."
-      />
-      <PageBody>
-        <WorkflowStudio namespace={namespace} project={project} />
-      </PageBody>
-    </div>
-  )
+  return <WorkflowStudio namespace={namespace} project={project} />
 }

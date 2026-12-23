@@ -9,7 +9,6 @@ import {
   WorkflowGraphSpecProto,
   WorkflowNodeSpecProto,
   NodePositionProto,
-  NodeInputBindingProto,
   ConditionNodeConfigProto,
   FanInNodeConfigProto,
   AgentNodeConfigProto,
@@ -20,15 +19,25 @@ import {
   type TestWorkflowDraftResponse,
 } from "@/gen/paprika/workflows/v1/workflows_pb"
 import { createTransport } from "@/lib/transport"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { ConsoleButton } from "@/components/ui/console-button"
-import { StatusPill } from "@/components/ui/status-chip"
-import { WorkflowStudioCanvas } from "./workflow-studio-canvas"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
+import { Seg } from "@/components/ui/seg"
+import { cn } from "@/lib/utils"
+
+import { FIELD, Labelled, Notice } from "./page-bits"
+import { pieceLabel, WorkflowStudioCanvas, type PieceKind } from "./workflow-studio-canvas"
+import { WorkflowPieceInspector } from "./workflow-studio-inspector"
+import {
+  ChangeByWords,
+  ChecksTestVersions,
+  PieceList,
+  PiecePalette,
+  type Answer,
+  type LowerView,
+} from "./workflow-studio-panels"
 
 type StudioViewMode = "canvas" | "outline" | "source"
-
-const NODE_KINDS = ["trigger", "action", "agent", "condition", "wait", "fan_in", "verify"] as const
-const FIELD_TYPES = ["string", "integer", "number", "boolean", "resource_ref", "object", "array", "duration"] as const
 
 interface WorkflowStudioProps {
   namespace: string
@@ -47,7 +56,7 @@ function starterDraft(title: string): WorkflowGraphSpecProto {
   return new WorkflowGraphSpecProto({
     schemaVersion: 1,
     title: title || "New recovery workflow",
-    description: "Canonical workflow draft edited across Canvas, Outline, and Source views.",
+    description: "A workflow drawn in Studio.",
     nodes: [
       new WorkflowNodeSpecProto({
         id: "incident-trigger",
@@ -73,6 +82,11 @@ function starterDraft(title: string): WorkflowGraphSpecProto {
   })
 }
 
+function countOf(n: number, thing: string): string {
+  return `${n} ${thing}${n === 1 ? "" : "s"}`
+}
+
+/** Draw a workflow, check it, and publish it. */
 export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
   const client = useMemo(() => createPromiseClient(WorkflowPlatformService, createTransport()), [])
 
@@ -99,10 +113,10 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
   } | null>(null)
 
   const [draftBoundaryNote, setDraftBoundaryNote] = useState(
-    "Draft changes do not affect running executions. Published workflow versions are immutable and pinned when a run starts."
+    "A draft does not touch a run. A run keeps the version it began with."
   )
   const [authoredEdgeNote, setAuthoredEdgeNote] = useState(
-    "Authored workflow execution dependencies are distinct from observed service-dependency telemetry."
+    "The lines here are the order you chose, not traffic between services."
   )
 
   const [newWorkflowId, setNewWorkflowId] = useState("")
@@ -110,7 +124,9 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
   const [aiPrompt, setAiPrompt] = useState("")
   const [proposal, setProposal] = useState<ProposeWorkflowDiffResponse | null>(null)
   const [testPreview, setTestPreview] = useState<TestWorkflowDraftResponse | null>(null)
-  const [testBranch, setTestBranch] = useState<"true" | "false" | "unknown">("true")
+  const [testBranch, setTestBranch] = useState<Answer>("true")
+  const [lowerView, setLowerView] = useState<LowerView>("checks")
+  const [creating, setCreating] = useState(false)
 
   const hydrateDetail = useCallback((wf: WorkflowDefinitionDetail) => {
     setDetail(wf)
@@ -128,9 +144,10 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
   }, [])
 
   const loadWorkflow = useCallback(
-    async (workflowId: string) => {
+    async (workflowId: string, stillWanted: () => boolean = () => true) => {
       try {
         const res = await client.getWorkflowDefinition({ namespace, project, workflowId })
+        if (!stillWanted()) return
         if (res.draftBoundaryNote) setDraftBoundaryNote(res.draftBoundaryNote)
         if (res.authoredEdgeNote) setAuthoredEdgeNote(res.authoredEdgeNote)
         if (res.workflow) {
@@ -138,48 +155,47 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
         }
         setErrorBanner(null)
       } catch (err) {
-        setErrorBanner(err instanceof Error ? err.message : "Failed to load workflow definition")
+        if (stillWanted()) {
+          setErrorBanner(err instanceof Error ? err.message : "Failed to load workflow definition")
+        }
       }
     },
     [client, hydrateDetail, namespace, project]
   )
 
-  useEffect(() => {
-    let cancelled = false
-    async function loadInitial() {
+  const loadInitial = useCallback(
+    async (stillWanted: () => boolean = () => true) => {
       try {
         const res = await client.listWorkflowDefinitions({ namespace, project })
-        if (cancelled) return
+        if (!stillWanted()) return
         setSummaries(res.workflows)
         if (res.draftBoundaryNote) setDraftBoundaryNote(res.draftBoundaryNote)
         if (res.authoredEdgeNote) setAuthoredEdgeNote(res.authoredEdgeNote)
         setErrorBanner(null)
         if (res.workflows.length > 0) {
-          const targetId = res.workflows[0].workflowId
-          const detailRes = await client.getWorkflowDefinition({ namespace, project, workflowId: targetId })
-          if (cancelled) return
-          if (detailRes.draftBoundaryNote) setDraftBoundaryNote(detailRes.draftBoundaryNote)
-          if (detailRes.authoredEdgeNote) setAuthoredEdgeNote(detailRes.authoredEdgeNote)
-          if (detailRes.workflow) {
-            hydrateDetail(detailRes.workflow)
-          }
+          await loadWorkflow(res.workflows[0].workflowId, stillWanted)
         } else {
           setDetail(null)
           setDraft(null)
         }
       } catch (err) {
-        if (!cancelled) {
+        if (stillWanted()) {
           setErrorBanner(err instanceof Error ? err.message : "Failed to list workflow definitions")
         }
       } finally {
-        if (!cancelled) setLoading(false)
+        if (stillWanted()) setLoading(false)
       }
-    }
-    void loadInitial()
+    },
+    [client, loadWorkflow, namespace, project]
+  )
+
+  useEffect(() => {
+    let wanted = true
+    void (async () => loadInitial(() => wanted))()
     return () => {
-      cancelled = true
+      wanted = false
     }
-  }, [client, hydrateDetail, namespace, project])
+  }, [loadInitial])
 
   const updateCanonicalDraft = useCallback((updater: (current: WorkflowGraphSpecProto) => void) => {
     setDraft((prev) => {
@@ -209,7 +225,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
   const handleCreateNewDraft = async () => {
     const id = newWorkflowId.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-")
     if (!id) {
-      setErrorBanner("Provide a workflow ID (e.g. canary-recovery) before creating a draft.")
+      setErrorBanner("Give the workflow an ID first, such as canary-recovery.")
       return
     }
     setBusyAction("create")
@@ -226,7 +242,8 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
         hydrateDetail(res.workflow)
         setNewWorkflowId("")
         setNewWorkflowTitle("")
-        setStatusNote(`Created draft r${res.workflow.draftRevision} for ${id}.`)
+        setStatusNote(`Draft ${res.workflow.draftRevision} of ${id} is ready.`)
+        setCreating(false)
         const listRes = await client.listWorkflowDefinitions({ namespace, project })
         setSummaries(listRes.workflows)
       }
@@ -252,7 +269,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
       if (res.conflict && res.workflow) {
         setConflictState({
           serverRevision: res.serverRevision,
-          message: res.conflictMessage || `Draft conflict: server is at revision ${res.serverRevision}.`,
+          message: res.conflictMessage || `The saved draft is already at ${res.serverRevision}.`,
           serverDetail: res.workflow,
         })
         return
@@ -261,8 +278,8 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
         hydrateDetail(res.workflow)
         setStatusNote(
           res.workflow.draftValidation?.valid
-            ? `Saved draft r${res.workflow.draftRevision} (valid for publication).`
-            : `Saved draft r${res.workflow.draftRevision} with ${res.workflow.draftValidation?.diagnostics.length ?? 0} diagnostic(s); last valid preview retained at r${res.workflow.lastValidRevision}.`
+            ? `Saved as draft ${res.workflow.draftRevision}. It can be published.`
+            : `Saved as draft ${res.workflow.draftRevision}, with ${countOf(res.workflow.draftValidation?.diagnostics.length ?? 0, "thing")} to fix. Draft ${res.workflow.lastValidRevision} is the last that worked.`
         )
         const listRes = await client.listWorkflowDefinitions({ namespace, project })
         setSummaries(listRes.workflows)
@@ -284,12 +301,12 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
         project,
         workflowId: detail.workflowId,
         expectedRevision: detail.draftRevision,
-        releaseNote: `Published from Workflow Studio draft r${detail.draftRevision}`,
+        releaseNote: `Published from Studio, draft ${detail.draftRevision}`,
       })
       if (res.workflow) {
         hydrateDetail(res.workflow)
         setStatusNote(
-          `Published immutable v${res.published?.version ?? 0} (${res.published?.digest.slice(0, 18) ?? ""}) — running executions remain pinned to their starting version.`
+          `Version ${res.published?.version ?? "not reported"} is published. Runs that already began keep the version they began with.`
         )
         const listRes = await client.listWorkflowDefinitions({ namespace, project })
         setSummaries(listRes.workflows)
@@ -316,7 +333,7 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
       setProposal(res)
       setStatusNote(null)
     } catch (err) {
-      setErrorBanner(err instanceof Error ? err.message : "Failed to generate AI graph proposal")
+      setErrorBanner(err instanceof Error ? err.message : "The change could not be drafted")
     } finally {
       setBusyAction(null)
     }
@@ -329,13 +346,14 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
     setSourceText(serializeDraft(next))
     setSourceParseError(null)
     setProposal(null)
-    setStatusNote("Applied AI diff to working draft only. Save draft, Test, Publish, and Run remain separate actions.")
+    setStatusNote("It is in the draft now, and nowhere else. Save it, test it and publish it yourself.")
   }
 
-  const handleTestWorkflow = async (branchOverride?: "true" | "false" | "unknown") => {
+  const handleTestWorkflow = async (branchOverride?: Answer) => {
     if (!detail || !draft) return
     const branch = branchOverride ?? testBranch
     setTestBranch(branch)
+    setLowerView("test")
     setBusyAction("test")
     setErrorBanner(null)
     try {
@@ -354,14 +372,14 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
     }
   }
 
-  const addNodeByKind = (kind: (typeof NODE_KINDS)[number]) => {
+  const addNodeByKind = (kind: PieceKind) => {
     updateCanonicalDraft((d) => {
       const idx = d.nodes.length + 1
       const id = `${kind.replace("_", "-")}-${idx}`
       const prevId = d.nodes[d.nodes.length - 1]?.id
       const node = new WorkflowNodeSpecProto({
         id,
-        title: `${kind.replace("_", " ")} ${idx}`,
+        title: `${pieceLabel(kind)} ${idx}`,
         kind,
         order: idx,
         dependsOn: prevId && kind !== "trigger" ? [prevId] : [],
@@ -469,790 +487,300 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
   )
   const latestPublished = detail?.publishedVersions[detail.publishedVersions.length - 1] ?? null
 
-  if (loading && !detail) {
+  const newWorkflow = (
+    <form
+      aria-label="New workflow"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void handleCreateNewDraft()
+      }}
+      className="flex flex-wrap items-end gap-3"
+    >
+      <Labelled label="ID" className="w-48">
+        <input
+          type="text"
+          value={newWorkflowId}
+          onChange={(e) => setNewWorkflowId(e.target.value)}
+          placeholder="canary-recovery"
+          className={FIELD}
+        />
+      </Labelled>
+      <Labelled label="Name" className="w-56">
+        <input
+          type="text"
+          value={newWorkflowTitle}
+          onChange={(e) => setNewWorkflowTitle(e.target.value)}
+          placeholder="Canary recovery"
+          className={FIELD}
+        />
+      </Labelled>
+      <ConsoleButton type="submit" disabled={busyAction !== null}>
+        {busyAction === "create" ? "Starting" : "Start a draft"}
+      </ConsoleButton>
+    </form>
+  )
+
+  if (!detail || !draft) {
+    const failedToRead = Boolean(errorBanner) && summaries.length === 0 && busyAction === null
     return (
-      <Blueprint>
-        <div className="p-6 font-mono text-meta text-neutral-600">Loading workflow definitions…</div>
-      </Blueprint>
+      <>
+        <PageHead title="Studio" line={false} />
+        {loading ? (
+          <LineState kind="loading" title="Reading the workflows" className="mt-6" />
+        ) : (
+          <LineState
+            kind={failedToRead ? "error" : "empty"}
+            title={failedToRead ? "The workflows did not load." : "No workflow here yet"}
+            className="mt-6"
+            action={
+              failedToRead ? (
+                <ConsoleButton onClick={() => void loadInitial()}>Try again</ConsoleButton>
+              ) : (
+                newWorkflow
+              )
+            }
+          >
+            {failedToRead ? (
+              errorBanner
+            ) : (
+              <>
+                Nothing is drawn in{" "}
+                <span className="font-mono text-note">
+                  {namespace}/{project}
+                </span>
+                . A new draft begins with a start and one action.
+                {errorBanner ? ` ${errorBanner}` : ""}
+              </>
+            )}
+          </LineState>
+        )}
+      </>
     )
   }
 
+  const valid = Boolean(detail.draftValidation?.valid) && !sourceParseError
+  const say = [
+    `${countOf(draft.nodes.length, "piece")}, draft ${detail.draftRevision}`,
+    detail.basedOnVersion > 0 ? ` on top of version ${detail.basedOnVersion}. ` : ", never published. ",
+    sourceParseError
+      ? "The source does not read as a workflow."
+      : valid
+        ? "It can be published."
+        : `${countOf(diagnostics.length, "thing")} to fix before you publish.`,
+  ].join("")
+
   return (
-    <div className="space-y-4">
-      {errorBanner ? (
-        <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-4 py-2.5 text-sm text-status-failed-text">
-          {errorBanner}
-        </div>
-      ) : null}
-
-      {statusNote ? (
-        <div role="status" className="border border-status-healthy-line bg-status-healthy-fill px-4 py-2.5 text-sm text-status-healthy-text">
-          {statusNote}
-        </div>
-      ) : null}
-
-      {conflictState ? (
-        <div role="alert" className="border border-status-degraded-line bg-status-degraded-fill px-4 py-3 text-sm text-status-degraded-text">
-          <p className="font-semibold">Draft revision conflict (server is at r{conflictState.serverRevision})</p>
-          <p className="mt-1 text-note">{conflictState.message}</p>
-          <div className="mt-2.5 flex flex-wrap gap-2">
+    <div>
+      <PageHead
+        title={draft.title || detail.workflowId}
+        say={say}
+        line={false}
+        actions={
+          <>
+            {latestPublished ? (
+              <Link
+                href={`/dashboard/pipelines/runs/?workflow=${encodeURIComponent(detail.workflowId)}&version=${latestPublished.version}`}
+                className={consoleButtonClass("quiet")}
+              >
+                Run version {latestPublished.version}
+              </Link>
+            ) : null}
             <ConsoleButton
-              tone="secondary"
-              onClick={() => {
-                hydrateDetail(conflictState.serverDetail)
-                setStatusNote(`Reloaded server draft r${conflictState.serverRevision}.`)
-              }}
+              disabled={busyAction !== null || Boolean(sourceParseError)}
+              onClick={() => void handleTestWorkflow()}
             >
-              Reload server draft
+              {busyAction === "test" ? "Testing" : "Test it"}
+            </ConsoleButton>
+            <ConsoleButton
+              disabled={busyAction !== null || Boolean(sourceParseError)}
+              onClick={() => void handleSaveDraft()}
+            >
+              {busyAction === "save" ? "Saving" : "Save draft"}
             </ConsoleButton>
             <ConsoleButton
               tone="primary"
-              onClick={() => void handleSaveDraft(conflictState.serverRevision)}
+              disabled={busyAction !== null || !valid}
+              onClick={() => void handlePublishVersion()}
             >
-              Rebase &amp; retry save on r{conflictState.serverRevision}
+              {busyAction === "publish" ? "Publishing" : "Publish"}
+            </ConsoleButton>
+          </>
+        }
+      />
+
+      {errorBanner ? (
+        <Notice tone="fail" className="pt-3">
+          {errorBanner}
+        </Notice>
+      ) : null}
+      {statusNote ? (
+        <Notice tone="good" className="pt-3 font-medium">
+          {statusNote}
+        </Notice>
+      ) : null}
+      {conflictState ? (
+        <Notice tone="warn" role="alert" className="pt-3">
+          <p className="font-semibold">
+            Somebody saved draft {conflictState.serverRevision} while you were working.
+          </p>
+          <p>{conflictState.message}</p>
+          <div className="flex flex-wrap gap-2.5 pt-2.5">
+            <ConsoleButton
+              onClick={() => {
+                hydrateDetail(conflictState.serverDetail)
+                setStatusNote(`This is draft ${conflictState.serverRevision}, as it was saved.`)
+              }}
+            >
+              Take theirs
+            </ConsoleButton>
+            <ConsoleButton onClick={() => void handleSaveDraft(conflictState.serverRevision)}>
+              Save mine on top of {conflictState.serverRevision}
             </ConsoleButton>
           </div>
-        </div>
+        </Notice>
       ) : null}
 
-      {/* Top workflow selector + create bar */}
-      <Blueprint>
-        <BoardHeader
-          title={detail ? detail.draft?.title || detail.workflowId : "Create or select a workflow definition"}
-          meta={
-            detail ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-mono text-meta text-neutral-700">
-                  Draft r{detail.draftRevision}
-                  {detail.basedOnVersion > 0 ? ` · based on v${detail.basedOnVersion}` : " · unpublished"}
-                </span>
-                <StatusPill
-                  tone={detail.draftValidation?.valid && !sourceParseError ? "healthy" : "degraded"}
-                  label={
-                    sourceParseError
-                      ? "Source parse error"
-                      : detail.draftValidation?.valid
-                        ? "Valid for publish"
-                        : `${diagnostics.length} validation issue(s)`
-                  }
-                />
-              </div>
-            ) : undefined
-          }
-          actions={
-            detail ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <ConsoleButton
-                  tone="secondary"
-                  disabled={busyAction !== null || Boolean(sourceParseError)}
-                  onClick={() => void handleSaveDraft()}
-                >
-                  {busyAction === "save" ? "Saving…" : "Save draft"}
-                </ConsoleButton>
-                <ConsoleButton
-                  tone="secondary"
-                  disabled={busyAction !== null || Boolean(sourceParseError)}
-                  onClick={() => void handleTestWorkflow()}
-                >
-                  {busyAction === "test" ? "Testing…" : "Test workflow"}
-                </ConsoleButton>
-                <ConsoleButton
-                  tone="primary"
-                  disabled={busyAction !== null || !detail.draftValidation?.valid || Boolean(sourceParseError)}
-                  onClick={() => void handlePublishVersion()}
-                >
-                  {busyAction === "publish" ? "Publishing…" : "Publish version"}
-                </ConsoleButton>
-                {latestPublished ? (
-                  <Link
-                    href={`/dashboard/pipelines/runs/?workflow=${encodeURIComponent(detail.workflowId)}&version=${latestPublished.version}`}
-                    className="inline-flex items-center border border-rule-strong bg-card px-3 py-1.5 font-mono text-meta font-semibold text-foreground hover:bg-inset"
-                  >
-                    Run v{latestPublished.version}
-                  </Link>
-                ) : null}
-              </div>
-            ) : undefined
-          }
-        />
-
-        <div className="border-t border-rule bg-inset/40 px-4 py-3">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            {summaries.length > 0 ? (
-              <label className="flex min-w-[200px] flex-col gap-1">
-                <span className="text-kicker text-neutral-600">Workflow definition</span>
-                <select
-                  aria-label="Select workflow definition"
-                  value={selectedWorkflowId}
-                  onChange={(e) => void loadWorkflow(e.target.value)}
-                  className="border border-rule-strong bg-card px-2.5 py-1.5 font-mono text-meta text-foreground"
-                >
-                  {summaries.map((wf) => (
-                    <option key={wf.workflowId} value={wf.workflowId}>
-                      {wf.title || wf.workflowId} (r{wf.draftRevision} · v{wf.latestPublishedVersion})
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <p className="text-sm text-neutral-700">
-                No persisted workflow definitions in <span className="font-mono">{namespace}/{project}</span> yet.
-              </p>
-            )}
-
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="flex flex-col gap-1">
-                <span className="text-kicker text-neutral-600">New workflow ID</span>
-                <input
-                  type="text"
-                  value={newWorkflowId}
-                  onChange={(e) => setNewWorkflowId(e.target.value)}
-                  placeholder="canary-recovery"
-                  className="w-40 border border-rule-strong bg-card px-2.5 py-1.5 font-mono text-meta text-foreground"
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className="text-kicker text-neutral-600">Title</span>
-                <input
-                  type="text"
-                  value={newWorkflowTitle}
-                  onChange={(e) => setNewWorkflowTitle(e.target.value)}
-                  placeholder="Canary recovery"
-                  className="w-44 border border-rule-strong bg-card px-2.5 py-1.5 text-sm text-foreground"
-                />
-              </label>
-              <ConsoleButton tone="secondary" disabled={busyAction !== null} onClick={() => void handleCreateNewDraft()}>
-                New draft
-              </ConsoleButton>
-            </div>
+      <div className="mt-4 grid items-start gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_288px]">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2.5 pb-3">
+            <select
+              aria-label="Workflow"
+              value={selectedWorkflowId}
+              onChange={(e) => void loadWorkflow(e.target.value)}
+              className={cn(FIELD, "w-auto max-w-full")}
+            >
+              {summaries.map((wf) => (
+                <option key={wf.workflowId} value={wf.workflowId}>
+                  {wf.title || wf.workflowId}, draft {wf.draftRevision}
+                  {wf.latestPublishedVersion > 0 ? `, version ${wf.latestPublishedVersion}` : ""}
+                </option>
+              ))}
+            </select>
+            <ConsoleButton
+              tone="quiet"
+              aria-expanded={creating}
+              onClick={() => setCreating((open) => !open)}
+            >
+              New workflow
+            </ConsoleButton>
+            <Seg
+              label="Show the workflow as"
+              options={[
+                { value: "canvas", label: "Board" },
+                { value: "outline", label: "List" },
+                { value: "source", label: "Source" },
+              ]}
+              value={viewMode}
+              onValueChange={setViewMode}
+              className="ml-auto"
+            />
           </div>
-        </div>
-      </Blueprint>
+          {creating ? <div className="pb-4">{newWorkflow}</div> : null}
 
-      {detail && draft ? (
-        <>
-          {/* AI Authoring Diff Proposal Bar */}
-          <Blueprint>
-            <div className="px-4 py-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="wf-ai-prompt" className="sr-only">
-                  Describe a workflow or propose a change
-                </label>
-                <input
-                  id="wf-ai-prompt"
-                  type="text"
-                  value={aiPrompt}
-                  onChange={(e) => setAiPrompt(e.target.value)}
-                  placeholder="Describe a workflow or propose a change (e.g. Add missing evidence branch and approval gate)"
-                  className="min-w-[220px] flex-1 border border-rule-strong bg-card px-3 py-1.5 text-sm text-foreground"
-                />
-                <ConsoleButton
-                  tone="secondary"
-                  disabled={busyAction !== null || !aiPrompt.trim() || Boolean(sourceParseError)}
-                  onClick={() => void handleProposeDiff()}
-                >
-                  {busyAction === "propose" ? "Proposing…" : "Draft with AI"}
-                </ConsoleButton>
-              </div>
-              <p className="mt-1.5 font-mono text-meta text-neutral-600">
-                AI proposals inspect nodes, typed bindings, effect scope, and branches before Apply. Apply edits the draft only; Test, Publish, and Run are separate actions.
-              </p>
-
-              {proposal ? (
-                <div data-testid="workflow-ai-proposal" className="mt-3 border border-status-progressing-line bg-status-progressing-fill p-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="text-kicker font-semibold text-status-progressing-text">
-                        AI Graph Diff · {proposal.proposalId} (base r{proposal.baseDraftRevision})
-                      </p>
-                      <p className="text-sm text-foreground">{proposal.summary}</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <ConsoleButton tone="primary" onClick={handleApplyProposalToDraft}>
-                        Apply to draft
-                      </ConsoleButton>
-                      <ConsoleButton tone="secondary" onClick={() => setProposal(null)}>
-                        Discard
-                      </ConsoleButton>
-                    </div>
-                  </div>
-                  <p className="mt-1.5 text-note text-status-progressing-text">{proposal.boundaryNotice}</p>
-                  <ul className="mt-2.5 divide-y divide-status-progressing-line border border-status-progressing-line bg-card">
-                    {proposal.changes.map((ch, idx) => (
-                      <li key={`${ch.targetId}-${idx}`} className="flex flex-wrap items-start justify-between gap-2 px-3 py-2 text-note">
-                        <div className="min-w-0 flex-1">
-                          <span className="mr-2 inline-block border border-rule bg-inset px-1.5 py-0.5 text-meta">
-                            {ch.category}/{ch.operation}
-                          </span>
-                          <span className="font-mono font-semibold">{ch.targetId}</span>
-                          <p className="mt-0.5 text-neutral-700">{ch.summary}</p>
-                          {ch.detail ? <p className="text-neutral-500">{ch.detail}</p> : null}
-                        </div>
-                        {ch.riskLevel ? (
-                          <span className="text-meta text-neutral-600">
-                            risk:{ch.riskLevel}
-                          </span>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-            </div>
-          </Blueprint>
-
-          {/* Stubbed Test Preview Drawer */}
-          {testPreview ? (
-            <Blueprint>
-              <div data-testid="workflow-test-preview" className="px-4 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-kicker font-semibold text-status-degraded-text">
-                      {testPreview.safetyNotice}
-                    </p>
-                    <p className="mt-0.5 text-sm text-foreground">
-                      Simulated draft r{testPreview.draftRevision} under branch{" "}
-                      <span className="font-mono font-semibold">{testPreview.branchScenario}</span> · production calls blocked:{" "}
-                      <span className="font-mono font-semibold">{String(testPreview.productionBlocked)}</span>
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(["true", "false", "unknown"] as const).map((b) => (
-                      <ConsoleButton
-                        key={b}
-                        tone={testBranch === b ? "primary" : "secondary"}
-                        onClick={() => void handleTestWorkflow(b)}
-                      >
-                        Branch: {b}
-                      </ConsoleButton>
-                    ))}
-                    <ConsoleButton tone="secondary" onClick={() => setTestPreview(null)}>
-                      Close
-                    </ConsoleButton>
-                  </div>
-                </div>
-                <ul className="mt-2.5 divide-y divide-rule border border-rule">
-                  {testPreview.steps.map((s) => (
-                    <li key={s.nodeId} className="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 text-note">
-                      <span className="font-mono font-semibold">
-                        {s.nodeId} <span className="font-normal text-neutral-500">[{s.kind}]</span>
-                      </span>
-                      <span className="text-neutral-700">{s.summary}</span>
-                      <StatusPill
-                        tone={s.status === "stubbed_ok" ? "healthy" : s.status === "skipped_branch" ? "pending" : "degraded"}
-                        label={s.effectStubbed ? `${s.status} (effect stubbed)` : s.status}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Blueprint>
-          ) : null}
-
-          {/* Last Valid Preview Banner whenever draft has validation issues */}
-          {(!detail.draftValidation?.valid || sourceParseError) && detail.lastValidSnapshot ? (
-            <div className="flex flex-wrap items-center justify-between gap-2 border border-status-degraded-line bg-status-degraded-fill px-4 py-2 text-note text-status-degraded-text">
+          {!valid && detail.lastValidSnapshot ? (
+            <Notice tone="warn" className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-3">
               <span>
-                Working draft retains invalid edits ({sourceParseError ? "JSON parse error" : `${diagnostics.length} diagnostic(s)`}). Last valid preview preserved at{" "}
-                <span className="font-mono font-semibold">r{detail.lastValidRevision}</span>.
+                Your edits are kept as they are. Draft {detail.lastValidRevision} is the last that
+                worked.
               </span>
-              <ConsoleButton tone="secondary" onClick={() => setShowLastValidPreview((v) => !v)}>
-                {showLastValidPreview ? "Return to working draft" : `Inspect last valid preview (r${detail.lastValidRevision})`}
+              <ConsoleButton onClick={() => setShowLastValidPreview((v) => !v)}>
+                {showLastValidPreview ? "Back to mine" : `Look at draft ${detail.lastValidRevision}`}
               </ConsoleButton>
-            </div>
+            </Notice>
           ) : null}
 
-          {/* Main 2-column Studio workspace (stacks cleanly at 390px) */}
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-            {/* Left: Canvas / Outline / Source synchronized over ONE canonical draft */}
-            <div className="min-w-0 space-y-3 lg:col-span-8">
-              <Blueprint>
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-4 py-2.5">
-                  <div role="tablist" aria-label="Workflow editor views" className="flex flex-wrap gap-1">
-                    {(["canvas", "outline", "source"] as const).map((mode) => (
-                      <button
-                        key={mode}
-                        type="button"
-                        role="tab"
-                        aria-selected={viewMode === mode}
-                        onClick={() => setViewMode(mode)}
-                        className={`border px-3 py-1 font-mono text-meta ${
-                          viewMode === mode
-                            ? "border-primary bg-primary/10 font-semibold text-foreground"
-                            : "border-rule bg-card text-neutral-600 hover:text-foreground"
-                        }`}
-                      >
-                        {mode}
-                      </button>
-                    ))}
-                  </div>
+          {viewMode === "canvas" && activeDraft ? (
+            <WorkflowStudioCanvas
+              draft={activeDraft}
+              selectedNodeId={selectedNode?.id ?? null}
+              diagnosticNodeIds={diagnosticNodeIds}
+              onSelectNode={setSelectedNodeId}
+              onNudgeNode={nudgeNode}
+            />
+          ) : null}
+          {viewMode === "outline" && activeDraft ? (
+            <PieceList
+              draft={activeDraft}
+              selectedId={selectedNode?.id ?? null}
+              wrongIds={diagnosticNodeIds}
+              readOnly={showLastValidPreview}
+              onSelect={setSelectedNodeId}
+              onReorder={reorderNode}
+              onRemove={removeNode}
+            />
+          ) : null}
+          {viewMode === "source" ? (
+            <Labelled label="The draft as JSON">
+              <textarea
+                data-testid="workflow-studio-source"
+                rows={22}
+                spellCheck={false}
+                readOnly={showLastValidPreview}
+                value={showLastValidPreview && activeDraft ? serializeDraft(activeDraft) : sourceText}
+                onChange={(e) => handleSourceChange(e.target.value)}
+                className="w-full rounded-[4px] border border-input bg-inset p-3.5 font-mono text-note leading-5 font-normal text-foreground"
+              />
+              {sourceParseError ? (
+                <span role="alert" className="text-status-failed-text">
+                  This does not read as a workflow yet, and it stays as you typed it:{" "}
+                  {sourceParseError}
+                </span>
+              ) : null}
+            </Labelled>
+          ) : null}
+          {!showLastValidPreview && viewMode !== "source" ? <PiecePalette onAdd={addNodeByKind} /> : null}
 
-                  {/* Non-drag keyboard-accessible add node palette */}
-                  {!showLastValidPreview ? (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="mr-1 text-meta text-neutral-600">Add:</span>
-                      {NODE_KINDS.map((k) => (
-                        <button
-                          key={k}
-                          type="button"
-                          onClick={() => addNodeByKind(k)}
-                          className="border border-rule bg-card px-2 py-0.5 font-mono text-meta text-neutral-700 hover:border-rule-strong hover:text-foreground"
-                        >
-                          +{k.replace("_", "-")}
-                        </button>
-                      ))}
-                    </div>
-                  ) : null}
-                </div>
-
-                <div className="p-4">
-                  {viewMode === "canvas" && activeDraft ? (
-                    <div className="space-y-2">
-                      <WorkflowStudioCanvas
-                        draft={activeDraft}
-                        selectedNodeId={selectedNode?.id ?? null}
-                        diagnosticNodeIds={diagnosticNodeIds}
-                        onSelectNode={(id) => setSelectedNodeId(id)}
-                        onNudgeNode={nudgeNode}
-                      />
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-meta text-neutral-600">
-                        <span>Persisted coordinates locked · elapsed-time refresh never reruns graph layout.</span>
-                        <span>Select a node and press Arrow keys to reposition.</span>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  {viewMode === "outline" && activeDraft ? (
-                    <ol data-testid="workflow-studio-outline" className="divide-y divide-rule border border-rule">
-                      {activeDraft.nodes.map((node, index) => {
-                        const isSelected = selectedNode?.id === node.id
-                        const hasErr = diagnosticNodeIds.has(node.id)
-                        return (
-                          <li
-                            key={node.id}
-                            className={`flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
-                              isSelected ? "bg-primary/5" : "bg-card"
-                            }`}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono text-note text-neutral-500">#{index + 1}</span>
-                                <span className="border border-rule bg-inset px-1.5 py-0.5 text-meta">
-                                  {node.kind}
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedNodeId(node.id)}
-                                  className="text-left text-sm font-semibold text-foreground underline-offset-2 hover:underline"
-                                >
-                                  {node.title || node.id}
-                                </button>
-                                {hasErr ? <StatusPill tone="degraded" label="Diagnostic" /> : null}
-                              </div>
-                              <p className="mt-1 break-words font-mono text-meta text-neutral-600">
-                                id={node.id}
-                                {node.actionRef ? ` · ${node.actionRef.actionId}@v${node.actionRef.version}` : ""}
-                                {node.dependsOn.length > 0 ? ` · after: ${node.dependsOn.join(", ")}` : ""}
-                                {node.condition
-                                  ? ` · true→${node.condition.trueTarget || "?"} | false→${node.condition.falseTarget || "?"} | unknown→${node.condition.unknownTarget || "?"}`
-                                  : ""}
-                              </p>
-                            </div>
-                            {!showLastValidPreview ? (
-                              <div className="flex flex-wrap items-center gap-1">
-                                <button
-                                  type="button"
-                                  aria-label={`Move ${node.id} up`}
-                                  disabled={index === 0}
-                                  onClick={() => reorderNode(node.id, -1)}
-                                  className="border border-rule px-2 py-1 font-mono text-meta disabled:opacity-40"
-                                >
-                                  Up
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label={`Move ${node.id} down`}
-                                  disabled={index === activeDraft.nodes.length - 1}
-                                  onClick={() => reorderNode(node.id, 1)}
-                                  className="border border-rule px-2 py-1 font-mono text-meta disabled:opacity-40"
-                                >
-                                  Down
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedNodeId(node.id)}
-                                  className="border border-rule px-2 py-1 font-mono text-meta"
-                                >
-                                  Inspect
-                                </button>
-                                <button
-                                  type="button"
-                                  aria-label={`Remove ${node.id}`}
-                                  onClick={() => removeNode(node.id)}
-                                  className="border border-status-failed-line px-2 py-1 font-mono text-meta text-status-failed-text"
-                                >
-                                  Remove
-                                </button>
-                              </div>
-                            ) : null}
-                          </li>
-                        )
-                      })}
-                    </ol>
-                  ) : null}
-
-                  {viewMode === "source" ? (
-                    <div className="space-y-2">
-                      <label htmlFor="workflow-source-editor" className="block text-kicker text-neutral-600">
-                        Canonical workflow JSON source (edits same draft as Canvas and Outline)
-                      </label>
-                      <textarea
-                        id="workflow-source-editor"
-                        data-testid="workflow-studio-source"
-                        rows={18}
-                        readOnly={showLastValidPreview}
-                        value={showLastValidPreview && activeDraft ? serializeDraft(activeDraft) : sourceText}
-                        onChange={(e) => handleSourceChange(e.target.value)}
-                        className="w-full border border-rule-strong bg-card p-3 font-mono text-note text-foreground"
-                      />
-                      {sourceParseError ? (
-                        <p role="alert" className="font-mono text-note text-status-failed-text">
-                          Parse error (retained in editor): {sourceParseError}
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              </Blueprint>
-
-              {/* Validation diagnostics + immutable published versions */}
-              <Blueprint>
-                <div className="grid grid-cols-1 divide-y divide-rule md:grid-cols-2 md:divide-x md:divide-y-0">
-                  <div className="p-4">
-                    <h2 className="text-kicker font-semibold text-neutral-600">
-                      Validation diagnostics ({diagnostics.length})
-                    </h2>
-                    {diagnostics.length === 0 ? (
-                      <p className="mt-2 text-note text-status-healthy-text">
-                        All checks passed: node identity, pinned action versions, dependencies, cycles, typed bindings, three-valued branch coverage, and required fan-in evidence.
-                      </p>
-                    ) : (
-                      <ul className="mt-2 space-y-1.5">
-                        {diagnostics.map((d, idx) => (
-                          <li key={`${d.code}-${idx}`} className="border border-status-degraded-line bg-status-degraded-fill px-2.5 py-1.5 text-note">
-                            <span className="font-mono font-semibold text-status-degraded-text">[{d.code}]</span>{" "}
-                            {d.nodeId ? (
-                              <button
-                                type="button"
-                                onClick={() => setSelectedNodeId(d.nodeId)}
-                                className="font-mono underline"
-                              >
-                                {d.nodeId}
-                              </button>
-                            ) : null}
-                            <p className="mt-0.5 text-neutral-800">{d.message}</p>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div className="p-4">
-                    <h2 className="text-kicker font-semibold text-neutral-600">
-                      Immutable published versions ({detail.publishedVersions.length})
-                    </h2>
-                    {detail.publishedVersions.length === 0 ? (
-                      <p className="mt-2 text-note text-neutral-600">
-                        No immutable version published yet. Fix diagnostics and click Publish version.
-                      </p>
-                    ) : (
-                      <ul className="mt-2 space-y-1.5">
-                        {detail.publishedVersions.map((v) => (
-                          <li key={v.version} className="border border-rule bg-inset/40 px-2.5 py-1.5 font-mono text-note">
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="font-semibold text-foreground">v{v.version}</span>
-                              <span className="truncate text-meta text-neutral-600">{v.digest.slice(0, 22)}</span>
-                            </div>
-                            {v.releaseNote ? <p className="mt-0.5 font-sans text-neutral-700">{v.releaseNote}</p> : null}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              </Blueprint>
-            </div>
-
-            {/* Right (or reachable inline below on 390px): Node Inspector */}
-            <div className="min-w-0 lg:col-span-4">
-              <Blueprint>
-                <div data-testid="workflow-node-inspector" className="p-4">
-                  <h2 className="text-kicker font-semibold text-neutral-600">
-                    Node inspector
-                  </h2>
-                  {selectedNode ? (
-                    <div className="mt-3 space-y-3 text-note">
-                      <div>
-                        <p className="font-mono text-sm font-semibold text-foreground">{selectedNode.title || selectedNode.id}</p>
-                        <p className="font-mono text-meta text-neutral-600">
-                          id={selectedNode.id} · kind={selectedNode.kind} · order #{selectedNode.order}
-                        </p>
-                      </div>
-
-                      <label className="block space-y-1">
-                        <span className="text-meta text-neutral-600">Title</span>
-                        <input
-                          type="text"
-                          disabled={showLastValidPreview}
-                          value={selectedNode.title}
-                          onChange={(e) =>
-                            updateCanonicalDraft((d) => {
-                              const n = d.nodes.find((item) => item.id === selectedNode.id)
-                              if (n) n.title = e.target.value
-                            })
-                          }
-                          className="w-full border border-rule-strong bg-card px-2 py-1 text-note"
-                        />
-                      </label>
-
-                      {selectedNode.kind === "action" || selectedNode.kind === "verify" ? (
-                        <div className="space-y-2 border border-rule bg-inset/40 p-2.5">
-                          <p className="text-meta font-semibold text-neutral-600">Pinned action (#263)</p>
-                          <div className="grid grid-cols-3 gap-1.5">
-                            <input
-                              aria-label="Pinned action ID"
-                              type="text"
-                              disabled={showLastValidPreview}
-                              value={selectedNode.actionRef?.actionId ?? ""}
-                              onChange={(e) =>
-                                updateCanonicalDraft((d) => {
-                                  const n = d.nodes.find((item) => item.id === selectedNode.id)
-                                  if (!n) return
-                                  n.actionRef = new PinnedActionAllowlistEntry({
-                                    ...n.actionRef,
-                                    actionId: e.target.value,
-                                  })
-                                })
-                              }
-                              className="col-span-2 border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
-                              placeholder="action-id"
-                            />
-                            <input
-                              aria-label="Pinned action version"
-                              type="number"
-                              min={1}
-                              disabled={showLastValidPreview}
-                              value={selectedNode.actionRef?.version ?? 1}
-                              onChange={(e) =>
-                                updateCanonicalDraft((d) => {
-                                  const n = d.nodes.find((item) => item.id === selectedNode.id)
-                                  if (!n) return
-                                  n.actionRef = new PinnedActionAllowlistEntry({
-                                    ...n.actionRef,
-                                    version: Number(e.target.value) || 0,
-                                  })
-                                })
-                              }
-                              className="border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
-                            />
-                          </div>
-                        </div>
-                      ) : null}
-
-                      {selectedNode.kind === "condition" ? (
-                        <div className="space-y-2 border border-status-degraded-line bg-status-degraded-fill p-2.5">
-                          <p className="text-meta font-semibold text-status-degraded-text">
-                            Three-valued condition (unknown separate from false)
-                          </p>
-                          <input
-                            aria-label="Condition expression"
-                            type="text"
-                            disabled={showLastValidPreview}
-                            value={selectedNode.condition?.expression ?? ""}
-                            onChange={(e) =>
-                              updateCanonicalDraft((d) => {
-                                const n = d.nodes.find((item) => item.id === selectedNode.id)
-                                if (!n) return
-                                n.condition = new ConditionNodeConfigProto({
-                                  ...n.condition,
-                                  expression: e.target.value,
-                                })
-                              })
-                            }
-                            className="w-full border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
-                            placeholder="investigate.planReady == true"
-                          />
-                          {(["trueTarget", "falseTarget", "unknownTarget"] as const).map((field) => (
-                            <label key={field} className="block space-y-0.5">
-                              <span className="text-meta text-neutral-700">
-                                {field === "trueTarget"
-                                  ? "True branch target"
-                                  : field === "falseTarget"
-                                    ? "False branch target"
-                                    : "Unknown / missing evidence target"}
-                              </span>
-                              <select
-                                aria-label={field}
-                                disabled={showLastValidPreview}
-                                value={selectedNode.condition?.[field] ?? ""}
-                                onChange={(e) =>
-                                  updateCanonicalDraft((d) => {
-                                    const n = d.nodes.find((item) => item.id === selectedNode.id)
-                                    if (!n) return
-                                    n.condition = new ConditionNodeConfigProto({
-                                      ...n.condition,
-                                      [field]: e.target.value,
-                                    })
-                                  })
-                                }
-                                className="w-full border border-rule-strong bg-card px-2 py-1 font-mono text-meta"
-                              >
-                                <option value="">-- select target node --</option>
-                                {draft.nodes
-                                  .filter((cand) => cand.id !== selectedNode.id)
-                                  .map((cand) => (
-                                    <option key={cand.id} value={cand.id}>
-                                      {cand.title || cand.id} ({cand.id})
-                                    </option>
-                                  ))}
-                              </select>
-                            </label>
-                          ))}
-                        </div>
-                      ) : null}
-
-                      {/* Non-drag upstream connection editor */}
-                      <div className="space-y-1.5 border border-rule p-2.5">
-                        <p className="text-meta font-semibold text-neutral-600">
-                          Authored upstream dependencies
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {draft.nodes
-                            .filter((cand) => cand.id !== selectedNode.id && cand.kind !== "group")
-                            .map((cand) => {
-                              const active = selectedNode.dependsOn.includes(cand.id)
-                              return (
-                                <button
-                                  key={cand.id}
-                                  type="button"
-                                  disabled={showLastValidPreview}
-                                  aria-pressed={active}
-                                  onClick={() => toggleUpstreamDep(selectedNode.id, cand.id)}
-                                  className={`border px-2 py-0.5 font-mono text-[11px] ${
-                                    active
-                                      ? "border-primary bg-primary/10 font-semibold text-foreground"
-                                      : "border-rule bg-card text-neutral-600"
-                                  }`}
-                                >
-                                  {active ? "✓ " : "+ "}
-                                  {cand.id}
-                                </button>
-                              )
-                            })}
-                        </div>
-                      </div>
-
-                      {/* Typed input bindings */}
-                      <div className="space-y-1.5 border border-rule p-2.5">
-                        <div className="flex items-center justify-between">
-                          <p className="text-meta font-semibold text-neutral-600">
-                            Typed input bindings ({selectedNode.bindings.length})
-                          </p>
-                          {!showLastValidPreview ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                updateCanonicalDraft((d) => {
-                                  const n = d.nodes.find((item) => item.id === selectedNode.id)
-                                  if (!n) return
-                                  n.bindings.push(
-                                    new NodeInputBindingProto({
-                                      inputName: `input_${n.bindings.length + 1}`,
-                                      expectedType: "string",
-                                      required: true,
-                                      sourceNodeId: n.dependsOn[0] ?? "",
-                                      sourceOutputName: "output",
-                                      sourceOutputType: "string",
-                                    })
-                                  )
-                                })
-                              }
-                              className="font-mono text-meta text-primary underline"
-                            >
-                              + Add binding
-                            </button>
-                          ) : null}
-                        </div>
-                        {selectedNode.bindings.length === 0 ? (
-                          <p className="text-meta text-neutral-500">No typed input bindings configured.</p>
-                        ) : (
-                          <ul className="space-y-1.5">
-                            {selectedNode.bindings.map((b, idx) => (
-                              <li key={`${b.inputName}-${idx}`} className="border border-rule bg-inset/40 p-2 font-mono text-meta">
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="font-semibold">{b.inputName}</span>
-                                  <select
-                                    aria-label={`Type for binding ${b.inputName}`}
-                                    disabled={showLastValidPreview}
-                                    value={b.expectedType || "string"}
-                                    onChange={(e) =>
-                                      updateCanonicalDraft((d) => {
-                                        const n = d.nodes.find((item) => item.id === selectedNode.id)
-                                        if (n?.bindings[idx]) n.bindings[idx].expectedType = e.target.value
-                                      })
-                                    }
-                                    className="border border-rule bg-card px-1 py-0.5 text-meta"
-                                  >
-                                    {FIELD_TYPES.map((ft) => (
-                                      <option key={ft} value={ft}>
-                                        {ft}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-                                <p className="mt-0.5 break-all text-neutral-600">
-                                  {b.sourceNodeId ? `← ${b.sourceNodeId}.${b.sourceOutputName}` : `= ${b.literalJson || "(unbound)"}`}
-                                </p>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      {/* Deliberate position controls (non-drag accessible) */}
-                      <div className="space-y-1.5 border border-rule p-2.5">
-                        <p className="text-meta font-semibold text-neutral-600">
-                          Persisted canvas coordinates
-                        </p>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-mono text-meta text-neutral-700">
-                            x={selectedNode.position?.x ?? 0}, y={selectedNode.position?.y ?? 0}
-                          </span>
-                          {!showLastValidPreview ? (
-                            <div className="flex gap-1">
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, -20, 0)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">←</button>
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 0, -20)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">↑</button>
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 0, 20)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">↓</button>
-                              <button type="button" onClick={() => nudgeNode(selectedNode.id, 20, 0)} className="border border-rule px-1.5 py-0.5 font-mono text-meta">→</button>
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-                    </div>
-                  ) : (
-                    <p className="mt-2 text-note text-neutral-600">Select a node in Canvas or Outline to inspect.</p>
-                  )}
-
-                  <div className="mt-4 space-y-1 border-t border-rule pt-3 font-mono text-meta text-neutral-600">
-                    <p>{draftBoundaryNote}</p>
-                    <p>{authoredEdgeNote}</p>
-                  </div>
-                </div>
-              </Blueprint>
-            </div>
+          <div className="mt-6 grid items-start gap-x-9 gap-y-8 lg:grid-cols-2">
+            <ChangeByWords
+              prompt={aiPrompt}
+              onPrompt={setAiPrompt}
+              busy={busyAction === "propose"}
+              disabled={busyAction !== null || Boolean(sourceParseError)}
+              proposal={proposal}
+              onPropose={() => void handleProposeDiff()}
+              onApply={handleApplyProposalToDraft}
+              onDiscard={() => setProposal(null)}
+            />
+            <ChecksTestVersions
+              view={lowerView}
+              onView={setLowerView}
+              detail={detail}
+              testPreview={testPreview}
+              testBranch={testBranch}
+              onTest={(branch) => void handleTestWorkflow(branch)}
+              onSelect={setSelectedNodeId}
+            />
           </div>
-        </>
-      ) : null}
+        </div>
+
+        <aside
+          aria-label="The piece you picked"
+          data-testid="workflow-node-inspector"
+          className="min-w-0 border-t-2 border-line pt-3"
+        >
+          {selectedNode ? (
+            <WorkflowPieceInspector
+              node={selectedNode}
+              draft={draft}
+              readOnly={showLastValidPreview}
+              onEdit={(change) =>
+                updateCanonicalDraft((d) => {
+                  const node = d.nodes.find((item) => item.id === selectedNode.id)
+                  if (node) change(node)
+                })
+              }
+              onToggleUpstream={(upstreamId) => toggleUpstreamDep(selectedNode.id, upstreamId)}
+              onNudge={(dx, dy) => nudgeNode(selectedNode.id, dx, dy)}
+              onRemove={() => removeNode(selectedNode.id)}
+            />
+          ) : (
+            <p className="text-(--text-secondary)">Pick a piece to see what it does.</p>
+          )}
+          <p className="mt-5 border-t border-rule pt-3 text-note text-muted-foreground">
+            {draftBoundaryNote} {authoredEdgeNote}
+          </p>
+        </aside>
+      </div>
     </div>
   )
 }

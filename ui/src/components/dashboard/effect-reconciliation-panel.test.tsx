@@ -1,9 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest"
-import { render, screen, fireEvent, waitFor } from "@testing-library/react"
+import { render, screen, fireEvent } from "@testing-library/react"
 import {
   ListEffectInvocationsResponse,
   EvaluateEffectSafetyScenarioResponse,
   EffectInvocationDetail,
+  EffectInvocationSummary,
   PinnedActionAllowlistEntry,
   TargetEffectBindingProto,
   EffectReconcileDecisionProto,
@@ -93,13 +94,67 @@ describe("EffectReconciliationPanel (#267)", () => {
     )
 
     render(<EffectReconciliationPanel namespace="commerce" project="checkout" />)
-    await waitFor(() => expect(screen.getByText(/No live target-bound effect invocations persisted/)).toBeTruthy())
+    expect(await screen.findByRole("heading", { name: "No effect yet" })).toBeTruthy()
+    expect(mockClient.evaluateEffectSafetyScenario).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole("button", { name: "Unattributed desired state" }))
-    await waitFor(() => expect(screen.getByTestId("effect-safety-scenario")).toBeTruthy())
-    expect(screen.getByText(/Invariants passed/)).toBeTruthy()
-    expect(screen.getByText(/Job NS isolated/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: /It is right, but by whom/ }))
+    expect(await screen.findByText(/This is an example/)).toBeTruthy()
+    expect(screen.getByText(/nothing proves that this run did it\./)).toBeTruthy()
     expect(screen.getByText(/opk-deadbeef1234/)).toBeTruthy()
     expect(screen.getByText(/paprika-jobs/)).toBeTruthy()
+    // Nobody can settle a made-up effect.
+    expect(screen.queryByRole("button", { name: "Settle it" })).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: /^Safety tests/ }))
+    expect(screen.getByTestId("effect-safety-scenario")).toBeTruthy()
+    expect(screen.getByText("Held")).toBeTruthy()
+    expect(screen.getByText(/a namespace of its own/)).toBeTruthy()
+
+    fireEvent.click(screen.getByRole("button", { name: "Close the example" }))
+    expect(screen.getByRole("heading", { name: "No effect yet" })).toBeTruthy()
+  })
+
+  it("settles an effect that never answered with what a person found", async () => {
+    const lost = {
+      invocationId: "inv-1",
+      phase: "outcome_unknown",
+      attribution: "uncertain_preserved",
+      actionCompletion: "outcome_unknown",
+    }
+    mockClient.listEffectInvocations.mockResolvedValue(
+      new ListEffectInvocationsResponse({
+        invocations: [new EffectInvocationSummary({ ...lost, actionId: "paprika.restart-workload", actionVersion: 1 })],
+      })
+    )
+    const detail = { ...lost, operationKey: "op-1", actionRef: new PinnedActionAllowlistEntry({ actionId: "paprika.restart-workload", version: 1 }) }
+    mockClient.getEffectInvocation.mockResolvedValue({ invocation: new EffectInvocationDetail(detail) })
+    mockClient.reconcileEffectInvocation.mockResolvedValue({
+      invocation: new EffectInvocationDetail({
+        ...detail,
+        phase: "action_completed",
+        attribution: "attributed_to_this_invocation",
+        actionCompletion: "completed",
+      }),
+      decision: new EffectReconcileDecisionProto({ summary: "The receipt matches." }),
+    })
+
+    render(<EffectReconciliationPanel namespace="commerce" project="checkout" />)
+    expect(await screen.findByText("1 effect: 1 never answered.")).toBeTruthy()
+    fireEvent.click(await screen.findByLabelText("A receipt with the same key"))
+    fireEvent.change(screen.getByLabelText(/Receipt id/), { target: { value: " rs-7 " } })
+    fireEvent.click(screen.getByRole("button", { name: "Settle it" }))
+
+    expect(await screen.findByText("The receipt matches.")).toBeTruthy()
+    expect(mockClient.reconcileEffectInvocation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        invocationId: "inv-1",
+        providerReceiptFound: true,
+        providerReceiptId: "rs-7",
+        providerReceiptOperationKey: "op-1",
+        providerConfirmedNotApplied: false,
+      })
+    )
+    expect(screen.getByText("1 effect: 1 proved.")).toBeTruthy()
+    expect(screen.queryByRole("button", { name: "Settle it" })).toBeNull()
   })
 })

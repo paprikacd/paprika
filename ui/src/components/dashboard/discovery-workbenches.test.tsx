@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const mockClient = {
@@ -15,11 +16,9 @@ vi.mock("@/lib/transport", () => ({
   createTransport: () => ({}),
 }))
 
-import {
-  AIWorkloadTraceWorkbench,
-  MissionDashboardWorkbench,
-  ResilienceRiskWorkbench,
-} from "./discovery-workbenches"
+import { AIWorkloadTraceWorkbench, stairs } from "./ai-trace-workbench"
+import { MissionDashboardWorkbench } from "./mission-dashboard-workbench"
+import { ResilienceRiskWorkbench } from "./resilience-risk-workbench"
 
 describe("Discovery prototypes (#274-#276)", () => {
   beforeEach(() => {
@@ -44,8 +43,20 @@ describe("Discovery prototypes (#274-#276)", () => {
     })
 
     render(<MissionDashboardWorkbench namespace="production" project="commerce" />)
-    expect(await screen.findByText(/draft_only=true, auto_saved=false/i)).toBeInTheDocument()
-    expect(screen.getByText("Checkout p95")).toBeInTheDocument()
+    expect(await screen.findByText(/Nothing is saved until a person saves it/)).toBeInTheDocument()
+    expect(screen.getByText("1 of 1 source found, 1 thing to put right, 1 chart. 10:12–10:30 UTC.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /^Checkout p95, draft/ })).toBeInTheDocument()
+    expect(screen.getByText("Dual s/ms scales")).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(screen.getByRole("button", { name: /^Checkout p95, draft/ }))
+    expect(screen.getByText("promql")).toBeInTheDocument()
+    const question = screen.getByRole("textbox", { name: "What do you want to find out?" })
+    await user.clear(question)
+    await user.type(question, "Why is it slow{Enter}")
+    expect(mockClient.compileMissionDashboard).toHaveBeenLastCalledWith(
+      expect.objectContaining({ objective: "Why is it slow" }),
+    )
   })
 
   it("renders #275 ResilienceRiskWorkbench with autonomous dispatch blocked", async () => {
@@ -60,8 +71,11 @@ describe("Discovery prototypes (#274-#276)", () => {
     })
 
     render(<ResilienceRiskWorkbench namespace="production" project="commerce" />)
-    expect(await screen.findByText(/Autonomous dispatch blocked: true/i)).toBeInTheDocument()
-    expect(screen.getByText(/DB_POOL_MAX divergence/i)).toBeInTheDocument()
+    expect(await screen.findByText(/A person starts everything/)).toBeInTheDocument()
+    expect(screen.getByText(/No autonomous remediation/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /DB_POOL_MAX divergence/i })).toBeInTheDocument()
+    expect(screen.getByText("DB CPU 38%")).toBeInTheDocument()
+    expect(screen.getByText(/42 minutes early, 8% were false alarms/)).toBeInTheDocument()
   })
 
   it("renders #276 AIWorkloadTraceWorkbench keeping missing cost and eval unavailable", async () => {
@@ -88,8 +102,13 @@ describe("Discovery prototypes (#274-#276)", () => {
     })
 
     render(<AIWorkloadTraceWorkbench namespace="production" project="ai-apps" />)
-    expect(await screen.findByText(/Unavailable \(not 0\)/i)).toBeInTheDocument()
-    expect(screen.getByText(/Raw prompts: false/i)).toBeInTheDocument()
+    const row = await screen.findByRole("row", { name: /Looks it up/ })
+    expect(row).toHaveTextContent("Not reported")
+    expect(row).toHaveTextContent("Not billed")
+    expect(row).toHaveTextContent("Not scored")
+    expect(row).not.toHaveTextContent("$0.0000")
+    await userEvent.click(screen.getByRole("button", { name: "What we keep" }))
+    expect(screen.getByText("Not kept")).toBeInTheDocument()
   })
 
   it("renders honest empty states when resilience has zero concerns and AI tracing is uninstrumented", async () => {
@@ -121,9 +140,38 @@ describe("Discovery prototypes (#274-#276)", () => {
     })
 
     render(<ResilienceRiskWorkbench namespace="" project="" />)
-    expect(await screen.findByText(/No active resilience concerns observed/i)).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Nothing to look at yet" })).toBeInTheDocument()
 
     render(<AIWorkloadTraceWorkbench namespace="" project="" />)
-    expect(await screen.findByText(/No GenAI trace spans captured in this scope yet/i)).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "No trace yet" })).toBeInTheDocument()
+    expect(screen.queryByText(/seconds to answer/)).toBeNull()
+  })
+
+  it("does not pass off a warning record nobody measured as a perfect one", async () => {
+    mockClient.getResilienceRiskWorkspace.mockResolvedValue({
+      workspace: {
+        concerns: [{ concernId: "r1", rank: 1, riskClass: "recovery_readiness", epistemicKind: "inferred_risk", title: "No way back", targetResource: "Application/a", sourceOwner: "Release inventory", coverageSummary: "", freshnessSeconds: 60, rankingRationale: "", supportingEvidence: [], contradictingEvidence: [], proposedExperiment: "", targetBoundPlanRef: "", autonomousActionPolicy: "" }],
+        evaluation: { evaluatedScenarios: 23, falseAlarmRate: 0, usefulLeadTimeMinutes: 0, operatorBurdenScore: 0, verifiedExperimentsCount: 0 },
+        noAutoRemediationNotice: "",
+      },
+    })
+    render(<ResilienceRiskWorkbench namespace="" project="" />)
+    expect(await screen.findByText(/nobody knows how often they are right/)).toBeInTheDocument()
+    expect(screen.queryByText(/0% were false alarms/)).toBeNull()
+  })
+
+  it("says so when a page could not be read, and asks again", async () => {
+    mockClient.getResilienceRiskWorkspace.mockRejectedValueOnce(new Error("405"))
+    mockClient.getResilienceRiskWorkspace.mockResolvedValueOnce({ workspace: { concerns: [] } })
+    render(<ResilienceRiskWorkbench namespace="" project="" />)
+    expect(await screen.findByRole("alert")).toHaveTextContent("405")
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }))
+    expect(await screen.findByRole("heading", { name: "Nothing to look at yet" })).toBeInTheDocument()
+  })
+
+  it("lays the steps of an answer end to end", () => {
+    const span = (spanId: string, latencyMs: number) => ({ spanId, latencyMs }) as Parameters<typeof stairs>[0][number]
+    expect(stairs([span("a", 100), span("b", 300)]).map(({ from, share }) => [from, share])).toEqual([[0, 0.25], [0.25, 0.75]])
+    expect(stairs([span("a", 0)])[0].share).toBe(0)
   })
 })

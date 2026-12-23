@@ -3,11 +3,11 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { CopyPlus, FileCode2, Loader2 } from "lucide-react"
 
 import {
   DataClass,
   DataState,
+  PipelineRunOutcome,
   type ArtifactRef,
   type GetPipelineRetryPreviewResponse,
   type Pipeline,
@@ -18,8 +18,6 @@ import { PipelineDAG } from "@/components/dashboard/pipeline-dag"
 import { PipelineRetryPreviewPanel } from "@/components/dashboard/pipeline-retry-preview"
 import { PipelineRunHistoryBoard } from "@/components/dashboard/pipeline-run-history"
 import { StepDetailPanel } from "@/components/dashboard/step-detail-panel"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { StatusPill } from "@/components/ui/status-chip"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { useConnection } from "@/lib/connection-context"
 import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
@@ -35,18 +33,19 @@ import {
   isRenderable,
   isTerminalPhase,
   narrowAvailability,
-  phaseLabel,
-  phaseTone,
+  pipelineSentence,
   pipelineStatCells,
   runProvenance,
   runStepByName,
   stepResourceLabel,
   defaultSelectedStep,
+  usualDurationMs,
   type Availability,
 } from "../pipeline-model"
-import { PipelineStatStrip } from "../pipeline-stats"
-import { PageBody, PageHead } from "@/components/line/page-head"
+import { PipelineTime } from "./pipeline-time"
 import { LineState } from "@/components/line/line-state"
+import { PageHead, PageLoading } from "@/components/line/page-head"
+import { Section } from "@/components/line/section"
 import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 
 const TAIL_LINES = 200
@@ -54,11 +53,7 @@ const TAIL_LINES = 200
 export default function PipelineDetailPage() {
   return (
     <Suspense
-      fallback={
-        <div className="px-[22px] py-[18px]">
-          <div className="h-96 animate-pulse bg-inset" />
-        </div>
-      }
+      fallback={<PageLoading title="Pipeline">Reading the pipeline</PageLoading>}
     >
       <PipelineDetail />
     </Suspense>
@@ -475,7 +470,7 @@ function PipelineDetail() {
     return (
       <>
         <PageHead title={name} crumbs={[{ label: name }]} line={false} />
-        <LineState kind="loading" title={`Loading pipeline ${name}`} className="mt-6" />
+        <LineState kind="loading" title={`Reading ${name}`} className="mt-6" />
       </>
     )
   }
@@ -491,9 +486,9 @@ function PipelineDetail() {
     (activeStepPhase === "Failed" || activeStepPhase === "Skipped")
   const retryHint =
     pipeline.phase === "Cancelled"
-      ? "Cancelled executions cannot be retried in place; start a new Pipeline instead."
+      ? "A cancelled run cannot be tried again in place. Copy the pipeline and run it instead."
       : pipeline.phase === "Failed" && activeStep && !canOpenRetryReview
-        ? "Only Failed or Skipped steps are eligible for scoped retry."
+        ? "Only a step that failed or was skipped can be tried again."
         : null
   const resourceLabel = stepResourceLabel(
     runStepByName(run, activeStep ?? ""),
@@ -505,14 +500,10 @@ function PipelineDetail() {
     : []
   const isStreamLive = running && streamLive
 
-  const subline = [
-    provenance.runNumber,
-    provenance.triggeredBy ? `by ${provenance.triggeredBy}` : undefined,
-    provenance.commitShort
-      ? `${provenance.commitShort}${provenance.commitMessage ? ` “${provenance.commitMessage}”` : ""}`
-      : undefined,
-    provenance.startedAgo ? `started ${provenance.startedAgo}` : undefined,
-  ].filter(Boolean)
+  const goodRuns = hasNumerics(runsAvailability)
+    ? runHistory.filter((past) => past.outcome === PipelineRunOutcome.SUCCEEDED)
+    : []
+  const editorHref = `/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}`
 
   return (
     <div>
@@ -525,30 +516,15 @@ function PipelineDetail() {
           },
           { label: pipeline.name },
         ]}
-        say={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <StatusPill
-                tone={phaseTone(pipeline.phase)}
-                label={phaseLabel(pipeline.phase)}
-              />
-            {subline.length > 0 ? <span>{subline.join(", ")}</span> : null}
-          </span>
-        }
+        say={pipelineSentence(pipeline, provenance)}
+        line={false}
         actions={
           <>
-            <Link
-              href={`/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}`}
-              className={consoleButtonClass("quiet")}
-            >
-              <FileCode2 aria-hidden className="size-3.5" />
-              Edit YAML
+            <Link href={editorHref} className={consoleButtonClass("quiet")}>
+              Edit the YAML
             </Link>
-            <Link
-              href={`/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}&clone=1`}
-              className={consoleButtonClass("quiet")}
-            >
-              <CopyPlus aria-hidden className="size-3.5" />
-              Clone &amp; re-run
+            <Link href={`${editorHref}&clone=1`} className={consoleButtonClass()}>
+              Copy and run
             </Link>
             {terminal ? null : (
               <ConsoleButton
@@ -556,122 +532,112 @@ function PipelineDetail() {
                 disabled={cancelling}
                 onClick={() => void handleCancel()}
               >
-                {cancelling ? (
-                  <Loader2 aria-hidden className="size-3 animate-spin" />
-                ) : null}
-                Cancel run
+                {cancelling ? "Cancelling" : "Cancel run"}
               </ConsoleButton>
             )}
           </>
         }
       />
-      <PageBody>
+
+      {pipeline.steps.length > 0 ? (
+        <PipelineDAG
+          steps={pipeline.steps}
+          stepStatuses={pipeline.stepStatuses}
+          selectedStep={activeStep}
+          onStepSelect={handleSelectStep}
+          nowMs={nowMs}
+          className="mt-7"
+        />
+      ) : (
+        <LineState kind="empty" title="This pipeline has no steps" className="mt-7" />
+      )}
+
       {error ? (
-        <div
-          role="status"
-          aria-live="polite"
-          className="text-note text-status-degraded-text"
-        >
-          Showing the last loaded pipeline state. Refresh failed: {error}
-        </div>
+        <p role="status" aria-live="polite" className="mt-4 text-note text-status-degraded-text">
+          This is the last state that loaded. The refresh failed: {error}
+        </p>
       ) : null}
 
-      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Blueprint>
-            <BoardHeader
-              title="Step graph"
-              meta={`${pipeline.steps.length} steps · max parallel ${pipeline.maxParallel || 1}${running ? (isStreamLive ? " · live stream" : " · polling") : ""}`}
-            />
-            <div className="overflow-x-auto">
-              <PipelineDAG
-                steps={pipeline.steps}
-                stepStatuses={pipeline.stepStatuses}
-                selectedStep={activeStep}
-                onStepSelect={handleSelectStep}
-                nowMs={nowMs}
-                className="min-w-[640px]"
-              />
-            </div>
-            <PipelineStatStrip cells={statCells} nowMs={nowMs} />
-          </Blueprint>
+      {retryReviewOpen && activeStep ? (
+        <PipelineRetryPreviewPanel
+          pipelineName={pipeline.name}
+          selectedStep={activeStep}
+          preview={retryPreview}
+          loading={retryPreviewLoading}
+          loadError={retryPreviewError}
+          submitting={retrying}
+          actionError={retryActionError}
+          confirmedExecutionId={confirmedExecutionId}
+          onRefresh={handleRefreshRetryPreview}
+          onConfirmRetry={() => void handleConfirmRetry()}
+          onClose={() => setRetryReviewOpen(false)}
+          onSelectStep={handleSelectStep}
+          className="mt-8"
+        />
+      ) : null}
 
-          {retryReviewOpen && activeStep ? (
-            <PipelineRetryPreviewPanel
-              pipelineName={pipeline.name}
-              selectedStep={activeStep}
-              preview={retryPreview}
-              loading={retryPreviewLoading}
-              loadError={retryPreviewError}
-              submitting={retrying}
-              actionError={retryActionError}
-              confirmedExecutionId={confirmedExecutionId}
-              onRefresh={handleRefreshRetryPreview}
-              onConfirmRetry={() => void handleConfirmRetry()}
-              onClose={() => setRetryReviewOpen(false)}
-              onSelectStep={handleSelectStep}
-            />
-          ) : null}
-
-          {hasNumerics(runsAvailability) ? (
-            <PipelineRunHistoryBoard
-              pipelineNamespace={pipeline.namespace}
-              pipelineName={pipeline.name}
-              runs={runHistory}
-              canRetryInPlace={pipeline.phase === "Failed"}
-              onSelectStep={handleSelectStep}
-              onOpenRetryStep={(stepName) => {
-                setSelectedStep(stepName)
-                setActionError(null)
-                setRetryActionError(null)
-                setConfirmedExecutionId(null)
-                setRetryReviewOpen(true)
-                setPreviewNonce((n) => n + 1)
-              }}
-            />
-          ) : null}
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-3.5">
-          <Blueprint>
-            <StepDetailPanel
-              step={activeStepObj}
-              status={activeStatus}
-              logs={logs}
-              logsLoading={logsLoading}
-              onRetry={handleOpenRetryReview}
-              onSkip={handleSkip}
-              retryDisabled={!canOpenRetryReview}
-              retryLabel="Review retry"
-              retryHint={retryHint}
-              actionError={actionError}
-              resourceLabel={resourceLabel}
-              onLoadFullLogs={() => setFullLogs(true)}
-              showingFullLogs={fullLogs}
-              nowMs={nowMs}
-              artifacts={activeStepArtifacts}
-              artifactDownloadUrls={artifactDownloadUrls}
-            />
-          </Blueprint>
-
-          {pipeline.artifacts.length > 0 ? (
-            <Blueprint>
-              <BoardHeader title="Artifacts" meta={`${pipeline.artifacts.length}`} />
-              <ul>
-                {pipeline.artifacts.map((artifact) => (
-                  <ArtifactCard
-                    key={`${artifact.producingStep}/${artifact.name}`}
-                    artifact={artifact}
-                    downloadUrl={artifactDownloadUrls.get(artifact.name)}
-                    extraMeta={testMeta(artifact, run, runsAvailability)}
-                  />
-                ))}
-              </ul>
-            </Blueprint>
-          ) : null}
-        </div>
+      <div className="mt-8 grid items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,9fr)_minmax(0,4fr)]">
+        <StepDetailPanel
+          step={activeStepObj}
+          status={activeStatus}
+          logs={logs}
+          logsLoading={logsLoading}
+          onRetry={handleOpenRetryReview}
+          onSkip={handleSkip}
+          retryDisabled={!canOpenRetryReview}
+          retryHint={retryHint}
+          actionError={actionError}
+          resourceLabel={resourceLabel}
+          onLoadFullLogs={() => setFullLogs(true)}
+          showingFullLogs={fullLogs}
+          nowMs={nowMs}
+          artifacts={activeStepArtifacts}
+          artifactDownloadUrls={artifactDownloadUrls}
+        />
+        <PipelineTime
+          pipeline={pipeline}
+          run={hasNumerics(runsAvailability) ? run : null}
+          usualMs={goodRuns.length > 2 ? usualDurationMs(goodRuns) : null}
+          cells={statCells}
+          provenance={provenance}
+          updates={running ? (isStreamLive ? "Live" : `Every ${FOCUSED_REFRESH_INTERVAL_MS / 1000} seconds`) : undefined}
+          nowMs={nowMs}
+        />
       </div>
-      </PageBody>
+
+      {hasNumerics(runsAvailability) ? (
+        <PipelineRunHistoryBoard
+          pipelineNamespace={pipeline.namespace}
+          pipelineName={pipeline.name}
+          runs={runHistory}
+          canRetryInPlace={pipeline.phase === "Failed"}
+          onSelectStep={handleSelectStep}
+          onOpenRetryStep={(stepName) => {
+            setSelectedStep(stepName)
+            setActionError(null)
+            setRetryActionError(null)
+            setConfirmedExecutionId(null)
+            setRetryReviewOpen(true)
+            setPreviewNonce((n) => n + 1)
+          }}
+          className="mt-8"
+        />
+      ) : null}
+
+      {pipeline.artifacts.length > 0 ? (
+        <Section title="What it made" meta={pipeline.artifacts.length} className="mt-8">
+          <ul>
+            {pipeline.artifacts.map((artifact) => (
+              <ArtifactCard
+                key={`${artifact.producingStep}/${artifact.name}`}
+                artifact={artifact}
+                downloadUrl={artifactDownloadUrls.get(artifact.name)}
+                extraMeta={testMeta(artifact, run, runsAvailability)}
+              />
+            ))}
+          </ul>
+        </Section>
+      ) : null}
     </div>
   )
 }
@@ -692,5 +658,5 @@ function testMeta(
   const parts = [`${tests.total} tests`]
   if (tests.failed > 0) parts.push(`${tests.failed} failed`)
   if (tests.flaked > 0) parts.push(`${tests.flaked} flaked`)
-  return parts.join(" · ")
+  return parts.join(", ")
 }

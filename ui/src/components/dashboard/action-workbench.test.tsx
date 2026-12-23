@@ -220,28 +220,33 @@ describe("ActionWorkbench", () => {
     // Honest adapter discovery shows HTTP & MCP unavailable
     expect(await screen.findByText("HTTP adapter unavailable until verified.")).toBeInTheDocument()
     expect(screen.getByText("MCP adapter unavailable until verified.")).toBeInTheDocument()
-    expect(screen.getByText("Credential references (isolated)")).toBeInTheDocument()
-    expect(screen.getByText("Preview fixture · no production call")).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "What Restore connection pool takes and gives" })).toBeInTheDocument()
+    expect(screen.getByText(/Preview fixture · no production call/)).toBeInTheDocument()
+
+    // Secrets stay apart from the inputs
+    await user.click(screen.getByRole("button", { name: "Setup" }))
+    expect(screen.getByText("paprika-system/omega-cluster-credentials")).toBeInTheDocument()
+    expect(screen.getByText(/Credential references are retained separately/)).toBeInTheDocument()
 
     // Create a draft without mutating v2
-    await user.click(screen.getByRole("button", { name: /create draft/i }))
-    await user.click(screen.getByRole("button", { name: /save draft/i }))
+    await user.click(screen.getByRole("button", { name: "Make a draft" }))
+    await user.click(screen.getByRole("button", { name: "Save draft" }))
     await waitFor(() => expect(mockClient.saveWorkflowActionDraft).toHaveBeenCalledTimes(1))
-    expect(await screen.findByText(/Draft v3 · based on v2/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Version 2 is in use, version 3 is a draft/)).toBeInTheDocument()
 
     // Publish immutable v3
-    await user.click(screen.getByRole("button", { name: /publish action version/i }))
+    await user.click(screen.getByRole("button", { name: "Publish version 3" }))
     await waitFor(() => expect(mockClient.publishWorkflowActionVersion).toHaveBeenCalledTimes(1))
-    expect(await screen.findByText(/Published immutable v3/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Version 3 is published/)).toBeInTheDocument()
 
-    // Switch to Test cases tab and run all 5 fixture tests
-    await user.click(screen.getByRole("tab", { name: /test cases/i }))
-    await user.click(screen.getByRole("button", { name: /run all 5 fixture tests/i }))
+    // Switch to Tests and run all 5 fixture tests
+    await user.click(screen.getByRole("button", { name: /^Tests\s*5$/ }))
+    await user.click(screen.getByRole("button", { name: "Try all five" }))
     await waitFor(() => expect(mockClient.testWorkflowActionFixture).toHaveBeenCalledWith(expect.objectContaining({ scenario: "lost_response" })))
 
-    // Switch to Versions tab and verify immutable v3 + v2 rows exist
-    await user.click(screen.getByRole("tab", { name: /versions/i }))
-    expect(screen.getByRole("button", { name: "Inspect v3" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Inspect v2" })).toBeInTheDocument()
+    // Switch to Versions and verify immutable v3 + v2 rows exist
+    await user.click(screen.getByRole("button", { name: /^Versions\s*2$/ }))
+    expect(screen.getByRole("button", { name: "Look at version 3" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Look at version 2" })).toBeInTheDocument()
   })
 })

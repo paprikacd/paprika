@@ -1,27 +1,22 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useId, useMemo, useState } from "react"
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  FileCode2,
-  GitBranch,
-  Loader2,
-  Play,
-  ShieldCheck,
-} from "lucide-react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type {
   ApplyPipelineYAMLResponse,
   ValidatePipelineYAMLResponse,
 } from "@/gen/paprika/v1/api_pb"
 import { pipelineApi } from "@/app/dashboard/pipelines/pipeline-data"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { Button } from "@/components/ui/button"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Section } from "@/components/line/section"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { cn } from "@/lib/utils"
+
+import { FIELD, Labelled, Notice } from "./page-bits"
+import { PipelineYamlSource } from "./pipeline-yaml-source"
 
 export const STARTER_PIPELINE_YAML = `apiVersion: pipelines.paprika.io/v1alpha1
 kind: Pipeline
@@ -96,10 +91,6 @@ export function PipelineYAMLEditor({
   const [applying, setApplying] = useState(false)
   const [rpcError, setRpcError] = useState<string | null>(null)
 
-  const nsInputId = useId()
-  const projectInputId = useId()
-  const editorId = useId()
-
   useEffect(() => {
     if (!targetLoadKey || !initialNamespace || !initialName) return
     let active = true
@@ -115,7 +106,7 @@ export function PipelineYAMLEditor({
           const suffix = `rerun-${Date.now().toString(36).slice(-5)}`
           loadedYaml = rewriteClonedPipelineName(loadedYaml, initialName, suffix)
           setClonedBanner(
-            `Cloned from ${initialNamespace}/${initialName}. Review metadata.name and run a dry-run diff before applying.`
+            `This is a copy of ${initialNamespace}/${initialName}. Look at its name, then compare it with what is live.`
           )
         }
         setRpcError(null)
@@ -125,7 +116,7 @@ export function PipelineYAMLEditor({
       })
       .catch((err) => {
         if (!active) return
-        setRpcError(err instanceof Error ? err.message : "Failed to load pipeline YAML")
+        setRpcError(err instanceof Error ? err.message : "The pipeline could not be read")
         setYaml(STARTER_PIPELINE_YAML)
       })
       .finally(() => {
@@ -152,7 +143,7 @@ export function PipelineYAMLEditor({
       })
       setValidation(res)
     } catch (err) {
-      setRpcError(err instanceof Error ? err.message : "Validation request failed")
+      setRpcError(err instanceof Error ? err.message : "It could not be checked")
     } finally {
       setValidating(false)
     }
@@ -175,7 +166,7 @@ export function PipelineYAMLEditor({
         setValidation(res.validation)
       }
     } catch (err) {
-      setRpcError(err instanceof Error ? err.message : "Dry-run preview failed")
+      setRpcError(err instanceof Error ? err.message : "It could not be compared")
     } finally {
       setPreviewing(false)
     }
@@ -198,7 +189,7 @@ export function PipelineYAMLEditor({
         setValidation(res.validation)
       }
     } catch (err) {
-      setRpcError(err instanceof Error ? err.message : "Apply failed")
+      setRpcError(err instanceof Error ? err.message : "It was not applied")
     } finally {
       setApplying(false)
     }
@@ -232,311 +223,202 @@ export function PipelineYAMLEditor({
     ? `/dashboard/pipelines/detail/?namespace=${encodeURIComponent(appliedPipeline.namespace)}&name=${encodeURIComponent(appliedPipeline.name)}`
     : null
 
+  const title = !initialName ? "New pipeline" : cloneMode ? "Copy the pipeline" : "Edit the pipeline"
+  const pipelineHref = `/dashboard/pipelines/detail/?namespace=${encodeURIComponent(initialNamespace)}&name=${encodeURIComponent(initialName)}`
+  const crumbs = initialName ? [{ label: initialName, href: pipelineHref }, { label: title }] : []
+  const added = diffLines.filter((line) => /^\+(?!\+\+)/.test(line)).length
+  const removed = diffLines.filter((line) => /^-(?!--)/.test(line)).length
+
+  if (loadingInitial) {
+    return (
+      <>
+        <PageHead title={title} crumbs={crumbs} line={false} />
+        <LineState kind="loading" title={`Reading ${initialName}`} className="mt-6" />
+      </>
+    )
+  }
+
   return (
-    <div className="flex flex-col gap-4">
+    <div>
+      <PageHead
+        title={title}
+        crumbs={crumbs}
+        say={`${initialName ? `${initialName} in ${initialNamespace}. ` : ""}Type on the left, and the line beside it follows. Nothing is saved until you apply it.`}
+        line={false}
+        actions={
+          <>
+            <Link href="/dashboard/pipelines/studio/" className={consoleButtonClass("quiet")}>
+              Draw it in Studio
+            </Link>
+            {initialName ? (
+              <Link href={pipelineHref} className={consoleButtonClass("quiet")}>
+                Open the pipeline
+              </Link>
+            ) : null}
+            <ConsoleButton onClick={handleResetStarter}>Load the starter</ConsoleButton>
+          </>
+        }
+      />
+
       {clonedBanner ? (
-        <div
-          role="status"
-          className="border border-primary/30 bg-primary/5 px-4 py-2.5 text-note text-foreground"
-        >
+        <Notice tone="good" className="pt-3">
           {clonedBanner}
-        </div>
+        </Notice>
       ) : null}
-
       {rpcError ? (
-        <div
-          role="alert"
-          className="border border-status-failed-line bg-status-failed-fill px-4 py-2.5 text-note text-status-failed-text"
-        >
+        <Notice tone="fail" className="pt-3">
           {rpcError}
-        </div>
+        </Notice>
       ) : null}
-
       {appliedPipeline && detailHref ? (
-        <div
-          role="status"
-          className="flex flex-wrap items-center justify-between gap-3 border border-status-healthy-line bg-status-healthy-fill px-4 py-3 text-note text-status-healthy-text"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 aria-hidden className="size-4 flex-none" />
-            <span>
-              Pipeline{" "}
-              <strong className="font-mono">
-                {appliedPipeline.namespace}/{appliedPipeline.name}
-              </strong>{" "}
-              {appliedResult?.action === "create" ? "created" : "updated"} successfully.
-            </span>
-          </div>
-          <Link
-            href={detailHref}
-            className="inline-flex items-center gap-1 border border-status-healthy-line bg-card px-2.5 py-1 font-mono text-meta text-foreground hover:bg-inset"
-          >
-            Open Pipeline detail
-            <ArrowRight aria-hidden className="size-3.5" />
+        <Notice tone="good" className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3">
+          <span className="font-medium">
+            {appliedPipeline.namespace}/{appliedPipeline.name} is{" "}
+            {appliedResult?.action === "create" ? "created" : "updated"}.
+          </span>
+          <Link href={detailHref} className={consoleButtonClass()}>
+            Open the pipeline
           </Link>
-        </div>
+        </Notice>
       ) : null}
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <Blueprint className="min-w-0">
-          <BoardHeader
-            title="Pipeline-as-Code YAML"
-            meta={`${lineCount} lines · v1alpha1`}
-            actions={
-              <Button variant="outline" size="sm" type="button" onClick={handleResetStarter}>
-                <FileCode2 aria-hidden className="size-3.5" />
-                Load starter
-              </Button>
+      <div className="mt-5 grid items-start gap-x-7 gap-y-8 xl:grid-cols-[minmax(0,1fr)_288px]">
+        <PipelineYamlSource value={yaml} onChange={handleYamlChange} />
+
+        <div className="grid min-w-0 gap-7">
+          <Section
+            title={
+              validation && validation.waves.length > 0
+                ? `${validation.waves.length} ${validation.waves.length === 1 ? "wave" : "waves"}`
+                : "Does it fit"
             }
-          />
-
-          <div className="flex flex-wrap items-end gap-3 border-b border-rule bg-inset/40 px-4 py-3">
-            <label htmlFor={nsInputId} className="flex min-w-[140px] flex-1 flex-col gap-1">
-              <span className="text-kicker text-steel-600">
-                Target namespace
-              </span>
-              <input
-                id={nsInputId}
-                type="text"
-                value={namespace}
-                onChange={(e) => setNamespace(e.target.value)}
-                placeholder="default"
-                className="h-8 border border-rule bg-card px-2.5 font-mono text-note text-foreground"
-              />
-            </label>
-            <label htmlFor={projectInputId} className="flex min-w-[140px] flex-1 flex-col gap-1">
-              <span className="text-kicker text-steel-600">
-                Project label
-              </span>
-              <input
-                id={projectInputId}
-                type="text"
-                value={project}
-                onChange={(e) => setProject(e.target.value)}
-                placeholder="default"
-                className="h-8 border border-rule bg-card px-2.5 font-mono text-note text-foreground"
-              />
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                disabled={validating || loadingInitial}
-                onClick={() => void handleValidate()}
-              >
-                {validating ? (
-                  <Loader2 aria-hidden className="size-3.5 animate-spin" />
-                ) : (
-                  <ShieldCheck aria-hidden className="size-3.5" />
-                )}
-                Validate &amp; preview DAG
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                type="button"
-                disabled={previewing || loadingInitial}
-                onClick={() => void handleDryRun()}
-              >
-                {previewing ? (
-                  <Loader2 aria-hidden className="size-3.5 animate-spin" />
-                ) : (
-                  <GitBranch aria-hidden className="size-3.5" />
-                )}
-                Dry-run diff
-              </Button>
-            </div>
-          </div>
-
-          <div className="p-3">
-            <label htmlFor={editorId} className="sr-only">
-              Pipeline YAML manifest
-            </label>
-            {loadingInitial ? (
-              <div className="h-[460px] animate-pulse bg-inset" />
-            ) : (
-              <textarea
-                id={editorId}
-                aria-label="Pipeline YAML manifest"
-                value={yaml}
-                onChange={(e) => handleYamlChange(e.target.value)}
-                spellCheck={false}
-                rows={24}
-                className="w-full resize-y border border-rule bg-inset/30 p-3 font-mono text-note leading-5 text-foreground focus:border-primary focus:outline-none"
-              />
-            )}
-          </div>
-        </Blueprint>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <Blueprint className="min-w-0">
-            <BoardHeader
-              title="Validation & DAG execution waves"
-              meta={
-                validation
-                  ? `${validation.pipelineNamespace || namespace}/${validation.pipelineName || "unnamed"}`
-                  : "Not validated yet"
-              }
-              actions={
-                validation ? (
-                  <StatusPill
-                    tone={validation.valid ? "healthy" : "failed"}
-                    label={validation.valid ? "Valid" : "Invalid"}
-                  />
-                ) : undefined
-              }
-            />
-
-            <div className="flex flex-col gap-3 px-4 py-3.5">
-              {!validation ? (
-                <p className="text-note text-muted-foreground">
-                  Run <strong>Validate &amp; preview DAG</strong> to check schema constraints, detect
-                  dependency cycles, and inspect topological execution waves.
-                </p>
+            actions={
+              validation ? (
+                <StatusPill
+                  tone={validation.valid ? "healthy" : "failed"}
+                  label={validation.valid ? "Checked" : "Needs a fix"}
+                />
               ) : (
-                <>
-                  {validation.issues.length > 0 ? (
-                    <ul className="flex flex-col gap-1.5" aria-label="Validation issues">
-                      {validation.issues.map((issue, idx) => (
-                        <li
-                          key={`${issue.field}-${idx}`}
-                          className={cn(
-                            "flex items-start gap-2 border px-3 py-2 text-note",
-                            issue.severity === "warning"
-                              ? "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
-                              : "border-status-failed-line bg-status-failed-fill text-status-failed-text"
-                          )}
-                        >
-                          <AlertTriangle aria-hidden className="mt-0.5 size-3.5 flex-none" />
-                          <div className="min-w-0">
-                            <span className="font-mono font-semibold">{issue.field}:</span>{" "}
-                            <span className="break-words">{issue.message}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="flex items-center gap-2 border border-status-healthy-line bg-status-healthy-fill px-3 py-2 text-note text-status-healthy-text">
-                      <CheckCircle2 aria-hidden className="size-4 flex-none" />
-                      <span>
-                        Schema and DAG verified ({validation.waves.length}{" "}
-                        {validation.waves.length === 1 ? "wave" : "waves"}, max parallel{" "}
-                        {validation.maxParallel || 1}).
-                      </span>
-                    </div>
-                  )}
-
-                  {validation.waves.length > 0 ? (
-                    <div>
-                      <p className="text-kicker text-steel-600">
-                        Topological execution waves
-                      </p>
-                      <ol className="mt-2 flex flex-col gap-2" aria-label="Execution waves">
-                        {validation.waves.map((wave) => (
-                          <li
-                            key={wave.waveIndex}
-                            className="flex flex-wrap items-center gap-2 border border-rule bg-inset/35 px-3 py-2"
-                          >
-                            <span className="text-meta font-semibold text-steel-600">
-                              Wave {wave.waveIndex}
-                            </span>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {wave.stepNames.map((step) => (
-                                <span
-                                  key={step}
-                                  className="border border-rule bg-card px-2 py-0.5 font-mono text-note text-foreground"
-                                >
-                                  {step}
-                                </span>
-                              ))}
-                            </div>
-                            {wave.stepNames.length > 1 ? (
-                              <span className="ml-auto font-mono text-meta text-muted-foreground">
-                                parallel
-                              </span>
-                            ) : null}
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                  ) : null}
-                </>
-              )}
+                <StatusPill tone="pending" label="Not checked yet" />
+              )
+            }
+          >
+            <p className="text-note text-(--text-secondary)">
+              {validation
+                ? `${validation.waves.reduce((sum, wave) => sum + wave.stepNames.length, 0)} steps, ${validation.maxParallel || 1} at once at most. ${lineCount} lines.`
+                : `${lineCount} lines. Checking looks at every field and at the order of the steps.`}
+            </p>
+            {validation && validation.issues.length > 0 ? (
+              <ul aria-label="What to fix">
+                {validation.issues.map((issue, index) => (
+                  <li
+                    key={`${issue.field}-${index}`}
+                    className="border-b border-rule py-2.5 last:border-b-0"
+                  >
+                    <StatusPill
+                      tone={issue.severity === "warning" ? "degraded" : "failed"}
+                      label={issue.field}
+                      className="font-mono whitespace-normal [&_span]:first-letter:normal-case"
+                    />
+                    <p className="break-words">{issue.message}</p>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {validation && validation.waves.length > 0 ? (
+              <ol aria-label="The order it runs in" className="pt-1.5">
+                {validation.waves.map((wave) => (
+                  <li key={wave.waveIndex} className="flex gap-3 py-1 text-note">
+                    <span className="flex-none text-muted-foreground">Wave {wave.waveIndex}</span>
+                    <span className="min-w-0 break-words">
+                      {wave.stepNames.join(", ")}
+                      {wave.stepNames.length > 1 ? (
+                        <span className="text-muted-foreground">, side by side</span>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+            <div className="grid grid-cols-2 gap-3 pt-3">
+              <Labelled label="Namespace">
+                <input
+                  type="text"
+                  value={namespace}
+                  onChange={(e) => setNamespace(e.target.value)}
+                  placeholder="default"
+                  className={FIELD}
+                />
+              </Labelled>
+              <Labelled label="Project">
+                <input
+                  type="text"
+                  value={project}
+                  onChange={(e) => setProject(e.target.value)}
+                  placeholder="default"
+                  className={FIELD}
+                />
+              </Labelled>
             </div>
-          </Blueprint>
+          </Section>
 
-          <Blueprint className="min-w-0">
-            <BoardHeader
-              title="Dry-run diff & guarded apply"
-              meta={dryRunResult ? `Action: ${dryRunResult.action}` : "Preview required before apply"}
-            />
-
-            <div className="flex flex-col gap-3 px-4 py-3.5">
-              {!dryRunResult ? (
-                <p className="text-note text-muted-foreground">
-                  Run <strong>Dry-run diff</strong> to compare your manifest against the cluster and
-                  unlock guarded apply.
-                </p>
-              ) : (
-                <>
-                  {diffLines.length > 0 ? (
-                    <pre
-                      aria-label="Pipeline YAML unified diff"
-                      className="max-h-72 overflow-auto border border-rule bg-inset/30 p-3 font-mono text-note leading-5"
-                    >
-                      {diffLines.map((line, i) => (
-                        <div
-                          key={i}
-                          className={cn(
-                            "whitespace-pre",
-                            line.startsWith("+") && !line.startsWith("+++")
-                              ? "bg-status-healthy-fill text-status-healthy-text"
-                              : line.startsWith("-") && !line.startsWith("---")
-                                ? "bg-status-failed-fill text-status-failed-text"
-                                : line.startsWith("@@")
-                                  ? "text-steel-600"
-                                  : "text-foreground"
-                          )}
-                        >
-                          {line}
-                        </div>
-                      ))}
-                    </pre>
-                  ) : (
-                    <p className="font-mono text-note text-muted-foreground">
-                      {dryRunResult.action === "unchanged"
-                        ? "No changes compared with the live Pipeline manifest."
-                        : "Resolve validation errors above before applying."}
-                    </p>
-                  )}
-
-                  {dryRunYamlSnapshot !== yaml ? (
-                    <p className="text-note text-status-degraded-text">
-                      Manifest changed since last dry-run. Run <strong>Dry-run diff</strong> again
-                      before applying.
-                    </p>
-                  ) : null}
-
-                  <div className="flex flex-wrap items-center justify-end gap-2">
-                    <Button
-                      size="sm"
-                      type="button"
-                      disabled={!dryRunMatchesCurrentYaml || applying}
-                      onClick={() => void handleConfirmApply()}
-                    >
-                      {applying ? (
-                        <Loader2 aria-hidden className="size-3.5 animate-spin" />
-                      ) : (
-                        <Play aria-hidden className="size-3.5" />
-                      )}
-                      Confirm &amp; apply Pipeline
-                    </Button>
+          <Section title="What would change">
+            <p className="text-note text-(--text-secondary)">
+              {!dryRunResult
+                ? "Compare it with what is live first. That changes nothing."
+                : dryRunResult.action === "unchanged"
+                  ? "It is the same as what is live."
+                  : diffLines.length === 0
+                    ? "It has to fit before it can be compared."
+                    : dryRunResult.action === "create"
+                      ? `A new pipeline, ${added} lines.`
+                      : `${added} lines new, ${removed} gone, against what is live.`}
+            </p>
+            {diffLines.length > 0 ? (
+              <pre
+                aria-label="Changes against what is live"
+                tabIndex={0}
+                className="mt-2 max-h-80 overflow-auto bg-inset py-2 font-mono text-meta leading-5"
+              >
+                {diffLines.map((line, index) => (
+                  <div
+                    key={index}
+                    className={cn(
+                      "min-w-fit px-3 whitespace-pre",
+                      /^\+(?!\+\+)/.test(line)
+                        ? "bg-diff-add-bg text-diff-add-text"
+                        : /^-(?!--)/.test(line)
+                          ? "text-diff-del-text line-through"
+                          : "text-(--text-secondary)",
+                    )}
+                  >
+                    {line || " "}
                   </div>
-                </>
-              )}
+                ))}
+              </pre>
+            ) : null}
+            {dryRunResult && dryRunYamlSnapshot !== yaml ? (
+              <p className="pt-2 text-note text-status-degraded-text">
+                You typed since then. Compare it again before you apply it.
+              </p>
+            ) : null}
+            <div className="flex flex-wrap gap-2.5 pt-3">
+              <ConsoleButton disabled={validating} onClick={() => void handleValidate()}>
+                {validating ? "Checking" : validation ? "Check again" : "Check it"}
+              </ConsoleButton>
+              <ConsoleButton disabled={previewing} onClick={() => void handleDryRun()}>
+                {previewing ? "Comparing" : "Compare with live"}
+              </ConsoleButton>
+              <ConsoleButton
+                tone="primary"
+                disabled={!dryRunMatchesCurrentYaml || applying}
+                onClick={() => void handleConfirmApply()}
+                className="w-full"
+              >
+                {applying ? "Applying" : "Apply it"}
+              </ConsoleButton>
             </div>
-          </Blueprint>
+          </Section>
         </div>
       </div>
     </div>

@@ -89,19 +89,21 @@ describe("PipelineRunHistoryBoard", () => {
       />
     )
 
-    expect(screen.getByText("Run history")).toBeInTheDocument()
-    expect(screen.getByText("2 recorded runs")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Runs so far" })).toBeInTheDocument()
+    expect(screen.getByText(/^The last 2, oldest first/)).toBeInTheDocument()
     expect(screen.getByTestId("pipeline-run-comparison")).toBeInTheDocument()
     expect(screen.getByText("Recovered")).toBeInTheDocument()
-    expect(screen.getByText("-14s")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "test" }))
     expect(onSelectStep).toHaveBeenCalledWith("test")
 
-    await user.click(screen.getByRole("button", { name: /Retry test/i }))
+    expect(screen.getByText("It failed before and succeeded here. This one took 14s less.")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: /^All of them\s*2$/ }))
+    await user.click(screen.getByRole("button", { name: "Try test again" }))
     expect(onOpenRetryStep).toHaveBeenCalledWith("test")
 
-    const cloneLinks = screen.getAllByRole("link", { name: /Clone/i })
+    const cloneLinks = screen.getAllByRole("link", { name: "Copy and run" })
     expect(cloneLinks[0]).toHaveAttribute(
       "href",
       "/dashboard/pipelines/editor?namespace=prod&name=deploy-web&clone=1"
