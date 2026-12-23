@@ -44,6 +44,7 @@ describe("AppShell navigation", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it("renders every destination with its exact static-export route", () => {
@@ -56,7 +57,7 @@ describe("AppShell navigation", () => {
       ["Compute", "/dashboard/compute/"],
       ["Fleet map", "/dashboard/map/"],
       ["Stream", "/dashboard/stream/"],
-      ["Insights", "/dashboard/insights/"],
+      ["Insights", "/dashboard/insights/?panel=dashboards"],
       ["Pipelines", "/dashboard/pipelines/"],
       ["Rollouts", "/dashboard/rollouts/"],
       ["Release trains", "/dashboard/release-trains/"],
@@ -69,7 +70,7 @@ describe("AppShell navigation", () => {
     ])
     // next/link normalises the trailing slash here; `trailingSlash: true`
     // restores it in the export, which e2e asserts against the real build.
-    const withoutTrailingSlash = (value: string) => value.replace(/\/+$/, "")
+    const withoutTrailingSlash = (value: string) => value.replace(/\/+(?=\?|$)/, "")
     for (const [label, href] of destinations) {
       const actual = screen.getByRole("link", { name: label }).getAttribute("href")
       expect(withoutTrailingSlash(actual ?? "")).toBe(withoutTrailingSlash(href))
@@ -82,13 +83,41 @@ describe("AppShell navigation", () => {
     expect(skipLink).toHaveClass("bg-primary", "text-primary-foreground")
   })
 
-  it.each(["/dashboard/insights", "/dashboard/insights/"])("lets Insights own its full workspace at %s", (pathname) => {
+  it.each(["/dashboard/insights", "/dashboard/insights/"])("keeps the menu and the bar around Insights at %s", (pathname) => {
     navigation.pathname = pathname
-    const { container } = render(<AppShell><main aria-label="Insights workspace">Query and results</main></AppShell>)
-    expect(screen.getByRole("main", { name: "Insights workspace" })).toBeInTheDocument()
+    render(<AppShell>Charts</AppShell>)
+    const menu = within(screen.getByRole("navigation", { name: "Fleet sections" }))
+    // With no place in the address a dashboard is open, and dashboards are what the first stop lists.
+    expect(menu.getByRole("link", { name: "Insights" })).toHaveAttribute("aria-current", "true")
+    expect(menu.getByRole("link", { name: "Dashboards" })).toHaveAttribute("aria-current", "page")
+    expect(menu.getByRole("link", { name: "Explore" })).not.toHaveAttribute("aria-current")
+    expect(screen.getByRole("main")).toHaveTextContent("Charts")
+  })
+
+  it("moves along the Insights stops with the address", () => {
+    navigation.pathname = "/dashboard/insights/"
+    navigation.search = "panel=logs"
+    const { rerender } = render(<AppShell>Charts</AppShell>)
+    const stop = (name: string) => within(screen.getByRole("navigation", { name: "Fleet sections" })).getByRole("link", { name })
+    expect(stop("Logs")).toHaveAttribute("aria-current", "page")
+    navigation.search = "view=charts"
+    rerender(<AppShell>Charts </AppShell>)
+    expect(stop("Chart types")).toHaveAttribute("aria-current", "page")
+    expect(stop("Logs")).not.toHaveAttribute("aria-current")
+  })
+
+  it("leaves the menu out of a widget framed in another page, and out of the public demo", () => {
+    navigation.pathname = "/dashboard/insights/"
+    window.history.replaceState({}, "", "/dashboard/insights/?dashboard=service&embed=requests")
+    const { unmount } = render(<AppShell>One chart</AppShell>)
+    expect(screen.getByText("One chart")).toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Fleet sections" })).not.toBeInTheDocument()
-    expect(container.querySelector("[data-dashboard-shell-content]")).toBeNull()
-    expect(screen.getAllByRole("main")).toHaveLength(1)
+    unmount()
+
+    window.history.replaceState({}, "", "/dashboard/insights/?dashboard=service")
+    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "/paprika/")
+    render(<AppShell>One chart</AppShell>)
+    expect(screen.queryByRole("navigation", { name: "Fleet sections" })).not.toBeInTheDocument()
   })
 
   it("groups destinations under the fleet and access sections", () => {
@@ -269,7 +298,7 @@ describe("AppShell navigation", () => {
     { label: "Overview", pathname: "/dashboard/" },
     { label: "All pipelines", pathname: "/dashboard/pipelines/" },
     { label: "Workloads", pathname: "/dashboard/workloads/" },
-    { label: "Compute", pathname: "/dashboard/compute/" },
+    { label: "Machines", pathname: "/dashboard/compute/" },
     { label: "Rollouts", pathname: "/dashboard/rollouts/" },
     { label: "Sync & diff", pathname: "/dashboard/diff/" },
     { label: "Fleet map", pathname: "/dashboard/map/" },

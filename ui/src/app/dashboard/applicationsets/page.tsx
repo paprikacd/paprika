@@ -1,178 +1,102 @@
-"use client";
+"use client"
 
-import { Suspense, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import { createPromiseClient } from "@connectrpc/connect";
-import { createTransport } from "@/lib/transport";
-import {
-  ArrowRight,
-  FolderTree,
-  RefreshCw,
-  Rocket,
-} from "lucide-react";
+import { createPromiseClient } from "@connectrpc/connect"
+import { RefreshCw } from "lucide-react"
+import Link from "next/link"
+import { useCallback, useEffect, useState } from "react"
 
-import { Card, CardContent } from "@/components/ui/card";
-import { StatusBadge } from "@/components/ui/status-badge";
-import { isRollingSyncActive } from "@/components/dashboard/applicationset-rolling-sync";
+import { SetList } from "@/components/applicationsets/set-list"
+import { setsSentence } from "@/components/applicationsets/set-standing"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
+import { PaprikaService } from "@/gen/paprika/v1/api_connect"
+import type { ApplicationSet } from "@/gen/paprika/v1/api_pb"
+import { createTransport } from "@/lib/transport"
+import { cn } from "@/lib/utils"
 
-import { PaprikaService } from "@/gen/paprika/v1/api_connect";
-import type { ApplicationSet } from "@/gen/paprika/v1/api_pb";
-import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
-import { ConsoleButton } from "@/components/ui/console-button"
+const client = createPromiseClient(PaprikaService, createTransport())
 
-const transport = createTransport();
-const client = createPromiseClient(PaprikaService, transport);
-
-function SkeletonCard() {
-  return (
-    <Card>
-      <CardContent className="space-y-3 pt-4">
-        <div className="flex items-start justify-between">
-          <div className="space-y-2">
-            <div className="h-4 w-32 rounded bg-muted animate-pulse" />
-            <div className="h-3 w-24 rounded bg-muted animate-pulse" />
-          </div>
-          <div className="h-5 w-20 rounded-[2px] bg-muted animate-pulse" />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ApplicationSetList() {
-  const [sets, setSets] = useState<ApplicationSet[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+export default function ApplicationSetsPage() {
+  const [sets, setSets] = useState<ApplicationSet[]>()
+  const [loading, setLoading] = useState(true)
+  const [failed, setFailed] = useState(false)
 
   const fetchData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+    setLoading(true)
+    setFailed(false)
     try {
-      const res = await client.listApplicationSets({});
-      setSets(res.applicationsets ?? []);
-    } catch (err) {
-      setError("Failed to load application sets");
-      console.error(err);
+      const response = await client.listApplicationSets({})
+      setSets(response.applicationsets ?? [])
+    } catch (error) {
+      setFailed(true)
+      console.error(error)
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchData();
-  }, [fetchData]);
+    void fetchData()
+  }, [fetchData])
 
   return (
     <div>
       <PageHead
         title="Application sets"
-        say="One definition makes many applications and keeps them the same."
+        say={sets && sets.length > 0 ? setsSentence(sets) : undefined}
+        line={false}
         actions={
-          <ConsoleButton onClick={fetchData} disabled={loading}>
-            <RefreshCw aria-hidden className={`size-3.5 ${loading ? "motion-safe:animate-spin" : ""}`} />
-            Refresh
-          </ConsoleButton>
+          <>
+            <Link
+              href="/dashboard/applications/"
+              className={consoleButtonClass("quiet")}
+            >
+              All applications
+            </Link>
+            <ConsoleButton onClick={() => void fetchData()} disabled={loading}>
+              <RefreshCw
+                aria-hidden="true"
+                strokeWidth={1.75}
+                className={cn("size-4", loading && "motion-safe:animate-spin")}
+              />
+              Refresh
+            </ConsoleButton>
+          </>
         }
       />
-      <PageBody>
 
-      {error && (
-        <div className="rounded-[2px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
-          {error}
-        </div>
-      )}
+      {failed && sets ? (
+        <p role="alert" className="mt-4 text-status-failed-text">
+          The sets could not be read again, so this is how they were a while ago.
+        </p>
+      ) : null}
 
-      {loading ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {[1, 2, 3].map((i) => (
-            <SkeletonCard key={i} />
-          ))}
-        </div>
-      ) : sets.length === 0 ? (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
-            <div className="flex size-12 items-center justify-center rounded-[2px] bg-muted">
-              <FolderTree className="size-5 text-muted-foreground" />
-            </div>
-            <p className="text-sm font-medium">No application sets yet</p>
-            <p className="text-xs text-muted-foreground">
-              Create an ApplicationSet resource to generate Applications from templates
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {sets.map((set) => {
-            const detailHref = `/dashboard/applicationsets/detail?namespace=${encodeURIComponent(set.namespace)}&name=${encodeURIComponent(set.name)}`;
-            return (
-              <Card
-                key={`${set.namespace}/${set.name}`}
-                className="group transition-all duration-200 hover:ring-primary/30 hover:shadow-dropdown hover:shadow-primary/5"
-              >
-                <CardContent className="space-y-4 pt-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-mono text-sm font-medium group-hover:text-primary">
-                        {set.name}
-                      </h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        ns/{set.namespace}
-                      </p>
-                    </div>
-                    <StatusBadge status={set.phase} />
-                  </div>
-
-                  <div className="flex items-center gap-1.5 rounded-[2px] bg-inset px-2.5 py-2">
-                    <Rocket className="size-3.5 text-muted-foreground" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[11px] text-muted-foreground">Applications</p>
-                      <p className="truncate font-mono text-xs font-medium">
-                        {set.applications}
-                      </p>
-                    </div>
-                  </div>
-
-                  {isRollingSyncActive(set.rollingSync) && set.rollingSync ? (
-                    <div
-                      data-testid={`applicationset-rollingsync-badge-${set.name}`}
-                      className="flex flex-wrap items-center justify-between gap-1.5 rounded-[2px] border border-rule bg-inset px-2.5 py-1.5 font-mono text-[11px]"
-                    >
-                      <span className="font-semibold text-foreground">
-                        RollingSync · Step {set.rollingSync.step}
-                      </span>
-                      <span className="truncate text-muted-foreground">
-                        {set.rollingSync.waitingFor
-                          ? `waiting on ${set.rollingSync.waitingFor}`
-                          : `${set.rollingSync.pending.length} pending`}
-                      </span>
-                    </div>
-                  ) : null}
-
-                  <Link
-                    href={detailHref}
-                    className="inline-flex w-full items-center justify-center gap-1 rounded-[2px] border border-rule-faint bg-background px-2 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                  >
-                    View
-                    <ArrowRight className="size-3" />
-                  </Link>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-      </PageBody>
+      <div className="mt-6">
+        {sets && sets.length > 0 ? (
+          <SetList sets={sets} />
+        ) : failed ? (
+          <LineState
+            kind="error"
+            title="The application sets could not be read"
+            action={
+              <ConsoleButton tone="primary" onClick={() => void fetchData()}>
+                Try again
+              </ConsoleButton>
+            }
+          >
+            The applications they made keep running.
+          </LineState>
+        ) : sets ? (
+          <LineState kind="empty" title="No application sets yet">
+            Add an ApplicationSet to your cluster and it makes applications from
+            a template: one for every folder, cluster or entry it finds.
+          </LineState>
+        ) : (
+          <LineState kind="loading" title="Reading application sets" />
+        )}
+      </div>
     </div>
-  );
-}
-
-export default function ApplicationSetsPage() {
-  return (
-    <Suspense
-      fallback={<PageLoading title="Application sets">Reading application sets</PageLoading>}
-    >
-      <ApplicationSetList />
-    </Suspense>
-  );
+  )
 }

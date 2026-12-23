@@ -136,7 +136,7 @@ describe("ResourceActionsMenu", () => {
 
     await user.clear(input)
     await user.type(input, "5")
-    await user.click(screen.getByRole("button", { name: /Preview dry-run diff/i }))
+    await user.click(screen.getByRole("button", { name: /See what changes/i }))
 
     await waitFor(() => expect(screen.getByTestId("confirm-resource-action")).toBeInTheDocument())
     expect(applyResourcePatch.mock.calls[0][0]).toMatchObject({

@@ -32,4 +32,5 @@ export {
   type InsightsHostBridge,
   type InsightsHostEvent,
 } from "./platform/host-bridge"
+export { isInsightsPanel, readInsightsPanel, type InsightsPanel, type InsightsPlace } from "./places"
 export { deleteInsightsSnapshots, snapshotRevocation } from "./platform/insights-storage"

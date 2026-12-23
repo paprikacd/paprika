@@ -1,1256 +1,396 @@
 "use client"
 
-import { createPromiseClient, type PromiseClient } from "@connectrpc/connect"
-import {
-  AlertTriangle,
-  BarChart3,
-  Camera,
-  CheckCircle2,
-  CheckSquare,
-  Circle,
-  Clock,
-  Database,
-  ExternalLink,
-  FileText,
-  GitBranch,
-  Lightbulb,
-  Lock,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { X } from "lucide-react"
+import Link from "next/link"
+import { useState } from "react"
 
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { StatusPill } from "@/components/ui/status-chip"
-import { PaprikaService } from "@/gen/paprika/v1/api_connect"
-import {
-  CasebookCaptureState,
-  CasebookEvidenceKind,
-  CasebookNote,
-  CasebookNoteKind,
-  CasebookSignalState,
-  CompareCasebookWithCurrentRequest,
-  CreateInvestigationCasebookRequest,
-  GetInvestigationCasebookRequest,
-  ListInvestigationCasebooksRequest,
-  SaveInvestigationCasebookNotesRequest,
-  type CasebookDetail,
-  type CasebookEvidenceItem,
-  type CasebookSummary,
-  type CompareCasebookWithCurrentResponse,
-} from "@/gen/paprika/v1/api_pb"
-import { createTransport } from "@/lib/transport"
+import { CodeBlock, Nothing, SMALL_BUTTON, TEXT_LINK, TextTabs, counted, useApplicationSay } from "@/components/dashboard/application-parts"
+import { CasebookLine } from "@/components/dashboard/casebook-line"
+import { captureTone, casebookSay, clock, covers, evidenceKind, keptOf, noteKind } from "@/components/dashboard/casebook-words"
+import { useCasebook, type CasebookState, type InvestigationCasebookProps } from "@/components/dashboard/use-casebook"
+import { LineState } from "@/components/line/line-state"
+import { Facts, Section } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
+import { CopyField } from "@/components/ui/copy-field"
+import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
+import { CasebookNoteKind, type CasebookDetail, type CasebookEvidenceItem } from "@/gen/paprika/v1/api_pb"
 import { cn } from "@/lib/utils"
 
-export type CasebookClient = Pick<
-  PromiseClient<typeof PaprikaService>,
-  | "listInvestigationCasebooks"
-  | "getInvestigationCasebook"
-  | "createInvestigationCasebook"
-  | "saveInvestigationCasebookNotes"
-  | "compareCasebookWithCurrent"
->
+export type { CasebookClient, InvestigationCasebookProps } from "@/components/dashboard/use-casebook"
 
-export interface InvestigationCasebookProps {
-  namespace: string
-  application: string
-  project?: string
-  client?: CasebookClient
-}
+const FIELD = "h-9 w-full min-w-0 rounded-[4px] border border-input bg-card px-2.5 text-console text-foreground pointer-coarse:h-11"
 
-function formatHHMM(unixMs: bigint | number | undefined): string {
-  const n = Number(unixMs ?? 0)
-  if (!Number.isFinite(n) || n <= 0) return "—"
-  const d = new Date(n)
-  const hh = String(d.getUTCHours()).padStart(2, "0")
-  const mm = String(d.getUTCMinutes()).padStart(2, "0")
-  return `${hh}:${mm}`
-}
+/** Moments that were kept as they were, with the story people add to them. */
+export function InvestigationCasebook(props: InvestigationCasebookProps) {
+  const book = useCasebook(props)
+  const { detail, capture, summaries, selectedItem } = book
+  useApplicationSay(detail ? casebookSay(detail) : null)
 
-function formatWindowUTC(
-  startMs: bigint | number | undefined,
-  endMs: bigint | number | undefined
-): string {
-  const s = formatHHMM(startMs)
-  const e = formatHHMM(endMs)
-  if (s === "—" && e === "—") return "—"
-  return `[${s}, ${e}) UTC`
-}
+  if (book.loading) return <LineState kind="loading" title="Reading its saved cases" className="mt-6" />
 
-function captureStateTone(
-  state: CasebookCaptureState | undefined
-): "healthy" | "degraded" | "failed" | "unknown" {
-  switch (state) {
-    case CasebookCaptureState.COMPLETE:
-      return "healthy"
-    case CasebookCaptureState.PARTIAL:
-      return "degraded"
-    case CasebookCaptureState.INCOMPATIBLE:
-    case CasebookCaptureState.DEGRADED:
-      return "failed"
-    default:
-      return "unknown"
+  if (book.error) {
+    return (
+      <LineState kind="error" title="The casebook could not be read" className="mt-6">
+        {book.error}
+      </LineState>
+    )
   }
-}
 
-function evidenceKindMeta(kind: CasebookEvidenceKind): {
-  label: string
-  icon: typeof BarChart3
-} {
-  switch (kind) {
-    case CasebookEvidenceKind.METRIC_OBSERVATION:
-      return { label: "Metric observation", icon: BarChart3 }
-    case CasebookEvidenceKind.TRACE:
-      return { label: "Trace", icon: GitBranch }
-    case CasebookEvidenceKind.LOG:
-      return { label: "Log", icon: FileText }
-    case CasebookEvidenceKind.EVENT:
-      return { label: "Event", icon: Clock }
-    case CasebookEvidenceKind.FINDING:
-    default:
-      return { label: "Finding", icon: Search }
+  const problem = book.actionError ? (
+    <p role="alert" className="pt-3 text-status-failed-text">
+      {book.actionError}
+    </p>
+  ) : null
+
+  if (!detail || !capture) {
+    return (
+      <div className="pt-6">
+        <LineState
+          kind="empty"
+          title={`Nothing is kept from ${props.application} yet`}
+          action={
+            book.showCaptureForm ? undefined : (
+              <ConsoleButton tone="primary" onClick={() => book.setShowCaptureForm(true)}>
+                Capture what is happening
+              </ConsoleButton>
+            )
+          }
+        >
+          A case holds the last few minutes as they are now, so you can still read them after the live data is gone.
+        </LineState>
+        {problem}
+        {book.showCaptureForm ? <CaptureForm book={book} /> : null}
+      </div>
+    )
   }
-}
-
-function noteKindMeta(kind: CasebookNoteKind): {
-  label: string
-  badgeClass: string
-  icon: typeof FileText
-} {
-  switch (kind) {
-    case CasebookNoteKind.CANDIDATE_EXPLANATION:
-      return {
-        label: "Candidate explanation",
-        badgeClass:
-          "border-status-degraded-line/60 bg-status-degraded-fill text-status-degraded-text",
-        icon: Lightbulb,
-      }
-    case CasebookNoteKind.NEXT_ACTION:
-      return {
-        label: "Next action",
-        badgeClass: "border-rule-strong bg-inset text-neutral-800",
-        icon: CheckSquare,
-      }
-    case CasebookNoteKind.OBSERVATION:
-    default:
-      return {
-        label: "Observation",
-        badgeClass: "border-primary/35 bg-primary/10 text-primary",
-        icon: FileText,
-      }
-  }
-}
-
-function SchematicServiceContext({
-  application,
-  nodes,
-}: {
-  application: string
-  nodes: readonly string[]
-}) {
-  const root = nodes[0] || application || "service"
-  const children =
-    nodes.length > 1
-      ? nodes.slice(1, 3)
-      : [`${root}-api`, `${root}-worker`]
 
   return (
-    <div className="border border-rule bg-card">
-      <div className="border-b border-rule px-3.5 py-2">
-        <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-800 uppercase">
-          Schematic service context
-        </span>
-      </div>
-      <div className="p-3">
-        <svg
-          viewBox="0 0 320 120"
-          role="img"
-          aria-label={`Illustrative schematic service context for ${root}`}
-          className="block h-auto w-full border border-rule-soft bg-inset/40"
-        >
-          <text
-            x="10"
-            y="18"
-            fontSize="10"
-            fill="#64748B"
-            fontFamily="ui-sans-serif, system-ui, sans-serif"
-          >
-            Schematic
-          </text>
-
-          {/* Root service box */}
-          <rect
-            x="100"
-            y="14"
-            width="120"
-            height="30"
-            rx="4"
-            fill="#EDF2F7"
-            stroke="#94A3B8"
-            strokeWidth="1.2"
+    <div className="pt-1">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {summaries.length > 1 ? (
+          <TextTabs
+            label="Saved cases"
+            value={book.activeCaseId}
+            onValueChange={(caseId) => void book.openCase(caseId)}
+            options={summaries.map((summary) => ({ value: summary.caseId, label: summary.title }))}
+            className="max-w-full"
           />
-          <text
-            x="160"
-            y="33"
-            textAnchor="middle"
-            fontSize="11"
-            fontWeight="600"
-            fill="#1E293B"
-            fontFamily="ui-monospace, SFMono-Regular, monospace"
+        ) : (
+          <h2 className="font-cond text-board leading-7 font-semibold">{detail.title}</h2>
+        )}
+        <div className="ml-auto flex flex-wrap items-center gap-2.5">
+          <StatusPill tone={captureTone(capture.captureState)} label={capture.statusLabel || "Saved"} />
+          <span className="text-note text-muted-foreground">change {detail.revision}</span>
+          <ConsoleButton className={SMALL_BUTTON} disabled={book.comparing} onClick={() => void book.handleCompareWithCurrent()}>
+            {book.comparing ? "Comparing" : "Compare with now"}
+          </ConsoleButton>
+          <ConsoleButton
+            tone="primary"
+            className={SMALL_BUTTON}
+            aria-expanded={book.showCaptureForm}
+            onClick={() => book.setShowCaptureForm((open) => !open)}
           >
-            {root.slice(0, 16)}
-          </text>
-
-          {/* Connector lines */}
-          <line x1="160" y1="44" x2="160" y2="62" stroke="#64748B" strokeWidth="1.2" />
-          <line x1="84" y1="62" x2="236" y2="62" stroke="#64748B" strokeWidth="1.2" />
-          <line x1="84" y1="62" x2="84" y2="76" stroke="#64748B" strokeWidth="1.2" />
-          <line x1="236" y1="62" x2="236" y2="76" stroke="#64748B" strokeWidth="1.2" />
-
-          {/* Child service boxes */}
-          {children.map((child, idx) => {
-            const x = idx === 0 ? 18 : 170
-            return (
-              <g key={child}>
-                <rect
-                  x={x}
-                  y="76"
-                  width="132"
-                  height="30"
-                  rx="4"
-                  fill="#F8FAFC"
-                  stroke="#94A3B8"
-                  strokeWidth="1.2"
-                />
-                <text
-                  x={x + 66}
-                  y="95"
-                  textAnchor="middle"
-                  fontSize="10.5"
-                  fontWeight="500"
-                  fill="#1E293B"
-                  fontFamily="ui-monospace, SFMono-Regular, monospace"
-                >
-                  {child.slice(0, 18)}
-                </text>
-              </g>
-            )
-          })}
-        </svg>
-        <p className="mt-2 text-kicker text-neutral-600">
-          Illustrative service context only. Topology is not part of this saved
-          capture.
+            Capture again
+          </ConsoleButton>
+        </div>
+      </div>
+      {problem}
+      {book.readOnly ? (
+        <p role="alert" className="pt-3 text-status-failed-text">
+          {detail.schemaNotice}
         </p>
+      ) : null}
+      {book.showCaptureForm ? <CaptureForm book={book} /> : null}
+      {book.comparison ? <Comparison book={book} /> : null}
+
+      <CasebookLine capture={capture} selected={selectedItem} onSelect={book.setSelectedEvidenceId} />
+
+      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(0,1fr)]">
+        {selectedItem ? (
+          <Evidence item={selectedItem} />
+        ) : (
+          <Section title="Evidence">
+            <Nothing>This case holds no evidence.</Nothing>
+          </Section>
+        )}
+        <Story book={book} detail={detail} />
+        <KeptAndAround book={book} detail={detail} {...props} />
       </div>
     </div>
   )
 }
 
-export function InvestigationCasebook({
+function Evidence({ item }: { item: CasebookEvidenceItem }) {
+  return (
+    <Section title={evidenceKind(item.kind)} meta={clock(item.selectedTimeUnixMs || item.capturedAtUnixMs)} data-testid="casebook-evidence">
+      <p className="py-1 text-name leading-6">{item.summary || item.unavailableReason || "It came with no summary."}</p>
+      {item.detail ? <p className="pb-1 text-(--text-secondary)">{item.detail}</p> : null}
+      <CodeBlock tabIndex={0} aria-label="What was asked" className="my-2 max-h-40">
+        {item.sourceQueryIdentity}
+      </CodeBlock>
+      <Facts
+        className="pt-1"
+        items={[
+          ...(item.provider ? [{ label: "From", value: item.provider }] : []),
+          { label: "Covers", value: covers(item.windowStartUnixMs, item.windowEndExclusiveUnixMs) },
+          { label: "Saved", value: clock(item.capturedAtUnixMs) },
+          ...(item.observationCount
+            ? [{ label: "Holds", value: `${counted(item.observationCount, "point")}${item.truncated ? ", cut short" : ""}` }]
+            : []),
+          { label: "Unit", value: item.units && item.units !== "—" ? item.units : "none" },
+          { label: "Commit", value: item.revision ? <span className="font-mono text-note break-all">{item.revision}</span> : "not reported" },
+        ]}
+      />
+    </Section>
+  )
+}
+
+function Story({ book, detail }: { book: CasebookState; detail: CasebookDetail }) {
+  return (
+    <Section
+      title="The story"
+      actions={
+        book.readOnly ? null : (
+          <>
+            <ConsoleButton
+              tone="quiet"
+              className={SMALL_BUTTON}
+              onClick={() => {
+                book.setNarrativeDraft(detail.narrative)
+                book.setEditingNarrative((editing) => !editing)
+              }}
+            >
+              {book.editingNarrative ? "Not now" : "Edit"}
+            </ConsoleButton>
+            <ConsoleButton className={SMALL_BUTTON} aria-expanded={book.showAddNote} onClick={() => book.setShowAddNote((open) => !open)}>
+              Add a note
+            </ConsoleButton>
+          </>
+        )
+      }
+    >
+      {book.editingNarrative ? (
+        <form onSubmit={book.handleSaveNarrative} className="flex flex-col items-start gap-2.5 py-1">
+          <textarea
+            rows={5}
+            aria-label="The story"
+            value={book.narrativeDraft}
+            onChange={(e) => book.setNarrativeDraft(e.target.value)}
+            className={cn(FIELD, "h-auto py-2 leading-6 pointer-coarse:h-auto")}
+          />
+          <ConsoleButton type="submit" className={SMALL_BUTTON} disabled={book.saving}>
+            Save the story
+          </ConsoleButton>
+        </form>
+      ) : (
+        <p className="py-1 text-[15px] leading-[22px]">
+          {detail.narrative || <span className="text-(--text-secondary)">Nobody has written down what happened yet.</span>}
+        </p>
+      )}
+
+      {book.showAddNote && !book.readOnly ? (
+        <form aria-label="Add a note" onSubmit={book.handleAddNote} className="mt-2 flex flex-col items-start gap-2.5 border-l-[5px] border-line pl-4">
+          <label className="block w-full text-note text-(--text-secondary)">
+            Kind of note
+            <select
+              value={String(book.newNoteKind)}
+              onChange={(e) => book.setNewNoteKind(Number(e.target.value) as CasebookNoteKind)}
+              className={cn(FIELD, "mt-1")}
+            >
+              <option value={String(CasebookNoteKind.OBSERVATION)}>Seen: what you saw</option>
+              <option value={String(CasebookNoteKind.CANDIDATE_EXPLANATION)}>Maybe: what may explain it</option>
+              <option value={String(CasebookNoteKind.NEXT_ACTION)}>Next: what to do</option>
+            </select>
+          </label>
+          <label className="block w-full text-note text-(--text-secondary)">
+            The note
+            <input type="text" required value={book.newNoteBody} onChange={(e) => book.setNewNoteBody(e.target.value)} className={cn(FIELD, "mt-1")} />
+          </label>
+          <ConsoleButton type="submit" className={SMALL_BUTTON} disabled={book.saving}>
+            Save note
+          </ConsoleButton>
+        </form>
+      ) : null}
+
+      {detail.notes.length ? (
+        <ul className="mt-2 border-t border-rule">
+          {detail.notes.map((note) => (
+            <li key={note.noteId} className="flex items-start gap-3 border-b border-rule py-2 last:border-b-0">
+              <div className="min-w-0 flex-1">
+                <p className="text-note text-muted-foreground">
+                  {noteKind(note.kind)}
+                  {note.author ? `, ${note.author}` : ""}
+                </p>
+                <p className="break-words">{note.body}</p>
+              </div>
+              {book.readOnly ? null : (
+                <button
+                  type="button"
+                  disabled={book.saving}
+                  onClick={() => void book.handleDeleteNote(note.noteId)}
+                  aria-label={`Remove the note: ${note.body}`}
+                  className="inline-flex size-7 flex-none cursor-pointer items-center justify-center rounded-[4px] text-(--text-secondary) hover:bg-inset hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring pointer-coarse:size-11"
+                >
+                  <X aria-hidden="true" strokeWidth={1.75} className="size-4" />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="pt-1 text-note text-muted-foreground">No notes yet.</p>
+      )}
+    </Section>
+  )
+}
+
+function KeptAndAround({
+  book,
+  detail,
   namespace,
   application,
-  project = "default",
-  client,
-}: InvestigationCasebookProps) {
-  const resolved = useMemo(
-    () => client ?? createPromiseClient(PaprikaService, createTransport()),
-    [client]
-  )
-
-  const [summaries, setSummaries] = useState<CasebookSummary[]>([])
-  const [activeCaseId, setActiveCaseId] = useState<string>("")
-  const [detail, setDetail] = useState<CasebookDetail | null>(null)
-  const [selectedEvidenceId, setSelectedEvidenceId] = useState<string>("")
-  const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const [saving, setSaving] = useState<boolean>(false)
-
-  // Separate live comparison state (never overwrites saved capture)
-  const [comparing, setComparing] = useState<boolean>(false)
-  const [comparison, setComparison] =
-    useState<CompareCasebookWithCurrentResponse | null>(null)
-
-  // Editable narrative + note composer state
-  const [editingNarrative, setEditingNarrative] = useState<boolean>(false)
-  const [narrativeDraft, setNarrativeDraft] = useState<string>("")
-  const [showAddNote, setShowAddNote] = useState<boolean>(false)
-  const [newNoteKind, setNewNoteKind] = useState<CasebookNoteKind>(
-    CasebookNoteKind.OBSERVATION
-  )
-  const [newNoteBody, setNewNoteBody] = useState<string>("")
-
-  // New capture drawer state
-  const [showCaptureForm, setShowCaptureForm] = useState<boolean>(false)
-  const [captureTitle, setCaptureTitle] = useState<string>(
-    `${application} release investigation`
-  )
-  const [captureNarrative, setCaptureNarrative] = useState<string>("")
-  const [captureWindowMins, setCaptureWindowMins] = useState<string>("12")
-
-  const inspectorRef = useRef<HTMLDivElement | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    async function hydrate() {
-      try {
-        const listRes = await resolved.listInvestigationCasebooks(
-          new ListInvestigationCasebooksRequest({
-            namespace,
-            application,
-            project,
-          })
-        )
-        if (cancelled) return
-        const items = listRes.casebooks ?? []
-        setSummaries(items)
-        if (items.length === 0) {
-          setDetail(null)
-          setActiveCaseId("")
-          setLoading(false)
-          return
-        }
-        const firstId = items[0].caseId
-        setActiveCaseId(firstId)
-        const getRes = await resolved.getInvestigationCasebook(
-          new GetInvestigationCasebookRequest({
-            namespace,
-            application,
-            project,
-            caseId: firstId,
-          })
-        )
-        if (cancelled) return
-        const cb = getRes.casebook ?? null
-        setDetail(cb)
-        setSelectedEvidenceId(
-          cb?.selectedEvidenceId || cb?.capture?.items?.[0]?.evidenceId || ""
-        )
-        setNarrativeDraft(cb?.narrative || "")
-        setError(null)
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error ? err.message : "Failed to load casebooks"
-          )
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    void hydrate()
-    return () => {
-      cancelled = true
-    }
-  }, [resolved, namespace, application, project])
-
-  const openCase = async (caseId: string) => {
-    setActiveCaseId(caseId)
-    setComparison(null)
-    setActionError(null)
-    setEditingNarrative(false)
-    try {
-      const res = await resolved.getInvestigationCasebook(
-        new GetInvestigationCasebookRequest({
-          namespace,
-          application,
-          project,
-          caseId,
-        })
-      )
-      const cb = res.casebook ?? null
-      setDetail(cb)
-      setSelectedEvidenceId(
-        cb?.selectedEvidenceId || cb?.capture?.items?.[0]?.evidenceId || ""
-      )
-      setNarrativeDraft(cb?.narrative || "")
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to reopen saved casebook"
-      )
-    }
-  }
-
-  const handleCaptureSnapshot = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setSaving(true)
-    setActionError(null)
-    try {
-      const mins = Math.max(1, Number(captureWindowMins) || 12)
-      const endMs = Date.now()
-      const startMs = endMs - mins * 60 * 1000
-      const res = await resolved.createInvestigationCasebook(
-        new CreateInvestigationCasebookRequest({
-          namespace,
-          application,
-          project,
-          title: captureTitle.trim() || `${application} investigation`,
-          narrative: captureNarrative.trim(),
-          windowStartUnixMs: BigInt(startMs),
-          windowEndExclusiveUnixMs: BigInt(endMs),
-        })
-      )
-      const created = res.casebook
-      if (created) {
-        setDetail(created)
-        setActiveCaseId(created.caseId)
-        setSelectedEvidenceId(
-          created.selectedEvidenceId ||
-            created.capture?.items?.[0]?.evidenceId ||
-            ""
-        )
-        setNarrativeDraft(created.narrative)
-        setShowCaptureForm(false)
-        setComparison(null)
-        const listRes = await resolved.listInvestigationCasebooks(
-          new ListInvestigationCasebooksRequest({
-            namespace,
-            application,
-            project,
-          })
-        )
-        setSummaries(listRes.casebooks ?? [])
-      }
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to capture snapshot"
-      )
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const persistMutableNotes = async (
-    nextNarrative: string,
-    nextNotes: CasebookNote[],
-    nextSelectedEvId: string
-  ) => {
-    if (!detail) return
-    setSaving(true)
-    setActionError(null)
-    try {
-      const res = await resolved.saveInvestigationCasebookNotes(
-        new SaveInvestigationCasebookNotesRequest({
-          namespace: detail.namespace,
-          application: detail.application,
-          project: detail.project,
-          caseId: detail.caseId,
-          title: detail.title,
-          narrative: nextNarrative,
-          selectedEvidenceId: nextSelectedEvId,
-          notes: nextNotes,
-          expectedRevision: detail.revision,
-        })
-      )
-      if (res.casebook) {
-        setDetail(res.casebook)
-        setNarrativeDraft(res.casebook.narrative)
-      }
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to save casebook notes"
-      )
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const handleAddNote = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!detail || !newNoteBody.trim()) return
-    const nextNotes = [
-      ...detail.notes,
-      new CasebookNote({
-        kind: newNoteKind,
-        body: newNoteBody.trim(),
-        linkedEvidenceId: selectedEvidenceId,
-      }),
-    ]
-    await persistMutableNotes(detail.narrative, nextNotes, selectedEvidenceId)
-    setNewNoteBody("")
-    setShowAddNote(false)
-  }
-
-  const handleDeleteNote = async (noteId: string) => {
-    if (!detail) return
-    const nextNotes = detail.notes.filter((n) => n.noteId !== noteId)
-    await persistMutableNotes(detail.narrative, nextNotes, selectedEvidenceId)
-  }
-
-  const handleSaveNarrative = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!detail) return
-    await persistMutableNotes(narrativeDraft, [...detail.notes], selectedEvidenceId)
-    setEditingNarrative(false)
-  }
-
-  const handleCompareWithCurrent = async () => {
-    if (!detail) return
-    setComparing(true)
-    setActionError(null)
-    try {
-      const res = await resolved.compareCasebookWithCurrent(
-        new CompareCasebookWithCurrentRequest({
-          namespace: detail.namespace,
-          application: detail.application,
-          project: detail.project,
-          caseId: detail.caseId,
-        })
-      )
-      setComparison(res)
-    } catch (err) {
-      setActionError(
-        err instanceof Error ? err.message : "Failed to compare with current"
-      )
-    } finally {
-      setComparing(false)
-    }
-  }
-
-  const capture = detail?.capture
-  const manifest = capture?.manifest
-  const evidenceItems = capture?.items ?? []
-  const selectedItem: CasebookEvidenceItem | undefined =
-    evidenceItems.find((it) => it.evidenceId === selectedEvidenceId) ??
-    evidenceItems[0]
-
-  const isReadOnlySchema = Boolean(detail?.schemaIncompatible)
-
+}: { book: CasebookState; detail: CasebookDetail } & InvestigationCasebookProps) {
+  const [part, setPart] = useState<"kept" | "around">("kept")
+  const capture = book.capture
+  if (!capture) return null
   return (
-    <Blueprint>
-      <BoardHeader
-        title="Saved investigation casebook"
-        meta={`${namespace}/${application} · immutable captures`}
-      />
-
-      <div className="px-3.5 py-3">
-        {/* Top bar: status pill, case selector, Compare with current & Open observation */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule pb-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            {capture ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Database className="size-3.5 text-degraded" />
-                <StatusPill
-                  tone={captureStateTone(capture.captureState)}
-                  label={capture.statusLabel || "Saved snapshot"}
-                />
-              </span>
-            ) : null}
-            {summaries.length > 1 ? (
-              <label className="inline-flex items-center gap-1.5 font-mono text-kicker text-neutral-600">
-                <span>Case</span>
-                <select
-                  aria-label="Select saved casebook"
-                  value={activeCaseId}
-                  onChange={(e) => void openCase(e.target.value)}
-                  className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
-                >
-                  {summaries.map((s) => (
-                    <option key={s.caseId} value={s.caseId}>
-                      {s.title} (rev {s.revision})
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {detail ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void handleCompareWithCurrent()}
-                  disabled={comparing}
-                  className="inline-flex items-center gap-1.5 border border-primary bg-primary px-3 py-1.5 font-mono text-meta font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-60"
-                >
-                  <Search className="size-3.5" />
-                  {comparing ? "Comparing…" : "Compare with current"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    inspectorRef.current?.scrollIntoView({ behavior: "smooth" })
-                  }
-                  className="inline-flex items-center gap-1.5 border border-rule-strong bg-card px-3 py-1.5 font-mono text-meta font-medium text-neutral-800 transition-colors hover:bg-inset"
-                >
-                  <ExternalLink className="size-3.5" />
-                  Open observation
-                </button>
-              </>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => setShowCaptureForm((v) => !v)}
-              aria-expanded={showCaptureForm}
-              className="inline-flex items-center gap-1.5 border border-rule-strong bg-card px-3 py-1.5 font-mono text-meta font-medium text-neutral-800 transition-colors hover:bg-inset"
-            >
-              <Camera className="size-3.5" />
-              Capture snapshot
-            </button>
-          </div>
-        </div>
-
-        {/* Capture snapshot form */}
-        {showCaptureForm ? (
-          <form
-            onSubmit={handleCaptureSnapshot}
-            aria-label="Capture immutable evidence snapshot"
-            className="mt-3 grid grid-cols-1 gap-2.5 border border-rule bg-inset/60 p-3 sm:grid-cols-12"
-          >
-            <label className="flex flex-col gap-1 font-mono text-kicker text-neutral-700 sm:col-span-5">
-              <span>Case title</span>
-              <input
-                type="text"
-                required
-                value={captureTitle}
-                onChange={(e) => setCaptureTitle(e.target.value)}
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
-              />
-            </label>
-            <label className="flex flex-col gap-1 font-mono text-kicker text-neutral-700 sm:col-span-5">
-              <span>Initial narrative (editable)</span>
-              <input
-                type="text"
-                value={captureNarrative}
-                onChange={(e) => setCaptureNarrative(e.target.value)}
-                placeholder="Context for follow-up analysis…"
-                className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
-              />
-            </label>
-            <div className="flex items-end gap-2 sm:col-span-2">
-              <label className="flex min-w-0 flex-1 flex-col gap-1 font-mono text-kicker text-neutral-700">
-                <span>Window (m)</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={1440}
-                  value={captureWindowMins}
-                  onChange={(e) => setCaptureWindowMins(e.target.value)}
-                  className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
-                />
-              </label>
-              <button
-                type="submit"
-                disabled={saving}
-                className="border border-primary bg-primary px-2.5 py-1 font-mono text-meta font-medium text-white hover:bg-primary/90 disabled:opacity-60"
-              >
-                Save
-              </button>
-            </div>
-          </form>
-        ) : null}
-
-        {actionError ? (
-          <div
-            role="alert"
-            className="mt-3 flex items-start gap-2 border border-status-failed-line bg-status-failed-fill px-3 py-2 text-note text-status-failed-text"
-          >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <span>{actionError}</span>
-          </div>
-        ) : null}
-
-        {/* Separate Current Observation Comparison Banner (never alters saved capture) */}
-        {comparison ? (
-          <section
-            aria-label="Current live comparison"
-            className="mt-3 border border-primary/40 bg-primary/5 px-3.5 py-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <StatusPill tone="progressing" label="Separate current observation" />
-                <span className="font-mono text-meta font-semibold text-foreground">
-                  Live rev {comparison.liveRevision || "—"} vs saved{" "}
-                  {comparison.savedRevision || "—"}
+    <Section
+      className="lg:max-xl:col-span-2"
+      actions={
+        <TextTabs
+          className="order-first mr-auto"
+          label="What was kept, or around it"
+          value={part}
+          onValueChange={setPart}
+          options={[
+            { value: "kept", label: "What was kept" },
+            { value: "around", label: "Around it" },
+          ]}
+        />
+      }
+    >
+      {part === "kept" ? (
+        <>
+          <ul>
+            {keptOf(book.manifest).map((kept) => (
+              <li key={kept.label} className="flex gap-2.5 border-b border-rule py-2">
+                <StatusGlyph tone={kept.tone} label={kept.tone === "healthy" ? "Kept" : "Missing"} className="mt-0.5" />
+                <span className="min-w-0">
+                  {kept.label}
+                  {kept.detail ? <span className="block text-note text-(--text-secondary)">{kept.detail}</span> : null}
                 </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setComparison(null)}
-                className="font-mono text-kicker text-neutral-600 underline hover:text-foreground"
-              >
-                Dismiss comparison
-              </button>
-            </div>
-            <p className="mt-1.5 text-note text-foreground">
-              {comparison.liveSummary} ({comparison.liveFindings.length} live{" "}
-              {comparison.liveFindings.length === 1 ? "finding" : "findings"})
-            </p>
-            <p className="mt-1 font-mono text-kicker text-neutral-700">
-              {comparison.comparisonNotice}
-            </p>
-            <p className="mt-0.5 font-mono text-kicker text-neutral-600">
-              {comparison.sharingBoundaryNotice}
-            </p>
-          </section>
-        ) : null}
+              </li>
+            ))}
+          </ul>
+          <p className="pt-2.5 text-note text-muted-foreground">{detail.immutabilityNotice}</p>
+          {capture.truncated && capture.truncationNotice ? <p className="pt-1.5 text-note text-status-degraded-text">{capture.truncationNotice}</p> : null}
+          {capture.redactionNotice ? <p className="pt-1.5 text-note text-muted-foreground">{capture.redactionNotice}</p> : null}
+        </>
+      ) : (
+        <>
+          <Facts
+            className="py-2"
+            items={[
+              { label: "Captured", value: `${clock(capture.capturedAtUnixMs)}${capture.capturedBy ? `, by ${capture.capturedBy}` : ""}` },
+              { label: "Covers", value: covers(capture.windowStartUnixMs, capture.windowEndExclusiveUnixMs) },
+              ...(capture.schematicNodes.length ? [{ label: "Services", value: capture.schematicNodes.join(", ") }] : []),
+              ...(capture.retentionPolicy ? [{ label: "Kept for", value: capture.retentionPolicy }] : []),
+              { label: "Capture", value: <CopyField value={capture.captureId} label="capture id" /> },
+              ...(capture.contentDigest ? [{ label: "Digest", value: <CopyField value={capture.contentDigest} label="content digest" /> }] : []),
+            ]}
+          />
+          {capture.schematicNodes.length ? (
+            <p className="text-note text-muted-foreground">How these services talk to each other is not part of what was kept.</p>
+          ) : null}
+          <p className="pt-1.5 text-note text-muted-foreground">{detail.sharingBoundaryNotice}</p>
+        </>
+      )}
+      <Link
+        href={`/dashboard/application/?${new URLSearchParams({ namespace, name: application, tab: "replay" })}`}
+        className={cn(TEXT_LINK, "mt-3 self-start text-note")}
+      >
+        Play it back
+      </Link>
+    </Section>
+  )
+}
 
-        {loading ? (
-          <p role="status" className="py-6 text-reason text-muted-foreground">
-            Loading saved investigation casebooks…
-          </p>
-        ) : error ? (
-          <p role="alert" className="py-6 text-reason text-status-failed-text">
-            {error}
-          </p>
-        ) : !detail || !capture ? (
-          <div className="mt-3 border border-rule bg-inset/40 px-4 py-6 text-center">
-            <p className="text-note font-semibold text-foreground">
-              No saved investigation casebook for {application} yet
-            </p>
-            <p className="mt-1 text-note text-muted-foreground">
-              Save an immutable capture of findings and telemetry bounds so this
-              investigation can be reopened accurately even after live retention
-              expires.
-            </p>
-          </div>
+function Comparison({ book }: { book: CasebookState }) {
+  const { comparison } = book
+  if (!comparison) return null
+  const same = comparison.liveRevision && comparison.liveRevision === comparison.savedRevision
+  return (
+    <Section
+      role="region"
+      aria-label="Compared with now"
+      title="Now"
+      className="mt-5"
+      actions={
+        <ConsoleButton tone="quiet" className={SMALL_BUTTON} onClick={() => book.setComparison(null)}>
+          Close
+        </ConsoleButton>
+      }
+    >
+      <p className="text-name leading-6">{comparison.liveSummary}</p>
+      {comparison.liveFindings.length ? (
+        <ul className="pt-1">
+          {comparison.liveFindings.map((finding, index) => (
+            <li key={`${finding.title}-${index}`} className="border-b border-rule py-1.5 last:border-b-0">
+              {finding.title}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-(--text-secondary)">Nothing stands out now.</p>
+      )}
+      <p className="pt-1.5 text-note text-(--text-secondary)">
+        {same ? (
+          <>
+            Still on commit <span className="font-mono">{comparison.liveRevision}</span>, as when it was saved.
+          </>
         ) : (
           <>
-            {isReadOnlySchema ? (
-              <div
-                role="alert"
-                className="mt-3 flex items-start gap-2 border border-status-failed-line bg-status-failed-fill px-3.5 py-2.5 text-note text-status-failed-text"
-              >
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>{detail.schemaNotice}</span>
-              </div>
-            ) : null}
-
-            {/* Primary 2-column F09 working surface */}
-            <div className="mt-3.5 grid grid-cols-1 gap-4 lg:grid-cols-12">
-              {/* Left column: Case manifest + Narrative + Editable Notes + Captured Evidence */}
-              <div className="flex flex-col gap-3.5 lg:col-span-8">
-                {/* CASE MANIFEST CARD */}
-                <div className="border border-rule bg-card">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
-                      Case: {detail.title}
-                    </h3>
-                    <span className="font-mono text-kicker text-neutral-600">
-                      rev {detail.revision} · {capture.captureId}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-4 px-3.5 py-3 sm:grid-cols-2">
-                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-note">
-                      <dt className="font-medium text-neutral-600">Capture time</dt>
-                      <dd className="font-mono tabular-nums text-foreground">
-                        {formatHHMM(capture.capturedAtUnixMs)} UTC
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">
-                        Observation window
-                      </dt>
-                      <dd className="font-mono tabular-nums text-foreground">
-                        {formatWindowUTC(
-                          capture.windowStartUnixMs,
-                          capture.windowEndExclusiveUnixMs
-                        )}
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">Status</dt>
-                      <dd className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                        <Clock className="size-3.5 text-degraded" />
-                        {capture.statusLabel}
-                      </dd>
-                    </dl>
-
-                    <div>
-                      <p className="font-medium text-note text-neutral-700">
-                        Manifest
-                      </p>
-                      <ul className="mt-1.5 flex list-none flex-col gap-1.5 text-note text-foreground">
-                        <li className="flex items-start gap-2">
-                          <BarChart3 className="mt-0.5 size-3.5 shrink-0 text-neutral-600" />
-                          <span>
-                            {manifest?.metricObservations ?? 0} metric
-                            observations
-                            {manifest &&
-                            manifest.metricTimestamps > 0 &&
-                            manifest.metricSeries > 0 ? (
-                              <span className="text-neutral-600">
-                                {" "}
-                                ({manifest.metricTimestamps} timestamps ×{" "}
-                                {manifest.metricSeries} series ×{" "}
-                                {Math.max(1, manifest.metricCohorts)} cohorts)
-                              </span>
-                            ) : null}
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <GitBranch className="mt-0.5 size-3.5 shrink-0 text-neutral-600" />
-                          <span>
-                            {manifest?.tracesState ===
-                              CasebookSignalState.NOT_CAPTURED ||
-                            manifest?.tracesState ===
-                              CasebookSignalState.UNAVAILABLE
-                              ? `Traces not captured — ${manifest?.tracesReason || "source unavailable"}`
-                              : `${manifest?.traceCount ?? 0} traces`}
-                          </span>
-                        </li>
-                        <li className="flex items-start gap-2">
-                          <FileText className="mt-0.5 size-3.5 shrink-0 text-neutral-600" />
-                          <span>
-                            {manifest?.logsState ===
-                              CasebookSignalState.CAPTURED ||
-                            manifest?.logsState ===
-                              CasebookSignalState.TRUNCATED
-                              ? `${manifest?.logCount ?? 0} log entries captured`
-                              : `Logs not captured — ${manifest?.logsReason || "source unavailable"}`}
-                          </span>
-                        </li>
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-
-                {/* NARRATIVE CARD (EDITABLE) */}
-                <div className="border border-rule bg-card">
-                  <div className="flex items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
-                      Narrative
-                    </span>
-                    {!isReadOnlySchema ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNarrativeDraft(detail.narrative)
-                          setEditingNarrative((v) => !v)
-                        }}
-                        className="font-mono text-kicker text-primary underline hover:text-primary/80"
-                      >
-                        {editingNarrative ? "Cancel" : "Edit narrative"}
-                      </button>
-                    ) : null}
-                  </div>
-                  <div className="px-3.5 py-3">
-                    {editingNarrative ? (
-                      <form
-                        onSubmit={handleSaveNarrative}
-                        className="flex flex-col gap-2"
-                      >
-                        <textarea
-                          rows={3}
-                          aria-label="Editable investigation narrative"
-                          value={narrativeDraft}
-                          onChange={(e) => setNarrativeDraft(e.target.value)}
-                          className="w-full border border-rule-strong bg-white p-2 text-note text-foreground"
-                        />
-                        <div className="flex justify-end">
-                          <button
-                            type="submit"
-                            disabled={saving}
-                            className="border border-primary bg-primary px-3 py-1 font-mono text-meta font-medium text-white hover:bg-primary/90 disabled:opacity-60"
-                          >
-                            Save narrative
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <p className="text-note leading-relaxed text-neutral-800">
-                        {detail.narrative ||
-                          "No narrative added yet. Captured evidence below remains immutable regardless of narrative edits."}
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* NOTES (EDITABLE) — strictly separated note types */}
-                <div className="border border-rule bg-card">
-                  <div className="flex items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
-                      Notes (editable)
-                    </span>
-                    {!isReadOnlySchema ? (
-                      <button
-                        type="button"
-                        onClick={() => setShowAddNote((v) => !v)}
-                        aria-expanded={showAddNote}
-                        className="inline-flex items-center gap-1 border border-rule-strong bg-white px-2.5 py-1 font-mono text-kicker font-medium text-neutral-800 hover:bg-inset"
-                      >
-                        <Plus className="size-3" />
-                        Add note
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {showAddNote && !isReadOnlySchema ? (
-                    <form
-                      onSubmit={handleAddNote}
-                      aria-label="Add editable casebook note"
-                      className="flex flex-col gap-2 border-b border-rule bg-inset/50 p-3 sm:flex-row sm:items-end"
-                    >
-                      <label className="flex flex-col gap-1 font-mono text-kicker text-neutral-700 sm:w-48">
-                        <span>Note type</span>
-                        <select
-                          value={String(newNoteKind)}
-                          onChange={(e) =>
-                            setNewNoteKind(
-                              Number(e.target.value) as CasebookNoteKind
-                            )
-                          }
-                          className="border border-rule-strong bg-white px-2 py-1 font-mono text-meta text-foreground"
-                        >
-                          <option value={String(CasebookNoteKind.OBSERVATION)}>
-                            Observation
-                          </option>
-                          <option
-                            value={String(
-                              CasebookNoteKind.CANDIDATE_EXPLANATION
-                            )}
-                          >
-                            Candidate explanation
-                          </option>
-                          <option value={String(CasebookNoteKind.NEXT_ACTION)}>
-                            Next action
-                          </option>
-                        </select>
-                      </label>
-                      <label className="flex flex-1 flex-col gap-1 font-mono text-kicker text-neutral-700">
-                        <span>Note text</span>
-                        <input
-                          type="text"
-                          required
-                          value={newNoteBody}
-                          onChange={(e) => setNewNoteBody(e.target.value)}
-                          placeholder="Record observation, hypothesis, or follow-up action…"
-                          className="border border-rule-strong bg-white px-2 py-1 text-note text-foreground"
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        disabled={saving}
-                        className="border border-primary bg-primary px-3 py-1 font-mono text-meta font-medium text-white hover:bg-primary/90 disabled:opacity-60"
-                      >
-                        Save note
-                      </button>
-                    </form>
-                  ) : null}
-
-                  {detail.notes.length === 0 ? (
-                    <p className="px-3.5 py-3 text-note text-muted-foreground">
-                      No notes recorded yet. Add an Observation, Candidate
-                      explanation, or Next action independently of immutable
-                      captured evidence.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-rule-soft">
-                      {detail.notes.map((note) => {
-                        const meta = noteKindMeta(note.kind)
-                        const Icon = meta.icon
-                        return (
-                          <li
-                            key={note.noteId}
-                            className="flex flex-wrap items-start justify-between gap-2.5 px-3.5 py-2.5 sm:flex-nowrap"
-                          >
-                            <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
-                              <span
-                                className={cn(
-                                  "inline-flex w-fit shrink-0 items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-kicker font-medium",
-                                  meta.badgeClass
-                                )}
-                              >
-                                <Icon className="size-3" />
-                                {meta.label}
-                              </span>
-                              <p className="min-w-0 flex-1 text-note text-neutral-800">
-                                {note.body}
-                              </p>
-                            </div>
-                            {!isReadOnlySchema ? (
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteNote(note.noteId)}
-                                aria-label={`Delete ${meta.label} note`}
-                                className="shrink-0 p-1 text-neutral-400 hover:text-status-failed-text"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </button>
-                            ) : null}
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
-                </div>
-
-                {/* CAPTURED EVIDENCE (SELECTED) — immutable evidence table + mobile cards */}
-                <div className="border border-rule bg-card">
-                  <div className="flex items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
-                      Captured evidence (selected)
-                    </span>
-                    <span className="font-mono text-kicker text-neutral-500">
-                      {evidenceItems.length} immutable{" "}
-                      {evidenceItems.length === 1 ? "item" : "items"}
-                    </span>
-                  </div>
-
-                  {/* Desktop table */}
-                  <div className="hidden overflow-x-auto sm:block">
-                    <table
-                      className="w-full border-collapse text-left"
-                      aria-label="Captured immutable evidence"
-                    >
-                      <thead>
-                        <tr className="bg-inset">
-                          {[
-                            "Type",
-                            "Source / Query Identity",
-                            "Window",
-                            "Units",
-                            "Revision",
-                            "Selection",
-                          ].map((heading) => (
-                            <th
-                              key={heading}
-                              scope="col"
-                              className="border-b border-rule-strong px-3 py-1.5 font-mono text-kicker font-normal tracking-[0.1em] text-muted-foreground uppercase"
-                            >
-                              {heading}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {evidenceItems.map((item) => {
-                          const isSelected =
-                            item.evidenceId === selectedItem?.evidenceId
-                          const meta = evidenceKindMeta(item.kind)
-                          const Icon = meta.icon
-                          return (
-                            <tr
-                              key={item.evidenceId}
-                              onClick={() =>
-                                setSelectedEvidenceId(item.evidenceId)
-                              }
-                              className={cn(
-                                "cursor-pointer border-b border-rule-soft last:border-b-0 transition-colors",
-                                isSelected
-                                  ? "bg-primary/8 shadow-[inset_3px_0_0_0_var(--color-primary)]"
-                                  : "hover:bg-inset/50"
-                              )}
-                            >
-                              <th
-                                scope="row"
-                                className="px-3 py-2.5 text-note font-semibold text-foreground"
-                              >
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Icon className="size-3.5 text-neutral-600" />
-                                  {meta.label}
-                                </span>
-                              </th>
-                              <td className="px-3 py-2.5 font-mono text-meta text-foreground">
-                                {item.sourceQueryIdentity}
-                              </td>
-                              <td className="px-3 py-2.5 font-mono text-meta tabular-nums text-neutral-700">
-                                {formatWindowUTC(
-                                  item.windowStartUnixMs,
-                                  item.windowEndExclusiveUnixMs
-                                )}
-                              </td>
-                              <td className="px-3 py-2.5 font-mono text-meta text-neutral-700">
-                                {item.units || "—"}
-                              </td>
-                              <td className="px-3 py-2.5 font-mono text-meta text-neutral-700">
-                                {item.revision || "—"}
-                              </td>
-                              <td className="px-3 py-2.5 font-mono text-meta">
-                                {isSelected ? (
-                                  <span className="inline-flex items-center gap-1 font-semibold text-primary">
-                                    <CheckCircle2 className="size-3.5" />
-                                    Selected
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 text-neutral-500">
-                                    <Circle className="size-3.5" />
-                                    Not selected
-                                  </span>
-                                )}
-                              </td>
-                            </tr>
-                          )
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Mobile cards (0 overflow at 390px) */}
-                  <div className="flex flex-col divide-y divide-rule-soft sm:hidden">
-                    {evidenceItems.map((item) => {
-                      const isSelected =
-                        item.evidenceId === selectedItem?.evidenceId
-                      const meta = evidenceKindMeta(item.kind)
-                      const Icon = meta.icon
-                      return (
-                        <button
-                          key={item.evidenceId}
-                          type="button"
-                          onClick={() => setSelectedEvidenceId(item.evidenceId)}
-                          className={cn(
-                            "flex w-full flex-col gap-1 px-3 py-2.5 text-left",
-                            isSelected &&
-                              "bg-primary/8 shadow-[inset_3px_0_0_0_var(--color-primary)]"
-                          )}
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1.5 text-note font-semibold text-foreground">
-                              <Icon className="size-3.5 text-neutral-600" />
-                              {meta.label}
-                            </span>
-                            <span
-                              className={cn(
-                                "font-mono text-kicker font-medium",
-                                isSelected
-                                  ? "text-primary"
-                                  : "text-neutral-500"
-                              )}
-                            >
-                              {isSelected ? "Selected" : "Not selected"}
-                            </span>
-                          </div>
-                          <p className="break-all font-mono text-kicker text-foreground">
-                            {item.sourceQueryIdentity}
-                          </p>
-                          <div className="flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-kicker text-neutral-600">
-                            <span>
-                              {formatWindowUTC(
-                                item.windowStartUnixMs,
-                                item.windowEndExclusiveUnixMs
-                              )}
-                            </span>
-                            <span>Units: {item.units || "—"}</span>
-                            <span>Rev: {item.revision || "—"}</span>
-                          </div>
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Right inspector column */}
-              <div
-                ref={inspectorRef}
-                className="flex flex-col gap-3.5 lg:col-span-4"
-              >
-                {/* SELECTED OBSERVATION INSPECTOR */}
-                <div className="border border-rule bg-card">
-                  <div className="flex items-start gap-2.5 border-b border-rule px-3.5 py-2.5">
-                    <BarChart3 className="mt-0.5 size-4 shrink-0 text-neutral-800" />
-                    <div>
-                      <h3 className="text-note font-semibold text-foreground">
-                        Selected observation
-                      </h3>
-                      <p className="text-kicker text-neutral-600">
-                        {selectedItem
-                          ? `${evidenceKindMeta(selectedItem.kind).label} (saved evidence)`
-                          : "No evidence item selected"}
-                      </p>
-                    </div>
-                  </div>
-                  {selectedItem ? (
-                    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 px-3.5 py-3 text-note">
-                      <dt className="font-medium text-neutral-600">
-                        Source / Query
-                      </dt>
-                      <dd className="break-all text-right font-mono text-meta text-foreground">
-                        {selectedItem.sourceQueryIdentity}
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">Window</dt>
-                      <dd className="text-right font-mono text-meta tabular-nums text-foreground">
-                        {formatWindowUTC(
-                          selectedItem.windowStartUnixMs,
-                          selectedItem.windowEndExclusiveUnixMs
-                        )}
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">
-                        Captured at
-                      </dt>
-                      <dd className="text-right font-mono text-meta tabular-nums text-foreground">
-                        {formatHHMM(selectedItem.capturedAtUnixMs)} UTC
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">
-                        Selected time
-                      </dt>
-                      <dd className="text-right font-mono text-meta tabular-nums text-foreground">
-                        {formatHHMM(
-                          selectedItem.selectedTimeUnixMs ||
-                            selectedItem.capturedAtUnixMs
-                        )}{" "}
-                        UTC
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">Units</dt>
-                      <dd className="text-right font-mono text-meta text-foreground">
-                        {selectedItem.units || "—"}
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">Revision</dt>
-                      <dd className="text-right font-mono text-meta text-foreground">
-                        {selectedItem.revision || "—"}
-                      </dd>
-
-                      <dt className="font-medium text-neutral-600">
-                        Selection
-                      </dt>
-                      <dd className="inline-flex items-center justify-end gap-1 font-mono text-meta font-semibold text-primary">
-                        <CheckCircle2 className="size-3.5" />
-                        Selected (saved)
-                      </dd>
-                    </dl>
-                  ) : null}
-                  {selectedItem?.summary ? (
-                    <p className="border-t border-rule bg-inset/40 px-3.5 py-2 text-kicker text-neutral-700">
-                      {selectedItem.summary}
-                    </p>
-                  ) : null}
-                </div>
-
-                {/* SCHEMATIC SERVICE CONTEXT */}
-                <SchematicServiceContext
-                  application={application}
-                  nodes={capture.schematicNodes}
-                />
-
-                {/* RESULTS / IMMUTABILITY NOTICE */}
-                <div className="border border-rule bg-card">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-3.5 py-2">
-                    <span className="font-mono text-kicker font-semibold tracking-[0.14em] text-neutral-900 uppercase">
-                      Results
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-kicker text-neutral-700">
-                      <Lock className="size-3" />
-                      Immutable (saved snapshot)
-                    </span>
-                  </div>
-                  <div className="space-y-2 px-3.5 py-3 text-note text-neutral-700">
-                    <p>{detail.immutabilityNotice}</p>
-                    {capture.truncated && capture.truncationNotice ? (
-                      <p className="font-mono text-kicker text-degraded">
-                        {capture.truncationNotice}
-                      </p>
-                    ) : null}
-                    {capture.redactionNotice ? (
-                      <p className="font-mono text-kicker text-neutral-600">
-                        {capture.redactionNotice}
-                      </p>
-                    ) : null}
-                    <p className="border-t border-rule-soft pt-2 font-mono text-kicker text-neutral-600">
-                      {detail.sharingBoundaryNotice}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
+            Now on commit <span className="font-mono">{comparison.liveRevision || "not reported"}</span>, saved on{" "}
+            <span className="font-mono">{comparison.savedRevision || "not reported"}</span>.
           </>
         )}
-      </div>
-    </Blueprint>
+      </p>
+      <p className="pt-1.5 text-note text-muted-foreground">
+        {comparison.comparisonNotice} {comparison.sharingBoundaryNotice}
+      </p>
+    </Section>
+  )
+}
+
+function CaptureForm({ book }: { book: CasebookState }) {
+  return (
+    <Section title="Capture what is happening" className="mt-5 max-w-[760px]">
+      <form aria-label="Capture what is happening" onSubmit={book.handleCaptureSnapshot} className="flex flex-col items-start gap-3 pt-2">
+        <div className="grid w-full gap-3 sm:grid-cols-[minmax(0,1fr)_140px]">
+          <label className="block text-note text-(--text-secondary)">
+            What to call it
+            <input type="text" required value={book.captureTitle} onChange={(e) => book.setCaptureTitle(e.target.value)} className={cn(FIELD, "mt-1")} />
+          </label>
+          <label className="block text-note text-(--text-secondary)">
+            Minutes back
+            <input
+              type="number"
+              min={1}
+              max={1440}
+              value={book.captureWindowMins}
+              onChange={(e) => book.setCaptureWindowMins(e.target.value)}
+              className={cn(FIELD, "mt-1")}
+            />
+          </label>
+        </div>
+        <label className="block w-full text-note text-(--text-secondary)">
+          What happened (you can write it later)
+          <input type="text" value={book.captureNarrative} onChange={(e) => book.setCaptureNarrative(e.target.value)} className={cn(FIELD, "mt-1")} />
+        </label>
+        <ConsoleButton type="submit" tone="primary" disabled={book.saving}>
+          {book.saving ? "Saving" : "Capture it"}
+        </ConsoleButton>
+      </form>
+    </Section>
   )
 }

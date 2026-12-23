@@ -26,7 +26,9 @@ import type {
   FleetHealthStatus,
   FleetMapResult,
 } from "@/lib/fleet-client"
-import type { NamespacedKey } from "@/lib/fleet-query"
+import type { FleetSize, NamespacedKey } from "@/lib/fleet-query"
+import { readCanvasPalette, useThemeName, type CanvasPalette } from "@/lib/canvas-palette"
+import type { StatusTone } from "@/lib/status-tone"
 
 const DEFAULT_VIEWPORT = { width: 960, height: 520 }
 const NAVIGATION_KEYS = new Set<TreemapNavigationKey>([
@@ -38,22 +40,21 @@ const NAVIGATION_KEYS = new Set<TreemapNavigationKey>([
   "End",
 ])
 
-const HEALTH_STYLE: Record<
-  FleetHealthStatus,
-  { fill: string; border: string; glyph: string; label: string }
-> = {
-  healthy: { fill: "#e6f2e8", border: "#7fae86", glyph: "✓", label: "Healthy" },
-  progressing: { fill: "#e7f0f8", border: "#8bb0d0", glyph: "↻", label: "Progressing" },
-  degraded: { fill: "#fdf2df", border: "#e0ad66", glyph: "!", label: "Degraded" },
-  failed: { fill: "#fbe9e8", border: "#dd9490", glyph: "×", label: "Failed" },
-  unknown: { fill: "#f4f4f6", border: "#c2c2c6", glyph: "?", label: "Unknown" },
-  missing: { fill: "#efedf4", border: "#aea8bd", glyph: "∅", label: "Missing" },
-  unspecified: { fill: "#ffffff", border: "#d4d4d7", glyph: "·", label: "Unspecified" },
+const HEALTH_MARK: Record<FleetHealthStatus, { tone: StatusTone; glyph: string; label: string }> = {
+  healthy: { tone: "healthy", glyph: "✓", label: "Healthy" },
+  progressing: { tone: "progressing", glyph: "↻", label: "Progressing" },
+  degraded: { tone: "degraded", glyph: "!", label: "Degraded" },
+  failed: { tone: "failed", glyph: "×", label: "Failed" },
+  unknown: { tone: "unknown", glyph: "?", label: "Unknown" },
+  missing: { tone: "missing", glyph: "∅", label: "Missing" },
+  unspecified: { tone: "unknown", glyph: "·", label: "Not reported" },
 }
 
 export interface FleetTreemapProps {
   result: FleetMapResult
   zoom: string
+  /** What a tile's area stands for. */
+  size?: FleetSize
   selected?: NamespacedKey | null
   onZoomChange: (zoom: string) => void
   onSelectApplication: (identity: NamespacedKey) => void
@@ -64,6 +65,7 @@ export interface FleetTreemapProps {
 export function FleetTreemap({
   result,
   zoom,
+  size = "resource_count",
   selected,
   onZoomChange,
   onSelectApplication,
@@ -81,6 +83,7 @@ export function FleetTreemap({
   } | null>(null)
   const reducedMotion = usePrefersReducedMotion()
   const motion = resolveTreemapMotion(reducedMotion)
+  const theme = useThemeName()
   const layout = useMemo(
     () =>
       layoutTreemap(
@@ -153,8 +156,10 @@ export function FleetTreemap({
       effectiveActiveId,
       layout.canvas.cssWidth,
       layout.canvas.cssHeight,
+      readCanvasPalette(canvas),
     )
-  }, [effectiveActiveId, layout])
+    // `theme` is not read here: it says when the tokens the palette reads changed.
+  }, [effectiveActiveId, layout, theme])
 
   useEffect(() => {
     if (!registerTarget) return
@@ -259,24 +264,32 @@ export function FleetTreemap({
     <section
       role="region"
       aria-label="Fleet map"
-      className="px-4 py-6 sm:px-6"
+      className="pt-3"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-rule pb-4">
-        <div>
-          <p className="font-mono text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-primary">
-            Impact topology
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-foreground">Fleet treemap</h2>
-        </div>
-        <p className="font-mono text-xs tabular-nums text-muted-foreground">
-          {result.total.toString()} applications · generation {result.indexGeneration.toString()}
-        </p>
-      </div>
+      <p className="flex flex-wrap justify-between gap-x-4 text-note text-muted-foreground">
+        <span>
+          {size === "request_rate"
+            ? "The bigger a tile, the more requests it takes."
+            : "The bigger a tile, the more resources it has."}
+        </span>
+        <span className="tabular-nums">
+          {result.total.toLocaleString()} applications, index{" "}
+          {result.indexGeneration.toString()}
+        </span>
+      </p>
 
       {layout.scope.breadcrumbs.length > 0 ? (
-        <p className="mt-3 font-mono text-xs text-muted-foreground">
-          Scope / {layout.scope.breadcrumbs.map((node) => node.label).join(" / ")}
-          <span className="ml-2 text-foreground">Press Escape to return.</span>
+        <p className="mt-2 text-(--text-secondary)">
+          Inside {layout.scope.breadcrumbs.map((node) => node.label).join(", ")}.{" "}
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => onZoomChange("")}
+            className="cursor-pointer font-medium text-(--text-link) hover:underline"
+          >
+            Show the whole fleet
+          </button>{" "}
+          (Escape)
         </p>
       ) : null}
 
@@ -299,13 +312,13 @@ export function FleetTreemap({
             onZoomChange(rectangle.stableId)
           }
         }}
-        className="relative mt-4 h-[clamp(28rem,60vh,44rem)] min-h-[28rem] w-full cursor-pointer overflow-hidden border border-rule bg-card outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        className="relative mt-2.5 h-[clamp(28rem,60vh,44rem)] min-h-[28rem] w-full cursor-pointer overflow-hidden outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <canvas ref={canvasRef} aria-hidden="true" className="block" />
         {tooltip ? (
           <div
             role="tooltip"
-            className="pointer-events-none absolute z-10 max-w-64 border border-rule bg-popover px-3 py-2 text-xs text-popover-foreground shadow-xl"
+            className="pointer-events-none absolute z-10 max-w-64 rounded-[4px] border border-rule bg-popover px-3 py-2 text-note text-popover-foreground shadow-popover"
             style={{
               left: Math.min(tooltip.x + 12, Math.max(8, viewport.width - 240)),
               top: Math.min(tooltip.y + 12, Math.max(8, viewport.height - 72)),
@@ -316,22 +329,22 @@ export function FleetTreemap({
         ) : null}
       </div>
 
-      <div className="mt-3 flex flex-col gap-2 border-l-2 border-primary/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-3 mb-3 flex flex-col gap-x-6 gap-y-1 sm:flex-row sm:justify-between">
         <p
           id="fleet-treemap-selection"
           role="status"
           aria-label="Treemap selection"
           aria-live="polite"
           aria-atomic="true"
-          className="text-sm text-foreground"
+          className="text-foreground"
         >
           {activeDetail}
         </p>
         <p
           id="fleet-treemap-instructions"
-          className="text-xs leading-5 text-muted-foreground sm:max-w-md sm:text-right"
+          className="text-note text-muted-foreground"
         >
-          Use arrows, Home, and End to select. Click or press Enter to open the application.
+          Arrows, Home and End move between tiles. Click or press Enter to open the application; double click a group to look inside it.
         </p>
       </div>
     </section>
@@ -344,16 +357,18 @@ function drawTreemap(
   activeStableId: string | null,
   width: number,
   height: number,
+  palette: CanvasPalette,
 ) {
   context.clearRect(0, 0, width, height)
   for (const rectangle of rectangles) {
     if (rectangle.width <= 0 || rectangle.height <= 0) continue
     const health = dominantHealth(rectangle)
-    const style = HEALTH_STYLE[health]
+    const mark = HEALTH_MARK[health]
+    const colours = palette.tones[mark.tone]
     const isGroup = rectangle.node.kind === "group"
     const inset = isGroup ? 0.5 : 1
-    context.fillStyle = isGroup ? "#f5f5f8" : style.fill
-    context.strokeStyle = activeStableId === rectangle.stableId ? "#5980a6" : style.border
+    context.fillStyle = isGroup ? palette.inset : colours.fill
+    context.strokeStyle = activeStableId === rectangle.stableId ? palette.selected : isGroup ? palette.rule : colours.line
     context.lineWidth = activeStableId === rectangle.stableId ? 2.5 : 1
     context.fillRect(
       rectangle.x + inset,
@@ -375,24 +390,24 @@ function drawTreemap(
       context.beginPath()
       context.rect(rectangle.x + 2, rectangle.y + 2, Math.max(0, rectangle.width - 4), Math.max(0, rectangle.height - 4))
       context.clip()
-      context.fillStyle = "#1d1f20"
+      context.fillStyle = palette.ink
       context.font = isGroup
-        ? "600 10px ui-monospace, SFMono-Regular, monospace"
-        : "600 12px Barlow, ui-sans-serif, sans-serif"
+        ? `600 12px ${palette.sans}`
+        : `600 13px ${palette.sans}`
       context.textBaseline = "alphabetic"
       const labelWidth = Math.max(0, rectangle.width - 16)
       const label = isGroup
-        ? `▦ ${rectangle.node.label}`
-        : `${style.glyph} ${rectangle.node.label}`
+        ? rectangle.node.label
+        : `${mark.glyph} ${rectangle.node.label}`
       context.fillText(
         fitCanvasText(context, label, labelWidth),
         rectangle.x + 8,
         labelY,
       )
       if (!isGroup && rectangle.width >= 110 && rectangle.height >= 38) {
-        context.fillStyle = "#5d5d60"
-        context.font = "10px ui-monospace, SFMono-Regular, monospace"
-        const targetLabel = `${style.label} · ${rectangle.node.targetCount.toString()} target${rectangle.node.targetCount === BigInt(1) ? "" : "s"}`
+        context.fillStyle = palette.muted
+        context.font = `12px ${palette.sans}`
+        const targetLabel = `${mark.label}, ${rectangle.node.targetCount.toString()} target${rectangle.node.targetCount === BigInt(1) ? "" : "s"}`
         context.fillText(
           fitCanvasText(context, targetLabel, labelWidth),
           rectangle.x + 8,
@@ -448,7 +463,7 @@ function dominantHealth(rectangle: TreemapRectangle): FleetHealthStatus {
 }
 
 function describeRectangle(rectangle: TreemapRectangle): string {
-  const health = HEALTH_STYLE[dominantHealth(rectangle)].label
+  const health = HEALTH_MARK[dominantHealth(rectangle)].label
   const applications = rectangle.node.applicationCount
   const targets = rectangle.node.targetCount
   return `${rectangle.node.label}. ${health}. ${applications.toString()} application${applications === BigInt(1) ? "" : "s"}, ${targets.toString()} target${targets === BigInt(1) ? "" : "s"}.`

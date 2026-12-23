@@ -144,8 +144,16 @@ function computeUnitComparison(
 }
 
 export function formatCurrencyWhole(amount: number, symbol: string): string {
-  const rounded = Number.isInteger(amount) ? amount.toLocaleString("en-US") : amount.toFixed(2);
+  const digits = Number.isInteger(amount) ? 0 : 2;
+  const rounded = amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return `${symbol}${rounded}`;
+}
+
+/** One way to write every amount of a view: with cents where any of them has cents. */
+export function moneyWriter(symbol: string, amounts: readonly number[]): (amount: number) => string {
+  const digits = amounts.every((amount) => Number.isInteger(amount)) ? 0 : 2;
+  return (amount) =>
+    `${symbol}${amount.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 export function formatUnitCost(

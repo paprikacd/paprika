@@ -15,6 +15,7 @@ import {
   FleetSortField,
   FleetSourceType,
   FleetSyncState,
+  LifecyclePhaseState,
   QueryApplicationsResponse,
   QueryFleetMapResponse,
   QueryFleetMatrixResponse,
@@ -164,6 +165,35 @@ describe("fleet protobuf boundary", () => {
       label: "Degraded",
       count: BigInt(3),
     })
+  })
+
+  it("carries the delivery phases when the server projects them, and nothing otherwise", () => {
+    const [known, unknown] = fromQueryApplicationsResponse(
+      new QueryApplicationsResponse({
+        applications: [
+          {
+            lifecycle: {
+              states: [
+                LifecyclePhaseState.SUCCEEDED,
+                LifecyclePhaseState.NOT_APPLICABLE,
+                LifecyclePhaseState.FAILED,
+                LifecyclePhaseState.BLOCKED,
+                LifecyclePhaseState.RUNNING,
+                LifecyclePhaseState.PENDING,
+              ],
+              observedAtUnixMs: BigInt(5),
+            },
+          },
+          {},
+        ],
+      }),
+    ).applications
+
+    expect(known.lifecycle).toEqual({
+      states: ["succeeded", "not_applicable", "failed", "blocked", "running", "pending"],
+      observedAtUnixMs: BigInt(5),
+    })
+    expect(unknown).not.toHaveProperty("lifecycle")
   })
 
   it("carries authorized facets through map and matrix responses", () => {

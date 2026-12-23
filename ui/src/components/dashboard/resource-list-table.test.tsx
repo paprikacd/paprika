@@ -118,7 +118,7 @@ describe("resourceSummary", () => {
         total: 3,
         message: "4 fields drifted",
       })
-    ).toBe("1/3 ready · 4 fields drifted")
+    ).toBe("1 of 3 ready, 4 fields drifted")
   })
 
   it("never invents a ready count when the server reported no total", () => {
@@ -198,13 +198,13 @@ describe("ResourceTree", () => {
     render(<Harness />)
     const row = screen.getByTestId("row-Deployment-demo-deploy")
     expect(row).toHaveTextContent("Degraded")
-    expect(row).toHaveTextContent("Drifted")
-    expect(row).toHaveTextContent("2/3 ready")
+    expect(row).toHaveTextContent("Differs from Git")
+    expect(row).toHaveTextContent("2 of 3 ready")
   })
 
   it("says the tree is empty rather than drawing a header over nothing", () => {
     render(<Harness nodes={[]} />)
-    expect(screen.getByText(/No managed resources reported/i)).toBeInTheDocument()
+    expect(screen.getByText(/No objects are reported for this application/i)).toBeInTheDocument()
     expect(screen.queryByRole("treegrid")).not.toBeInTheDocument()
   })
 
@@ -250,7 +250,7 @@ describe("ResourceTree", () => {
   it("says when nothing needs attention instead of drawing an empty grid", () => {
     render(<Harness nodes={[healthyService]} attentionOnly />)
 
-    expect(screen.getByText(/No failing or drifted resources/i)).toBeInTheDocument()
+    expect(screen.getByText(/Nothing needs a look/i)).toBeInTheDocument()
     expect(screen.queryByRole("treegrid")).not.toBeInTheDocument()
   })
 })

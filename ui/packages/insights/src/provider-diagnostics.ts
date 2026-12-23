@@ -278,3 +278,27 @@ export function filterProvidersList(
     return haystack.includes(needle)
   })
 }
+
+/** One sentence on what feeds Insights, and on what the tests made since the page opened found. */
+export function describeSources(
+  providers: readonly Provider[],
+  unsupportedCount: number,
+  typeCount: number,
+  health: ProviderHealthSummary,
+): string {
+  const total = providers.length + unsupportedCount
+  if (!total) return "Nothing feeds Insights yet."
+  const subject = `${total === 1 ? "One source" : `${total} sources`}${typeCount > 1 ? ` of ${typeCount} kinds` : ""}`
+  const asked = !unsupportedCount
+    ? `${total === 1 ? "Insights can ask it" : total === 2 ? "Insights can ask both" : "Insights can ask them all"}`
+    : !providers.length
+      ? "Insights cannot ask any of them"
+      : `Insights can ask ${providers.length}, and ${unsupportedCount} ${unsupportedCount === 1 ? "stops" : "stop"} short`
+  const failing = providers.filter((provider) => provider.state && provider.state !== "OK").length
+  const checked = health.checked
+    ? ` ${health.healthy} of ${health.checked} tested ${health.healthy === 1 ? "answers" : "answer"}${health.avgLatencyMs === null ? "" : `, in ${health.avgLatencyMs} ms on average`}.`
+    : failing
+      ? ` ${failing === 1 ? "One" : failing} had trouble at the last check.`
+      : ""
+  return `${subject}. ${asked}.${checked}`
+}

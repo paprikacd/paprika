@@ -86,10 +86,10 @@ describe("HookTimeline", () => {
     const syncBlock = screen.getByTestId("hook-phase-Sync")
     expect(within(syncBlock).getByText("Wave -1")).toBeInTheDocument()
     expect(within(syncBlock).getByText("Wave 2")).toBeInTheDocument()
-    expect(within(syncBlock).getByText("Job/sync-wave-neg1")).toBeInTheDocument()
-    expect(within(syncBlock).getByText("Job/sync-wave-2")).toBeInTheDocument()
-    expect(within(syncBlock).getByText("12s")).toBeInTheDocument()
-    expect(within(syncBlock).getByText("running")).toBeInTheDocument()
+    expect(within(syncBlock).getByText("sync-wave-neg1")).toBeInTheDocument()
+    expect(within(syncBlock).getByText("sync-wave-2")).toBeInTheDocument()
+    expect(within(syncBlock).getByText("Succeeded, 12s")).toBeInTheDocument()
+    expect(within(syncBlock).getByText("Running")).toBeInTheDocument()
   })
 
   it("formats durations accurately across seconds, minutes, and hours", () => {

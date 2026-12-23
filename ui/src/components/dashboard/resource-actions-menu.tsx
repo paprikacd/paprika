@@ -1,10 +1,13 @@
 "use client"
 
 import { Code, ConnectError, createPromiseClient } from "@connectrpc/connect"
-import { AlertTriangle, CheckCircle2, Pause, Play, RefreshCw, X } from "lucide-react"
+import { Pause, Play, RefreshCw } from "lucide-react"
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 
+import { DiffLines, SMALL_BUTTON, Sheet, SheetTitle } from "@/components/dashboard/application-parts"
 import { parseUnifiedDiff } from "@/components/dashboard/sync-diff-view"
+import { ConsoleButton } from "@/components/ui/console-button"
+import { StatusGlyph } from "@/components/ui/status-chip"
 import { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import {
   PatchType,
@@ -12,7 +15,6 @@ import {
   type ApplyResourcePatchResponse,
 } from "@/gen/paprika/v1/api_pb"
 import { createTransport } from "@/lib/transport"
-import { cn } from "@/lib/utils"
 
 const defaultClient = createPromiseClient(PaprikaService, createTransport())
 
@@ -275,22 +277,21 @@ export function ResourceActionsMenu({
   return (
     <>
       <div ref={menuRef} className="relative">
-        <button
-          type="button"
+        <ConsoleButton
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
           data-testid="resource-actions-trigger"
-          className="inline-flex h-[26px] items-center gap-1 border border-rule bg-card px-2.5 font-cond text-note font-semibold hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={SMALL_BUTTON}
         >
           Actions
-        </button>
+        </ConsoleButton>
 
         {menuOpen ? (
           <div
             role="menu"
             aria-label={`${resourceKind} ${resourceName} actions`}
-            className="absolute right-0 z-20 mt-1 w-56 border border-rule-strong bg-card py-1 shadow-dropdown"
+            className="absolute left-0 z-20 mt-1 w-64 max-w-[calc(100vw-6rem)] rounded-[6px] border border-rule bg-popover p-2 shadow-popover"
           >
             {actions.map((action) => (
               <button
@@ -298,14 +299,14 @@ export function ResourceActionsMenu({
                 type="button"
                 role="menuitem"
                 onClick={() => selectAction(action)}
-                className="flex w-full items-start gap-2 px-3 py-2 text-left hover:bg-inset focus-visible:bg-inset focus-visible:outline-none"
+                className="flex w-full cursor-pointer items-start gap-2.5 rounded-[4px] px-2.5 py-[7px] text-left hover:bg-inset focus-visible:bg-inset focus-visible:outline-none"
               >
                 <ActionIcon id={action.id} />
                 <span className="min-w-0">
-                  <span className="block font-cond text-note font-semibold text-foreground">
+                  <span className="block font-medium">
                     {action.label}
                   </span>
-                  <span className="block text-meta text-muted-foreground">
+                  <span className="block text-note text-muted-foreground">
                     {action.description}
                   </span>
                 </span>
@@ -316,157 +317,89 @@ export function ResourceActionsMenu({
       </div>
 
       {activeAction ? (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <Sheet
+          above
+          onClose={closeModal}
+          closeLabel="Close action preview"
           aria-labelledby={previewTitleId}
           data-testid="resource-action-preview-dialog"
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-foreground/40 p-4"
+          className="w-[640px]"
         >
-          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col border border-rule-strong bg-card shadow-drawer">
-            <div className="flex items-start justify-between gap-3 border-b border-rule px-4 py-3">
-              <div>
-                <p className="font-mono text-meta tracking-[0.1em] text-muted-foreground uppercase">
-                  {resourceKind} · {resourceNamespace}/{resourceName}
-                </p>
-                <h3 id={previewTitleId} className="mt-0.5 font-cond text-weight font-semibold">
-                  {activeAction.label}
-                </h3>
+          <SheetTitle id={previewTitleId}>{activeAction.label}</SheetTitle>
+          <p className="pt-1.5 text-(--text-secondary)">
+            {resourceKind} {resourceName} in {resourceNamespace}
+          </p>
+
+          {activeAction.id === "scale" ? (
+            <div className="flex flex-wrap items-end gap-2.5 pt-5">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor={replicasFieldId} className="text-note font-medium">
+                  Desired replicas, 0 to 500
+                </label>
+                <input
+                  id={replicasFieldId}
+                  type="number"
+                  min={0}
+                  max={500}
+                  step={1}
+                  value={replicasInput}
+                  onChange={(e) => setReplicasInput(e.target.value)}
+                  className="h-9 w-28 rounded-[4px] border border-input bg-card px-[11px] tabular-nums pointer-coarse:h-11"
+                />
               </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                aria-label="Close action preview"
-                className="inline-flex size-7 items-center justify-center border border-rule bg-card text-muted-foreground hover:bg-inset"
-              >
-                <X className="size-4" aria-hidden="true" />
-              </button>
+              <ConsoleButton onClick={handleScalePreview} disabled={busy !== null}>
+                {busy === "preview" ? "Working it out" : "See what changes"}
+              </ConsoleButton>
             </div>
+          ) : null}
 
-            <div className="flex-1 space-y-3 overflow-auto px-4 py-3.5">
-              {activeAction.id === "scale" ? (
-                <div className="flex flex-wrap items-end gap-2 border border-rule bg-inset p-3">
-                  <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor={replicasFieldId}
-                      className="font-mono text-meta tracking-[0.06em] text-muted-foreground uppercase"
-                    >
-                      Desired replicas (0–500)
-                    </label>
-                    <input
-                      id={replicasFieldId}
-                      type="number"
-                      min={0}
-                      max={500}
-                      step={1}
-                      value={replicasInput}
-                      onChange={(e) => setReplicasInput(e.target.value)}
-                      className="h-8 w-28 border border-rule bg-card px-2 font-mono text-note tabular-nums"
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleScalePreview}
-                    disabled={busy !== null}
-                    className="inline-flex h-8 items-center border border-primary bg-primary px-3 font-cond text-note font-semibold text-primary-foreground hover:bg-steel-600 disabled:opacity-50"
-                  >
-                    {busy === "preview" ? "Previewing…" : "Preview dry-run diff"}
-                  </button>
-                </div>
-              ) : null}
+          {busy === "preview" ? (
+            <p role="status" className="pt-4 text-(--text-secondary)">
+              Asking the server what this would change.
+            </p>
+          ) : null}
+          {error ? (
+            <p role="alert" className="pt-4 break-words text-status-failed-text">
+              {error}
+            </p>
+          ) : null}
+          <div role="status">{appliedMessage ? <p className="pt-4 font-medium">{appliedMessage}</p> : null}</div>
 
-              {busy === "preview" ? (
-                <p role="status" className="text-note text-muted-foreground">
-                  Running server-side dry-run patch preview…
+          {preview ? (
+            <div className="pt-4">
+              {preview.warning ? (
+                <p className="flex items-start gap-2 pb-3 text-status-degraded-text">
+                  <StatusGlyph tone="degraded" label="Warning" className="mt-0.5" />
+                  <span>{preview.warning}</span>
                 </p>
               ) : null}
-
-              {error ? (
-                <p
-                  role="alert"
-                  className="border border-status-failed-line bg-status-failed-fill px-3 py-2 text-note text-status-failed-text"
-                >
-                  {error}
-                </p>
-              ) : null}
-
-              <div role="status">
-                {appliedMessage ? (
-                  <p className="flex items-center gap-2 border border-status-healthy-line bg-status-healthy-fill px-3 py-2 text-note text-status-healthy-text">
-                    <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{appliedMessage}</span>
-                  </p>
-                ) : null}
-              </div>
-
-              {preview ? (
-                <div className="space-y-2.5">
-                  {preview.warning ? (
-                    <div className="flex items-start gap-2 border border-status-degraded-line bg-status-degraded-fill px-3 py-2 text-note text-status-degraded-text">
-                      <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                      <span>{preview.warning}</span>
-                    </div>
-                  ) : null}
-
-                  <div className="border border-rule bg-card">
-                    <div className="flex items-center justify-between border-b border-rule bg-inset px-2.5 py-1.5">
-                      <span className="font-mono text-meta text-muted-foreground">
-                        {preview.applied ? "Applied patch diff" : "Dry-run patch preview"}
-                      </span>
-                      <span className="font-mono text-meta text-muted-foreground">
-                        {preview.applied ? "Confirmed" : "Not applied yet"}
-                      </span>
-                    </div>
-                    {diffLines.length === 0 ? (
-                      <p className="px-3 py-4 text-note text-muted-foreground">
-                        Dry-run produced no manifest differences.
-                      </p>
-                    ) : (
-                      <div className="max-h-72 overflow-auto font-mono text-note leading-[1.7]">
-                        {diffLines.map((line) => (
-                          <div
-                            key={line.id}
-                            className={cn(
-                              "px-2.5 whitespace-pre",
-                              line.kind === "add" && "bg-diff-add-bg text-diff-add-text",
-                              line.kind === "delete" && "bg-diff-del-bg text-diff-del-text",
-                              line.kind === "context" && "text-diff-ctx-text",
-                              (line.kind === "file" || line.kind === "hunk") &&
-                                "bg-inset text-muted-foreground",
-                            )}
-                          >
-                            {line.raw}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ) : null}
+              <p className="pb-2 text-note text-muted-foreground">
+                {preview.applied ? "This was applied." : "This is what would change. Nothing has happened yet."}
+              </p>
+              {diffLines.length === 0 ? (
+                <p className="text-(--text-secondary)">Nothing in the manifest would change.</p>
+              ) : (
+                <DiffLines lines={diffLines} className="max-h-[50vh]" />
+              )}
             </div>
+          ) : null}
 
-            <div className="flex items-center justify-end gap-2 border-t border-rule bg-inset px-4 py-2.5">
-              <button
-                type="button"
-                onClick={closeModal}
-                className="inline-flex h-8 items-center border border-rule bg-card px-3 font-cond text-note font-semibold hover:bg-inset"
+          <div className="flex flex-wrap items-center gap-2.5 pt-5">
+            {preview && !preview.applied ? (
+              <ConsoleButton
+                tone="primary"
+                onClick={handleConfirmApply}
+                disabled={busy !== null}
+                data-testid="confirm-resource-action"
               >
-                {preview?.applied ? "Done" : "Cancel"}
-              </button>
-              {preview && !preview.applied ? (
-                <button
-                  type="button"
-                  onClick={handleConfirmApply}
-                  disabled={busy !== null}
-                  data-testid="confirm-resource-action"
-                  className="inline-flex h-8 items-center border border-primary bg-primary px-3 font-cond text-note font-semibold text-primary-foreground hover:bg-steel-600 disabled:opacity-50"
-                >
-                  {busy === "apply" ? "Applying…" : "Confirm & apply patch"}
-                </button>
-              ) : null}
-            </div>
+                {busy === "apply" ? "Applying" : "Apply it"}
+              </ConsoleButton>
+            ) : null}
+            <ConsoleButton tone="quiet" onClick={closeModal}>
+              {preview?.applied ? "Done" : "Not now"}
+            </ConsoleButton>
           </div>
-        </div>
+        </Sheet>
       ) : null}
     </>
   )
@@ -484,7 +417,7 @@ function ActionIcon({ id }: { id: ResourceActionId }) {
       return (
         <span
           aria-hidden="true"
-          className="mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center font-mono text-[11px] font-bold text-muted-foreground"
+          className="mt-0.5 inline-flex size-3.5 shrink-0 items-center justify-center font-mono text-meta font-bold text-muted-foreground"
         >
           ±
         </span>

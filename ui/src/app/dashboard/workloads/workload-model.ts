@@ -2,6 +2,8 @@ import type { Workload, WorkloadCharge } from "@/gen/paprika/v1/workloads_pb"
 import type { FleetFacetBucket, getFleetClient } from "@/lib/fleet-client"
 import type { StatusTone } from "@/lib/status-tone"
 
+import { providerName } from "../compute/compute-model"
+
 export type WorkloadClient = Pick<ReturnType<typeof getFleetClient>,
   "listWorkloads" | "getWorkload" | "createWorkload" | "createWorkloadRun" | "terminateWorkload">
 
@@ -12,8 +14,8 @@ const tones: Record<string, StatusTone> = {
 
 export function tone(phase: string): StatusTone { return tones[phase] ?? "unknown" }
 export function placement(item: Workload) {
-  if (item.adapter) return item.adapter
-  return ["Pending", "Provisioning"].includes(item.phase) ? "Awaiting placement" : "Unbound"
+  if (item.adapter) return providerName(item.adapter)
+  return ["Pending", "Provisioning"].includes(item.phase) ? "No place yet" : "Unbound"
 }
 export const unreported = "Not reported"
 

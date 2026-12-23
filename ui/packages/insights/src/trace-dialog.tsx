@@ -5,10 +5,13 @@ import { X } from "lucide-react"
 import { GammaButton } from "./gamma/button"
 import { lockBodyScroll } from "./gamma/scroll-lock"
 import { usePortalContainer } from "./platform/portal-container"
-import { TraceWaterfall, type Span, type TraceColorMode } from "./trace-waterfall"
+import { TraceWaterfall, type TraceColorMode } from "./trace-waterfall"
 import type { TraceIconConfig } from "./trace-icons"
 import type { SeriesPaletteName } from "./series-palette"
 import type { Threshold } from "./schema"
+import { formatMetric, fullDateTimeFormat } from "./chart-data"
+import { Mark } from "./page/controls"
+import { validTimestamp } from "./widget-context"
 import styles from "./trace-dialog.module.css"
 import { activeElementFrom, focusLeftWith } from "./platform/dom-root"
 
@@ -20,7 +23,7 @@ export function TraceDialog({
   traceId,
   onClose,
   decimals,
-  fallbackSpans,
+  trace,
   palette,
   colorMode,
   thresholds,
@@ -29,7 +32,8 @@ export function TraceDialog({
   traceId: string
   onClose: () => void
   decimals?: number
-  fallbackSpans?: Span[]
+  /** What the search said of this trace; its spans are read when it opens. */
+  trace?: { operation?: string; service?: string; durationMs: number; startTime: number; status?: string }
   palette?: SeriesPaletteName
   colorMode?: TraceColorMode
   thresholds?: readonly Threshold[]
@@ -39,6 +43,7 @@ export function TraceDialog({
   const [showIconEditor, setShowIconEditor] = useState(false)
   const [previewIcons, setPreviewIcons] = useState<TraceIconConfig>()
   const activeIcons = previewIcons ?? iconConfig
+  const failed = /^(error|fail|failed|failure|status_code_error)$/i.test(trace?.status?.trim() ?? "")
   const scrollRoot = usePortalContainer()
   useEffect(() => {
     const element = dialog.current
@@ -54,12 +59,31 @@ export function TraceDialog({
       if (restore && opener instanceof HTMLElement && opener.isConnected) opener.focus()
     }
   }, [scrollRoot])
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`} onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
+  return <dialog ref={dialog} className={styles.dialog} aria-label="Trace detail" aria-describedby={`${id}-title`} onCancel={event => { event.preventDefault(); onClose() }} onKeyDown={event => event.stopPropagation()}>
     <header className={styles.header}>
-      <div><h2 id={`${id}-title`}>Trace detail</h2><span title={traceId}>{traceId}</span></div>
-      <GammaButton ref={close} variant="quiet" size="sm" iconOnly aria-label="Close trace detail" onClick={onClose}><X size={17} aria-hidden="true" /></GammaButton>
+      <div>
+        <h2 id={`${id}-title`}>{trace?.operation || trace?.service || "Trace detail"}</h2>
+        <p>
+          {failed ? <Mark kind="critical">Failed</Mark> : null}
+          {trace ? <span>{[
+            trace.operation && trace.service,
+            Number.isFinite(trace.durationMs) && trace.durationMs >= 0 && formatMetric(trace.durationMs, "ms", false, decimals),
+            validTimestamp(trace.startTime) && `from ${fullDateTimeFormat.format(new Date(trace.startTime))}`,
+          ].filter(Boolean).join(", ")}</span> : null}
+          <code>{traceId}</code>
+        </p>
+      </div>
+      <GammaButton ref={close} variant="quiet" size="sm" iconOnly aria-label="Close trace detail" onClick={onClose}><X size={18} aria-hidden="true" /></GammaButton>
     </header>
     <div className={styles.content}>
+      <TraceWaterfall
+        traceId={traceId}
+        decimals={decimals}
+        palette={palette}
+        colorMode={colorMode}
+        thresholds={thresholds}
+        iconConfig={activeIcons}
+      />
       <details className={styles.visuals} onToggle={event => setShowIconEditor(event.currentTarget.open)}>
         <summary>Span logos</summary>
         {showIconEditor && <Suspense fallback={<p role="status">Loading logo options…</p>}>
@@ -77,15 +101,6 @@ export function TraceDialog({
           />
         </Suspense>}
       </details>
-      <TraceWaterfall
-        traceId={traceId}
-        decimals={decimals}
-        fallbackSpans={fallbackSpans}
-        palette={palette}
-        colorMode={colorMode}
-        thresholds={thresholds}
-        iconConfig={activeIcons}
-      />
     </div>
   </dialog>
 }

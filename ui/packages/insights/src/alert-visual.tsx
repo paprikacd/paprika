@@ -101,21 +101,21 @@ export function AlertVisualBadge({
 
   const toneColor =
     state === "firing"
-      ? "var(--gamma-status-critical, #b91c1c)"
+      ? "var(--gamma-status-critical, #7f0a12)"
       : state === "pending"
-        ? "var(--gamma-status-warning, #b45309)"
+        ? "var(--gamma-status-warning, #986111)"
         : state === "silenced"
-          ? "var(--gamma-muted, #64748b)"
+          ? "var(--gamma-muted, #5f636b)"
           : severity === "critical"
-            ? "var(--gamma-status-critical, #b91c1c)"
-            : "var(--gamma-accent, #2c455d)"
+            ? "var(--gamma-status-critical, #7f0a12)"
+            : "var(--gamma-accent, #0f1115)"
 
   const borderColor =
     state === "firing"
-      ? "color-mix(in srgb, var(--gamma-status-critical, #b91c1c) 38%, var(--gamma-border, #d8dfe4))"
+      ? "color-mix(in srgb, var(--gamma-status-critical, #7f0a12) 38%, var(--gamma-border, #d2d2d1))"
       : state === "pending"
-        ? "color-mix(in srgb, var(--gamma-status-warning, #b45309) 38%, var(--gamma-border, #d8dfe4))"
-        : "var(--gamma-border, #d8dfe4)"
+        ? "color-mix(in srgb, var(--gamma-status-warning, #986111) 38%, var(--gamma-border, #d2d2d1))"
+        : "var(--gamma-border, #d2d2d1)"
 
   const showImage = Boolean(visual?.imageUrl && !imageError)
 
@@ -129,7 +129,7 @@ export function AlertVisualBadge({
         minWidth: dims,
         borderRadius: size === "sm" ? 4 : 6,
         border: `1px solid ${borderColor}`,
-        background: "var(--gamma-bg, #f7f9fa)",
+        background: "var(--gamma-bg, #f7f7f5)",
         color: toneColor,
         display: "inline-flex",
         alignItems: "center",

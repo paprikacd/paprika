@@ -16,7 +16,7 @@ await mkdir(output, { recursive: true })
 const browser = await chromium.launch({ headless: true })
 let currentPage
 try {
-  for (const { width, wideReading = false, sidebarClosed = false, statusBank = false } of [{ width: 1600, sidebarClosed: true }, { width: 1440 }, { width: 1280 }, { width: 390 }, { width: 320 }, { width: 390, wideReading: true }, { width: 390, statusBank: true }]) for (const theme of ["Light", "Dark"]) {
+  for (const { width, wideReading = false, statusBank = false } of [{ width: 1600 }, { width: 1440 }, { width: 1280 }, { width: 390 }, { width: 320 }, { width: 390, wideReading: true }, { width: 390, statusBank: true }]) for (const theme of ["Light", "Dark"]) {
     const context = await browser.newContext({ viewport: { width, height: width >= 1440 ? 1100 : 844 }, colorScheme: theme.toLowerCase(), reducedMotion: "reduce" })
     const page = await context.newPage()
     currentPage = page
@@ -47,10 +47,6 @@ try {
     await page.goto(`${base}/dashboard/insights/?dashboard=${board.id}`, { waitUntil: "networkidle" })
     await page.getByRole("heading", { name: "Service overview", exact: true }).waitFor()
     await setDashboardTheme(page, theme)
-    if (sidebarClosed) {
-      const sidebar = page.getByRole("button", { name: "Toggle sidebar", exact: true })
-      if (await sidebar.getAttribute("aria-expanded") === "true") await sidebar.click()
-    }
     const tile = page.locator('[data-widget-id="reference-service-overview-disk-gauges"]')
     await tile.scrollIntoViewIfNeeded()
     if (statusBank) {

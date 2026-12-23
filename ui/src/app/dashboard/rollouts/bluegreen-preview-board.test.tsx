@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
 import { Condition, Rollout, RolloutAnalysisCheck } from "@/gen/paprika/v1/api_pb"
-import { BlueGreenPreviewBoard, deriveBlueGreenOverview } from "./bluegreen-preview-board"
+import { deriveBlueGreenOverview } from "./bluegreen-model"
+import { BlueGreenPreviewBoard } from "./bluegreen-preview-board"
+import { RolloutActions } from "./rollout-actions"
 import type { AnalysisRow } from "./rollout-model"
 import type { RolloutConsoleClient } from "./rollout-queries"
 
@@ -60,25 +62,27 @@ describe("BlueGreenPreviewBoard", () => {
     ]
 
     render(
-      <BlueGreenPreviewBoard
-        rollout={rollout}
-        analysisRows={rows}
-        nowMs={nowMs}
-        client={client}
-      />,
+      <>
+        <RolloutActions rollout={rollout} client={client} />
+        <BlueGreenPreviewBoard rollout={rollout} analysisRows={rows} nowMs={nowMs} />
+      </>,
     )
 
-    expect(screen.getByText("Blue-Green preview & cutover")).toBeInTheDocument()
+    expect(
+      screen.getByRole("heading", { name: "The next version, which nobody sees yet" }),
+    ).toBeInTheDocument()
     expect(screen.getByText("svc/shop-active")).toBeInTheDocument()
     expect(screen.getByText("svc/shop-preview")).toBeInTheDocument()
-    expect(screen.getByText("Pre-promotion analysis failed")).toBeInTheDocument()
-    expect(screen.getByText(/Auto-promotion blocked:/)).toBeInTheDocument()
+    expect(screen.getByText("Checks failed")).toBeInTheDocument()
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /can.t go live by itself.*preview 5xx rate 0.08 > 0.01/,
+    )
 
-    await user.click(screen.getByRole("button", { name: /Promote preview to active/i }))
+    await user.click(screen.getByRole("button", { name: "Promote preview" }))
     expect(client.promoteRollout).toHaveBeenCalledWith({ namespace: "prod", name: "shop" })
   })
 
-  it("renders warm drain pool and Fast switchback button after promotion", async () => {
+  it("shows the version from before, still warm, and switches back to it on a second press", async () => {
     const user = userEvent.setup()
     const client = makeClient()
     const nowMs = 1_765_713_700_000
@@ -105,18 +109,18 @@ describe("BlueGreenPreviewBoard", () => {
     expect(view.drainRemainingMs).toBe(45_000)
 
     render(
-      <BlueGreenPreviewBoard
-        rollout={rollout}
-        analysisRows={[]}
-        nowMs={nowMs}
-        client={client}
-      />,
+      <>
+        <RolloutActions rollout={rollout} client={client} />
+        <BlueGreenPreviewBoard rollout={rollout} analysisRows={[]} nowMs={nowMs} />
+      </>,
     )
 
     expect(screen.getByText("shop-active-1111")).toBeInTheDocument()
     expect(screen.getByText(/Switchback window: 45s left/i)).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Fast switchback/i }))
+    await user.click(screen.getByRole("button", { name: "Switch back" }))
+    expect(screen.getByText("Switch shop-active back to shop-active-1111?")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Switch back" }))
     expect(client.abortRollout).toHaveBeenCalledWith({ namespace: "prod", name: "shop" })
   })
 })

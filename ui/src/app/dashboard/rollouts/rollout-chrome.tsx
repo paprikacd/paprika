@@ -1,12 +1,8 @@
 "use client"
 
-import {
-  useCallback,
-  useRef,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react"
+import { useCallback, useRef, useSyncExternalStore } from "react"
 
+import { StatusPill } from "@/components/ui/status-chip"
 
 import { formatAge, type SurfaceGate } from "./rollout-model"
 
@@ -55,15 +51,8 @@ export function useNow(intervalMs = 30_000): number {
 }
 
 /**
- * The furniture both rollout routes share: the page band, the console button,
- * and the two ways a surface admits it has less than it would like — a stale
- * badge over real-but-old numbers, and a greyed note where numbers would be.
- */
-
-/**
- * `STALE` is the one non-OK state that still carries real numerics, so the
- * numbers stay and the badge says how old they are. Without the age this would
- * be indistinguishable from current data.
+ * Old but real numbers stay on screen, and this says how old they are. Without
+ * the age they would look current.
  */
 export function StaleBadge({
   gate,
@@ -73,42 +62,14 @@ export function StaleBadge({
   now: number
 }) {
   const age = formatAge(gate.observedAtUnixMs, now)
-  return (
-    <span className="inline-flex items-center gap-[5px] rounded-[2px] border border-status-degraded-line bg-status-degraded-fill px-[7px] py-px text-meta font-semibold tracking-[0.04em] text-status-degraded-text uppercase">
-      {age ? `Stale · ${age} old` : "Stale"}
-    </span>
-  )
+  return <StatusPill tone="unknown" label={age ? `Stale, ${age} old` : "Stale"} />
 }
 
 /**
- * `NOT_AVAILABLE` and `ERROR`: the source exists but has nothing to say. The
- * surface stays, greyed, carrying the server's reason — never a zero.
- */
-export function DegradedNote({
-  reason,
-  fallback,
-}: {
-  reason: string
-  fallback: string
-}) {
-  return (
-    <p className="bg-inset px-3.5 py-3 text-reason text-neutral-700">
-      {reason || fallback}
-    </p>
-  )
-}
-
-/**
- * A cell the API did not fill. Visually blank on purpose — a dash or a zero
- * would read as a measurement — but named for assistive technology, which
- * would otherwise announce an unexplained empty cell.
+ * A cell the API did not fill. It looks blank, because a dash or a zero would
+ * read as a measurement, and it is named for assistive technology, which would
+ * otherwise announce an unexplained empty cell.
  */
 export function Absent({ label = "Not reported" }: { label?: string }) {
   return <span className="sr-only">{label}</span>
-}
-
-export function EmptyNote({ children }: { children: ReactNode }) {
-  return (
-    <p className="px-3.5 py-4 text-reason text-muted-foreground">{children}</p>
-  )
 }

@@ -42,8 +42,6 @@ async function loadBoard(board, theme="Dark") {
   await page.goto(`${environment.baseURL}/dashboard/insights/?dashboard=${encodeURIComponent(board.id)}`,{waitUntil:"networkidle"})
   await page.getByRole("heading",{name:board.title,exact:true}).waitFor()
   await setDashboardTheme(page, theme)
-  const sidebar=page.getByRole("button",{name:"Toggle sidebar",exact:true})
-  if(await sidebar.getAttribute("aria-expanded")==="true")await sidebar.click()
 }
 async function renderEveryPanel(board) {
   for(const widget of board.widgets) {
@@ -359,7 +357,7 @@ try {
       await dashboardEditButton(page).click()
       await tile(widget.id).getByRole("button",{name:`Edit ${widget.title}`,exact:true}).click()
       const editor=page.getByRole("region",{name:"Widget editor",exact:true})
-      await editor.getByRole("tab",{name:"Options",exact:true}).click()
+      await editor.getByRole("tab",{name:"Reading",exact:true}).click()
       await editor.getByRole("spinbutton",{name:"Column 1 maximum",exact:true}).fill(String(maximum))
       await until(async()=> (await tile(widget.id).locator('[data-cell-display="bar"]').first().getAttribute("aria-label"))?.includes(`to ${maximum}.0%`),"Column scale must preview in the widget before Apply")
       await editor.getByRole("button",{name:"Apply changes",exact:true}).click()
@@ -404,9 +402,6 @@ try {
       const board=persisted.dashboards.find(item=>item.title==="Service overview")
       await page.goto(`${environment.baseURL}/dashboard/insights/?dashboard=${board.id}`,{waitUntil:"domcontentloaded"})
       await page.getByRole("heading",{name:board.title,exact:true}).waitFor()
-      // Match the canvas width used by the reference composition checks.
-      const sidebar=page.getByRole("button",{name:"Toggle sidebar",exact:true})
-      if(await sidebar.getAttribute("aria-expanded")==="true")await sidebar.click()
       await until(()=>blocked,"Saved-query list must be held for the loading-state check")
       await page.getByRole("status",{name:"Loading widget",exact:true}).first().waitFor()
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))))

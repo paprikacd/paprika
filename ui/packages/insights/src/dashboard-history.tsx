@@ -1,9 +1,9 @@
-import { History, X } from "lucide-react"
+import { MoveRight } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { RevisionSource, type DashboardRevision, type DashboardRevisionList } from "./gen/paprika/insights/v1/revisions_pb"
 import { InsightsHTTPError, type InsightsClient } from "./client"
 import { GammaButton } from "./gamma/button"
-import shared from "./insights.module.css"
+import { CountedTabs, LineState, PageHead, useLineEntry } from "./page/page"
 import {
   diffRevisions,
   missingRevisionProviders,
@@ -11,8 +11,11 @@ import {
   summarizeRevisionDefinition,
   type RevisionChangeCategory,
   type RevisionDefinitionSummary,
+  type SemanticRevisionChange,
 } from "./revision-diff"
 import type { Dashboard, Provider, SavedQueryEntry } from "./schema"
+import "./lazy-style-boundary.css?dashboard-history"
+import styles from "./dashboard-history.module.css"
 
 export type HistoryClient = Pick<InsightsClient, "listRevisions" | "getRevision" | "restoreRevision">
 
@@ -110,66 +113,116 @@ function driftSentence(revision: DashboardRevision, names: ReadonlyMap<string, s
   return `Saved queries are not restored. ${drifted.length} ${noun} changed since revision ${revision.restoredFrom}: ${listed}.`
 }
 
+const dayLabel = (revision: DashboardRevision) => {
+  const at = new Date(Number(revision.createdAtUnixMs))
+  return Number.isNaN(at.getTime()) ? "No date" : at.toLocaleDateString(undefined, { day: "numeric", month: "short" })
+}
+
+const charts = (count: number) => `${count} ${count === 1 ? "chart" : "charts"}`
+
 function changeSentence(changes: RevisionChanges) {
   const parts = [
-    changes.added.length && `add ${changes.added.length} ${changes.added.length === 1 ? "widget" : "widgets"}`,
+    changes.added.length && `add ${charts(changes.added.length)}`,
     changes.removed.length && `remove ${changes.removed.length}`,
     changes.changed.length && `change ${changes.changed.length}`,
   ].filter(Boolean)
-  return parts.length ? `Restoring would ${parts.join(", ")}.` : "This matches the dashboard on the canvas."
+  return parts.length ? `Restoring would ${parts.join(", ")}.` : "This matches the dashboard as it is now."
 }
 
-function SchematicDefinitionCard({ label, summary, highlightedWidgetId }: {
-  label: string
-  summary: RevisionDefinitionSummary
-  highlightedWidgetId?: string
+/** A change to a chart as a whole, not to one of its fields. */
+const WHOLE_CHART = /^widgets\[id=[^\]]+\]$/
+
+type Mark = "new" | "changed" | "gone"
+
+/**
+ * Where the charts stand on the later of two versions, with what is new and what changed marked. Charts that are gone
+ * are listed under it: their place may be another chart's now.
+ */
+function LayoutMap({ before, after, entries, highlighted }: {
+  before: RevisionDefinitionSummary
+  after: RevisionDefinitionSummary
+  entries: readonly SemanticRevisionChange[]
+  highlighted?: string
 }) {
-  const maxRow = Math.max(4, ...summary.widgets.map(w => w.layout.y + w.layout.h))
-  const scaleY = 56 / Math.min(maxRow, 18)
+  const had = new Set(before.widgets.map((widget) => widget.id))
+  const has = new Set(after.widgets.map((widget) => widget.id))
+  const gone = before.widgets.filter((widget) => !has.has(widget.id))
+  const domains = new Map<string, string[]>()
+  for (const entry of entries) {
+    if (!entry.widgetId) continue
+    const known = domains.get(entry.widgetId) ?? []
+    if (!known.includes(entry.domain)) domains.set(entry.widgetId, [...known, entry.domain])
+  }
+  const rows = Math.max(1, ...after.widgets.map((widget) => widget.layout.y + widget.layout.h))
+  const tile = (widget: RevisionDefinitionSummary["widgets"][number], mark?: Mark) => (
+    <>
+      <span>{widget.title}</span>
+      {mark && <small>{mark === "new" ? "New" : mark === "gone" ? "Gone" : domains.get(widget.id)?.join(", ")}</small>}
+    </>
+  )
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-md border border-[var(--gamma-border)] bg-[var(--gamma-surface)] p-2.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--gamma-muted)]">{label}</span>
-        <span className="text-[11px] tabular-nums text-[var(--gamma-muted)]">{summary.widgetCount} {summary.widgetCount === 1 ? "widget" : "widgets"}</span>
-      </div>
-      <div className="truncate text-xs font-medium text-[var(--gamma-ink)]" title={summary.title}>{summary.title}</div>
-      <div className="text-[11px] text-[var(--gamma-muted)]">
-        Window: {summary.timeRangeLabel} · Refresh: {summary.refreshLabel}
-      </div>
-      <div
-        className="relative mt-0.5 h-14 w-full overflow-hidden rounded border border-[var(--gamma-border)] bg-[var(--gamma-surface-2)]"
-        aria-label={`${label} schematic layout`}
-      >
-        {summary.widgets.length === 0 ? (
-          <span className="flex h-full items-center justify-center text-[10px] text-[var(--gamma-muted)]">No panels</span>
-        ) : (
-          summary.widgets.slice(0, 16).map(widget => {
-            const left = `${(widget.layout.x / 12) * 100}%`
-            const width = `${Math.max(8, (widget.layout.w / 12) * 100)}%`
-            const top = `${Math.min(46, widget.layout.y * scaleY)}px`
-            const height = `${Math.max(8, Math.min(54, widget.layout.h * scaleY - 2))}px`
-            const active = highlightedWidgetId === widget.id
+    <>
+      {after.widgets.length ? (
+        <ul className={styles.map} aria-label="Layout" style={{ height: `clamp(200px, ${rows * 22}px, 620px)` }}>
+          {after.widgets.map((widget) => {
+            const mark = !had.has(widget.id) ? "new" : domains.has(widget.id) ? "changed" : undefined
             return (
-              <div
+              <li
                 key={widget.id}
                 title={`${widget.title} (${widget.type})`}
-                style={{ left, width, top, height }}
-                className={`absolute box-border rounded-[2px] border px-1 text-[9px] leading-tight truncate ${active ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]" : "border-[var(--gamma-border)] bg-[var(--gamma-surface)] text-[var(--gamma-muted)]"}`}
+                data-mark={mark}
+                data-highlighted={highlighted === widget.id || undefined}
+                style={{
+                  left: `${(widget.layout.x / 12) * 100}%`, width: `${(widget.layout.w / 12) * 100}%`,
+                  top: `${(widget.layout.y / rows) * 100}%`, height: `${(widget.layout.h / rows) * 100}%`,
+                }}
               >
-                {widget.title}
-              </div>
+                <div>{tile(widget, mark)}</div>
+              </li>
             )
-          })
-        )}
-      </div>
-    </div>
+          })}
+        </ul>
+      ) : <p className={styles.quiet}>No charts in this version.</p>}
+      {gone.length > 0 && (
+        <ul className={styles.gone} aria-label="Gone from the layout">
+          {gone.map((widget) => <li key={widget.id} data-highlighted={highlighted === widget.id || undefined}>{tile(widget, "gone")}</li>)}
+        </ul>
+      )}
+    </>
+  )
+}
+
+/** What the two definitions say about themselves, side by side. */
+function Definitions({ before, after, beforeLabel, afterLabel }: {
+  before: RevisionDefinitionSummary
+  after: RevisionDefinitionSummary
+  beforeLabel: string
+  afterLabel: string
+}) {
+  const rows: [string, (summary: RevisionDefinitionSummary) => string | number][] = [
+    ["Name", (summary) => summary.title],
+    ["Time window", (summary) => summary.timeRangeLabel],
+    ["Refresh", (summary) => summary.refreshLabel],
+    ["Charts", (summary) => summary.widgetCount],
+    ["Variables", (summary) => summary.variableCount],
+    ["Data sources", (summary) => summary.providerIds.join(", ") || "None"],
+  ]
+  return (
+    <table className={styles.definitions} aria-label="Definition">
+      <thead><tr><th scope="col"><span className={styles.hidden}>Setting</span></th><th scope="col">{beforeLabel}</th><th scope="col">{afterLabel}</th></tr></thead>
+      <tbody>
+        {rows.map(([label, read]) => (
+          <tr key={label} data-changed={read(before) !== read(after) || undefined}><th scope="row">{label}</th><td>{read(before)}</td><td>{read(after)}</td></tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
 
 /**
- * Revision history for the open dashboard. Lists the retained revisions newest first, compares any revision pair
- * (or selected revision against the current canvas) with a semantic Data vs Appearance ledger, and supports both
- * restoring as an editable draft and direct conditional restore with If-Match ETag guards.
+ * The open dashboard's versions, each a stop on the line. Pressing one compares it with the canvas, or with another
+ * version, and says what changed in the data and in the looks. It can be brought back as a draft to review, or at once,
+ * guarded by the ETag its list was read with.
  */
 export function DashboardHistory({
   dashboard,
@@ -191,6 +244,7 @@ export function DashboardHistory({
   const [compareDoc, setCompareDoc] = useState<Preview>()
   const [categoryFilter, setCategoryFilter] = useState<"All" | RevisionChangeCategory>("All")
   const [selectedChangeId, setSelectedChangeId] = useState<string>()
+  const [looking, setLooking] = useState<"layout" | "definition">("layout")
   const [confirming, setConfirming] = useState(false)
   const [restoring, setRestoring] = useState(false)
   const [notice, setNotice] = useState("")
@@ -320,6 +374,21 @@ export function DashboardHistory({
     }
   }
 
+  // The page opens on what the last save changed. It is chosen once: after a restore or a conflict nothing is.
+  const opened = useRef(false)
+  useEffect(() => {
+    if (!list || opened.current) return
+    opened.current = true
+    const before = list.revisions.find((revision) => revision.etag !== list.currentEtag)
+    if (before) queueMicrotask(() => void select(before))
+  })
+  // The newest versions are the ones looked for first, so a line too long for the page starts at its end.
+  const stops = useRef<HTMLOListElement>(null)
+  const listed = list?.revisions.length
+  useEffect(() => {
+    if (stops.current && listed) stops.current.scrollLeft = stops.current.scrollWidth
+  }, [listed])
+
   const reloadAfterConflict = async () => {
     focusAfterConfirm.current = "heading"
     setConfirming(false)
@@ -373,16 +442,13 @@ export function DashboardHistory({
   const baseDashboard = compareTarget === "current"
     ? dashboard
     : (compareDoc?.status === "ready" ? compareDoc.dashboard : undefined)
-  const baseLabel = compareTarget === "current" ? "Current canvas" : `Revision ${compareTarget}`
-  const targetLabel = preview ? `Revision ${preview.number}` : ""
 
   const semanticDiff = useMemo(() => {
     if (!baseDashboard || preview?.status !== "ready" || !preview.dashboard) return undefined
-    // When comparing two retained revisions, diff chronologically (from older -> newer) when compareTarget > preview.number.
-    if (typeof compareTarget === "number" && compareTarget > preview.number) {
-      return diffRevisions(preview.dashboard, baseDashboard)
-    }
-    return diffRevisions(baseDashboard, preview.dashboard)
+    // Always from the older to the newer, as the line runs. The canvas is newer than any version.
+    return typeof compareTarget === "number" && compareTarget < preview.number
+      ? diffRevisions(baseDashboard, preview.dashboard)
+      : diffRevisions(preview.dashboard, baseDashboard)
   }, [baseDashboard, compareTarget, preview])
 
   const filteredEntries = useMemo(() => {
@@ -405,299 +471,261 @@ export function DashboardHistory({
   const targetSummary = useMemo(() => preview?.status === "ready" && preview.dashboard ? summarizeRevisionDefinition(preview.dashboard) : undefined, [preview])
   const selectedEntry = filteredEntries.find(entry => entry.id === selectedChangeId)
 
-  return (
-    <section className={`${shared.inspector} flex min-h-0 flex-col gap-3`} aria-labelledby="dashboard-history-title" data-testid="dashboard-history">
-      <div className={shared.panelHeading}>
-        <h2 id="dashboard-history-title" ref={headingRef} tabIndex={-1} className="outline-none"><History size={18} aria-hidden="true" /> History</h2>
-        <GammaButton iconOnly variant="quiet" size="sm" className={shared.iconButton} aria-label="Close history" onClick={onClose}>
-          <X size={18} aria-hidden="true" />
-        </GammaButton>
-      </div>
-      <p className="text-xs leading-relaxed text-[var(--gamma-muted)]">
-        Each saved change keeps an immutable revision{list?.retentionLimit ? ` (up to ${list.retentionLimit} retained)` : ""}. Pick one to inspect semantic Data vs Appearance changes, then restore as a draft or new revision.
+  const inOrder = [...revisions].reverse()
+  const flipped = !!preview && typeof compareTarget === "number" && compareTarget < preview.number
+  const head = revisions.find((revision) => revision.etag === list?.currentEtag)
+  const compared = compareTarget === "current" ? undefined : revisions.find((revision) => revision.number === compareTarget)
+  // The two ends of what is compared, by number. The canvas stands at the version it was saved as.
+  const ends = preview ? [preview.number, compareTarget === "current" ? head?.number ?? preview.number : compareTarget].sort((a, b) => a - b) : undefined
+  const next = preview ? inOrder.find((revision) => revision.number > preview.number) : undefined
+
+  const about = (revision: DashboardRevision) => (
+    <div>
+      <p className={styles.sideName}>{revision.message || sourceLabel(revision)}</p>
+      <p className={styles.quiet}>
+        {[`Revision ${revision.number}`, whenLabel(revision), authorLabel(revision), revision.message ? sourceLabel(revision) : "", charts(revision.widgetCount), revision.etag === list?.currentEtag ? "in use" : ""].filter(Boolean).join(", ")}
       </p>
+      {driftSentence(revision, queryNames) && <p className={styles.quiet}>{driftSentence(revision, queryNames)}</p>}
+    </div>
+  )
+  const aboutCanvas = canRestore && head ? about(head) : (
+    <div>
+      <p className={styles.sideName}>The dashboard now</p>
+      <p className={styles.quiet}>With edits that are not saved, {charts(dashboard.widgets.length)}</p>
+    </div>
+  )
+  const picked = selectedRevision ? about(selectedRevision) : null
+  const other = compared ? about(compared) : aboutCanvas
+  const pickedLabel = preview ? `Revision ${preview.number}` : ""
+  const otherLabel = compareTarget === "current" ? "Now" : `Revision ${compareTarget}`
+  const before = flipped ? baseSummary : targetSummary
+  const after = flipped ? targetSummary : baseSummary
+  const restorable = !!preview && !!selectedRevision && !isCurrent && preview.status === "ready" && !!preview.dashboard && !confirming
+  const filters = [
+    { value: "All" as const, label: "All", count: semanticDiff?.totalChanges },
+    { value: "Data" as const, label: "Data", count: semanticDiff?.dataChanges },
+    { value: "Appearance" as const, label: "Looks", count: semanticDiff?.appearanceChanges },
+  ]
+  const notThere = unavailable ? "Revision history is not available on this server." : loaded ? loadError : undefined
 
-      {notice && <p role="status" className="rounded-md bg-[var(--gamma-success-soft)] px-3 py-2 text-xs text-[var(--gamma-ink)]">{notice}{restoredDrift && ` ${restoredDrift}`}</p>}
-      {restoreError && <p role="alert" className="rounded-md bg-[var(--gamma-danger-soft)] px-3 py-2 text-xs text-[var(--gamma-status-critical-text)]">{restoreError}</p>}
+  return (
+    <section aria-labelledby="dashboard-history-title" data-testid="dashboard-history">
+      <PageHead
+        line={false}
+        title={<>{dashboard.title} <span className={styles.word}>history</span></>}
+        titleProps={{ id: "dashboard-history-title", ref: headingRef, tabIndex: -1 }}
+        say={revisions.length > 0
+          ? `${revisions.length} saved ${revisions.length === 1 ? "version" : "versions"}. ${revisions.length > 1 ? "Press one to see what changed since." : "The next save adds another."}${list?.retentionLimit ? ` The newest ${list.retentionLimit} are kept.` : ""}`
+          : undefined}
+        actions={
+          <>
+            <GammaButton size="sm" variant="quiet" onClick={onClose}>Open the dashboard</GammaButton>
+            {restorable && onRestoreDraft && (
+              <GammaButton size="sm" variant="secondary" disabled={restoring} onClick={() => onRestoreDraft(preview.dashboard!, preview.number)}>
+                Restore r{preview.number} as draft
+              </GammaButton>
+            )}
+            {restorable && (
+              <GammaButton
+                ref={triggerRef}
+                size="sm"
+                variant="primary"
+                disabled={!canRestore || restoring}
+                aria-describedby={!canRestore ? "dashboard-history-restore-hint" : undefined}
+                onClick={() => setConfirming(true)}
+              >
+                Restore revision {preview.number}
+              </GammaButton>
+            )}
+          </>
+        }
+      />
+      {restorable && !canRestore && <p id="dashboard-history-restore-hint" className={styles.hint}>Save or discard your edits on the canvas before restoring.</p>}
+      {notice && <p role="status" className={styles.notice}>{notice}{restoredDrift && ` ${restoredDrift}`}</p>}
+      {restoreError && <p role="alert" className={styles.failed}>{restoreError}</p>}
 
-      {unavailable && <p role="alert" className="text-sm text-[var(--gamma-status-critical-text)]">Revision history is not available on this server.</p>}
-
-      {!unavailable && !loaded && <p role="status" className="text-sm text-[var(--gamma-muted)]">Loading history…</p>}
-
-      {loaded && loadError && (
-        <div className="flex flex-col items-start gap-2">
-          <p role="alert" className="text-sm text-[var(--gamma-status-critical-text)]">{loadError}</p>
-          <GammaButton size="sm" variant="secondary" onClick={() => { setLoaded(false); void loadList() }}>Try again</GammaButton>
+      {confirming && preview && (
+        <div role="group" aria-label="Confirm restore" onKeyDown={event => { if (event.key === "Escape" && !restoring) { event.stopPropagation(); cancelConfirm() } }} className={styles.confirm}>
+          <p>Restore revision {preview.number}? It becomes a new revision at the end of the line. Your current revision stays in the history.</p>
+          <GammaButton ref={cancelRef} variant="secondary" size="sm" disabled={restoring} onClick={cancelConfirm}>Cancel</GammaButton>
+          <GammaButton variant="primary" size="sm" disabled={restoring || !canRestore} aria-describedby={!canRestore ? "dashboard-history-confirm-hint" : undefined} onClick={() => void restore(preview.number)}>
+            {restoring ? "Restoring…" : `Restore revision ${preview.number}`}
+          </GammaButton>
+          {!canRestore && <p id="dashboard-history-confirm-hint" className={styles.hint}>Save or discard your edits on the canvas before restoring.</p>}
         </div>
       )}
 
-      {loaded && !loadError && list && revisions.length === 0 && (
-        <p className="text-sm text-[var(--gamma-muted)]">No revisions yet. The next save creates the first one.</p>
-      )}
-
-      {loaded && !loadError && revisions.length > 0 && (
+      {notThere ? (
+        <LineState
+          entry
+          kind="failed"
+          title="The history could not be read"
+          className={styles.state}
+          actions={unavailable ? undefined : <GammaButton size="sm" variant="secondary" onClick={() => { setLoaded(false); void loadList() }}>Try again</GammaButton>}
+        >
+          {notThere}
+        </LineState>
+      ) : !loaded ? (
+        <LineState entry kind="loading" title="Loading history…" className={styles.state} />
+      ) : revisions.length === 0 ? (
+        <LineState entry kind="empty" title="No revisions yet" className={styles.state}>The next save creates the first one.</LineState>
+      ) : (
         <>
-          <ol className="flex flex-col gap-1" aria-label="Revisions, newest first">
-            {revisions.map(revision => {
-              const current = revision.etag === list?.currentEtag
-              const selected = preview?.number === revision.number
-              return (
-                <li key={revision.number}>
-                  <button
-                    type="button"
-                    aria-pressed={selected}
-                    aria-current={current ? "true" : undefined}
-                    onClick={() => void select(revision)}
-                    className={`flex w-full flex-col gap-0.5 rounded-md border px-3 py-2 text-left text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${selected ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)]" : "border-[var(--gamma-border)] hover:bg-[var(--gamma-surface-2)]"}`}
-                  >
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="font-medium text-[var(--gamma-ink)]">Revision {revision.number}{current && <span className="ml-2 text-xs font-normal text-[var(--gamma-muted)]">Current</span>}</span>
-                      <span className="text-xs text-[var(--gamma-muted)]">{revision.widgetCount} {revision.widgetCount === 1 ? "widget" : "widgets"}</span>
-                    </span>
-                    <span className="text-xs text-[var(--gamma-muted)]">{whenLabel(revision)} · {authorLabel(revision)}</span>
-                    <span className="text-xs text-[var(--gamma-muted)]">{sourceLabel(revision)}</span>
-                    {revision.message && <span className="text-xs text-[var(--gamma-ink)]">{revision.message}</span>}
-                    {driftSentence(revision, queryNames) && <span className="text-xs text-[var(--gamma-muted)]">{driftSentence(revision, queryNames)}</span>}
-                  </button>
-                </li>
-              )
-            })}
-          </ol>
+          <div className={styles.line}>
+            <LineTrack />
+            <ol ref={stops} aria-label="Revisions, oldest first">
+              {inOrder.map(revision => {
+                const current = revision.etag === list?.currentEtag
+                const drift = driftSentence(revision, queryNames)
+                const between = !!ends && revision.number >= ends[0] && revision.number < ends[1]
+                return (
+                  <li key={revision.number} data-between={between || undefined} data-end={ends?.includes(revision.number) || undefined} data-now={current || undefined}>
+                    <button
+                      type="button"
+                      aria-pressed={preview?.number === revision.number}
+                      aria-current={current ? "true" : undefined}
+                      title={`${revision.message || sourceLabel(revision)}, ${authorLabel(revision)}`}
+                      onClick={() => void select(revision)}
+                    >
+                      <span className={styles.number}><span className={styles.hidden}>Revision </span>{revision.number}</span>
+                      <i aria-hidden="true" />
+                      <time dateTime={Number(revision.createdAtUnixMs) ? new Date(Number(revision.createdAtUnixMs)).toISOString() : undefined}>{dayLabel(revision)}</time>
+                      <span className={styles.hidden}>
+                        {current && " Current."} {whenLabel(revision)}, {authorLabel(revision)}. {sourceLabel(revision)}. {revision.message} {charts(revision.widgetCount)}. {drift}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ol>
+          </div>
 
           {preview && selectedRevision && (
-            <div className="flex flex-col gap-3 border-t border-[var(--gamma-border)] pt-3" aria-live="polite">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-medium text-[var(--gamma-ink)]">Preview of revision {preview.number}</h3>
+            <>
+              <div className={styles.sides}>
+                {isCurrent && compareTarget === "current" ? picked : (
+                  <>
+                    {flipped ? other : picked}
+                    <MoveRight aria-hidden="true" className={styles.arrow} strokeWidth={1.75} />
+                    {flipped ? picked : other}
+                  </>
+                )}
                 {revisions.length > 1 && (
-                  <label className="flex items-center gap-1.5 text-xs text-[var(--gamma-muted)]">
-                    <span>Compare with</span>
-                    <select
-                      aria-label="Compare revision with"
-                      value={String(compareTarget)}
-                      onChange={event => void selectCompareTarget(event.target.value)}
-                      className="rounded border border-[var(--gamma-border)] bg-[var(--gamma-surface)] px-2 py-1 text-xs text-[var(--gamma-ink)]"
-                    >
-                      <option value="current">Current canvas</option>
-                      {revisions
-                        .filter(rev => rev.number !== preview.number)
-                        .map(rev => (
-                          <option key={rev.number} value={String(rev.number)}>
-                            Revision {rev.number}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
+                  <div className={styles.compare}>
+                    {next && compareTarget !== next.number && !(next === head && compareTarget === "current") && (
+                      <GammaButton size="sm" variant="quiet" onClick={() => void selectCompareTarget(String(next.number))}>Only {preview.number} to {next.number}</GammaButton>
+                    )}
+                    <label>
+                      <span>Compare with</span>
+                      <select aria-label="Compare revision with" value={String(compareTarget)} onChange={event => void selectCompareTarget(event.target.value)}>
+                        <option value="current">The dashboard now</option>
+                        {revisions.filter(rev => rev.number !== preview.number).map(rev => <option key={rev.number} value={String(rev.number)}>Revision {rev.number}</option>)}
+                      </select>
+                    </label>
+                  </div>
                 )}
               </div>
 
-              {preview.status === "loading" && <p role="status" className="text-sm text-[var(--gamma-muted)]">Loading revision…</p>}
-              {preview.status === "error" && <p className="text-sm text-[var(--gamma-status-critical-text)]">This revision could not be read.</p>}
-              {compareDoc?.status === "loading" && <p role="status" className="text-xs text-[var(--gamma-muted)]">Loading comparison revision…</p>}
-              {compareDoc?.status === "error" && <p className="text-xs text-[var(--gamma-status-critical-text)]">Comparison revision could not be read.</p>}
+              {preview.status === "loading" && <p role="status" className={styles.quiet}>Loading revision…</p>}
+              {preview.status === "error" && <p className={styles.failed}>This revision could not be read.</p>}
+              {compareDoc?.status === "loading" && <p role="status" className={styles.quiet}>Loading comparison revision…</p>}
+              {compareDoc?.status === "error" && <p className={styles.failed}>Comparison revision could not be read.</p>}
 
               {changes && preview.dashboard && (
-                <>
-                  <p className="text-sm text-[var(--gamma-muted)]">
-                    {isCurrent ? "This is the current revision." : changeSentence(changes)}
-                  </p>
-                  {changes.titleTo !== undefined && (
-                    <p className="text-xs text-[var(--gamma-muted)]">Title: {changes.titleFrom} → {changes.titleTo}</p>
-                  )}
-                  {changeCount > 0 && (
-                    <ul className="flex flex-col gap-0.5 text-xs text-[var(--gamma-ink)]" aria-label="Widget changes">
-                      {changes.added.map(title => <li key={`add-${title}`}>Added: {title}</li>)}
-                      {changes.removed.map(title => <li key={`remove-${title}`}>Removed: {title}</li>)}
-                      {changes.changed.map(title => <li key={`change-${title}`}>Changed: {title}</li>)}
-                    </ul>
-                  )}
-
-                  {baseSummary && targetSummary && (
-                    <div className="flex flex-col gap-1.5">
-                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <SchematicDefinitionCard
-                          label={typeof compareTarget === "number" && compareTarget > preview.number ? targetLabel : baseLabel}
-                          summary={typeof compareTarget === "number" && compareTarget > preview.number ? targetSummary : baseSummary}
-                          highlightedWidgetId={selectedEntry?.widgetId}
-                        />
-                        <SchematicDefinitionCard
-                          label={typeof compareTarget === "number" && compareTarget > preview.number ? baseLabel : targetLabel}
-                          summary={typeof compareTarget === "number" && compareTarget > preview.number ? baseSummary : targetSummary}
-                          highlightedWidgetId={selectedEntry?.widgetId}
-                        />
-                      </div>
-                      <p className="text-[11px] text-[var(--gamma-muted)]">
-                        Schematic definition previews only — stored revisions are definitions, not historical telemetry or evidence snapshots.
-                      </p>
+                <div className={styles.columns}>
+                  <div className={styles.column}>
+                    <div className={styles.columnHead}>
+                      <CountedTabs label="What to look at" value={looking} onChange={setLooking} options={[{ value: "layout", label: "Layout" }, { value: "definition", label: "Definition" }]} />
+                      {looking === "layout" && semanticDiff && semanticDiff.totalChanges > 0 && (
+                        <p className={styles.key} aria-hidden="true"><i data-mark="new" />New <i data-mark="changed" />Changed <i data-mark="gone" />Gone</p>
+                      )}
                     </div>
-                  )}
+                    {before && after && semanticDiff && (looking === "layout" ? (
+                      <LayoutMap before={before} after={after} entries={semanticDiff.entries} highlighted={selectedEntry?.widgetId} />
+                    ) : (
+                      <Definitions before={before} after={after} beforeLabel={flipped ? otherLabel : pickedLabel} afterLabel={flipped ? pickedLabel : otherLabel} />
+                    ))}
+                    <p className={styles.quiet}>A version keeps how the dashboard was built, not the readings it showed then.</p>
+                  </div>
 
-                  {missingProvidersList.length > 0 && (
-                    <div role="note" className="rounded-md border border-[var(--gamma-status-warning,var(--gamma-border))] bg-[var(--gamma-warning-soft,var(--gamma-surface-2))] px-2.5 py-2 text-xs text-[var(--gamma-ink)]">
-                      Missing data sources in this workspace: <strong>{missingProvidersList.join(", ")}</strong>. Restoring keeps the definition, but affected panels cannot query until those sources exist.
-                    </div>
-                  )}
-
-                  {referencedQueries.length > 0 && (
-                    <p className="text-[11px] text-[var(--gamma-muted)]">
-                      References {referencedQueries.length} saved {referencedQueries.length === 1 ? "query" : "queries"} ({referencedQueries.map(id => queryNames.get(id) ?? id).join(", ")}). Restoring a dashboard does not restore or mutate saved-query definitions.
-                    </p>
-                  )}
-
-                  {semanticDiff && (
-                    <div className="flex flex-col gap-2 rounded-md border border-[var(--gamma-border)] p-2.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-[var(--gamma-ink)]">
-                          Semantic changes ({semanticDiff.totalChanges} total · {semanticDiff.dataChanges} data · {semanticDiff.appearanceChanges} appearance)
-                        </span>
-                        {semanticDiff.totalChanges > 0 && (
-                          <div className="flex gap-1" role="group" aria-label="Filter semantic changes">
-                            {(["All", "Data", "Appearance"] as const).map(filter => (
-                              <button
-                                key={filter}
-                                type="button"
-                                aria-pressed={categoryFilter === filter}
-                                onClick={() => setCategoryFilter(filter)}
-                                className={`rounded border px-2 py-0.5 text-[11px] ${categoryFilter === filter ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]" : "border-[var(--gamma-border)] text-[var(--gamma-muted)] hover:bg-[var(--gamma-surface-2)]"}`}
-                              >
-                                {filter}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {semanticDiff.totalChanges === 0 ? (
-                        <p className="text-xs text-[var(--gamma-muted)]">No semantic differences between these definitions.</p>
-                      ) : filteredEntries.length === 0 ? (
-                        <p className="text-xs text-[var(--gamma-muted)]">No {categoryFilter.toLowerCase()} changes in this comparison.</p>
-                      ) : (
-                        <ol className="flex max-h-60 flex-col gap-1.5 overflow-y-auto pr-0.5" aria-label="Semantic changes">
-                          {filteredEntries.map(entry => {
-                            const isSelected = selectedChangeId === entry.id
-                            const canFocus = !!onFocusWidget && !!entry.widgetId && canvasWidgetIds.has(entry.widgetId)
-                            return (
-                              <li
-                                key={entry.id}
-                                data-change-category={entry.category}
-                                data-change-domain={entry.domain}
-                                className={`flex flex-col gap-1 rounded border px-2.5 py-2 text-xs ${isSelected ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)]" : "border-[var(--gamma-border)] bg-[var(--gamma-surface)]"}`}
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                  <button
-                                    type="button"
-                                    aria-pressed={isSelected}
-                                    onClick={() => {
-                                      setSelectedChangeId(entry.id)
-                                      if (canFocus && entry.widgetId) onFocusWidget(entry.widgetId)
-                                    }}
-                                    className="text-left font-medium text-[var(--gamma-ink)] hover:underline focus-visible:outline focus-visible:outline-2"
-                                  >
-                                    {entry.field}
-                                  </button>
-                                  <div className="flex items-center gap-1">
-                                    <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${entry.category === "Data" ? "bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]" : "bg-[var(--gamma-surface-2)] text-[var(--gamma-muted)]"}`}>
-                                      {entry.category}
-                                    </span>
-                                    <span className="rounded border border-[var(--gamma-border)] px-1.5 py-0.5 text-[10px] text-[var(--gamma-muted)]">
-                                      {entry.domain}
-                                    </span>
+                  <div className={styles.column}>
+                    {semanticDiff && (
+                      <>
+                        <div className={styles.columnHead}>
+                          <h2>{semanticDiff.totalChanges === 0 ? "No changes" : `${semanticDiff.totalChanges} ${semanticDiff.totalChanges === 1 ? "change" : "changes"}`}</h2>
+                          {semanticDiff.totalChanges > 0 && <CountedTabs label="Filter semantic changes" value={categoryFilter} onChange={setCategoryFilter} options={filters} />}
+                        </div>
+                        {semanticDiff.totalChanges === 0 ? (
+                          <p className={styles.quiet}>The two are built the same way.</p>
+                        ) : filteredEntries.length === 0 ? (
+                          <p className={styles.quiet}>{categoryFilter === "Data" ? "Nothing in the data changed." : "Nothing in the looks changed."}</p>
+                        ) : (
+                          <ol className={styles.changes} aria-label="Semantic changes">
+                            {filteredEntries.map(entry => {
+                              const isSelected = selectedChangeId === entry.id
+                              const canFocus = !!onFocusWidget && !!entry.widgetId && canvasWidgetIds.has(entry.widgetId)
+                              return (
+                                <li key={entry.id} data-change-category={entry.category} data-change-domain={entry.domain}>
+                                  <div>
+                                    <button type="button" aria-pressed={isSelected} onClick={() => setSelectedChangeId(isSelected ? undefined : entry.id)}>{entry.field}</button>
+                                    <span>{entry.category === "Data" ? "Data" : "Looks"}, {entry.domain.toLowerCase()}</span>
                                   </div>
-                                </div>
-                                <div className="font-mono text-[11px] text-[var(--gamma-muted)] [overflow-wrap:anywhere]">
-                                  {entry.kind === "add"
-                                    ? `+ ${entry.afterText}`
-                                    : entry.kind === "remove"
-                                      ? `− ${entry.beforeText}`
-                                      : `${entry.beforeText} → ${entry.afterText}`}
-                                </div>
-                                {canFocus && entry.widgetId && (
-                                  <div className="flex justify-end">
-                                    <GammaButton
-                                      size="sm"
-                                      variant="quiet"
-                                      aria-label={`Focus panel ${entry.widgetTitle ?? entry.widgetId}`}
-                                      onClick={() => {
-                                        setSelectedChangeId(entry.id)
-                                        onFocusWidget(entry.widgetId!)
-                                      }}
-                                    >
+                                  {/* A whole chart is said to be new or gone; its whole document says no more. */}
+                                  {WHOLE_CHART.test(entry.path) && entry.kind !== "change" ? (
+                                    <p>{entry.kind === "add" ? "New on the dashboard" : "No longer on the dashboard"}</p>
+                                  ) : (
+                                    <>
+                                      {entry.kind !== "add" && <del>{entry.beforeText}</del>}
+                                      {entry.kind !== "remove" && <ins>{entry.afterText}</ins>}
+                                    </>
+                                  )}
+                                  {canFocus && entry.widgetId && (
+                                    <GammaButton size="sm" variant="quiet" aria-label={`Focus panel ${entry.widgetTitle ?? entry.widgetId}`} onClick={() => onFocusWidget(entry.widgetId!)}>
                                       Focus panel
                                     </GammaButton>
-                                  </div>
-                                )}
-                              </li>
-                            )
-                          })}
-                        </ol>
+                                  )}
+                                </li>
+                              )
+                            })}
+                          </ol>
+                        )}
+                        {semanticDiff.truncated && <p className={styles.quiet}>Showing the first {semanticDiff.entries.length} of {semanticDiff.totalChanges} changes.</p>}
+                      </>
+                    )}
+
+                    <div className={styles.after} aria-live="polite">
+                      <p>{isCurrent ? "This is the current revision." : changeSentence(changes)}</p>
+                      {changes.titleTo !== undefined && <p>Title: {changes.titleFrom} → {changes.titleTo}</p>}
+                      {changeCount > 0 && (
+                        <ul aria-label="Widget changes">
+                          {changes.added.map(title => <li key={`add-${title}`}>Added: {title}</li>)}
+                          {changes.removed.map(title => <li key={`remove-${title}`}>Removed: {title}</li>)}
+                          {changes.changed.map(title => <li key={`change-${title}`}>Changed: {title}</li>)}
+                        </ul>
                       )}
-                      {semanticDiff.truncated && (
-                        <p className="text-[11px] text-[var(--gamma-muted)]">Showing the first {semanticDiff.entries.length} of {semanticDiff.totalChanges} field changes.</p>
+                      {missingProvidersList.length > 0 && (
+                        <p role="note">Missing data sources in this workspace: <strong>{missingProvidersList.join(", ")}</strong>. Restoring brings the charts back, but they cannot read until those sources exist.</p>
+                      )}
+                      {referencedQueries.length > 0 && (
+                        <p>
+                          It uses {referencedQueries.length} saved {referencedQueries.length === 1 ? "query" : "queries"} ({referencedQueries.map(id => queryNames.get(id) ?? id).join(", ")}). Restoring a dashboard leaves saved queries as they are now.
+                        </p>
                       )}
                     </div>
-                  )}
-
-                  <p className="text-xs text-[var(--gamma-muted)]">
-                    Revision {preview.number} has {preview.dashboard.widgets.length} {preview.dashboard.widgets.length === 1 ? "widget" : "widgets"}.
-                  </p>
-                </>
-              )}
-
-              {!isCurrent && preview.status === "ready" && preview.dashboard && !confirming && (
-                <>
-                  <div className="flex flex-wrap gap-2">
-                    <GammaButton
-                      ref={triggerRef}
-                      variant="primary"
-                      size="sm"
-                      disabled={!canRestore || restoring}
-                      onClick={() => setConfirming(true)}
-                      aria-describedby={!canRestore ? "dashboard-history-restore-hint" : undefined}
-                    >
-                      Restore revision {preview.number}
-                    </GammaButton>
-                    {onRestoreDraft && (
-                      <GammaButton
-                        variant="secondary"
-                        size="sm"
-                        disabled={restoring}
-                        onClick={() => onRestoreDraft(preview.dashboard!, preview.number)}
-                      >
-                        Restore r{preview.number} as draft
-                      </GammaButton>
-                    )}
                   </div>
-                  {!canRestore && (
-                    <p id="dashboard-history-restore-hint" className="text-xs text-[var(--gamma-muted)]">
-                      Save or discard your edits on the canvas before restoring.
-                    </p>
-                  )}
-                </>
-              )}
-
-              {confirming && (
-                <div role="group" aria-label="Confirm restore" onKeyDown={event => { if (event.key === "Escape" && !restoring) { event.stopPropagation(); cancelConfirm() } }} className="flex flex-col gap-2 rounded-md border border-[var(--gamma-border)] p-3">
-                  <p className="text-sm text-[var(--gamma-ink)]">
-                    Restore revision {preview.number}? It becomes a new revision at the top of the list. Your current revision stays in the history.
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    <GammaButton variant="primary" size="sm" disabled={restoring || !canRestore} aria-describedby={!canRestore ? "dashboard-history-confirm-hint" : undefined} onClick={() => void restore(preview.number)}>
-                      {restoring ? "Restoring…" : `Restore revision ${preview.number}`}
-                    </GammaButton>
-                    <GammaButton ref={cancelRef} variant="secondary" size="sm" disabled={restoring} onClick={cancelConfirm}>
-                      Cancel
-                    </GammaButton>
-                  </div>
-                  {!canRestore && (
-                    <p id="dashboard-history-confirm-hint" className="text-xs text-[var(--gamma-muted)]">
-                      Save or discard your edits on the canvas before restoring.
-                    </p>
-                  )}
                 </div>
               )}
-            </div>
+            </>
           )}
         </>
       )}
     </section>
   )
+}
+
+/** The rule the versions stand on. It mounts with them, so the console's line finds it. */
+function LineTrack() {
+  const track = useRef<HTMLDivElement>(null)
+  useLineEntry(track)
+  return <div ref={track} aria-hidden="true" data-line-entry className={styles.track} />
 }

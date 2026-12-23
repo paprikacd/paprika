@@ -27,13 +27,13 @@ describe("widget inspector", () => {
     registerDefaultWidgetPlugins();
     render(<WidgetEditor {...editorProps()} onPreview={vi.fn()} />);
     choose("Visualization", /^Threshold gauge/);
-    fireEvent.click(screen.getByRole("tab", { name: "Options" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Reading" }));
     fireEvent.click(screen.getByRole("button", { name: "Undo chart change" }));
-    expect(screen.queryByRole("tab", { name: "Options" })).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Style" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.queryByRole("tab", { name: "Reading" })).not.toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Look" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("button", { name: "Clean line" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Redo chart change" }));
-    expect(screen.getByRole("tab", { name: "Options" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "Reading" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByLabelText("Meter label")).toBeVisible();
   });
   it("undoes a burst of chart title typing in one step", () => {
@@ -48,7 +48,7 @@ describe("widget inspector", () => {
   });
   it("undoes a burst of chart description typing in one step", () => {
     render(<WidgetEditor {...editorProps()} onPreview={vi.fn()} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     const description = () => screen.getByLabelText("Description");
     const original = (description() as HTMLInputElement).value;
     fireEvent.change(description(), { target: { value: `${original}a` } });
@@ -74,7 +74,7 @@ describe("widget inspector", () => {
     const below = { ...widget, id: "below", title: "Below", layout: { ...widget.layout, y: 4 } };
     render(<WidgetEditor {...callbacks} onPreview={onPreview}
       workspace={{ preview: null, dashboardTitle: "Operations", dashboardDirty: false, saveBusy: false, onSaveDashboard: vi.fn(), onDiscard: vi.fn(), widgets: [widget, below] }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     fireEvent.click(screen.getByRole("button", { name: "Move widget down" }));
     expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ layout: expect.objectContaining({ y: 4 }) }));
     expect(callbacks.onApply).not.toHaveBeenCalled();
@@ -109,21 +109,21 @@ describe("widget inspector", () => {
     const { unmount } = render(<WidgetEditor {...callbacks}
       workspace={{ preview: null, dashboardTitle: "Operations", dashboardDirty: false, saveBusy: false, onSaveDashboard: vi.fn(), onDiscard: vi.fn(), widgets: [widget] }} />);
     expect(screen.getByRole("button", { name: "Save dashboard" })).toBeDisabled();
-    expect(screen.getByText("Operations")).not.toHaveTextContent("Unsaved changes");
+    expect(screen.getByText(/on Operations, row 1, columns/)).not.toHaveTextContent("unsaved changes");
     unmount();
     render(<WidgetEditor {...callbacks}
       workspace={{ preview: null, dashboardTitle: "Operations", dashboardDirty: true, saveBusy: false, onSaveDashboard: vi.fn(), onDiscard: vi.fn(), widgets: [widget] }} />);
-    expect(screen.getByText(/Operations · Unsaved changes/)).toBeInTheDocument();
+    expect(screen.getByText(/on Operations, .*The dashboard has unsaved changes\./)).toBeInTheDocument();
   });
-  it("tells the Layout tab that positions refer to the wide grid on screens below wide", () => {
+  it("says in Size and place that positions refer to the wide grid on screens below wide", () => {
     const callbacks = editorProps();
     const base = { preview: null, dashboardTitle: "Operations", dashboardDirty: false, saveBusy: false, onSaveDashboard: vi.fn(), onDiscard: vi.fn(), widgets: [widget] };
     const { unmount } = render(<WidgetEditor {...callbacks} workspace={{ ...base, canvasMode: "compact" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     expect(screen.getByText("Positions refer to the wide layout. On this screen widgets follow reading order.")).toBeInTheDocument();
     unmount();
     render(<WidgetEditor {...callbacks} workspace={{ ...base, canvasMode: "wide" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     expect(screen.queryByText(/Positions refer to the wide layout/)).not.toBeInTheDocument();
   });
   it("stages focused edits, keeps the last valid preview, and applies only on request", () => {
@@ -162,7 +162,7 @@ describe("widget inspector", () => {
     const callbacks = editorProps();
     const source: Widget = { ...widget, color: "#7c58ad", options: { min: 10, max: 250, curve: "step", decimals: 3, timeAxis: "calendar", thresholds: [{ value: 180, color: "#bb5037" }], seriesColors: [{ label: "quantile", value: "p95", color: "#7c58ad" }] } };
     render(<WidgetEditor {...callbacks} widget={source} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("button", { name }));
     const changed = callbacks.onApply.mock.lastCall![0] as Widget;
     expect(changed).toMatchObject(source);
@@ -175,7 +175,7 @@ describe("widget inspector", () => {
   it("offers threshold guides for time series in the style editor", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByRole("group", { name: "Value thresholds" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Add threshold" }));
     expect(callbacks.onApply).toHaveBeenLastCalledWith(expect.objectContaining({options: expect.objectContaining({thresholds:[{value:0,status:"ok"}]})}));
@@ -192,10 +192,10 @@ describe("widget inspector", () => {
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Unsaved preview" } });
     expect(working.title).toBe("Unsaved preview");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("switch", { name: "Show legend" }));
     expect(working.options?.showLegend).toBe(false);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     choose("Width", "8 columns");
     expect(working.layout.w).toBe(8);
     fireEvent.click(screen.getByRole("tab", { name: "Source" }));
@@ -217,7 +217,7 @@ describe("widget inspector", () => {
       return <WidgetEditor {...callbacks} widget={value} onDraftValidityChange={validity} onApply={setValue} />;
     }
     render(<Host />);
-    fireEvent.click(screen.getByRole("tab", { name: "Options" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Reading" }));
     const field = screen.getByRole("textbox", { name: "Plugin configuration" });
     fireEvent.change(field, { target: { value: '{"label":' } });
     expect(validity).toHaveBeenLastCalledWith(false);
@@ -225,7 +225,7 @@ describe("widget inspector", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Source" }));
     expect(screen.getByText(/Showing the last valid widget/)).toBeVisible();
     expect(JSON.parse((screen.getByRole("textbox", { name: "Widget JSON" }) as HTMLTextAreaElement).value).config).toEqual({});
-    fireEvent.click(screen.getByRole("tab", { name: "Options" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Reading" }));
     fireEvent.change(field, { target: { value: '{"label":"Preview gauge"}' } });
     expect(validity).toHaveBeenLastCalledWith(true);
     expect(working.config).toEqual({ label: "Preview gauge" });
@@ -235,7 +235,7 @@ describe("widget inspector", () => {
   it("applies an optional sparkline for a single value and resets it with appearance", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "stat" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     const toggle = screen.getByRole("switch", { name: "Show sparkline" });
     expect(toggle).not.toBeChecked();
     fireEvent.click(toggle);
@@ -249,11 +249,11 @@ describe("widget inspector", () => {
   it("offers a comparison with an earlier window only on stats, and saves its direction as better or worse", () => {
     const callbacks = editorProps();
     const { unmount } = render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "timeseries" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.queryByRole("combobox", { name: "Compare with" })).not.toBeInTheDocument();
     unmount();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "stat" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     choose("Compare with", "1 day earlier");
     choose("Higher is", "Worse");
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -274,7 +274,7 @@ describe("widget inspector", () => {
   it("does not invent bar bounds: it focuses the minimum and explains what is missing in plain words", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "stat" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("switch", { name: /^Show value bar/ }));
     const minimum = screen.getByLabelText("Bar minimum") as HTMLInputElement;
     const maximum = screen.getByLabelText("Bar maximum") as HTMLInputElement;
@@ -305,7 +305,7 @@ describe("widget inspector", () => {
 
   it("focuses the maximum when only the maximum is missing", () => {
     render(<WidgetEditor {...editorProps()} widget={{ ...widget, type: "stat", options: { min: 5 } }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("switch", { name: /^Show value bar/ }));
     expect(screen.getByLabelText("Bar maximum")).toHaveFocus();
     expect(screen.getByLabelText("Bar minimum")).toHaveValue(5);
@@ -315,7 +315,7 @@ describe("widget inspector", () => {
   it("keeps focus on the switch when bounds already exist, and switching the bar off yields a valid draft", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "stat", options: { showStatBar: true, min: 0, max: 10 } }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     const toggle = screen.getByRole("switch", { name: /^Show value bar/ });
     toggle.focus();
     fireEvent.click(toggle);
@@ -328,7 +328,7 @@ describe("widget inspector", () => {
   it("configures an explicit single-value bar scale", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "stat" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("switch", { name: /^Show value bar/ }));
     fireEvent.change(screen.getByLabelText("Bar minimum"), { target: { value: "10" } });
     fireEvent.change(screen.getByLabelText("Bar maximum"), { target: { value: "200" } });
@@ -345,7 +345,7 @@ describe("widget inspector", () => {
       return <WidgetEditor {...callbacks} widget={value} onApply={setValue} />;
     }
     render(<Host />);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     expect(screen.getByRole("combobox", { name: "Height" })).toHaveTextContent("1 row");
     choose("Visualization", /^Time series/);
     expect(screen.getByRole("combobox", { name: "Height" })).toHaveTextContent("2 rows");
@@ -423,8 +423,8 @@ describe("widget inspector", () => {
     (type) => {
       const callbacks = editorProps();
       render(<WidgetEditor {...callbacks} widget={{ ...widget, type }} />);
-      const tooltipTab = screen.getByRole("tab", { name: "Tooltips" });
-      fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+      const tooltipTab = screen.getByRole("tab", { name: "When you point" });
+      fireEvent.click(screen.getByRole("tab", { name: "Look" }));
       fireEvent.click(
         screen.getByRole("button", { name: "Configure tooltips" }),
       );
@@ -449,12 +449,12 @@ describe("widget inspector", () => {
 
   it("keeps Tooltips selected when switching to a reading-only inspector", () => {
     render(<WidgetEditor {...editorProps()} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     choose("Visualization", /^Single value/);
     expect(
       screen.queryByRole("button", { name: "Add tooltip widget" }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Tooltips" })).toHaveAttribute(
+    expect(screen.getByRole("tab", { name: "When you point" })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -466,9 +466,9 @@ describe("widget inspector", () => {
   it("offers trace visibility in Tooltips without embedded widgets or placement controls", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "traces", providerId: "tempo", query: "{}" }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("button", { name: "Configure tooltips" }));
-    expect(screen.getByRole("tab", { name: "Tooltips" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "When you point" })).toHaveFocus();
     expect(screen.queryByRole("button", { name: "Add tooltip widget" })).not.toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Inspector side" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("switch", { name: "Show tooltips" }));
@@ -479,10 +479,10 @@ describe("widget inspector", () => {
     const dispose = registerWidgetPlugin({ id: "no-inspector", label: "No inspector", description: "Test", dataKind: "metrics", render: () => null });
     try {
       render(<WidgetEditor {...editorProps()} />);
-      fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+      fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
       choose("Visualization", /^No inspector/);
-      expect(screen.queryByRole("tab", { name: "Tooltips" })).not.toBeInTheDocument();
-      expect(screen.getByRole("tab", { name: "Style" })).toHaveAttribute("aria-selected", "true");
+      expect(screen.queryByRole("tab", { name: "When you point" })).not.toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: "Look" })).toHaveAttribute("aria-selected", "true");
     } finally {
       dispose();
     }
@@ -516,7 +516,7 @@ describe("widget inspector", () => {
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(callbacks.onApply).toHaveBeenLastCalledWith(expect.objectContaining({ options: expect.objectContaining({ tooltipView: { type: "stat" }, showTooltip: false }) }));
     choose("Visualization", /^Time series/);
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     expect(screen.getByRole("switch", { name: "Show tooltips" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("switch", { name: "Show tooltips" }));
     expect(screen.getByRole("button", { name: "Remove tooltip widget" })).toBeVisible();
@@ -530,7 +530,7 @@ describe("widget inspector", () => {
   it("offers query-backed tooltips for geographic hexes without implying recorded history", () => {
     registerDefaultWidgetPlugins();
     render(<WidgetEditor {...editorProps()} widget={{ ...widget, type: "plugin", pluginId: "geo-heatmap", dataKind: "records", config: { mode: "map" } }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     expect(screen.getByText(/hex has no history or timestamp/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add tooltip widget" }));
     expect(screen.getByRole("combobox", { name: "Tooltip data source" })).toHaveTextContent("Provider query");
@@ -567,7 +567,7 @@ describe("widget inspector", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(callbacks.onApply).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -645,14 +645,14 @@ describe("widget inspector", () => {
     const { container } = render(<WidgetEditor {...callbacks} />);
     expect(container.querySelector("select")).toBeNull();
     choose("Data source", "Staging Prometheus");
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     const display = screen.getByRole("combobox", { name: "Display" });
     fireEvent.keyDown(display, { key: "ArrowDown" });
     fireEvent.keyDown(display, { key: "ArrowDown" });
     fireEvent.keyDown(display, { key: "Enter" });
     expect(display).toHaveTextContent("Area");
     choose("Curve", "Smooth");
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     choose("Width", "8 columns");
     const height = screen.getByRole("combobox", { name: "Height" });
     fireEvent.keyDown(height, { key: "Enter" });
@@ -675,7 +675,7 @@ describe("widget inspector", () => {
     fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "My request chart" },
     });
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     fireEvent.click(screen.getByRole("button", { name: "Move widget right" }));
     expect(screen.getByLabelText("Title")).toHaveValue("My request chart");
     // The host echoes a position-only change. Position is not content, so the draft stays live.
@@ -701,7 +701,7 @@ describe("widget inspector", () => {
   it("a blocked Layout move is disabled with its reason and a staged move is applied with Apply changes", () => {
     const callbacks = editorProps(), onPreview = vi.fn();
     render(<WidgetEditor {...callbacks} onPreview={onPreview} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     const down = screen.getByRole("button", { name: "Move widget down" });
     expect(down).toBeDisabled();
     expect(down).toHaveAttribute("title", "Nothing below this widget in its columns");
@@ -719,7 +719,7 @@ describe("widget inspector", () => {
   it("protects a resized widget from stale dimensions after external Undo", () => {
     const callbacks = editorProps();
     const { rerender } = render(<WidgetEditor {...callbacks} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Layout" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Size and place" }));
     choose("Width", "8 columns");
     const resized = callbacks.onApply.mock.calls.at(-1)![0] as Widget;
     rerender(<WidgetEditor {...callbacks} widget={resized} />);
@@ -848,7 +848,7 @@ describe("widget inspector", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} />);
     choose("Visualization", /^Status grid/);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.change(screen.getByLabelText("Decimal places"), {
       target: { value: "3" },
     });
@@ -882,7 +882,7 @@ describe("widget inspector", () => {
     const callbacks = editorProps();
     const heatmap: Widget = { ...widget, type: "heatmap", options: { thresholds: [{ value: 0, color: "#123456", label: "Legacy" }, { value: 5, status: "warning" }] } };
     render(<WidgetEditor {...callbacks} widget={heatmap} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByRole("combobox", { name: "Threshold 1 status" })).toHaveTextContent("Colour only");
     expect(screen.getByRole("combobox", { name: "Threshold 2 status" })).toHaveTextContent("Warning");
     expect(screen.getByRole("img", { name: "Threshold 1 drawn colour #123456" })).toBeInTheDocument();
@@ -925,7 +925,7 @@ describe("widget inspector", () => {
       fireEvent.change(screen.getByLabelText("Plugin configuration"), {
         target: { value: '{"label":"Worker saturation"}' },
       });
-      fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+      fireEvent.click(screen.getByRole("tab", { name: "Look" }));
       expect(screen.queryByLabelText("Minimum")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Maximum")).not.toBeInTheDocument();
       expect(screen.queryByLabelText("Series color")).not.toBeInTheDocument();
@@ -935,7 +935,7 @@ describe("widget inspector", () => {
       expect(
         screen.queryByRole("switch", { name: "Show tooltips" }),
       ).not.toBeInTheDocument();
-      expect(screen.queryByRole("tab", { name: "Tooltips" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("tab", { name: "When you point" })).not.toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "Configure tooltips" })).not.toBeInTheDocument();
       expect(screen.getByLabelText("Background")).toBeVisible();
       fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -966,9 +966,9 @@ describe("widget inspector", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     // The gauge draws the second palette slot (--gamma-series-2) until it has a colour of its own.
-    expect(screen.getByLabelText("Series color")).toHaveValue("#451bcd");
+    expect(screen.getByLabelText("Series color")).toHaveValue("#1d5583");
     expect(screen.queryByLabelText("Y minimum")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("switch", { name: "Show grid" }),
@@ -1006,7 +1006,7 @@ describe("widget inspector", () => {
     registerDefaultWidgetPlugins();
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "plugin", pluginId, dataKind: "metrics", config: {} }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByRole("group", { name: "Value thresholds" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Add threshold" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -1017,7 +1017,7 @@ describe("widget inspector", () => {
     registerDefaultWidgetPlugins();
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "plugin", pluginId: "incident-calendar", providerId: "records", dataKind: "records", query: "{}", config: { value: "severity", aggregation: "max", colorMode: "thresholds" } }} providers={[{ id: "records", name: "Records", type: "uptime", capabilities: ["records"] }]} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByRole("group", { name: "Value thresholds" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Add threshold" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -1030,7 +1030,7 @@ describe("widget inspector", () => {
     const config = { cellStyles: [{ column: "usage", display: "bar", min: 0, max: 100 }] };
     render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "plugin", pluginId: "record-table", dataKind: "records", providerId: "records", query: "{}", config }}
       providers={[{ id: "records", name: "Application records", type: "uptime", capabilities: ["records"] }]} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByLabelText("Series color")).toBeInTheDocument();
     expect(screen.getByLabelText("Decimal places")).toBeInTheDocument();
     expect(screen.queryByLabelText("Y minimum")).not.toBeInTheDocument();
@@ -1056,7 +1056,7 @@ describe("widget inspector", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset appearance" }));
     expect(screen.getByLabelText("Minimum")).toHaveValue(0);
     expect(screen.getByLabelText("Maximum")).toHaveValue(100);
@@ -1081,10 +1081,10 @@ describe("widget inspector", () => {
   it("exposes area opacity only when it changes the display and retains its draft when switching to line", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.queryByLabelText("Fill opacity")).not.toBeInTheDocument();
     // Without loaded data the swatch shows the first palette slot, the colour the first series draws in light mode.
-    expect(screen.getByLabelText("Series color")).toHaveValue("#0c8d9e");
+    expect(screen.getByLabelText("Series color")).toHaveValue("#0f1115");
     choose("Display", "Area");
     fireEvent.change(screen.getByLabelText("Fill opacity"), {
       target: { value: "0.35" },
@@ -1115,7 +1115,7 @@ describe("widget inspector", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.queryByLabelText("Unit")).not.toBeInTheDocument();
     expect(
       screen.getByText("Trace duration is displayed in milliseconds."),
@@ -1133,7 +1133,7 @@ describe("widget inspector", () => {
   it("warns on explicit low-contrast colors without overwriting the author's saved choices", () => {
     const callbacks = editorProps();
     render(<WidgetEditor {...callbacks} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.change(screen.getByLabelText("Background"), {
       target: { value: "#102030" },
     });
@@ -1163,7 +1163,7 @@ describe("widget inspector", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByText(/Text needs more contrast on a heatmap color/)).toBeVisible();
     expect(screen.getByText(/Text needs more contrast on a heatmap color/)).toHaveAttribute("role", "status");
     fireEvent.click(screen.getByRole("switch", { name: "Show labels" }));
@@ -1187,7 +1187,7 @@ describe("widget inspector", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByText(/Text needs more contrast on a heatmap color/)).toBeVisible();
     expect(screen.getByText(/Text needs more contrast on a heatmap color/)).toHaveAttribute("role", "status");
   });
@@ -1197,7 +1197,7 @@ describe("widget inspector", () => {
     const view = render(
       <WidgetEditor {...callbacks} widget={{ ...widget, type: "heatmap" }} />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     fireEvent.click(screen.getByRole("button", { name: "Add tooltip widget" }));
     choose("Tooltip chart height", "Expanded");
     fireEvent.click(
@@ -1252,10 +1252,10 @@ describe("widget inspector", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Add tooltip widget" }));
     choose("Tooltip chart height", "Tall");
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset appearance" }));
     fireEvent.click(screen.getByRole("button", { name: "Configure tooltips" }));
-    expect(screen.getByRole("tab", { name: "Tooltips" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "When you point" })).toHaveFocus();
     expect(
       screen.getByRole("combobox", { name: "Tooltip chart height" }),
     ).toHaveTextContent("Tall");
@@ -1266,7 +1266,7 @@ describe("widget inspector", () => {
     render(
       <WidgetEditor {...callbacks} widget={{ ...widget, type: "heatmap" }} />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     fireEvent.click(screen.getByRole("button", { name: "Add tooltip widget" }));
     choose("Tooltip visualization", "Bar chart");
     choose("Tooltip data source", "Provider query");
@@ -1326,7 +1326,7 @@ describe("widget inspector", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
     expect(callbacks.onApply).not.toHaveBeenCalled();
     expect(
@@ -1363,7 +1363,7 @@ describe("widget inspector", () => {
       render(
         <WidgetEditor {...callbacks} widget={{ ...widget, type: "heatmap" }} />,
       );
-      fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+      fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
       fireEvent.click(
         screen.getByRole("button", { name: "Add tooltip widget" }),
       );
@@ -1373,10 +1373,10 @@ describe("widget inspector", () => {
         name: "Tooltip plugin configuration",
       });
       fireEvent.change(config, { target: { value: '{"caption":' } });
-      fireEvent.click(screen.getByRole("tab", { name: "Query" }));
+      fireEvent.click(screen.getByRole("tab", { name: "Question" }));
       fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
       expect(callbacks.onApply).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+      fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
       expect(config).toHaveValue('{"caption":');
       fireEvent.change(config, { target: { value: "{}" } });
       fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
@@ -1407,7 +1407,7 @@ describe("widget inspector", () => {
   it("offers independent label and value visibility only for heatmaps and restores saved settings", () => {
     const callbacks = editorProps();
     const { rerender } = render(<WidgetEditor {...callbacks} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(
       screen.queryByRole("switch", { name: "Show labels" }),
     ).not.toBeInTheDocument();
@@ -1454,7 +1454,7 @@ describe("widget inspector", () => {
 it("edits baseline tooltip presentation for stats and preserves it on appearance reset", () => {
   const callbacks = editorProps();
   render(<WidgetEditor {...callbacks} widget={{ ...widget, type: "stat", unit: "s", options: { decimals: 1 } }} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   fireEvent.click(screen.getByRole("button", { name: "Configure tooltips" }));
   fireEvent.change(screen.getByLabelText("Tooltip heading"), { target: { value: "Checkout latency" } });
   fireEvent.change(screen.getByLabelText("Tooltip value label"), { target: { value: "p95" } });
@@ -1462,16 +1462,16 @@ it("edits baseline tooltip presentation for stats and preserves it on appearance
   fireEvent.click(screen.getByRole("switch", { name: "Show unit in tooltip reading" }));
   fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
   expect(callbacks.onApply).toHaveBeenLastCalledWith(expect.objectContaining({ query: "up", unit: "s", options: expect.objectContaining({ decimals: 1, tooltipTitle: "Checkout latency", tooltipValueLabel: "p95", tooltipDecimals: 3, tooltipShowUnit: false }) }));
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   fireEvent.click(screen.getByRole("button", { name: "Reset appearance" }));
-  fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+  fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
   expect(screen.getByLabelText("Tooltip heading")).toHaveValue("Checkout latency");
   expect(screen.getByLabelText("Tooltip decimal places")).toHaveValue(3);
 });
 
 it("offers the same baseline presentation in the chart Tooltips tab", () => {
   render(<WidgetEditor {...editorProps()} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+  fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
   expect(screen.getByLabelText("Tooltip heading")).toHaveAttribute("placeholder", "Widget title");
   expect(screen.getByRole("switch", { name: "Show unit in tooltip reading" })).toBeChecked();
 });
@@ -1479,14 +1479,14 @@ it("offers the same baseline presentation in the chart Tooltips tab", () => {
 it("offers the stale-sample threshold for time series as well as single values", () => {
   const callbacks = editorProps();
   const { unmount } = render(<WidgetEditor {...callbacks} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   expect(screen.getByText(/Time series: hatch the time after the latest sample when it is older than this before the range end/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Hatch after latest sample when older than (seconds)"), { target: { value: "600" } });
   fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
   expect(callbacks.onApply).toHaveBeenLastCalledWith(expect.objectContaining({ type: "timeseries", options: expect.objectContaining({ staleAfterSeconds: 600 }) }));
   unmount();
   render(<WidgetEditor {...editorProps()} widget={{ ...widget, type: "stat" }} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   expect(screen.getByLabelText("Warn when last valid sample is older than (seconds)")).toBeInTheDocument();
   expect(screen.queryByLabelText("Hatch after latest sample when older than (seconds)")).toBeNull();
 });
@@ -1568,10 +1568,10 @@ describe("widget editor workbench shell", () => {
     expect(callbacks.onDelete).toHaveBeenCalledOnce();
   });
 
-  it("lists the section navigation as Preview, Query and Settings, matching the stacked order", () => {
+  it("lists the section navigation as Preview, Question and Settings, matching the stacked order", () => {
     render(<WidgetEditor {...editorProps()} />);
     const nav = screen.getByRole("navigation", { name: "Chart editor sections" });
-    expect([...nav.querySelectorAll("button")].map(button => button.textContent)).toEqual(["Preview", "Query", "Settings"]);
+    expect([...nav.querySelectorAll("button")].map(button => button.textContent)).toEqual(["Preview", "Question", "Settings"]);
     const css = readFileSync(join(process.cwd(), "src/editor.module.css"), "utf8");
     const stacked = css.slice(css.indexOf("@media (max-width: 950px)"), css.indexOf("@media (max-width: 520px)"));
     expect(stacked).toMatch(/\.chartPreview \{ order: 0;/);
@@ -1596,18 +1596,18 @@ describe("widget editor workbench shell", () => {
     expect(screen.getByRole("menuitem", { name: "Duplicate chart" })).toHaveAttribute("aria-disabled", "true");
   });
 
-  it("shows a plugin's configuration under the Options tab, not under Query", () => {
+  it("shows a plugin's configuration under the Reading tab, not under Question", () => {
     registerDefaultWidgetPlugins();
     render(<WidgetEditor {...editorProps({ widget: { ...widget, type: "plugin", pluginId: "threshold-gauge", dataKind: "metrics", config: {} } })} />);
-    fireEvent.click(screen.getByRole("tab", { name: "Query" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Question" }));
     expect(screen.queryByRole("textbox", { name: "Plugin configuration" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: "Options" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Reading" }));
     expect(screen.getByRole("textbox", { name: "Plugin configuration" })).toBeInTheDocument();
   });
 
-  it("the Chart data tablist holds exactly Query and Source", () => {
+  it("the Chart data tablist holds exactly Question and Source", () => {
     render(<WidgetEditor {...editorProps()} />);
     const tablist = screen.getByRole("tablist", { name: "Chart data" });
-    expect(within(tablist).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Query", "Source"]);
+    expect(within(tablist).getAllByRole("tab").map(tab => tab.textContent)).toEqual(["Question", "Source"]);
   });
 });

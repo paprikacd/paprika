@@ -39,7 +39,7 @@ function application(
 describe("attentionReason", () => {
   it("names a failing workload", () => {
     expect(attentionReason(application({ health: FleetHealth.FAILED }))).toBe(
-      "Workload failing"
+      "Its workload is failing"
     )
   })
 
@@ -59,20 +59,20 @@ describe("attentionReason", () => {
           health: FleetHealth.DEGRADED,
         })
       )
-    ).toBe("Source unreachable — last good sync retained · Health checks failing")
+    ).toBe("Its source cannot be reached, so the last good sync stays. Its health checks are failing")
   })
 
-  it("counts drifted fields rather than describing them", () => {
+  it("counts drifted resources rather than describing them", () => {
     expect(
       attentionReason(
         application({ sync: FleetSyncState.OUT_OF_SYNC, driftCount: 3 })
       )
-    ).toBe("3 fields drifted from the rendered manifest")
+    ).toBe("3 resources differ from Git")
   })
 
   it("says why a healthy application is ranked instead of inventing a fault", () => {
     expect(attentionReason(application())).toBe(
-      "Ranked by blast radius · 12 resources managed"
+      "Listed for its reach: 12 resources"
     )
   })
 })
@@ -103,7 +103,7 @@ describe("attentionAction", () => {
 })
 
 describe("AttentionBoard", () => {
-  it("shows the server's ranking and how much of it is behind the board", () => {
+  it("shows the server's ranking and how much of it is behind the column", () => {
     render(
       <AttentionBoard
         applications={[
@@ -121,13 +121,13 @@ describe("AttentionBoard", () => {
     )
 
     expect(
-      screen.getByText("Showing 2 of 17 ranked by blast radius.")
+      screen.getByText(/^2 of 17, sorted by how much each one affects/)
     ).toBeDefined()
     expect(
-      screen.getByRole("link", { name: "Open the full queue →" })
+      screen.getByRole("link", { name: "Open the queue" })
     ).toBeDefined()
     expect(
-      screen.getByRole("link", { name: "View — checkout-api" })
+      screen.getByRole("link", { name: "View checkout-api" })
     ).toBeDefined()
   })
 
@@ -141,6 +141,23 @@ describe("AttentionBoard", () => {
         state={DEFAULT_FLEET_QUERY}
       />
     )
-    expect(screen.getByText("Nothing in scope needs attention.")).toBeDefined()
+    expect(screen.getByText("Nothing needs you.")).toBeDefined()
+  })
+
+  it("gives the page's one red action to the first approval that waits", () => {
+    const waiting = { blockedGateCount: 1, capabilities: [FleetCapability.GATE_APPROVE] }
+    render(
+      <AttentionBoard
+        applications={["first", "second"].map((name) =>
+          application({ ...waiting, identity: { namespace: "payments", name } })
+        )}
+        attentionTotal={BigInt(2)}
+        hasMore={false}
+        now={Date.now()}
+        state={DEFAULT_FLEET_QUERY}
+      />
+    )
+    expect(screen.getByRole("link", { name: "Approve first" })).toHaveClass("bg-action")
+    expect(screen.getByRole("link", { name: "Approve second" })).not.toHaveClass("bg-action")
   })
 })

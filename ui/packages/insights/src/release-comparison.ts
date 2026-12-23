@@ -190,8 +190,8 @@ function evaluateCohort(input: ReleaseCohortInput): EvaluatedCohort {
     completenessDetail: input.completenessDetail,
     colorToken:
       input.role === "control"
-        ? "var(--gamma-chart-1, #2563eb)"
-        : "var(--gamma-chart-2, #e16a54)",
+        ? "var(--gamma-chart-1, #0f1115)"
+        : "var(--gamma-chart-2, #1d5583)",
   };
 }
 

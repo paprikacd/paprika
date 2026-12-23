@@ -1,485 +1,380 @@
 "use client"
 
 import Link from "next/link"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
 
 import { IntelligenceService } from "@/gen/paprika/intelligence/v1/intelligence_connect"
-import type {
-  AtlasDependencyEdge,
-  AtlasServiceNode,
-  TemporalSystemAtlas,
-} from "@/gen/paprika/intelligence/v1/intelligence_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import type { AtlasDependencyEdge, AtlasServiceNode } from "@/gen/paprika/intelligence/v1/intelligence_pb"
+import { LineRule } from "@/components/line/line-link"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Facts, Section } from "@/components/line/section"
+import { consoleButtonClass } from "@/components/ui/console-button"
+import { Seg } from "@/components/ui/seg"
 import { StatusPill } from "@/components/ui/status-chip"
 import { createTransport } from "@/lib/transport"
-import type { StatusTone } from "@/lib/status-tone"
+import { cn } from "@/lib/utils"
 
-interface LivingSystemAtlasWorkbenchProps {
+import { atlasPart, atlasStops, heardWords, kindWords } from "./atlas-model"
+import { FlowTrack } from "./flow-track"
+import { Id, Notice, plainFacts, TABLE_CELL, TABLE_HEAD } from "./page-bits"
+import { ReadState, useRead } from "./use-read"
+
+type Mode = "observed" | "historical" | "scenario"
+
+/** What talks to what, how that is known, and what each part last said. */
+export function LivingSystemAtlasWorkbench({
+  namespace,
+  project,
+}: {
   namespace: string
   project: string
-}
-
-function telemetryTone(state: string): StatusTone {
-  switch (state) {
-    case "observed":
-      return "healthy"
-    case "partial":
-      return "degraded"
-    case "unknown":
-      return "missing"
-    default:
-      return "pending"
-  }
-}
-
-export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemAtlasWorkbenchProps) {
+}) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
-  const [mode, setMode] = useState<"observed" | "historical" | "scenario">("observed")
-  const [timeLabel, setTimeLabel] = useState<string>("")
-  const [selectedServiceId, setSelectedServiceId] = useState<string>("")
-  const [selectedEdgeId, setSelectedEdgeId] = useState<string>("")
-  const [viewMode, setViewMode] = useState<"map" | "table">(() =>
-    typeof window !== "undefined" && window.innerWidth < 768 ? "table" : "map"
-  )
-  const [atlas, setAtlas] = useState<TemporalSystemAtlas | null>(null)
-  const [errorBanner, setErrorBanner] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [mode, setMode] = useState<Mode>("observed")
+  const [timeLabel, setTimeLabel] = useState("")
+  const [chosenId, setChosenId] = useState("")
+  const [edgeId, setEdgeId] = useState("")
+  const [view, setView] = useState<"map" | "table">("map")
 
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const res = await client.getTemporalSystemAtlas({
+  const read = useCallback(
+    async () =>
+      (
+        await client.getTemporalSystemAtlas({
           namespace,
           project,
           incidentCaseId: "",
           mode,
           selectedTimeLabel: timeLabel,
-          selectedIdentityId: selectedServiceId,
+          selectedIdentityId: chosenId,
         })
-        if (!cancelled && res.atlas) {
-          setAtlas(res.atlas)
-          if (!selectedServiceId && res.atlas.selectedIdentityId) {
-            setSelectedServiceId(res.atlas.selectedIdentityId)
-          }
-        }
-        if (!cancelled) setErrorBanner(null)
-      } catch (err) {
-        if (!cancelled) {
-          setErrorBanner(err instanceof Error ? err.message : "Failed to load temporal system atlas")
-        }
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    }
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [client, namespace, project, mode, timeLabel, selectedServiceId])
+      ).atlas,
+    [client, namespace, project, mode, timeLabel, chosenId]
+  )
+  const { value: atlas, loading, error, reload } = useRead(read, "Failed to load temporal system atlas")
 
-  const selectedNode: AtlasServiceNode | null = useMemo(
-    () => atlas?.nodes.find((n) => n.serviceId === selectedServiceId) ?? atlas?.nodes[0] ?? null,
-    [atlas, selectedServiceId]
+  if (!atlas) {
+    return (
+      <>
+        <PageHead title="What talks to what" line={false} />
+        <ReadState what="the map" loading={loading} error={error} onRetry={() => void reload()} />
+      </>
+    )
+  }
+
+  const modes = (
+    <Seg
+      label="What the map shows"
+      options={[
+        { value: "observed", label: "As it is" },
+        ...(atlas.timeMarkers.length > 1 ? [{ value: "historical", label: "Earlier" }] : []),
+        { value: "scenario", label: "What if" },
+      ]}
+      value={mode}
+      onValueChange={(value) => {
+        setMode(value as Mode)
+        if (value !== "historical") setTimeLabel("")
+      }}
+    />
   )
 
-  const selectedEdge: AtlasDependencyEdge | null = useMemo(
-    () => atlas?.edges.find((e) => e.edgeId === selectedEdgeId) ?? atlas?.edges[0] ?? null,
-    [atlas, selectedEdgeId]
-  )
+  if (atlas.nodes.length === 0) {
+    return (
+      <>
+        <PageHead title="What talks to what" say="Nothing to draw yet." line={false} />
+        <LineState kind="empty" title="The map is empty" className="mt-6">
+          Every application and cluster Paprika knows gets a stop here, with what it talks to and
+          what it last said. Add an application or a cluster and it shows up by itself.
+        </LineState>
+      </>
+    )
+  }
+
+  const node = atlas.nodes.find((item) => item.serviceId === (chosenId || atlas.selectedIdentityId)) ?? atlas.nodes[0]
+  const part = atlasPart(atlas.nodes, atlas.edges, node.serviceId)
+  const map = atlasStops(part, atlas.edges)
+  const names = new Map(atlas.nodes.map((item) => [item.serviceId, item.name]))
+  const name = (id: string) => names.get(id) ?? id
+  const silent = atlas.nodes.filter((item) => item.telemetryState === "unknown").length
+  const at = atlas.timeMarkers.findIndex((item) => item.timeLabel === atlas.selectedTimeLabel)
 
   return (
-    <div className="space-y-4">
-      <Blueprint>
-        <BoardHeader
-          title="Living system atlas"
-          meta={
-            atlas
-              ? `${atlas.incidentCaseId || "Live fleet"} · ${atlas.scope?.environment || namespace || "fleet"} / ${atlas.scope?.cluster || "in-cluster"}`
-              : `${namespace || "fleet"} / ${project || "all projects"}`
-          }
+    <div>
+      <PageHead
+        title="What talks to what"
+        say={`${plainFacts(atlas.headline)} ${silent === 0 ? "All of them were heard from." : `${silent} ${silent === 1 ? "was" : "were"} not heard from.`}`}
+        line={false}
+        actions={
+          <>
+            <Link href="/dashboard/pipelines/intelligence/" className={consoleButtonClass()}>
+              Open incidents
+            </Link>
+            <Link href="/dashboard/pipelines/intelligence/recovery/" className={consoleButtonClass()}>
+              Ways out
+            </Link>
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-5">
+        {modes}
+        <span className="mr-auto text-note text-(--text-secondary)">{plainFacts(atlas.coverageNote)}</span>
+        <Seg
+          label="Shown as"
+          options={[
+            { value: "map", label: "Map" },
+            { value: "table", label: "Table" },
+          ]}
+          value={view}
+          onValueChange={(value) => setView(value as "map" | "table")}
         />
-        <div className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Atlas observation mode">
-              {(["observed", "historical", "scenario"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => setMode(m)}
-                  className={`border px-3 py-1.5 font-mono text-label uppercase ${
-                    mode === m
-                      ? "border-primary bg-primary/10 font-semibold text-foreground"
-                      : "border-rule bg-card text-neutral-600 hover:text-foreground"
-                  }`}
-                >
-                  {m}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Atlas display mode">
-              <button
-                type="button"
-                aria-pressed={viewMode === "map"}
-                onClick={() => setViewMode("map")}
-                className={`border px-2.5 py-1.5 font-mono text-label uppercase ${
-                  viewMode === "map" ? "border-primary bg-primary/10 font-semibold text-foreground" : "border-rule bg-card text-neutral-600"
-                }`}
-              >
-                Spatial atlas
-              </button>
-              <button
-                type="button"
-                aria-pressed={viewMode === "table"}
-                onClick={() => setViewMode("table")}
-                className={`border px-2.5 py-1.5 font-mono text-label uppercase ${
-                  viewMode === "table" ? "border-primary bg-primary/10 font-semibold text-foreground" : "border-rule bg-card text-neutral-600"
-                }`}
-              >
-                Relationship table
-              </button>
-            </div>
-          </div>
+      </div>
+      {atlas.hypotheticalOverlay ? (
+        <Notice tone="warn" className="pt-3">
+          <b className="font-semibold">This is a what-if.</b> It is not how things are.{" "}
+          {atlas.scenarioBoundaryNote}
+        </Notice>
+      ) : null}
+      {error ? (
+        <Notice tone="fail" className="pt-3">
+          {error}
+        </Notice>
+      ) : null}
 
-          {atlas?.hypotheticalOverlay ? (
-            <div role="status" className="border border-purple-300 bg-purple-50 px-3 py-2 text-xs text-purple-950">
-              <span className="font-mono font-semibold uppercase">Hypothetical scenario overlay: </span>
-              {atlas.scenarioBoundaryNote}
-            </div>
-          ) : null}
+      <div className="mt-3 grid items-start gap-x-10 gap-y-8 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0">
+          {view === "map" ? (
+            <>
+              <FlowTrack
+                stops={map.stops}
+                tieOf={map.tieOf}
+                selected={node.serviceId}
+                onSelect={setChosenId}
+                label="What talks to what"
+              />
+              <p className="pt-3 text-note text-muted-foreground">
+                {part.length < atlas.nodes.length
+                  ? `${part.length} of ${atlas.nodes.length} are drawn: the chosen one, what it talks to, and what was not heard from. The table has them all. `
+                  : ""}
+                Between two names, solid was seen, dashed is only written down, dotted is a guess.
+              </p>
+            </>
+          ) : (
+            <>
+              <LineRule className="mt-2" />
+              <TieTable
+                edges={atlas.edges}
+                name={name}
+                selected={edgeId}
+                onSelect={(edge) => {
+                  setEdgeId(edge.edgeId)
+                  setChosenId(edge.fromServiceId)
+                }}
+              />
+            </>
+          )}
 
-          {errorBanner ? (
-            <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-              {errorBanner}
-            </div>
+          {atlas.timeMarkers.length > 1 ? (
+            <section aria-label="Go back in time" className="pt-7">
+              <h2 className="pb-3 font-cond text-board leading-7 font-semibold">Go back in time</h2>
+              <FlowTrack
+                stops={atlas.timeMarkers.map((marker, index) => ({
+                  id: marker.markerId,
+                  label: `${marker.timeLabel} UTC`,
+                  after: index === 0 ? [] : [atlas.timeMarkers[index - 1].markerId],
+                  state: index === at ? "live" : index < at ? "done" : "next",
+                  stateLabel: index === at ? "shown now" : "",
+                  note: marker.title,
+                }))}
+                entry={false}
+                selected={atlas.timeMarkers[at]?.markerId ?? null}
+                onSelect={(id) => {
+                  const marker = atlas.timeMarkers.find((item) => item.markerId === id)
+                  if (!marker) return
+                  setMode(marker.isSnapshot ? "observed" : "historical")
+                  setTimeLabel(marker.isSnapshot ? "" : marker.timeLabel)
+                }}
+                label="Moments to look at"
+              />
+              {atlas.timeMarkers[at]?.detail ? (
+                <p className="text-note text-(--text-secondary)">{plainFacts(atlas.timeMarkers[at].detail)}</p>
+              ) : null}
+            </section>
           ) : null}
         </div>
-      </Blueprint>
 
-      {loading || !atlas ? (
-        <div className="h-48 animate-pulse border border-rule bg-inset" />
-      ) : (
-        <>
-          <Blueprint>
-            <BoardHeader
-              title={atlas.headline}
-              meta={`${atlas.mode === "live" ? "Live" : atlas.mode} · ${atlas.selectedTimeLabel} UTC · ${atlas.nodes.length} services · ${atlas.edges.length} links`}
-            />
-            <div className="space-y-4 p-4">
-              <p className="font-mono text-xs text-neutral-600">{atlas.coverageNote}</p>
-              {/* Historical Time Lens bar preserving spatial orientation & selected identity */}
-              <section aria-label="Historical time lens" className="space-y-2 border border-rule bg-inset/50 p-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono text-label font-semibold text-steel-700 uppercase">
-                    Historical time lens (preserves spatial coordinates &amp; selected service)
-                  </p>
-                  <span className="font-mono text-[11px] text-neutral-600">
-                    Selected: {selectedNode?.name ?? atlas.selectedIdentityId} · {atlas.selectedTimeLabel} UTC
-                  </span>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                  {atlas.timeMarkers.map((tm) => {
-                    const isSelected = atlas.selectedTimeLabel === tm.timeLabel
-                    return (
-                      <button
-                        key={tm.markerId}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          setMode("historical")
-                          setTimeLabel(tm.timeLabel)
-                        }}
-                        className={`border p-2.5 text-left transition-colors focus:outline-2 focus:outline-primary ${
-                          isSelected ? "border-primary bg-card font-semibold" : "border-rule bg-card/60 hover:bg-card"
-                        }`}
-                      >
-                        <span className="block font-mono text-xs text-steel-700">{tm.timeLabel} UTC</span>
-                        <span className="block text-xs text-foreground">{tm.title}</span>
-                        <span className="block text-[11px] font-normal text-neutral-600">{tm.detail}</span>
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="min-w-0 space-y-3">
-                  {viewMode === "map" ? (
-                    atlas.nodes.length > 0 ? (
-                      <div className="overflow-x-auto border border-rule bg-card p-2">
-                        <AtlasTopologySVG
-                          nodes={atlas.nodes}
-                          edges={atlas.edges}
-                          selectedServiceId={selectedNode?.serviceId ?? ""}
-                          selectedEdgeId={selectedEdge?.edgeId ?? ""}
-                          onSelectService={setSelectedServiceId}
-                          onSelectEdge={setSelectedEdgeId}
-                        />
-                      </div>
-                    ) : (
-                      <div className="border border-rule bg-card p-6 text-center text-xs text-neutral-600">
-                        No live applications or clusters observed in this scope yet.
-                      </div>
-                    )
-                  ) : null}
-
-                  {/* Equivalent accessible ordered relationship table */}
-                  <section aria-label="Ordered dependency relationships" className="border border-rule bg-card p-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2">
-                      <h2 className="font-mono text-label font-semibold text-steel-700 uppercase">
-                        Ordered service relationships ({atlas.edges.length})
-                      </h2>
-                      <div className="flex flex-wrap gap-2 font-mono text-[10px] text-neutral-600">
-                        <span>─── Observed call (solid)</span>
-                        <span>- - - Declared dependency (dashed)</span>
-                        <span>· · · Inferred impact (dotted)</span>
-                      </div>
-                    </div>
-                    <div className="mt-2 overflow-x-auto">
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-rule font-mono text-[11px] text-neutral-600">
-                            <th className="py-1.5 pr-3">Path</th>
-                            <th className="py-1.5 pr-3">Kind / Style</th>
-                            <th className="py-1.5 pr-3">Telemetry</th>
-                            <th className="py-1.5">Coverage / Source</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {atlas.edges.map((e) => {
-                            const isSelected = selectedEdge?.edgeId === e.edgeId
-                            return (
-                              <tr
-                                key={e.edgeId}
-                                className={`border-b border-rule/50 ${isSelected ? "bg-primary/5" : ""}`}
-                              >
-                                <td className="py-1.5 pr-3">
-                                  <button
-                                    type="button"
-                                    onClick={() => setSelectedEdgeId(e.edgeId)}
-                                    className="font-mono text-left font-semibold text-foreground underline-offset-2 hover:underline focus:outline-2 focus:outline-primary"
-                                  >
-                                    {e.fromServiceId.replace("svc-", "")} → {e.toServiceId.replace("svc-", "")}
-                                  </button>
-                                </td>
-                                <td className="py-1.5 pr-3 font-mono text-[11px]">
-                                  {e.kind.replace("_", " ")} ({e.lineStyle})
-                                </td>
-                                <td className="py-1.5 pr-3">
-                                  <StatusPill tone={telemetryTone(e.telemetryState)} label={e.telemetryState} />
-                                </td>
-                                <td className="py-1.5 text-[11px] text-neutral-700">{e.coverageSummary}</td>
-                              </tr>
-                            )
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </section>
-                </div>
-
-                {/* Right inspector retaining incident scope */}
-                <aside aria-label="Atlas path and service inspector" className="min-w-0 space-y-3">
-                  {selectedNode ? (
-                    <div className="space-y-2 border border-rule bg-card p-3 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="font-mono text-label font-semibold text-steel-700 uppercase">
-                          Service · {selectedNode.domainGroup}
-                        </p>
-                        <StatusPill tone={telemetryTone(selectedNode.telemetryState)} label={selectedNode.telemetryState} />
-                      </div>
-                      <h3 className="font-cond text-base font-semibold text-foreground">{selectedNode.name}</h3>
-                      <p className="font-mono text-[11px] text-neutral-600">
-                        Owner: {selectedNode.ownerTeam} · Rev: {selectedNode.activeRevision || "—"}
-                      </p>
-                      <p className="font-mono text-xs font-semibold text-steel-800">{selectedNode.primaryReading}</p>
-                      {selectedNode.telemetryNote ? (
-                        <p className="border border-amber-200 bg-amber-50/70 p-2 text-[11px] text-amber-950">
-                          {selectedNode.telemetryNote}
-                        </p>
-                      ) : null}
-                      {selectedNode.cohorts.length > 0 ? (
-                        <div className="space-y-1.5 border-t border-rule pt-2">
-                          <p className="font-mono text-[10px] font-semibold text-neutral-600 uppercase">
-                            Revision cohorts ({atlas.selectedTimeLabel} UTC)
-                          </p>
-                          {selectedNode.cohorts.map((ch) => (
-                            <div key={`${ch.cohort}-${ch.revision}`} className="border border-rule bg-inset/40 p-2 font-mono text-[11px]">
-                              <div className="font-semibold text-foreground">
-                                {ch.cohort} {ch.revision} · {ch.trafficPct}%
-                              </div>
-                              <div>
-                                p95 {ch.latencyP95} {ch.latencyUnit} · 5xx {ch.errorRate5xx}
-                                {ch.errorRateUnit}
-                              </div>
-                              <div className="text-neutral-600">{ch.waitSummary || ch.poolSummary}</div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  {selectedEdge ? (
-                    <div className="space-y-1.5 border border-rule bg-card p-3 text-xs">
-                      <p className="font-mono text-label font-semibold text-steel-700 uppercase">
-                        Selected path evidence
-                      </p>
-                      <p className="font-semibold text-foreground">{selectedEdge.label}</p>
-                      <p className="font-mono text-[11px] text-neutral-600">
-                        Style: {selectedEdge.lineStyle} · Kind: {selectedEdge.kind.replace("_", " ")}
-                      </p>
-                      <p className="font-mono text-[11px] text-neutral-600">Source: {selectedEdge.sourceIdentity}</p>
-                      <p className="font-mono text-[11px] text-neutral-600">Window: {selectedEdge.windowSummary}</p>
-                      <p className="font-mono text-[11px] text-neutral-600">Cohort: {selectedEdge.cohortScope}</p>
-                      <p className="text-[11px] text-neutral-700">{selectedEdge.coverageSummary}</p>
-                      <div className="flex flex-wrap gap-2 pt-1">
-                        <Link
-                          href="/dashboard/pipelines/intelligence/"
-                          className="border border-rule bg-inset px-2.5 py-1 font-mono text-[11px] text-foreground hover:bg-card"
-                        >
-                          Open incident cases →
-                        </Link>
-                        <Link
-                          href="/dashboard/pipelines/intelligence/recovery/"
-                          className="border border-rule bg-inset px-2.5 py-1 font-mono text-[11px] text-foreground hover:bg-card"
-                        >
-                          Rehearse recovery →
-                        </Link>
-                      </div>
-                    </div>
-                  ) : null}
-
-                  <div className="space-y-1 border border-rule bg-inset/50 p-3 text-[11px] text-neutral-700">
-                    <p className="font-mono font-semibold text-foreground uppercase">Atlas invariants</p>
-                    <p>{atlas.workflowBoundaryNote}</p>
-                    <p>{atlas.missingTelemetryNotice}</p>
-                  </div>
-                </aside>
-              </div>
-            </div>
-          </Blueprint>
-        </>
-      )}
+        <Part
+          node={node}
+          edges={atlas.edges}
+          name={name}
+          edgeId={edgeId}
+          onEdge={setEdgeId}
+          notice={atlas.missingTelemetryNotice}
+        />
+      </div>
     </div>
   )
 }
 
-function AtlasTopologySVG({
-  nodes,
+/** One part of the system, and each of its ties with how that tie is known. */
+function Part({
+  node,
   edges,
-  selectedServiceId,
-  selectedEdgeId,
-  onSelectService,
-  onSelectEdge,
+  name,
+  edgeId,
+  onEdge,
+  notice,
 }: {
-  nodes: AtlasServiceNode[]
-  edges: AtlasDependencyEdge[]
-  selectedServiceId: string
-  selectedEdgeId: string
-  onSelectService: (id: string) => void
-  onSelectEdge: (id: string) => void
+  node: AtlasServiceNode
+  edges: readonly AtlasDependencyEdge[]
+  name: (id: string) => string
+  edgeId: string
+  onEdge: (id: string) => void
+  notice: string
 }) {
-  const nodeMap = useMemo(() => {
-    const m = new Map<string, AtlasServiceNode>()
-    for (const n of nodes) m.set(n.serviceId, n)
-    return m
-  }, [nodes])
-
-  const cardW = 132
-  const cardH = 54
-
+  const words = heardWords(node.telemetryState)
+  const ties = edges.filter(
+    (edge) => edge.fromServiceId === node.serviceId || edge.toServiceId === node.serviceId,
+  )
   return (
-    <svg
-      viewBox="0 0 860 365"
-      role="img"
-      aria-label="Living system service dependency atlas"
-      className="h-auto w-full min-w-[680px] bg-inset/20"
-    >
-      {/* Domain boundary lanes */}
-      <rect x={8} y={10} width={298} height={240} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={16} y={24} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">EDGE · TRAFFIC</text>
-      <rect x={314} y={10} width={366} height={240} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={322} y={24} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">COMMERCE · BUSINESS SERVICES</text>
-      <rect x={688} y={10} width={162} height={340} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={696} y={24} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">DATA · STATE</text>
-      <rect x={314} y={260} width={366} height={90} rx={4} fill="none" stroke="#cbd5e1" strokeDasharray="3 3" />
-      <text x={322} y={274} fontSize={9} fontFamily="ui-monospace, monospace" fill="#475569">PLATFORM · FOUNDATION</text>
+    <Section title={node.name} actions={<StatusPill tone={words.mark} label={words.label} />}>
+      <p className="font-cond text-count leading-6 font-semibold">{plainFacts(node.primaryReading)}</p>
+      {node.telemetryNote ? (
+        <p className="pt-1 text-note text-(--text-secondary)">{node.telemetryNote}</p>
+      ) : null}
+      <Facts
+        className="pt-3"
+        items={[
+          { label: "Run by", value: node.ownerTeam },
+          { label: "Version", value: node.activeRevision ? <Id>{node.activeRevision}</Id> : "Not reported" },
+          { label: "Part of", value: node.domainGroup },
+          { label: "On", value: node.cluster },
+        ].filter((item) => item.value)}
+      />
+      {node.cohorts.length > 0 ? (
+        <ul className="pt-3">
+          {node.cohorts.map((cohort) => (
+            <li key={`${cohort.cohort}-${cohort.revision}`} className="border-b border-rule py-2 last:border-b-0">
+              <span className="flex items-baseline gap-4">
+                <b className="mr-auto font-medium">
+                  {cohort.cohort}, {cohort.trafficPct}%
+                </b>
+                {/* The server sends zero when nobody measured it. */}
+                <span className="tabular-nums">
+                  {cohort.latencyP95 > 0 ? `${cohort.latencyP95} ${cohort.latencyUnit}` : "speed not measured"}
+                </span>
+              </span>
+              <span className="block text-note text-muted-foreground">
+                {[
+                  cohort.revision,
+                  cohort.latencyP95 > 0 ? `${cohort.errorRate5xx}${cohort.errorRateUnit} fail` : "",
+                  cohort.waitSummary,
+                  cohort.poolSummary,
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <h3 className="pt-5 pb-1 font-cond text-count leading-6 font-semibold">Talks to</h3>
+      {ties.length === 0 ? (
+        <p className="text-(--text-secondary)">No tie to anything is known.</p>
+      ) : (
+        <ul>
+          {ties.slice(0, 12).map((edge) => {
+            const open = edge.edgeId === edgeId
+            const other = edge.fromServiceId === node.serviceId ? edge.toServiceId : edge.fromServiceId
+            return (
+              <li key={edge.edgeId} className="border-b border-rule last:border-b-0">
+                <button
+                  type="button"
+                  aria-expanded={open}
+                  onClick={() => onEdge(open ? "" : edge.edgeId)}
+                  className="group flex min-h-10 w-full cursor-pointer items-baseline gap-4 py-2 text-left pointer-coarse:min-h-11"
+                >
+                  <span className="mr-auto min-w-0">
+                    <b className="font-medium group-hover:underline">{name(other)}</b>
+                    <span className="block text-note text-muted-foreground">{edge.label}</span>
+                  </span>
+                  <span className="flex-none text-note text-(--text-secondary)">{kindWords(edge.kind)}</span>
+                </button>
+                {open ? (
+                  <Facts
+                    className="mb-3 border-l-2 border-line pl-3.5 text-note"
+                    items={[
+                      { label: "Read from", value: <Id>{edge.sourceIdentity}</Id> },
+                      { label: "Between", value: edge.windowSummary },
+                      { label: "Covers", value: [edge.cohortScope, plainFacts(edge.coverageSummary)].filter(Boolean).join(", ") },
+                    ].filter((item) => item.value)}
+                  />
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {ties.length > 12 ? (
+        <p className="pt-2 text-note text-muted-foreground">And {ties.length - 12} more in the table.</p>
+      ) : null}
+      <p className="pt-4 text-note text-muted-foreground">{notice}</p>
+    </Section>
+  )
+}
 
-      {edges.map((e) => {
-        const from = nodeMap.get(e.fromServiceId)
-        const to = nodeMap.get(e.toServiceId)
-        if (!from || !to) return null
-        const x1 = from.x + cardW / 2
-        const y1 = from.y + cardH / 2
-        const x2 = to.x + cardW / 2
-        const y2 = to.y + cardH / 2
-        const isSelected = e.edgeId === selectedEdgeId
-        const stroke =
-          e.kind === "inferred_impact" ? "#7c3aed" : e.telemetryState === "unknown" ? "#d97706" : "#0f4c81"
-        const dash = e.lineStyle === "dashed" ? "6 4" : e.lineStyle === "dotted" ? "2 4" : undefined
-        return (
-          <line
-            key={e.edgeId}
-            x1={x1}
-            y1={y1}
-            x2={x2}
-            y2={y2}
-            stroke={stroke}
-            strokeWidth={isSelected ? 2.6 : 1.4}
-            strokeDasharray={dash}
-            className="cursor-pointer"
-            onClick={() => onSelectEdge(e.edgeId)}
-          />
-        )
-      })}
-
-      {nodes.map((n) => {
-        const isSelected = n.serviceId === selectedServiceId
-        const isUnknown = n.telemetryState === "unknown"
-        const border = isSelected ? "#0f4c81" : isUnknown ? "#d97706" : "#94a3b8"
-        const fill = isSelected ? "#eff6ff" : isUnknown ? "#fffbeb" : "#ffffff"
-        return (
-          <g
-            key={n.serviceId}
-            transform={`translate(${n.x}, ${n.y})`}
-            role="button"
-            tabIndex={0}
-            aria-label={`${n.name} (${n.telemetryState}): ${n.primaryReading}`}
-            aria-pressed={isSelected}
-            className="cursor-pointer focus:outline-none"
-            onClick={() => onSelectService(n.serviceId)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault()
-                onSelectService(n.serviceId)
-              }
-            }}
-          >
-            <rect
-              width={cardW}
-              height={cardH}
-              rx={3}
-              fill={fill}
-              stroke={border}
-              strokeWidth={isSelected ? 2 : 1.2}
-              strokeDasharray={isUnknown ? "4 3" : undefined}
-            />
-            <text x={8} y={18} fontSize={10.5} fontWeight="700" fill="#0f172a">
-              {n.name}
-            </text>
-            <text x={8} y={33} fontSize={8.5} fontFamily="ui-monospace, monospace" fill="#475569">
-              {n.ownerTeam}
-            </text>
-            <text x={8} y={46} fontSize={8.5} fontFamily="ui-monospace, monospace" fill={isUnknown ? "#b45309" : "#0c4a6e"}>
-              {n.primaryReading.slice(0, 22)}
-            </text>
-          </g>
-        )
-      })}
-    </svg>
+function TieTable({
+  edges,
+  name,
+  selected,
+  onSelect,
+}: {
+  edges: readonly AtlasDependencyEdge[]
+  name: (id: string) => string
+  selected: string
+  onSelect: (edge: AtlasDependencyEdge) => void
+}) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full">
+        <thead>
+          <tr className="border-b border-rule-strong">
+            <th scope="col" className={TABLE_HEAD}>From</th>
+            <th scope="col" className={TABLE_HEAD}>To</th>
+            <th scope="col" className={TABLE_HEAD}>How we know</th>
+            <th scope="col" className={cn(TABLE_HEAD, "max-md:hidden")}>Heard from</th>
+            <th scope="col" className={cn(TABLE_HEAD, "max-md:hidden")}>What it says</th>
+          </tr>
+        </thead>
+        <tbody>
+          {edges.map((edge) => {
+            const words = heardWords(edge.telemetryState)
+            return (
+              <tr
+                key={edge.edgeId}
+                className={cn("border-b border-rule last:border-b-0", edge.edgeId === selected && "bg-selected")}
+              >
+                <th scope="row" className={cn(TABLE_CELL, "text-left font-normal")}>
+                  <button
+                    type="button"
+                    aria-pressed={edge.edgeId === selected}
+                    onClick={() => onSelect(edge)}
+                    className="cursor-pointer text-left font-cond text-[18px] leading-6 font-semibold break-words text-foreground hover:underline pointer-coarse:min-h-11"
+                  >
+                    {name(edge.fromServiceId)}
+                  </button>
+                </th>
+                <td className={TABLE_CELL}>{name(edge.toServiceId)}</td>
+                <td className={TABLE_CELL}>{kindWords(edge.kind)}</td>
+                <td className={cn(TABLE_CELL, "max-md:hidden")}>
+                  <StatusPill tone={words.mark} label={words.label} />
+                </td>
+                <td className={cn(TABLE_CELL, "max-md:hidden")}>{plainFacts(edge.coverageSummary)}</td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
   )
 }

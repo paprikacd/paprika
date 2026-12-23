@@ -1,11 +1,13 @@
 "use client"
 
+import Link from "next/link"
+
 import { LifecyclePhaseState } from "@/gen/paprika/v1/api_pb"
-import { STATUS_TONES, worstTone, type StatusTone } from "@/lib/status-tone"
+import { worstTone, type StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
-import { BoardFootnote } from "./overview-board"
 import { plural } from "./data-state"
+import { BoardFootnote, More } from "./overview-board"
 
 /**
  * The six phases, in `LifecyclePhase` order 1..6. The vector on a fleet row is
@@ -21,7 +23,7 @@ const PHASE_LABELS = [
 ] as const
 
 /**
- * A phase state maps onto a status tone so the board reads in the same
+ * A phase state maps onto a status tone so the phases read in the same
  * vocabulary as everything else. `NOT_APPLICABLE` maps to nothing on purpose:
  * an application with no test stage is inert at Test, not unknown at Test, and
  * counting it either way would misstate the fleet.
@@ -52,28 +54,17 @@ const DETAIL_ORDER: readonly { state: LifecyclePhaseState; word: string }[] = [
   { state: LifecyclePhaseState.PENDING, word: "pending" },
   { state: LifecyclePhaseState.UNKNOWN, word: "not reported" },
   { state: LifecyclePhaseState.SUCCEEDED, word: "succeeded" },
-  { state: LifecyclePhaseState.NOT_APPLICABLE, word: "not applicable" },
-]
-
-const MIX_ORDER: readonly StatusTone[] = [
-  "failed",
-  "degraded",
-  "progressing",
-  "pending",
-  "unknown",
-  "healthy",
+  { state: LifecyclePhaseState.NOT_APPLICABLE, word: "without this phase" },
 ]
 
 export interface LifecyclePhaseSummary {
-  index: string
-  label: string
+  label: (typeof PHASE_LABELS)[number]
   /** Applications running, blocked or failing at this phase. */
   inFlight: number
   /** Applications the vector actually described at this phase. */
   described: number
   tone: StatusTone
   detail: string
-  mix: readonly { tone: StatusTone; count: number }[]
 }
 
 /**
@@ -99,43 +90,46 @@ export function summarizeLifecycle(
       countOf(LifecyclePhaseState.BLOCKED) +
       countOf(LifecyclePhaseState.FAILED)
 
-    const toneCounts = new Map<StatusTone, number>()
+    const tones = new Set<StatusTone>()
     let described = 0
     for (const [state, count] of tally) {
       const tone = toneOfPhaseState(state)
       if (tone === null) continue
       described += count
-      toneCounts.set(tone, (toneCounts.get(tone) ?? 0) + count)
+      tones.add(tone)
     }
 
     const detail = DETAIL_ORDER.filter(({ state }) => countOf(state) > 0)
-      .slice(0, 3)
       .map(({ state, word }) => `${countOf(state)} ${word}`)
-      .join(" · ")
+      .join(", ")
 
     return {
-      index: String(position + 1).padStart(2, "0"),
       label,
       inFlight,
       described,
-      tone: worstTone([...toneCounts.keys()]),
+      tone: worstTone([...tones]),
       detail: detail || "nothing reported",
-      mix: MIX_ORDER.flatMap((tone) => {
-        const count = toneCounts.get(tone) ?? 0
-        return count > 0 ? [{ tone, count }] : []
-      }),
     }
   })
 }
 
+/** Where each phase is looked after. */
+const PHASE_PAGE: Record<(typeof PHASE_LABELS)[number], string> = {
+  Source: "/dashboard/repositories/",
+  Build: "/dashboard/pipelines/",
+  Test: "/dashboard/pipelines/",
+  Render: "/dashboard/diff/",
+  Deploy: "/dashboard/rollouts/",
+  Verify: "/dashboard/rollouts/",
+}
+
 /**
- * Board 01 — the six delivery phases as one control plane rather than four
- * operators stitched together.
+ * Where work is happening, by delivery phase: a figure each, and what is
+ * behind it on request.
  *
- * The board only exists when a lifecycle projection does. It draws no phase it
- * cannot substantiate, which is why `sampleSize` and `total` are required
- * rather than optional: the reader is always told what the figures are counted
- * over.
+ * It only exists when a lifecycle projection does, and it gives no phase it
+ * cannot substantiate, which is why `sampleSize` and `total` are required:
+ * the reader is always told what the figures are counted over.
  */
 export function LifecycleBoard({
   phases,
@@ -150,71 +144,59 @@ export function LifecycleBoard({
 
   return (
     <>
-      <ol className="grid list-none grid-cols-2 gap-px bg-rule sm:grid-cols-3 xl:grid-cols-6">
-        {phases.map((phase, position) => {
-          const spec = STATUS_TONES[phase.tone]
-          return (
-            <li
-              key={phase.label}
-              className={cn("min-w-0 px-3.5 pt-3 pb-3.5", spec.fill)}
+      <ol
+        aria-label="Where work is happening, by phase"
+        className="mt-3.5 grid list-none grid-cols-6 gap-x-2"
+      >
+        {phases.map((phase) => (
+          <li key={phase.label} className="min-w-0">
+            <Link
+              href={PHASE_PAGE[phase.label]}
+              title={phase.detail}
+              className="block text-meta font-medium text-muted-foreground pointer-coarse:min-h-11"
             >
-              <div className="flex items-baseline justify-between gap-2">
-                <span
-                  className={cn(
-                    "font-mono text-kicker tracking-[0.16em]",
-                    spec.text
-                  )}
-                >
-                  {phase.index}
-                </span>
-                {position < phases.length - 1 ? (
-                  <span aria-hidden="true" className="text-note text-neutral-400">
-                    ›
-                  </span>
-                ) : null}
-              </div>
-              <h3 className="mt-1.5 font-cond text-name font-semibold tracking-[0.08em] uppercase">
-                {phase.label}
-              </h3>
-              <p
+              <span
                 aria-hidden="true"
                 className={cn(
-                  "mt-1.5 font-cond text-hero leading-none font-semibold tabular-nums",
-                  spec.text
+                  "block font-cond text-board leading-6 font-semibold tabular-nums",
+                  phase.inFlight === 0
+                    ? "text-ahead"
+                    : phase.tone === "failed"
+                      ? "text-status-failed-text"
+                      : "text-foreground"
                 )}
               >
                 {phase.inFlight}
-              </p>
-              <p className="sr-only">
+              </span>
+              <span aria-hidden="true" className="block truncate">
+                {phase.label}
+              </span>
+              <span className="sr-only">
                 {phase.inFlight} of {phase.described}{" "}
                 {plural(phase.described, "application")} running, blocked or
                 failing at {phase.label}
-              </p>
-              <p className="mt-1.5 text-note leading-[1.45] text-muted-foreground">
-                {phase.detail}
-              </p>
-              <div aria-hidden="true" className="mt-2 flex h-[5px] gap-[3px]">
-                {phase.mix.map((segment) => (
-                  <span
-                    key={segment.tone}
-                    style={{ flexGrow: segment.count }}
-                    className={cn("h-full", STATUS_TONES[segment.tone].bar)}
-                  />
-                ))}
-              </div>
-            </li>
-          )
-        })}
+              </span>
+            </Link>
+          </li>
+        ))}
       </ol>
-      <BoardFootnote>
-        <span>
-          CI, CD, traffic and verification are one reconciliation loop. Each
-          figure counts applications running, blocked or failing at that phase
+      <More label="What each phase says">
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 pt-2 text-note">
+          {phases.map((phase) => (
+            <div key={phase.label} className="contents">
+              <dt className="font-medium">{phase.label}</dt>
+              <dd className="text-(--text-secondary)">{phase.detail}</dd>
+            </div>
+          ))}
+        </dl>
+        <BoardFootnote>
+          A figure counts the applications running, blocked or failing at that
+          phase
           {complete
             ? "."
-            : `, across the ${sampleSize} highest-impact of ${total.toString()} indexed.`}
-        </span>
-      </BoardFootnote>
+            : `, among the ${sampleSize} that matter most of ${total.toString()}.`}
+        </BoardFootnote>
+      </More>
     </>
   )
 }

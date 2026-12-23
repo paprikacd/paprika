@@ -212,9 +212,9 @@ func DrawLCDMeter(c *Canvas, t Theme, x, y, w, h, ratio float64, segments int, s
 		sx := x + float64(i)*(segW+gap)
 		if i < lit {
 			frac := float64(i) / float64(max(1, segments-1))
-			c.FillRoundedRect(sx, y, segW, h, min(2.0, segW*0.3), LerpColor(startCol, endCol, frac))
+			c.FillRect(sx, y, segW, h, LerpColor(startCol, endCol, frac))
 		} else {
-			c.FillRoundedRect(sx, y, segW, h, min(2.0, segW*0.3), WithAlpha(t.Border, 0.55))
+			c.FillRect(sx, y, segW, h, WithAlpha(t.Border, 0.55))
 		}
 	}
 }

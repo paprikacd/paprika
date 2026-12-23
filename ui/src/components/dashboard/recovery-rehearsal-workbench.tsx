@@ -1,70 +1,63 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
 
 import { IntelligenceService } from "@/gen/paprika/intelligence/v1/intelligence_connect"
 import type {
   RecoveryCandidatePlan,
   RecoveryHandoffContract,
-  RecoveryRehearsalWorkspace,
 } from "@/gen/paprika/intelligence/v1/intelligence_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { ConsoleButton } from "@/components/ui/console-button"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { createTransport } from "@/lib/transport"
-import type { StatusTone } from "@/lib/status-tone"
+
+import { Id, Notice, plainWords } from "./page-bits"
+import { assumedWords, RecoveryWays } from "./recovery-ways"
+import { ReadState, useRead } from "./use-read"
+import { ViewTabs } from "./view-tabs"
 
 interface RecoveryRehearsalWorkbenchProps {
   namespace: string
   project: string
 }
 
-function assumptionTone(state: string): StatusTone {
-  switch (state) {
-    case "verified":
-      return "healthy"
-    case "to_verify":
-      return "degraded"
-    case "unknown":
-      return "missing"
-    default:
-      return "failed"
-  }
+type Tab = "checks" | "rests" | "rehearsal"
+
+const COUNT = ["No", "One", "Two", "Three", "Four"]
+
+const MARKS: Record<string, "healthy" | "degraded" | "failed"> = {
+  verified: "healthy",
+  to_verify: "degraded",
+  unknown: "degraded",
 }
 
+/** The figures of the moment, in the words of the page. A date is not one of them. */
+function nowFigures(summary: Record<string, string>) {
+  return Object.entries(summary)
+    .filter(([key]) => !key.startsWith("snapshot"))
+    .map(([key, value]) => ({ label: plainWords(key.replace(/_in_scope$/, "")).toLowerCase(), value }))
+}
+
+/** Ways out of what is wrong, each with what it takes for granted. Nothing is changed from here. */
 export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehearsalWorkbenchProps) {
   const client = useMemo(() => createPromiseClient(IntelligenceService, createTransport()), [])
-  const [workspace, setWorkspace] = useState<RecoveryRehearsalWorkspace | null>(null)
-  const [selectedPlanId, setSelectedPlanId] = useState<string>("")
+  const read = useCallback(
+    async () =>
+      (await client.getRecoveryRehearsal({ namespace, project, incidentCaseId: "", selectedPlanId: "" }))
+        .workspace,
+    [client, namespace, project]
+  )
+  const { value: workspace, loading, error, reload } = useRead(read, "Failed to load recovery rehearsal")
+  const [chosenPlanId, setSelectedPlanId] = useState<string>("")
+  const [tab, setTab] = useState<Tab>("checks")
   const [handoff, setHandoff] = useState<RecoveryHandoffContract | null>(null)
   const [busy, setBusy] = useState(false)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
-
-  useEffect(() => {
-    let cancelled = false
-    async function load() {
-      try {
-        const res = await client.getRecoveryRehearsal({
-          namespace,
-          project,
-          incidentCaseId: "",
-          selectedPlanId: "",
-        })
-        if (!cancelled && res.workspace) {
-          setWorkspace(res.workspace)
-          setSelectedPlanId(res.workspace.selectedPlanId || res.workspace.candidates[0]?.planId || "")
-        }
-      } catch (err) {
-        if (!cancelled) setErrorBanner(err instanceof Error ? err.message : "Failed to load recovery rehearsal")
-      }
-    }
-    void load()
-    return () => {
-      cancelled = true
-    }
-  }, [client, namespace, project])
+  const selectedPlanId = chosenPlanId || workspace?.selectedPlanId || ""
 
   const selectedPlan: RecoveryCandidatePlan | null = useMemo(
     () => workspace?.candidates.find((c) => c.planId === selectedPlanId) ?? workspace?.candidates[0] ?? null,
@@ -91,207 +84,223 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
   }, [client, namespace, project, selectedPlan, workspace])
 
   if (!workspace) {
-    return <div className="h-48 animate-pulse border border-rule bg-inset" />
+    return (
+      <>
+        <PageHead title="Ways out" line={false} />
+        <ReadState
+          what="the ways out"
+          loading={loading}
+          error={error}
+          onRetry={() => void reload()}
+        />
+      </>
+    )
   }
 
-  return (
-    <div className="space-y-4">
-      <Blueprint>
-        <BoardHeader
-          title="Compare recovery plans with explicit assumptions"
-          meta={`${workspace.incidentCaseId || "Live fleet"} · Rehearsal · no changes applied`}
+  const effects = (
+    <Link href="/dashboard/pipelines/effects/" className={consoleButtonClass()}>
+      Effects
+    </Link>
+  )
+  const now = nowFigures(workspace.observedSummary)
+
+  if (!selectedPlan) {
+    return (
+      <>
+        <PageHead
+          title="Ways out"
+          say="Nothing here needs one."
+          line={false}
+          actions={effects}
         />
-        <div className="space-y-3 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <StatusPill tone="pending" label="Rehearsal · zero live effects" />
-              <span className="font-mono text-xs text-neutral-600">
-                Effect dispatched: {String(workspace.effectDispatched)}
-              </span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <ConsoleButton tone="primary" disabled={busy || !selectedPlan} onClick={() => void handlePrepareHandoff()}>
-                {busy ? "Preparing…" : "Prepare #267 handoff"}
-              </ConsoleButton>
-              <Link
-                href="/dashboard/pipelines/effects/"
-                className="inline-flex min-h-9 items-center border border-rule bg-card px-3 font-mono text-meta text-foreground hover:bg-inset"
-              >
-                Open #267 Effect dispatch
-              </Link>
-            </div>
-          </div>
+        <LineState kind="empty" title="No way out is needed" className="mt-6">
+          No application in reach is unwell or has drifted, and no canary is under way. When one is,
+          the ways back are compared here before anybody uses one.
+        </LineState>
+        {now.length > 0 ? (
+          <p className="pt-8 text-note text-muted-foreground">
+            Looked at {now.map((item) => `${item.value} ${item.label}`).join(", ")}.
+          </p>
+        ) : null}
+      </>
+    )
+  }
 
-          <div className="grid gap-2 border border-rule bg-inset/50 p-3 text-xs text-neutral-700 md:grid-cols-2">
-            <p>{workspace.noMutationNotice}</p>
-            <p>{workspace.directionNotice}</p>
-          </div>
+  const count = workspace.candidates.length
+  const target = selectedPlan.target
 
-          {errorBanner ? (
-            <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-900">
-              {errorBanner}
-            </div>
-          ) : null}
+  return (
+    <div>
+      <PageHead
+        title={`${COUNT[count] ?? count} ${count === 1 ? "way" : "ways"} out`}
+        say={
+          <>
+            {workspace.incidentCaseId ? `${workspace.incidentCaseId} on ${workspace.scope?.application}. ` : ""}
+            {count === 1 ? "It is" : "They are"} only worked out so far. Nothing live was touched.
+          </>
+        }
+        line={false}
+        actions={
+          <>
+            {effects}
+            <ConsoleButton
+              tone="primary"
+              disabled={busy || !selectedPlan.compatible}
+              onClick={() => void handlePrepareHandoff()}
+            >
+              {busy ? "Preparing it" : "Prepare the handoff"}
+            </ConsoleButton>
+          </>
+        }
+      />
 
-          {handoff ? (
-            <div role="status" className="space-y-1 border border-emerald-300 bg-emerald-50/70 p-3 font-mono text-xs text-emerald-950">
-              <p className="font-semibold">
-                Prepared handoff {handoff.handoffId} · {handoff.planId}@{handoff.planVersion} ({handoff.planHash})
-              </p>
-              <p>
-                Target: {handoff.target?.cluster}/{handoff.target?.namespace} {handoff.target?.kind}/{handoff.target?.name} (rev {handoff.target?.resourceRevision}) · Effect dispatched: {String(handoff.effectDispatched)} · Revalidation required at dispatch: {String(handoff.revalidationRequiredAtDispatch)}
-              </p>
-            </div>
-          ) : null}
+      <RecoveryWays
+        now={now}
+        plans={workspace.candidates}
+        selected={selectedPlan.planId}
+        onSelect={(planId) => {
+          setSelectedPlanId(planId)
+          setHandoff(null)
+        }}
+      />
+
+      {errorBanner ? (
+        <Notice tone="fail" className="pt-5">
+          {errorBanner}
+        </Notice>
+      ) : null}
+      {handoff ? (
+        <Notice tone="good" className="pt-5">
+          <b className="font-semibold">The handoff is ready: {handoff.handoffId}.</b> A person starts
+          it under Effects, and it is checked again right before.{" "}
+          <span className="text-note text-muted-foreground">
+            {handoff.target?.kind} {handoff.target?.name} at{" "}
+            <Id>{handoff.target?.resourceRevision}</Id>, plan <Id>{handoff.planHash}</Id>
+          </span>
+        </Notice>
+      ) : null}
+
+      <section aria-label={selectedPlan.title} className="mt-8 border-t-[5px] border-line pt-3">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 pb-3">
+          <h2 className="font-cond text-board leading-7 font-semibold">{selectedPlan.title}</h2>
+          <span className="mr-auto text-(--text-secondary)">
+            Changes {target?.kind} {target?.name}. {selectedPlan.changeScope}
+          </span>
+          <Id className="text-muted-foreground">
+            {selectedPlan.planVersion}, {selectedPlan.planHash.slice(0, 19)}
+          </Id>
         </div>
-      </Blueprint>
-
-      <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-        {/* Observed live baseline column */}
-        <Blueprint>
-          <BoardHeader title="Live fleet snapshot" meta={workspace.incidentCaseId || namespace || "fleet"} />
-          <dl className="divide-y divide-rule p-3 text-xs">
-            {Object.entries(workspace.observedSummary).map(([k, v]) => (
-              <div key={k} className="flex flex-wrap justify-between gap-1 py-1.5">
-                <dt className="font-mono text-neutral-600">{k.replace(/_/g, " ")}</dt>
-                <dd className="font-mono font-semibold text-foreground">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Blueprint>
-
-        {/* Modelled recovery candidates A / B / C */}
-        <div className="min-w-0 space-y-4">
-          <Blueprint>
-            <BoardHeader title="Candidate recovery branches" meta="Select branch to inspect diff" />
-            <div className="space-y-2.5 p-3">
-              {workspace.candidates.length === 0 ? (
-                <p className="border border-rule bg-inset/40 p-4 text-xs text-neutral-600">
-                  No degraded applications, active canary rollouts, or rollback candidates observed in this scope.
-                </p>
-              ) : null}
-              {workspace.candidates.map((cand) => {
-                const isSelected = selectedPlan?.planId === cand.planId
-                return (
-                  <button
-                    key={cand.planId}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      setSelectedPlanId(cand.planId)
-                      setHandoff(null)
-                    }}
-                    className={`w-full border p-3 text-left transition-colors focus:outline-2 focus:outline-primary ${
-                      isSelected ? "border-primary bg-primary/5" : "border-rule bg-card hover:bg-inset/50"
-                    }`}
-                  >
-                    <div className="grid gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_210px]">
-                      <div>
-                        <p className="font-mono text-xs font-semibold text-foreground">
-                          [{cand.branchCode}] {cand.title}
-                        </p>
-                        <p className="mt-1 font-mono text-[11px] text-steel-700">
-                          {cand.changeSummary} · {cand.changeScope}
-                        </p>
-                        <p className="mt-0.5 font-mono text-[10px] text-neutral-500">
-                          {cand.planVersion} · {cand.planHash}
-                        </p>
-                      </div>
-                      <ul className="space-y-1 text-[11px] text-neutral-700">
-                        {cand.assumptions.map((a) => (
-                          <li key={a.assumptionId} className="flex items-center gap-1.5">
-                            <StatusPill tone={assumptionTone(a.state)} label={a.state.replace("_", " ")} />
-                            <span>{a.summary}</span>
-                          </li>
-                        ))}
-                      </ul>
-                      <div className="border-t border-rule pt-2 md:border-t-0 md:border-l md:pt-0 md:pl-3">
-                        <p className="font-mono text-[10px] text-neutral-600 uppercase">Expected direction</p>
-                        <p className="text-xs font-semibold text-foreground">{cand.expectedDirection}</p>
-                        <p className="text-[11px] text-neutral-600">{cand.expectedCondition}</p>
-                      </div>
-                    </div>
-                  </button>
-                )
-              })}
-            </div>
-          </Blueprint>
-
-          {selectedPlan ? (
-            <Blueprint>
-              <BoardHeader
-                title={selectedPlan.title}
-                meta={`Branch ${selectedPlan.branchCode} · ${selectedPlan.target?.kind}/${selectedPlan.target?.name}`}
-              />
-              <div className="grid gap-4 p-4 md:grid-cols-2">
-                <div className="space-y-3 text-xs">
-                  <div>
-                    <p className="font-mono text-label font-semibold text-steel-700 uppercase">Manifest diff</p>
-                    <div className="mt-1.5 space-y-1 border border-rule bg-inset/40 p-2 font-mono">
-                      {selectedPlan.manifestDiff.map((d) => (
-                        <div key={d.key}>
-                          <div className="bg-red-50 px-2 py-0.5 text-red-900">- {d.key}: {d.before}</div>
-                          <div className="bg-emerald-50 px-2 py-0.5 text-emerald-900">+ {d.key}: {d.after}</div>
-                        </div>
-                      ))}
-                    </div>
+        <div className="grid items-start gap-x-10 gap-y-7 border-t border-rule pt-3 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="min-w-0">
+            <h3 className="font-cond text-count leading-6 font-semibold">The exact change</h3>
+            <div className="mt-2 bg-inset py-2.5 font-mono text-meta leading-5">
+              {selectedPlan.manifestDiff.map((line) => (
+                <div key={line.key}>
+                  <div className="px-3.5 break-words text-diff-del-text line-through">
+                    - {line.key}: {line.before}
                   </div>
-                  <div>
-                    <p className="font-mono text-label font-semibold text-steel-700 uppercase">Verification sequence</p>
-                    <ol className="mt-1.5 space-y-1 font-mono text-[11px] text-neutral-800">
-                      {selectedPlan.verificationSequence.map((step) => (
-                        <li key={step} className="border border-rule bg-card px-2.5 py-1.5">{step}</li>
-                      ))}
-                    </ol>
+                  <div className="bg-diff-add-bg px-3.5 break-words text-diff-add-text">
+                    + {line.key}: {line.after}
                   </div>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  <div>
-                    <p className="font-mono text-label font-semibold text-steel-700 uppercase">Admission &amp; preflight (#241/#242/#233)</p>
-                    <p className="mt-1 text-neutral-800">{selectedPlan.admissionEvidence}</p>
-                    <p className="mt-1 text-[11px] text-neutral-600">{selectedPlan.preflightNotice}</p>
-                    {selectedPlan.capacityNotice ? (
-                      <p className="mt-1 border border-amber-200 bg-amber-50/70 p-2 text-[11px] text-amber-950">
-                        {selectedPlan.capacityNotice}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div>
-                    <p className="font-mono text-label font-semibold text-steel-700 uppercase">Assumptions &amp; resolving checks</p>
-                    <ul className="mt-1.5 space-y-1.5">
-                      {selectedPlan.assumptions.map((a) => (
-                        <li key={a.assumptionId} className="border border-rule bg-card p-2">
-                          <div className="flex flex-wrap items-center justify-between gap-1">
-                            <span className="font-semibold text-foreground">{a.summary}</span>
-                            <StatusPill tone={assumptionTone(a.state)} label={a.state.replace("_", " ")} />
-                          </div>
-                          <p className="mt-0.5 text-[11px] text-neutral-600">Check: {a.resolvingCheck}</p>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            </Blueprint>
-          ) : null}
-
-          <Blueprint>
-            <BoardHeader title="Rehearsal invariant verification" meta={`${workspace.fixtureScenarioChecks.length} checks`} />
-            <div className="grid gap-2 p-3 sm:grid-cols-2">
-              {workspace.fixtureScenarioChecks.map((sc) => (
-                <div key={sc.scenarioId} className="border border-rule bg-card p-2.5 text-xs">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-foreground">{sc.title}</span>
-                    <StatusPill tone={sc.passed ? "healthy" : "failed"} label={sc.passed ? "passed" : "failed"} />
-                  </div>
-                  <p className="mt-1 text-[11px] text-neutral-600">{sc.summary}</p>
                 </div>
               ))}
             </div>
-          </Blueprint>
+            <p className="pt-2 text-note text-muted-foreground">
+              Nothing is applied from here. Effects does it, once a person starts it.
+            </p>
+          </div>
+
+          <div className="min-w-0">
+            <h3 className="font-cond text-count leading-6 font-semibold">In this order</h3>
+            <ol className="pt-1">
+              {selectedPlan.verificationSequence.map((step, index) => (
+                <li key={step} className="relative flex gap-3 pt-2 pb-2">
+                  {index < selectedPlan.verificationSequence.length - 1 ? (
+                    <i aria-hidden="true" className="absolute top-8 -bottom-2 left-[11px] w-0.5 bg-ahead" />
+                  ) : null}
+                  <span
+                    aria-hidden="true"
+                    className="flex size-6 flex-none items-center justify-center rounded-full border-2 border-line text-note font-semibold"
+                  >
+                    {index + 1}
+                  </span>
+                  {step.replace(/^\d+\.\s*/, "")}
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="min-w-0 lg:max-xl:col-span-2">
+            <ViewTabs
+              label="About this way out"
+              tabs={[
+                { value: "checks" as const, label: "Safety checks" },
+                { value: "rests" as const, label: "What it rests on", count: selectedPlan.assumptions.length },
+                { value: "rehearsal" as const, label: "Rehearsal", count: workspace.fixtureScenarioChecks.length },
+              ]}
+              value={tab}
+              onValueChange={setTab}
+              className="-mt-2 mb-1 gap-5"
+            />
+            {tab === "checks" ? (
+              <div className="grid gap-2.5">
+                <p>{selectedPlan.admissionEvidence}</p>
+                {selectedPlan.capacityNotice ? (
+                  <p className="text-status-degraded-text">{selectedPlan.capacityNotice}</p>
+                ) : null}
+                {selectedPlan.openQuestion ? (
+                  <p>
+                    <b className="font-semibold">Still open:</b> {selectedPlan.openQuestion}
+                  </p>
+                ) : null}
+                <p className="text-note text-muted-foreground">{selectedPlan.preflightNotice}</p>
+              </div>
+            ) : null}
+            {tab === "rests" ? (
+              <ul>
+                {selectedPlan.assumptions.map((item) => (
+                  <li key={item.assumptionId} className="border-b border-rule py-2 last:border-b-0">
+                    <div className="flex items-baseline gap-4">
+                      <b className="mr-auto font-medium">{item.summary}</b>
+                      <StatusPill
+                        tone={MARKS[item.state] ?? "failed"}
+                        label={assumedWords(item.state).label}
+                      />
+                    </div>
+                    <p className="text-note text-(--text-secondary)">To find out: {item.resolvingCheck}</p>
+                  </li>
+                ))}
+                {selectedPlan.prerequisites.map((item) => (
+                  <li key={item} className="border-b border-rule py-2 last:border-b-0">
+                    First: {item}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {tab === "rehearsal" ? (
+              <>
+                <ul>
+                  {workspace.fixtureScenarioChecks.map((check) => (
+                    <li key={check.scenarioId} className="border-b border-rule py-2 last:border-b-0">
+                      <div className="flex items-baseline gap-4">
+                        <b className="mr-auto font-medium">{check.title}</b>
+                        <StatusPill
+                          tone={check.passed ? "healthy" : "failed"}
+                          label={check.passed ? "Held" : "Did not hold"}
+                        />
+                      </div>
+                      <p className="text-note text-(--text-secondary)">{check.summary}</p>
+                    </li>
+                  ))}
+                </ul>
+                <p className="pt-3 text-note text-muted-foreground">
+                  {workspace.noMutationNotice} {workspace.directionNotice}
+                </p>
+              </>
+            ) : null}
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   )
 }

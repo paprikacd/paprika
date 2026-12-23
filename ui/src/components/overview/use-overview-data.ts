@@ -120,10 +120,13 @@ export interface OverviewData {
   sourcesResolved: boolean
   systemStatus: GetSystemStatusResponse | undefined
   applications: QueryApplicationsResponse | undefined
+  /** The last attempt to list applications failed, whether or not a page is kept. */
+  applicationsFailed: boolean
   rollouts: readonly Rollout[]
   rolloutHistory: ListRolloutHistoryResponse | undefined
   sourceEvents: ListSourceEventsResponse | undefined
   clusters: readonly Cluster[]
+  clusterTotal: number
   isLoading: boolean
   isRefreshing: boolean
   refreshedAt: number | undefined
@@ -243,10 +246,12 @@ export function useOverviewData(
     sourcesResolved,
     systemStatus: systemStatus.data,
     applications: applications.data,
+    applicationsFailed: applications.isError,
     rollouts: rollouts.data?.rollouts ?? [],
     rolloutHistory: historyEnabled ? rolloutHistory.data : undefined,
     sourceEvents: eventsEnabled ? sourceEvents.data : undefined,
     clusters: clustersEnabled ? (clusters.data?.clusters ?? []) : [],
+    clusterTotal: Number(clusters.data?.total ?? 0),
     isLoading: sources.isPending || systemStatus.isPending,
     isRefreshing:
       sources.isFetching ||

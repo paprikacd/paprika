@@ -77,7 +77,7 @@ export function Features() {
       <div className="mx-auto max-w-7xl px-6">
         <div className="mx-auto max-w-2xl text-center">
           <motion.p
-            className="mb-3 text-xs font-semibold uppercase tracking-widest text-primary"
+            className="mb-3 text-note font-semibold text-primary"
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -118,18 +118,18 @@ export function Features() {
             <motion.div
               key={feature.title}
               variants={itemVariants}
-              className="group relative rounded-xl border border-border/40 bg-card p-6 transition-all hover:border-primary/25 hover:shadow-sm"
+              className="group relative rounded-xl border border-border/40 bg-card p-6 transition-all hover:border-primary/25"
             >
               <div className="flex items-start justify-between gap-4">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/[0.08] text-primary">
                   <feature.icon className="size-5" aria-hidden="true" />
                 </span>
-                <span className="shrink-0 rounded-md bg-primary/[0.06] px-2 py-0.5 text-[11px] font-medium text-primary/80">
+                <span className="shrink-0 rounded-[4px] bg-primary/[0.06] px-2 py-0.5 text-meta font-medium text-primary/80">
                   {feature.highlight}
                 </span>
               </div>
               <h3 className="mt-4 text-sm font-semibold">{feature.title}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-note leading-relaxed text-muted-foreground">
                 {feature.description}
               </p>
             </motion.div>

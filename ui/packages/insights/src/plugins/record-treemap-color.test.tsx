@@ -2,8 +2,10 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PluginConfigEditor } from "../plugin-config-editor";
 import { getWidgetDefinition } from "../widget-registry";
+import { contrastRatio, readableTextColor } from "../appearance";
+import { sampleDensityHex } from "../density-palette";
 import type { QueryResult, Widget } from "../schema";
-import { RecordTreemap, registerRecordWidgetPlugins, treemapColor } from "./records";
+import { RecordTreemap, registerRecordWidgetPlugins } from "./records";
 
 afterEach(cleanup);
 const widget: Widget = { id: "market", title: "Market", type: "plugin", pluginId: "record-treemap", dataKind: "records", providerId: "records", query: "select", unit: "", layout: { x: 0, y: 0, w: 6, h: 4 }, config: { label: "ticker", value: "market_cap", colorField: "short_interest" } };
@@ -20,13 +22,11 @@ describe("independent treemap color", () => {
     expect(selected).toHaveBeenCalledWith(expect.objectContaining({ labels: expect.objectContaining({ ticker: "B", sector: "Financials" }) }));
   });
   it("keeps text readable across the complete color range", () => {
-    for (let value = 0; value <= 100; value++) {
-      const { fill, ink } = treemapColor(value, 0, 100);
-      const channels = fill.match(/\d+/g)!.map(Number).map(channel => channel / 255).map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2);
-      const light = .2126 * channels[0] + .7152 * channels[1] + .0722 * channels[2];
-      const contrast = ink === "#000000" ? (light + .05) / .05 : 1.05 / (light + .05);
-      expect(contrast).toBeGreaterThanOrEqual(4.5);
-    }
+    for (const theme of ["light", "dark"] as const)
+      for (let step = 0; step <= 100; step++) {
+        const fill = sampleDensityHex(undefined, step / 100, theme);
+        expect(contrastRatio(readableTextColor(fill), fill)).toBeGreaterThanOrEqual(4.5);
+      }
   });
   it("lays out tiles in the actual viewport and responds to resizing", () => {
     let width = 320, height = 200;
@@ -68,7 +68,7 @@ describe("independent treemap color", () => {
     const missing = screen.getByRole("button", { name: /C:.*Short interest: No data/ });
     expect(missing.querySelector("text")?.style.fill).toBe("var(--gamma-ink)");
     const coloured = screen.getByRole("button", { name: /A:.*Short interest: 0/ });
-    expect(coloured.querySelector("text")?.style.fill).toBe("#000000");
+    expect(coloured.querySelector("text")?.style.fill).toBe(readableTextColor(sampleDensityHex(undefined, 0)));
   });
   it("gives a missing-colour label an empty-fill halo, so it reads over the hatch; coloured labels have none", () => {
     render(<RecordTreemap widget={widget} result={result} />);

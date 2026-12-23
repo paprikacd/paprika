@@ -16,7 +16,6 @@ import { Chart } from "@tanstack/charts/react";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { defineChart } from "@tanstack/charts/scene";
 import { tooltip } from "@tanstack/charts/tooltip";
-import type { ChartLinearGradient } from "@tanstack/charts";
 import { seriesCurves } from "./chart-kit/series";
 import { eventsAt, useAnnotationEvents } from "./annotation-events";
 import { findNearestEventHandle, formatEventDuration, layoutEventHandles } from "./chart-event-handles";
@@ -43,7 +42,8 @@ import {
   withGapBreaks,
 } from "./chart-data";
 import { useChartEntrance, useDataPopulation } from "./chart-entrance";
-import { calendarTickLabel, calendarTicks, defaultAreaOpacity, horizontalPlotBounds, signedAreaGradient, SINGLE_SERIES_WASH_OPACITY, temporalPosition, visibleBaseline } from "./chart-presentation";
+import { calendarTickLabel, calendarTicks, defaultAreaOpacity, horizontalPlotBounds, SINGLE_SERIES_WASH_OPACITY, temporalPosition } from "./chart-presentation";
+import { leadSeriesIndex, MARKS, seriesLineWidth } from "./chart-kit/defaults";
 import {
   EMPTY_OPTIONS,
   MAX_SERIES,
@@ -161,7 +161,7 @@ function measureBandLabel(text: string, family: string): number | undefined {
 }
 
 /** The vertical gridlines' stroke: the chart grid token, with the light theme's value as its fallback. */
-const GRIDLINE_STROKE = "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))";
+const GRIDLINE_STROKE = "var(--gamma-chart-grid, var(--gamma-border, #d2d2d1))";
 
 /** The brush's placeholder window when a chart has no time extent. The brush is disabled then, so this only keeps its staleness check defined. */
 const NO_WINDOW: ObservationWindow = { start: 0, end: 0 };
@@ -430,6 +430,7 @@ export function TimeSeriesChart({
   const legendReasons = useMemo(() => legendContexts.map(context => selectionContextReason(widget.selectionBindings, context)), [legendContexts, widget.selectionBindings]);
   // Colours are assigned over the whole result, so zooming, hiding and the series cut never recolour a series.
   const seriesColors = useMemo(() => widgetSeriesColors(series, widget), [series, widget]);
+  const lead = leadSeriesIndex(seriesColors);
   const domain = useMemo(
     () => resolveTimeSeriesDomain([...visibleSeries.slice(0, MAX_SERIES), ...prior.map(entry => entry.shifted)], options, yCount),
     [visibleSeries, prior, options, yCount],
@@ -470,11 +471,8 @@ export function TimeSeriesChart({
   const outsideBaseline = baselines.filter(entry => entry.runs.length > 0 && !!data[entry.index]);
   const legendRoving = useRovingLegend(data.length);
   const isApplied = useAppliedFilter();
-  // One fill per observed run, so a gap never moves another run's zero line. Runs with the same stops share a gradient.
-  // Each fade meets the visible zero line, which is the plot edge nearest zero when the domain excludes zero.
-  const zeroBaseline = visibleBaseline(domain);
+  // One flat fill per observed run, so a fill never crosses a gap.
   const areaFills = useMemo(() => {
-    const gradients = new Map<string, ChartLinearGradient>();
     // The default lightens only when three or more series actually draw a fill. Empty or all-null series draw nothing.
     const runs = data.map(entry => observedRuns(entry.plotPoints));
     const filledSeries = runs.filter(entryRuns => entryRuns.length > 0).length;
@@ -482,14 +480,8 @@ export function TimeSeriesChart({
     // presentation only: the axis domain still follows the authored display, so the wash never forces zero into view.
     const wash = options.display === undefined && filledSeries === 1;
     const opacity = options.fillOpacity ?? (wash ? SINGLE_SERIES_WASH_OPACITY : defaultAreaOpacity(filledSeries));
-    const fills = options.display !== "area" && !wash ? [] : data.flatMap((entry, index) => runs[index].map((points, part) => {
-      const gradient = signedAreaGradient("", entry.color, points.map(point => point.value), opacity, zeroBaseline);
-      const key = JSON.stringify(gradient.stops);
-      if (!gradients.has(key)) gradients.set(key, { ...gradient, id: `area-gradient-${gradients.size}` });
-      return { series: index, id: `area-${index}-${part}`, gradientId: gradients.get(key)!.id, points };
-    }));
-    return { fills, gradients: [...gradients.values()] };
-  }, [data, options.display, options.fillOpacity, zeroBaseline]);
+    return options.display !== "area" && !wash ? [] : data.flatMap((entry, index) => runs[index].map((points, part) => ({ series: index, id: `area-${index}-${part}`, color: entry.color, opacity, points })));
+  }, [data, options.display, options.fillOpacity]);
   // Coverage comes from every series in the result, not only the plotted ones, so "No samples" is true for the whole
   // result. It is measured on the unsampled points, so downsampling can neither hide nor invent a gap.
   const coverage = useMemo(
@@ -709,15 +701,15 @@ export function TimeSeriesChart({
       defineChart({
         marks: [
           ...bandAreas.map(area => decorative(areaY(area.points, { id: area.id, x: "timestamp", y1: "lower", y2: "upper", fill: area.fill, fillOpacity: .12 }))),
-          ...previousData.map((entry, index) => decorative(lineY(entry.plotPoints, { id: `previous-${index}`, x: "timestamp", y: "value", stroke: entry.color, strokeWidth: options.lineWidth ?? 1.8, strokeDasharray: "5 4", strokeOpacity: .7, curve: CURVES[options.curve ?? "linear"] }))),
+          ...previousData.map((entry, index) => decorative(lineY(entry.plotPoints, { id: `previous-${index}`, x: "timestamp", y: "value", stroke: entry.color, strokeWidth: options.lineWidth ?? MARKS.line, strokeDasharray: "5 4", strokeOpacity: .7, curve: CURVES[options.curve ?? "linear"] }))),
           ...data.flatMap((entry, index) => [
-          // Fills paint behind observations, one per observed run with the zero-anchored gradient of its own range. Only the line owns hit testing.
-          ...(areaFills.fills.filter(fill => fill.series === index).map(fill => decorative(areaY(fill.points, {
+          // Fills paint behind observations. Only the line owns hit testing.
+          ...(areaFills.filter(fill => fill.series === index).map(fill => decorative(areaY(fill.points, {
             id: fill.id,
             x: "timestamp",
             y: "value",
-            fill: `url(#${fill.gradientId})`,
-            fillOpacity: 1,
+            fill: fill.color,
+            fillOpacity: fill.opacity,
             curve: CURVES[options.curve ?? "linear"],
           })))),
           lineY(entry.plotPoints, {
@@ -727,7 +719,7 @@ export function TimeSeriesChart({
             // Shared timestamps still need distinct groups for nearest-line focus.
             z: "seriesIndex",
             stroke: entry.color,
-            strokeWidth: options.lineWidth ?? 1.8,
+            strokeWidth: seriesLineWidth(index, lead, options.lineWidth),
             curve: CURVES[options.curve ?? "linear"],
             points: options.showPoints ? true : undefined,
           }),
@@ -750,11 +742,11 @@ export function TimeSeriesChart({
             // Grouped by series, like the line it sits on, so the marks keep a stable identity across updates.
             z: "seriesIndex",
             stroke: data[index].color,
-            strokeWidth: (options.lineWidth ?? 1.8) + 1.5,
+            strokeWidth: seriesLineWidth(index, lead, options.lineWidth) + 1.5,
             curve: CURVES[options.curve ?? "linear"],
           }))] : []),
           // The focus guide: a dashed rule at the focused x. It reads focus state only, so it adds no scale input.
-          ...(embedded ? [] : [crosshair({ x: { stroke: "var(--gamma-chart-axis, var(--gamma-muted, #52636f))", strokeOpacity: .7, strokeWidth: 1, strokeDasharray: "3 3" }, y: false })]),
+          ...(embedded ? [] : [crosshair({ x: { stroke: "var(--gamma-chart-axis, var(--gamma-muted, #5f636b))", strokeOpacity: .7, strokeWidth: 1, strokeDasharray: "3 3" }, y: false })]),
         ],
         scales: {
           x: {
@@ -775,7 +767,7 @@ export function TimeSeriesChart({
                     : { count: ticks.x, line: false, padding: 6, format: (value: number) => formatTimeTick(value, timeSpan, timeZone) },
                   tickLabels: {
                     opacity: 1,
-                    fontSize: 10.5,
+                    fontSize: MARKS.axisText,
                     thin: { minGap: 10, priority: "ends" },
                   },
                 },
@@ -789,7 +781,7 @@ export function TimeSeriesChart({
                 : {
                     // The grid token is already the quiet colour the line should have. The chart library's default
                     // opacity (0.11) on top of it left the lines invisible, so the opacity is stated.
-                    stroke: "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))",
+                    stroke: "var(--gamma-chart-grid, var(--gamma-border, #e2e1de))",
                     strokeOpacity: 1,
                     strokeDasharray: gridDashArray(options.gridStyle),
                   },
@@ -807,7 +799,7 @@ export function TimeSeriesChart({
                   },
                   tickLabels: {
                     opacity: 1,
-                    fontSize: 10.5,
+                    fontSize: MARKS.axisText,
                     thin: { minGap: 10, priority: "ends" },
                   },
                 },
@@ -815,8 +807,6 @@ export function TimeSeriesChart({
         },
         margin: { top: eventTop, right: plotRight, bottom: eventBottom, left: plotLeft },
         clip: true,
-        // The zero-anchored gradients, one per distinct run, drawn only when the chart is an area.
-        gradients: areaFills.fills.length > 0 ? areaFills.gradients : undefined,
         // The primary-point ring: a 4px disc in the surface colour with a 2px stroke in the series colour. No glow or blur.
         theme: { ...configuredTheme(options), focusRing: { radius: 4, strokeWidth: 2, fill: "var(--widget-background, var(--gamma-bg))" } },
         // Built-in strategy identity preserves TanStack's segment hit testing.
@@ -861,6 +851,7 @@ export function TimeSeriesChart({
       eventTop,
       eventBottom,
       areaFills,
+      lead,
       breachEmphasis,
       calendarTickList,
       calendarLabels,
@@ -1030,7 +1021,7 @@ export function TimeSeriesChart({
         {!embedded && plotDomain[1] > plotDomain[0] && !emptyZoom && (options.referenceLines ?? []).filter(reference => reference.value >= plotDomain[0] && reference.value <= plotDomain[1]).map((reference, index) => {
           const top = eventTop + (plotDomain[1] - reference.value) / (plotDomain[1] - plotDomain[0]) * Math.max(0, height - eventTop - eventBottom);
           const alignRight = index % 2 === 1;
-          return <span key={`reference-${index}`} role="img" aria-label={`${reference.label ?? "Reference"}: ${formatMetric(reference.value, widget.unit, false, options.decimals)}`} className={styles.thresholdGuide} data-reference-value={reference.value} data-label-placement={top - eventTop < 16 ? "below" : "above"} style={{ left: plotLeft, right: plotRight, top, borderColor: reference.color ?? "var(--gamma-warning)" }}><span aria-hidden="true" style={alignRight ? { left: "auto", right: 4, color: reference.color ?? undefined } : { color: reference.color ?? undefined }}>{reference.label ?? formatMetric(reference.value, widget.unit, false, options.decimals)}</span></span>;
+          return <span key={`reference-${index}`} role="img" aria-label={`${reference.label ?? "Reference"}: ${formatMetric(reference.value, widget.unit, false, options.decimals)}`} className={styles.thresholdGuide} data-reference-value={reference.value} data-label-placement={top - eventTop < 16 ? "below" : "above"} style={{ left: plotLeft, right: plotRight, top, borderColor: reference.color ?? "currentColor" }}><span aria-hidden="true" style={alignRight ? { left: "auto", right: 4, color: reference.color ?? undefined } : { color: reference.color ?? undefined }}>{reference.label ?? formatMetric(reference.value, widget.unit, false, options.decimals)}</span></span>;
         })}
         {!embedded && plotDomain[1] > plotDomain[0] && !emptyZoom && options.showZeroLine && plotDomain[0] <= 0 && plotDomain[1] >= 0 && <span aria-hidden="true" className={chartStyles.zeroLine} data-zero-line="" style={{ left: plotLeft, right: plotRight, top: eventTop + (plotDomain[1] / (plotDomain[1] - plotDomain[0])) * Math.max(0, height - eventTop - eventBottom) }} />}
         {eventEnd > eventStart && eventHandles.map((handle) => {
@@ -1099,7 +1090,7 @@ export function TimeSeriesChart({
                     onPointerDownCapture={(e) => e.stopPropagation()}
                     onClick={togglePin}
                   >
-                    <span className={styles.eventHandleGem} aria-hidden="true" />
+                    <span className={styles.eventHandleMark} aria-hidden="true" />
                   </button>
                 )
               )}

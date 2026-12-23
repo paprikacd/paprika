@@ -33,7 +33,7 @@ function TimeAgo({ time }: { time?: bigint }) {
   const mins = Math.floor(elapsed / 60000)
   const secs = Math.floor((elapsed % 60000) / 1000)
   return (
-    <span className="text-xs text-muted-foreground">
+    <span className="text-note text-muted-foreground">
       {mins > 0 ? `${mins}m` : `${secs}s`} ago
     </span>
   )
@@ -62,7 +62,7 @@ export function PipelineCard({ pipeline }: { pipeline: Pipeline }) {
             <h3 className="truncate font-mono text-sm font-medium">
               {pipeline.name}
             </h3>
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <p className="mt-0.5 text-note text-muted-foreground">
               ns/{pipeline.namespace}
               {duration !== null && (
                 <>
@@ -88,7 +88,7 @@ export function PipelineCard({ pipeline }: { pipeline: Pipeline }) {
               style={{ width: `${progress}%` }}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-note text-muted-foreground">
             {doneSteps}/{stepCount} steps completed
           </p>
         </div>
@@ -106,10 +106,10 @@ export function PipelineCard({ pipeline }: { pipeline: Pipeline }) {
                   )}
                 </div>
                 <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                  <span className="truncate font-mono text-xs text-foreground/80">
+                  <span className="truncate font-mono text-note text-foreground/80">
                     {step.name}
                   </span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground">
+                  <span className="shrink-0 text-meta text-muted-foreground">
                     {step.image.split("/").pop()}
                   </span>
                 </div>

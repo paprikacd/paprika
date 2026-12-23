@@ -1,0 +1,9 @@
+.pair {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-top: 8px;
+}
+.pair > label {
+  width: 100%;
+}

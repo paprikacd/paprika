@@ -123,7 +123,7 @@ export function PipelineVisualization() {
               x={node.x}
               y={node.y + 4}
               textAnchor="middle"
-              className="fill-foreground text-[10px] font-medium"
+              className="fill-foreground text-meta font-medium"
             >
               {node.label}
             </text>

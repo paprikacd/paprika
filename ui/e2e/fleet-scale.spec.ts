@@ -156,7 +156,7 @@ async function measureColdNavigations(browser: Browser): Promise<ColdNavigationR
       try {
         const measuredPage = await context.newPage()
         await installInitialCanvasReadyMark(measuredPage)
-        await measuredPage.goto("/dashboard/applications", { waitUntil: "commit" })
+        await measuredPage.goto("/dashboard/applications?view=treemap", { waitUntil: "commit" })
         samples.push(await readInitialNavigationSample(measuredPage))
 
         if (sample === INITIAL_SAMPLE_COUNT - 1) {

@@ -23,7 +23,7 @@ export function Comparison() {
       <div className="mx-auto max-w-5xl px-6">
         <div className="mx-auto max-w-2xl text-center">
           <motion.p
-            className="mb-3 text-xs font-semibold uppercase tracking-widest text-primary"
+            className="mb-3 text-note font-semibold text-primary"
             initial={{ opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -63,9 +63,9 @@ export function Comparison() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border/40">
-                <th className="px-5 py-3.5 text-left text-xs font-semibold text-muted-foreground">Feature</th>
-                <th className="px-5 py-3.5 text-center text-xs font-semibold text-primary w-28">Paprika</th>
-                <th className="px-5 py-3.5 text-center text-xs font-semibold text-muted-foreground/60 w-40">ArgoCD + Rollouts + Workflows</th>
+                <th className="px-5 py-3.5 text-left text-note font-semibold text-muted-foreground">Feature</th>
+                <th className="px-5 py-3.5 text-center text-note font-semibold text-primary w-28">Paprika</th>
+                <th className="px-5 py-3.5 text-center text-note font-semibold text-muted-foreground/60 w-40">ArgoCD + Rollouts + Workflows</th>
               </tr>
             </thead>
             <tbody>
@@ -78,7 +78,7 @@ export function Comparison() {
                   viewport={{ once: true }}
                   transition={{ duration: 0.3, delay: i * 0.03 }}
                 >
-                  <td className="px-5 py-3 text-xs">{row.feature}</td>
+                  <td className="px-5 py-3 text-note">{row.feature}</td>
                   <td className="px-5 py-3 text-center">
                     {row.paprika === true ? (
                       <span className="inline-flex items-center justify-center size-6 rounded-full bg-success/10 text-success">
@@ -100,7 +100,7 @@ export function Comparison() {
                         <X className="size-3.5" />
                       </span>
                     ) : (
-                      <span className="text-xs italic text-muted-foreground/60">{row.argo}</span>
+                      <span className="text-note italic text-muted-foreground/60">{row.argo}</span>
                     )}
                   </td>
                 </motion.tr>

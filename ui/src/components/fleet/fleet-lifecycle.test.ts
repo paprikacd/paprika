@@ -57,7 +57,7 @@ describe("lifecyclePhaseTone", () => {
   })
 
   it("names the phase and its state together", () => {
-    expect(lifecycleCellLabel("test", "failed")).toBe("test · Failed")
-    expect(lifecycleCellLabel("build", "not_applicable")).toBe("build · Not applicable")
+    expect(lifecycleCellLabel("test", "failed")).toBe("test: failed")
+    expect(lifecycleCellLabel("build", "not_applicable")).toBe("build: not applicable")
   })
 })

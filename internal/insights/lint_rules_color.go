@@ -41,9 +41,8 @@ type statusMark struct {
 // statusMarks mirrors the mark tokens in docs/design/insights/status-tokens.json. The
 // lint_rules_color_test.go test fails when these values drift from that file.
 var statusMarks = []statusMark{
-	{"ok", "light", "#4b9864"}, {"info", "light", "#3f72b4"}, {"warning", "light", "#986111"}, {"critical", "light", "#7f0a12"}, {"unknown", "light", "#4d5d68"},
-	{"ok", "dark", "#498a5c"}, {"info", "dark", "#5b93d6"}, {"warning", "dark", "#cb9742"}, {"critical", "dark", "#ffd4cc"}, {"unknown", "dark", "#aab7bf"},
-	{"ok", "compact", "#3e8357"}, {"info", "compact", "#6aa9ee"}, {"warning", "compact", "#d0993c"}, {"critical", "compact", "#ffc6bc"}, {"unknown", "compact", "#8a9ca6"},
+	{"ok", "light", "#4b9864"}, {"info", "light", "#6a63b0"}, {"warning", "light", "#986111"}, {"critical", "light", "#7f0a12"}, {"unknown", "light", "#5f636b"},
+	{"ok", "dark", "#498a5c"}, {"info", "dark", "#8f86dc"}, {"warning", "dark", "#cb9742"}, {"critical", "dark", "#ffd4cc"}, {"unknown", "dark", "#757a83"},
 }
 
 // colorField is one authored hex that carries no status or role. what names the field for the message.

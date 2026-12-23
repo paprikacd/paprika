@@ -1,0 +1,72 @@
+/* What the workbenches share: where a drawing's line begins, the figure a view is about, and its small print. */
+.start {
+  position: absolute;
+  left: -8px;
+  width: 10px;
+  height: 5px;
+  margin-top: -2.5px;
+  background: var(--gamma-ink);
+}
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 20px;
+  margin: 0;
+}
+.figure b {
+  font-family: var(--gamma-font-name);
+  font-size: min(var(--figure), 22vw);
+  font-weight: 600;
+  line-height: 0.84;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.figure span {
+  flex: 1 1 12rem;
+  max-width: 24rem;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  min-height: 32px;
+  margin-top: 16px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+}
+.sub.sub {
+  margin: 24px 0 8px;
+  font-family: var(--gamma-font-name);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.note {
+  max-width: 68ch;
+  margin: 10px 0 0;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 19px;
+}
+.caution {
+  max-width: 80ch;
+  margin: 14px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--gamma-status-warning);
+  font-size: 14px;
+  line-height: 20px;
+}
+.caution[data-stop] {
+  border-left-color: var(--gamma-status-critical);
+}
+@media (max-width: 1023px) {
+  .start {
+    left: 0;
+  }
+}

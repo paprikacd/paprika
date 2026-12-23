@@ -23,6 +23,7 @@ import { isRestoringTooltipFocus } from "../tooltip-focus"
 import { readTooltipPlacement } from "../tooltip-position"
 import { TooltipSubWidget } from "../tooltip-widgets"
 import { useAppliedFilter } from "../selection-state"
+import { MARKS, seriesLineWidth } from "../chart-kit/defaults"
 import styles from "./records.module.css"
 import tooltipStyles from "../chart-styles.module.css"
 
@@ -119,16 +120,16 @@ function RecordChart({widget,result,onContextChange,embedded,bar=false}:WidgetRe
   const plotTop=22,plotBottom=Math.max(plotTop+20,bounds.height-26),plotHeight=plotBottom-plotTop
   const yTicks=plotHeight<90?[0,.5,1]:[0,.25,.5,.75,1]
   const isStacked = bar && widget.options?.stacked === true
-  const rawBarGap = widget.options?.barGap ?? 0.2
+  const rawBarGap = widget.options?.barGap ?? MARKS.barGap
   const barGap = rawBarGap <= 1 ? Math.max(0, Math.min(12, Math.round(rawBarGap * 14))) : Math.max(0, Math.min(12, rawBarGap))
-  const barRadius = Math.max(0, Math.min(12, widget.options?.barRadius ?? 2))
+  const barRadius = Math.max(0, Math.min(12, widget.options?.barRadius ?? MARKS.barRadius))
   const gridDash = widget.options?.gridStyle === "solid" ? undefined : widget.options?.gridStyle === "dotted" ? "2 3" : "4 3"
   const staticLines = [
     ...(widget.options?.referenceLines ?? []).map((refLine, i) => ({
       key: `ref-${i}`,
       value: refLine.value,
       label: refLine.label ?? formatMetric(refLine.value, widget.unit, false, widget.options?.decimals),
-      color: refLine.color ?? "var(--gamma-status-warning, #b57b1c)",
+      color: refLine.color ?? "var(--gamma-status-warning, #986111)",
       dashed: true,
     })),
     ...(widget.options?.thresholds ?? [])
@@ -137,7 +138,7 @@ function RecordChart({widget,result,onContextChange,embedded,bar=false}:WidgetRe
         key: `thr-${i}`,
         value: t.value,
         label: t.label ?? `${formatMetric(t.value, widget.unit, false, widget.options?.decimals)}`,
-        color: t.color ?? (t.status === "critical" ? "var(--gamma-status-critical, #b83b32)" : t.status === "warning" ? "var(--gamma-status-warning, #b57b1c)" : "var(--gamma-status-ok, #2e7d52)"),
+        color: t.color ?? (t.status === "critical" ? "var(--gamma-status-critical, #7f0a12)" : t.status === "warning" ? "var(--gamma-status-warning, #986111)" : "var(--gamma-status-ok, #4b9864)"),
         dashed: true,
       })),
   ]
@@ -285,7 +286,7 @@ function RecordChart({widget,result,onContextChange,embedded,bar=false}:WidgetRe
       let connected=false
       const path=entry.points.map(point=>{if(point.value===null){connected=false;return ""}const command=connected?"L":"M";connected=true;return `${command}${xScale(point.x)},${scale(point.value,entry.right)}`}).join(" ")
       const color=colorOf(index), unit=entry.unit==="percent"?"%":entry.unit||widget.unit
-      return <g key={index} aria-label={entry.name}>{!bar&&<path d={path} fill="none" stroke={color} strokeWidth={widget.options?.lineWidth??1.7}/>}{entry.points.slice(0,bar?100:1000).map((point,i)=>{
+      return <g key={index} aria-label={entry.name}>{!bar&&<path d={path} fill="none" stroke={color} strokeWidth={seriesLineWidth(index, 0, widget.options?.lineWidth)}/>}{entry.points.slice(0,bar?100:1000).map((point,i)=>{
         if(point.value===null)return null
         const title=`${entry.name} · ${xText(point.x,true)} · ${formatMetric(point.value,unit,false,widget.options?.decimals)}`
         const stacked = isStacked && !entry.right ? stackOffsets.get(`${index}:${point.x}`) : undefined
@@ -306,7 +307,7 @@ function RecordChart({widget,result,onContextChange,embedded,bar=false}:WidgetRe
       return <g key={refLine.key} data-static-threshold="" pointerEvents="none">
         <line x1={plotLeft} x2={plotRight} y1={ly} y2={ly} stroke="var(--widget-background, var(--gamma-bg))" strokeWidth={3} strokeOpacity={0.7} />
         <line x1={plotLeft} x2={plotRight} y1={ly} y2={ly} stroke={refLine.color} strokeWidth={1.5} strokeDasharray={refLine.dashed ? "5 4" : undefined} />
-        <text x={plotRight - 4} y={Math.max(plotTop + 9, ly - 4)} textAnchor="end" style={{ fill: refLine.color, fontSize: "9.5px", fontWeight: 600 }}>{refLine.label}</text>
+        <text x={plotRight - 4} y={Math.max(plotTop + 9, ly - 4)} textAnchor="end" style={{ fill: refLine.color, fontSize: "12px", fontWeight: 600 }}>{refLine.label}</text>
       </g>
     })}</g>
   </svg>{current&&<ObservationTooltip id={tooltipId} anchor={current.anchor} anchorRect={anchorRect} preferSide avoidWidget pinned={current.pinned} options={readTooltipPlacement(widget.options)} onDismiss={()=>owner.dismiss()} onEnter={()=>owner.panelEnter()} onLeave={()=>owner.panelLeave()}>

@@ -108,7 +108,7 @@ describe("RunInspectorDrawer (#268)", () => {
     )
   })
 
-  it("separates Inspect history, Test recorded inputs, Fork new run, and Create template draft", async () => {
+  it("keeps reading, rehearsing, copying and making a draft apart", async () => {
     mockClient.testRunRecordedInputs.mockResolvedValue(
       new TestRunRecordedInputsResponse({
         sourceRunId: "run-1843",
@@ -140,23 +140,23 @@ describe("RunInspectorDrawer (#268)", () => {
     render(<RunInspectorDrawer namespace="commerce" project="checkout" runId="run-1843" />)
     await waitFor(() => expect(screen.getByTestId("run-inspector-panel")).toBeTruthy())
 
-    expect(screen.getByText(/Draft r8 does not change this run/)).toBeTruthy()
-    expect(screen.getByText(/attestation:attested_4_of_4/)).toBeTruthy()
-    expect(screen.getByText(/journal:partial/)).toBeTruthy()
+    expect(screen.getByText(/Draft 8 does not change this run/)).toBeTruthy()
+    expect(screen.getByText("Signed: attested 4 of 4")).toBeTruthy()
+    expect(screen.getByText("Journal partial")).toBeTruthy()
 
     // Test recorded inputs (stubbed, zero live calls)
-    fireEvent.click(screen.getByRole("button", { name: "Test recorded inputs" }))
+    fireEvent.click(screen.getByRole("button", { name: "Rehearse it" }))
     await waitFor(() => expect(screen.getByTestId("run-inspector-test-result")).toBeTruthy())
-    expect(screen.getByText(/production_blocked=true/)).toBeTruthy()
+    expect(screen.getByText(/Nothing outside was touched\. 0 live calls/)).toBeTruthy()
 
     // Fork new run (fresh identities)
-    fireEvent.click(screen.getByRole("button", { name: "Fork new run" }))
+    fireEvent.click(screen.getByRole("button", { name: "Start a copy" }))
     await waitFor(() => expect(screen.getByTestId("run-inspector-fork-result")).toBeTruthy())
     expect(screen.getByText(/run-1843-fork-1/)).toBeTruthy()
 
     // Create template draft (unpublished, disabled)
-    fireEvent.click(screen.getByRole("button", { name: "Create template draft" }))
+    fireEvent.click(screen.getByRole("button", { name: "Make a draft" }))
     await waitFor(() => expect(screen.getByTestId("run-inspector-template-result")).toBeTruthy())
-    expect(screen.getByText(/published=false · auto_enabled=false/)).toBeTruthy()
+    expect(screen.getByText(/It is not published and switched off/)).toBeTruthy()
   })
 })

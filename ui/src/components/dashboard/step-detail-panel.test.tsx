@@ -29,7 +29,7 @@ function renderPanel(props: Partial<Parameters<typeof StepDetailPanel>[0]> = {})
 describe("StepDetailPanel", () => {
   it("asks for a selection when no step is chosen", () => {
     renderPanel({ step: null, status: null })
-    expect(screen.getByText("Select a step to view details")).toBeInTheDocument()
+    expect(screen.getByText("Choose a step to see its log.")).toBeInTheDocument()
   })
 
   it("names the step and states its phase in words", () => {
@@ -42,30 +42,32 @@ describe("StepDetailPanel", () => {
 
   it("labels the log region and renders the log text", () => {
     renderPanel({ logs: "ok checkout/cart 0.42s" })
-    const region = screen.getByRole("region", { name: /logs for unit-test/i })
+    const region = screen.getByRole("region", { name: /log of unit-test/i })
     expect(region).toHaveTextContent("ok checkout/cart 0.42s")
   })
 
   it("says so rather than showing an empty pane when there are no logs", () => {
     renderPanel()
-    expect(screen.getByText("No logs available")).toBeInTheDocument()
+    expect(screen.getByText("No log for this step.")).toBeInTheDocument()
   })
 
-  it("omits the resource segment when PIPELINE_RUNS cannot supply it", () => {
+  it("omits the resources when PIPELINE_RUNS cannot supply them", async () => {
     renderPanel({ resourceLabel: null })
+    await userEvent.click(screen.getByRole("button", { name: "Setup" }))
     expect(screen.queryByText(/CPU/)).not.toBeInTheDocument()
     expect(screen.getByText(/ghcr\.io\/acme\/test-runner:3\.2/)).toBeInTheDocument()
   })
 
-  it("shows the resource segment when the run record supplies one", () => {
+  it("shows the resources when the run record supplies them", async () => {
     renderPanel({ resourceLabel: "4 CPU / 8 GiB" })
+    await userEvent.click(screen.getByRole("button", { name: "Setup" }))
     expect(screen.getByText(/4 CPU \/ 8 GiB/)).toBeInTheDocument()
   })
 
-  it("only offers Retry step on a failed step, and calls back when used", async () => {
+  it("only offers another try on a failed step, and calls back when used", async () => {
     const onRetry = vi.fn()
     const { rerender } = renderPanel({ onRetry })
-    expect(screen.getByRole("button", { name: "Retry step" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Try this step again" })).toBeDisabled()
 
     rerender(
       <StepDetailPanel
@@ -77,7 +79,7 @@ describe("StepDetailPanel", () => {
         onSkip={vi.fn()}
       />
     )
-    const retry = screen.getByRole("button", { name: "Retry step" })
+    const retry = screen.getByRole("button", { name: "Try this step again" })
     expect(retry).toBeEnabled()
     await userEvent.click(retry)
     expect(onRetry).toHaveBeenCalledTimes(1)
@@ -87,7 +89,7 @@ describe("StepDetailPanel", () => {
     const { rerender } = renderPanel({
       status: new StepStatus({ name: "unit-test", phase: "Skipped" }),
     })
-    expect(screen.getByRole("button", { name: "Retry step" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Try this step again" })).toBeEnabled()
 
     rerender(
       <StepDetailPanel
@@ -116,7 +118,7 @@ describe("StepDetailPanel", () => {
       status: new StepStatus({ name: "unit-test", phase: "Pending" }),
       onSkip,
     })
-    const skip = screen.getByRole("button", { name: "Skip" })
+    const skip = screen.getByRole("button", { name: "Skip it" })
     expect(skip).toBeEnabled()
     await userEvent.click(skip)
     expect(onSkip).toHaveBeenCalledTimes(1)
@@ -125,7 +127,7 @@ describe("StepDetailPanel", () => {
   it("offers full logs only when the caller can widen the tail", async () => {
     const onLoadFullLogs = vi.fn()
     const { rerender } = renderPanel()
-    expect(screen.queryByRole("button", { name: /full logs/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /whole log/i })).not.toBeInTheDocument()
 
     rerender(
       <StepDetailPanel
@@ -138,11 +140,11 @@ describe("StepDetailPanel", () => {
         onLoadFullLogs={onLoadFullLogs}
       />
     )
-    await userEvent.click(screen.getByRole("button", { name: "Full logs" }))
+    await userEvent.click(screen.getByRole("button", { name: "Whole log" }))
     expect(onLoadFullLogs).toHaveBeenCalledTimes(1)
   })
 
-  it("renders step timing metrics and produced step artifacts with download URLs", () => {
+  it("keeps the times under Setup and what the step made under Made", async () => {
     const artifact = new ArtifactRef({
       name: "test-report",
       kind: "configmap",
@@ -161,7 +163,9 @@ describe("StepDetailPanel", () => {
       artifacts: [artifact],
       artifactDownloadUrls: new Map([["test-report", "data:application/json;base64,e30="]]),
     })
-    expect(screen.getByTestId("step-timing-metrics")).toHaveTextContent(/Started .*Finished/)
+    await userEvent.click(screen.getByRole("button", { name: "Setup" }))
+    expect(screen.getByTestId("step-setup")).toHaveTextContent(/Started.*Finished.*Took24s/)
+    await userEvent.click(screen.getByRole("button", { name: /^Made\s*1$/ }))
     expect(screen.getByTestId("step-artifacts-section")).toBeInTheDocument()
     const downloadLink = screen.getByRole("link", { name: "Download test-report" })
     expect(downloadLink).toHaveAttribute("href", "data:application/json;base64,e30=")

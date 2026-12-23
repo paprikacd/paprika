@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -217,7 +217,7 @@ describe("ReleaseTrainPlanWorkbench", () => {
     searchParamsState.value = ""
   })
 
-  it("renders canonical mixed-readiness matrix, RollingSync owner context, and no execution buttons", async () => {
+  it("draws each release as a stop, says what holds the train, and offers nothing that moves it", async () => {
     const plan = buildCanonicalFixturePlan(false)
     const client: ReleaseTrainPlanClient = {
       listReleaseTrainPlans: vi.fn().mockResolvedValue({
@@ -242,24 +242,54 @@ describe("ReleaseTrainPlanWorkbench", () => {
 
     render(<ReleaseTrainPlanWorkbench client={client} />)
 
-    await screen.findByText("Release train plan: train-2026.11")
+    await screen.findByRole("heading", { level: 1, name: "train-2026.11" })
+    expect(
+      screen.getByText(
+        "3 releases that go to mel-prod / production together. 1 is ready, and 2 hold it.",
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByText("Needs review")).toBeInTheDocument()
-    expect(screen.getAllByText("Verifying").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Ready").length).toBeGreaterThan(0)
-    expect(screen.getAllByText("Blocked by window").length).toBeGreaterThan(0)
-    expect(screen.getByText("Owner-supplied RollingSync context")).toBeInTheDocument()
-    expect(screen.getByText("Declared assumption")).toBeInTheDocument()
-    expect(screen.getByText("Owner RollingSync")).toBeInTheDocument()
+
+    const stops = within(screen.getByRole("list", { name: "Releases on this train" }))
+      .getAllByRole("listitem")
+      .map((stop) => stop.textContent)
+    expect(stops).toEqual([
+      "checkoutv2.8.1Verifying",
+      "paymentsv1.14.0Ready",
+      "inventoryv3.6.2Blocked by window",
+      "mel-prod / production1 of 3 ready",
+    ])
+
+    expect(
+      screen.getByRole("heading", { name: "inventory: blocked by window" }),
+    ).toBeInTheDocument()
+    expect(screen.getByText("Settlement maintenance block active.")).toBeInTheDocument()
+
+    // A link somebody declared says whether they fit; one that was only seen does not.
+    const links = screen.getByRole("tabpanel", { name: "Who depends on whom" })
+    expect(within(links).getByText(/^Said by a person/)).toBeInTheDocument()
+    expect(within(links).getByText(/^Seen in the owner's order/)).toBeInTheDocument()
+    expect(within(links).getAllByText("Fits")).toHaveLength(1)
 
     // Strict non-execution contract: never offer Deploy all / Approve all / Atomic deploy / Collective rollback!
     expect(screen.queryByRole("button", { name: /deploy all/i })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /approve all/i })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /rollback all/i })).not.toBeInTheDocument()
 
-    // Selecting inventory opens its constituent blocker & workflow links.
     const user = userEvent.setup()
-    await user.click(screen.getAllByText("inventory")[0])
-    expect(screen.getByText("Settlement maintenance block active.")).toBeInTheDocument()
+    await user.click(screen.getByRole("tab", { name: "Waves" }))
+    expect(screen.getByText(/this plan does not schedule waves/)).toBeInTheDocument()
+    expect(screen.getByText(/Wave 2 of 2\. 50% at a time/)).toBeInTheDocument()
+
+    // Pressing its stop opens what was pinned, what holds it, and its own pages.
+    await user.click(screen.getByRole("button", { name: /^inventory/ }))
+    const about = screen.getByRole("tabpanel", { name: "inventory" })
+    expect(within(about).getByText("rel-inv-362")).toBeInTheDocument()
+    expect(within(about).getByText("Settlement maintenance block active.")).toBeInTheDocument()
+    expect(within(about).getByRole("link", { name: "Promotion" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("name=inventory&tab=promotion"),
+    )
   })
 
   it("surfaces stale pin drift and creates a new revision on Refresh pins", async () => {
@@ -308,6 +338,51 @@ describe("ReleaseTrainPlanWorkbench", () => {
         })
       )
     })
-    expect(await screen.findByText(/Saved pinned version set train-2026\.11 revision 04/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Saved train-2026\.11, revision 04/i)).toBeInTheDocument()
+  })
+
+  it("starts a new train empty, and puts the train on screen back when that is dropped", async () => {
+    const plan = buildCanonicalFixturePlan(true)
+    const saveMock = vi
+      .fn()
+      .mockResolvedValue({ plan, revisionCreated: true, unchangedNoop: false })
+    const client: ReleaseTrainPlanClient = {
+      listReleaseTrainPlans: vi.fn().mockResolvedValue({ plans: [], planningOnlyNotice: "" }),
+      getReleaseTrainPlan: vi.fn().mockResolvedValue({ plan }),
+      reviewReleaseTrainPlan: vi.fn(),
+      saveReleaseTrainPlan: saveMock,
+      listApplications: vi.fn().mockResolvedValue({ applications: [] }),
+    }
+    searchParamsState.value = "namespace=production&name=train-2026.11"
+    render(<ReleaseTrainPlanWorkbench client={client} />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole("button", { name: "New train" }))
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("")
+    expect(screen.getByRole("button", { name: "Save the train" })).toBeDisabled()
+    // Refreshing saves the draft, so it waits until the draft is this train again.
+    expect(screen.getByRole("button", { name: /refresh pins/i })).toBeDisabled()
+
+    await user.click(screen.getByRole("button", { name: "Close" }))
+    await user.click(screen.getByRole("button", { name: /refresh pins/i }))
+    expect(saveMock).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "train-2026.11", expectedRevision: 3 }),
+    )
+    expect(saveMock.mock.calls[0][0].members).toHaveLength(3)
+  })
+
+  it("says there is no train yet and opens the editor from there", async () => {
+    const client: ReleaseTrainPlanClient = {
+      listReleaseTrainPlans: vi.fn().mockResolvedValue({ plans: [], planningOnlyNotice: "" }),
+      getReleaseTrainPlan: vi.fn(),
+      reviewReleaseTrainPlan: vi.fn(),
+      saveReleaseTrainPlan: vi.fn(),
+      listApplications: vi.fn().mockResolvedValue({ applications: [] }),
+    }
+    render(<ReleaseTrainPlanWorkbench client={client} />)
+
+    expect(await screen.findByRole("heading", { name: "No train yet" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "New train" }))
+    expect(screen.getByRole("heading", { name: "A new train" })).toBeInTheDocument()
   })
 })

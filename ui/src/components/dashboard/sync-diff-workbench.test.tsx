@@ -5,15 +5,19 @@ import userEvent from "@testing-library/user-event"
 import { useState, type ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { DriftQueue } from "@/components/dashboard/drift/drift-queue"
 import {
-  DriftQueue,
+  differsFromGit,
   driftFilterCounts,
   driftQueueItemFromResource,
+  driftSay,
   resourceTone,
   sortDriftQueue,
-  SyncDiffWorkbench,
   type DriftFilter,
   type DriftQueueItem,
+} from "@/components/dashboard/drift/model"
+import {
+  SyncDiffWorkbench,
   type SyncDiffWorkbenchClient,
 } from "@/components/dashboard/sync-diff-workbench"
 import {
@@ -124,6 +128,30 @@ describe("drift queue model", () => {
       item({ key: "c", tone: "degraded", name: "c" }),
     ])
     expect(ordered.map((entry) => entry.key)).toEqual(["b", "c", "a"])
+  })
+})
+
+describe("driftSay", () => {
+  const matching = item({ key: "m", syncStatus: "Synced", tone: "healthy" })
+
+  it("says how many objects differ", () => {
+    expect(driftSay("prod/payments", [item(), matching])).toBe(
+      "prod/payments. 1 of 2 objects differs from Git.",
+    )
+    expect(driftSay("prod/payments", [matching, matching])).toBe(
+      "prod/payments. All 2 objects match Git.",
+    )
+  })
+
+  it("never counts an object without a state as matching or differing", () => {
+    const silent = item({ key: "s", syncStatus: "", tone: "unknown" })
+    expect(differsFromGit(silent)).toBe(false)
+    expect(driftSay("prod/payments", [matching, silent])).toBe(
+      "prod/payments. No object is known to differ from Git. 1 did not report a state.",
+    )
+    expect(driftSay("prod/payments", [])).toBe(
+      "prod/payments has not reported the state of its objects yet.",
+    )
   })
 })
 
@@ -342,9 +370,16 @@ function renderWorkbench(client: SyncDiffWorkbenchClient) {
   return render(<SyncDiffWorkbench client={client} />, { wrapper })
 }
 
+/** Opens the Deployment from the line. */
 async function selectDeployment(user: ReturnType<typeof userEvent.setup>) {
-  const row = await screen.findByRole("button", { name: /Deployment checkout-api/ })
-  await user.click(row)
+  const line = await screen.findByRole("region", { name: "Objects that differ from Git" })
+  await user.click(within(line).getByRole("button", { name: /Deployment checkout-api/ }))
+}
+
+/** Opens the full list of objects and returns it. */
+async function openAllObjects(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole("tab", { name: "All objects 3" }))
+  return screen.getByRole("tabpanel", { name: "All objects 3" })
 }
 
 beforeEach(() => {
@@ -353,10 +388,27 @@ beforeEach(() => {
 })
 
 describe("SyncDiffWorkbench queue", () => {
-  it("lists the application's objects worst first with their real sync reasons", async () => {
+  it("draws only the objects that differ off the line and opens the worst one", async () => {
     renderWorkbench(makeClient())
 
-    const queue = await screen.findByRole("list")
+    const line = await screen.findByRole("region", { name: "Objects that differ from Git" })
+    expect(within(line).getByRole("button", { name: /CronJob reporting-etl/ })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    expect(within(line).getByRole("button", { name: /Deployment checkout-api/ })).toBeInTheDocument()
+    expect(within(line).queryByRole("button", { name: /Service/ })).not.toBeInTheDocument()
+    expect(within(line).getByText("1 more stays on it")).toBeInTheDocument()
+    expect(
+      screen.getByText("payments/checkout-api. 2 of 3 objects differ from Git."),
+    ).toBeInTheDocument()
+  })
+
+  it("lists the application's objects worst first with their real sync reasons", async () => {
+    const user = userEvent.setup()
+    renderWorkbench(makeClient())
+
+    const queue = within(await openAllObjects(user)).getByRole("list")
     const rows = within(queue).getAllByRole("button")
     expect(rows[0]).toHaveAccessibleName(/CronJob reporting-etl, Missing/)
     expect(rows[1]).toHaveAccessibleName(/Deployment checkout-api, Degraded/)
@@ -367,12 +419,12 @@ describe("SyncDiffWorkbench queue", () => {
     const user = userEvent.setup()
     renderWorkbench(makeClient())
 
-    await screen.findByRole("button", { name: /Deployment checkout-api/ })
-    await user.click(screen.getByRole("button", { name: /^Missing 1$/ }))
+    const list = within(await openAllObjects(user))
+    await user.click(list.getByRole("button", { name: /^Missing 1$/ }))
 
-    expect(screen.getByRole("button", { name: /CronJob reporting-etl/ })).toBeInTheDocument()
+    expect(list.getByRole("button", { name: /CronJob reporting-etl/ })).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /Deployment checkout-api, Degraded/ }),
+      list.queryByRole("button", { name: /Deployment checkout-api, Degraded/ }),
     ).not.toBeInTheDocument()
   })
 })
@@ -392,8 +444,8 @@ describe("SyncDiffWorkbench drift-detail gating", () => {
     expect(client.listDriftDetails).not.toHaveBeenCalled()
 
     await screen.findByRole("heading", { name: "checkout-api" })
-    expect(screen.queryByRole("heading", { name: /why this drifted/i })).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "JSON patch" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: /why it differs/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: "JSON patch" })).not.toBeInTheDocument()
     expect(screen.queryByText(/changed field/i)).not.toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: /Deployment checkout-api.*changed field/ }),
@@ -402,7 +454,7 @@ describe("SyncDiffWorkbench drift-detail gating", () => {
     expect(screen.queryByText(/0 changed fields/)).not.toBeInTheDocument()
     // The diff itself still renders: it is a different data class.
     expect(screen.getByText(/replicas: 3/)).toBeInTheDocument()
-    expect(screen.getByText("1 addition · 1 removal")).toBeInTheDocument()
+    expect(screen.getByText("1 addition, 1 removal")).toBeInTheDocument()
   })
 
   it("greys the explanation with the server's reason when DRIFT_DETAIL is not available", async () => {
@@ -415,12 +467,12 @@ describe("SyncDiffWorkbench drift-detail gating", () => {
     renderWorkbench(client)
     await selectDeployment(user)
 
-    const panel = await screen.findByRole("heading", { name: /why this drifted/i })
+    const panel = await screen.findByRole("heading", { name: /why it differs/i })
     expect(panel).toBeInTheDocument()
     expect(
       screen.getByText("the cluster agent cannot read managedFields"),
     ).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "JSON patch" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: "JSON patch" })).not.toBeInTheDocument()
   })
 
   it("explains the drift from managedFields when DRIFT_DETAIL is OK", async () => {
@@ -428,13 +480,15 @@ describe("SyncDiffWorkbench drift-detail gating", () => {
     renderWorkbench(makeClient())
     await selectDeployment(user)
 
-    await screen.findByRole("heading", { name: /why this drifted/i })
+    await screen.findByRole("heading", { name: /why it differs/i })
     expect(screen.getByText("kubectl-client-side-apply")).toBeInTheDocument()
-    expect(screen.getByText("/spec/replicas")).toBeInTheDocument()
+    expect(
+      within(screen.getByRole("tabpanel", { name: "Why" })).getByText("/spec/replicas"),
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("button", { name: /Deployment checkout-api.*4 changed fields/ }),
     ).toBeInTheDocument()
-    expect(screen.getByText("4 changed fields · 1 addition · 1 removal")).toBeInTheDocument()
+    expect(screen.getByText("4 changed fields, 1 addition, 1 removal")).toBeInTheDocument()
   })
 
   it("marks the explanation stale rather than presenting it as current", async () => {
@@ -447,7 +501,7 @@ describe("SyncDiffWorkbench drift-detail gating", () => {
     )
     await selectDeployment(user)
 
-    await screen.findByRole("heading", { name: /why this drifted/i })
+    await screen.findByRole("heading", { name: /why it differs/i })
     expect(screen.getByText(/^Stale/)).toBeInTheDocument()
   })
 })
@@ -459,14 +513,29 @@ describe("SyncDiffWorkbench diff modes", () => {
     await selectDeployment(user)
 
     await screen.findByText(/replicas: 1/)
-    expect(screen.getAllByText("Desired").length).toBeGreaterThan(0)
+    expect(screen.getAllByText("Git").length).toBeGreaterThan(0)
 
-    await user.click(screen.getByRole("button", { name: "Split" }))
-    expect(screen.getAllByText("Live").length).toBeGreaterThan(0)
+    await user.click(screen.getByRole("tab", { name: "Side by side" }))
+    expect(screen.getAllByText("The cluster has").length).toBeGreaterThan(0)
 
-    await user.click(screen.getByRole("button", { name: "JSON patch" }))
+    await user.click(screen.getByRole("tab", { name: "JSON patch" }))
     expect(screen.getByText(/"op": "replace"/)).toBeInTheDocument()
     expect(screen.getByText(/"value": 3/)).toBeInTheDocument()
+  })
+})
+
+describe("SyncDiffWorkbench without a manifest diff", () => {
+  it("does not say an object matches when it differs and no lines came", async () => {
+    const user = userEvent.setup()
+    renderWorkbench(makeClient({ getResource: vi.fn(async () => new GetResourceResponse({})) }))
+    await selectDeployment(user)
+
+    expect(
+      await screen.findByText("The control plane sent no lines to compare for this object."),
+    ).toBeInTheDocument()
+    expect(screen.queryByText("No differences")).not.toBeInTheDocument()
+    expect(screen.queryByText(/0 additions/)).not.toBeInTheDocument()
+    expect(screen.getByText("4 changed fields")).toBeInTheDocument()
   })
 })
 
@@ -485,7 +554,7 @@ describe("SyncDiffWorkbench mutations", () => {
       name: /Select Deployment checkout-api for sync/,
     })
     await user.click(checkbox)
-    await user.click(screen.getByRole("button", { name: "Sync 1 selected" }))
+    await user.click(screen.getByRole("button", { name: "Put 1 back" }))
 
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
@@ -505,12 +574,12 @@ describe("SyncDiffWorkbench mutations", () => {
     )
     await selectDeployment(user)
 
-    await screen.findByRole("heading", { name: /why this drifted/i })
-    await user.click(screen.getByRole("button", { name: "Ignore /spec/replicas" }))
+    await screen.findByRole("heading", { name: /why it differs/i })
+    await user.click(screen.getByRole("button", { name: "Keep the change to /spec/replicas" }))
 
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
-        /Ignoring a drifted field is not implemented on this control plane; no change was made\./,
+        /Keeping a change is not implemented on this control plane; no change was made\./,
       ),
     )
   })
@@ -544,12 +613,12 @@ describe("SyncDiffWorkbench mutations", () => {
     )
     await selectDeployment(user)
 
-    await screen.findByRole("heading", { name: /why this drifted/i })
+    await screen.findByRole("heading", { name: /why it differs/i })
     expect(screen.getByTestId("active-ignore-rules")).toBeInTheDocument()
     expect(screen.getByText(/HPA owns replicas/)).toBeInTheDocument()
 
-    await user.type(screen.getByLabelText("Ignore rule reason"), "Managed by autoscaler")
-    await user.click(screen.getByRole("button", { name: "Ignore /spec/replicas" }))
+    await user.type(screen.getByLabelText("Why keep it"), "Managed by autoscaler")
+    await user.click(screen.getByRole("button", { name: "Keep the change to /spec/replicas" }))
     await waitFor(() =>
       expect(ignoreDriftedField).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -559,7 +628,7 @@ describe("SyncDiffWorkbench mutations", () => {
       ),
     )
 
-    await user.click(screen.getByRole("button", { name: "Remove ignore rule for /spec/replicas" }))
+    await user.click(screen.getByRole("button", { name: "Forget the kept change to /spec/replicas" }))
     await waitFor(() =>
       expect(ignoreDriftedField).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -576,9 +645,11 @@ describe("SyncDiffWorkbench application scope", () => {
     currentSearch = ""
     renderWorkbench(makeClient())
 
-    expect(await screen.findByText("Choose an application")).toBeInTheDocument()
     expect(
-      screen.getByText("The drift queue is scoped to one application."),
+      await screen.findByText("1 application differs from Git. Pick one to see what changed."),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole("list", { name: "Applications that differ from Git" }),
     ).toBeInTheDocument()
     expect(screen.getByRole("combobox", { name: "Application" })).toBeInTheDocument()
   })
@@ -591,7 +662,7 @@ describe("SyncDiffWorkbench application scope", () => {
     const picker = await screen.findByRole("combobox", { name: "Application" })
     await waitFor(() =>
       expect(
-        within(picker).getByRole("option", { name: "payments/checkout-api · 4 drifted" }),
+        within(picker).getByRole("option", { name: "payments/checkout-api, 4 differ" }),
       ).toBeInTheDocument(),
     )
     await user.selectOptions(picker, "payments/checkout-api")

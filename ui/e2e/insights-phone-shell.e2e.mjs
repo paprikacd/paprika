@@ -98,22 +98,24 @@ async function tabStopsToCanvas(page) {
       return element.getAttribute("aria-label") || element.textContent.trim()
     })
     if (stop === "canvas") break
+    // The description under the title may open to its full length; it says nothing about the controls' order.
+    if (stop === "More") continue
     stops.push(stop)
   }
   return stops
 }
 
 async function checkMenu(page, viewport) {
-  // paprika-charts turned the phone's Dashboard actions menu into the Dashboard settings menu, with the view density,
-  // theme and copy-link items and the regrouped inspection and workspace items.
+  // paprika-charts turned the phone's Dashboard actions menu into the Dashboard settings menu, with the view density
+  // and copy-link items and the regrouped inspection and workspace items. The console has one theme, so none is offered here.
   const trigger = page.getByRole("button", { name: "Dashboard settings", exact: true })
   const menu = page.getByRole("menu", { name: "Dashboard settings", exact: true })
   // Compact density is disabled on a phone (it needs the wide canvas), so the arrow keys step over it.
-  const order = ["Edit dashboard", "Dashboard as code", "Query inspector", "Light theme", "Dark theme", "System theme", "Copy dashboard link", "Manage dashboards", "Build with AI", "Data sources", "Keyboard shortcuts", "Auto refresh off", "Every 15 s", "Every 30 s", "Every 1 min"]
+  const order = ["Edit dashboard", "Dashboard as code", "Query inspector", "Copy dashboard link", "Manage dashboards", "Build with AI", "Data sources", "Keyboard shortcuts", "Auto refresh off", "Every 15 s", "Every 30 s", "Every 1 min"]
   await trigger.focus()
   await page.keyboard.press("ArrowDown")
   await menu.waitFor()
-  for (const group of ["Dashboard", "Inspect & Source", "View", "Theme", "Workspace", "Auto refresh"]) await menu.getByRole("group", { name: group, exact: true }).waitFor()
+  for (const group of ["Dashboard", "Inspect & Source", "View", "Workspace", "Auto refresh"]) await menu.getByRole("group", { name: group, exact: true }).waitFor()
   assert.equal(await focusedName(page), order[0], "ArrowDown opens the menu on its first item")
   const walked = [order[0]]
   for (let index = 1; index < order.length; index++) {
@@ -182,7 +184,7 @@ try {
         const shape = await geometry(page, "requests")
         assert.equal(shape.phoneShell, true, "The phone shell is on at this width")
         assert.ok(shape.chartTop < shape.viewportHeight - 100, `First chart at ${shape.chartTop}px is not above the fold (${shape.viewportHeight}px tall)`)
-        assert.ok(shape.canvasTop <= 300, `Canvas starts at ${shape.canvasTop}px, below the header and control row`)
+        assert.ok(shape.canvasTop <= 390, `Canvas starts at ${shape.canvasTop}px, below the console's bars, the header and the control row`)
         assert.ok(shape.overflow <= 1, `Page overflows horizontally by ${shape.overflow}px`)
         const stops = await tabStopsToCanvas(page)
         const start = stops.indexOf("Dashboard settings")

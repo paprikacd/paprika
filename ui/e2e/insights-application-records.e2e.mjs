@@ -1,4 +1,4 @@
-import { applyWidgetChanges, setDashboardTheme, setInsightsThemePreference, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, setDashboardTheme, setInsightsThemePreference, dashboardSaveButton, openInsightsPlace } from "./gamma-controls.mjs";
 // Real authenticated Insights -> Observe MCP -> application connectors. Shorted
 // and Uptime use local HTTP sources; PostgreSQL uses a disposable real database.
 // Optional live Uptime reads use the existing source E2E password login only.
@@ -222,9 +222,7 @@ try {
     const explorer = () => page.getByRole("region", { name: "Data source explorer", exact: true })
     const results = () => page.getByRole("region", { name: "Explore query results", exact: true })
     async function openExplorer() {
-      const navigation = page.locator("#insights-navigation")
-      if (!await navigation.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-      await navigation.getByRole("button", { name: /^Explore\b/ }).click()
+      await openInsightsPlace(page, "Explore")
       await explorer().getByRole("heading", { name: "Explore", exact: true }).waitFor()
     }
     async function selectQuery(providerId, name) {

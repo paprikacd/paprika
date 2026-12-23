@@ -22,13 +22,12 @@ import {
 } from "@/components/fleet/fleet-rows"
 import { applicationHref } from "@/components/overview/overview-links"
 import { StatusGlyph } from "@/components/ui/status-chip"
-import { STATUS_TONES } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
-const ROW_HEIGHT = 42
-/** The first few entries carry the tone's tint; below that it is noise. */
-const TINTED_ROWS = 3
-const GRID = "28px 16px minmax(0,1.2fr) minmax(0,1fr) 140px minmax(0,1fr)"
+const ROW_HEIGHT = 52
+/** A phone shows what it is and why; the rest is on the application's page. */
+const GRID =
+  "grid items-center gap-x-4 grid-cols-[24px_16px_minmax(0,1fr)] md:grid-cols-[24px_16px_minmax(0,1.2fr)_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)]"
 
 /**
  * The queue is the flat, worst-first reading of the same rows. The order is
@@ -76,32 +75,33 @@ export function AttentionQueue(props: ApplicationCollectionProps) {
         aria-label="Attention queue"
         aria-rowcount={Number(props.total) + 1}
         aria-colcount={6}
-        className="h-[min(62vh,42rem)] min-h-80 overflow-auto bg-background"
+        className="max-h-[max(24rem,calc(100dvh-19rem))] overflow-auto"
       >
         <div
           role="rowgroup"
-          className="sticky top-0 z-10 min-w-[52rem] border-b border-rule-strong bg-muted"
+          className="sticky top-0 z-10 border-b border-rule-strong bg-background"
         >
           <div
             role="row"
             aria-rowindex={1}
-            className="grid h-7.5 items-center gap-3 px-5.5 font-mono text-kicker tracking-[0.14em] text-muted-foreground"
-            style={{ gridTemplateColumns: GRID }}
+            className={cn(GRID, "h-9 text-note font-medium text-muted-foreground")}
           >
-            <span role="columnheader" aria-colindex={1}>#</span>
+            <span role="columnheader" aria-colindex={1}>
+              <span className="sr-only">Place</span>
+            </span>
             <span role="columnheader" aria-colindex={2}>
               <span className="sr-only">Health</span>
             </span>
-            <span role="columnheader" aria-colindex={3}>APPLICATION</span>
-            <span role="columnheader" aria-colindex={4}>TARGET</span>
-            <span role="columnheader" aria-colindex={5}>PROJECT</span>
-            <span role="columnheader" aria-colindex={6}>WHY</span>
+            <span role="columnheader" aria-colindex={3}>Application</span>
+            <span role="columnheader" aria-colindex={4} className="max-md:hidden">Why</span>
+            <span role="columnheader" aria-colindex={5} className="max-md:hidden">Where</span>
+            <span role="columnheader" aria-colindex={6} className="max-md:hidden">Project</span>
           </div>
         </div>
 
         <div
           role="rowgroup"
-          className="relative min-w-[52rem]"
+          className="relative"
           style={{ height: `${virtualizer.getTotalSize()}px` }}
         >
           {virtualizer.getVirtualItems().map((virtualItem) => {
@@ -110,8 +110,12 @@ export function AttentionQueue(props: ApplicationCollectionProps) {
             const identity = application.identity
             const key = applicationKey(application, virtualItem.index)
             const tone = healthToneOf(application.health)
-            const spec = STATUS_TONES[tone]
-            const rank = String(virtualItem.index + 1).padStart(2, "0")
+            const reason = (
+              <>
+                {attentionReasonOf(application)}
+                {application.attentionDetail ? `. ${application.attentionDetail}` : ""}
+              </>
+            )
 
             return (
               <div
@@ -147,71 +151,66 @@ export function AttentionQueue(props: ApplicationCollectionProps) {
                   props.onSelectApplication(identity)
                 }}
                 className={cn(
-                  "absolute top-0 left-0 grid h-row w-full cursor-pointer items-center gap-3 border-b border-rule-soft px-5.5",
-                  virtualItem.index < TINTED_ROWS ? spec.fill : "bg-card",
-                  "hover:bg-inset focus-visible:bg-inset",
+                  GRID,
+                  "absolute top-0 left-0 h-13 w-full cursor-pointer border-b border-rule hover:bg-inset focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 )}
-                style={{ gridTemplateColumns: GRID, transform: `translateY(${virtualItem.start}px)` }}
+                style={{ transform: `translateY(${virtualItem.start}px)` }}
               >
-                <span
-                  aria-hidden
-                  className={cn("absolute inset-y-0 left-0 w-1", spec.bar)}
-                />
                 <span
                   role="cell"
                   aria-colindex={1}
-                  className="font-mono text-meta tabular-nums text-status-pending-text"
+                  className="text-note text-muted-foreground tabular-nums"
                 >
-                  {rank}
+                  {virtualItem.index + 1}
                 </span>
                 <span role="cell" aria-colindex={2}>
                   <StatusGlyph tone={tone} label={healthLabelOf(application.health)} />
                 </span>
                 <span role="cell" aria-colindex={3} className="min-w-0">
-                  {identity ? (
-                    <Link
-                      href={applicationHref(
-                        identity,
-                        application.attentionResource || undefined,
-                      )}
-                      onClick={(event) => event.stopPropagation()}
-                      className="block truncate font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
-                    >
-                      {identity.name}
-                    </Link>
-                  ) : (
-                    <span className="block truncate font-cond text-name font-semibold tracking-[0.02em]">
-                      Unnamed application
+                  <span className="flex min-w-0 items-baseline gap-2">
+                    {identity ? (
+                      <Link
+                        href={applicationHref(
+                          identity,
+                          application.attentionResource || undefined,
+                        )}
+                        onClick={(event) => event.stopPropagation()}
+                        className="truncate font-cond text-count leading-6 font-semibold text-foreground"
+                      >
+                        {identity.name}
+                      </Link>
+                    ) : (
+                      <span>Name not reported</span>
+                    )}
+                    <span className="truncate text-note text-muted-foreground">
+                      {identity?.namespace}
                     </span>
-                  )}
-                  <span className="block truncate font-mono text-meta text-neutral-600">
-                    {identity ? identityKey(identity) : "Identity unavailable"}
+                  </span>
+                  <span className="block truncate text-note text-muted-foreground md:hidden">
+                    {reason}
                   </span>
                 </span>
                 <span
                   role="cell"
                   aria-colindex={4}
-                  className="truncate font-mono text-note text-neutral-800"
+                  title={attentionDetailOf(application) || undefined}
+                  className="truncate text-(--text-secondary) first-letter:uppercase max-md:hidden"
                 >
-                  {targetLabelOf(application) || "No target"}
+                  {reason}
                 </span>
                 <span
                   role="cell"
                   aria-colindex={5}
-                  className="truncate font-mono text-note text-muted-foreground"
+                  className="truncate text-(--text-secondary) max-md:hidden"
                 >
-                  {projectLabelOf(application) || "—"}
+                  {targetLabelOf(application) || "Not reported"}
                 </span>
                 <span
                   role="cell"
                   aria-colindex={6}
-                  title={attentionDetailOf(application) || undefined}
-                  className="truncate text-reason text-muted-foreground"
+                  className="truncate text-muted-foreground max-md:hidden"
                 >
-                  <span>{attentionReasonOf(application)}</span>
-                  {application.attentionDetail ? (
-                    <span className="text-neutral-600"> — {application.attentionDetail}</span>
-                  ) : null}
+                  {projectLabelOf(application) || "None"}
                 </span>
               </div>
             )

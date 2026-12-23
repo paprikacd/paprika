@@ -5,7 +5,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Maximize2, Minimize2 } from "l
 import { GammaButton } from "../gamma/button"
 import { GammaInput } from "../gamma/input"
 import { EmptyState, formatMetric, thresholdForValue } from "../chart-renderers"
-import { thresholdPaint } from "../status"
+import { cellPaint, thresholdPaint } from "../status"
 import { seriesSlot } from "../series-palette"
 import type { WidgetRendererProps } from "../widget-registry"
 import type { DrilldownContext } from "../drilldown"
@@ -261,9 +261,9 @@ export function PipelineTopology(props: WidgetRendererProps) {
   const nodeById = new Map(data.nodes.map(node => [node.id, node]))
   const maxEdgeVal = Math.max(1, ...data.edges.map(edge => Math.abs(edge.value ?? edge.observations)))
   const toneColor = (tone: ReturnType<typeof statusTone>) => {
-    if (tone === "critical") return "var(--gamma-status-critical, var(--gamma-danger, #c43d2d))"
-    if (tone === "warning") return "var(--gamma-status-warning, var(--gamma-warning, #c27c1c))"
-    if (tone === "positive") return "var(--gamma-status-ok, var(--gamma-success, #238651))"
+    if (tone === "critical") return "var(--gamma-status-critical, var(--gamma-danger, #b4473d))"
+    if (tone === "warning") return "var(--gamma-status-warning, var(--gamma-warning, #886827))"
+    if (tone === "positive") return "var(--gamma-status-ok, var(--gamma-success, #327959))"
     return undefined
   }
   const edgeColorFor = (edge: typeof data.edges[number], idx: number) => {
@@ -363,9 +363,6 @@ export function PipelineTopology(props: WidgetRendererProps) {
               const flowSeconds = Number((2.55 - ratio * 1.35).toFixed(2))
               const particleSeconds = Number((3.1 - ratio * 1.45).toFixed(2))
               return <g key={edge.key} style={{opacity: isHighlighted ? 1 : 0.22, transition: "opacity 180ms ease"}}>
-                {pipelineStyle === "flow" && (
-                  <path d={path} fill="none" stroke={color} strokeWidth={weight + 5.5} strokeLinecap="round" strokeOpacity={isFocusedEdge ? 0.22 : 0.1} />
-                )}
                 <path d={path} fill="none" className={styles.connection}
                   stroke={color} strokeWidth={isFocusedEdge ? weight + 0.65 : weight}
                   strokeOpacity={pipelineStyle === "flow" ? 0.48 : 0.85}
@@ -394,7 +391,7 @@ export function PipelineTopology(props: WidgetRendererProps) {
                 <circle cx={tx} cy={ty} r={3} className={styles.portDot} stroke={color} />
                 {pipelineStyle === "flow" && (
                   <g transform={`translate(${labelPos.x}, ${labelPos.y})`}>
-                    <rect x={-pillWidth / 2} y={-9.5} width={pillWidth} height={19} rx={9.5} className={styles.edgePillBg} stroke={color} />
+                    <rect x={-pillWidth / 2} y={-9.5} width={pillWidth} height={19} className={styles.edgePillBg} />
                     <text textAnchor="middle" dy="0.34em" className={styles.edgePillText}>{pillText}</text>
                   </g>
                 )}
@@ -477,7 +474,7 @@ export function IncidentCalendar(props: WidgetRendererProps) {
             const rampFill = !useThresholds && colorRamp && day.observations > 0 && day.value !== null ? sampleDensityHex(colorRamp, ratio, resolvedTheme) : undefined
             const dayStyle: CSSProperties = {
               "--day-strength": day.value === null ? 0 : 0.14 + ratio * 0.42,
-              ...(threshold ? { "--day-color": thresholdPaint(threshold) } : {}),
+              ...(threshold ? { "--day-color": cellPaint(threshold) } : {}),
               ...(useThresholds && !threshold ? { "--day-strength": 0 } : {}),
               ...(rampFill ? { background: rampFill, color: readableTextColor(rampFill), borderColor: rampFill } : {}),
             } as CSSProperties
@@ -491,7 +488,7 @@ export function IncidentCalendar(props: WidgetRendererProps) {
         </div>
       </section>)}
     </div></div> : <EmptyState/>}
-    {widget.options?.showLegend!==false&&data.months.length>0&&<div className={styles.calendarLegend}><span><i className={styles.missingSwatch}/>No observations</span>{useThresholds ? <><span><i className={styles.unknownSwatch}/>Unknown or unmapped value</span>{thresholds.map((threshold,index)=><span key={index}><i className={styles.thresholdSwatch} style={{"--day-color":thresholdPaint(threshold)} as CSSProperties}/>{thresholdLabel(threshold,index)}</span>)}</> : <><span><i className={styles.recordedSwatch} style={colorRamp ? { background: densityRampGradient(colorRamp, resolvedTheme), width: 32, border: 0 } : undefined}/>Recorded day</span><span>Color intensity: absolute {config.aggregation === "count" ? "count" : config.aggregation}</span></>}</div>}
+    {widget.options?.showLegend!==false&&data.months.length>0&&<div className={styles.calendarLegend}><span><i className={styles.missingSwatch}/>No observations</span>{useThresholds ? <><span><i className={styles.unknownSwatch}/>Unknown or unmapped value</span>{thresholds.map((threshold,index)=><span key={index}><i className={styles.thresholdSwatch} style={{"--day-color":cellPaint(threshold)} as CSSProperties}/>{thresholdLabel(threshold,index)}</span>)}</> : <><span><i className={styles.recordedSwatch} style={colorRamp ? { background: densityRampGradient(colorRamp, resolvedTheme), width: 32, border: 0 } : undefined}/>Recorded day</span><span>Color intensity: absolute {config.aggregation === "count" ? "count" : config.aggregation}</span></>}</div>}
     <Notes result={result} truncated={data.frame.truncated}>{data.invalid>0&&<span>{data.invalid} records have missing or invalid dates</span>}{data.outside>0&&<span>{data.outside} observations are outside the displayed months</span>}</Notes>
   </div>
 }

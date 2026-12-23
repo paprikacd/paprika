@@ -81,7 +81,7 @@ export function MetricTable({
   const latestLabels = columnLabels(tableRows.map(row => row.latest?.value ?? NaN));
   const minLabels = columnLabels(tableRows.map(row => row.min));
   const maxLabels = columnLabels(tableRows.map(row => row.max));
-  const cellPadClass = cellSize === "compact" ? "py-0.5 text-[11px]" : cellSize === "spacious" ? "py-2.5 text-[13px]" : "";
+  const cellPadClass = cellSize === "compact" ? "py-0.5 text-[12px]" : cellSize === "spacious" ? "py-2.5 text-[13px]" : "";
   return (
     <div
       className={styles.tableWrap}

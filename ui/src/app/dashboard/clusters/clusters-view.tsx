@@ -4,42 +4,29 @@ import { Code, ConnectError, type PromiseClient } from "@connectrpc/connect"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 
-import {
-  useDataSources,
-  type DataSourceReading,
-} from "@/app/dashboard/clusters/data-sources"
+import { useDataSources } from "@/app/dashboard/clusters/data-sources"
 import { FleetStateNotice } from "@/components/fleet/fleet-states"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
-import { CapacityMeter } from "@/components/overview/capacity-meter"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Roster, RosterCell, RosterHead, RosterName, rosterNameClass, RosterRow, UseBar } from "@/components/line/roster"
+import { Section } from "@/components/line/section"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { PaprikaService } from "@/gen/paprika/v1/api_connect"
-import {
-  Cluster,
-  ClusterMode,
-  ClusterPhase,
-  DataClass,
-  DataState,
-  FleetConnectionState,
-  ListClustersRequest,
-  type ClusterNodePool,
-  type ClusterSatellite,
-} from "@/gen/paprika/v1/api_pb"
+import { DataClass, DataState, ListClustersRequest, type Cluster } from "@/gen/paprika/v1/api_pb"
 import { numbersAreReal } from "@/lib/data-state"
-import { getFleetClient } from "@/lib/fleet-client"
-import {
-  mergeFleetQuery,
-  parseFleetQuery,
-  serializeFleetQuery,
-  type FleetQueryState,
-} from "@/lib/fleet-query"
+import { getFleetClient, type FleetFacetBucket } from "@/lib/fleet-client"
+import { mergeFleetQuery, parseFleetQuery, serializeFleetQuery, type FleetQueryState } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { useConnection } from "@/lib/connection-context"
-import { STATUS_TONES, type StatusTone } from "@/lib/status-tone"
+import { cn } from "@/lib/utils"
 import { useFleetData } from "@/lib/use-fleet-data"
-import { PageBody, PageHead } from "@/components/line/page-head"
+import { clusterDetailHref, clusterKey, clusterName, clustersSay, connectionMark, count, modeWord, readMeter, since, sortClusters } from "./cluster-model"
+import { ClusterUse, NodePools } from "./cluster-parts"
+import { ReachDrawing } from "./reach-drawing"
 
 /**
  * Clusters, as this server can actually describe them.
@@ -68,8 +55,6 @@ export interface ClustersViewProps {
 }
 
 const MAX_LISTED_CLUSTERS = 60
-
-const counter = new Intl.NumberFormat("en-US")
 
 export function ClustersView({ client }: ClustersViewProps) {
   const resolved = useMemo(() => client ?? getFleetClient(), [client])
@@ -118,106 +103,97 @@ export function ClustersView({ client }: ClustersViewProps) {
     queryKey: ["console", "clusters"],
     queryFn: ({ signal }) => listClusters(resolved, signal),
   })
+  const [picked, setPicked] = useState("")
 
-  return (
-    <div>
-      <PageHead
-        title="Clusters"
-        say="Where your applications run."
-      />
-      <PageBody>
+  const rows = sortClusters(clusters.data?.clusters ?? [])
+  const shown = rows.find(cluster => clusterKey(cluster) === picked) ?? rows[0]
+  const now = clusters.dataUpdatedAt
+  const reading = clusters.isPending || probe.isLoading
+  const everything = clusters.data?.includesUnreferenced ?? false
+  const stale = inventory?.state === DataState.STALE ? since(inventory.observedAtUnixMs, now) : undefined
+  const meters = shown?.capacity
+  const beside = Boolean(meters?.cpu || meters?.memory || shown?.provider?.nodePools.length)
 
-      <FleetStateNotice status={fleet.status} />
+  return <div>
+    <PageHead
+      title="Clusters"
+      line={false}
+      say={clusters.isSuccess ? clustersSay(rows) : undefined}
+      actions={<Link href="/dashboard/map/" className={consoleButtonClass("quiet")}>Fleet map</Link>}
+    />
+    {clusters.isError ? <LineState kind="error" title="The registered clusters could not be read" className="mt-6"
+      action={<ConsoleButton onClick={() => void clusters.refetch()}>Try again</ConsoleButton>}>They may well be there. This page cannot tell.</LineState>
+      : reading ? <LineState kind="loading" title="Reading clusters" className="mt-6"/>
+      : !shown ? <LineState kind="empty" title={everything ? "No cluster is registered" : "No cluster here that you can see"} className="mt-6">
+        {everything ? "Register one, and Paprika can release to it." : "Only clusters that one of your applications targets are shown."}
+      </LineState>
+      : <>
+        <ReachDrawing cluster={shown} inventoryReason={inventory?.unavailableReason} now={now}/>
+        <div className={cn("mt-7 grid gap-10", beside && "lg:grid-cols-[minmax(0,7.6fr)_minmax(0,4.4fr)]")}>
+          <Section title="Registered clusters" meta={stale ? <StatusPill tone="degraded" label={`The machine counts are ${stale} old`}/> : count.format(rows.length)}>
+            <RegisteredTable rows={rows} shown={clusterKey(shown)} onShow={setPicked}/>
+            {!everything && <p className="pt-2.5 text-note text-muted-foreground">Only clusters that one of your applications targets are listed. The whole list takes an administrator.</p>}
+          </Section>
+          {beside && <div className="flex min-w-0 flex-col gap-8">
+            {meters?.cpu || meters?.memory ? <Section title={`How full ${clusterName(shown)} is`}>
+              {meters.cpu && <ClusterUse label="Processor" meter={meters.cpu}/>}
+              {meters.memory && <ClusterUse label="Memory" meter={meters.memory}/>}
+            </Section> : null}
+            {shown.provider?.nodePools.length ? <Section title="Its machines" meta={[shown.provider.type, shown.provider.region].filter(Boolean).join(", ") || undefined}><NodePools provider={shown.provider}/></Section> : null}
+          </div>}
+        </div>
+      </>}
+    <div className="mt-8"><FleetStateNotice status={fleet.status}/></div>
+    {result ? <Section title="Where applications point" meta={`${count.format(referenced.length)} in the fleet index, generation ${result.indexGeneration.toString()}`}>
+      <IndexTable referenced={referenced} state={state}/>
+    </Section> : null}
+  </div>
+}
 
-      {result ? (
-        <Blueprint>
-          <BoardHeader
-            title="Clusters in the fleet index"
-            meta={`${counter.format(referenced.length)} referenced · gen ${result.indexGeneration.toString()}`}
-          />
-          {referenced.length === 0 ? (
-            <p role="status" className="px-3.5 py-6 text-reason text-muted-foreground">
-              No cluster in this scope has an application targeting it.
-            </p>
-          ) : (
-            <>
-              <table
-                aria-label="Clusters in the fleet index"
-                className="w-full border-collapse text-left"
-              >
-                <thead>
-                  <tr className="bg-inset">
-                    <th
-                      scope="col"
-                      className="border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
-                    >
-                      Cluster
-                    </th>
-                    <th
-                      scope="col"
-                      className="border-b border-rule-strong px-3.5 py-1.5 text-right font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase"
-                    >
-                      Applications
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {referenced.slice(0, MAX_LISTED_CLUSTERS).map((facet) => (
-                    // Keyed on the namespaced object, not the label: two
-                    // clusters in different namespaces can share a name, and
-                    // labels alone collide as React keys and read as duplicate
-                    // rows.
-                    <tr
-                      key={
-                        facet.object
-                          ? `${facet.object.namespace}/${facet.object.name}`
-                          : facet.label
-                      }
-                      className="border-b border-rule-soft last:border-b-0"
-                    >
-                      <th scope="row" className="px-3.5 py-2 font-normal">
-                        <Link
-                          href={clusterHref(state, facet.object)}
-                          className="block font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
-                        >
-                          {facet.label}
-                        </Link>
-                        {facet.object?.namespace ? (
-                          <span className="block font-mono text-meta text-neutral-600">
-                            {facet.object.namespace}
-                          </span>
-                        ) : null}
-                      </th>
-                      <td className="px-3.5 py-2 text-right font-mono text-console tabular-nums">
-                        {counter.format(facet.count)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {referenced.length > MAX_LISTED_CLUSTERS ? (
-                <p className="border-t border-rule px-3.5 py-2 text-note text-muted-foreground">
-                  Showing the first {counter.format(MAX_LISTED_CLUSTERS)} of{" "}
-                  {counter.format(referenced.length)} clusters.
-                </p>
-              ) : null}
-            </>
-          )}
-        </Blueprint>
-      ) : null}
+function RegisteredTable({ rows, shown, onShow }: { rows: Cluster[]; shown: string; onShow: (key: string) => void }) {
+  return <Roster label="Registered clusters">
+    <thead><tr>
+      <RosterHead className="md:w-[30%]">Cluster</RosterHead><RosterHead className="max-md:text-right">State</RosterHead><RosterHead wide>Version</RosterHead>
+      <RosterHead wide end>Applications</RosterHead><RosterHead wide end>Nodes ready</RosterHead><RosterHead wide className="w-[16%]">Processor reserved</RosterHead>
+      {rows.length > 1 && <RosterHead><span className="sr-only">Show it above</span></RosterHead>}
+    </tr></thead>
+    <tbody>{rows.map(cluster => {
+      const key = clusterKey(cluster)
+      const { inventory } = cluster
+      return <RosterRow key={key} data-state={rows.length > 1 && key === shown ? "selected" : undefined}>
+        <RosterName note={`${modeWord(cluster.mode)}, ${count.format(cluster.applicationCount)} applications`}>
+          <Link href={clusterDetailHref(cluster)} className={rosterNameClass}>{clusterName(cluster)}</Link>
+          <span className="block font-mono text-meta text-muted-foreground [overflow-wrap:anywhere]">{key}</span>
+        </RosterName>
+        <RosterCell className="max-md:text-right"><StatusPill {...connectionMark(cluster)} className="whitespace-normal"/></RosterCell>
+        <RosterCell wide>{cluster.kubernetesVersion || <span className="text-muted-foreground">Not reported</span>}</RosterCell>
+        <RosterCell wide end>{count.format(cluster.applicationCount)}</RosterCell>
+        <RosterCell wide end>{inventory && numbersAreReal(inventory.state) ? `${count.format(inventory.readyNodeCount)} of ${count.format(inventory.nodeCount)}` : <span className="text-muted-foreground">Not known</span>}</RosterCell>
+        <RosterCell wide><UseBar percent={cluster.capacity?.cpu && readMeter(cluster.capacity.cpu).requestedShare} missing="Not known"/></RosterCell>
+        {rows.length > 1 && <RosterCell end><button type="button" aria-pressed={key === shown} aria-label={`Show ${clusterName(cluster)} above`} onClick={() => onShow(key)}
+          className="cursor-pointer text-note font-medium text-(--text-link) hover:underline aria-pressed:text-foreground pointer-coarse:min-h-11">{key === shown ? "Above" : "Show"}</button></RosterCell>}
+      </RosterRow>
+    })}</tbody>
+  </Roster>
+}
 
-      <div>
-        <RegistrationsBoard
-          reading={inventory}
-          isProbing={probe.isLoading}
-          clusters={clusters.data?.clusters}
-          includesUnreferenced={clusters.data?.includesUnreferenced ?? false}
-          failed={clusters.isError}
-        />
-      </div>
-      </PageBody>
-    </div>
-  )
+function IndexTable({ referenced, state }: { referenced: FleetFacetBucket[]; state: FleetQueryState }) {
+  if (referenced.length === 0) return <p role="status" className="pt-1 text-muted-foreground">No application in this scope targets a cluster.</p>
+  return <>
+    <Roster label="Clusters in the fleet index">
+      <thead><tr><RosterHead>Cluster</RosterHead><RosterHead>Namespace</RosterHead><RosterHead end>Applications</RosterHead></tr></thead>
+      <tbody>{referenced.slice(0, MAX_LISTED_CLUSTERS).map(facet => {
+        // Two clusters in different namespaces can share a name, so the key is the whole identity.
+        const key = facet.object ? `${facet.object.namespace}/${facet.object.name}` : facet.label
+        return <RosterRow key={key}>
+          <RosterName><Link href={clusterHref(state, facet.object)} className={rosterNameClass}>{facet.label}</Link></RosterName>
+          <RosterCell className="font-mono text-note">{facet.object?.namespace}</RosterCell>
+          <RosterCell end>{count.format(facet.count)}</RosterCell>
+        </RosterRow>
+      })}</tbody>
+    </Roster>
+    {referenced.length > MAX_LISTED_CLUSTERS ? <p className="pt-2.5 text-note text-muted-foreground">The first {count.format(MAX_LISTED_CLUSTERS)} of {count.format(referenced.length)} clusters.</p> : null}
+  </>
 }
 
 interface ClusterPage {
@@ -255,272 +231,6 @@ async function listClusters(
 }
 
 /**
- * The registrations board. Every figure is gated on its own source: node and
- * pod counts come from the inventory collector, the meters from capacity, the
- * policy chips from the Cluster spec. A cluster whose inventory is unavailable
- * still shows its policies and its connection — it just does not claim to know
- * how many nodes it has.
- */
-function RegistrationsBoard({
-  reading,
-  isProbing,
-  clusters,
-  includesUnreferenced,
-  failed,
-}: {
-  reading: DataSourceReading | undefined
-  isProbing: boolean
-  clusters: Cluster[] | undefined
-  includesUnreferenced: boolean
-  failed: boolean
-}) {
-  if (isProbing) {
-    return (
-      <p role="status" aria-live="polite" className="text-reason text-muted-foreground">
-        Checking which data sources are configured.
-      </p>
-    )
-  }
-
-  if (failed) {
-    return (
-      <Blueprint>
-        <BoardHeader title="Registered clusters" />
-        <p role="alert" className="px-3.5 py-5 text-reason text-muted-foreground">
-          Paprika could not read its cluster registrations, so this board is not
-          shown. Nothing here is missing; it is unknown.
-        </p>
-      </Blueprint>
-    )
-  }
-
-  const rows = clusters ?? []
-  if (rows.length === 0) {
-    return (
-      <Blueprint>
-        <BoardHeader title="Registered clusters" />
-        <p role="status" className="px-3.5 py-5 text-reason text-muted-foreground">
-          {includesUnreferenced
-            ? "No cluster is registered on this control plane."
-            : "No cluster registered in this scope has an application targeting it."}
-        </p>
-      </Blueprint>
-    )
-  }
-
-  const stale = reading?.state === DataState.STALE
-  return (
-    <Blueprint>
-      <BoardHeader
-        title="Registered clusters"
-        meta={`${counter.format(rows.length)} registered`}
-        actions={
-          stale && reading ? (
-            <StatusPill
-              tone="degraded"
-              label={`inventory stale · ${age(reading.observedAtUnixMs)} old`}
-            />
-          ) : undefined
-        }
-      />
-      <ul className="grid list-none grid-cols-1 gap-px bg-rule md:grid-cols-2 xl:grid-cols-3">
-        {rows.map((cluster) => (
-          <ClusterCard
-            key={clusterKey(cluster)}
-            cluster={cluster}
-            inventoryReason={reading?.unavailableReason}
-          />
-        ))}
-      </ul>
-      {!includesUnreferenced ? (
-        <p className="border-t border-rule px-3.5 py-2 text-note text-muted-foreground">
-          Only clusters an application you can read deploys to are listed.
-          Listing the whole registry requires admin.
-        </p>
-      ) : null}
-    </Blueprint>
-  )
-}
-
-function ClusterCard({
-  cluster,
-  inventoryReason,
-}: {
-  cluster: Cluster
-  inventoryReason: string | undefined
-}) {
-  const identity = cluster.identity
-  const name = cluster.displayName || identity?.name || "unknown"
-  const inventory = cluster.inventory
-  const inventoryReal = numbersAreReal(inventory?.state)
-  const satellite = cluster.satellite
-
-  return (
-    <li className="bg-card px-3.5 py-3">
-      <div className="flex items-start justify-between gap-2.5">
-        <div>
-          <Link
-            href={clusterDetailHref(cluster)}
-            className="font-cond text-count font-semibold tracking-[0.03em] text-foreground"
-          >
-            {name}
-          </Link>
-          {identity?.namespace ? (
-            <span className="block font-mono text-meta text-neutral-600">
-              {identity.namespace}
-            </span>
-          ) : null}
-        </div>
-        <StatusPill
-          tone={connectionTone(cluster.connection, cluster.phase)}
-          label={connectionLabel(cluster.connection)}
-        />
-      </div>
-
-      <p className="mt-0.5 font-mono text-meta text-neutral-600">
-        {[
-          clusterModeLabel(cluster.mode),
-          cluster.kubernetesVersion || "version not reported",
-        ].join(" · ")}
-      </p>
-
-      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-note text-muted-foreground">
-        <Stat value={counter.format(cluster.applicationCount)} tail="apps" />
-        <Stat value={counter.format(cluster.targetCount)} tail="targets" />
-        {inventoryReal && inventory ? (
-          <>
-            <Stat
-              value={`${counter.format(inventory.readyNodeCount)}/${counter.format(inventory.nodeCount)}`}
-              tail="nodes ready"
-            />
-            <Stat
-              value={`${counter.format(inventory.runningPodCount)}/${counter.format(inventory.podCount)}`}
-              tail="pods running"
-            />
-          </>
-        ) : null}
-      </div>
-
-      <PolicyChips policies={cluster.managementPolicies} />
-
-      {satellite ? <SatelliteLine satellite={satellite} /> : null}
-
-      {!inventoryReal && inventoryReason ? (
-        <p className="mt-1.5 text-meta text-muted-foreground">
-          Node and pod counts are unavailable: {inventoryReason}
-        </p>
-      ) : null}
-
-      {cluster.capacity?.cpu || cluster.capacity?.memory ? (
-        <div className="mt-3 flex flex-col gap-2.5 border-t border-rule-soft pt-2.5">
-          {cluster.capacity.cpu ? (
-            <CapacityMeter label="CPU" meter={cluster.capacity.cpu} />
-          ) : null}
-          {cluster.capacity.memory ? (
-            <CapacityMeter label="MEMORY" meter={cluster.capacity.memory} />
-          ) : null}
-        </div>
-      ) : null}
-
-      <NodePools
-        pools={cluster.provider?.nodePools}
-        providerType={cluster.provider?.type}
-      />
-    </li>
-  )
-}
-
-/**
- * Policies are shown as chips because the set answers "what will Paprika do
- * here". Empty is rendered explicitly: a cluster that grants nothing is a
- * deliberate configuration, and a blank row would read as missing data.
- */
-function PolicyChips({ policies }: { policies: readonly string[] }) {
-  if (policies.length === 0) {
-    return (
-      <p className="mt-2 font-mono text-meta text-degraded">
-        policies: none — Paprika will not read or write this cluster
-      </p>
-    )
-  }
-  return (
-    <ul
-      className="mt-2 flex list-none flex-wrap gap-1"
-      aria-label="Management policies"
-    >
-      {policies.map((policy) => (
-        <li
-          key={policy}
-          className="border border-rule px-1.5 py-0.5 font-mono text-meta text-neutral-700"
-        >
-          {policy}
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-/**
- * What the satellite last said it was doing. An empty `operatingState` means it
- * never reported one, and that is shown as "not reported" rather than inferred
- * from the age of `lastSeen`.
- */
-function SatelliteLine({ satellite }: { satellite: ClusterSatellite }) {
-  const parts = [
-    satellite.autonomy ? `autonomy ${satellite.autonomy}` : "",
-    satellite.operatingState || "state not reported",
-    satellite.lastSeenUnixMs > BigInt(0)
-      ? `seen ${age(satellite.lastSeenUnixMs)} ago`
-      : "never reported",
-  ].filter(Boolean)
-
-  return (
-    <p className="mt-1 font-mono text-meta text-neutral-600">
-      satellite · {parts.join(" · ")}
-    </p>
-  )
-}
-
-function NodePools({
-  pools,
-  providerType,
-}: {
-  pools: readonly ClusterNodePool[] | undefined
-  providerType: string | undefined
-}) {
-  if (!pools || pools.length === 0) {
-    return null
-  }
-  return (
-    <div className="mt-2 border-t border-rule-soft pt-2">
-      <p className="font-mono text-kicker tracking-[0.14em] text-neutral-600 uppercase">
-        {providerType ? `${providerType} node pools` : "node pools"}
-      </p>
-      <ul className="mt-1 list-none">
-        {pools.map((pool) => (
-          <li key={pool.name} className="font-mono text-meta text-neutral-700">
-            {pool.name} · {counter.format(pool.nodeCount)} nodes
-            {pool.machineType ? ` · ${pool.machineType}` : ""}
-            {pool.autoScaled ? " · autoscaled" : ""}
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-function Stat({ value, tail }: { value: string; tail: string }) {
-  return (
-    <span className="whitespace-nowrap">
-      <span className="font-cond text-name font-semibold text-foreground tabular-nums">
-        {value}
-      </span>
-      {tail ? ` ${tail}` : ""}
-    </span>
-  )
-}
-
-/**
  * A cluster facet always carries its object identity, which is what the
  * application list filters on. Without one there is nothing to narrow by, so
  * the link opens the unfiltered list rather than inventing a filter.
@@ -536,77 +246,4 @@ function clusterHref(
     })
   )
   return `/dashboard/applications/?${params.toString()}`
-}
-
-/** The detail page is scoped by the cluster's own identity. */
-function clusterDetailHref(cluster: Cluster): string {
-  const identity = cluster.identity
-  if (!identity) {
-    return "/dashboard/clusters/"
-  }
-  const params = new URLSearchParams({
-    namespace: identity.namespace,
-    name: identity.name,
-  })
-  return `/dashboard/clusters/detail/?${params.toString()}`
-}
-
-function clusterKey(cluster: Cluster): string {
-  const identity = cluster.identity
-  return identity ? `${identity.namespace}/${identity.name}` : cluster.server
-}
-
-function clusterModeLabel(mode: ClusterMode): string {
-  switch (mode) {
-    case ClusterMode.IN_CLUSTER:
-      return "in-cluster"
-    case ClusterMode.DIRECT:
-      return "direct"
-    case ClusterMode.AGENT:
-      return "agent"
-    default:
-      return "mode unknown"
-  }
-}
-
-function connectionLabel(connection: FleetConnectionState): string {
-  switch (connection) {
-    case FleetConnectionState.HEALTHY:
-      return "Connected"
-    case FleetConnectionState.UNHEALTHY:
-      return "Degraded"
-    case FleetConnectionState.DISABLED:
-      return "Disabled"
-    case FleetConnectionState.NOT_CONFIGURED:
-      return "Not configured"
-    default:
-      return STATUS_TONES.unknown.label
-  }
-}
-
-function connectionTone(
-  connection: FleetConnectionState,
-  phase: ClusterPhase
-): StatusTone {
-  switch (connection) {
-    case FleetConnectionState.HEALTHY:
-      return phase === ClusterPhase.UNHEALTHY ? "degraded" : "healthy"
-    case FleetConnectionState.UNHEALTHY:
-      return "failed"
-    case FleetConnectionState.DISABLED:
-      return "pending"
-    default:
-      return "unknown"
-  }
-}
-
-function age(observedAtUnixMs: bigint): string {
-  const seconds = Math.max(
-    0,
-    Math.round((Date.now() - Number(observedAtUnixMs)) / 1000)
-  )
-  if (seconds < 60) return `${seconds}s`
-  const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m`
-  return `${Math.floor(minutes / 60)}h`
 }

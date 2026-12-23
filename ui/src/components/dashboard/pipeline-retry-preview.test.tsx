@@ -128,18 +128,18 @@ describe("PipelineRetryPreviewPanel", () => {
       />
     )
 
-    expect(screen.getByText("Review retry · Deploy")).toBeInTheDocument()
-    expect(screen.getAllByText("3 preserved · 3 affected").length).toBeGreaterThan(0)
+    expect(screen.getByRole("heading", { name: "Try Deploy again" })).toBeInTheDocument()
+    expect(screen.getByText(/^3 steps are kept, 3 run again\./)).toBeInTheDocument()
     expect(screen.getByText("Assigned after acceptance")).toBeInTheDocument()
-    expect(screen.getByText(/rv rv-opaque-42/)).toBeInTheDocument()
+    expect(screen.getByText("rv-opaque-42")).toBeInTheDocument()
     expect(screen.getByText("Terminal confirmed")).toBeInTheDocument()
     expect(screen.getByText("Complete")).toBeInTheDocument()
     expect(screen.getByText(/32-attempt limit/)).toBeInTheDocument()
     // Skipped Smoke/Verify have no invented Job rows.
-    expect(screen.getByText("Observed prior Jobs (1)")).toBeInTheDocument()
+    expect(screen.getByText("Jobs seen before (1)")).toBeInTheDocument()
     expect(screen.queryByText(/pipe-281-smoke/i)).not.toBeInTheDocument()
 
-    const retryBtn = screen.getByRole("button", { name: "Retry 3 steps" })
+    const retryBtn = screen.getByRole("button", { name: "Run 3 steps again" })
     expect(retryBtn).toBeEnabled()
     await userEvent.click(retryBtn)
     expect(onConfirmRetry).toHaveBeenCalledTimes(1)
@@ -179,7 +179,7 @@ describe("PipelineRetryPreviewPanel", () => {
       />
     )
 
-    expect(screen.getByRole("button", { name: "Retry blocked" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Cannot run again" })).toBeDisabled()
     expect(screen.getByText("Evidence unavailable")).toBeInTheDocument()
     expect(screen.getByText("Unknown")).toBeInTheDocument()
     expect(
@@ -206,11 +206,11 @@ describe("PipelineRetryPreviewPanel", () => {
     )
 
     const alert = screen.getByRole("alert")
-    expect(alert).toHaveTextContent("Retry not started")
+    expect(alert).toHaveTextContent("It did not start.")
     expect(alert).toHaveTextContent("resource version mismatch")
-    expect(screen.queryByText(/Retry accepted/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/running again/i)).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole("button", { name: "Refresh preview" }))
+    await userEvent.click(screen.getByRole("button", { name: "Look again" }))
     expect(onRefresh).toHaveBeenCalledTimes(1)
 
     rerender(
@@ -230,6 +230,6 @@ describe("PipelineRetryPreviewPanel", () => {
     )
 
     expect(screen.getByRole("status")).toHaveTextContent("New execution ID: retry-170000999")
-    expect(screen.getByRole("button", { name: "Retry accepted" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Started again" })).toBeDisabled()
   })
 })

@@ -138,10 +138,11 @@ export function useDashboardView(dashboardId: string, example: boolean) {
     if (method === "none") return
     const url = serialiseDashboardView(state, { example: options.example ?? exampleMode.current, bridge })
     if (bridge.routing === "memory") return
-    // A step that leaves the address unchanged (re-picking the applied value) adds no Back entry.
+    // A step that leaves the address unchanged (re-picking the applied value) adds no Back entry. No state is passed: a
+    // host router (Next) keeps its own beside the entry, and takes a write that carries its state for its own, unseen.
     if (method === "push") {
-      if (new URL(url, location.href).href !== location.href) window.history.pushState(window.history.state, "", url)
-    } else window.history.replaceState(window.history.state, "", url)
+      if (new URL(url, location.href).href !== location.href) window.history.pushState(null, "", url)
+    } else window.history.replaceState(null, "", url)
   }, [bridge])
   // Writes the address for an action, then makes the view current. A write that throws
   // leaves the view unchanged, so the caller decides what to show.

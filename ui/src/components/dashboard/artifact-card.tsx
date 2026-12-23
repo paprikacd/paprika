@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils"
  * reference so React sees one stable type per branch.
  */
 function ArtifactIcon({ artifact }: { artifact: ArtifactRef }) {
-  const className = "size-3.5 flex-none text-steel-700"
+  const className = "size-3.5 flex-none text-muted-foreground"
   const kind = artifact.kind.toLowerCase()
   if (kind.includes("oci") || kind.includes("image")) {
     return <Package aria-hidden className={className} />
@@ -120,20 +120,22 @@ export function ArtifactCard({
   return (
     <li
       className={cn(
-        "flex items-center gap-2.5 border-b border-rule-soft px-3 py-2",
+        "flex min-h-11 items-center gap-2.5 border-b border-rule py-2 last:border-b-0",
         className
       )}
     >
       <ArtifactIcon artifact={artifact} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-mono text-note">{title}</p>
+        <p title={title} className="truncate font-mono text-note">
+          {title}
+        </p>
         {meta.length > 0 ? (
-          <p className="truncate text-meta text-neutral-600">
-            {meta.join(" · ")}
+          <p className="truncate text-note text-muted-foreground">
+            {meta.join(", ")}
           </p>
         ) : null}
         {artifact.phase === "Failed" && artifact.failedReason ? (
-          <p className="mt-0.5 text-meta text-status-failed-text">
+          <p className="mt-0.5 text-note text-status-failed-text">
             {artifact.failedReason}
           </p>
         ) : null}

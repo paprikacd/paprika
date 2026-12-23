@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { TemplatesClient } from "@/app/dashboard/templates/templates-view"
@@ -77,6 +77,11 @@ describe("TemplatesView", () => {
 
     const notReady = within(table).getByRole("row", { name: /regional-web/ })
     expect(within(notReady).getByText("Not ready")).toBeInTheDocument()
+
+    expect(screen.getByText("One definition, many applications. 2 sets make 6 applications. 1 is not ready.")).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Not ready 1" }))
+    expect(screen.queryByRole("link", { name: "platform-charts" })).not.toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "regional-web" })).toBeInTheDocument()
   })
 
   it("reports a phase it does not recognise verbatim rather than guessing", async () => {
@@ -94,7 +99,7 @@ describe("TemplatesView", () => {
     renderView(client([]))
 
     expect(
-      await screen.findByText("No ApplicationSets are visible in this scope."),
+      await screen.findByText("No set is visible in this scope"),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole("table", { name: "ApplicationSets" }),
@@ -108,7 +113,7 @@ describe("TemplatesView", () => {
     renderView(fake as unknown as ReturnType<typeof client>)
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Paprika could not list ApplicationSets",
+      "The sets could not be read",
     )
   })
 
@@ -117,7 +122,7 @@ describe("TemplatesView", () => {
     const fake = client([])
     renderView(fake)
 
-    await screen.findByText("No ApplicationSets are visible in this scope.")
+    await screen.findByText("No set is visible in this scope")
     expect(fake.listApplicationSets).toHaveBeenCalledWith(
       { namespace: "platform" },
       expect.anything(),
@@ -128,7 +133,7 @@ describe("TemplatesView", () => {
     const both = client([])
     renderView(both)
 
-    await screen.findAllByText("No ApplicationSets are visible in this scope.")
+    await screen.findAllByText("No set is visible in this scope")
     expect(both.listApplicationSets).toHaveBeenCalledWith({}, expect.anything())
   })
 })

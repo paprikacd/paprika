@@ -4,13 +4,13 @@ import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 
 import { PipelineYAMLEditor } from "@/components/dashboard/pipeline-yaml-editor"
-import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
+import { PageLoading } from "@/components/line/page-head"
 
 export default function PipelineEditorPage() {
   return (
     <Suspense
       fallback={
-        <PageLoading title="YAML editor">Loading</PageLoading>
+        <PageLoading title="Pipeline">Reading the pipeline</PageLoading>
       }
     >
       <PipelineEditorView />
@@ -25,18 +25,10 @@ function PipelineEditorView() {
   const cloneMode = searchParams.get("clone") === "1"
 
   return (
-    <div>
-      <PageHead
-        title="YAML editor"
-        say="Write a pipeline by hand. It is checked before it is saved."
-      />
-      <PageBody>
-        <PipelineYAMLEditor
-          initialNamespace={namespace}
-          initialName={name}
-          cloneMode={cloneMode}
-        />
-      </PageBody>
-    </div>
+    <PipelineYAMLEditor
+      initialNamespace={namespace}
+      initialName={name}
+      cloneMode={cloneMode}
+    />
   )
 }

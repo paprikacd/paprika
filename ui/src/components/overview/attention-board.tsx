@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 
+import { consoleButtonClass } from "@/components/ui/console-button"
 import { StatusGlyph } from "@/components/ui/status-chip"
 import {
   FleetCapability,
@@ -12,20 +13,21 @@ import {
   type ApplicationSummary,
 } from "@/gen/paprika/v1/api_pb"
 import type { FleetQueryState } from "@/lib/fleet-query"
-import { STATUS_TONES, healthTone } from "@/lib/status-tone"
+import { healthTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
-import { BoardEmpty, BoardFootnote } from "./overview-board"
+import { BoardEmpty, BoardFootnote, More } from "./overview-board"
 import { formatAge, plural } from "./data-state"
 import {
   applicationHref,
   diffHref,
   inventoryHref,
+  keyOf,
   repositoryHref,
 } from "./overview-links"
 
 /**
- * Why an application is in the queue, said only in terms the fleet row can
+ * Why an application is on the list, said only in terms the fleet row can
  * substantiate.
  *
  * The fleet index derives a specific label from the application's conditions
@@ -37,19 +39,19 @@ import {
 export function attentionReason(application: ApplicationSummary): string {
   if (application.attentionLabel) {
     return application.attentionDetail
-      ? `${application.attentionLabel} — ${application.attentionDetail}`
+      ? `${sentence(application.attentionLabel)} ${application.attentionDetail}`
       : application.attentionLabel
   }
 
   const parts: string[] = []
 
   if (application.repositoryConnection === FleetConnectionState.UNHEALTHY) {
-    parts.push("Source unreachable — last good sync retained")
+    parts.push("Its source cannot be reached, so the last good sync stays")
   }
 
   switch (application.health) {
     case FleetHealth.FAILED:
-      parts.push("Workload failing")
+      parts.push("Its workload is failing")
       break
     case FleetHealth.MISSING:
       parts.push(
@@ -59,10 +61,10 @@ export function attentionReason(application: ApplicationSummary): string {
       )
       break
     case FleetHealth.DEGRADED:
-      parts.push("Health checks failing")
+      parts.push("Its health checks are failing")
       break
     case FleetHealth.PROGRESSING:
-      parts.push("Progressing")
+      parts.push("Still settling")
       break
     default:
       break
@@ -70,7 +72,9 @@ export function attentionReason(application: ApplicationSummary): string {
 
   if (application.blockedGateCount > 0) {
     parts.push(
-      `${application.blockedGateCount} approval ${plural(application.blockedGateCount, "gate")} blocked`
+      application.blockedGateCount === 1
+        ? "One approval is waiting"
+        : `${application.blockedGateCount} approvals are waiting`
     )
   }
 
@@ -78,21 +82,26 @@ export function attentionReason(application: ApplicationSummary): string {
     application.rolloutState === FleetRolloutState.PAUSED &&
     application.blockedGateCount === 0
   ) {
-    parts.push("Rollout paused")
+    parts.push("Its rollout is paused")
   }
 
   if (application.sync === FleetSyncState.OUT_OF_SYNC) {
     parts.push(
       application.driftCount > 0
-        ? `${application.driftCount} ${plural(application.driftCount, "field")} drifted from the rendered manifest`
-        : "Drifted from the rendered manifest"
+        ? `${application.driftCount} ${plural(application.driftCount, "resource")} ${application.driftCount === 1 ? "differs" : "differ"} from Git`
+        : "It differs from Git"
     )
   }
 
   if (parts.length === 0) {
-    return `Ranked by blast radius · ${application.resourceCount} ${plural(application.resourceCount, "resource")} managed`
+    return `Listed for its reach: ${application.resourceCount} ${plural(application.resourceCount, "resource")}`
   }
-  return parts.slice(0, 2).join(" · ")
+  return parts.slice(0, 2).join(". ")
+}
+
+/** A label from the index has no full stop of its own when more follows. */
+function sentence(label: string): string {
+  return /[.!?]$/.test(label) ? label : `${label}.`
 }
 
 export interface AttentionAction {
@@ -139,13 +148,16 @@ export function attentionAction(
   }
 }
 
+/** Rows the column opens with; the rest of the window unfolds under them. */
+const FIRST = 5
+
 /**
- * Board 03 — the server-ranked attention window.
+ * What needs a person, the most far-reaching first.
  *
  * The ranking is `sort=impact` inside `GetSystemStatus`, so the order here is
- * the fleet service's order, not a client re-sort of one page. The board never
- * claims to show everything: `attentionTotal` and the queue link say how much
- * is behind it.
+ * the fleet service's order, not a client re-sort of one page. The column
+ * never claims to show everything: `attentionTotal` and the queue link say how
+ * much is behind it.
  */
 export function AttentionBoard({
   applications,
@@ -161,70 +173,38 @@ export function AttentionBoard({
   state: FleetQueryState
 }) {
   if (applications.length === 0) {
-    return <BoardEmpty>Nothing in scope needs attention.</BoardEmpty>
+    return <BoardEmpty>Nothing needs you.</BoardEmpty>
   }
+
+  // One red action to a page: the first thing that waits for an approval.
+  const primary = applications.find(
+    (application) => attentionAction(application, state).label === "Approve"
+  )
+  const rows = (some: readonly ApplicationSummary[]) => (
+    <ol className="list-none">
+      {some.map((application) => (
+        <AttentionRow
+          key={keyOf(application.identity)}
+          application={application}
+          action={attentionAction(application, state)}
+          primary={application === primary}
+          now={now}
+        />
+      ))}
+    </ol>
+  )
 
   return (
     <>
-      <ol className="list-none">
-        {applications.map((application, position) => {
-          const identity = application.identity
-          const tone = healthTone(application.health)
-          const spec = STATUS_TONES[tone]
-          const action = attentionAction(application, state)
-          const name = identity?.name ?? "unknown"
-          return (
-            <li
-              key={`${identity?.namespace ?? ""}/${name}`}
-              className={cn(
-                "grid grid-cols-[1.25rem_1rem_minmax(0,1fr)_auto_5rem] items-center gap-2 border-b border-rule-soft border-l-[3px] py-1.5 pr-3.5 pl-2.5",
-                spec.line,
-                position < 3 ? spec.fill : "bg-card"
-              )}
-            >
-              <span className="font-mono text-meta text-neutral-500">
-                {String(position + 1).padStart(2, "0")}
-              </span>
-              <StatusGlyph tone={tone} />
-              <span className="min-w-0">
-                <span className="flex items-baseline gap-1.5">
-                  <Link
-                    href={applicationHref(identity)}
-                    className="truncate font-cond text-count font-semibold tracking-[0.02em] text-foreground"
-                  >
-                    {name}
-                  </Link>
-                  <span className="truncate font-mono text-meta text-neutral-500">
-                    {identity?.namespace}
-                  </span>
-                </span>
-                <span className="mt-px block truncate text-reason text-muted-foreground">
-                  {attentionReason(application)}
-                </span>
-              </span>
-              <span className="font-mono text-meta whitespace-nowrap text-neutral-600">
-                {formatAge(application.lastTransitionUnixMs, now)}
-              </span>
-              <Link
-                href={action.href}
-                aria-label={`${action.label} — ${name}`}
-                className={cn(
-                  "inline-flex h-6 min-h-6 w-full items-center justify-center rounded-[2px] border bg-card text-micro font-semibold tracking-[0.02em] no-underline hover:bg-inset hover:no-underline pointer-coarse:h-11",
-                  spec.line,
-                  spec.text
-                )}
-              >
-                {action.label}
-              </Link>
-            </li>
-          )
-        })}
-      </ol>
+      {rows(applications.slice(0, FIRST))}
+      {applications.length > FIRST ? (
+        <More label={`Show ${applications.length - FIRST} more here`}>
+          {rows(applications.slice(FIRST))}
+        </More>
+      ) : null}
       <BoardFootnote>
-        <span>
-          Showing {applications.length} of {attentionTotal.toString()} ranked by
-          blast radius.
-        </span>
+        {applications.length} of {attentionTotal.toString()}, sorted by how much
+        each one affects.{" "}
         {hasMore ? (
           <Link
             href={inventoryHref(state, {
@@ -232,12 +212,61 @@ export function AttentionBoard({
               sort: "impact",
               direction: "desc",
             })}
-            className="ml-auto whitespace-nowrap"
           >
-            Open the full queue →
+            Open the queue
           </Link>
         ) : null}
       </BoardFootnote>
     </>
+  )
+}
+
+function AttentionRow({
+  application,
+  action,
+  primary,
+  now,
+}: {
+  application: ApplicationSummary
+  action: AttentionAction
+  primary: boolean
+  now: number
+}) {
+  const identity = application.identity
+  const name = identity?.name ?? "name not reported"
+  const reason = attentionReason(application)
+  return (
+    <li className="flex items-center gap-3 border-b border-rule py-2.5">
+      <StatusGlyph tone={healthTone(application.health)} />
+      <span className="min-w-0 flex-1">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <Link
+            href={applicationHref(identity)}
+            className="truncate font-cond text-count leading-6 font-semibold text-foreground"
+          >
+            {name}
+          </Link>
+          <span className="flex-none text-note text-muted-foreground">
+            {identity?.namespace}
+          </span>
+        </span>
+        <span title={reason} className="block truncate text-note text-(--text-secondary) first-letter:uppercase">
+          {reason}
+        </span>
+      </span>
+      <span className="flex-none text-note text-muted-foreground tabular-nums">
+        {formatAge(application.lastTransitionUnixMs, now)}
+      </span>
+      <Link
+        href={action.href}
+        aria-label={`${action.label} ${name}`}
+        className={cn(
+          consoleButtonClass(primary ? "primary" : "secondary"),
+          "h-[30px] flex-none px-3 text-note"
+        )}
+      >
+        {action.label}
+      </Link>
+    </li>
   )
 }

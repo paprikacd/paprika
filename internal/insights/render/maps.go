@@ -255,7 +255,7 @@ func mapStyleColors(t Theme, style string) (ocean, landFill, landStroke, gridCol
 		case "minimal":
 			return t.Empty, WithAlpha(t.Border, 0.45), WithAlpha(t.Muted, 0.28), WithAlpha(t.Border, 0.42)
 		default: // editorial
-			return mustHex("#0c1118"), mustHex("#1b2330"), mustHex("#2e3a4c"), WithAlpha(t.Grid, 0.65)
+			return t.Bg, t.Grid, t.Border, WithAlpha(t.Grid, 0.65)
 		}
 	}
 	switch style {
@@ -266,7 +266,7 @@ func mapStyleColors(t Theme, style string) (ocean, landFill, landStroke, gridCol
 	case "minimal":
 		return t.Empty, mustHex("#eceff4"), mustHex("#cfd6e0"), WithAlpha(t.Border, 0.55)
 	default: // editorial
-		return mustHex("#f5f7fa"), mustHex("#e6ebf1"), mustHex("#c2cbd7"), WithAlpha(t.Grid, 0.72)
+		return t.Bg, t.Grid, t.Border, WithAlpha(t.Grid, 0.72)
 	}
 }
 
@@ -284,8 +284,7 @@ func drawGeographicBase(c *Canvas, t Theme, w Widget, frame Rect, showGrid, show
 	proj := newMapProjection(frame, w.Options.MapRegion, showCoords)
 	ocean, landFill, landStroke, gridCol := mapStyleColors(t, style)
 
-	c.FillRoundedRect(frame.X, frame.Y, frame.W, frame.H, 6, ocean)
-	c.StrokeRoundedRect(frame.X, frame.Y, frame.W, frame.H, 6, 0.8, t.Border)
+	c.FillRect(frame.X, frame.Y, frame.W, frame.H, ocean)
 
 	// Clip map geometry cleanly to the fitted projection plane.
 	c.PushClip(proj.fit.X, proj.fit.Y, proj.fit.W, proj.fit.H)
@@ -363,14 +362,14 @@ func drawGeographicBase(c *Canvas, t Theme, w Widget, frame Rect, showGrid, show
 
 	// Coordinate axis labels around the fitted viewport when requested.
 	if showCoords {
-		tickSt := TextStyle{Family: FontMono, Size: 7.5, Color: t.Muted, Align: AlignRight}
+		tickSt := TextStyle{Family: FontRegular, Size: axisTextSize, Color: t.Muted, Align: AlignRight}
 		for _, lat := range gridTicks(proj.region.latMin, proj.region.latMax, step) {
 			pt, _ := proj.projectLatLon(lat, 0)
 			if pt.Y >= proj.fit.Y+5 && pt.Y <= proj.fit.Y+proj.fit.H-3 {
 				c.DrawText(formatLatTick(lat), proj.fit.X-3, pt.Y+2.5, tickSt)
 			}
 		}
-		lonSt := TextStyle{Family: FontMono, Size: 7.5, Color: t.Muted, Align: AlignCenter}
+		lonSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignCenter}
 		lastX := -1e9
 		for _, lon := range gridTicks(proj.region.lonMin, proj.region.lonMax, step) {
 			pt, _ := proj.projectLatLon(0, lon)
@@ -383,11 +382,11 @@ func drawGeographicBase(c *Canvas, t Theme, w Widget, frame Rect, showGrid, show
 
 	// Quiet regional badge in top-left when zoomed into a sub-global viewport.
 	if proj.region.id != "global" {
-		pillSt := TextStyle{Family: FontMedium, Size: 8.5, Color: t.Muted, Align: AlignLeft}
+		pillSt := TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
 		tw := c.MeasureText(proj.region.label, pillSt)
 		px, py := frame.X+6, frame.Y+6
-		c.FillRoundedRect(px, py, tw+10, 15, 3, WithAlpha(t.Surface, 0.88))
-		c.StrokeRoundedRect(px, py, tw+10, 15, 3, 0.6, t.Border)
+		c.FillRect(px, py, tw+10, 15, WithAlpha(t.Surface, 0.88))
+		c.StrokeRoundedRect(px, py, tw+10, 15, markRadius, 0.6, t.Border)
 		c.DrawText(proj.region.label, px+5, py+10.5, pillSt)
 	}
 
@@ -575,7 +574,7 @@ func drawConnectionMapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	})
 
 	showLbls := w.Options.MapShowLabels == nil || *w.Options.MapShowLabels
-	lblSt := TextStyle{Family: FontMedium, Size: 8.8, Color: t.Ink, Align: AlignLeft}
+	lblSt := TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
 	var placedLabels []Rect
 	labelBudget := 12
 
@@ -623,8 +622,8 @@ func drawConnectionMapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			c.FillCircle(pt.X, pt.Y, r*1.6, WithAlpha(col, 0.28))
 			c.FillCircle(pt.X, pt.Y, r, WithAlpha(col, 0.85))
 		} else {
-			c.FillCircle(pt.X, pt.Y, r*1.5, WithAlpha(col, 0.18))
-			c.FillCircle(pt.X, pt.Y, r, WithAlpha(col, 0.72))
+			c.FillCircle(pt.X, pt.Y, r+1.5, t.Bg)
+			c.FillCircle(pt.X, pt.Y, r, col)
 			c.StrokeCircle(pt.X, pt.Y, r, 1.2, col)
 		}
 	}
@@ -701,7 +700,7 @@ func drawConnectionMapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 				st := lblSt
 				st.Align = cand.align
 				placedLabels = append(placedLabels, b)
-				c.FillRoundedRect(b.X-1, b.Y, b.W+2, b.H, 2.5, WithAlpha(t.Surface, 0.78))
+				c.FillRect(b.X-1, b.Y, b.W+2, b.H, WithAlpha(t.Surface, 0.78))
 				c.DrawText(txt, cand.lx, cand.ly, st)
 				break
 			}
@@ -714,7 +713,7 @@ func drawConnectionMapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		fy := mapFrame.Y + mapFrame.H + 12
 		curX := body.X
 		if hasLegend {
-			legSt := TextStyle{Family: FontRegular, Size: 8.5, Color: t.Muted, Align: AlignLeft}
+			legSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
 			for _, th := range w.Options.Thresholds {
 				col := t.StatusUnknown
 				if th.Color != "" {
@@ -748,7 +747,7 @@ func drawConnectionMapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		if invalid > 0 {
 			notes = append(notes, fmt.Sprintf("%d unlocated", invalid))
 		}
-		noteSt := TextStyle{Family: FontRegular, Size: 8.5, Color: t.Muted, Align: AlignRight}
+		noteSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 		c.DrawText(strings.Join(notes, " · "), body.X+body.W, fy, noteSt)
 	}
 
@@ -874,8 +873,6 @@ func drawGeoHeatmapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		hexRadiusScreen = radius * min(proj.scaleToFitX, proj.scaleToFitY) * 0.94
 	} else {
 		// Record honeycomb grid mode (1 hexagon per record).
-		c.FillRoundedRect(plotFrame.X, plotFrame.Y, plotFrame.W, plotFrame.H, 6, t.Empty)
-		c.StrokeRoundedRect(plotFrame.X, plotFrame.Y, plotFrame.W, plotFrame.H, 6, 0.8, t.Border)
 		nRows := int(math.Ceil(float64(len(rows)) / float64(gridCols)))
 		if nRows < 1 {
 			nRows = 1
@@ -1004,7 +1001,7 @@ func drawGeoHeatmapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 				lbl = strconv.Itoa(b.count)
 			}
 			ink := ContrastInk(fillCol)
-			st := TextStyle{Family: FontMono, Size: min(9.0, hexRadiusScreen*0.58), Color: ink, Align: AlignCenter}
+			st := TextStyle{Family: FontRegular, Size: min(9.0, hexRadiusScreen*0.58), Color: ink, Align: AlignCenter}
 			if c.MeasureText(lbl, st) <= hexRadiusScreen*1.55 {
 				c.DrawText(lbl, center.X, center.Y+st.Size*0.35, st)
 			}
@@ -1028,8 +1025,8 @@ func drawGeoHeatmapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			r := float64(i) / float64(steps-1)
 			c.FillRect(barX+float64(i)*segW, fy+2, segW+0.5, barH, t.SampleRamp(w.Options.ColorRamp, r))
 		}
-		c.StrokeRoundedRect(barX, fy+2, barW, barH, 2, 0.6, t.Border)
-		lblSt := TextStyle{Family: FontMono, Size: 8.2, Color: t.Muted, Align: AlignLeft}
+		c.StrokeRoundedRect(barX, fy+2, barW, barH, markRadius, 0.6, t.Border)
+		lblSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
 		rangeTxt := fmt.Sprintf("%s – %s", FormatValue(minV, unit, w.Options.Decimals), FormatValue(maxV, unit, w.Options.Decimals))
 		c.DrawText(rangeTxt, barX+barW+6, fy+8.5, lblSt)
 	}
@@ -1049,7 +1046,7 @@ func drawGeoHeatmapWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	if invalid > 0 {
 		notes = append(notes, fmt.Sprintf("%d unlocated", invalid))
 	}
-	noteSt := TextStyle{Family: FontRegular, Size: 8.5, Color: t.Muted, Align: AlignRight}
+	noteSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 	c.DrawText(strings.Join(notes, " · "), body.X+body.W, fy+8.5, noteSt)
 
 	return "ready"
@@ -1062,7 +1059,7 @@ func drawRegionalBarFallback(c *Canvas, t Theme, w Widget, body Rect, badge stri
 		return "empty"
 	}
 	sort.SliceStable(items, func(i, j int) bool { return items[i].value > items[j].value })
-	st := TextStyle{Family: FontRegular, Size: 9.5, Color: t.Muted, Align: AlignRight}
+	st := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 	c.DrawText(badge, body.X+body.W, body.Y+10, st)
 	sub := Rect{X: body.X, Y: body.Y + 16, W: body.W, H: max(20.0, body.H-16)}
 	maxV := 0.0

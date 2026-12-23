@@ -18,7 +18,7 @@ export async function verifyPrecision({ page, width, api, panel, tooltip, showCe
     const before = (await api("dashboards/explorer-board")).document
     await openDashboardEditor(page)
     await page.getByRole("button", { name: "Edit Parent health", exact: true }).click()
-    await panel().getByRole("tab", { name: "Tooltips", exact: true }).click()
+    await panel().getByRole("tab", { name: "When you point", exact: true }).click()
     await panel().getByLabel("Details decimal places", { exact: true }).fill(String(decimals))
     const control = panel().getByRole("group", { name: "Tooltip widget", exact: true }).getByLabel("Tooltip decimal places", { exact: true })
     await control.fill(String(decimals))
@@ -26,7 +26,7 @@ export async function verifyPrecision({ page, width, api, panel, tooltip, showCe
     await shot(`precision-control-${decimals}-${width}.png`)
     await panel().getByRole("button", { name: "Apply changes", exact: true }).click()
     await page.getByRole("button", { name: "Edit Precision value", exact: true }).click()
-    await panel().getByRole("tab", { name: "Style", exact: true }).click()
+    await panel().getByRole("tab", { name: "Look", exact: true }).click()
     await panel().getByLabel("Decimal places", { exact: true }).fill(String(decimals))
     await panel().getByRole("button", { name: "Apply changes", exact: true }).click()
     await stat().waitFor()

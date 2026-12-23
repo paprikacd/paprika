@@ -96,7 +96,7 @@ describe("multi-series threshold gauges", () => {
     const { container, unmount } = render(<ThresholdGauge widget={bankWidget} result={result} />);
     const status = container.querySelector<HTMLElement>("[data-gauge-status]")!;
     expect(status.querySelector("[data-status]")).toHaveAttribute("data-status", "critical");
-    expect(status.querySelector('[aria-hidden="true"]')).toHaveTextContent("×");
+    expect(status.querySelector('[aria-hidden="true"]')).toHaveAttribute("data-shape", "critical");
     unmount();
     const hex = render(<ThresholdGauge widget={{ ...bankWidget, options: { ...widget.options, thresholds: [{ value: 0, color: "#d05b61", label: "Critical" }, { value: 30, color: "#59a56b", label: "Healthy" }] } }} result={result} />);
     expect(hex.container.querySelector("[data-status]")).toBeNull();
