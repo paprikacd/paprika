@@ -24,8 +24,11 @@ function isThisPage(url: URL): boolean {
 
 function moveWithinPage(url: URL, how: "push" | "replace", scroll: boolean) {
   if (url.href !== window.location.href) {
-    if (how === "push") window.history.pushState(null, "", url)
-    else window.history.replaceState(null, "", url)
+    if (how === "push") {
+      window.history.pushState(null, "", url)
+      // A page that reads its own part of the address follows it as it follows Back.
+      window.dispatchEvent(new PopStateEvent("popstate", { state: null }))
+    } else window.history.replaceState(null, "", url)
   }
   if (scroll && window.scrollY > 0) window.scrollTo(0, 0)
 }
