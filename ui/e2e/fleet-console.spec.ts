@@ -258,11 +258,15 @@ test("keeps the fleet-wide instrument summary truthful and readable on desktop a
   await expect(strip.getByText("Need you", { exact: true })).toBeVisible()
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 })
+    // The strip redraws to its new width a frame after the window changes.
+    await expect.poll(
+      () => strip.evaluate(element => element.scrollWidth - element.clientWidth),
+      { message: "signal strip overflow at viewport " + width },
+    ).toBeLessThanOrEqual(1)
     const geometry = await strip.evaluate(element => {
       const rect = element.getBoundingClientRect()
       return {
         left: rect.left, right: rect.right,
-        overflow: element.scrollWidth > element.clientWidth + 1,
         cells: [...element.querySelectorAll("[data-fleet-signal]")].map(cell => {
           const bounds = cell.getBoundingClientRect()
           const value = cell.querySelector("[aria-label]")?.getBoundingClientRect()
@@ -270,7 +274,6 @@ test("keeps the fleet-wide instrument summary truthful and readable on desktop a
         }),
       }
     })
-    expect(geometry.overflow, "signal strip overflow at viewport " + width).toBe(false)
     for (const cell of geometry.cells) {
       expect(cell.left).toBeGreaterThanOrEqual(geometry.left - 1)
       expect(cell.right).toBeLessThanOrEqual(geometry.right + 1)
