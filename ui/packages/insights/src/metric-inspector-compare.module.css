@@ -1,8 +1,50 @@
-.comparePane { display: flex; flex-direction: column; gap: 12px; }
-.compareActions { display: flex; flex-wrap: wrap; gap: 8px; }
-.compareMeta { display: flex; flex-wrap: wrap; gap: 16px; margin: 0; font-size: 11px; color: var(--gamma-muted); }
-.importBox { border: 1px solid var(--gamma-border); border-radius: var(--gamma-radius-control); background: var(--gamma-surface); padding: 8px 10px; }
-.importBox summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 11px; font-weight: 500; }
-.importBody { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
-.importError { margin: 0; font-size: 11px; color: var(--gamma-danger); }
-.status { margin: 12px 0; color: var(--gamma-muted); }
+.comparePane {
+  display: grid;
+  gap: 14px;
+}
+.compareActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.compareMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 13px;
+}
+.importBox {
+  border-block: 1px solid var(--gamma-border);
+}
+.importBox summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+}
+.importBody {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 12px;
+}
+.importError {
+  margin: 0;
+  color: var(--gamma-danger);
+  font-size: 13px;
+}
+.status {
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+@media (pointer: coarse) {
+  .importBox summary {
+    min-height: 44px;
+  }
+}

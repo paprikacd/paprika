@@ -7,3 +7,55 @@
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
 .toolbar input { flex: 1 1 180px; min-width: 0; max-width: 360px; }
 .count { font-size: 12px; color: var(--gamma-muted); }
+
+/* A search as a sentence with blanks in it. */
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 18px;
+  color: var(--gamma-muted);
+  font-size: 16px;
+  line-height: 26px;
+}
+.sentence input,
+.sentence select {
+  height: 30px;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 2px solid var(--gamma-ink);
+  border-radius: 0;
+  background: none;
+  color: var(--gamma-ink);
+  font: inherit;
+  font-weight: 600;
+}
+.sentence input {
+  width: calc(var(--letters) * 1ch + 12px);
+}
+.sentence input::placeholder {
+  color: var(--gamma-ink);
+  opacity: 1;
+}
+.sentence option {
+  background: var(--gamma-bg);
+}
+.sentence :is(input, select):focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 2px;
+}
+.sentence > button {
+  margin-left: auto;
+}
+.sentence > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--gamma-danger);
+  font-size: 14px;
+}
+@media (pointer: coarse) {
+  .sentence :is(input, select) {
+    height: 44px;
+  }
+}

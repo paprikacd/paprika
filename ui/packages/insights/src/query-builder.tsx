@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react"
 import { ArrowDown, ChevronDown, Code2, Plus, Play, SlidersHorizontal, Trash2 } from "lucide-react"
 import type { InsightsClient, ProviderMetadata } from "./client"
 import {
@@ -13,12 +13,13 @@ import { SearchCombobox } from "./gamma/search-combobox"
 import { GammaButton } from "./gamma/button"
 import { GammaInput } from "./gamma/input"
 import { GammaSelect } from "./gamma/select"
-import { GammaTabs } from "./gamma/tabs"
 import { ObserveQueryBinding } from "./observe-query-binding"
 import { MetricInspector } from "./metric-inspector"
-import { TempoTraceSearch } from "./trace-search-controls"
+import { QueryLabels, QueryModeTabs, QueryShortlist, type QueryMode } from "./query-workspace"
+import { TempoTraceSearch, TraceSearchSentence } from "./trace-search-controls"
 import { QueryCodeEditor } from "./query-code-editor"
 import { providerQueryLanguage, queryLanguageNames, type QueryEditorParameter } from "./query-editor-language"
+import { LineRule } from "./page/page"
 import { assertProviderQueryTemplate } from "./provider-query-template"
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step"
 import "./lazy-style-boundary.css?query-builder"
@@ -80,7 +81,7 @@ export function buildPromQL(query: GuidedQuery): string {
   return expression
 }
 
-function useMetadata(
+export function useMetadata(
   client: InsightsClient | undefined,
   providerId: string,
   kind: "metrics" | "labels" | "values",
@@ -287,6 +288,8 @@ function GuidedBuilder({
     undefined,
     metricName.test(draft.metric) ? draft.metric : undefined,
   )
+  const addFilter = (label: string, value: string) =>
+    setDraft((current) => ({ ...current, filters: [...current.filters, { label, operator: "=", value }] }))
   let generated = "",
     error = ""
   try {
@@ -331,11 +334,14 @@ function GuidedBuilder({
             labelsUnavailable={!!labels.error}
             labelsTruncated={!!labels.truncated}
             canAddFilter={draft.filters.length < 20}
-            onAddFilter={(label, value) => setDraft((current) => ({
-              ...current, filters: [...current.filters, { label, operator: "=", value }],
-            }))}
+            onAddFilter={addFilter}
+            named={compact}
           />
           </div>
+          {compact && !draft.metric ? <QueryShortlist values={metrics.values} truncated={!!metrics.truncated} onChoose={(metric) => setDraft({ ...draft, metric })} /> : null}
+          {compact && metricName.test(draft.metric) ? (
+            <QueryLabels key={draft.metric} client={client} providerId={providerId} metric={draft.metric} labels={labels.values} disabled={draft.filters.length >= 20} onFilter={addFilter} />
+          ) : null}
           {(metrics.error || labels.error) && (
             <p className={styles.notice}>
               Discovery is unavailable. Enter metric and label names manually.
@@ -476,10 +482,29 @@ function GuidedBuilder({
   )
 }
 
+/** What Explore stands around the question: controls before and after the mode, the act at the line's end, what hangs
+ * right under it, and the answer beside the words. */
+export interface QueryWorkspaceSlots {
+  lead?: ReactNode
+  trail?: ReactNode
+  run?: ReactNode
+  /** Stands across from the note right under the line. */
+  aside?: ReactNode
+  under?: ReactNode
+  answer?: ReactNode
+}
+
 export type QueryFetcher = (
   request: QueryRequest,
   signal: AbortSignal,
 ) => Promise<QueryResult>
+/** Long questions are set smaller, so that most stand on one or two lines. */
+function questionLength(query: string): "short" | "medium" | "long" {
+  const longest = Math.max(...query.split("\n").map((line) => line.length))
+  if (longest <= 64 && !query.includes("\n")) return "short"
+  return longest <= 110 && query.length <= 240 ? "medium" : "long"
+}
+
 export function QueryBuilder({
   widget,
   onChange,
@@ -494,6 +519,8 @@ export function QueryBuilder({
   live = false,
   onValidityChange,
   onSubmit,
+  slots,
+  disabled = false,
 }: {
   widget: Widget
   onChange: (query: string) => void
@@ -510,7 +537,11 @@ export function QueryBuilder({
   /** Use valid guided changes immediately in the unsaved widget preview. */
   live?: boolean
   onValidityChange?: (valid: boolean) => void
+  /** Compact only. */
+  slots?: QueryWorkspaceSlots
+  disabled?: boolean
 }) {
+  const modeId = useId()
   const [guided, setGuided] = useState(defaultExpanded)
   const language = providerQueryLanguage(provider, widgetKind(widget))
   const languageName = queryLanguageNames[language]
@@ -522,7 +553,7 @@ export function QueryBuilder({
   const [codeRevision, setCodeRevision] = useState(0)
   useEffect(() => () => onValidityChange?.(true), [onValidityChange])
   const [hasOpened, setHasOpened] = useState(defaultExpanded)
-  const [mode, setMode] = useState(defaultExpanded ? "builder" : "code")
+  const [mode, setMode] = useState<QueryMode>(defaultExpanded ? "builder" : "code")
   const request = useRef<AbortController | null>(null)
   const fetcher = queryFetcher ?? client?.query
   const key = JSON.stringify([
@@ -576,39 +607,42 @@ export function QueryBuilder({
     }
   }
   const current = preview?.revision === revision ? preview : undefined
-  const codeEditor = (
-    <div className={styles.codeEditor}>
-      <div className={styles.field}>
-        <span className={styles.codeHeading}>
-          <Code2 size={14} aria-hidden="true" />
-          {languageName} query
-          <span className={styles.codeBadge}>Code</span>
-        </span>
-        <QueryCodeEditor
-          language={language}
-          provider={provider}
-          kind={widgetKind(widget)}
-          providerId={widget.providerId}
-          client={client}
-          parameters={parameters}
-          onValidityChange={language === "sql" || language === "json" ? editorValidity : undefined}
-          onSubmit={onSubmit ?? (() => { void run() })}
-          value={widget.query}
-          onChange={(query) => {
-            setCodeRevision(revision => revision + 1)
-            onChange(query)
-          }}
-          className={styles.codeInput}
-        />
-      </div>
-      {language !== "sql" && <p className={styles.hint}>
-        Reference {showRunControl ? "dashboard variables" : "query parameters"} as whole values, such as{" "}
-        <code>{language === "json" ? provider?.type === "elasticsearch" ? '"index": {{index}}' : provider?.type === "mongodb" ? '"collection": {{collection}}' : '"serviceId": {{service}}' : "service={{service}}"}</code>, without surrounding quotes.
-        {language === "json" && " Choose a read operation and its arguments. Metrics also require an explicit projection; records omit it."}
-      </p>}
+  const guidedAvailable = language === "promql"
+  const choosing = compact && guidedAvailable && mode === "builder"
+  const line = (
+    <div className={styles.line}>
+      <LineRule className={styles.rule} />
+      {slots?.run}
     </div>
   )
-  const builder = hasOpened && language === "promql" ? (
+  const editor = (
+    <QueryCodeEditor
+      language={language}
+      provider={provider}
+      kind={widgetKind(widget)}
+      providerId={widget.providerId}
+      client={client}
+      parameters={parameters}
+      disabled={disabled}
+      onValidityChange={language === "sql" || language === "json" ? editorValidity : undefined}
+      onSubmit={onSubmit ?? (() => { void run() })}
+      value={widget.query}
+      onChange={(query) => {
+        setCodeRevision(revision => revision + 1)
+        onChange(query)
+      }}
+      className={styles.codeInput}
+      under={compact && !choosing ? line : undefined}
+    />
+  )
+  const hint = language !== "sql" ? (
+    <p className={styles.hint}>
+      Reference {showRunControl ? "dashboard variables" : "query parameters"} as whole values, such as{" "}
+      <code>{language === "json" ? provider?.type === "elasticsearch" ? '"index": {{index}}' : provider?.type === "mongodb" ? '"collection": {{collection}}' : '"serviceId": {{service}}' : "service={{service}}"}</code>, without surrounding quotes.
+      {language === "json" && " Choose a read operation and its arguments. Metrics also require an explicit projection; records omit it."}
+    </p>
+  ) : null
+  const builder = hasOpened && guidedAvailable ? (
     <GuidedBuilder
       key={widget.providerId}
       client={client}
@@ -622,25 +656,54 @@ export function QueryBuilder({
       onValidityChange={onValidityChange}
     />
   ) : null
+  const tempoTraces = provider?.type === "tempo" && widgetKind(widget) === "traces"
+  if (compact) {
+    return (
+      <div className={`${styles.query} ${styles.compact}`}>
+        <div className={styles.bar}>
+          {slots?.lead}
+          {guidedAvailable ? (
+            <QueryModeTabs
+              id={modeId}
+              value={mode}
+              onChange={(next) => {
+                setMode(next)
+                if (next === "builder") setHasOpened(true)
+              }}
+            />
+          ) : null}
+          {slots?.trail}
+        </div>
+        {tempoTraces ? <fieldset disabled={disabled} className={styles.plain}><TraceSearchSentence key={widget.providerId} onChange={onChange} /></fieldset> : null}
+        <div className={styles.question} data-length={questionLength(widget.query)} data-language={language}>
+          {guidedAvailable ? (
+            <>
+              <div role="tabpanel" id={`${modeId}-builder`} aria-labelledby={`${modeId}-builder-tab`} hidden={!choosing}>
+                <p className={styles.readout} data-empty={!widget.query.trim() || undefined}>{widget.query.trim() || "Choose the words, and the question stands here"}</p>
+                {choosing ? line : null}
+              </div>
+              <div role="tabpanel" id={`${modeId}-code`} aria-labelledby={`${modeId}-code-tab`} hidden={choosing}>{editor}</div>
+            </>
+          ) : editor}
+        </div>
+        <div className={styles.notes}>
+          {choosing ? <p className={styles.hint}>Counters only make sense as a rate or an increase.</p> : hint}
+          {slots?.aside}
+        </div>
+        {slots?.under}
+        <ObserveQueryBinding provider={provider} kind={widgetKind(widget)} />
+        <div className={styles.columns} data-words={choosing || undefined}>
+          {builder ? <fieldset id={`${modeId}-words`} disabled={disabled} hidden={!choosing} className={`${styles.plain} ${styles.words}`}>{builder}</fieldset> : null}
+          {slots?.answer}
+        </div>
+      </div>
+    )
+  }
   return (
-    <div className={`${styles.query} ${compact ? styles.compact : ""}`}>
+    <div className={styles.query}>
       <ObserveQueryBinding provider={provider} kind={widgetKind(widget)} />
-      {provider?.type === "tempo" && widgetKind(widget) === "traces" && <TempoTraceSearch key={widget.providerId} onChange={onChange} />}
-      {compact && (language === "promql" ? (
-        <GammaTabs
-          label="Query editor mode"
-          value={mode}
-          onChange={(next) => {
-            setMode(next)
-            if (next === "builder") setHasOpened(true)
-          }}
-          tabs={[
-            { id: "builder", title: "Builder", content: builder },
-            { id: "code", title: "Code", content: codeEditor },
-          ]}
-        />
-      ) : codeEditor)}
-      {!compact && language === "promql" && (
+      {tempoTraces && <TempoTraceSearch key={widget.providerId} onChange={onChange} />}
+      {guidedAvailable && (
         <details
           className={styles.builder}
           open={guided}
@@ -657,7 +720,17 @@ export function QueryBuilder({
           {builder}
         </details>
       )}
-      {!compact && codeEditor}
+      <div className={styles.codeEditor}>
+        <div className={styles.field}>
+          <span className={styles.codeHeading}>
+            <Code2 size={14} aria-hidden="true" />
+            {languageName} query
+            <span className={styles.codeBadge}>Code</span>
+          </span>
+          {editor}
+        </div>
+        {hint}
+      </div>
       {showRunControl && fetcher && (
         <>
           <GammaButton

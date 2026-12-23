@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
   buildProviderProbeQuery,
+  describeSources,
   filterProvidersList,
   summarizeProbeResult,
   summarizeProviderTests,
@@ -28,6 +29,17 @@ describe("provider diagnostics pure helpers", () => {
     { id: "p-tempo", name: "Tempo Mesh", type: "tempo", capabilities: ["traces"], state: "OK" },
     { id: "p-dr", name: "Prometheus DR", type: "prometheus", capabilities: ["metrics"], state: "Error" },
   ]
+
+  it("says how many sources can be asked, and what the tests found", () => {
+    const none = summarizeProviderTests(providers, {})
+    expect(describeSources(providers, 2, 5, none)).toBe("7 sources of 5 kinds. Insights can ask 5, and 2 stop short. One had trouble at the last check.")
+    const tested = summarizeProviderTests(providers, {
+      "p-prom": { ok: true, durationMs: 10, message: "", checkedAt: "" },
+      "p-dr": { ok: false, durationMs: 30, message: "", checkedAt: "" },
+    })
+    expect(describeSources(providers, 0, 4, tested)).toBe("5 sources of 4 kinds. Insights can ask them all. 1 of 2 tested answers, in 20 ms on average.")
+    expect(describeSources([], 0, 0, none)).toBe("Nothing feeds Insights yet.")
+  })
 
   it("builds tailored read-only probe queries for every provider type", () => {
     expect(buildProviderProbeQuery(providers[0]).kind).toBe("metrics")

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
-import { TraceFetcherProvider, TraceWaterfall, computeWaterfallFit, filterTraceRows, idealWaterfallTileHeight, traceRows } from "./trace-waterfall"
+import { TraceFetcherProvider, TraceWaterfall, computeWaterfallFit, filterTraceRows, idealWaterfallTileHeight, longestOwnWork, traceRows } from "./trace-waterfall"
 import { AutoTileHeightProvider } from "./auto-tile-height"
 import { WidgetVisualization } from "./charts"
 import type { Widget } from "./schema"
@@ -14,6 +14,13 @@ const spans = [
 describe("trace waterfall", () => {
   it("orders children beneath their actual parent and retains orphans", () => {
     expect(traceRows(spans).map(row => [row.span.spanId, row.depth])).toEqual([["root", 0], ["child", 1], ["orphan", 0]])
+  })
+  it("finds the span whose own work took longest, not counting overlapping children twice", () => {
+    const span = (spanId: string, parentSpanId: string | undefined, startTime: number, durationMs: number) => ({ spanId, parentSpanId, service: "api", operation: spanId, startTime, durationMs, status: "ok" })
+    const longest = longestOwnWork(traceRows([span("root", undefined, 0, 100), span("a", "root", 10, 40), span("b", "root", 30, 40), span("late", "root", 90, 50)]))
+    // The children cover 10 to 70 and 90 to 100 of the root, so the root itself worked for 30.
+    expect(longest).toMatchObject({ span: { spanId: "late" }, ownMs: 50 })
+    expect(longestOwnWork(traceRows([span("root", undefined, 0, 100), span("a", "root", 10, 40), span("b", "root", 30, 40)]))).toMatchObject({ span: { spanId: "root" }, ownMs: 40 })
   })
   it("filters spans while retaining real parents as context, even with broken or cyclic relationships", () => {
     const rows = traceRows([...spans, { spanId: "cycle-a", parentSpanId: "cycle-b", service: "cycle", operation: "one", startTime: 1030, durationMs: 1, status: "ok" }, { spanId: "cycle-b", parentSpanId: "cycle-a", service: "cycle", operation: "two", startTime: 1040, durationMs: 1, status: "error" }])
