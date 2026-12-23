@@ -604,7 +604,7 @@ const Tile = memo(function Tile({
     ?? (statTone === "accent"
       ? accent.background
       : statTone === "subtle-fill"
-        ? `linear-gradient(155deg, color-mix(in srgb, ${statAccentPaint} 18%, var(--gamma-surface, #f3f2ef)) 0%, color-mix(in srgb, ${statAccentPaint} 9%, var(--gamma-surface, #f3f2ef)) 100%)`
+        ? `color-mix(in srgb, ${statAccentPaint} 10%, var(--gamma-bg, #f7f7f5))`
         : undefined);
   const tileBorderColor = widget.options?.background
     ? undefined

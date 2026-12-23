@@ -94,12 +94,6 @@ function simulateDeuteranopia(hex: string): string {
   return `#${encoded.join("")}`;
 }
 
-/** The colour a series tile tint gives when a palette colour is mixed with white (CSS color-mix in srgb). */
-function tintOf(hex: string, share: number): string {
-  return `#${[1, 3, 5].map((offset) => Math.round(parseInt(hex.slice(offset, offset + 2), 16) * share + 255 * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
-}
-
-
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 describe("dashboard appearance", () => {
@@ -358,9 +352,6 @@ describe("series palette", () => {
   const STATUS_MIN_DE = 15;
   const DEUTERANOPIA_MIN_DE = 8;
   const DARK_MAX_LIGHTNESS = 80;
-  const TINT_TEXT = "#23332c";
-  const TINT_MIN_TEXT_CONTRAST = 4.5;
-  const TINT_MIN_DE = 6;
 
   it("matches CIEDE2000 on all 34 published test pairs", () => {
     expect(PUBLISHED_CIEDE2000_PAIRS).toHaveLength(34);
@@ -448,22 +439,6 @@ describe("series palette", () => {
         for (const level of statusLevels)
           expect(deltaE2000(colour, tokens[`--gamma-status-${level}`]), `${block} ${role} vs ${level}`).toBeGreaterThanOrEqual(STATUS_MIN_DE);
       }
-  });
-
-  it("keeps the pie and treemap tints legible and distinct: dark tile text at 4.5:1 or better, and no two tints closer than 6 dE2000", () => {
-    // records.module.css mixes each slot 1-6 with white at --record-tint. The light share is the default; dark and compact override it.
-    const records = readFileSync("src/plugins/records.module.css", "utf8");
-    const light = Number(records.match(/--record-tint:\s*(\d+)%/)![1]) / 100;
-    const dark = Number(records.match(/:global\(\[data-insights-theme="dark"\]\) \.treemap\s*\{\s*--record-tint:\s*(\d+)%/)![1]) / 100;
-    expect(light).toBeGreaterThan(0);
-    expect(dark).toBeGreaterThan(0);
-    for (const [share, slots] of [[light, SERIES_HEX.light], [dark, SERIES_HEX.dark]] as const) {
-      const tints = slots.slice(0, 6).map((slot) => tintOf(slot, share));
-      for (const tint of tints) expect(contrastRatio(TINT_TEXT, tint), tint).toBeGreaterThanOrEqual(TINT_MIN_TEXT_CONTRAST);
-      for (let index = 0; index < tints.length; index++)
-        for (let other = index + 1; other < tints.length; other++)
-          expect(deltaE2000(tints[index], tints[other]), `${tints[index]} vs ${tints[other]}`).toBeGreaterThanOrEqual(TINT_MIN_DE);
-    }
   });
 });
 

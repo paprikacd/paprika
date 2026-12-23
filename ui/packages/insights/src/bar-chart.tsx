@@ -31,6 +31,7 @@ import {
   usePlotSize,
   type Series,
 } from "./chart-renderer-shared";
+import { MARKS } from "./chart-kit/defaults";
 import styles from "./charts.module.css";
 import { PlotHatchSvg, plotHatchFill } from "./plot-hatch";
 import hatchStyles from "./plot-hatch.module.css";
@@ -151,7 +152,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
   const rawGap = options.barGap;
   const bandPadding =
     rawGap === undefined
-      ? 0.24
+      ? MARKS.barGap
       : rawGap <= 1
         ? Math.max(0.06, Math.min(0.68, rawGap))
         : Math.max(0.06, Math.min(0.68, rawGap / 26));
@@ -168,7 +169,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
             y: "value",
             fill: (row) => (row.noData ? "none" : row.color),
             maxThickness: 48,
-            radius: options.barRadius ?? 3,
+            radius: options.barRadius ?? MARKS.barRadius,
             inset: barInset,
           }),
           // Decorative: it takes no focus or tooltip. The explicit y domain keeps its ends from changing the scale.
@@ -182,7 +183,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
                     y2: yDomain[1],
                     fill: plotHatchFill(hatch),
                     maxThickness: 48,
-                    radius: options.barRadius ?? 3,
+                    radius: options.barRadius ?? MARKS.barRadius,
                     inset: barInset,
                   }),
                 ),
@@ -220,7 +221,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
                   },
                   tickLabels: {
                     opacity: 1,
-                    fontSize: 11,
+                    fontSize: MARKS.axisText,
                     thin: { minGap: 12, priority: "ends" },
                   },
                 },
@@ -252,7 +253,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
                   },
                   tickLabels: {
                     opacity: 1,
-                    fontSize: 10.5,
+                    fontSize: MARKS.axisText,
                     thin: { minGap: 10, priority: "ends" },
                   },
                 },

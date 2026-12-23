@@ -181,10 +181,10 @@ export function TraceList({
                   setSelectedInlineId(trace.traceId);
                   onContextChange?.(traceContext(trace));
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium leading-tight transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 border-0 border-b-2 bg-transparent px-1 py-0.5 text-[12px] leading-tight transition-colors cursor-pointer pointer-coarse:min-h-11 ${
                   selected
-                    ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]"
-                    : "border-[var(--gamma-border)] bg-[var(--gamma-surface)] text-[var(--gamma-muted)] hover:text-[var(--gamma-ink)]"
+                    ? "border-[var(--gamma-accent)] text-[var(--gamma-ink)]"
+                    : "border-transparent text-[var(--gamma-muted)] hover:text-[var(--gamma-ink)]"
                 }`}
               >
                 {traceIcon ? <TraceSpanIcon icon={traceIcon} size={12} /> : <span className="size-2 rounded-full flex-none" style={{ background: dotColor }} aria-hidden="true" />}

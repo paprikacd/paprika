@@ -12,6 +12,7 @@ import type { SeriesColorChoice } from "./series-colors";
 import { seriesHex, type SeriesPaletteName } from "./series-palette";
 import { thresholdHex, type StatusMark } from "./status";
 import { metricContext } from "./widget-context";
+import { MARKS } from "./chart-kit/defaults";
 import chartEntrance from "./chart-entrance.module.css";
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -65,7 +66,7 @@ export function StackedComposition({ title, unit, options, rows, series, height,
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   return (
     <div className="flex h-full w-full flex-col justify-center gap-3 px-2 py-2" role="group" aria-label={`${title} stacked composition`}>
-      <div className="flex items-baseline justify-between gap-2 text-[11px] text-[var(--gamma-muted)]">
+      <div className="flex items-baseline justify-between gap-2 text-[12px] text-[var(--gamma-muted)]">
         <span>{options.xAxisLabel || "Stacked composition"}</span>
         <strong className="font-semibold tabular-nums text-[var(--gamma-ink)]">
           Total {formatMetric(total, unit, false, options.decimals)}
@@ -80,11 +81,9 @@ export function StackedComposition({ title, unit, options, rows, series, height,
       >
         {rows.map((row) => {
           const share = total > 0 ? (row.value / total) * 100 : 0;
-          const radius = options.barRadius ?? 4;
+          const radius = options.barRadius ?? MARKS.barRadius;
           const ctx = metricContext(series[row.seriesIndex], row.seriesIndex);
           const ink = segmentInk(segmentSurfaceHex(row.choice, row.threshold, resolvedTheme, options.palette));
-          // The shadow lifts white text off light edges; dark ink reads on its own.
-          const shadow = ink === "#ffffff" ? " drop-shadow-[0_1px_1px_rgba(0,0,0,0.35)]" : "";
           return (
             <button
               key={row.seriesIndex}
@@ -103,12 +102,12 @@ export function StackedComposition({ title, unit, options, rows, series, height,
               onFocus={() => onContextChange?.(ctx)}
             >
               {share >= 14 && (
-                <span className={`truncate text-[11px] font-semibold leading-tight${shadow}`}>
+                <span className={`truncate text-[12px] font-semibold leading-tight`}>
                   {row.displayName}
                 </span>
               )}
               {share >= 10 && (
-                <span className={`tabular-nums text-[10px] font-medium${shadow}`}>
+                <span className={`tabular-nums text-[12px] font-medium`}>
                   {share.toFixed(0)}%
                 </span>
               )}
@@ -116,7 +115,7 @@ export function StackedComposition({ title, unit, options, rows, series, height,
           );
         })}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px] text-[var(--gamma-muted)] tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[12px] text-[var(--gamma-muted)] tabular-nums">
         <span>0%</span>
         <span>25%</span>
         <span>50%</span>

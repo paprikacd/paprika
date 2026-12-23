@@ -1,6 +1,7 @@
 /** @jsxRuntime automatic */
 import { area, line } from "d3-shape";
 import { boundHistoryPoints, validTimestamp, type Point } from "./sampling";
+import { MARKS } from "./defaults";
 import { seriesCurves } from "./series";
 
 export const MAX_SPARKLINE_POINTS = 240;
@@ -95,27 +96,21 @@ export function sparklineLayout(input: readonly Point[], placement: SparklinePla
 }
 
 /** Render inside an SVG. The host owns sizing, accessible text and optional event overlays. */
-export function SparklineMarks({ history, gradientId, className }: {
+export function SparklineMarks({ history, className }: {
   history: ReturnType<typeof sparklineLayout>;
-  gradientId: string;
   className?: string;
 }) {
   if (!history.latestValid) return null;
   const { placement } = history;
   return (
     <>
-      <defs>
-        <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity={placement === "background" ? "0.22" : "0.26"} />
-          <stop offset="100%" stopColor="currentColor" stopOpacity={placement === "background" ? "0.02" : "0.05"} />
-        </linearGradient>
-      </defs>
       {history.fill && (
         <path
           data-stat-area=""
           className={className}
           d={history.fill}
-          fill={`url(#${gradientId})`}
+          fill="currentColor"
+          fillOpacity=".08"
           stroke="none"
         />
       )}
@@ -125,7 +120,7 @@ export function SparklineMarks({ history, gradientId, className }: {
         d={history.path ?? undefined}
         fill="none"
         stroke="currentColor"
-        strokeWidth={placement === "background" ? "1.6" : "1.8"}
+        strokeWidth={MARKS.smallLine}
         strokeOpacity={placement === "background" ? "0.58" : "0.88"}
         strokeLinejoin="round"
         strokeLinecap="round"

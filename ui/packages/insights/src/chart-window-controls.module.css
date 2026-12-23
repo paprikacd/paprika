@@ -20,7 +20,6 @@
   top: 50%;
   height: 2px;
   transform: translateY(-50%);
-  border-radius: 2px;
   background: var(--gamma-chart-grid, var(--gamma-border, #d2d2d1));
 }
 .trackFill {
@@ -28,7 +27,6 @@
   top: 50%;
   height: 4px;
   transform: translateY(-50%);
-  border-radius: 2px;
   background: var(--gamma-chart-1, var(--gamma-accent, #0f1115));
   opacity: .6;
   pointer-events: none;

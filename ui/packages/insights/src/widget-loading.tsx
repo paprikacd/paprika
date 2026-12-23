@@ -59,11 +59,11 @@ function LoadingShape({ family }: { family: WidgetLoadingFamily }) {
   if (family === "topology")
     return <svg className={styles.loadingTopology} viewBox="0 0 560 180" preserveAspectRatio="xMidYMid meet" focusable="false">
       <path d="M80 90H240M280 90H480M280 90V38M280 90V142" />
-      <rect x="30" y="68" width="100" height="44" rx="5" />
-      <rect x="230" y="68" width="100" height="44" rx="5" />
-      <rect x="430" y="68" width="100" height="44" rx="5" />
-      <rect x="240" y="12" width="80" height="36" rx="5" />
-      <rect x="240" y="132" width="80" height="36" rx="5" />
+      <rect x="30" y="68" width="100" height="44" />
+      <rect x="230" y="68" width="100" height="44" />
+      <rect x="430" y="68" width="100" height="44" />
+      <rect x="240" y="12" width="80" height="36" />
+      <rect x="240" y="132" width="80" height="36" />
     </svg>;
   return <svg className={styles.loadingLine} viewBox="0 0 560 180" preserveAspectRatio="none" focusable="false">
     <path className={styles.loadingArea} d="M0 130C40 130 40 105 80 105S120 118 160 118S200 75 240 75S280 88 320 88S360 52 400 52S440 66 480 66S520 36 560 36V180H0Z" />

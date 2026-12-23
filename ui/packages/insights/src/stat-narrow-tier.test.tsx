@@ -27,12 +27,12 @@ describe("a one-column stat on the 52/10 grid", () => {
   it.each([91, 100])("takes the tiny reading in a %i px body, so its reading stays inside the card", (width) => {
     layOutBody(width, 86);
     const { container } = render(<WidgetVisualization widget={widget} result={{ series: [{ name: "api", labels: {}, points: [{ timestamp: 1000, value: 42.34 }] }] }} />);
-    expect(readingClass(container)).toContain("text-[clamp(13px,26cqw,20px)]");
+    expect(readingClass(container)).toContain("text-[clamp(14px,30cqw,24px)]");
   });
 
   it("keeps the compact reading in a card wider than 100 px", () => {
     layOutBody(101, 86);
     const { container } = render(<WidgetVisualization widget={widget} result={{ series: [{ name: "api", labels: {}, points: [{ timestamp: 1000, value: 42.34 }] }] }} />);
-    expect(readingClass(container)).toContain("text-[clamp(24px,11cqw,32px)]");
+    expect(readingClass(container)).toContain("text-[clamp(26px,13cqw,34px)]");
   });
 });
