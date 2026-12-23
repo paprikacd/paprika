@@ -1,11 +1,11 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { NAVIGATION, type NavigationStop } from "@/components/layout/navigation"
 import { QuickCommand, type QuickCommandItem } from "@/components/ui/quick-command"
 import { applicationURL } from "@/lib/application-url"
+import { useRouter } from "@/lib/console-router"
 import { queryApplications } from "@/lib/fleet-client"
 import { DEFAULT_FLEET_QUERY } from "@/lib/fleet-query"
 import type { NamespacedKey } from "@/lib/fleet-query"
