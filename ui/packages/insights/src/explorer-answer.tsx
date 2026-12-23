@@ -2,11 +2,13 @@ import { lazy, Suspense, useState } from "react";
 import { WidgetVisualization } from "./charts";
 import { isRecordView, recordPreviewFields, resultWidget } from "./explorer-draft";
 import { ExplorerLines } from "./explorer-lines";
+import { ExplorerRequests } from "./explorer-requests";
 import { GammaSelect } from "./gamma/select";
 import { LazyPanelBoundary } from "./lazy-panel";
 import { Mark, Seg } from "./page/controls";
 import type { SavedQuery } from "./schema";
 import { limitFact } from "./truncation";
+import { TraceFetcherProvider } from "./trace-fetcher";
 import type { useExplorer } from "./use-explorer";
 import "./lazy-style-boundary.css?explorer";
 import styles from "./explorer.module.css";
@@ -88,11 +90,14 @@ export function ExplorerAnswer({ explorer, onUse }: { explorer: ReturnType<typeo
               ))}
             </div>
           ) : null}
-          <div className={styles.view}>
-            {executed.query.kind === "records" && !ready
-              ? <p role="status" className={styles.quiet}>Choose the result columns to preview this visualization.</p>
-              : <WidgetVisualization widget={widget} result={executed.result} />}
-          </div>
+          <TraceFetcherProvider fetchTrace={explorer.fetchTrace}>
+            {executed.query.kind === "traces" ? <ExplorerRequests key={executed.key} executed={executed} /> : null}
+            <div className={styles.view}>
+              {executed.query.kind === "records" && !ready
+                ? <p role="status" className={styles.quiet}>Choose the result columns to preview this visualization.</p>
+                : <WidgetVisualization widget={widget} result={executed.result} />}
+            </div>
+          </TraceFetcherProvider>
           {executed.query.kind === "metrics" && view !== "table" ? <ExplorerLines key={executed.key} series={executed.result.series ?? []} widget={widget} /> : null}
           <details className={styles.fold}>
             <summary>Executed query</summary>

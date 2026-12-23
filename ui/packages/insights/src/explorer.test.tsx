@@ -352,6 +352,21 @@ describe("Explore query workspace", () => {
     expect(within(table).getByRole("row", { name: /api/ })).toHaveTextContent(/api.*6.*4.*9/);
     expect(within(table).getByRole("row", { name: /worker/ })).toHaveTextContent("Not reported");
   });
+  it("sets found requests on their time, and opens one with the spans its source returns", async () => {
+    const api = client(), now = Date.now(), traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+    vi.mocked(api.query).mockImplementation(async (request) => request.traceId
+      ? { spans: [{ spanId: "root", service: "api", operation: "GET /orders", startTime: now - 60_000, durationMs: 420, status: "error" }] }
+      : { traces: [{ traceId, service: "api", operation: "GET /orders", startTime: now - 60_000, durationMs: 420, status: "error" }] });
+    render(<Explorer client={api} providers={[providers[1]]} queries={[]} onQueriesChange={vi.fn()} onUse={vi.fn()} onClose={vi.fn()} />);
+    edit("TraceQL query", "{}");
+    fireEvent.click(screen.getByRole("button", { name: "Run query" }));
+    const requests = await screen.findByRole("group", { name: "Requests over time" });
+    fireEvent.click(within(requests).getByRole("button", { name: /^Open GET \/orders, 420 ms, failed/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Trace detail" }, { timeout: 10000 });
+    expect(within(dialog).getByRole("heading", { name: "GET /orders" })).toBeInTheDocument();
+    await waitFor(() => expect(dialog.querySelectorAll("[data-span-id]")).toHaveLength(1));
+    expect(api.query).toHaveBeenLastCalledWith(expect.objectContaining({ traceId, providerId: "tempo", kind: "traces" }), expect.any(AbortSignal));
+  }, 15000);
   it("adds a blank from under the question and opens its description", () => {
     render(<Harness api={client()} />);
     fireEvent.click(screen.getByRole("button", { name: "Add a blank to fill in later" }));

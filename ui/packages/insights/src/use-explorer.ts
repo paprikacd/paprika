@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { InsightsClient } from "./client";
 import type { ExplorerSeed } from "./saved-query-context";
 import {
@@ -15,6 +15,7 @@ import { summarizeExplorerResult } from "./explorer-result-summary";
 import { buildSourceCompatibilityReport, detectMetricName, type PrometheusMetricInfo } from "./source-compatibility";
 import { assertProviderQueryTemplate } from "./provider-query-template";
 import { dashboardRange, type TimeRangeChoice } from "./time-range";
+import type { FetchTrace } from "./trace-fetcher";
 import { useConfirmation } from "./gamma/confirmation";
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step";
 
@@ -179,6 +180,12 @@ export function useExplorer({
       metricInfo: executedMetricInfo?.key === executed.key ? executedMetricInfo.info : undefined,
     });
   }, [executed, executedMetricInfo, providers]);
+  // A trace found by the search is read whole from the same source and window.
+  const fetchTrace = useCallback<FetchTrace>((traceId, signal) => {
+    if (!executed) return Promise.reject(new Error("Run the search first."));
+    const { query, start, end, step } = executed;
+    return client.query({ providerId: query.providerId, kind: "traces", query: query.query, start, end, step, traceId }, signal);
+  }, [client, executed]);
   function cancel() {
     setRunNotice("");
     setRunError(undefined);
@@ -462,7 +469,7 @@ export function useExplorer({
     detailsTab, setDetailsTab, testValues, setTestValue,
     time, setTime: (next: TimeRangeChoice) => { cancel(); setTime({ ...time, ...next }); },
     view, setView,
-    running, run, cancel, cancelByHand, runNotice, activeRunError, executed, stale, resultSummary, compatibilityReport,
+    running, run, cancel, cancelByHand, runNotice, activeRunError, executed, stale, resultSummary, compatibilityReport, fetchTrace,
     save, reload, remove, use, error, saveRecovery, notice,
     confirmation,
   };

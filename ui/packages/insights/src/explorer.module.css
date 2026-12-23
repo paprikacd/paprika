@@ -376,3 +376,51 @@
     padding-block: 12px;
   }
 }
+
+/* Requests as stops above their own line of time. */
+.requestPlot {
+  position: relative;
+  height: 130px;
+  margin: 6px 12px 0;
+  border-bottom: 5px solid var(--gamma-ink);
+}
+.requestPlot button {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 0 -6px -12px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.requestPlot i {
+  width: 11px;
+  height: 11px;
+  border: 3px solid var(--gamma-ink);
+  border-radius: 50%;
+  background: var(--gamma-bg);
+}
+.requestPlot button[data-failed] i {
+  border: 0;
+  border-radius: 0;
+  background: var(--gamma-status-critical-text);
+  transform: rotate(45deg);
+}
+.requestPlot button:hover:not(:disabled) i {
+  outline: 2px solid var(--gamma-ink);
+  outline-offset: 2px;
+}
+.requestPlot button:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+}
+.requestTicks {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0 0 12px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}

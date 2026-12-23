@@ -1,12 +1,11 @@
 import { NO_DATA } from "../benign-states";
 import { ArrowUpRight } from "lucide-react";
 import { ChartTable } from "../chart-table";
-import { type ComponentProps, Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefetchModuleWhenIdle } from "../idle-prefetch";
 import { useTraceFetcher } from "../trace-fetcher";
-import { buildSyntheticSpans, TraceWaterfall } from "../trace-waterfall";
+import { TraceWaterfall } from "../trace-waterfall";
 import { LazyPanelBoundary, retryableImport } from "../lazy-panel";
-import type { TraceDialog as TraceDialogView } from "../trace-dialog";
 import { formatMetric, formatMetricDetails, fullDateTimeFormat, timeFormat } from "../chart-data";
 import { useEmbeddedWidget } from "../widget-presentation";
 import { ObservationDetails } from "../observation-tooltip";
@@ -30,11 +29,7 @@ import { Trace, MAX_ROWS, statusReported } from "./shared";
 // demand, when a trace is opened, and is warmed when the browser is idle. A failed load is contained by
 // LazyPanelBoundary, and a failed warm-up is not kept (retryableImport).
 const loadTraceDialog = retryableImport(() => import("../trace-dialog").then(({ TraceDialog }) => TraceDialog));
-const TraceDialog = lazy(() => loadTraceDialog().then((View) => ({
-  default: function TraceDialogForTrace({ trace, ...props }: Omit<ComponentProps<typeof TraceDialogView>, "fallbackSpans"> & { trace: Trace }) {
-    return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
-  },
-})));
+const TraceDialog = lazy(() => loadTraceDialog().then((View) => ({ default: View })));
 
 /** Trace ids the detail dialog can open. */
 const TRACE_ID = /^[a-fA-F0-9]{12,64}$/;
@@ -202,7 +197,6 @@ export function TraceList({
         >
           <TraceWaterfall
             traceId={activeTrace.traceId}
-            fallbackSpans={buildSyntheticSpans(activeTrace)}
             decimals={widget.options?.decimals}
             palette={palette}
             colorMode={colorMode}
