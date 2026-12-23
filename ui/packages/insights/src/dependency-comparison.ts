@@ -151,6 +151,10 @@ function evaluateMetricDelta(
   if (!before || !after) {
     return {
       compatible: false,
+      beforeValue: before?.value,
+      afterValue: after?.value,
+      unit: (after ?? before)!.unit,
+      definition: (after ?? before)!.definition,
       incompatibilityReason: "Metric present in only one comparison window.",
     };
   }

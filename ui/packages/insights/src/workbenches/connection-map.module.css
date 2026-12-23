@@ -1,0 +1,96 @@
+.scroll {
+  overflow-x: auto;
+  margin-left: -10px;
+  padding-left: 10px;
+}
+.map {
+  position: relative;
+  min-width: 620px;
+}
+.map svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.lead,
+.edge {
+  fill: none;
+  stroke: var(--gamma-ink);
+  stroke-width: 5;
+}
+.edge {
+  stroke: var(--gamma-chart-hatch);
+  stroke-width: 2.5;
+}
+.edge[data-main] {
+  stroke: var(--gamma-ink);
+  stroke-width: 5;
+}
+.edge[data-status="changed"] {
+  stroke: var(--gamma-status-warning);
+}
+.edge[data-status="newly_observed"] {
+  stroke: var(--gamma-action);
+}
+.edge[data-status="no_longer_observed"] {
+  stroke: var(--gamma-chart-hatch);
+  stroke-width: 4;
+  stroke-dasharray: 0 9;
+  stroke-linecap: round;
+}
+.edge[data-chosen] {
+  stroke-width: 9;
+}
+.reach {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 22;
+  cursor: pointer;
+}
+.node {
+  position: absolute;
+  padding-top: 16px;
+  font-family: var(--gamma-font-name);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  transform: translate(-50%, 0);
+  pointer-events: none;
+}
+.node::before {
+  content: "";
+  position: absolute;
+  top: -9px;
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  box-sizing: border-box;
+  border: 4px solid var(--gamma-ink);
+  border-radius: 50%;
+  background: var(--gamma-bg);
+}
+.node[data-fresh] {
+  color: var(--gamma-action);
+}
+.node[data-fresh]::before {
+  border-color: var(--gamma-action);
+}
+.node[data-absent] {
+  color: var(--gamma-muted);
+}
+.node[data-absent]::before {
+  border: 2px dashed var(--gamma-chart-hatch);
+}
+.metric {
+  position: absolute;
+  padding: 0 8px;
+  background: var(--gamma-bg);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
