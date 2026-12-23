@@ -116,7 +116,7 @@ describe("metric inspection", () => {
     fireEvent.click(within(comparePane).getByRole("button", { name: "Capture comparison" }))
 
     expect(await within(comparePane).findByTestId("cardinality-completeness-badge")).toHaveTextContent(
-      "Bounded sample (lower bound only)",
+      "Stopped at a limit, so at least this many",
     )
     expect(within(comparePane).getByTestId("cardinality-growth")).not.toHaveTextContent("%")
 
