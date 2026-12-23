@@ -4,9 +4,10 @@ import { Code, ConnectError } from "@connectrpc/connect"
 import { useCallback, useId, useState } from "react"
 
 import type { Rollout } from "@/gen/paprika/v1/api_pb"
-import { SplitButton } from "@/components/ui/split-button"
+import { ConsoleButton } from "@/components/ui/console-button"
 import { cn } from "@/lib/utils"
 
+import { SETTLED_PHASES } from "./bluegreen-model"
 import { nextStepWeight } from "./rollout-model"
 import type { RolloutConsoleClient } from "./rollout-queries"
 
@@ -21,9 +22,6 @@ export interface RolloutActionRunner {
   unsupported: Readonly<Record<string, boolean>>
   run: (key: string, label: string, call: () => Promise<unknown>) => Promise<void>
 }
-
-/** Phases in which nothing is left to promote or abort. */
-const SETTLED = new Set(["Healthy", "RolledBack", "Aborted"])
 
 /**
  * Runs one control-plane mutation at a time and remembers what came back.
@@ -106,13 +104,12 @@ export function ActionStatus({
 }
 
 /**
- * Promote and Abort are implemented. Hold and Resume are not — the control
- * plane answers `Unimplemented`. The controls still exist, because hiding them
- * would misrepresent the product's shape, but activating one says plainly that
- * nothing happened, and the item then carries that fact permanently.
+ * Promote and abort are implemented. Hold and resume may not be: a control
+ * plane without them answers `Unimplemented`. The button still exists, because
+ * hiding it would misstate the product, but pressing it says plainly that
+ * nothing happened, and from then on it is off.
  *
- * Promote is the primary path, so it stays outside the menu; Hold and Abort are
- * related but secondary, so they live behind the fused toggle.
+ * Going back asks once more in place, since it moves everyone's traffic.
  */
 export function RolloutActions({
   client,
@@ -125,10 +122,13 @@ export function RolloutActions({
 }) {
   const statusId = useId()
   const { pending, report, unsupported, run } = useRolloutAction(onCompleted)
+  const [asking, setAsking] = useState(false)
 
   const target = { namespace: rollout.namespace, name: rollout.name }
-  const settled = SETTLED.has(rollout.phase)
+  const settled = SETTLED_PHASES.has(rollout.phase)
   const isBlueGreen = rollout.strategyType === "BlueGreen"
+  // Its preview went live, and the version from before is still warm.
+  const canSwitchBack = isBlueGreen && Boolean(rollout.previousActiveRs)
   const nextWeight = nextStepWeight(rollout)
   const promoteLabel =
     isBlueGreen && rollout.canaryRs
@@ -136,63 +136,89 @@ export function RolloutActions({
       : nextWeight === undefined
         ? "Promote"
         : `Promote to ${nextWeight}%`
-  const abortLabel =
-    isBlueGreen && rollout.previousActiveRs ? "Fast switchback" : "Abort & roll back"
-  const abortDescription =
-    isBlueGreen && rollout.previousActiveRs
-      ? `Switches ${rollout.activeService || "active service"} immediately back to warm ${rollout.previousActiveRs}.`
-      : "Stops the rollout and restores the previous revision."
+  const abortLabel = canSwitchBack ? "Switch back" : "Roll back"
+  const abortQuestion = canSwitchBack
+    ? `Switch ${rollout.activeService || "the active service"} back to ${rollout.previousActiveRs}?`
+    : "Stop this rollout and send all traffic back to the version from before?"
   const holdKey = rollout.paused ? "resume" : "hold"
   const holdLabel = rollout.paused ? "Resume" : "Hold"
   const holdUnavailable = unsupported[holdKey] === true
+  const busy = pending !== null
+  const describedBy = report ? statusId : undefined
 
   return (
     <>
-      <SplitButton
-        label={promoteLabel}
-        menuLabel="More rollout actions"
-        disabled={pending !== null || settled}
-        describedBy={report ? statusId : undefined}
-        onPrimary={() =>
-          run("promote", promoteLabel, () => client.promoteRollout(target))
-        }
-        onSelect={(id) => {
-          if (id === holdKey) {
-            void run(holdKey, holdLabel, () =>
-              rollout.paused
-                ? client.resumeRollout(target)
-                : client.holdRollout(target),
-            )
-            return
-          }
-          if (id === "abort") {
-            void run("abort", abortLabel, () =>
-              client.abortRollout(target),
-            )
-          }
-        }}
-        items={[
-          {
-            id: holdKey,
-            label: holdLabel,
-            shortcut: "H",
-            description: holdUnavailable
-              ? "Not available on this control plane yet."
-              : undefined,
-            disabled: holdUnavailable,
-          },
-          {
-            id: "abort",
-            label: abortLabel,
-            shortcut: "A",
-            description: abortDescription,
-            danger: true,
-          },
-        ]}
-      />
+      {asking ? (
+        <div
+          role="group"
+          aria-label={abortLabel}
+          className="flex flex-wrap items-center gap-2.5"
+        >
+          <p className="max-w-[38ch] text-label">{abortQuestion}</p>
+          <ConsoleButton onClick={() => setAsking(false)}>Keep going</ConsoleButton>
+          <ConsoleButton
+            tone="primary"
+            autoFocus
+            disabled={busy}
+            onClick={() => {
+              setAsking(false)
+              void run("abort", abortLabel, () => client.abortRollout(target))
+            }}
+          >
+            {abortLabel}
+          </ConsoleButton>
+        </div>
+      ) : (
+        <>
+          {!settled || canSwitchBack ? (
+            <ConsoleButton
+              tone="destructive"
+              disabled={busy}
+              aria-describedby={describedBy}
+              onClick={() => setAsking(true)}
+            >
+              {abortLabel}
+            </ConsoleButton>
+          ) : null}
+          {settled ? null : (
+            <>
+              <ConsoleButton
+                disabled={busy || holdUnavailable}
+                title={
+                  holdUnavailable
+                    ? "Not available on this control plane yet."
+                    : undefined
+                }
+                aria-describedby={describedBy}
+                onClick={() =>
+                  void run(holdKey, holdLabel, () =>
+                    rollout.paused
+                      ? client.resumeRollout(target)
+                      : client.holdRollout(target),
+                  )
+                }
+              >
+                {holdLabel}
+              </ConsoleButton>
+              {canSwitchBack ? null : (
+                <ConsoleButton
+                  tone="primary"
+                  disabled={busy}
+                  aria-describedby={describedBy}
+                  onClick={() =>
+                    void run("promote", promoteLabel, () =>
+                      client.promoteRollout(target),
+                    )
+                  }
+                >
+                  {promoteLabel}
+                </ConsoleButton>
+              )}
+            </>
+          )}
+        </>
+      )}
       <ActionStatus id={statusId} report={report} className="w-full" />
     </>
   )
 }
-
-export { SETTLED as SETTLED_PHASES }
