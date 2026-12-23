@@ -52,15 +52,15 @@ describe("table visual cells", () => {
     for (const theme of ["light", "dark"] as const) {
       const block = theme === "light" ? css.split('.scope[data-insights-theme="dark"]')[0] : css.split('.scope[data-insights-theme="dark"]')[1].split("}")[0]
       const background = block.match(/--gamma-bg:\s*(#[\da-f]{6})/)![1]
-      const fallback = block.match(/--gamma-chart-6:\s*(#[\da-f]{6})/)![1]
+      const fallback = block.match(/--gamma-chart-1:\s*(#[\da-f]{6})/)![1]
       const thresholds = ["#f2cc0c", "#73bf69", "#c5b749", "#74b367", background].map((color, value) => ({ color, value }))
       const palette = tableTextPalette(theme, undefined, thresholds)
       for (const { color } of thresholds) {
         expect(palette.get(color)).toBe(tableTextColor(color, background))
         expect(contrastRatio(palette.get(color)!, background)).toBeGreaterThanOrEqual(4.5)
       }
-      expect(palette.get("var(--gamma-chart-6)")).toBe(tableTextColor(fallback, background))
-      expect(contrastRatio(palette.get("var(--gamma-chart-6)")!, background)).toBeGreaterThanOrEqual(4.5)
+      expect(palette.get("var(--gamma-chart-1)")).toBe(tableTextColor(fallback, background))
+      expect(contrastRatio(palette.get("var(--gamma-chart-1)")!, background)).toBeGreaterThanOrEqual(4.5)
       for (const custom of ["#ffffff", "#182127", "#777777", "#fff2c8", "#144b39"]) {
         const palette = tableTextPalette(theme, custom, thresholds, "#eab839")
         for (const color of palette.values()) expect(contrastRatio(color, custom)).toBeGreaterThanOrEqual(4.5)
@@ -138,11 +138,11 @@ describe("table visual cells", () => {
     const riskChip = risk.querySelector<HTMLElement>("[data-status]")!
     expect(riskChip).toHaveAttribute("data-status", "critical")
     expect(risk.querySelector("[data-status]")!.parentElement).toBe(risk)
-    expect(riskChip.querySelector('[aria-hidden="true"]')).toHaveTextContent("×")
+    expect(riskChip.querySelector('[aria-hidden="true"]')).toHaveAttribute("data-shape", "critical")
     expect(riskChip).toHaveTextContent("Critical: At risk")
     const healthy = screen.getByText("Healthy").closest<HTMLElement>('[data-cell-display="status-badge"]')!
     const healthyChip = healthy.querySelector<HTMLElement>("[data-status]")!
-    expect(healthyChip.style.getPropertyValue("--chip-mark")).toBe("#20cba3")
+    expect(healthyChip.querySelector<HTMLElement>("[data-shape]")!.style.getPropertyValue("--chip-mark")).toBe("#20cba3")
     expect(healthyChip).not.toHaveAttribute("data-status-stroke")
     const warm = screen.getByText("Warm").closest('[data-cell-display="status-badge"]')!
     expect(warm.querySelector("[data-status]")).toBeNull()
@@ -216,8 +216,8 @@ describe("table visual cells", () => {
     const fill = positive.querySelector("[data-bar-start]")!
     expect(fill).toHaveAttribute("data-bar-start", "0.5")
     expect(fill).toHaveAttribute("data-bar-end", "0.860617")
-    // paprika-charts' default bar gauge is a smooth gradient through the threshold colours, not hard threshold stops.
-    expect((fill as HTMLElement).style.background).toContain("#4b84b1 0%, #bd593e 100%")
+    // A bar with no colour mode is one flat colour: the band its value falls in.
+    expect((fill as HTMLElement).style.background).toBe("#bd593e")
     expect(screen.getByRole("img", { name: /Usage: No data/ }).querySelector("[data-bar-start]")).toBeNull()
     expect(screen.getByRole("img", { name: /Usage: 120.00%.*Outside scale/ })).toHaveTextContent("120.00%")
     expect(container.querySelectorAll('[data-cell-display="bar"]')).toHaveLength(5)

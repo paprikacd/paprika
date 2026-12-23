@@ -7,7 +7,7 @@ import { formatMetricDetails } from "../chart-data";
 import { useInsightsTheme } from "../insights-theme";
 import { readableTextColor } from "../appearance";
 import { seriesHex, seriesSlot } from "../series-palette";
-import { statusToken } from "../status";
+import { statusHex, statusToken } from "../status";
 import { truncationNote } from "../truncation";
 import type { WidgetRendererProps } from "../widget-registry";
 import {
@@ -261,17 +261,11 @@ export function KubernetesPlacement({ widget, result, embedded, onActivate, onCo
     const palette = widget.options?.palette;
     if (colorBy === "pressure") {
       const p = pressureOf(data.node);
-      if (p === null) {
-        const hex = resolvedTheme === "dark" ? "#475569" : "#94a3b8";
-        return { fill: hex, ink: readableTextColor(hex) };
-      }
-      const hex = p > 1
-        ? (resolvedTheme === "dark" ? "#ef4444" : "#dc2626")
-        : p >= model.pressureThreshold
-          ? (resolvedTheme === "dark" ? "#f59e0b" : "#d97706")
-          : p >= 0.65
-            ? (resolvedTheme === "dark" ? "#3b82f6" : "#2563eb")
-            : (resolvedTheme === "dark" ? "#10b981" : "#059669");
+      // Steel while there is room, then the two states that need a person. Not reported is neither.
+      const hex = p === null ? statusHex(resolvedTheme, "unknown")
+        : p > 1 ? statusHex(resolvedTheme, "critical")
+        : p >= model.pressureThreshold ? statusHex(resolvedTheme, "warning")
+        : seriesHex(p >= 0.65 ? 2 : 1, resolvedTheme);
       return { fill: hex, ink: readableTextColor(hex) };
     }
     let slot = index;
@@ -302,9 +296,9 @@ export function KubernetesPlacement({ widget, result, embedded, onActivate, onCo
     if (data.free) {
       return (
         <g key={`free-${data.node ?? "cluster"}`} role="img" aria-label={`${data.node ?? "Cluster"}: ${text(data.value ?? null, unit, decimals)} unrequested`}>
-          <rect x={x} y={y} width={w} height={h} rx={3} fill="var(--gamma-chart-empty)" fillOpacity={0.38} stroke="var(--gamma-chart-grid)" strokeDasharray="3 3" />
+          <rect x={x} y={y} width={w} height={h} fill="var(--gamma-chart-empty)" fillOpacity={0.38} stroke="var(--gamma-chart-grid)" strokeDasharray="3 3" />
           {w >= 64 && h >= 20 && (
-            <text x={x + 6} y={y + 14} fontSize="11" fill="var(--gamma-muted)" pointerEvents="none">
+            <text x={x + 6} y={y + 14} fontSize="12" fill="var(--gamma-muted)" pointerEvents="none">
               {clip(`Unrequested · ${text(data.value ?? null, unit, decimals)}`, w)}
             </text>
           )}
@@ -322,14 +316,14 @@ export function KubernetesPlacement({ widget, result, embedded, onActivate, onCo
     }`;
     const shape = (
       <>
-        <rect x={x} y={y} width={w} height={h} rx={3} style={{ fill }} stroke="var(--gamma-chart-empty)" strokeWidth={1} />
+        <rect x={x} y={y} width={w} height={h} style={{ fill }} stroke="var(--gamma-chart-empty)" strokeWidth={1} />
         {showPods && w >= 48 && h >= 18 && (
-          <text x={x + 6} y={y + 13} fontSize="11" fontWeight={600} fill={ink} pointerEvents="none">
+          <text x={x + 6} y={y + 13} fontSize="12" fontWeight={600} fill={ink} pointerEvents="none">
             {clip(data.pod!.pod, w)}
           </text>
         )}
         {showPods && w >= 66 && h >= 33 && (
-          <text x={x + 6} y={y + 26} fontSize="10" fill={ink} fillOpacity={0.84} pointerEvents="none">
+          <text x={x + 6} y={y + 26} fontSize="12" fill={ink} fillOpacity={0.84} pointerEvents="none">
             {clip(valueLine, w)}
           </text>
         )}
@@ -379,7 +373,6 @@ export function KubernetesPlacement({ widget, result, embedded, onActivate, onCo
                     y={group.y0}
                     width={w}
                     height={h}
-                    rx={3}
                     style={frameStyle}
                     stroke="var(--gamma-chart-grid)"
                     strokeWidth={1}
@@ -388,7 +381,7 @@ export function KubernetesPlacement({ widget, result, embedded, onActivate, onCo
                   />
                 )}
                 {w >= 54 && (
-                  <text x={group.x0 + 5} y={group.y0 + 13} fontSize="11" fontWeight={600} fill="var(--gamma-ink)" pointerEvents="none">
+                  <text x={group.x0 + 5} y={group.y0 + 13} fontSize="12" fontWeight={600} fill="var(--gamma-ink)" pointerEvents="none">
                     {clip(heading, w)}
                   </text>
                 )}
@@ -410,11 +403,10 @@ export function KubernetesPlacement({ widget, result, embedded, onActivate, onCo
                   stroke={toneOf(pressure)}
                   strokeWidth={pressure !== null && pressure >= model.pressureThreshold ? 1.5 : 1}
                   strokeDasharray={notReady ? "4 2" : undefined}
-                  rx={3}
                   pointerEvents="none"
                 />
                 {w >= 54 && (
-                  <text x={node.x0 + 5} y={node.y0 + 13} fontSize="11" fill="var(--gamma-ink)" pointerEvents="none">
+                  <text x={node.x0 + 5} y={node.y0 + 13} fontSize="12" fill="var(--gamma-ink)" pointerEvents="none">
                     {nodeLabel(
                       node.data.node ?? "",
                       `${pressure === null ? "" : ` · ${formatMetricDetails(pressure * 100, "%", decimals)}`}${notReady ? " · not ready" : ""}`,
