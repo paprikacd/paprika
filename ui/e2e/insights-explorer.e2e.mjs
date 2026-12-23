@@ -449,6 +449,11 @@ async function fullyVisible(locator, label) {
   assert.ok(geometry.visible, `${label} must be fully visible without scrolling: ${JSON.stringify(geometry)}`)
   return geometry
 }
+/** Explore is one page that scrolls: a control is in reach once it has been scrolled to, whole and unclipped. */
+async function reachable(locator, label) {
+  await locator.scrollIntoViewIfNeeded()
+  return fullyVisible(locator, label)
+}
 async function controlContrast(locator) {
   return locator.evaluate(element => {
     const canvas = document.createElement("canvas"), context = canvas.getContext("2d", { willReadFrequently: true })
@@ -568,13 +573,10 @@ async function compactWorkspace(width, height, theme) {
   const selection = {}
   if (width >= 1000) {
     assert.equal(await page.getByRole("navigation", { name: "Fleet sections", exact: true }).getByRole("link", { name: "Explore", exact: true }).getAttribute("aria-current"), "page", "The menu's stop must expose that Explore is open")
-    selection.savedQuery = await fullyVisible(explorer().getByRole("combobox", { name: "Open saved query", exact: true }), "Selected saved query")
+    selection.savedQuery = await reachable(explorer().getByRole("combobox", { name: "Open saved query", exact: true }), "Selected saved query")
     await page.mouse.move(0, 0)
-    assert.ok(documentGeometry.scrollHeight <= height + 1, `Desktop workspace must fit one screen: ${JSON.stringify(documentGeometry)}`)
     for (const [label, locator] of [
-      ["Builder panel", explorer().getByRole("region", { name: "Query workbench", exact: true })],
-      ["Save panel", explorer().getByRole("region", { name: "Save query", exact: true })],
-      ["Results panel", results()], ["Result chart", chart], ["Metric", metric], ["Filter value", value],
+      ["Result chart", chart], ["Metric", metric], ["Filter value", value],
       ["Function", explorer().getByRole("combobox", { name: "Function", exact: true })],
       ["Group by", explorer().getByLabel("Group by labels", { exact: true })],
       ["Apply generated query", explorer().getByRole("button", { name: "Use generated query", exact: true })],
@@ -583,7 +585,7 @@ async function compactWorkspace(width, height, theme) {
       ["Tags", explorer().getByRole("textbox", { name: "New tag", exact: true })],
       ["Save query", explorer().getByRole("button", { name: "Save query", exact: true })],
       ["Run query", explorer().getByRole("button", { name: "Run query", exact: true })],
-    ]) geometry[label] = await fullyVisible(locator, label)
+    ]) geometry[label] = await reachable(locator, label)
   } else {
     await chart.scrollIntoViewIfNeeded(); await contained(chart)
     await explorer().getByRole("button", { name: "Save query", exact: true }).scrollIntoViewIfNeeded()
@@ -607,16 +609,16 @@ async function compactWorkspace(width, height, theme) {
   await explorer().getByLabel("Parameter 1 name", { exact: true }).fill("service")
   await explorer().getByLabel("Parameter 1 label", { exact: true }).fill("Service")
   if (width >= 1000) {
-    await fullyVisible(explorer().getByLabel("Parameter 1 name", { exact: true }), "Parameter name")
-    await fullyVisible(explorer().getByLabel("Parameter 1 label", { exact: true }), "Parameter label")
-    await fullyVisible(explorer().getByRole("combobox", { name: "Parameter 1 type", exact: true }), "Parameter type")
-    await fullyVisible(explorer().getByRole("button", { name: "Add parameter", exact: true }), "Add parameter")
-    await fullyVisible(explorer().getByRole("textbox", { name: /^PromQL query/ }), "Query while editing parameters")
+    await reachable(explorer().getByLabel("Parameter 1 name", { exact: true }), "Parameter name")
+    await reachable(explorer().getByLabel("Parameter 1 label", { exact: true }), "Parameter label")
+    await reachable(explorer().getByRole("combobox", { name: "Parameter 1 type", exact: true }), "Parameter type")
+    await reachable(explorer().getByRole("button", { name: "Add parameter", exact: true }), "Add parameter")
+    await reachable(explorer().getByRole("textbox", { name: /^PromQL query/ }), "Query while editing parameters")
     const queryScroll = await explorer().getByRole("textbox", { name: /^PromQL query/ }).evaluate(element => {
-      const area = element.closest("fieldset")
-      return { height: area.clientHeight, contentHeight: area.scrollHeight, top: area.scrollTop }
+      const area = element.closest(".cm-scroller")
+      return { height: area.clientHeight, contentHeight: area.scrollHeight }
     })
-    assert.ok(queryScroll.contentHeight <= queryScroll.height + 1 && queryScroll.top === 0, `A short code query and syntax footer should not create an outer editor scrollbar: ${JSON.stringify(queryScroll)}`)
+    assert.ok(queryScroll.contentHeight <= queryScroll.height + 1, `A short query stands on the line without a scrollbar: ${JSON.stringify(queryScroll)}`)
   }
   await explorer().getByRole("button", { name: "Save query", exact: true }).click()
   await explorer().getByRole("status").filter({ hasText: /Query saved/ }).waitFor()
@@ -624,35 +626,34 @@ async function compactWorkspace(width, height, theme) {
   assert.equal(parameterized.query, template)
   assert.deepEqual(parameterized.parameters, [{ name: "service", label: "Service", type: "string" }])
   const selectedRow = () => explorer().getByRole("combobox", { name: "Open saved query", exact: true })
-  const selectedAfterSave = width >= 1000 ? await fullyVisible(selectedRow(), "Selected saved query after save") : undefined
-  await results().getByLabel("Test value for service", { exact: true }).fill("worker")
+  const selectedAfterSave = width >= 1000 ? await reachable(selectedRow(), "Selected saved query after save") : undefined
+  await explorer().getByLabel("Test value for service", { exact: true }).fill("worker")
   assert.equal(queryRequests().length, beforeParameter, "Adding a required parameter, saving and typing its test value must still require Run")
   await explorer().getByRole("button", { name: "Run query", exact: true }).click()
   await until(() => queryRequests().at(-1)?.params.query === resolved, "Required service test value did not reach the real provider")
   await results().getByText(/Inputs changed\. Showing the previous result/).waitFor({ state: "hidden" })
   await chart.waitFor(); await frames()
-  if (width < 1000) await chart.scrollIntoViewIfNeeded()
+  await chart.scrollIntoViewIfNeeded()
   const parameterPlot = await visiblePlot(chart)
   if (width >= 1000) {
-    assert.ok(parameterPlot.clippingAncestors.every(parent => parent.scrollTop === 0), "Parameterized desktop results must show their plot without scrolling the body")
-    await fullyVisible(results().getByLabel("Test value for service", { exact: true }), "Required service test value")
-    await fullyVisible(explorer().getByRole("button", { name: "Run query", exact: true }), "Run parameterized query")
-    await fullyVisible(explorer().getByRole("button", { name: "Save query", exact: true }), "Save parameterized query")
+    await reachable(explorer().getByLabel("Test value for service", { exact: true }), "Required service test value")
+    await reachable(explorer().getByRole("button", { name: "Run query", exact: true }), "Run parameterized query")
+    await reachable(explorer().getByRole("button", { name: "Save query", exact: true }), "Save parameterized query")
   }
   await shot(`compact-parameterized-${theme.toLowerCase()}-${width}x${height}.png`)
   const persisted = await api(`saved-queries/${parameterized.id}`)
   await page.reload({ waitUntil: "networkidle" }); await openExplorer(); await openSaved(name)
-  const selectedAfterReload = width >= 1000 ? await fullyVisible(selectedRow(), "Selected saved query after reload") : undefined
+  const selectedAfterReload = width >= 1000 ? await reachable(selectedRow(), "Selected saved query after reload") : undefined
   await detailsMode("Overview")
   assert.equal(await explorer().getByLabel("Query description", { exact: true }).inputValue(), description)
   await explorer().getByRole("button", { name: "Remove tag service-overview", exact: true }).waitFor()
   await queryMode("Code")
   assert.equal(await queryEditorValue(explorer().getByRole("textbox", { name: /^PromQL query/ })), template)
-  assert.equal(await results().getByLabel("Test value for service", { exact: true }).inputValue(), "", "Preview values must not become saved defaults")
-  await results().getByLabel("Test value for service", { exact: true }).fill("worker")
+  assert.equal(await explorer().getByLabel("Test value for service", { exact: true }).inputValue(), "", "Preview values must not become saved defaults")
+  await explorer().getByLabel("Test value for service", { exact: true }).fill("worker")
   await explorer().getByRole("button", { name: "Run query", exact: true }).click()
   await chart.waitFor(); await frames()
-  if (width < 1000) await chart.scrollIntoViewIfNeeded()
+  await chart.scrollIntoViewIfNeeded()
   const reloadedPlot = await visiblePlot(chart), afterPreview = await api(`saved-queries/${parameterized.id}`)
   assert.equal(afterPreview.etag, persisted.etag)
   assert.deepEqual(afterPreview.document, persisted.document)
@@ -688,7 +689,7 @@ async function authorAndLink(width) {
   await frames(); assert.equal(queryRequests().length, start, "Authoring parameters/templates must not execute a provider query")
   const field = explorer().getByRole("textbox", { name: /^PromQL query/ })
   const queryGeometry = await queryEditorGeometry(field)
-  assert.ok(queryGeometry.height >= 100); assert.equal(queryGeometry.resize, "none")
+  assert.ok(queryGeometry.height >= 28); assert.equal(queryGeometry.resize, "none")
   await explorer().getByLabel("Parameter 2 name", { exact: true }).scrollIntoViewIfNeeded(); await shot(`parameters-${width}.png`)
   await explorer().getByRole("button", { name: "Save query", exact: true }).click()
   await explorer().getByRole("status").filter({ hasText: /Query saved/ }).waitFor()
@@ -700,7 +701,7 @@ async function authorAndLink(width) {
   await explorer().getByRole("button", { name: "Run query", exact: true }).click()
   const exact = `library_requests{service=${JSON.stringify(enteredService)}} > -7.25`
   await until(() => queryRequests().at(-1)?.params.query === exact, "Explorer did not send exactly escaped text and numeric default")
-  await selectGammaOption(page, results().getByRole("combobox", { name: "Explore result visualization", exact: true }), "Single value")
+  await results().getByRole("group", { name: "Explore result visualization", exact: true }).getByRole("button", { name: "One number", exact: true }).click()
   await results().locator('[data-metric-value="123.5"]').waitFor()
   await results().locator('[data-metric-value="123.5"]').scrollIntoViewIfNeeded()
   await contained(results().locator('[data-metric-value="123.5"]'))
@@ -902,7 +903,7 @@ try {
     assert.equal(await queryEditorValue(field), "slow_probe")
     await field.fill("fast_probe")
     await explorer().getByRole("button", { name: "Run query", exact: true }).click()
-    await selectGammaOption(page, results().getByRole("combobox", { name: "Explore result visualization", exact: true }), "Single value")
+    await results().getByRole("group", { name: "Explore result visualization", exact: true }).getByRole("button", { name: "One number", exact: true }).click()
     await results().locator('[data-metric-value="222"]').waitFor()
     for (const item of [first, second]) if (!item.response.destroyed) json(item.response, 200, matrix(item.end, 999))
     await frames(); assert.equal(await results().locator('[data-metric-value="999"]').count(), 0)
@@ -1038,7 +1039,7 @@ try {
     await queryMode("Code")
     const input = explorer().getByRole("textbox", { name: /^PromQL query/ })
     const geometry = await queryEditorGeometry(input)
-    assert.ok(geometry.height >= 100); assert.equal(geometry.resize, "none")
+    assert.ok(geometry.height >= 28); assert.equal(geometry.resize, "none")
     await detailsMode("Overview")
     await explorer().getByLabel("Query name", { exact: true }).scrollIntoViewIfNeeded(); await shot("workspace-320.png")
     return { viewport: 320, sourceMenu: bounds, parameterTarget: control, textarea: geometry }

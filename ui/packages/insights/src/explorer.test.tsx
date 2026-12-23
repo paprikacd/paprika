@@ -178,6 +178,7 @@ describe("Explore query workspace", () => {
     edit("Query description", "Rows from the selected service")
     fireEvent.click(screen.getByRole("button", { name: "Save query" }))
     await waitFor(() => expect(api.saveSavedQuery).toHaveBeenCalledWith(expect.objectContaining({ query: stored.query, description: "Rows from the selected service" }), stored.etag))
+    await screen.findByText("Query saved.")
     edit("SQL query", "SELECT {{service}}")
     expect(screen.getByRole("button", { name: "Run query" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Save query" })).toBeDisabled()
@@ -337,6 +338,25 @@ describe("Explore query workspace", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Provider unavailable");
     expect(screen.getByRole("alert")).toHaveTextContent("Showing the previous successful result");
     expect(screen.getByTestId("result")).toHaveTextContent("up");
+  });
+  it("lists every line of a metrics answer, and says when a line reported nothing", async () => {
+    const api = client();
+    vi.mocked(api.query).mockResolvedValueOnce({ series: [
+      { name: "api", labels: {}, points: [{ timestamp: 1000, value: 4 }, { timestamp: 2000, value: 9 }, { timestamp: 3000, value: 6 }] },
+      { name: "worker", labels: {}, points: [{ timestamp: 1000, value: null }] },
+    ] });
+    render(<Harness api={api} />);
+    edit("PromQL query", "up");
+    fireEvent.click(screen.getByRole("button", { name: "Run query" }));
+    const table = await screen.findByRole("table", { name: "The lines in this answer" });
+    expect(within(table).getByRole("row", { name: /api/ })).toHaveTextContent(/api.*6.*4.*9/);
+    expect(within(table).getByRole("row", { name: /worker/ })).toHaveTextContent("Not reported");
+  });
+  it("adds a blank from under the question and opens its description", () => {
+    render(<Harness api={client()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add a blank to fill in later" }));
+    expect(screen.getByLabelText("Parameter 1 name")).toBeVisible();
+    expect(screen.getByLabelText("Test value for parameter 1")).toBeVisible();
   });
   it("explains a first-run failure and clears it when test inputs change", async () => {
     const api = client();

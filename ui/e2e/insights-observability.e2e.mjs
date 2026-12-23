@@ -217,7 +217,7 @@ try {
     await complete(field, 'http_requests_total{service="api', /^api-gateway\b/)
     assert.equal(responses.length, before, "Metadata completion must not execute a query")
     await field.fill(template)
-    await results().getByLabel("Test value for service", { exact: true }).fill(services[1])
+    await explorer().getByLabel("Test value for service", { exact: true }).fill(services[1])
     await explorer().getByRole("button", { name: "Run query", exact: true }).click()
     const exact = template.replace("{{service}}", JSON.stringify(services[1]))
     await until(() => responses.some(item => item.status === 200 && item.request.providerId === metricProvider.id && item.request.query === exact), "Shared PromQL execution did not resolve the service parameter")

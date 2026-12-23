@@ -22,6 +22,8 @@ interface InspectionProps {
   labelsTruncated: boolean
   canAddFilter: boolean
   onAddFilter: (label: string, value: string) => void
+  /** Shows the word beside the icon, where there is room for it. */
+  named?: boolean
 }
 
 function LabelValues({ client, providerId, metric, name, known, canAddFilter, onAddFilter }: {
@@ -160,8 +162,8 @@ export function MetricInspector(props: InspectionProps) {
     }
   }, [open, scrollRoot])
   return <>
-    <GammaButton size="sm" iconOnly variant="quiet" aria-label="Inspect metric" title={valid ? "Inspect metric labels and cardinality" : "Choose a metric to inspect its labels and cardinality"} disabled={!props.client || !valid} onClick={() => { setMode("labels"); setOpen(true) }}>
-      <ScanSearch size={16} aria-hidden="true" />
+    <GammaButton size="sm" iconOnly={!props.named} variant="quiet" aria-label="Inspect metric" title={valid ? "Inspect metric labels and cardinality" : "Choose a metric to inspect its labels and cardinality"} disabled={!props.client || !valid} onClick={() => { setMode("labels"); setOpen(true) }}>
+      {props.named ? "Inspect" : <ScanSearch size={16} aria-hidden="true" />}
     </GammaButton>
     <dialog ref={dialog} className={styles.dialog} data-compare={mode === "compare" ? "true" : undefined} aria-labelledby={`${id}-title`}
       onKeyDown={(event) => event.stopPropagation()}

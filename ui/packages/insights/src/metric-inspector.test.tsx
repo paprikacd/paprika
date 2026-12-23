@@ -83,7 +83,7 @@ describe("metric inspection", () => {
     render(<QueryBuilder widget={{ id: "w", title: "Up", type: "timeseries", providerId: "prod", query: "up", unit: "", layout: { x: 0, y: 0, w: 6, h: 4 } }} compact defaultExpanded showRunControl={false} client={{ metadata, query } as unknown as InsightsClient} onChange={onChange} />)
     fireEvent.click(screen.getByRole("button", { name: "Inspect metric" }))
     await screen.findByText("Stored series · last 24h")
-    const label = (await screen.findByText("service")).closest("details")!
+    const label = (await within(screen.getByRole("dialog")).findByText("service")).closest("details")!
     fireEvent.click(label.querySelector("summary")!)
     fireEvent.click(await screen.findByRole("button", { name: 'Filter service = "api"' }))
     expect(screen.getByLabelText("Generated query")).toHaveTextContent('up{service="api"}')
