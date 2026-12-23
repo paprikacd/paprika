@@ -8,13 +8,16 @@ Open it from **Access** in the console's sidebar, or go to `/dashboard/agents/`.
 
 ## What the list tells you
 
+Each agent is a branch with a stop for each permission: filled is allowed, hollow
+is not. Choose an agent to see the rest.
+
 | Field | Meaning |
 |---|---|
 | Name | What the agent calls itself. Paprika does not check it. |
 | Permissions | What you allowed: see or change your fleet, read your signals, make dashboards. |
 | Let in | The day you approved it. Access from before Paprika kept the date says so. |
 | Last renewed | When the agent last renewed its access. An agent in use renews about once a day, so this can be up to a day behind its last use. |
-| Runs out if unused | When its access ends by itself if it does not renew. This is 30 days after the last renewal by default. |
+| Runs out | When its access ends by itself if it does not renew. This is 30 days after the last renewal by default. |
 | Goes back to | Where your browser was sent after you approved it: a website, or the computer the agent runs on. |
 | Signed up as | The ID the agent registered with. |
 
@@ -27,7 +30,7 @@ for your signals. An agent connected to both has two entries.
 
 ## End an agent's access
 
-1. Find the agent and choose **End its access**.
+1. Choose the agent, then **End its access**.
 2. Read what happens next, then choose **End it**.
 
 From then on the agent can't renew, and connecting it again asks for approval.

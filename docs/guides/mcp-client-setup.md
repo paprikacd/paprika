@@ -7,6 +7,9 @@ install an operator or create a fleet.
 In this guide, **`https://paprika.example.com/mcp` is a placeholder**. Replace it
 with the MCP endpoint supplied by the administrator of your Paprika installation.
 
+The console has the same steps with its own address filled in: open **Connected
+agents**, then **Connect an agent** (`/dashboard/agents/connect/`).
+
 ## Connect your client
 
 ### Codex
