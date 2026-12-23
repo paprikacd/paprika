@@ -51,7 +51,16 @@ try {
       const empty = widget.locator('[data-uptime-state="unknown"]').first();
       await empty.scrollIntoViewIfNeeded(); await empty.hover({ force: true });
       const detail = page.getByRole("tooltip");
-      await detail.getByText("No recorded value", { exact: true }).waitFor();
+      await detail.getByText("No recorded value", { exact: true }).waitFor({ timeout: 8000 }).catch(async error => {
+        console.log("PROBE " + width + " " + theme + " " + id + " " + JSON.stringify(await empty.evaluate(node => {
+          const box = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(",") }
+          const c = node.getBoundingClientRect(), hit = document.elementFromPoint(c.x + c.width / 2, c.y + c.height / 2), up = []
+          for (let e = hit; e && up.length < 5; e = e.parentElement) up.push(e.tagName + "." + String(e.className).slice(0, 60) + "@" + box(e))
+          const root = node.closest('[role="region"]')
+          return { cell: box(node), scroll: box(root), root: box(root.parentElement), foot: box(root.nextElementSibling), tile: box(node.closest("[data-widget-id]")), window: innerWidth + "x" + innerHeight, up, tip: document.querySelector('[role="tooltip"]')?.textContent.slice(0, 80) }
+        })));
+        throw error;
+      });
       assert.equal(await detail.evaluate(element => element.parentElement === document.body), true, "Details must escape the widget");
       await empty.click({ force: true }); assert.equal(await empty.getAttribute("aria-pressed"), "true");
       await page.keyboard.press("Escape"); await detail.waitFor({ state: "hidden" });

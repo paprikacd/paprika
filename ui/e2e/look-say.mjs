@@ -16,7 +16,7 @@ if (kind === "suites") {
     const lines = p.split("\n").filter(l => l.trim() && !/node_modules|node:internal|^\s+at .*\(node:/.test(l))
     const at = lines.findIndex((l, i) => i && /(Error\b.*:|Timeout \d+ms|not ok)/.test(l))
     const passed = lines.filter(l => /^(PASS|ok) /.test(l))
-    return [lines[0], `(${passed.length} passed before it) ${passed.at(-1)?.slice(0, 160) ?? ""}`, ...(at < 0 ? lines.slice(-22) : lines.slice(at, at + 24)), ...lines.filter(l => /e2e\/insights[^ ]*mjs:\d+/.test(l)).slice(0, 3)].map(l => l.slice(0, 300)).join("\n").slice(0, 1750)
+    return [lines[0], `(${passed.length} passed before it) ${passed.at(-1)?.slice(0, 160) ?? ""}`, ...(at < 0 ? lines.slice(-22) : lines.slice(at, at + 12)), ...lines.filter(l => /^\s*(FAIL|PROBE)/.test(l)).slice(0, 6)].map(l => l.slice(0, 700)).join("\n").slice(0, 3000)
   })])
 } else if (kind === "specs") {
   const failures = text.split(/\n(?=  \d+\) )/).slice(1)
