@@ -10,8 +10,14 @@ export GOTOOLCHAIN=auto # ci.yml job env
 # ci.yml: Checkout / Reclaim self-hosted runner disk -> snapshot checkout; disk reclaim not mirrored.
 # ci.yml: Set up Go -> the host go is verified by hack/ci/tools.sh.
 
+# ci.yml: Upload core race test output
+ci_collect artifacts/go-race-core
+
 # ci.yml: Run core race tests
-make test-race-core
+mkdir -p artifacts/go-race-core
+{
+  make test-race-core
+} 2>&1 | { tee "artifacts/go-race-core/go-race-core-attempt-${GITHUB_RUN_ATTEMPT:-1}.txt" || true; }
 # go test prints "ok  <package>  (cached)" for a package whose result was reused. Its output is in this job's log, which
 # run.sh writes to the artifact directory, so the packages are counted there.
 cached=0
