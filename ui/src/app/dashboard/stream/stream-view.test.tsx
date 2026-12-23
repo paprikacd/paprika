@@ -895,7 +895,7 @@ describe("StreamView", () => {
         expect.objectContaining({ breakerId: "wb-checkout-1", trip: false }),
       ),
     )
-    expect(await within(board).findByText("OVERRIDDEN")).toBeInTheDocument()
+    expect(await within(board).findByText("Overridden")).toBeInTheDocument()
   })
 
   it("creates, dry-run tests, toggles, and deletes CEL recording triggers", async () => {
