@@ -114,7 +114,8 @@ test("applies a namespaced project facet and typo-tolerant application search", 
 
   // The three scopes sit behind one control in the top bar.
   await activate(page, page.getByRole("button", { name: /^Fleet scope/ }), testInfo)
-  const projectScope = page.getByRole("combobox").filter({ hasText: "Project" })
+  // The page's own "Group by" can read "Project" too, so look inside the control.
+  const projectScope = page.getByRole("dialog", { name: "Fleet scope" }).getByRole("combobox", { name: "Project" })
   await expect(projectScope).toHaveCount(1)
   await activate(page, projectScope, testInfo)
   const projectOption = page.getByRole("option").filter({ hasText: /^payments/ })
