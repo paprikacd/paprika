@@ -605,7 +605,8 @@ try {
       const editor = await openTooltipSettings()
       assert.equal(await editor.getByRole("textbox", { name: "Tooltip heading", exact: true }).inputValue(), "Service throughput")
       assert.equal(await editor.getByLabel("Tooltip decimal places", { exact: true }).inputValue(), "3")
-      assert.equal(await editor.evaluate(element => element.scrollWidth <= element.clientWidth), true)
+      // Names what sticks out, so a failure says where to look.
+      assert.deepEqual(await editor.evaluate(element => element.scrollWidth <= element.clientWidth ? [] : [`${element.scrollWidth} in ${element.clientWidth}`, ...[...element.querySelectorAll("*")].filter(node => node.getBoundingClientRect().right > element.getBoundingClientRect().right + 1).slice(0, 6).map(node => `${node.tagName} ${String(node.className?.baseVal ?? node.className).slice(0, 60)} "${node.textContent.trim().slice(0, 30)}" ${Math.round(node.getBoundingClientRect().left)}-${Math.round(node.getBoundingClientRect().right)}`)]), [])
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
       await page.screenshot({ path: join(output, `tooltip-workspace-${theme.toLowerCase()}-${width}.png`), fullPage: false })
       await applyWidgetChanges(page);

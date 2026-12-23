@@ -178,7 +178,7 @@ export function Stat({
         ? `text-[clamp(16px,8cqw,21px)] font-semibold ${fit.tight ? "leading-none" : "leading-[1.1]"}`
         : sideTrend
           // A compact card keeps its tighter line height beside a side trend; only a regular card takes 1.15.
-          ? `text-[clamp(30px,10cqw,${compact ? 34 : 46}px)] font-semibold leading-none`
+          ? compact ? "text-[clamp(30px,10cqw,34px)] font-semibold leading-none" : "text-[clamp(30px,10cqw,46px)] font-semibold leading-none"
           : tiny
             ? "text-[clamp(14px,30cqw,24px)] font-semibold leading-none"
             : compact
