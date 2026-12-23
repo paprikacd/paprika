@@ -98,6 +98,7 @@ try {
     await open("&chart=stacked-timeseries")
     await page.getByRole("heading", { level: 1, name: "Over time" }).waitFor()
     assert.ok(await stops().count() > 1, "The family's charts are not on the line")
+    for (const part of ["figure", '[data-testid="chart-style-studio"]', "[data-widget-source]"]) await page.locator(part).first().waitFor({ state: "attached" })
     const place = await page.evaluate(() => {
       const box = selector => { const r = document.querySelector(selector).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width } }
       return { line: box('[role="tablist"][aria-label="Chart types"]'), chart: box("figure"), style: box('[data-testid="chart-style-studio"]'), source: box("[data-widget-source]") }
