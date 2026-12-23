@@ -63,8 +63,14 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 await browser.close()
 report.sort((a, b) => a.index - b.index || a.width - b.width)
 await writeFile(path.join(output, "walk.json"), JSON.stringify(report, null, 1))
+const lines = []
+const said = new Map()
 for (const r of report) {
-  const notes = [r.overflow > 0 && `sideways by ${r.overflow}px`, r.h1?.length !== 1 && `h1: ${JSON.stringify(r.h1)}`, r.small?.length && `small: ${r.small.join(" | ")}`, r.wide?.length && `wide: ${r.wide.join(" | ")}`, r.cut?.length && `cut: ${r.cut.join(" | ")}`, r.bad?.length && `text: ${r.bad}`, r.problems.length && r.problems.join(" | ")].filter(Boolean)
-  console.log(`${r.index} ${r.theme} ${r.width} ${r.href}${notes.length ? "\n    " + notes.join("\n    ") : ""}`)
+  const notes = [r.overflow > 0 && `sideways by ${r.overflow}px`, r.h1?.length !== 1 && `h1: ${JSON.stringify(r.h1)}`, r.small?.length && `small: ${r.small.join(" | ")}`, r.wide?.length && `wide: ${r.wide.join(" | ")}`, r.cut?.length && `cut: ${r.cut.join(" | ")}`, r.bad?.length && `text: ${r.bad}`, ...r.problems].filter(Boolean)
+  for (const n of notes) said.set(n, [...(said.get(n) ?? []), `${r.index}${r.theme[0]}${r.width === 390 ? "p" : ""}`])
 }
-console.log(`${queue.length} pages, ${report.length} pictures`)
+lines.push(`${queue.length} pages, ${report.length} pictures, ${report.filter(r => r.busy).length} still loading`)
+for (const [n, where] of [...said].sort((a, b) => b[1].length - a[1].length)) lines.push(`${n}  @ ${where.length > 12 ? where.slice(0, 12).join(" ") + ` and ${where.length - 12} more` : where.join(" ")}`)
+lines.push("", ...queue.map((h, i) => `${i} ${h}  ${report.find(r => r.index === i)?.h1?.join("/") ?? ""}`))
+console.log(lines.join("\n"))
+await writeFile(path.join(output, "walk.txt"), lines.join("\n"))

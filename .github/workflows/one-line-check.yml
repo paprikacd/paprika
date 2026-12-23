@@ -85,26 +85,54 @@ jobs:
         working-directory: ui
 
       - name: Run real fleet console smoke
-        run: npm run test:e2e -- fleet-console.spec.ts
+        run: |
+          set -o pipefail
+          npm run test:e2e -- fleet-console.spec.ts 2>&1 | tee "$RUNNER_TEMP/fleet.log"
+        working-directory: ui
+
+      - name: Say what Fleet console found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Fleet console' "$RUNNER_TEMP/fleet.log" specs 10
         working-directory: ui
 
       - name: Run real console session browser smoke
         if: ${{ !cancelled() }}
         timeout-minutes: 5
-        run: npm run test:e2e:session
+        run: |
+          set -o pipefail
+          npm run test:e2e:session 2>&1 | tee "$RUNNER_TEMP/session.log"
         working-directory: ui
         env:
           SESSION_E2E_STATIC: "1"
 
+      - name: Say what Console session found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Console session' "$RUNNER_TEMP/session.log" plain 4
+        working-directory: ui
+
       - name: Console shell in a browser
         if: ${{ !cancelled() }}
-        run: npm run test:e2e -- console-shell.spec.ts --output test-results/shell
+        run: |
+          set -o pipefail
+          npm run test:e2e -- console-shell.spec.ts --output test-results/shell 2>&1 | tee "$RUNNER_TEMP/shell.log"
+        working-directory: ui
+
+      - name: Say what Console shell found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Console shell' "$RUNNER_TEMP/shell.log" specs 5
         working-directory: ui
 
       - name: Workloads review in a browser
         if: ${{ !cancelled() }}
         timeout-minutes: 5
-        run: node e2e/workloads-review.mjs test-results/workloads-review
+        run: |
+          set -o pipefail
+          node e2e/workloads-review.mjs test-results/workloads-review 2>&1 | tee "$RUNNER_TEMP/review.log"
+        working-directory: ui
+
+      - name: Say what Workloads review found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Workloads review' "$RUNNER_TEMP/review.log" plain 3
         working-directory: ui
 
       - name: Walk every page
@@ -116,6 +144,7 @@ jobs:
           trap 'kill "$fixture"' EXIT
           for _ in $(seq 60); do curl -fsS http://127.0.0.1:3140/readyz >/dev/null 2>&1 && break; sleep 1; done
           cd ui && node e2e/look-walk.mjs http://127.0.0.1:3140 test-results/walk
+          node e2e/look-say.mjs "Page walk" test-results/walk/walk.txt plain 10
 
       - name: Upload browser diagnostics
         if: ${{ always() }}
@@ -226,11 +255,18 @@ jobs:
       - name: Run Insights MCP and dashboard browser smoke
         if: steps.insights-relevance.outputs.relevant != 'false'
         timeout-minutes: 10
-        run: node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 4
+        run: |
+          set -o pipefail
+          node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 4 2>&1 | tee "$RUNNER_TEMP/smoke.log"
         working-directory: ui
         env:
           INSIGHTS_QUERY_INSPECTOR_OUTPUT: ${{ github.workspace }}/artifacts/insights/query-inspector
           INSIGHTS_E2E_RECEIPT_PATH: ${{ github.workspace }}/artifacts/insights/smoke-receipt.json
+
+      - name: Say what Insights smoke found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Insights smoke' "$RUNNER_TEMP/smoke.log" suites 10
+        working-directory: ui
 
       - name: Upload Insights smoke diagnostics
         if: ${{ always() }}
@@ -345,11 +381,18 @@ jobs:
       - name: Run Insights MCP and dashboard browser smoke
         if: steps.insights-relevance.outputs.relevant != 'false'
         timeout-minutes: 75
-        run: node e2e/run-insights.mjs --tag full,deep-qa --retries 1 --concurrency 3
+        run: |
+          set -o pipefail
+          node e2e/run-insights.mjs --tag full,deep-qa --retries 1 --concurrency 3 2>&1 | tee "$RUNNER_TEMP/full.log"
         working-directory: ui
         env:
           INSIGHTS_QUERY_INSPECTOR_OUTPUT: ${{ github.workspace }}/artifacts/insights/query-inspector
           INSIGHTS_E2E_RECEIPT_PATH: ${{ github.workspace }}/artifacts/insights/full-receipt.json
+
+      - name: Say what Insights suites found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Insights suites' "$RUNNER_TEMP/full.log" suites 28
+        working-directory: ui
 
       - name: Upload Insights smoke diagnostics
         if: ${{ always() }}
