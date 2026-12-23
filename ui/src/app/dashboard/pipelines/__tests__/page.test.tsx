@@ -95,7 +95,7 @@ describe("PipelinesPage", () => {
     expect(link.getAttribute("href")).toMatch(
       /^\/dashboard\/pipelines\/detail\/?\?namespace=payments&name=checkout-api-build$/
     )
-    expect(screen.getByText("payments")).toBeInTheDocument()
+    expect(screen.getByRole("cell", { name: "payments" })).toBeInTheDocument()
   })
 
   it("explains an empty pipeline list and offers to clear the namespace scope", async () => {
@@ -105,7 +105,7 @@ describe("PipelinesPage", () => {
     render(<PipelinesPage />)
 
     expect(
-      await screen.findByText("No pipelines match this scope"),
+      await screen.findByRole("heading", { name: "No pipelines here" }),
     ).toBeInTheDocument()
 
     await userEvent.click(
@@ -119,39 +119,39 @@ describe("PipelinesPage", () => {
   it("states the phase in words and shows real step progress", async () => {
     render(<PipelinesPage />)
     await screen.findByRole("link", { name: "checkout-api-build" })
-    expect(screen.getAllByText("Running").length).toBeGreaterThan(0)
-    expect(screen.getByText("1/2")).toBeInTheDocument()
+    expect(screen.getByText("Running, 1 of 2 done")).toBeInTheDocument()
+    expect(screen.getByText("One pipeline, 1 running.")).toBeInTheDocument()
   })
 
-  it("omits the last-run column entirely when PIPELINE_RUNS is not configured", async () => {
+  it("omits the runs column entirely when PIPELINE_RUNS is not configured", async () => {
     render(<PipelinesPage />)
     await screen.findByRole("link", { name: "checkout-api-build" })
 
     expect(
-      screen.queryByRole("columnheader", { name: /last run/i })
+      screen.queryByRole("columnheader", { name: /last runs/i })
     ).not.toBeInTheDocument()
     await waitFor(() => expect(mockClient.getDataSources).toHaveBeenCalled())
     expect(mockClient.listPipelineRuns).not.toHaveBeenCalled()
   })
 
-  it("shows the last run once PIPELINE_RUNS reports OK", async () => {
+  it("shows the last runs once PIPELINE_RUNS reports OK", async () => {
     mockClient.getDataSources.mockResolvedValue({ sources: dataSources(DataState.OK) })
     render(<PipelinesPage />)
 
     expect(
-      await screen.findByRole("columnheader", { name: /last run/i })
+      await screen.findByRole("columnheader", { name: /last runs/i })
     ).toBeInTheDocument()
-    expect(await screen.findByText("#418 · Succeeded · 2m 14s")).toBeInTheDocument()
+    expect(await screen.findByText("Run 418 finished in 2m 14s")).toBeInTheDocument()
   })
 
-  it("greys the last-run column with the server's reason when the class is unavailable", async () => {
+  it("fills the runs column with the server's reason when the class is unavailable", async () => {
     mockClient.getDataSources.mockResolvedValue({
       sources: dataSources(DataState.NOT_AVAILABLE),
     })
     render(<PipelinesPage />)
 
     expect(
-      await screen.findByRole("columnheader", { name: /last run/i })
+      await screen.findByRole("columnheader", { name: /last runs/i })
     ).toBeInTheDocument()
     expect(await screen.findByText("history store unreachable")).toBeInTheDocument()
     expect(mockClient.listPipelineRuns).not.toHaveBeenCalled()
@@ -180,7 +180,7 @@ describe("PipelinesPage", () => {
     )
   })
 
-  it("filters by phase chip and supports confirmed bulk cancel of active pipelines", async () => {
+  it("filters by state and supports confirmed bulk cancel of active pipelines", async () => {
     const user = userEvent.setup()
     mockClient.cancelPipeline.mockResolvedValue({})
     mockClient.listPipelines.mockResolvedValue({
@@ -200,18 +200,18 @@ describe("PipelinesPage", () => {
     await screen.findByRole("link", { name: "checkout-api-build" })
     expect(screen.getByRole("link", { name: "billing-deploy" })).toBeInTheDocument()
 
-    // Filter to Succeeded only
-    await user.click(screen.getByRole("button", { name: /^Succeeded\s+1$/ }))
+    // Finished ones only
+    await user.click(screen.getByRole("button", { name: /^Finished\s*1$/ }))
     expect(screen.queryByRole("link", { name: "checkout-api-build" })).not.toBeInTheDocument()
     expect(screen.getByRole("link", { name: "billing-deploy" })).toBeInTheDocument()
 
     // Return to All and bulk cancel the active pipeline
-    await user.click(screen.getByRole("button", { name: /^All\s+2$/ }))
+    await user.click(screen.getByRole("button", { name: /^All\s*2$/ }))
     await user.click(screen.getByRole("checkbox", { name: "Select pipeline checkout-api-build" }))
     expect(screen.getByTestId("bulk-cancel-bar")).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Cancel selected" }))
-    await user.click(screen.getByRole("button", { name: "Confirm cancel (1)" }))
+    await user.click(screen.getByRole("button", { name: "Yes, cancel it" }))
 
     await waitFor(() =>
       expect(mockClient.cancelPipeline).toHaveBeenCalledWith({

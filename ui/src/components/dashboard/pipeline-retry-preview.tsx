@@ -1,24 +1,14 @@
 "use client"
 
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  ShieldAlert,
-  X,
-} from "lucide-react"
-
-import {
   PipelineRetryDisposition,
   type GetPipelineRetryPreviewResponse,
   type PipelineRetryStepImpact,
 } from "@/gen/paprika/v1/api_pb"
-import { phaseLabel, phaseTone } from "@/app/dashboard/pipelines/pipeline-model"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { Button } from "@/components/ui/button"
-import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
+import { phaseLabel, phaseMark } from "@/app/dashboard/pipelines/pipeline-model"
+import { Facts, Section } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
+import { StatusPill } from "@/components/ui/status-chip"
 import type { StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
@@ -41,61 +31,36 @@ interface PipelineRetryPreviewPanelProps {
 function dispositionLabel(disposition: PipelineRetryDisposition): string {
   switch (disposition) {
     case PipelineRetryDisposition.RERUN:
-      return "Rerun"
+      return "Runs again"
     case PipelineRetryDisposition.RESET:
-      return "Reset"
+      return "Starts over after it"
     case PipelineRetryDisposition.PRESERVED:
-      return "Preserved"
+      return "Kept"
     default:
-      return "Unknown"
+      return "Not known"
   }
 }
 
-function dispositionBadgeClass(disposition: PipelineRetryDisposition): string {
-  switch (disposition) {
-    case PipelineRetryDisposition.RERUN:
-      return "border-status-progressing-line bg-status-progressing-fill text-status-progressing-text"
-    case PipelineRetryDisposition.RESET:
-      return "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
-    default:
-      return "border-rule bg-inset text-neutral-700"
-  }
-}
-
-function stopCheckTone(preview: GetPipelineRetryPreviewResponse): {
+function stopCheckMark(preview: GetPipelineRetryPreviewResponse): {
   tone: StatusTone
   label: string
 } {
-  const sc = preview.stopCheck
-  if (!sc || sc.evidenceUncertain) {
-    return { tone: "degraded", label: "Uncertain" }
-  }
-  if (!sc.passed) {
-    return { tone: "failed", label: "Blocked" }
-  }
-  return { tone: "healthy", label: "Confirmed" }
+  const check = preview.stopCheck
+  if (!check || check.evidenceUncertain) return { tone: "degraded", label: "Not certain" }
+  if (!check.passed) return { tone: "failed", label: "Still in the way" }
+  return { tone: "healthy", label: "Out of the way" }
 }
 
-function stepResultText(phase: string): string {
-  if (phase === "Succeeded") return "Passed"
-  return phaseLabel(phase)
+function triesText(step: PipelineRetryStepImpact): string {
+  if (!step.resetsRetryBudget) return "As before"
+  if (step.configuredRetries <= 0) return "None on its own"
+  return `${step.configuredRetries} on its own, counted afresh`
 }
 
-function StepBudgetText({ step }: { step: PipelineRetryStepImpact }) {
-  if (!step.resetsRetryBudget) {
-    return <span className="text-neutral-600">Preserved</span>
-  }
-  if (step.configuredRetries <= 0) {
-    return <span className="text-neutral-700">Resets (0 auto retries)</span>
-  }
-  return (
-    <span className="text-neutral-800">
-      Resets ({step.configuredRetries}{" "}
-      {step.configuredRetries === 1 ? "auto retry" : "auto retries"})
-    </span>
-  )
-}
+const HEAD = "h-9 pr-4 text-left text-note font-medium whitespace-nowrap text-muted-foreground"
+const CELL = "py-2 pr-4 align-top text-(--text-secondary)"
 
+/** What trying a step again would do, before it is done. Nothing changes until the button. */
 export function PipelineRetryPreviewPanel({
   pipelineName,
   selectedStep,
@@ -111,519 +76,259 @@ export function PipelineRetryPreviewPanel({
   onSelectStep,
   className,
 }: PipelineRetryPreviewPanelProps) {
-  const stopBadge = preview ? stopCheckTone(preview) : null
-  const affectedCount = preview?.affectedCount ?? 0
-  const preservedCount = preview?.preservedCount ?? 0
+  const affected = preview?.affectedCount ?? 0
+  const kept = preview?.preservedCount ?? 0
   const canExecute =
     Boolean(preview?.eligible) &&
     !loading &&
     !submitting &&
     !loadError &&
     !confirmedExecutionId
-  const affectedWord = affectedCount === 1 ? "step" : "steps"
+  const stopMark = preview ? stopCheckMark(preview) : null
+  const check = preview?.stopCheck
 
   return (
-    <Blueprint className={cn("overflow-hidden", className)}>
-      <BoardHeader
-        title={`Review retry · ${selectedStep}`}
-        meta={
-          preview
-            ? `${preservedCount} preserved · ${affectedCount} affected`
-            : loading
-              ? "Inspecting retry impact…"
-              : "Preview unavailable"
-        }
-        actions={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label="Close retry review"
-            className="h-7 px-1.5 text-neutral-600"
-            onClick={onClose}
-          >
-            <X aria-hidden className="size-3.5" />
-          </Button>
-        }
-      />
+    <Section
+      title={`Try ${selectedStep} again`}
+      actions={
+        <ConsoleButton tone="quiet" aria-label="Close retry review" onClick={onClose}>
+          Close
+        </ConsoleButton>
+      }
+      className={className}
+    >
+      <p className="text-(--text-secondary)">
+        {preview
+          ? `${kept} ${kept === 1 ? "step is" : "steps are"} kept, ${affected} ${affected === 1 ? "runs" : "run"} again. Nothing happens until you press the button.`
+          : loading
+            ? "Working out what would run again."
+            : "What would run again is not known."}
+      </p>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset/40 px-3.5 py-2 sm:px-4">
-        <p className="font-mono text-meta text-neutral-600">
-          {preview
-            ? `${preview.pipelineName || pipelineName}${preview.currentExecutionId ? ` · ${preview.currentExecutionId}` : ""}`
-            : pipelineName}
+      {confirmedExecutionId ? (
+        <p role="status" aria-live="polite" className="pt-3 font-medium">
+          It is running again. New execution ID:{" "}
+          <span className="font-mono text-note break-all">{confirmedExecutionId}</span>
         </p>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7 gap-1 px-2 text-note"
-            disabled={loading || submitting}
-            onClick={onRefresh}
-          >
-            <RefreshCw
-              aria-hidden
-              className={cn("size-3", loading && "animate-spin")}
-            />
-            Refresh
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            className="gap-1.5 text-primary-foreground"
-            disabled={!canExecute}
-            onClick={onConfirmRetry}
-          >
-            {submitting ? (
-              <Loader2 aria-hidden className="size-3 animate-spin" />
-            ) : (
-              <RotateCcw aria-hidden className="size-3" />
-            )}
-            {submitting
-              ? "Submitting retry…"
-              : confirmedExecutionId
-                ? "Retry accepted"
-                : preview && preview.eligible
-                  ? `Retry ${affectedCount} ${affectedWord}`
-                  : "Retry blocked"}
-          </Button>
+      ) : null}
+
+      {actionError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3">
+          <p className="min-w-0 text-status-failed-text">
+            <b className="font-semibold">It did not start.</b> {actionError}
+          </p>
+          <ConsoleButton disabled={loading || submitting} onClick={onRefresh}>
+            Look again
+          </ConsoleButton>
         </div>
-      </div>
+      ) : null}
 
-      <div className="space-y-4 p-3.5 sm:p-4">
-        {confirmedExecutionId ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex flex-wrap items-start gap-2.5 border border-status-healthy-line bg-status-healthy-fill px-3 py-2.5 text-note text-status-healthy-text"
-          >
-            <CheckCircle2 aria-hidden className="mt-0.5 size-4 flex-none" />
-            <div className="min-w-0">
-              <p className="font-semibold">Retry accepted</p>
-              <p className="mt-0.5 font-mono text-meta break-all">
-                New execution ID: {confirmedExecutionId}
-              </p>
-            </div>
-          </div>
-        ) : null}
+      {loadError ? (
+        <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-3">
+          <p className="min-w-0 text-status-failed-text">
+            The preview did not load: {loadError}
+          </p>
+          <ConsoleButton onClick={onRefresh}>Try again</ConsoleButton>
+        </div>
+      ) : null}
 
-        {actionError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-start justify-between gap-2 border border-status-failed-line bg-status-failed-fill px-3 py-2.5 text-note text-status-failed-text"
-          >
-            <div className="flex min-w-0 items-start gap-2">
-              <AlertTriangle aria-hidden className="mt-0.5 size-4 flex-none" />
-              <div className="min-w-0">
-                <p className="font-semibold">Retry not started</p>
-                <p className="mt-0.5 break-words">{actionError}</p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 flex-none border-status-failed-line bg-card text-note text-status-failed-text hover:bg-card/80"
-              disabled={loading || submitting}
-              onClick={onRefresh}
-            >
-              Refresh preview
-            </Button>
-          </div>
-        ) : null}
-
-        {loadError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 border border-status-failed-line bg-status-failed-fill px-3 py-2.5 text-note text-status-failed-text"
-          >
-            <span className="min-w-0 break-words">
-              Failed to load retry preview: {loadError}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 flex-none text-note"
-              onClick={onRefresh}
-            >
-              Try again
-            </Button>
-          </div>
-        ) : null}
-
-        {loading && !preview ? (
-          <div className="space-y-2.5" role="status">
-            <p className="sr-only">Loading retry impact preview for {selectedStep}</p>
-            <div className="h-16 animate-pulse bg-inset" />
-            <div className="h-36 animate-pulse bg-inset" />
-          </div>
-        ) : preview ? (
-          <>
-            {!preview.eligible && preview.blockers.length > 0 ? (
-              <div
-                role="alert"
-                className="border border-status-degraded-line bg-status-degraded-fill px-3 py-2.5 text-note text-status-degraded-text"
+      {preview && !preview.eligible && preview.blockers.length > 0 ? (
+        <div role="alert" className="pt-3 text-status-degraded-text">
+          <p className="font-semibold">
+            {preview.isCancelledPipeline
+              ? "A cancelled run cannot be tried again in place."
+              : "It cannot be tried again right now."}
+          </p>
+          <ul>
+            {preview.blockers.map((blocker, index) => (
+              <li
+                key={`${blocker.code}-${blocker.stepName}-${index}`}
+                className="flex flex-wrap items-center gap-x-2"
               >
-                <div className="flex items-start gap-2">
-                  <ShieldAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="font-semibold">
-                      {preview.isCancelledPipeline
-                        ? "Cancelled pipelines cannot be retried in place"
-                        : "Retry is currently blocked"}
-                    </p>
-                    <ul className="space-y-1">
-                      {preview.blockers.map((blocker, idx) => (
-                        <li
-                          key={`${blocker.code}-${blocker.stepName}-${idx}`}
-                          className="flex flex-wrap items-center gap-x-2 gap-y-1"
-                        >
-                          <span className="break-words">{blocker.message}</span>
-                          {blocker.stepName &&
-                          blocker.stepName !== selectedStep &&
-                          onSelectStep ? (
-                            <button
-                              type="button"
-                              onClick={() => onSelectStep(blocker.stepName)}
-                              className="font-mono text-meta underline underline-offset-2 hover:opacity-80"
-                            >
-                              Inspect {blocker.stepName}
-                            </button>
-                          ) : null}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </div>
-            ) : null}
+                <span className="break-words">{blocker.message}</span>
+                {blocker.stepName && blocker.stepName !== selectedStep && onSelectStep ? (
+                  <button
+                    type="button"
+                    onClick={() => onSelectStep(blocker.stepName)}
+                    className="cursor-pointer font-medium underline underline-offset-2"
+                  >
+                    See {blocker.stepName}
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_290px]">
-              <div className="min-w-0 space-y-4">
-                <section
-                  aria-labelledby="retry-scope-heading"
-                  className="border border-rule bg-card"
-                >
-                  <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
-                    <h3
-                      id="retry-scope-heading"
-                      className="font-cond text-meta font-semibold text-neutral-700"
-                    >
-                      Retry scope
-                    </h3>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 px-3 py-2.5 sm:grid-cols-4">
-                    <div className="min-w-0">
-                      <dt className="text-meta text-neutral-500">Pipeline</dt>
-                      <dd className="mt-0.5 truncate font-mono text-note font-medium text-neutral-900">
-                        {preview.pipelineName || pipelineName}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-meta text-neutral-500">Attempt</dt>
-                      <dd className="mt-0.5 truncate font-mono text-note font-medium text-neutral-900">
-                        {preview.currentExecutionId || "—"}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-meta text-neutral-500">Mode</dt>
-                      <dd className="mt-0.5 text-note font-medium text-neutral-900">
-                        Scoped retry
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-meta text-neutral-500">
-                        New execution ID
-                      </dt>
-                      <dd className="mt-0.5 text-note font-medium text-neutral-900">
-                        {preview.nextExecutionIdNote ||
-                          "Assigned after acceptance"}
-                      </dd>
-                    </div>
-                  </dl>
-                  <div className="border-t border-rule/70 bg-inset/30 px-3 py-1.5 font-mono text-meta text-neutral-600 break-all">
-                    Bound snapshot · gen {preview.observedGeneration.toString()}/
-                    {preview.generation.toString()}
-                    {preview.pipelineUid ? ` · uid ${preview.pipelineUid}` : ""}
-                    {preview.resourceVersion
-                      ? ` · rv ${preview.resourceVersion}`
-                      : ""}
-                  </div>
-                </section>
-
-                <section
-                  aria-labelledby="retry-ledger-heading"
-                  className="border border-rule bg-card"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
-                    <h3
-                      id="retry-ledger-heading"
-                      className="font-cond text-meta font-semibold text-neutral-700"
-                    >
-                      Execution ledger ({preview.steps.length})
-                    </h3>
-                    <span className="font-mono text-meta text-neutral-600">
-                      {preservedCount} preserved · {affectedCount} affected
-                    </span>
-                  </div>
-
-                  {/* Desktop table */}
-                  <div className="hidden overflow-x-auto sm:block">
-                    <table className="w-full border-collapse text-left text-note">
-                      <thead>
-                        <tr className="border-b border-rule bg-inset/30 text-meta font-medium text-neutral-600">
-                          <th scope="col" className="w-9 px-3 py-1.5">
-                            #
-                          </th>
-                          <th scope="col" className="px-3 py-1.5">
-                            Step
-                          </th>
-                          <th scope="col" className="px-3 py-1.5">
-                            Result
-                          </th>
-                          <th scope="col" className="px-3 py-1.5">
-                            Disposition
-                          </th>
-                          <th scope="col" className="px-3 py-1.5">
-                            Retry budget
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-rule/70">
-                        {preview.steps.map((step, index) => (
-                          <tr
-                            key={step.name}
-                            className={cn(
-                              step.selected &&
-                                "bg-status-progressing-fill/60 shadow-[inset_3px_0_0_0_var(--color-primary)]"
-                            )}
-                          >
-                            <td className="px-3 py-2 font-mono text-meta text-neutral-500">
-                              {index + 1}
-                            </td>
-                            <td className="px-3 py-2">
-                              <div className="flex items-center gap-1.5">
-                                {onSelectStep && !step.selected ? (
-                                  <button
-                                    type="button"
-                                    onClick={() => onSelectStep(step.name)}
-                                    className="font-medium text-neutral-900 underline-offset-2 hover:underline"
-                                  >
-                                    {step.name}
-                                  </button>
-                                ) : (
-                                  <span className="font-semibold text-neutral-900">
-                                    {step.name}
-                                  </span>
-                                )}
-                                {step.selected ? (
-                                  <span className="rounded-[4px] border border-status-progressing-line bg-card px-1 py-px text-meta font-semibold text-status-progressing-text">
-                                    Selected
-                                  </span>
-                                ) : null}
-                              </div>
-                              <p className="mt-0.5 text-meta text-neutral-600">
-                                {step.reason}
-                              </p>
-                            </td>
-                            <td className="px-3 py-2 whitespace-nowrap">
-                              <StatusPill
-                                tone={phaseTone(step.currentPhase)}
-                                label={stepResultText(step.currentPhase)}
-                              />
-                            </td>
-                            <td className="px-3 py-2 whitespace-nowrap">
-                              <span
-                                className={cn(
-                                  "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
-                                  dispositionBadgeClass(step.disposition)
-                                )}
-                              >
-                                {dispositionLabel(step.disposition)}
-                              </span>
-                            </td>
-                            <td className="px-3 py-2 text-meta">
-                              <StepBudgetText step={step} />
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Mobile stacked ledger (zero horizontal overflow at 390px) */}
-                  <ul className="divide-y divide-rule/70 sm:hidden">
-                    {preview.steps.map((step, index) => (
-                      <li
-                        key={step.name}
+      {preview ? (
+        <div className="grid items-start gap-x-10 gap-y-6 pt-3 lg:grid-cols-[minmax(0,9fr)_minmax(0,4fr)]">
+          <table className="w-full border-collapse">
+            <caption className="sr-only">What happens to each step</caption>
+            <thead>
+              <tr className="border-b border-rule-strong">
+                <th scope="col" className={HEAD}>
+                  Step
+                </th>
+                <th scope="col" className={HEAD}>
+                  Now
+                </th>
+                <th scope="col" className={HEAD}>
+                  Then
+                </th>
+                <th scope="col" className={cn(HEAD, "hidden pr-0 sm:table-cell")}>
+                  Tries
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {preview.steps.map((step) => (
+                <tr key={step.name} className="border-b border-rule last:border-b-0">
+                  <th scope="row" className="py-2 pr-4 text-left align-top font-normal">
+                    {onSelectStep && !step.selected ? (
+                      <button
+                        type="button"
+                        onClick={() => onSelectStep(step.name)}
+                        className="cursor-pointer font-cond text-count leading-6 font-semibold hover:underline"
+                      >
+                        {step.name}
+                      </button>
+                    ) : (
+                      <span
                         className={cn(
-                          "space-y-1.5 px-3 py-2.5",
-                          step.selected &&
-                            "bg-status-progressing-fill/60 shadow-[inset_3px_0_0_0_var(--color-primary)]"
+                          "font-cond text-count leading-6 font-semibold",
+                          step.selected && "underline decoration-[3px] underline-offset-4",
                         )}
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-1.5">
-                            <span className="font-mono text-meta text-neutral-500">
-                              {index + 1}.
-                            </span>
-                            <span className="truncate text-note font-semibold text-neutral-900">
-                              {step.name}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <StatusPill
-                              tone={phaseTone(step.currentPhase)}
-                              label={stepResultText(step.currentPhase)}
-                            />
-                            <span
-                              className={cn(
-                                "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
-                                dispositionBadgeClass(step.disposition)
-                              )}
-                            >
-                              {dispositionLabel(step.disposition)}
-                            </span>
-                          </div>
-                        </div>
-                        <p className="text-meta text-neutral-600">{step.reason}</p>
-                        <p className="text-meta">
-                          <span className="text-neutral-500">Budget: </span>
-                          <StepBudgetText step={step} />
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              </div>
+                        {step.name}
+                      </span>
+                    )}
+                    <span className="block text-note text-muted-foreground">{step.reason}</span>
+                  </th>
+                  <td className={CELL}>
+                    <StatusPill
+                      tone={phaseMark(step.currentPhase)}
+                      label={phaseLabel(step.currentPhase)}
+                    />
+                  </td>
+                  <td
+                    className={cn(
+                      CELL,
+                      step.disposition !== PipelineRetryDisposition.PRESERVED &&
+                        "font-medium text-foreground",
+                    )}
+                  >
+                    {dispositionLabel(step.disposition)}
+                  </td>
+                  <td className={cn(CELL, "hidden pr-0 text-note sm:table-cell")}>
+                    {triesText(step)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
-              <div className="min-w-0 space-y-4">
-                <section
-                  aria-labelledby="stop-check-heading"
-                  className="border border-rule bg-card"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
-                    <h3
-                      id="stop-check-heading"
-                      className="font-cond text-meta font-semibold text-neutral-700"
-                    >
-                      Stop-check
-                    </h3>
-                    {stopBadge ? (
-                      <StatusPill
-                        tone={stopBadge.tone}
-                        label={stopBadge.label}
-                      />
-                    ) : null}
-                  </div>
-                  <dl className="divide-y divide-rule/70 text-note">
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Old Job</dt>
-                      <dd className="text-right font-mono text-meta font-medium text-neutral-900">
-                        {preview.stopCheck?.oldJobSummary || "Unknown"}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Active Pods</dt>
-                      <dd className="text-right font-mono text-meta font-medium text-neutral-900">
-                        {preview.stopCheck?.evidenceUncertain
-                          ? "Unknown"
-                          : String(preview.stopCheck?.activePodCount ?? 0)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Deletion</dt>
-                      <dd className="text-right font-mono text-meta font-medium text-neutral-900">
-                        {preview.stopCheck?.deletionSummary || "Uncertain"}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {preview.stopCheck?.blockingReason ? (
-                    <p className="border-t border-status-failed-line/60 bg-status-failed-fill/70 px-3 py-2 text-meta text-status-failed-text break-words">
-                      {preview.stopCheck.blockingReason}
-                    </p>
-                  ) : null}
-
-                  {preview.stopCheck && preview.stopCheck.jobs.length > 0 ? (
-                    <div className="border-t border-rule px-3 py-2">
-                      <p className="text-meta font-medium text-neutral-600">
-                        Observed prior Jobs ({preview.stopCheck.jobs.length})
-                      </p>
-                      <ul className="mt-1.5 space-y-1">
-                        {preview.stopCheck.jobs.map((job) => (
-                          <li
-                            key={`${job.namespace}/${job.name}`}
-                            className="flex items-center justify-between gap-2 font-mono text-meta text-neutral-700"
-                          >
-                            <span className="min-w-0 truncate" title={`${job.namespace}/${job.name}`}>
-                              {job.stepName ? `${job.stepName} · ` : ""}
-                              {job.name}
-                            </span>
-                            <span className="flex-none text-neutral-600">
-                              {job.condition}
-                              {job.activePods > 0 ? ` (${job.activePods})` : ""}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  ) : null}
-                </section>
-
-                <section
-                  aria-labelledby="execution-impact-heading"
-                  className="border border-rule bg-card"
-                >
-                  <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
-                    <h3
-                      id="execution-impact-heading"
-                      className="font-cond text-meta font-semibold text-neutral-700"
-                    >
-                      Execution impact
-                    </h3>
-                  </div>
-                  <div className="flex flex-wrap gap-2 p-3">
-                    {preview.steps.map((step) => (
-                      <div
-                        key={step.name}
-                        className={cn(
-                          "flex min-w-[74px] flex-col items-center gap-1 border px-2 py-1.5 text-center",
-                          step.disposition === PipelineRetryDisposition.RERUN
-                            ? "border-primary bg-status-progressing-fill/50"
-                            : step.disposition === PipelineRetryDisposition.RESET
-                              ? "border-status-degraded-line bg-status-degraded-fill/40"
-                              : "border-rule bg-inset/40"
-                        )}
-                      >
-                        <StatusGlyph
-                          tone={phaseTone(step.currentPhase)}
-                          label={`${step.name}: ${stepResultText(step.currentPhase)}`}
-                        />
-                        <span className="max-w-[84px] truncate text-meta font-medium text-neutral-900">
-                          {step.name}
-                        </span>
-                        <span className="text-meta text-neutral-600">
-                          {dispositionLabel(step.disposition)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-3">
+              <h3 className="mr-auto font-cond text-count leading-6 font-semibold">The old job</h3>
+              {stopMark ? <StatusPill tone={stopMark.tone} label={stopMark.label} /> : null}
             </div>
-
-            {preview.scopeNotice ? (
-              <p className="border-t border-rule pt-2.5 text-meta text-neutral-600">
-                {preview.scopeNotice}
+            <Facts
+              className="pt-2 text-note"
+              items={[
+                { label: "State", value: check?.oldJobSummary || "Unknown" },
+                {
+                  label: "Pods still up",
+                  value: check && !check.evidenceUncertain ? String(check.activePodCount) : "Unknown",
+                },
+                { label: "Removal", value: check?.deletionSummary || "Not certain" },
+              ]}
+            />
+            {check?.blockingReason ? (
+              <p className="pt-2 text-note break-words text-status-failed-text">
+                {check.blockingReason}
               </p>
             ) : null}
-          </>
-        ) : null}
+            {check && check.jobs.length > 0 ? (
+              <>
+                <h4 className="pt-3 font-sans text-note font-medium">
+                  Jobs seen before ({check.jobs.length})
+                </h4>
+                <ul className="text-note">
+                  {check.jobs.map((job) => (
+                    <li key={`${job.namespace}/${job.name}`} className="flex flex-wrap gap-x-2 pt-1">
+                      <span
+                        className="min-w-0 font-mono text-meta leading-[18px] break-all"
+                        title={`${job.namespace}/${job.name}`}
+                      >
+                        {job.name}
+                      </span>
+                      <span className="text-muted-foreground">
+                        {[
+                          job.stepName,
+                          job.condition,
+                          job.activePods > 0 ? `${job.activePods} pods up` : "",
+                        ]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            <details className="pt-3 text-note">
+              <summary className="cursor-pointer font-medium">What this preview is tied to</summary>
+              <Facts
+                className="pt-2"
+                items={[
+                  { label: "Pipeline", value: preview.pipelineName || pipelineName },
+                  ...(preview.currentExecutionId
+                    ? [{ label: "Attempt", value: <Id>{preview.currentExecutionId}</Id> }]
+                    : []),
+                  {
+                    label: "New ID",
+                    value: preview.nextExecutionIdNote || "Given when it is accepted",
+                  },
+                  {
+                    label: "Generation",
+                    value: `${preview.observedGeneration} seen of ${preview.generation}`,
+                  },
+                  ...(preview.pipelineUid
+                    ? [{ label: "UID", value: <Id>{preview.pipelineUid}</Id> }]
+                    : []),
+                  ...(preview.resourceVersion
+                    ? [{ label: "Version", value: <Id>{preview.resourceVersion}</Id> }]
+                    : []),
+                ]}
+              />
+            </details>
+          </div>
+        </div>
+      ) : null}
+
+      {preview?.scopeNotice ? (
+        <p className="pt-3 text-note text-muted-foreground">{preview.scopeNotice}</p>
+      ) : null}
+
+      <div className="flex flex-wrap gap-2.5 pt-4">
+        <ConsoleButton tone="primary" disabled={!canExecute} onClick={onConfirmRetry}>
+          {submitting
+            ? "Starting it again"
+            : confirmedExecutionId
+              ? "Started again"
+              : preview?.eligible
+                ? `Run ${affected} ${affected === 1 ? "step" : "steps"} again`
+                : "Cannot run again"}
+        </ConsoleButton>
+        <ConsoleButton disabled={loading || submitting} onClick={onRefresh}>
+          Refresh
+        </ConsoleButton>
       </div>
-    </Blueprint>
+    </Section>
   )
+}
+
+function Id({ children }: { children: string }) {
+  return <span className="font-mono text-meta break-all">{children}</span>
 }

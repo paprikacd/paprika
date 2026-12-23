@@ -18,7 +18,7 @@ describe("StepDetailPanel", () => {
         onSkip={vi.fn()}
       />
     )
-    expect(screen.getByText("Select a step to view details")).toBeInTheDocument()
+    expect(screen.getByText("Choose a step to see its log.")).toBeInTheDocument()
   })
 
   it("shows Retry button for failed step", () => {
@@ -33,7 +33,7 @@ describe("StepDetailPanel", () => {
         onSkip={vi.fn()}
       />
     )
-    expect(screen.getByRole("button", { name: "Retry step" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Try this step again" })).toBeEnabled()
     expect(screen.getByText("error: build failed")).toBeInTheDocument()
   })
 
@@ -49,7 +49,7 @@ describe("StepDetailPanel", () => {
         onSkip={vi.fn()}
       />
     )
-    expect(screen.getByRole("button", { name: "Skip" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Skip it" })).toBeEnabled()
   })
 
   it("calls onRetry when Retry is clicked", async () => {
@@ -65,7 +65,7 @@ describe("StepDetailPanel", () => {
         onSkip={vi.fn()}
       />
     )
-    await userEvent.click(screen.getByRole("button", { name: "Retry step" }))
+    await userEvent.click(screen.getByRole("button", { name: "Try this step again" }))
     expect(onRetry).toHaveBeenCalled()
   })
 })
