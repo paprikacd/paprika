@@ -69,8 +69,8 @@ describe("AnalysisBoard", () => {
     )
 
     expect(
-      screen.getByRole("heading", { name: "Analysis" }),
+      screen.getByRole("heading", { name: "Its own checks" }),
     ).toBeInTheDocument()
-    expect(screen.getByText("1 metric")).toBeInTheDocument()
+    expect(screen.getByText("1 check")).toBeInTheDocument()
   })
 })

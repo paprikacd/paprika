@@ -70,7 +70,7 @@ export function rolloutPhaseTone(rollout: Rollout): StatusTone {
   return rolloutTone(rolloutPhaseState(rollout))
 }
 
-/* ── Traffic ladder ───────────────────────────────────────────────────── */
+/* ── Canary steps ───────────────────────────────────────────────────── */
 
 export type LadderStepState = "done" | "active" | "queued"
 
@@ -82,17 +82,7 @@ export interface LadderStep {
   state: LadderStepState
   tone: StatusTone
   note: string
-  /** Bar height as a percentage of the rail. Encodes `weight`, nothing else. */
-  barPercent: number
 }
-
-/**
- * The shortest bar still has to be a bar. A 5% step drawn at 5% of the rail is
- * a line, so the ramp starts at a floor and spends the remaining travel on the
- * weight. The number itself is printed beside every bar, so the floor
- * exaggerates nothing a reader cannot check.
- */
-const BAR_FLOOR_PERCENT = 22
 
 /**
  * `Rollout.currentStep` is the controller's `CurrentStepIndex`: the 0-based
@@ -113,12 +103,7 @@ export function buildTrafficLadder(rollout: Rollout): LadderStep[] {
       duration: step.duration,
       state,
       tone: ladderStepTone(rollout, state),
-      note: ladderStepNote(rollout, step.duration, state),
-      barPercent: Math.round(
-        BAR_FLOOR_PERCENT +
-          (Math.min(Math.max(step.setWeight, 0), 100) / 100) *
-            (100 - BAR_FLOOR_PERCENT),
-      ),
+      note: ladderStepNote(rollout, state),
     }
   })
 }
@@ -134,7 +119,9 @@ export function buildTrafficLadder(rollout: Rollout): LadderStep[] {
 function ladderStepTone(rollout: Rollout, state: LadderStepState): StatusTone {
   if (state === "done") return "healthy"
   if (state === "queued") return "pending"
-  if (rollout.abort || rollout.phase === "Failed") return "failed"
+  if (rollout.abort || rollout.phase === "Aborted" || rollout.phase === "Failed") {
+    return "failed"
+  }
   if (
     rollout.paused ||
     rollout.phase === "Paused" ||
@@ -146,17 +133,13 @@ function ladderStepTone(rollout: Rollout, state: LadderStepState): StatusTone {
   return "progressing"
 }
 
-function ladderStepNote(
-  rollout: Rollout,
-  duration: string,
-  state: LadderStepState,
-): string {
-  if (state === "done") return "completed"
-  if (state === "queued") return "queued"
-  if (rollout.abort) return "rolling back"
-  if (rollout.paused || rollout.phase === "Paused") return "held"
-  if (duration) return `waiting ${duration}`
-  return "manual gate"
+function ladderStepNote(rollout: Rollout, state: LadderStepState): string {
+  if (state === "done") return "passed"
+  if (state === "queued") return "ahead"
+  if (rollout.abort || rollout.phase === "Aborted") return "stopped here"
+  if (rollout.phase === "Failed") return "failed here"
+  if (rollout.paused || rollout.phase === "Paused") return "held here"
+  return "now"
 }
 
 /** 1-based number of the step in flight, or 0 when none is. */
@@ -201,7 +184,7 @@ export function buildTrafficSplit(rollout: Rollout): TrafficSplit | null {
   }
 }
 
-/** `istio VirtualService · checkout-api` — whatever the router actually says. */
+/** `istio, checkout-api`: whatever the router actually says. */
 export function trafficRouterLabel(rollout: Rollout): string {
   const router = rollout.trafficRouter
   if (!router) return ""
@@ -218,7 +201,7 @@ export function trafficRouterLabel(rollout: Rollout): string {
       : "Service"
   if (!router.provider && !object) return ""
   if (!object) return router.provider
-  return `${router.provider || kind} · ${object}`
+  return `${router.provider || kind}, ${object}`
 }
 
 /* ── Rollout log ──────────────────────────────────────────────────────── */
