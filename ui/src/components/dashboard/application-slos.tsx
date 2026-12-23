@@ -1,19 +1,21 @@
 "use client"
 
-import type { ReactNode } from "react"
-import { Activity, CircleAlert, Gauge, Timer } from "lucide-react"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { useState } from "react"
+
+import { TextTabs } from "@/components/dashboard/application-parts"
+import { Facts } from "@/components/line/section"
 import { StatusPill } from "@/components/ui/status-chip"
+import type { Application, AvailabilitySLO, HealthCheck, HealthCheckResult, SLOSummary } from "@/gen/paprika/v1/api_pb"
+import type { StatusTone } from "@/lib/status-tone"
+
 import { durationSeconds, UptimeHistory } from "./uptime-history"
 import { useHealthClock } from "./use-health-clock"
-import type { Application, SLOSummary } from "@/gen/paprika/v1/api_pb"
-import type { StatusTone } from "@/lib/status-tone"
-import styles from "./application-health.module.css"
 
-function percentage(value: number): string {
+export function percentage(value: number): string {
   if (value > 0 && value < 0.1) return "<0.1%"
   return `${Number(value.toFixed(3))}%`
 }
+
 function tone(state: string): StatusTone {
   if (state === "Met") return "healthy"
   if (state === "Breached" || state === "Invalid") return "failed"
@@ -21,78 +23,173 @@ function tone(state: string): StatusTone {
   if (state === "Collecting") return "pending"
   return "unknown"
 }
+
 function explanation(state: string, window: string): string {
-  if (state === "Collecting") return `Collecting the full ${window} window. Availability reflects observed probes only.`
-  if (state === "InsufficientData") return "Missing or invalid observations prevent a conclusion about this target."
-  if (state === "Stale") return "The monitor has stopped reporting fresh observations. Check controller availability."
-  if (state === "Breached") return "Failed observations have exceeded the rolling window’s error budget."
-  if (state === "Met") return "The full window meets the target, even treating unknown intervals as unavailable."
-  return "The monitor configuration or clock needs attention before this target can be evaluated."
+  if (state === "Collecting") return `Still collecting the full ${window}. This counts only the probes that were seen.`
+  if (state === "InsufficientData") return "Too much time was missed or invalid to say if the goal is met."
+  if (state === "Stale") return "The monitor stopped reporting. Check that the controller is running."
+  if (state === "Breached") return "More probes failed than the goal allows."
+  if (state === "Met") return "The goal is met, even counting unwatched time as down."
+  return "The monitor's settings or clock need a look before this goal can be judged."
 }
 
-export function ApplicationSLOs({ application, compact = false, onOpenHealth }: {
-  application: Application; compact?: boolean; onOpenHealth?: () => void
-}) {
-  const now = useHealthClock()
-  const definitions = (application.healthCheckDefinitions ?? []).filter((check) => check.slo)
-  if (!definitions.length) return null
-  const objectives = definitions.map((definition) => {
-    const check = application.healthChecks.find((check) => check.name === definition.name)
+export interface Objective {
+  definition: HealthCheck
+  configured: AvailabilitySLO
+  check: HealthCheckResult | undefined
+  result: SLOSummary | undefined
+  state: string
+  tone: StatusTone
+  stateLabel: string
+  explanation: string
+  /** Probes that got an answer, good or bad. Zero means there is no figure to show. */
+  observed: number
+}
+
+/** Every check with an uptime goal, and how it stands at `now` (in seconds). */
+export function objectivesOf(application: Application, now: number): Objective[] {
+  return (application.healthCheckDefinitions ?? []).flatMap((definition) => {
+    const configured = definition.slo
+    if (!configured) return []
+    const check = application.healthChecks.find((item) => item.name === definition.name)
     const result = check?.slo
-    const configured = definition.slo!
     const interval = Number(result?.intervalSeconds) || durationSeconds(definition.interval || "30s") || 30
     const stale = result?.lastObservedAt && now - Number(result.lastObservedAt) > interval * 2
     const state = stale && result?.state !== "Invalid" ? "Stale" : result?.state || "Collecting"
-    const observed = Number(result?.healthy ?? 0) + Number(result?.unhealthy ?? 0)
-    const availability = observed ? percentage(result!.availabilityPercentage) : "No observations yet"
-    const header = <div className={styles.objectiveHeader}>
-      <div><h3 className={styles.checkName}>{definition.name}</h3><p className={styles.objectiveMeta}><strong>{percentage(configured.targetPercentage)}</strong> target · {configured.window} rolling window · {definition.interval || "30s"} probes</p></div>
-      <StatusPill tone={tone(state)} label={state === "InsufficientData" ? "Insufficient data" : state} />
-    </div>
-    if (compact) return <li key={definition.name} className="px-3.5 py-4">
-      {header}<div className={styles.compactKpi}><strong>{availability}</strong><span>observed uptime</span></div>
-      <UptimeHistory result={result} window={configured.window} now={now} compact />
-      <p className={styles.note}>{explanation(state, configured.window)}</p>
-    </li>
-    return <section key={definition.name} className={styles.objective} aria-label={`${definition.name} availability objective`}>
-      {header}
-      <div className={styles.kpis}>
-        <KPI label="Observed uptime" value={observed ? percentage(result!.availabilityPercentage) : "—"} icon={<Activity size={16} />} hint={observed ? `${Number(result!.healthy).toLocaleString()} of ${observed.toLocaleString()} observed probes passed` : "No observations yet"} />
-        <KPI label="Error budget remaining" value={observed ? percentage(result!.errorBudgetRemainingPercentage) : "—"} icon={<Gauge size={16} />} hint={observed ? `${Number(result!.burnRate.toFixed(2))}× observed burn · ${configured.window} budget` : "Waiting for the first observation"}>
-          {observed ? <div className={styles.budget} data-low={result!.errorBudgetRemainingPercentage < 20} aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, result!.errorBudgetRemainingPercentage))}%` }} /></div> : null}
-        </KPI>
-        <KPI label="Latest probe" value={check?.checkedAt ? `${check.durationMillis.toString()} ms` : "—"} icon={<Timer size={16} />} hint={check?.checkedAt ? `${check.httpStatusCode ? `HTTP ${check.httpStatusCode} · ` : ""}${new Date(Number(check.checkedAt) * 1000).toLocaleTimeString()}` : "No probe result yet"} />
-        <KPI label="Failed probes" value={observed ? Number(result!.unhealthy).toLocaleString() : "—"} icon={<CircleAlert size={16} />} hint={observed ? `${Number(result!.unknown).toLocaleString()} missed / invalid · ${percentage(result!.windowCoveragePercentage)} of window observed` : "Unobserved time remains unknown"} />
-      </div>
-      <div className={styles.panel}>
-        <div className={styles.panelHeader}><div><h3 className={styles.panelTitle}>Uptime history</h3><p>{explanation(state, configured.window)}</p></div><span className="font-mono text-meta text-muted-foreground">{percentage(result?.windowCoveragePercentage ?? 0)} window observed</span></div>
-        <UptimeHistory result={result} window={configured.window} now={now} />
-        {result ? <SLOEvidence result={result} /> : null}
-      </div>
-    </section>
+    return {
+      definition,
+      configured,
+      check,
+      result,
+      state,
+      tone: tone(state),
+      stateLabel: state === "InsufficientData" ? "Not enough data" : state,
+      explanation: explanation(state, configured.window),
+      observed: Number(result?.healthy ?? 0) + Number(result?.unhealthy ?? 0),
+    }
   })
-  if (!compact) return <div className="flex min-w-0 flex-col gap-6">{objectives}</div>
-  return <Blueprint><BoardHeader title="Availability objectives" meta={`${definitions.length} SLO${definitions.length === 1 ? "" : "s"}`} /><ul className="divide-y divide-rule-soft">{objectives}</ul>{onOpenHealth ? <button type="button" onClick={onOpenHealth} className="w-full cursor-pointer border-t border-rule px-3.5 py-2 text-left text-note hover:bg-inset">View uptime and error budget →</button> : null}</Blueprint>
 }
 
-function KPI({ label, value, hint, icon, children }: { label: string; value: string; hint: string; icon: ReactNode; children?: ReactNode }) {
-  return <div className={styles.kpi}><p className={styles.kpiLabel}>{label}<span aria-hidden="true">{icon}</span></p><p className={styles.kpiValue}>{value}</p>{children}<p className={styles.kpiHint}>{hint}</p></div>
+/** The uptime goal as the page's drawing: the figure, what it means, and the line opened into a band. */
+export function ApplicationSLOs({ application }: { application: Application }) {
+  const now = useHealthClock()
+  const objectives = objectivesOf(application, now)
+  const [picked, setPicked] = useState("")
+  const objective = objectives.find((item) => item.definition.name === picked) ?? objectives[0]
+  if (!objective) return null
+  const { definition, configured, result, observed } = objective
+  const name = definition.name
+
+  return (
+    <section aria-label={`${name} availability objective`}>
+      <div className="flex flex-wrap items-end gap-x-9 gap-y-3 pt-4 pb-[18px]">
+        {observed ? (
+          <p className="font-cond text-[84px] leading-[76px] font-semibold tracking-[-3px] tabular-nums sm:text-[124px] sm:leading-[96px] sm:tracking-[-4px]">
+            {percentage(result!.availabilityPercentage).slice(0, -1)}
+            <span className="ml-1.5 text-[44px] tracking-normal text-muted-foreground sm:text-[60px]">%</span>
+          </p>
+        ) : (
+          <p className="font-cond text-figure leading-[42px] font-semibold text-muted-foreground">No observations yet</p>
+        )}
+        <div className="min-w-0 flex-[1_1_24rem] text-name leading-6">
+          {objectives.length > 1 ? (
+            <TextTabs
+              label="Uptime goal"
+              value={name}
+              onValueChange={setPicked}
+              options={objectives.map((item) => ({ value: item.definition.name, label: item.definition.name }))}
+              className="-mt-2 mb-1"
+            />
+          ) : null}
+          <p>
+            {observed ? "of the probes seen in the last " : "Watching the last "}
+            {configured.window} {observed ? "found " : "of "}
+            <span className="font-medium break-all">{name}</span>
+            {observed ? " answering" : ""}. The goal is <strong className="font-medium">{percentage(configured.targetPercentage)}</strong>.
+          </p>
+          <p className="text-(--text-secondary)">
+            {observed
+              ? `${percentage(result!.errorBudgetRemainingPercentage)} of the room for failure is left. ${Number(result!.unhealthy).toLocaleString()} of ${observed.toLocaleString()} probes failed. `
+              : ""}
+            {objective.explanation}
+          </p>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4">
+            <StatusPill tone={objective.tone} label={objective.stateLabel} />
+          </p>
+        </div>
+      </div>
+      <UptimeHistory key={name} result={result} window={configured.window} now={now} />
+      <HowWeCount objective={objective} />
+    </section>
+  )
 }
 
-function SLOEvidence({ result }: { result: SLOSummary }) {
-  const first = Number(result.firstObservedAt)
-  return <details className={styles.evidence}>
-    <summary>Calculation &amp; observation details</summary>
-    <p className={styles.note}>{result.healthy.toString()} healthy · {result.unhealthy.toString()} failed · {result.unknown.toString()} missed or invalid slots.
-      {first ? ` Monitoring since ${new Date(first * 1000).toLocaleString()}.` : ""}{` Coverage since monitoring began: ${percentage(result.coveragePercentage)}.`}</p>
-    <p className={styles.note}>Availability excludes unknown time. The budget uses the configured window and observed failures, so a new monitor’s remaining budget is provisional. Historical SLO results do not replace the current health check or trigger rollback.</p>
-    {result.timeline.length ? <details className="mt-3 border border-rule">
-      <summary className="px-3 py-2 text-note">Uptime observation history</summary>
-      <div className="max-h-64 overflow-auto"><table className="w-full text-left text-meta">
-        <caption className="sr-only">Availability observations grouped by time</caption>
-        <thead className="sticky top-0 bg-muted"><tr>{["Period starting", "Healthy", "Failed", "Unknown"].map((label) => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead>
-        <tbody>{[...result.timeline].reverse().map((bucket) => <tr key={bucket.startedAt.toString()} className="border-t border-rule-soft"><td className="px-3 py-2">{new Date(Number(bucket.startedAt) * 1000).toLocaleString()}</td><td className="px-3 py-2">{bucket.healthy.toString()}</td><td className="px-3 py-2">{bucket.unhealthy.toString()}</td><td className="px-3 py-2">{bucket.unknown.toString()}</td></tr>)}</tbody>
-      </table></div>
-    </details> : null}
-  </details>
+/** Everything behind the figure, for whoever wants to check it. */
+function HowWeCount({ objective: { definition, check, configured, result, observed } }: { objective: Objective }) {
+  const first = Number(result?.firstObservedAt ?? 0)
+  return (
+    <details className="group mt-2 lg:pl-11">
+      <summary className="inline-block cursor-pointer list-none text-note font-medium text-(--text-link) hover:underline pointer-coarse:py-3 [&::-webkit-details-marker]:hidden">
+        How we count
+      </summary>
+      <div className="grid gap-x-10 gap-y-5 pt-3 lg:grid-cols-2">
+        <div>
+          <Facts
+            items={[
+              { label: "Probes", value: `every ${definition.interval || "30s"}, over ${configured.window}` },
+              ...(result
+                ? [
+                    {
+                      label: "Seen",
+                      value: `${result.healthy} good, ${result.unhealthy} failed, ${result.unknown} missed or invalid`,
+                    },
+                    { label: "Watched", value: `${percentage(result.windowCoveragePercentage)} of the window, ${percentage(result.coveragePercentage)} since it began` },
+                  ]
+                : []),
+              ...(observed ? [{ label: "Burn", value: `${Number(result!.burnRate.toFixed(2))} times the rate the goal allows` }] : []),
+              ...(first ? [{ label: "Watching since", value: new Date(first * 1000).toLocaleString() }] : []),
+              ...(check?.checkedAt
+                ? [
+                    {
+                      label: "Last answer",
+                      value: `${check.durationMillis} ms${check.httpStatusCode ? `, HTTP ${check.httpStatusCode}` : ""}, at ${new Date(Number(check.checkedAt) * 1000).toLocaleTimeString()}`,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <p className="mt-3 max-w-[60ch] text-note text-muted-foreground">
+            Time nobody watched is unknown, never counted as up. The room for failure uses the whole window, so a new monitor&apos;s figure
+            can still move. Past uptime does not replace the current check and never causes a rollback.
+          </p>
+        </div>
+        {result?.timeline.length ? (
+          <div className="max-h-64 overflow-auto">
+            <table className="w-full text-left text-note tabular-nums">
+              <caption className="sr-only">Availability observations grouped by time</caption>
+              <thead className="sticky top-0 bg-background text-muted-foreground">
+                <tr>
+                  {["Period starting", "Good", "Failed", "Unknown"].map((label) => (
+                    <th key={label} scope="col" className="h-9 border-b border-rule-strong pr-4 font-medium last:pr-0">
+                      {label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {[...result.timeline].reverse().map((bucket) => (
+                  <tr key={bucket.startedAt.toString()} className="border-b border-rule last:border-b-0">
+                    <td className="py-2 pr-4">{new Date(Number(bucket.startedAt) * 1000).toLocaleString()}</td>
+                    <td className="py-2 pr-4">{bucket.healthy.toString()}</td>
+                    <td className="py-2 pr-4">{bucket.unhealthy.toString()}</td>
+                    <td className="py-2">{bucket.unknown.toString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </div>
+    </details>
+  )
 }

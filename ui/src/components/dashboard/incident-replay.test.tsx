@@ -1,10 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import {
   IncidentReplay,
   type IncidentReplayClient,
 } from "@/components/dashboard/incident-replay"
+import { clock } from "@/components/dashboard/casebook-words"
+import { clockSeconds, replaySay, ticksOf } from "@/components/dashboard/replay-words"
 import {
   DataState,
   GetIncidentReplayResponse,
@@ -123,32 +125,55 @@ describe("IncidentReplay", () => {
       />
     )
 
-    // Paused initially at 09:46:00 UTC with all three distinct clocks visible
-    expect(
-      (await screen.findAllByText("Timeout event")).length
-    ).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText(/Paused · 09:46:00 UTC/)).toBeInTheDocument()
-    expect(screen.getByText("09:44:00 UTC")).toBeInTheDocument()
-    expect(screen.getByText("09:44:01 UTC")).toBeInTheDocument()
-    expect(
-      screen.getAllByText("09:46:00 UTC").length
-    ).toBeGreaterThanOrEqual(1)
+    // Paused at first, with its three clocks kept apart
+    const event = await screen.findByTestId("replay-event")
+    expect(within(event).getByRole("heading", { name: "Timeout event" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument()
+    expect(within(event).getByText("It happened").nextSibling).toHaveTextContent(clockSeconds(OCCURRED))
+    expect(within(event).getByText("The collector saw it").nextSibling).toHaveTextContent(clockSeconds(OBS))
+    expect(within(event).getByText("Paprika heard").nextSibling).toHaveTextContent(clockSeconds(RECV))
+    expect(screen.getByRole("region", { name: `From ${clock(WIN_START)} to ${clock(WIN_END)}, now at ${clockSeconds(RECV)}` })).toBeInTheDocument()
     expect(
       screen.getByText(/excluded from Known then: expected payment-svc heartbeat gap \[09:47, 09:50\) UTC/)
     ).toBeInTheDocument()
 
     // Step backward to 09:45 -> timeout MUST be excluded from Known then!
-    fireEvent.click(screen.getByRole("button", { name: /Previous event/i }))
+    fireEvent.click(screen.getByRole("button", { name: "Previous event" }))
     expect(
-      await screen.findByText(/No captured records were available in Paprika at or before 09:45:00 UTC/i)
+      await screen.findByText(new RegExp(`Nothing had reached Paprika by ${clockSeconds(AT_0945)}`))
     ).toBeInTheDocument()
     expect(screen.queryByText("Timeout event")).not.toBeInTheDocument()
+    expect(screen.getByText("0 of 1, 1 still to come")).toBeInTheDocument()
 
-    // Switch to Event history -> timeout is visible with clear later-arrival label!
-    fireEvent.click(screen.getByLabelText("Event history"))
-    expect(
-      (await screen.findAllByText(/Arrived 2m0s later at 09:46:00 UTC/)).length
-    ).toBeGreaterThanOrEqual(1)
+    // Known now -> timeout is visible, and it is said that it came late
+    fireEvent.click(screen.getByRole("button", { name: "Known now" }))
+    expect((await screen.findAllByText("Arrived 2 minutes late")).length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText("Nothing from payment-svc heartbeat")).toBeInTheDocument()
+  })
+
+  it("plays from one recorded moment to the next and stops at the last", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const mockGet = vi.fn<IncidentReplayClient["getIncidentReplay"]>(async (req) =>
+        makeReplayResponse(ReplayMode.KNOWN_THEN, (req as GetIncidentReplayRequest).playheadUnixMs || AT_0945)
+      )
+      render(<IncidentReplay namespace="production" application="checkout-api" client={{ getIncidentReplay: mockGet }} />)
+      const where = await screen.findByLabelText("Where in the replay")
+      expect(where).toHaveValue("1")
+
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(where).toHaveValue("1")
+
+      fireEvent.click(screen.getByRole("button", { name: "2x" }))
+      fireEvent.click(screen.getByRole("button", { name: "Play" }))
+      await act(() => vi.advanceTimersByTimeAsync(650))
+      expect(where).toHaveValue("2")
+      await act(() => vi.advanceTimersByTimeAsync(1300))
+      expect(where).toHaveValue("3")
+      expect(screen.getByRole("button", { name: "Play" })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("disables Known then cleanly when Paprika receipt timestamps are missing", async () => {
@@ -172,6 +197,19 @@ describe("IncidentReplay", () => {
     expect(
       await screen.findByText(/Known then mode is disabled/i)
     ).toBeInTheDocument()
-    expect(screen.getByLabelText("Known then")).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Known then" })).toBeDisabled()
+  })
+
+  it("says what is played back, and nothing when there is nothing", () => {
+    expect(replaySay(makeReplayResponse(ReplayMode.KNOWN_THEN, AT_0945))).toMatch(
+      /^12 minutes from .*, played back from what was saved: 1 event\.$/
+    )
+    expect(replaySay(new GetIncidentReplayResponse({ state: DataState.NOT_CONFIGURED }))).toBeNull()
+  })
+
+  it("writes round times under the lanes", () => {
+    const start = Number(WIN_START)
+    expect(ticksOf(start, Number(WIN_END)).every((tick) => tick % 120_000 === 0)).toBe(true)
+    expect(ticksOf(start, start + 60_000).length).toBeLessThanOrEqual(7)
   })
 })

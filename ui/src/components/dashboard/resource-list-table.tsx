@@ -3,8 +3,8 @@
 import { ChevronDown } from "lucide-react"
 import { useCallback, useMemo, useRef, useState } from "react"
 
-import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
-import { STATUS_TONES, type StatusTone } from "@/lib/status-tone"
+import { StatusPill } from "@/components/ui/status-chip"
+import type { StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
 /**
@@ -159,12 +159,12 @@ export function resourceSyncLabel(sync: string | undefined): string {
 export function resourceSummary(n: FlatTreeNode): string {
   const parts: string[] = []
   if (typeof n.total === "number" && n.total > 0) {
-    parts.push(`${n.ready ?? 0}/${n.total} ready`)
+    parts.push(`${n.ready ?? 0} of ${n.total} ready`)
   }
   if (n.phase) parts.push(n.phase)
   const message = n.message || n.healthMessage
   if (message) parts.push(message)
-  return parts.join(" · ")
+  return parts.join(", ")
 }
 
 /**
@@ -286,7 +286,7 @@ export function ResourceTree({
   attentionOnly = false,
   onSelect,
   selectedId,
-  emptyLabel = "No managed resources reported for this application.",
+  emptyLabel = "No objects are reported for this application.",
 }: ResourceTreeProps) {
   const roots = useMemo(() => buildTree(nodes), [nodes])
   const visibleRoots = useMemo(
@@ -364,75 +364,49 @@ export function ResourceTree({
 
   if (rows.length === 0) {
     return (
-      <p className="px-3.5 py-8 text-center text-chip text-muted-foreground">
-        {attentionOnly
-          ? "No failing or drifted resources — everything reported is healthy and in sync."
-          : emptyLabel}
+      <p className="py-4 text-(--text-secondary)">
+        {attentionOnly ? "Nothing needs a look. Everything reported is healthy and matches Git." : emptyLabel}
       </p>
     )
   }
 
   return (
-    <div className="overflow-x-auto">
-      <div className="min-w-[720px]">
-        <div
-          role="treegrid"
-          aria-label="Resource tree"
-          aria-rowcount={rows.length + 1}
-          data-testid="resource-tree"
-        >
-          <div
-            role="row"
-            className="grid h-7 grid-cols-[minmax(0,1fr)_92px_84px] items-center gap-3 border-b border-rule-strong bg-muted px-3.5"
-          >
-            <span
-              role="columnheader"
-              className="text-kicker text-muted-foreground"
-            >
-              Resource
-            </span>
-            <span
-              role="columnheader"
-              className="text-kicker text-muted-foreground"
-            >
-              Health
-            </span>
-            <span
-              role="columnheader"
-              className="text-kicker text-muted-foreground"
-            >
-              SYNC
-            </span>
-          </div>
-
-          {rows.map((row, index) => (
-            <ResourceRow
-              key={row.id}
-              ref={(el) => {
-                rowRefs.current[index] = el
-              }}
-              row={row}
-              index={index}
-              rowCount={rows.length}
-              tabIndex={index === activeIndex ? 0 : -1}
-              selected={selectedId === row.id}
-              onToggle={() => toggle(row.id)}
-              onOpen={() => onSelect(toMergedResource(row.node))}
-              onKeyDown={(event) => onRowKeyDown(event, row, index)}
-              onFocus={() => setActiveIndex(index)}
-            />
-          ))}
+    <div>
+      <div
+        role="treegrid"
+        aria-label="Resource tree"
+        aria-rowcount={rows.length + 1}
+        data-testid="resource-tree"
+      >
+        <div role="row" className="sr-only">
+          <span role="columnheader">Object</span>
+          <span role="columnheader">What it says</span>
+          <span role="columnheader">Health</span>
+          <span role="columnheader">Against Git</span>
         </div>
-        {truncated > 0 ? (
-          <p
-            role="status"
-            className="border-t border-rule-soft px-3.5 py-2 font-mono text-meta text-muted-foreground"
-          >
-            {truncated} further resources not drawn — the tree is capped at{" "}
-            {MAX_TREE_ROWS} rows.
-          </p>
-        ) : null}
+        {rows.map((row, index) => (
+          <ResourceRow
+            key={row.id}
+            ref={(el) => {
+              rowRefs.current[index] = el
+            }}
+            row={row}
+            index={index}
+            rowCount={rows.length}
+            tabIndex={index === activeIndex ? 0 : -1}
+            selected={selectedId === row.id}
+            onToggle={() => toggle(row.id)}
+            onOpen={() => onSelect(toMergedResource(row.node))}
+            onKeyDown={(event) => onRowKeyDown(event, row, index)}
+            onFocus={() => setActiveIndex(index)}
+          />
+        ))}
       </div>
+      {truncated > 0 ? (
+        <p role="status" className="py-3 text-note text-muted-foreground">
+          {truncated} more are not listed. The tree stops at {MAX_TREE_ROWS} rows.
+        </p>
+      ) : null}
     </div>
   )
 }
@@ -492,15 +466,44 @@ function ResourceRow({
       onFocus={onFocus}
       data-testid={`row-${n.kind}-${n.name}`}
       className={cn(
-        "grid h-[38px] cursor-pointer grid-cols-[minmax(0,1fr)_92px_84px] items-center gap-3 border-b border-rule-soft px-3.5 text-left",
+        "relative grid min-h-10 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-b border-rule py-1.5 text-left last:border-b-0",
+        "md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_6.5rem_8.5rem_1.75rem] md:py-0",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-        healthTone === "failed" ? "bg-status-failed-fill" : "bg-card",
-        selected && "bg-selected",
-        "hover:bg-inset"
+        selected ? "bg-selected" : "hover:bg-inset"
       )}
     >
-      <span role="gridcell" className="flex min-w-0 items-center gap-2">
-        <span aria-hidden className="flex-none" style={{ width: row.depth * 22 }} />
+      <span role="gridcell" className="flex min-w-0 items-baseline gap-3" style={{ paddingLeft: row.depth * 28 }}>
+        {row.depth > 0 ? (
+          <i
+            aria-hidden="true"
+            className="absolute -top-2.5 h-[30px] w-[13px] rounded-bl-[8px] border-b-2 border-l-2 border-ahead"
+            style={{ left: row.depth * 28 - 20 }}
+          />
+        ) : null}
+        <span
+          className={cn(
+            "min-w-0 truncate",
+            row.depth === 0 ? "font-cond text-count leading-6 font-semibold" : "font-medium"
+          )}
+        >
+          {n.name}
+        </span>
+        <span className="flex-none text-note text-muted-foreground">{n.kind}</span>
+      </span>
+      <span
+        role="gridcell"
+        title={summary || undefined}
+        className="min-w-0 truncate text-note text-(--text-secondary) max-md:order-last max-md:col-span-2 max-md:empty:hidden"
+      >
+        {summary}
+      </span>
+      <span role="gridcell">
+        <StatusPill tone={healthTone} />
+      </span>
+      <span role="gridcell" className="max-md:order-last max-md:col-span-2">
+        <StatusPill tone={syncTone} label={SYNC_WORDS[syncTone] ?? "Git unknown"} />
+      </span>
+      <span role="gridcell" className="max-md:absolute max-md:top-1.5 max-md:right-0 max-md:hidden">
         {hasChildren ? (
           <button
             type="button"
@@ -510,41 +513,24 @@ function ResourceRow({
             }}
             aria-label={`${row.collapsed ? "Expand" : "Collapse"} ${n.kind} ${n.name}`}
             tabIndex={-1}
-            className="inline-flex size-[18px] flex-none items-center justify-center border border-rule bg-card text-muted-foreground"
+            className="inline-flex size-7 cursor-pointer items-center justify-center rounded-[4px] text-muted-foreground hover:bg-card hover:text-foreground"
           >
             <ChevronDown
               aria-hidden
-              className={cn("size-3 transition-transform", row.collapsed && "-rotate-90")}
+              strokeWidth={1.75}
+              className={cn("size-4 transition-transform motion-reduce:transition-none", !row.collapsed && "rotate-180")}
             />
           </button>
-        ) : (
-          <span aria-hidden className="inline-block size-[18px] flex-none" />
-        )}
-        <StatusGlyph
-          tone={healthTone}
-          label={`${STATUS_TONES[healthTone].label} health`}
-        />
-        <span className="w-[82px] flex-none text-kicker text-neutral-600">
-          {n.kind.toUpperCase()}
-        </span>
-        <span className="font-cond text-label font-semibold whitespace-nowrap">
-          {n.name}
-        </span>
-        {summary ? (
-          <span className="truncate text-note text-muted-foreground">{summary}</span>
         ) : null}
-        {hasChildren ? (
-          <span className="ml-auto pl-2 font-mono text-kicker text-neutral-500 tabular-nums">
-            {row.childCount}
-          </span>
-        ) : null}
-      </span>
-      <span role="gridcell">
-        <StatusPill tone={healthTone} />
-      </span>
-      <span role="gridcell">
-        <StatusPill tone={syncTone} label={resourceSyncLabel(n.syncStatus)} />
       </span>
     </div>
   )
+}
+
+/** How a row stands against what Git asks for. */
+const SYNC_WORDS: Partial<Record<StatusTone, string>> = {
+  healthy: "Matches Git",
+  degraded: "Differs from Git",
+  missing: "Not there",
+  pending: "Removed",
 }

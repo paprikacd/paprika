@@ -73,17 +73,17 @@ const sampleNodes: ResourceGraphNode[] = [
 describe("ResourceGraph", () => {
   it("says there is nothing to draw rather than drawing an empty canvas", () => {
     render(<ResourceGraph nodes={[]} onSelectNode={vi.fn()} />)
-    expect(screen.getByText(/No managed resources reported/i)).toBeInTheDocument()
+    expect(screen.getByText(/No objects are reported for this application/i)).toBeInTheDocument()
   })
 
   it("names each node by kind, name, health and sync for assistive tech", () => {
     render(<ResourceGraph nodes={sampleNodes} onSelectNode={vi.fn()} />)
     expect(
-      screen.getByRole("button", { name: "DEPLOYMENT demo-deploy, Healthy, Synced" })
+      screen.getByRole("button", { name: "Deployment demo-deploy, Healthy, Synced" })
     ).toBeInTheDocument()
     expect(
       screen.getByRole("button", {
-        name: "REPLICASET demo-deploy-abc12, Failed, Synced",
+        name: "ReplicaSet demo-deploy-abc12, Failed, Synced",
       })
     ).toBeInTheDocument()
   })
@@ -104,7 +104,7 @@ describe("ResourceGraph", () => {
     render(<ResourceGraph nodes={sampleNodes} onSelectNode={onSelect} />)
 
     const target = screen.getByRole("button", {
-      name: "DEPLOYMENT demo-deploy, Healthy, Synced",
+      name: "Deployment demo-deploy, Healthy, Synced",
     })
     target.focus()
     await userEvent.setup().keyboard("{Enter}")
@@ -121,10 +121,10 @@ describe("ResourceGraph", () => {
         onSelectNode={vi.fn()}
       />
     )
-    expect(screen.getByText("1/3")).toBeInTheDocument()
+    expect(screen.getByText("1 of 3")).toBeInTheDocument()
     // The Service reported no ready/total, so it carries no badge at all —
-    // not a "0/0".
-    expect(screen.queryByText("0/0")).not.toBeInTheDocument()
+    // not a "0 of 0".
+    expect(screen.queryByText("0 of 0")).not.toBeInTheDocument()
   })
 
   it("refuses to draw past its node budget and points at the tree", () => {

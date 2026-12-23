@@ -3,6 +3,11 @@
 import { useId, useState, type KeyboardEvent } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import type { SLOSummary } from "@/gen/paprika/v1/api_pb"
+import { LineEntry } from "@/components/dashboard/application-parts"
+import { Station } from "@/components/line/station"
+import { StatusPill } from "@/components/ui/status-chip"
+import type { StatusTone } from "@/lib/status-tone"
+
 import styles from "./application-health.module.css"
 
 export function durationSeconds(value: string): number {
@@ -43,39 +48,110 @@ export function uptimeIntervals(result: SLOSummary | undefined, window: string, 
   })
 }
 
-const labels = { healthy: "Healthy", failed: "Failed", partial: "Incomplete coverage", unknown: "No observations" }
+const labels = { healthy: "Healthy", failed: "Failed", partial: "Watched in part", unknown: "Nobody watched" }
 function date(value: number) { return new Date(value * 1000).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) }
 export function intervalLabel(bucket: UptimeInterval): string {
-  return `${date(bucket.start)} to ${date(bucket.end)}: ${labels[bucket.state]}; ${bucket.healthy} healthy, ${bucket.failed} failed, ${bucket.unknown} missed or invalid, ${bucket.unobserved} unobserved slots`
+  return `${date(bucket.start)} to ${date(bucket.end)}: ${labels[bucket.state]}; ${bucket.healthy} healthy, ${bucket.failed} failed, ${bucket.unknown} missed or invalid, ${bucket.unobserved} not watched`
 }
 
-export function UptimeHistory({ result, window, now, compact = false }: { result?: SLOSummary; window: string; now: number; compact?: boolean }) {
+const TONES: Record<UptimeInterval["state"], StatusTone> = { healthy: "healthy", failed: "failed", partial: "degraded", unknown: "unknown" }
+
+/** The last window in one short strip, for a column. */
+export function UptimeStrip({ result, window, now }: { result?: SLOSummary; window: string; now: number }) {
+  return (
+    <div className={styles.strip} role="group" aria-label={`${window} uptime history`}>
+      {uptimeIntervals(result, window, now).map((bucket) => (
+        <span key={bucket.start} role="img" className={styles.bar} data-state={bucket.state} aria-label={intervalLabel(bucket)} />
+      ))}
+    </div>
+  )
+}
+
+/**
+ * The line opens into a band, one stretch per group of probes. Time nobody
+ * watched is hatched: it is never counted as uptime.
+ */
+export function UptimeHistory({ result, window, now }: { result?: SLOSummary; window: string; now: number }) {
   const intervals = uptimeIntervals(result, window, now)
   const [selected, setSelected] = useState<number | null>(null)
   const id = useId()
-  const index = Math.min(selected ?? intervals.length - 1, intervals.length - 1)
+  const lastIndex = intervals.length - 1
+  const index = Math.min(selected ?? lastIndex, lastIndex)
   const active = intervals[index]
+
   function move(event: KeyboardEvent<HTMLButtonElement>, current: number) {
-    const next = event.key === "ArrowRight" ? Math.min(current + 1, intervals.length - 1) : event.key === "ArrowLeft" ? Math.max(current - 1, 0) : event.key === "Home" ? 0 : event.key === "End" ? intervals.length - 1 : null
-    if (next === null) return
+    const next = {
+      ArrowRight: Math.min(current + 1, lastIndex),
+      ArrowLeft: Math.max(current - 1, 0),
+      Home: 0,
+      End: lastIndex,
+    }[event.key]
+    if (next === undefined) return
     event.preventDefault()
     setSelected(next)
-    const buttons = event.currentTarget.parentElement?.querySelectorAll("button")
-    buttons?.[next]?.focus()
+    event.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus()
   }
-  return <div className={compact ? styles.historyCompact : styles.history}>
-    <div className={styles.bars} role="group" aria-label={`${window} uptime history`}>
-      {intervals.map((bucket, i) => compact ? <span key={bucket.start} className={styles.bar} data-state={bucket.state} aria-label={intervalLabel(bucket)} /> :
-        <button key={bucket.start} type="button" className={styles.bar} data-state={bucket.state} data-selected={i === index} aria-label={intervalLabel(bucket)} aria-pressed={i === index} aria-controls={id} tabIndex={i === index ? 0 : -1} onFocus={() => setSelected(i)} onClick={() => setSelected(i)} onKeyDown={(event) => move(event, i)} />)}
-    </div>
-    <div className={styles.axis}><span>{new Date(intervals[0].start * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span><span>{window} rolling window</span><span>Now</span></div>
-    {!compact ? <>
-      <div className={styles.legend}>{Object.entries(labels).map(([state, label]) => <span key={state}><i data-state={state} />{label}</span>)}</div>
-      <div className={styles.interval} id={id} aria-live="polite" aria-atomic="true">
-        <div className={styles.intervalTop}><p><strong>{date(active.start)}</strong><span> – {date(active.end)}</span></p><div className={styles.stepper}><button type="button" aria-label="Previous interval" disabled={index === 0} onClick={() => setSelected(index - 1)}><ChevronLeft size={16} /></button><button type="button" aria-label="Next interval" disabled={index === intervals.length - 1} onClick={() => setSelected(index + 1)}><ChevronRight size={16} /></button></div></div>
-        <p className={styles.intervalCounts}><span className={styles.stateLabel} data-state={active.state}>{labels[active.state]}</span><span>{active.healthy.toLocaleString()} healthy</span><span>{active.failed.toLocaleString()} failed</span><span>{active.unknown.toLocaleString()} missed / invalid</span><span>{active.unobserved.toLocaleString()} unobserved</span></p>
+
+  return (
+    <div className="min-w-0">
+      <div className={`${styles.band} lg:-ml-2`}>
+        <LineEntry className="flex flex-none items-center">
+          <svg className={styles.flare} width="52" height="48" viewBox="0 0 52 48">
+            <path d="M0 21.5H8C28 21.5 30 0 52 0V48C30 48 28 26.5 8 26.5H0Z" />
+          </svg>
+        </LineEntry>
+        <div className={styles.bars} role="group" aria-label={`${window} uptime history`}>
+          {intervals.map((bucket, i) => (
+            <button
+              key={bucket.start}
+              type="button"
+              className={styles.bar}
+              data-state={bucket.state}
+              aria-label={intervalLabel(bucket)}
+              aria-pressed={i === index}
+              aria-controls={id}
+              tabIndex={i === index ? 0 : -1}
+              onFocus={() => setSelected(i)}
+              onClick={() => setSelected(i)}
+              onKeyDown={(event) => move(event, i)}
+            />
+          ))}
+        </div>
+        <Station state={intervals[lastIndex].state === "failed" ? "fail" : "live"} className={styles.now} />
       </div>
-      <p className={styles.note}>Each bar groups probe observations. Select an interval or use arrow keys to inspect it. Hatched time is unknown, never counted as uptime.</p>
-    </> : null}
-  </div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-note text-muted-foreground lg:pl-11">
+        <span>{new Date(intervals[0].start * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+        <div className="flex items-center gap-1 max-sm:order-3 max-sm:basis-full">
+          <StepButton label="Previous interval" disabled={index === 0} onClick={() => setSelected(index - 1)}>
+            <ChevronLeft size={16} aria-hidden="true" />
+          </StepButton>
+          <div id={id} aria-live="polite" aria-atomic="true" className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-1">
+            <strong className="font-cond text-count font-semibold text-foreground">
+              {date(active.start)} to {date(active.end)}
+            </strong>
+            <StatusPill tone={TONES[active.state]} label={labels[active.state]} />
+            <span className="tabular-nums">
+              {active.healthy.toLocaleString()} good, {active.failed.toLocaleString()} failed, {active.unknown.toLocaleString()} missed or
+              invalid, {active.unobserved.toLocaleString()} not watched
+            </span>
+          </div>
+          <StepButton label="Next interval" disabled={index === lastIndex} onClick={() => setSelected(index + 1)}>
+            <ChevronRight size={16} aria-hidden="true" />
+          </StepButton>
+        </div>
+        <span>Now</span>
+      </div>
+    </div>
+  )
+}
+
+function StepButton({ label, ...props }: { label: string } & React.ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      className="grid size-[30px] flex-none cursor-pointer place-items-center rounded-[4px] text-foreground hover:bg-inset disabled:cursor-default disabled:opacity-35 pointer-coarse:size-11"
+      {...props}
+    />
+  )
 }

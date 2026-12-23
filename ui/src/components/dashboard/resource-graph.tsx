@@ -2,8 +2,6 @@
 
 import { graphlib, layout } from "@dagrejs/dagre"
 import {
-  Background,
-  BackgroundVariant,
   Controls,
   Handle,
   Position,
@@ -84,8 +82,8 @@ interface ResourceNodeData extends Record<string, unknown> {
 
 /** Only a reading the server actually sent becomes a badge. */
 function nodeBadge(n: ResourceGraphNode): string {
-  if (typeof n.total === "number" && n.total > 0) return `${n.ready ?? 0}/${n.total}`
-  if (resourceSyncTone(n.syncStatus) === "degraded") return "drift"
+  if (typeof n.total === "number" && n.total > 0) return `${n.ready ?? 0} of ${n.total}`
+  if (resourceSyncTone(n.syncStatus) === "degraded") return "differs"
   return ""
 }
 
@@ -105,10 +103,10 @@ const ResourceFlowNode = memo(function ResourceFlowNode({ data }: { data: Resour
       }}
       style={{ width: NODE_WIDTH, height: NODE_HEIGHT }}
       className={cn(
-        "flex items-center gap-2 border bg-card px-2 py-1.5",
+        "flex items-center gap-2 rounded-[4px] border bg-card px-2 py-1.5",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         data.selected
-          ? "border-status-failed-text outline-2 outline-status-failed-line"
+          ? "border-line outline-2 outline-line"
           : "border-rule-strong"
       )}
     >
@@ -123,7 +121,7 @@ const ResourceFlowNode = memo(function ResourceFlowNode({ data }: { data: Resour
         <StatusGlyph tone={data.tone} label={`${spec.label} health`} className="absolute -right-1 -bottom-1 size-3.5 rounded-full bg-card" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-meta text-neutral-600">
+        <span className="block text-meta leading-4 text-muted-foreground">
           {data.kind}
         </span>
         <span className="block truncate font-cond text-console font-semibold">
@@ -132,12 +130,7 @@ const ResourceFlowNode = memo(function ResourceFlowNode({ data }: { data: Resour
       </span>
       {data.badge ? (
         <span
-          className={cn(
-            "flex-none rounded-[4px] border px-[5px] py-px font-mono text-kicker",
-            spec.line,
-            spec.fill,
-            spec.text
-          )}
+          className={cn("flex-none text-meta font-medium tabular-nums", spec.text)}
         >
           {data.badge}
         </span>
@@ -199,7 +192,7 @@ export function ResourceGraph({
     return {
       id, type: "resourceNode", position: positions.get(id) ?? { x: 0, y: 0 },
       data: {
-        kind: node.kind.toUpperCase(), name: node.name,
+        kind: node.kind, name: node.name,
         tone: resourceHealthTone(node.health), syncTone: resourceSyncTone(node.syncStatus),
         syncLabel: resourceSyncLabel(node.syncStatus), badge: nodeBadge(node),
         selected: selectedId === id, node, onSelect: onSelectNode,
@@ -212,24 +205,23 @@ export function ResourceGraph({
     return (
       <p
         role="status"
-        className="px-3.5 py-8 text-center text-chip text-muted-foreground"
+        className="py-4 text-(--text-secondary)"
       >
-        {nodes.length} resources is past the {MAX_GRAPH_NODES} the graph can draw
-        without flooding the page. Switch to Tree.
+        {nodes.length} objects are more than the {MAX_GRAPH_NODES} this drawing can hold. Switch to Tree.
       </p>
     )
   }
 
   if (nodes.length === 0) {
     return (
-      <p className="px-3.5 py-8 text-center text-chip text-muted-foreground">
-        No managed resources reported for this application.
+      <p className="py-4 text-(--text-secondary)">
+        No objects are reported for this application.
       </p>
     )
   }
 
   return (
-    <div className="relative h-[372px] w-full" data-testid="resource-graph">
+    <div className="relative h-[560px] max-h-[70vh] w-full" data-testid="resource-graph">
       <ReactFlow
         nodes={rfNodes}
         edges={rfEdges}
@@ -242,17 +234,11 @@ export function ResourceGraph({
         aria-label="Resource graph"
         proOptions={{ hideAttribution: true }}
       >
-        <Background
-          variant={BackgroundVariant.Lines}
-          gap={22}
-          lineWidth={1}
-          color={CANVAS_COLORS.rule}
-        />
         <Controls showInteractive={false} position="top-right" />
       </ReactFlow>
-      <ul className="absolute bottom-3 left-3 z-10 flex list-none gap-2.5 border border-rule bg-background/90 px-2.5 py-1">
+      <ul className="absolute bottom-0 left-0 z-10 flex list-none flex-wrap gap-x-3.5 gap-y-1 bg-background py-1 pr-2">
         {LEGEND_TONES.map((tone) => (
-          <li key={tone} className="inline-flex items-center gap-1 text-meta text-muted-foreground">
+          <li key={tone} className="inline-flex items-center gap-1 text-note text-muted-foreground">
             <StatusGlyph tone={tone} label="" aria-hidden />
             {STATUS_TONES[tone].label}
           </li>

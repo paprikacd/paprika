@@ -62,7 +62,7 @@ describe("InvestigationTriage", () => {
     })
     expect(await screen.findByText("Deployment unavailable")).toBeInTheDocument()
     expect(screen.getByText("Pods are unavailable")).toBeInTheDocument()
-    expect(screen.getByText(/Auto-run/i)).toBeInTheDocument()
+    expect(screen.getByText(/Looked by itself/i)).toBeInTheDocument()
   })
 
   it("allows manual investigation reruns and opening the resource", async () => {
