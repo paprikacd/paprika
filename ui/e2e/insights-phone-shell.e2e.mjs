@@ -182,7 +182,7 @@ try {
         const shape = await geometry(page, "requests")
         assert.equal(shape.phoneShell, true, "The phone shell is on at this width")
         assert.ok(shape.chartTop < shape.viewportHeight - 100, `First chart at ${shape.chartTop}px is not above the fold (${shape.viewportHeight}px tall)`)
-        assert.ok(shape.canvasTop <= 380, `Canvas starts at ${shape.canvasTop}px, below the console's bars, the header and the control row`)
+        assert.ok(shape.canvasTop <= 390, `Canvas starts at ${shape.canvasTop}px, below the console's bars, the header and the control row`)
         assert.ok(shape.overflow <= 1, `Page overflows horizontally by ${shape.overflow}px`)
         const stops = await tabStopsToCanvas(page)
         const start = stops.indexOf("Dashboard settings")

@@ -101,23 +101,23 @@ describe("Gamma controls adapted for Insights", () => {
       );
     }
     render(<Tabs />);
-    fireEvent.keyDown(screen.getByRole("tab", { name: "Question" }), {
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Query" }), {
       key: "ArrowRight",
     });
-    const style = screen.getByRole("tab", { name: "Look" });
+    const style = screen.getByRole("tab", { name: "Style" });
     expect(style).toHaveFocus();
     expect(style).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Style settings");
     fireEvent.keyDown(style, { key: "Home" });
-    expect(screen.getByRole("tab", { name: "Question" })).toHaveFocus();
-    fireEvent.keyDown(screen.getByRole("tab", { name: "Question" }), { key: "End" });
+    expect(screen.getByRole("tab", { name: "Query" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Query" }), { key: "End" });
     const source = screen.getByRole("tab", { name: "Source" });
     expect(source).toHaveFocus();
     expect(source).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", source.id);
     fireEvent.keyDown(source, { key: "ArrowRight" });
-    expect(screen.getByRole("tab", { name: "Question" })).toHaveFocus();
-    fireEvent.keyDown(screen.getByRole("tab", { name: "Question" }), { key: "ArrowLeft" });
+    expect(screen.getByRole("tab", { name: "Query" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("tab", { name: "Query" }), { key: "ArrowLeft" });
     expect(source).toHaveFocus();
   });
   it("uses a native labeled checkbox switch for keyboard and form semantics", () => {

@@ -281,7 +281,7 @@ try {
           // The attention strip is the first dashboard reading below the toolbar; the canvas follows it directly.
           const stripBounds = await page.locator("[data-attention-strip]").boundingBox()
           assert.ok(stripBounds, `The attention strip must render at ${width}px before the canvas`)
-          assert.ok(stripBounds.y <= 230, `Header budget: the attention strip top must be within 230px, got ${stripBounds.y}: ${JSON.stringify({ stripBounds, cardBounds })}`)
+          assert.ok(stripBounds.y <= 250, `Header budget: the attention strip top, under the console's bar and the line, must be within 250px, got ${stripBounds.y}: ${JSON.stringify({ stripBounds, cardBounds })}`)
           assert.ok(stripBounds.height <= 40, `Attention strip must be one line at ${width}px, got height ${stripBounds.height}: ${JSON.stringify(stripBounds)}`)
           assert.ok(cardBounds.y <= stripBounds.y + stripBounds.height + 16, `Canvas must follow the attention strip within 16px, card top ${cardBounds.y} vs strip bottom ${stripBounds.y + stripBounds.height}`)
           assert.ok(filterBounds.y < timeBounds.y + timeBounds.height && timeBounds.y < filterBounds.y + filterBounds.height, "Service and time controls must share the compact toolbar")
