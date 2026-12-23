@@ -201,7 +201,7 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
           </table>
           {workspace.retrievedPrecedents.length > 1 ? (
             <More label={`All ${workspace.retrievedPrecedents.length} past incidents`} className="pt-2">
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-rule-strong">

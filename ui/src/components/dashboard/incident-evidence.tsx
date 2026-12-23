@@ -147,7 +147,7 @@ function Cohorts({
 }) {
   const cell = "py-2 text-right whitespace-nowrap tabular-nums"
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full text-note">
         <thead className="text-muted-foreground">
           <tr className="border-b border-rule-strong">

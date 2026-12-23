@@ -20,7 +20,7 @@ export function IncidentCaseTable({
   return (
     <>
       <LineRule className="mt-2" />
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b border-rule-strong">
