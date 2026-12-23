@@ -4,6 +4,7 @@ import (
 	"context"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -11,6 +12,9 @@ import (
 	k8sfake "k8s.io/client-go/kubernetes/fake"
 	metadatafake "k8s.io/client-go/metadata/fake"
 	k8stesting "k8s.io/client-go/testing"
+	"sigs.k8s.io/controller-runtime/pkg/event"
+
+	clustersv1alpha1 "github.com/benebsworth/paprika/api/clusters/v1alpha1"
 )
 
 func TestCountClusterPodsAndNamespacesUsesMetadataClientFastPath(t *testing.T) {
@@ -91,5 +95,67 @@ func TestCountClusterPodsAndNamespacesUsesMetadataClientFastPath(t *testing.T) {
 	nsCount, err = countClusterNamespaces(ctx, typedFallback, nil)
 	if err != nil || nsCount != 1 {
 		t.Fatalf("countClusterNamespaces(fallback) = (%d, %v), want (1, nil)", nsCount, err)
+	}
+}
+
+func TestCountMetadataFastUsesRemainingItemCount(t *testing.T) {
+	scheme := metadatafake.NewTestScheme()
+	if err := metav1.AddMetaToScheme(scheme); err != nil {
+		t.Fatalf("add meta to scheme: %v", err)
+	}
+	metaCli := metadatafake.NewSimpleMetadataClient(scheme)
+	remaining := int64(249)
+	metaCli.PrependReactor("list", "pods", func(k8stesting.Action) (bool, runtime.Object, error) {
+		return true, &metav1.List{
+			ListMeta: metav1.ListMeta{
+				Continue:           "opaque-token",
+				RemainingItemCount: &remaining,
+			},
+			Items: []runtime.RawExtension{
+				{Object: &metav1.PartialObjectMetadata{ObjectMeta: metav1.ObjectMeta{Name: "p-0", Namespace: "default"}}},
+			},
+		}, nil
+	})
+	got, ok := countMetadataFast(context.Background(), metaCli, podsInventoryGVR)
+	if !ok || got != 250 {
+		t.Fatalf("countMetadataFast = (%d, %v), want (250, true)", got, ok)
+	}
+}
+
+func TestClusterUpdateFilterSuppressesObservationEchoes(t *testing.T) {
+	pred := clusterUpdateFilter()
+	now := metav1.Now()
+	later := metav1.NewTime(now.Add(30 * time.Second))
+
+	base := &clustersv1alpha1.Cluster{
+		ObjectMeta: metav1.ObjectMeta{Name: "in-cluster", Namespace: "paprika-e2e", Generation: 2},
+		Status: clustersv1alpha1.ClusterStatus{
+			Phase:               clustersv1alpha1.ClusterPhaseHealthy,
+			LastHealthCheckTime: &now,
+		},
+	}
+
+	// Self-inflicted observation status write must NOT re-trigger reconcile.
+	statusEcho := base.DeepCopy()
+	statusEcho.ResourceVersion = "2"
+	statusEcho.Status.LastHealthCheckTime = &later
+	if pred.Update(event.UpdateEvent{ObjectOld: base, ObjectNew: statusEcho}) {
+		t.Fatal("expected observation-only status echo to be filtered out")
+	}
+
+	// Spec change (Generation bump) must wake up immediately.
+	specEdit := base.DeepCopy()
+	specEdit.Generation = 3
+	if !pred.Update(event.UpdateEvent{ObjectOld: base, ObjectNew: specEdit}) {
+		t.Fatal("expected generation bump to trigger reconcile")
+	}
+
+	// Satellite heartbeat (LastSeen / Sequence advance) must wake up immediately.
+	satOld := base.DeepCopy()
+	satOld.Status.Satellite = &clustersv1alpha1.SatelliteStatus{Sequence: 1, LastSeen: &now}
+	satNew := base.DeepCopy()
+	satNew.Status.Satellite = &clustersv1alpha1.SatelliteStatus{Sequence: 2, LastSeen: &later}
+	if !pred.Update(event.UpdateEvent{ObjectOld: satOld, ObjectNew: satNew}) {
+		t.Fatal("expected satellite report update to trigger reconcile")
 	}
 }

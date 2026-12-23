@@ -340,7 +340,7 @@ func (p *providerClient) fetchMeasured(ctx context.Context, path string, params 
 	if resp.StatusCode != http.StatusOK {
 		return nil, &providerHTTPError{status: resp.StatusCode, errorType: providerErrorType(resp.Body)}
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	body, err := readBoundedProviderBody(resp.Body, resp.ContentLength, limit)
 	if err != nil {
 		return nil, errUpstream
 	}
@@ -348,6 +348,18 @@ func (p *providerClient) fetchMeasured(ctx context.Context, path string, params 
 		return nil, errUpstream
 	}
 	return body, nil
+}
+
+func readBoundedProviderBody(r io.Reader, contentLength, limit int64) ([]byte, error) {
+	initCap := 8192
+	if contentLength > 0 {
+		initCap = int(min(contentLength+1, limit+1))
+	}
+	buf := bytes.NewBuffer(make([]byte, 0, initCap))
+	if _, err := buf.ReadFrom(io.LimitReader(r, limit+1)); err != nil {
+		return nil, fmt.Errorf("read provider response body: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // decodePrometheus decodes a matrix response. requested is the series limit the

@@ -101,14 +101,49 @@ func (p *pngBufPool) Put(b *png.EncoderBuffer) {
 
 var sharedPNGBufPool pngBufPool
 
-const maxPooledRGBABytes = 16 << 20
+const (
+	maxPooledRGBABytes  = 16 << 20
+	maxPooledAlphaBytes = 4 << 20
+)
 
 var rgbaPixPool = sync.Pool{
 	New: func() any { return new([]byte) },
 }
 
+var alphaPixPool = sync.Pool{
+	New: func() any { return new([]byte) },
+}
+
 var rasPool = sync.Pool{
 	New: func() any { return new(vector.Rasterizer) },
+}
+
+func borrowAlphaBuf(need int) []byte {
+	if need <= 0 || need > maxPooledAlphaBytes {
+		return make([]byte, max(need, 0))
+	}
+	var buf []byte
+	if bp, ok := alphaPixPool.Get().(*[]byte); ok && bp != nil {
+		buf = *bp
+		*bp = nil
+		alphaPixPool.Put(bp)
+	}
+	if cap(buf) < need {
+		return make([]byte, need)
+	}
+	return buf[:need]
+}
+
+func releaseAlphaBuf(buf []byte) {
+	if cap(buf) == 0 || cap(buf) > maxPooledAlphaBytes {
+		return
+	}
+	bp, ok := alphaPixPool.Get().(*[]byte)
+	if !ok || bp == nil {
+		bp = new([]byte)
+	}
+	*bp = buf[:0]
+	alphaPixPool.Put(bp)
 }
 
 func borrowRGBA(w, h int) *image.RGBA {
@@ -170,20 +205,45 @@ type faceKey struct {
 // Canvas records anti-aliased vector graphics in logical CSS pixels and
 // renders either a crisp 1x/2x PNG or a standalone SVG.
 type Canvas struct {
-	cssW   int
-	cssH   int
-	scale  float64
-	svg    bool
-	img    *image.RGBA
-	ras    *vector.Rasterizer
-	faces  map[faceKey]font.Face
-	clips  []image.Rectangle
-	svgDef strings.Builder
-	svgOut strings.Builder
-	svgBuf []byte
-	gradID int
-	clipID int
-	drawn  int
+	cssW     int
+	cssH     int
+	scale    float64
+	svg      bool
+	img      *image.RGBA
+	ras      *vector.Rasterizer
+	alphaBuf []byte
+	uniform  image.Uniform
+	faces    map[faceKey]font.Face
+	clips    []image.Rectangle
+	svgDef   strings.Builder
+	svgOut   strings.Builder
+	svgBuf   []byte
+	gradID   int
+	clipID   int
+	drawn    int
+}
+
+func (c *Canvas) uniformColor(col color.NRGBA) *image.Uniform {
+	c.uniform.C = col
+	return &c.uniform
+}
+
+func (c *Canvas) scratchAlpha(w, h int) *image.Alpha {
+	need := w * h
+	if cap(c.alphaBuf) < need {
+		if len(c.alphaBuf) > 0 || cap(c.alphaBuf) > 0 {
+			releaseAlphaBuf(c.alphaBuf)
+		}
+		c.alphaBuf = borrowAlphaBuf(need)
+	} else {
+		c.alphaBuf = c.alphaBuf[:need]
+	}
+	clear(c.alphaBuf)
+	return &image.Alpha{
+		Pix:    c.alphaBuf,
+		Stride: w,
+		Rect:   image.Rect(0, 0, w, h),
+	}
 }
 
 // DrawnCount returns the number of geometric/text primitives painted so far.
@@ -241,6 +301,10 @@ func (c *Canvas) Close() {
 	if c.ras != nil {
 		rasPool.Put(c.ras)
 		c.ras = nil
+	}
+	if cap(c.alphaBuf) > 0 {
+		releaseAlphaBuf(c.alphaBuf)
+		c.alphaBuf = nil
 	}
 }
 
@@ -325,7 +389,7 @@ func (c *Canvas) FillBackground(col color.NRGBA) {
 		fmt.Fprintf(&c.svgOut, `<rect x="0" y="0" width="%d" height="%d" fill="%s"/>`, c.cssW, c.cssH, SVGColor(col))
 		return
 	}
-	draw.Draw(c.img, c.img.Bounds(), image.NewUniform(col), image.Point{}, draw.Src)
+	draw.Draw(c.img, c.img.Bounds(), c.uniformColor(col), image.Point{}, draw.Src)
 }
 
 // FillRect draws a filled rectangle.
@@ -345,7 +409,7 @@ func (c *Canvas) FillRect(x, y, w, h float64, col color.NRGBA) {
 			if col.A == 255 {
 				op = draw.Src
 			}
-			draw.Draw(c.img, clipped, image.NewUniform(col), image.Point{}, op)
+			draw.Draw(c.img, clipped, c.uniformColor(col), image.Point{}, op)
 		}
 		return
 	}
@@ -386,9 +450,60 @@ func (c *Canvas) FillRoundedRect(x, y, w, h, radius float64, col color.NRGBA) {
 		c.writeSVGRect(x, y, w, h, r, col)
 		return
 	}
+	if c.fillRoundedRectTiled(x, y, w, h, r, col) {
+		return
+	}
 	c.rasterizePath(x, y, x+w, y+h, col, func(ras *vector.Rasterizer, ox, oy float32) {
 		addRoundedRectPath(ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
 	})
+}
+
+func (c *Canvas) fillRoundedRectTiled(x, y, w, h, r float64, col color.NRGBA) bool {
+	rect, aligned := c.alignedRect(x, y, w, h)
+	if !aligned {
+		return false
+	}
+	ir := int(math.Ceil(r * c.scale))
+	if ir < 1 || rect.Dx() <= 2*ir+2 || rect.Dy() <= 2*ir+2 {
+		return false
+	}
+	clip := c.activeClip()
+	if clip.Empty() {
+		return true
+	}
+	op := draw.Over
+	if col.A == 255 {
+		op = draw.Src
+	}
+	u := c.uniformColor(col)
+	x0, y0, x1, y1 := rect.Min.X, rect.Min.Y, rect.Max.X, rect.Max.Y
+	bands := [3]image.Rectangle{
+		image.Rect(x0, y0+ir, x1, y1-ir),
+		image.Rect(x0+ir, y0, x1-ir, y0+ir),
+		image.Rect(x0+ir, y1-ir, x1-ir, y1),
+	}
+	for _, band := range bands {
+		if clipped := band.Intersect(clip); !clipped.Empty() {
+			draw.Draw(c.img, clipped, u, image.Point{}, op)
+		}
+	}
+	corners := [4]image.Rectangle{
+		image.Rect(x0, y0, x0+ir, y0+ir),
+		image.Rect(x1-ir, y0, x1, y0+ir),
+		image.Rect(x0, y1-ir, x0+ir, y1),
+		image.Rect(x1-ir, y1-ir, x1, y1),
+	}
+	sx, sy, sw, sh, sr := x*c.scale, y*c.scale, w*c.scale, h*c.scale, r*c.scale
+	for _, corner := range corners {
+		clipped := corner.Intersect(clip)
+		if clipped.Empty() {
+			continue
+		}
+		c.ras.Reset(clipped.Dx(), clipped.Dy())
+		addRoundedRectPath(c.ras, sx-float64(clipped.Min.X), sy-float64(clipped.Min.Y), sw, sh, sr, false)
+		c.ras.Draw(c.img, clipped, u, image.Point{})
+	}
+	return true
 }
 
 // StrokeRoundedRect draws an anti-aliased rounded rectangle outline.
@@ -405,16 +520,58 @@ func (c *Canvas) StrokeRoundedRect(x, y, w, h, radius, strokeW float64, col colo
 	}
 	// Outer clockwise minus inner counter-clockwise yields an exact non-zero
 	// winding annular rounded border with razor-sharp hairlines.
+	if c.strokeRoundedRectStrips(x, y, w, h, r, strokeW, col) {
+		return
+	}
 	c.rasterizePath(x-1, y-1, x+w+1, y+h+1, col, func(ras *vector.Rasterizer, ox, oy float32) {
-		sw := strokeW * c.scale
-		addRoundedRectPath(ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
-		iw := w*c.scale - 2*sw
-		ih := h*c.scale - 2*sw
-		if iw > 0 && ih > 0 {
-			ir := max(0, r*c.scale-sw)
-			addRoundedRectPath(ras, x*c.scale+sw-float64(ox), y*c.scale+sw-float64(oy), iw, ih, ir, true)
-		}
+		c.buildStrokeRoundedRectPath(ras, x, y, w, h, r, strokeW, ox, oy)
 	})
+}
+
+func (c *Canvas) buildStrokeRoundedRectPath(ras *vector.Rasterizer, x, y, w, h, r, strokeW float64, ox, oy float32) {
+	sw := strokeW * c.scale
+	addRoundedRectPath(ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
+	iw := w*c.scale - 2*sw
+	ih := h*c.scale - 2*sw
+	if iw > 0 && ih > 0 {
+		ir := max(0, r*c.scale-sw)
+		addRoundedRectPath(ras, x*c.scale+sw-float64(ox), y*c.scale+sw-float64(oy), iw, ih, ir, true)
+	}
+}
+
+func (c *Canvas) strokeRoundedRectStrips(x, y, w, h, r, strokeW float64, col color.NRGBA) bool {
+	outer := c.pixelBounds(x-1, y-1, x+w+1, y+h+1)
+	if outer.Empty() {
+		return true
+	}
+	pad := max(r, strokeW)
+	ix0 := int(math.Ceil((x+pad)*c.scale)) + 1
+	iy0 := int(math.Ceil((y+pad)*c.scale)) + 1
+	ix1 := int(math.Floor((x+w-pad)*c.scale)) - 1
+	iy1 := int(math.Floor((y+h-pad)*c.scale)) - 1
+	if ix1-ix0 < 16 || iy1-iy0 < 16 {
+		return false
+	}
+	edgePad := int(math.Ceil(strokeW*c.scale)) + 1
+	lx1 := min(ix0, int(math.Ceil(x*c.scale))+edgePad)
+	rx0 := max(ix1, int(math.Floor((x+w)*c.scale))-edgePad)
+	strips := [4]image.Rectangle{
+		image.Rect(outer.Min.X, outer.Min.Y, outer.Max.X, min(iy0, outer.Max.Y)),
+		image.Rect(outer.Min.X, max(iy1, outer.Min.Y), outer.Max.X, outer.Max.Y),
+		image.Rect(outer.Min.X, max(iy0, outer.Min.Y), min(lx1, outer.Max.X), min(iy1, outer.Max.Y)),
+		image.Rect(max(rx0, outer.Min.X), max(iy0, outer.Min.Y), outer.Max.X, min(iy1, outer.Max.Y)),
+	}
+	u := c.uniformColor(col)
+	for _, strip := range strips {
+		clipped := strip.Intersect(outer)
+		if clipped.Empty() {
+			continue
+		}
+		c.ras.Reset(clipped.Dx(), clipped.Dy())
+		c.buildStrokeRoundedRectPath(c.ras, x, y, w, h, r, strokeW, float32(clipped.Min.X), float32(clipped.Min.Y))
+		c.ras.Draw(c.img, clipped, u, image.Point{})
+	}
+	return true
 }
 
 // FillCircle draws a smooth anti-aliased filled circle.
@@ -828,14 +985,66 @@ func (c *Canvas) FillAreaGradient(pts []Pt, topY, bottomY float64, topCol, botto
 		c.ras.LineTo(float32(pts[i].X*c.scale)-ox, float32(pts[i].Y*c.scale)-oy)
 	}
 	c.ras.ClosePath()
-	src := &verticalGradient{
-		y0:   topY * c.scale,
-		y1:   bottomY * c.scale,
-		top:  topCol,
-		bot:  bottomCol,
-		rect: bounds,
+	alpha := c.scratchAlpha(bounds.Dx(), bounds.Dy())
+	c.ras.Draw(alpha, alpha.Bounds(), image.Opaque, image.Point{})
+	compositeVerticalGradient(c.img, bounds, alpha, topY*c.scale, bottomY*c.scale, topCol, bottomCol)
+}
+
+func compositeVerticalGradient(dst *image.RGBA, bounds image.Rectangle, mask *image.Alpha, y0, y1 float64, topCol, bottomCol color.NRGBA) {
+	span := y1 - y0
+	w, h := bounds.Dx(), bounds.Dy()
+	for dy := range h {
+		t := 0.0
+		if span > 0 {
+			t = (float64(bounds.Min.Y+dy) - y0) / span
+		}
+		col := LerpColor(topCol, bottomCol, t)
+		if col.A == 0 {
+			continue
+		}
+		mRow := mask.Pix[dy*mask.Stride : dy*mask.Stride+w]
+		dOff := dst.PixOffset(bounds.Min.X, bounds.Min.Y+dy)
+		blendUniformRowOver(dst.Pix[dOff:dOff+w*4], mRow, col)
 	}
-	c.ras.Draw(c.img, bounds, src, bounds.Min)
+}
+
+func blendChannelOver(src16 uint32, dst8 byte, effA, invA uint32) byte {
+	v := ((src16*effA)/0xffff + uint32(dst8)*0x101*invA/0xffff) >> 8
+	if v > 0xff {
+		return 0xff
+	}
+	return byte(v)
+}
+
+func blendAlphaOver(dst8 byte, effA, invA uint32) byte {
+	v := (effA + uint32(dst8)*0x101*invA/0xffff) >> 8
+	if v > 0xff {
+		return 0xff
+	}
+	return byte(v)
+}
+
+func blendUniformRowOver(dstRow, maskRow []byte, col color.NRGBA) {
+	sr := uint32(col.R) * 0x101
+	sg := uint32(col.G) * 0x101
+	sb := uint32(col.B) * 0x101
+	sa := uint32(col.A) * 0x101
+	for x, ma8 := range maskRow {
+		if ma8 == 0 {
+			continue
+		}
+		ma := uint32(ma8) * 0x101
+		effA := (sa * ma) / 0xffff
+		if effA == 0 {
+			continue
+		}
+		i := x * 4
+		invA := 0xffff - effA
+		dstRow[i+0] = blendChannelOver(sr, dstRow[i+0], effA, invA)
+		dstRow[i+1] = blendChannelOver(sg, dstRow[i+1], effA, invA)
+		dstRow[i+2] = blendChannelOver(sb, dstRow[i+2], effA, invA)
+		dstRow[i+3] = blendAlphaOver(dstRow[i+3], effA, invA)
+	}
 }
 
 // MeasureText returns the width of s in logical CSS pixels.
@@ -940,7 +1149,7 @@ func (c *Canvas) DrawText(s string, x, y float64, style TextStyle) {
 	py := fixed.I(int(math.Round(y * c.scale)))
 	d := font.Drawer{
 		Dst:  dst,
-		Src:  image.NewUniform(style.Color),
+		Src:  c.uniformColor(style.Color),
 		Face: f,
 		Dot:  fixed.Point26_6{X: px, Y: py},
 	}
@@ -1016,25 +1225,7 @@ func (c *Canvas) rasterizePath(minX, minY, maxX, maxY float64, col color.NRGBA, 
 	}
 	c.ras.Reset(bounds.Dx(), bounds.Dy())
 	build(c.ras, float32(bounds.Min.X), float32(bounds.Min.Y))
-	c.ras.Draw(c.img, bounds, image.NewUniform(col), image.Point{})
-}
-
-// verticalGradient implements image.Image for anti-aliased linear vertical fades.
-type verticalGradient struct {
-	y0, y1   float64
-	top, bot color.NRGBA
-	rect     image.Rectangle
-}
-
-func (g *verticalGradient) ColorModel() color.Model { return color.NRGBAModel }
-func (g *verticalGradient) Bounds() image.Rectangle { return g.rect }
-func (g *verticalGradient) At(_, y int) color.Color {
-	span := g.y1 - g.y0
-	if span <= 0 {
-		return g.top
-	}
-	t := (float64(y) - g.y0) / span
-	return LerpColor(g.top, g.bot, t)
+	c.ras.Draw(c.img, bounds, c.uniformColor(col), image.Point{})
 }
 
 func clampRadius(r, w, h float64) float64 {

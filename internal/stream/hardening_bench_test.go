@@ -718,3 +718,22 @@ func BenchmarkExtractTextSignals_PlainLogLine(b *testing.B) {
 		extractTextSignalsIntoRecord(&rec, summary, "")
 	}
 }
+
+func BenchmarkExtractTextSignals_TimestampedLogLine(b *testing.B) {
+	summary := "2026/12/23 16:52:30 info reconciled cluster/namespace status ok in worker loop"
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		rec := Record{Summary: summary}
+		extractTextSignalsIntoRecord(&rec, summary, "")
+	}
+}
+
+func BenchmarkNormalizeLogSignature(b *testing.B) {
+	line := "ERROR 2026-12-23 request 550e8400-e29b-41d4-a716-446655440000 from 10.244.108.212:443 failed with code 503 after 1420ms trace 0123456789abcdef0123456789abcdef"
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		_ = normalizeLogSignature(line)
+	}
+}

@@ -371,16 +371,26 @@ func extractTextSignalsIntoRecord(rec *Record, summary, body string) {
 
 func extractHTTPFromText(rec *Record, text string) {
 	if strings.IndexByte(text, '/') >= 0 {
-		if m := reHTTPMethodPath.FindStringSubmatch(text); len(m) == 3 {
-			setExtractedLabel(rec, "http.method", m[1])
-			setExtractedLabel(rec, "http.path", m[2])
-		} else if m := reInlinePath.FindStringSubmatch(text); len(m) == 2 {
-			setExtractedLabel(rec, "http.path", m[1])
-		}
+		extractHTTPPathFromText(rec, text)
 	}
 	if hasHTTPStatusCandidate(text) {
 		if m := reHTTPStatusText.FindStringSubmatch(text); len(m) == 2 {
 			setExtractedLabel(rec, "http.status", m[1])
+		}
+	}
+}
+
+func extractHTTPPathFromText(rec *Record, text string) {
+	if hasHTTPMethodCandidate(text) {
+		if m := reHTTPMethodPath.FindStringSubmatch(text); len(m) == 3 {
+			setExtractedLabel(rec, "http.method", m[1])
+			setExtractedLabel(rec, "http.path", m[2])
+			return
+		}
+	}
+	if strings.Contains(text, "on /") {
+		if m := reInlinePath.FindStringSubmatch(text); len(m) == 2 {
+			setExtractedLabel(rec, "http.path", m[1])
 		}
 	}
 }
@@ -455,7 +465,21 @@ func hasASCIIUpper(s string) bool {
 
 func hasHTTPStatusCandidate(s string) bool {
 	for i := 0; i+2 < len(s); i++ {
-		if s[i] >= '1' && s[i] <= '5' && s[i+1] >= '0' && s[i+1] <= '9' && s[i+2] >= '0' && s[i+2] <= '9' {
+		if s[i] < '1' || s[i] > '5' || !isDigitByte(s[i+1]) || !isDigitByte(s[i+2]) {
+			continue
+		}
+		if (i == 0 || !isWordByte(s[i-1])) && isWordBoundary(s, i+3) {
+			return true
+		}
+	}
+	return false
+}
+
+var httpMethodPrefixes = []string{"GET ", "POST ", "PUT ", "PATCH ", "DELETE ", "HEAD ", "OPTIONS "}
+
+func hasHTTPMethodCandidate(s string) bool {
+	for _, prefix := range httpMethodPrefixes {
+		if strings.Contains(s, prefix) {
 			return true
 		}
 	}
@@ -463,23 +487,53 @@ func hasHTTPStatusCandidate(s string) bool {
 }
 
 func hasLatencyCandidate(s string) bool {
-	sawDigit := false
-	for i := range len(s) {
-		c := s[i]
-		if c >= '0' && c <= '9' {
-			sawDigit = true
-		} else if sawDigit && (c == 's' || c == 'S') {
+	for i := 0; i < len(s); i++ {
+		if !isDigitByte(s[i]) {
+			continue
+		}
+		j := skipNumberAndSpace(s, i)
+		if hasLatencyUnitAt(s, j) {
 			return true
 		}
+		i = j
+	}
+	return false
+}
+
+func skipNumberAndSpace(s string, i int) int {
+	j := scanDigits(s, i, 0)
+	if j < len(s) && s[j] == '.' {
+		j = scanDigits(s, j+1, 0)
+	}
+	for j < len(s) && (s[j] == ' ' || s[j] == '\t') {
+		j++
+	}
+	return j
+}
+
+func hasLatencyUnitAt(s string, j int) bool {
+	if j >= len(s) {
+		return false
+	}
+	if s[j] == 's' || s[j] == 'S' {
+		return isWordBoundary(s, j+1)
+	}
+	if (s[j] == 'm' || s[j] == 'M') && j+1 < len(s) && (s[j+1] == 's' || s[j+1] == 'S') {
+		return isWordBoundary(s, j+2)
 	}
 	return false
 }
 
 func hasColonPortCandidate(s string) bool {
-	for i := 0; i+1 < len(s); i++ {
-		if s[i] == ':' && s[i+1] >= '1' && s[i+1] <= '9' {
-			return true
+	for i := 3; i+1 < len(s); i++ {
+		if s[i] != ':' || s[i+1] < '1' || s[i+1] > '9' {
+			continue
 		}
+		// Skip wall-clock timestamps like 16:52:30 where a second colon sits 3 bytes away.
+		if (i+3 < len(s) && s[i+3] == ':') || s[i-3] == ':' {
+			continue
+		}
+		return true
 	}
 	return false
 }

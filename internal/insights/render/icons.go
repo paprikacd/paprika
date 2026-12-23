@@ -34,30 +34,53 @@ func (c *Canvas) FillHorizontalGradientRoundedRect(x, y, w, h, radius float64, l
 	c.ras.Reset(bounds.Dx(), bounds.Dy())
 	ox, oy := float32(bounds.Min.X), float32(bounds.Min.Y)
 	addRoundedRectPath(c.ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
-	src := &horizontalGradient{
-		x0:    x * c.scale,
-		x1:    (x + w) * c.scale,
-		left:  leftCol,
-		right: rightCol,
-		rect:  bounds,
-	}
-	c.ras.Draw(c.img, bounds, src, bounds.Min)
+	alpha := c.scratchAlpha(bounds.Dx(), bounds.Dy())
+	c.ras.Draw(alpha, alpha.Bounds(), image.Opaque, image.Point{})
+	compositeHorizontalGradient(c.img, bounds, alpha, x*c.scale, (x+w)*c.scale, leftCol, rightCol)
 }
 
-type horizontalGradient struct {
-	x0, x1      float64
-	left, right color.NRGBA
-	rect        image.Rectangle
+func compositeHorizontalGradient(dst *image.RGBA, bounds image.Rectangle, mask *image.Alpha, x0, x1 float64, leftCol, rightCol color.NRGBA) {
+	w, h := bounds.Dx(), bounds.Dy()
+	span := x1 - x0
+	var stackCols [512]color.NRGBA
+	cols := stackCols[:0]
+	if w > len(stackCols) {
+		cols = make([]color.NRGBA, 0, w)
+	}
+	for dx := range w {
+		t := 0.0
+		if span > 0 {
+			t = (float64(bounds.Min.X+dx) - x0) / span
+		}
+		cols = append(cols, LerpColor(leftCol, rightCol, t))
+	}
+	for dy := range h {
+		mRow := mask.Pix[dy*mask.Stride : dy*mask.Stride+w]
+		dOff := dst.PixOffset(bounds.Min.X, bounds.Min.Y+dy)
+		blendLUTRowOver(dst.Pix[dOff:dOff+w*4], mRow, cols)
+	}
 }
 
-func (g *horizontalGradient) ColorModel() color.Model { return color.NRGBAModel }
-func (g *horizontalGradient) Bounds() image.Rectangle { return g.rect }
-func (g *horizontalGradient) At(x, _ int) color.Color {
-	span := g.x1 - g.x0
-	if span <= 0 {
-		return g.left
+func blendLUTRowOver(dstRow, maskRow []byte, cols []color.NRGBA) {
+	for x, ma8 := range maskRow {
+		if ma8 == 0 {
+			continue
+		}
+		col := cols[x]
+		if col.A == 0 {
+			continue
+		}
+		effA := (uint32(col.A) * 0x101 * uint32(ma8) * 0x101) / 0xffff
+		if effA == 0 {
+			continue
+		}
+		i := x * 4
+		invA := 0xffff - effA
+		dstRow[i+0] = blendChannelOver(uint32(col.R)*0x101, dstRow[i+0], effA, invA)
+		dstRow[i+1] = blendChannelOver(uint32(col.G)*0x101, dstRow[i+1], effA, invA)
+		dstRow[i+2] = blendChannelOver(uint32(col.B)*0x101, dstRow[i+2], effA, invA)
+		dstRow[i+3] = blendAlphaOver(dstRow[i+3], effA, invA)
 	}
-	return LerpColor(g.left, g.right, (float64(x)-g.x0)/span)
 }
 
 // DrawCubicCurve strokes a smooth cubic Bezier curve between p0 and p3 with controls p1, p2.

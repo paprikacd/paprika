@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"sync"
 	"time"
@@ -35,8 +36,11 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/util/retry"
 	ctrl "sigs.k8s.io/controller-runtime"
+	"sigs.k8s.io/controller-runtime/pkg/builder"
 	"sigs.k8s.io/controller-runtime/pkg/client"
+	"sigs.k8s.io/controller-runtime/pkg/event"
 	logf "sigs.k8s.io/controller-runtime/pkg/log"
+	"sigs.k8s.io/controller-runtime/pkg/predicate"
 
 	clustersv1alpha1 "github.com/benebsworth/paprika/api/clusters/v1alpha1"
 	"github.com/benebsworth/paprika/internal/clusterconfig"
@@ -185,14 +189,13 @@ func (r *ClusterReconciler) gatherInventory(
 
 func countClusterPods(ctx context.Context, cli kubernetes.Interface, metaCli metadata.Interface) (total, running int, err error) {
 	if metaCli != nil {
-		allMeta, allErr := metaCli.Resource(podsInventoryGVR).List(ctx, metav1.ListOptions{ResourceVersion: "0"})
-		if allErr == nil {
+		if totalCount, ok := countMetadataFast(ctx, metaCli, podsInventoryGVR); ok {
 			runMeta, runErr := metaCli.Resource(podsInventoryGVR).List(ctx, metav1.ListOptions{
 				FieldSelector:   "status.phase=Running",
 				ResourceVersion: "0",
 			})
 			if runErr == nil {
-				return len(allMeta.Items), len(runMeta.Items), nil
+				return totalCount, len(runMeta.Items), nil
 			}
 		}
 	}
@@ -210,9 +213,8 @@ func countClusterPods(ctx context.Context, cli kubernetes.Interface, metaCli met
 
 func countClusterNamespaces(ctx context.Context, cli kubernetes.Interface, metaCli metadata.Interface) (int, error) {
 	if metaCli != nil {
-		nsMeta, err := metaCli.Resource(namespacesInventoryGVR).List(ctx, metav1.ListOptions{ResourceVersion: "0"})
-		if err == nil {
-			return len(nsMeta.Items), nil
+		if totalCount, ok := countMetadataFast(ctx, metaCli, namespacesInventoryGVR); ok {
+			return totalCount, nil
 		}
 	}
 	nsList, err := cli.CoreV1().Namespaces().List(ctx, metav1.ListOptions{ResourceVersion: "0"})
@@ -220,6 +222,31 @@ func countClusterNamespaces(ctx context.Context, cli kubernetes.Interface, metaC
 		return 0, fmt.Errorf("listing namespaces: %w", err)
 	}
 	return len(nsList.Items), nil
+}
+
+// countMetadataFast counts cluster-wide objects using a Limit:1 metadata LIST
+// when the API server reports RemainingItemCount, transferring one metadata
+// envelope (~200 bytes) instead of the entire collection. Falls back to an
+// unpaginated metadata LIST if pagination omits RemainingItemCount.
+func countMetadataFast(ctx context.Context, metaCli metadata.Interface, gvr schema.GroupVersionResource) (int, bool) {
+	page, err := metaCli.Resource(gvr).List(ctx, metav1.ListOptions{
+		ResourceVersion: "0",
+		Limit:           1,
+	})
+	if err != nil {
+		return 0, false
+	}
+	if page.Continue == "" {
+		return len(page.Items), true
+	}
+	if page.RemainingItemCount != nil {
+		return len(page.Items) + int(*page.RemainingItemCount), true
+	}
+	full, err := metaCli.Resource(gvr).List(ctx, metav1.ListOptions{ResourceVersion: "0"})
+	if err != nil {
+		return 0, false
+	}
+	return len(full.Items), true
 }
 
 // foldNodeIntoInventory accumulates one node's readiness and topology into
@@ -597,6 +624,54 @@ func (r *ClusterReconciler) satelliteObservations(ctx context.Context) []metrics
 	return out
 }
 
+// clusterUpdateFilter suppresses observation-only status echoes written by
+// ClusterReconciler itself (LastHealthCheckTime, Inventory, Phase, Conditions)
+// so healthy clusters obey their configured RequeueAfter interval instead of
+// spinning continuously, while waking immediately on spec/metadata/deletion
+// edits or newly received satellite reports.
+func clusterUpdateFilter() predicate.Predicate {
+	return predicate.Funcs{
+		UpdateFunc: func(e event.UpdateEvent) bool {
+			if e.ObjectOld == nil || e.ObjectNew == nil {
+				return true
+			}
+			if clusterMetaChanged(e.ObjectOld, e.ObjectNew) {
+				return true
+			}
+			oldCluster, oldOK := e.ObjectOld.(*clustersv1alpha1.Cluster)
+			newCluster, newOK := e.ObjectNew.(*clustersv1alpha1.Cluster)
+			if !oldOK || !newOK {
+				return true
+			}
+			return satelliteReportChanged(oldCluster.Status.Satellite, newCluster.Status.Satellite)
+		},
+	}
+}
+
+func clusterMetaChanged(oldObj, newObj client.Object) bool {
+	if oldObj.GetGeneration() != newObj.GetGeneration() {
+		return true
+	}
+	if !newObj.GetDeletionTimestamp().IsZero() && oldObj.GetDeletionTimestamp().IsZero() {
+		return true
+	}
+	return !maps.Equal(oldObj.GetAnnotations(), newObj.GetAnnotations()) ||
+		!maps.Equal(oldObj.GetLabels(), newObj.GetLabels())
+}
+
+func satelliteReportChanged(oldSat, newSat *clustersv1alpha1.SatelliteStatus) bool {
+	if oldSat == nil || newSat == nil {
+		return oldSat != newSat
+	}
+	if oldSat.Sequence != newSat.Sequence {
+		return true
+	}
+	if oldSat.LastSeen == nil || newSat.LastSeen == nil {
+		return oldSat.LastSeen != newSat.LastSeen
+	}
+	return !oldSat.LastSeen.Equal(newSat.LastSeen)
+}
+
 func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	r.client = mgr.GetClient()
 	// Report freshness is what tells an operator a satellite went quiet: the
@@ -606,7 +681,7 @@ func (r *ClusterReconciler) SetupWithManager(mgr ctrl.Manager) error {
 		return fmt.Errorf("register satellite gauges: %w", err)
 	}
 	err := ctrl.NewControllerManagedBy(mgr).
-		For(&clustersv1alpha1.Cluster{}).
+		For(&clustersv1alpha1.Cluster{}, builder.WithPredicates(clusterUpdateFilter())).
 		Named("clusters-cluster").
 		Complete(r)
 	if err != nil {

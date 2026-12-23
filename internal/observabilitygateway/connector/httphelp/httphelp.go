@@ -520,7 +520,7 @@ func (e *StatusError) Error() string {
 // parse as JSON and wrapped as {"raw": "..."} when they do not, so a
 // backend answering plain text is still surfaced honestly.
 func readResponse(resp *http.Response) (json.RawMessage, error) {
-	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxResponseBytes+1))
+	body, err := readBoundedBody(resp.Body, resp.ContentLength, MaxResponseBytes)
 	if err != nil {
 		return nil, fmt.Errorf("reading backend response: %w", err)
 	}
@@ -540,6 +540,21 @@ func readResponse(resp *http.Response) (json.RawMessage, error) {
 		// both carry credential material, so neither is echoed.
 		return nil, &StatusError{StatusCode: resp.StatusCode}
 	}
+}
+
+// readBoundedBody reads at most limit+1 bytes from r, pre-sizing the buffer
+// from contentLength when known so large metric/log responses avoid io.ReadAll's
+// repeated buffer-doubling copies.
+func readBoundedBody(r io.Reader, contentLength, limit int64) ([]byte, error) {
+	initCap := 8192
+	if contentLength > 0 {
+		initCap = int(min(contentLength+1, limit+1))
+	}
+	buf := bytes.NewBuffer(make([]byte, 0, initCap))
+	if _, err := buf.ReadFrom(io.LimitReader(r, limit+1)); err != nil {
+		return nil, fmt.Errorf("read response body: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 // decodeBody returns a 2xx body as-is when it parses as JSON and wraps it as

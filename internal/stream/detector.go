@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"math"
 	"net/url"
-	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -29,12 +28,10 @@ const (
 	logBurstFloor          = 3
 )
 
-var (
-	reUUID   = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
-	reHex    = regexp.MustCompile(`\b0x[0-9a-fA-F]+\b|\b[0-9a-f]{16,}\b`)
-	reIP     = regexp.MustCompile(`\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b`)
-	reDigits = regexp.MustCompile(`\b\d+(?:\.\d+)?\b`)
-)
+var severeExceptionTokens = []string{
+	"panic:", "fatal", "outofmemory", "deadlock", "connection refused",
+	"circuit breaker", "503", "500", "timeout exceeded",
+}
 
 type metricBaseline struct {
 	count    int
@@ -1067,23 +1064,182 @@ func entityDisplayName(e *EntityKey) string {
 	return firstNonEmpty(app, "cluster")
 }
 
+// normalizeLogSignature lowers ASCII and replaces UUIDs, IPv4 addresses, hex
+// identifiers, and numeric literals with placeholders in a single O(N) pass
+// without regexp backtracking or intermediate string allocations.
 func normalizeLogSignature(line string) string {
-	s := strings.ToLower(strings.TrimSpace(line))
-	s = reUUID.ReplaceAllString(s, "<uuid>")
-	s = reIP.ReplaceAllString(s, "<ip>")
-	s = reHex.ReplaceAllString(s, "<hex>")
-	s = reDigits.ReplaceAllString(s, "<n>")
-	if len(s) > 160 {
-		s = truncateUTF8Prefix(s, 160)
+	s := strings.TrimSpace(line)
+	if s == "" {
+		return ""
 	}
-	return s
+	var stackBuf [192]byte
+	out := stackBuf[:0]
+	for i := 0; i < len(s) && len(out) < 168; {
+		if repl, next := matchLogToken(s, i); next > i {
+			out = append(out, repl...)
+			i = next
+			continue
+		}
+		c := s[i]
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		out = append(out, c)
+		i++
+	}
+	res := string(out)
+	if len(res) > 160 {
+		return truncateUTF8Prefix(res, 160)
+	}
+	return res
+}
+
+func matchLogToken(s string, i int) (repl string, next int) {
+	if isUUIDAt(s, i) {
+		return "<uuid>", i + 36
+	}
+	if i > 0 && isWordByte(s[i-1]) {
+		return "", i
+	}
+	if end := matchIPv4At(s, i); end > i {
+		return "<ip>", end
+	}
+	if end := matchHexTokenAt(s, i); end > i {
+		return "<hex>", end
+	}
+	if end := matchNumberTokenAt(s, i); end > i {
+		return "<n>", end
+	}
+	return "", i
+}
+
+func isWordByte(b byte) bool {
+	return (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_'
+}
+
+func isHexByte(b byte) bool {
+	return (b >= '0' && b <= '9') || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')
+}
+
+func isDigitByte(b byte) bool {
+	return b >= '0' && b <= '9'
+}
+
+func isWordBoundary(s string, p int) bool {
+	return p >= len(s) || !isWordByte(s[p])
+}
+
+func scanDigits(s string, p, maxLen int) int {
+	end := len(s)
+	if maxLen > 0 && p+maxLen < end {
+		end = p + maxLen
+	}
+	for p < end && isDigitByte(s[p]) {
+		p++
+	}
+	return p
+}
+
+func scanHexBytes(s string, p int) int {
+	for p < len(s) && isHexByte(s[p]) {
+		p++
+	}
+	return p
+}
+
+func isUUIDAt(s string, i int) bool {
+	if i+36 > len(s) {
+		return false
+	}
+	return isHexSpan(s, i, 8) && s[i+8] == '-' &&
+		isHexSpan(s, i+9, 4) && s[i+13] == '-' &&
+		isHexSpan(s, i+14, 4) && s[i+18] == '-' &&
+		isHexSpan(s, i+19, 4) && s[i+23] == '-' &&
+		isHexSpan(s, i+24, 12)
+}
+
+func isHexSpan(s string, start, length int) bool {
+	for k := range length {
+		if !isHexByte(s[start+k]) {
+			return false
+		}
+	}
+	return true
+}
+
+func matchIPv4At(s string, i int) int {
+	p := i
+	for octet := range 4 {
+		next := scanDigits(s, p, 3)
+		if next == p {
+			return i
+		}
+		p = next
+		if octet < 3 {
+			if p >= len(s) || s[p] != '.' {
+				return i
+			}
+			p++
+		}
+	}
+	p = matchOptionalPort(s, p)
+	if !isWordBoundary(s, p) {
+		return i
+	}
+	return p
+}
+
+func matchOptionalPort(s string, p int) int {
+	if p >= len(s) || s[p] != ':' {
+		return p
+	}
+	next := scanDigits(s, p+1, 0)
+	if next > p+1 {
+		return next
+	}
+	return p
+}
+
+func matchHexTokenAt(s string, i int) int {
+	if isHexPrefixAt(s, i) {
+		p := scanHexBytes(s, i+3)
+		if isWordBoundary(s, p) {
+			return p
+		}
+		return i
+	}
+	p := scanHexBytes(s, i)
+	if p-i >= 16 && isWordBoundary(s, p) {
+		return p
+	}
+	return i
+}
+
+func isHexPrefixAt(s string, i int) bool {
+	return i+2 < len(s) && s[i] == '0' && (s[i+1] == 'x' || s[i+1] == 'X') && isHexByte(s[i+2])
+}
+
+func matchNumberTokenAt(s string, i int) int {
+	p := scanDigits(s, i, 0)
+	if p == i {
+		return i
+	}
+	if p+1 < len(s) && s[p] == '.' && isDigitByte(s[p+1]) {
+		p = scanDigits(s, p+2, 0)
+	}
+	if !isWordBoundary(s, p) {
+		return i
+	}
+	return p
 }
 
 func looksLikeSevereException(s string) bool {
-	return containsAny(strings.ToLower(s), []string{
-		"panic:", "fatal", "outofmemory", "deadlock", "connection refused",
-		"circuit breaker", "503", "500", "timeout exceeded",
-	})
+	for _, tok := range severeExceptionTokens {
+		if containsFoldASCII(s, tok) {
+			return true
+		}
+	}
+	return false
 }
 
 func containsAny(haystack string, tokens []string) bool {
