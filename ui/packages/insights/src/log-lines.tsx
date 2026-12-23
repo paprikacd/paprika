@@ -2,6 +2,7 @@ import { useId, useMemo } from "react"
 import { GammaButton } from "./gamma/button"
 import type { LogEntry, LogLevel } from "./log-explorer"
 import { Mark, type MarkKind } from "./page/controls"
+import "./lazy-style-boundary.css?log-explorer-view"
 import styles from "./log-explorer-view.module.css"
 
 export const LEVEL_WORD: Record<LogLevel, string> = { error: "Error", warn: "Warning", info: "Info", debug: "Debug" }

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react"
 import type { LogHistogramBucket } from "./log-explorer"
 import { useLineEntry } from "./page/page"
+import "./lazy-style-boundary.css?log-explorer-view"
 import styles from "./log-explorer-view.module.css"
 
 const WIDTH = 1000
