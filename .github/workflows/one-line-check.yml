@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: 30b3e97c
+          ref: 30b3e97cfd12826124de6c0cbbd291205699f1e3
 
       - name: Reclaim self-hosted runner disk
         uses: ./.github/actions/reclaim-runner-disk
