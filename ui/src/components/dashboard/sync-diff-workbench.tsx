@@ -1,7 +1,7 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useMemo, useState } from "react"
 
 import { ApplicationDiff } from "@/components/dashboard/drift/application-diff"
@@ -17,6 +17,7 @@ import {
   serializeFleetQuery,
   type FleetQueryState,
 } from "@/lib/fleet-query"
+import { useRouter } from "@/lib/console-router"
 
 export { ruleMatchesResource } from "@/components/dashboard/drift/model"
 export type { SyncDiffWorkbenchClient }
