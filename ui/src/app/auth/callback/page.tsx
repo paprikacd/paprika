@@ -3,10 +3,12 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useRef, useState } from "react"
-import { EntryFrame, EntryProgress, type EntryStep } from "@/components/auth/entry-frame"
+import { EntryAlert, entryButtonClass, EntryFrame, EntryProgress, firstName, type EntryStep } from "@/components/auth/entry-frame"
+import { consoleButtonClass } from "@/components/ui/console-button"
 import { authReturnDestination, isConnectionReturn, readAuthReturnTo } from "@/lib/auth-return-to"
 import { consumeReturnTo } from "@/lib/auth-context"
 import { exchangeAuthorizationCode, getSessionSnapshot, type AuthUser } from "@/lib/browser-session"
+import { cn } from "@/lib/utils"
 
 type Phase = "securing" | "opening"
 
@@ -86,24 +88,25 @@ function CallbackHandler() {
   }, [searchParams, router])
 
   if (error) {
-    return <EntryFrame title="Couldn’t sign you in" phase="error">
-      <div className="space-y-4"><p role="alert" className="text-note leading-relaxed text-status-failed-text">{error}</p><Link href="/login/" className="inline-flex min-h-10 items-center border border-rule px-3 text-console hover:bg-inset focus-visible:outline-2 focus-visible:outline-ring">Back to sign in</Link></div>
+    return <EntryFrame size="greeting" station="fail" title="That didn’t work." description="You are not signed in yet." phase="error">
+      <EntryAlert>{error}</EntryAlert>
+      <Link href="/login/" className={cn(consoleButtonClass("primary"), entryButtonClass)}>Back to sign in</Link>
     </EntryFrame>
   }
   // Each step is real work: the provider has already answered, the session
   // exchange is in flight, then the destination loads.
-  const destination = context.connecting ? "Returning to your connection request" : "Opening your workspace"
+  const destination = context.connecting ? "Back to what your agent asks" : "Open your console"
   const steps: EntryStep[] = [
-    { label: `Verified with ${providerName(context.provider)}`, state: "done" },
-    { label: "Securing your session", state: phase === "securing" ? "active" : "done" },
+    { label: `Check it is you with ${providerName(context.provider)}`, state: "done" },
+    { label: "Secure your session", state: phase === "securing" ? "active" : "done" },
     { label: destination, state: phase === "opening" ? "active" : "pending" },
   ]
-  const name = signedIn?.name?.split(/\s+/)[0] || signedIn?.email
-  return <EntryFrame title={name ? `Welcome, ${name}` : "Signing you in"}>
-    <EntryProgress message={phase === "securing" ? "Securing your session…" : `${destination}…`} identity={signedIn} steps={steps} />
+  const name = firstName(signedIn) || signedIn?.email
+  return <EntryFrame size="greeting" title={name ? `Welcome, ${name}.` : "Signing you in."}>
+    <EntryProgress message={signedIn?.email || "This takes a second."} steps={steps} />
   </EntryFrame>
 }
 
 export default function CallbackPage() {
-  return <Suspense fallback={<EntryFrame title="Signing you in"><EntryProgress message="Securing your session…" /></EntryFrame>}><CallbackHandler /></Suspense>
+  return <Suspense fallback={<EntryFrame size="greeting" title="Signing you in."><EntryProgress message="This takes a second." /></EntryFrame>}><CallbackHandler /></Suspense>
 }

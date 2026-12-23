@@ -1,18 +1,17 @@
 "use client"
 
-import { Check } from "lucide-react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense, useEffect, useRef, useState } from "react"
 
-import { EntryFrame, EntryIdentity, EntryProgress } from "@/components/auth/entry-frame"
-import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
+import { entryButtonClass, EntryFrame, EntryProgress } from "@/components/auth/entry-frame"
+import { consoleButtonClass, ConsoleButton } from "@/components/ui/console-button"
 import { safeAuthReturnTo, writeAuthReturnTo } from "@/lib/auth-return-to"
 import { useAuth } from "@/lib/auth-context"
 import { getAuthConfiguration, readLoginPreference } from "@/lib/browser-session"
 import { redirectToLogin, sessionFetch } from "@/lib/session-request"
 import { useHydrated } from "@/lib/use-hydrated"
+import { cn } from "@/lib/utils"
 
 import { AuthorizationApproved } from "./authorization-approved"
 import {
@@ -20,31 +19,35 @@ import {
   SCOPE_WRITE,
   type ConsentRequestResult,
 } from "./consent-request"
+import { ConsentReview } from "./consent-review"
 
-const CONNECT_DESCRIPTION = "An application is asking to connect to Paprika."
+/**
+ * The server gives one answer for every request it cannot show, so that it
+ * tells nobody which part was wrong. The reasons are therefore a list.
+ */
+const WHY_GONE = [
+  "It is more than 10 minutes old",
+  "It was already used",
+  "It comes from an agent Paprika has no record of",
+]
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function CantShowRequest({ incomplete = false }: { incomplete?: boolean }) {
   return (
-    <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-      <span className="shrink-0 text-note text-muted-foreground">{label}</span>
-      <span className="font-mono text-note break-all text-foreground sm:text-right">
-        {value}
-      </span>
-    </div>
-  )
-}
-
-function CantShowRequest({ detail }: { detail: string }) {
-  return (
-    <EntryFrame title="Can't show this request" description={CONNECT_DESCRIPTION} phase="invalid">
-      <div className="space-y-3">
-        <p role="alert" className="border border-status-failed-line bg-status-failed-fill px-3 py-3 text-note leading-relaxed text-status-failed-text">
-          {detail}
-        </p>
-        <p className="text-note text-muted-foreground">
-          Start the connection again from your application. It will open a fresh request here.
-        </p>
-      </div>
+    <EntryFrame
+      station="fail"
+      title="This link does not work."
+      description={incomplete ? "Part of it is missing, so nothing was let in." : "Nothing was let in. One of these is why:"}
+      phase="invalid"
+    >
+      {incomplete ? null : (
+        <ul className="border-t border-rule">
+          {WHY_GONE.map((why) => <li key={why} className="border-b border-rule py-[9px] text-[15px] leading-[21px]">{why}</li>)}
+        </ul>
+      )}
+      <p className="text-name leading-[23px] text-(--text-secondary)">
+        Start again from your agent. It opens a new request here.
+      </p>
+      <Link href="/dashboard/agents/connect/" className={cn(consoleButtonClass(), entryButtonClass)}>How to connect it</Link>
     </EntryFrame>
   )
 }
@@ -133,7 +136,7 @@ function ConsentHandler() {
   }
 
   if (ridMissing) {
-    return <CantShowRequest detail="The link is missing its request reference (rid)." />
+    return <CantShowRequest incomplete />
   }
 
   const preference = hydrated ? readLoginPreference() : null
@@ -141,15 +144,11 @@ function ConsentHandler() {
 
   if (status === "unavailable" || (pending && !pending.ok && pending.reason === "unavailable")) {
     return (
-      <EntryFrame title="Connection interrupted" description={CONNECT_DESCRIPTION} phase="unavailable">
-        <div className="space-y-4">
-          <p role="alert" className="border border-status-failed-line bg-status-failed-fill px-3 py-3 text-note text-status-failed-text">
-            We couldn’t reach Paprika to load this request. Your application is still waiting, so you can retry now.
-          </p>
-          <Button type="button" className="w-full" onClick={() => void retryRequest()} disabled={retrying}>
-            {retrying ? "Retrying…" : "Retry"}
-          </Button>
-        </div>
+      <EntryFrame station="fail" title="The line stops here." description="Paprika can’t be reached, so there is nothing to show yet." phase="unavailable">
+        <ConsoleButton tone="primary" className={entryButtonClass} onClick={() => void retryRequest()} disabled={retrying}>
+          {retrying ? "Trying again…" : "Try again"}
+        </ConsoleButton>
+        <p role="alert" className="text-note text-muted-foreground">Your agent is still waiting, so nothing is lost.</p>
       </EntryFrame>
     )
   }
@@ -157,12 +156,8 @@ function ConsentHandler() {
   if (status === "anonymous" || (pending && !pending.ok && pending.reason === "signin")) {
     const name = preference?.user.name || preference?.user.email
     return (
-      <EntryFrame title="Sign in to connect" description={CONNECT_DESCRIPTION} phase="signin">
-        <EntryProgress
-          message={name ? `Signing in as ${name}…` : "Taking you to sign in…"}
-          detail="You’ll come straight back here to review the request."
-          identity={preference?.user}
-        />
+      <EntryFrame title="Sign in first." description="Then you can look at what your agent asks for." phase="signin">
+        <EntryProgress message={`${name ? `Signing in as ${name}.` : "Taking you to sign in."} You come straight back here.`} />
       </EntryFrame>
     )
   }
@@ -170,14 +165,13 @@ function ConsentHandler() {
   if (status === "loading" || pending === null) {
     const confirmed = status === "authenticated"
     return (
-      <EntryFrame title="Authorise access to your fleet" description={CONNECT_DESCRIPTION} phase="loading">
+      <EntryFrame title={confirmed ? "Reading what it asks." : "Checking it is you."} description="Your agent waits while Paprika does." phase="loading">
         <EntryProgress
-          message={confirmed ? "Loading the request…" : "Confirming your session…"}
-          identity={cachedIdentity}
+          message={cachedIdentity?.email || "This takes a second."}
           steps={[
-            { label: confirmed ? "Session confirmed" : "Confirming your session", state: confirmed ? "done" : "active" },
-            { label: "Loading the request", state: confirmed ? "active" : "pending" },
-            { label: "Review and approve", state: "pending" },
+            { label: "Check it is you", state: confirmed ? "done" : "active" },
+            { label: "Read what it asks", state: confirmed ? "active" : "pending" },
+            { label: "You decide", state: "pending" },
           ]}
         />
       </EntryFrame>
@@ -185,7 +179,7 @@ function ConsentHandler() {
   }
 
   if (!pending.ok || !user) {
-    return <CantShowRequest detail="This request has expired or was already used." />
+    return <CantShowRequest />
   }
 
   const {
@@ -254,7 +248,7 @@ function ConsentHandler() {
           (data as { error_description?: string; error?: string })
             .error_description ??
           (data as { error?: string }).error ??
-          "Authorisation failed"
+          "That did not go through. Try once more."
         throw new Error(message)
       }
 
@@ -269,7 +263,7 @@ function ConsentHandler() {
         window.location.href = redirectTo
       }
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Authorisation failed")
+      setSubmitError(err instanceof Error ? err.message : "That did not go through. Try once more.")
       submittingRef.current = false
       setIsSubmitting(false)
     }
@@ -290,121 +284,32 @@ function ConsentHandler() {
 
   if (approved) {
     return (
-      <EntryFrame title="You’re connected" description={`${clientId} can now reach Paprika as ${account}.`} phase="approved">
-        <AuthorizationApproved
-          account={account}
-          instance={window.location.host ?? ""}
-          writeGranted={approved.writeGranted}
-          onContinue={() => {
-            // Preserve the exact validated callback, including the OAuth
-            // state and PKCE-bound code. Never put it in storage or markup.
-            window.location.href = approved.redirectTo
-          }}
-        />
-      </EntryFrame>
+      <AuthorizationApproved
+        agent={clientName}
+        account={account}
+        instance={window.location.host ?? ""}
+        writeGranted={approved.writeGranted}
+        onContinue={() => {
+          // Preserve the exact validated callback, including the OAuth
+          // state and PKCE-bound code. Never put it in storage or markup.
+          window.location.href = approved.redirectTo
+        }}
+      />
     )
   }
 
   return (
-    <EntryFrame
-      title="Authorise access to your fleet"
-      description={<><span className="font-medium text-foreground">{clientId}</span> is asking to connect to Paprika as <span className="font-medium text-foreground">{account}</span>.</>}
-      phase="review"
-    >
-      <div className="space-y-5">
-        <EntryIdentity user={user} meta="Signed in" />
-
-        <div className="space-y-2 border border-rule-soft p-3">
-          {clientName ? <InfoRow label="Calls itself" value={clientName} /> : null}
-          <InfoRow label="Application" value={clientId} />
-          <InfoRow label="Will redirect to" value={redirectUri} />
-          {clientName ? (
-            <p className="text-note text-muted-foreground">
-              Applications choose their own names, and Paprika doesn’t check them. Allow this only if you just
-              started connecting it.
-            </p>
-          ) : null}
-        </div>
-
-        <div className="space-y-3">
-          <p className="font-mono text-kicker text-muted-foreground">Permissions</p>
-
-          {/*
-            Granted outright, not a choice, so it is rendered as a plain grant
-            — a check glyph plus a "Granted" label — with nothing that looks
-            clickable. A disabled checkbox here read as inert chrome, and a
-            real user reported the page as offering no scope choices at all.
-          */}
-          <div className="flex items-start gap-2.5 border border-rule-soft bg-inset p-3">
-            <Check
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-entry-accent"
-            />
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="text-sm font-medium">Read fleet data</p>
-                <Badge variant="outline">paprika:read</Badge>
-                <span className="text-note font-medium text-entry-accent">
-                  Granted
-                </span>
-              </div>
-              <p className="text-note text-muted-foreground">
-                View applications, clusters, pipelines, rollouts and
-                releases.
-              </p>
-            </div>
-          </div>
-
-          {writeOffered && (
-            <div className="space-y-2 border border-rule-soft p-3">
-              <label className="flex cursor-pointer items-start gap-2.5">
-                <Checkbox
-                  checked={grantWrite}
-                  onCheckedChange={(checked) => setGrantWrite(checked === true)}
-                  className="mt-0.5"
-                />
-                <div className="space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium">
-                      Make changes to the fleet
-                    </p>
-                    <Badge variant="outline">paprika:write</Badge>
-                  </div>
-                  <p className="text-note text-muted-foreground">
-                    Requested by {clientId}. Off by default — you decide.
-                  </p>
-                </div>
-              </label>
-
-              {grantWrite && (
-                <p className="bg-warning/10 px-2.5 py-2 text-note text-warning animate-in fade-in duration-200">
-                  This lets {clientId} sync applications, approve or reject
-                  deployment gates, roll back releases, and control
-                  pipelines and rollouts — promoting, aborting, cancelling,
-                  holding, resuming, retrying or skipping steps — on your
-                  behalf.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-
-        {submitError && (
-          <p role="alert" className="border border-status-failed-line bg-status-failed-fill px-2.5 py-2 text-note text-status-failed-text">
-            {submitError}
-          </p>
-        )}
-
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={handleDeny} disabled={isSubmitting}>
-            Deny
-          </Button>
-          <Button type="button" onClick={handleApprove} disabled={isSubmitting}>
-            {isSubmitting ? "Authorising…" : "Allow access"}
-          </Button>
-        </div>
-      </div>
-    </EntryFrame>
+    <ConsentReview
+      request={pending.value}
+      user={user}
+      writeOffered={writeOffered}
+      grantWrite={grantWrite}
+      onGrantWrite={setGrantWrite}
+      isSubmitting={isSubmitting}
+      error={submitError}
+      onAllow={() => void handleApprove()}
+      onDeny={handleDeny}
+    />
   )
 }
 
@@ -412,8 +317,8 @@ export default function MCPConsentPage() {
   return (
     <Suspense
       fallback={
-        <EntryFrame title="Authorise access to your fleet" description={CONNECT_DESCRIPTION}>
-          <EntryProgress message="Confirming your session…" />
+        <EntryFrame title="Checking it is you." description="Your agent waits while Paprika does.">
+          <EntryProgress message="This takes a second." />
         </EntryFrame>
       }
     >

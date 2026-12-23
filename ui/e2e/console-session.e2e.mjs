@@ -151,14 +151,14 @@ async function captureLogin(page, name) {
   for (const [mode, width, height] of [["light", 1440, 1000], ["dark", 1440, 1000], ["light", 375, 812], ["dark", 375, 812]]) {
     await page.setViewportSize({ width, height })
     await page.emulateMedia({ colorScheme: mode, reducedMotion: "reduce" })
-    await expect(page.locator("[data-entry-theme]")).toHaveAttribute("data-entry-theme", mode)
+    await expect(page.locator("html")).toHaveAttribute("data-theme", mode)
     await page.evaluate(async () => {
       await document.fonts.ready
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
     })
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${name} must fit ${width}px without horizontal overflow`)
     const theme = await page.evaluate(() => {
-      const scope = document.querySelector("[data-entry-theme]")
+      const scope = document.querySelector("[data-slot=entry-frame]")
       const heading = scope.querySelector("h1")
       const canvas = document.createElement("canvas").getContext("2d")
       const luminance = (color) => {
@@ -178,7 +178,7 @@ async function captureLogin(page, name) {
       }
       return {
         background, luminance: luminance(background), colorScheme: getComputedStyle(scope).colorScheme,
-        contrast: contrast(heading), buttonContrast: contrast(scope.querySelector("button")), mutedContrast: contrast(scope.querySelector("p.text-muted-foreground")),
+        contrast: contrast(heading), buttonContrast: contrast(scope.querySelector("main button")), mutedContrast: contrast(scope.querySelector("main p.text-muted-foreground") ?? scope.querySelector("main p")),
       }
     })
     assert.equal(theme.colorScheme, mode, "entry must declare the resolved color scheme")
@@ -360,7 +360,7 @@ try {
     await signOut(first)
     await second.waitForURL(`${ready.baseURL}/login/`)
     await expect(first.getByText("robin@example.test", { exact: true })).toBeVisible()
-    await expect(first.getByText(/^Last used · Single sign-on · (just now|\d+ min ago)$/)).toBeVisible()
+    await expect(first.getByText(/^Pick up where you left off, (just now|\d+ min ago)\.$/)).toBeVisible()
     assert.equal((await ctx.cookies(`${ready.baseURL}/auth/refresh`)).filter((cookie) => cookie.httpOnly).length, 0)
     await captureLogin(first, "returning-user")
     await first.keyboard.press("Tab")
@@ -419,7 +419,7 @@ try {
     const ctx = await context()
     const page = await newPage(ctx)
     await login(page, "/observe/consent?rid=fixture%3Fservice%3Duptime-api&scope=observe")
-    await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Let it read", exact: true })).toBeVisible()
     await ctx.close()
   })
 
@@ -433,7 +433,7 @@ try {
       page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname) })
       const destination = surface === "Observe" ? "/observe/consent?rid=observe-fixture" : "/mcp/consent/?rid=fleet-fixture"
       await page.goto(`${ready.baseURL}${destination}`)
-      await expect(page.getByRole("button", { name: surface === "Observe" ? "Approve" : "Allow access", exact: true })).toBeVisible()
+      await expect(page.getByRole("button", { name: surface === "Observe" ? "Let it read" : "Let it look", exact: true })).toBeVisible()
       assert.deepEqual(visited.filter((pathname) => pathname.startsWith("/login") || pathname.startsWith("/auth/")), [], "an expired token must renew without a login or provider round trip")
       const stats = await control()
       assert.equal(stats.authorize, 1, "renewal must not revisit the identity provider")
@@ -468,9 +468,9 @@ try {
       await page.goto(authorizationURL, { waitUntil: "commit" })
       await page.waitForURL(`${ready.baseURL}${destination}`)
       if (surface === "Observe") {
-        await expect(page.getByRole("button", { name: "Approve", exact: true })).toBeVisible()
+        await expect(page.getByRole("button", { name: "Let it read", exact: true })).toBeVisible()
       } else {
-        await expect(page.getByRole("button", { name: "Allow access", exact: true })).toBeVisible()
+        await expect(page.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
       }
       assert.deepEqual(visited.filter((pathname) => pathname.startsWith("/dashboard")), [], `${surface} MCP auth must never divert into the console dashboard`)
       await proveAuthenticated(page)
@@ -505,10 +505,10 @@ try {
       await freshTab.goto(callbackURL, { waitUntil: "commit" })
       await freshTab.waitForURL(`${ready.baseURL}${destination}`)
       if (surface === "Observe") {
-        await expect(freshTab.getByRole("button", { name: "Approve", exact: true })).toBeVisible()
-        await expect(freshTab.getByRole("button", { name: "Retry", exact: true })).toBeHidden()
+        await expect(freshTab.getByRole("button", { name: "Let it read", exact: true })).toBeVisible()
+        await expect(freshTab.getByRole("button", { name: "Try again", exact: true })).toBeHidden()
       } else {
-        await expect(freshTab.getByRole("button", { name: "Allow access", exact: true })).toBeVisible()
+        await expect(freshTab.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
       }
       assert.deepEqual([...visited, ...freshVisited].filter((pathname) => pathname.startsWith("/login") || pathname.startsWith("/dashboard")), [], `${surface} MCP auth must recover straight to consent without app login or dashboard`)
       await proveAuthenticated(freshTab)

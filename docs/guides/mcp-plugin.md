@@ -118,11 +118,11 @@ access. For an endpoint-only Codex connection that needs both scopes, use:
 codex mcp login paprika_hosted --scopes paprika:read,paprika:write
 ```
 
-After approving access in Paprika, the capsicum screen shows **add some spice**,
-the account, deployment hostname, and granted access. Choose **Continue to
-application** to return to the client's validated callback and finish connecting.
-“Access approved” confirms the Paprika approval; the client confirms the final
-connection after exchanging the authorization code. The final localhost callback
+After approving access in Paprika, the page says **You let it in** and shows the
+account, deployment hostname, and granted access. Choose **Go back to** your
+agent to return to the client's validated callback and finish connecting. The
+page confirms the Paprika approval; the client confirms the final connection
+after exchanging the authorization code. The final localhost callback
 page is owned by Codex or Claude and cannot be styled by the Paprika server.
 
 After sign-in, start with:
