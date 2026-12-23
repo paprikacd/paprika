@@ -383,8 +383,9 @@ describe("StreamView", () => {
     })
 
     expect(await screen.findByText("Correlated incident on commerce/checkout-api")).toBeInTheDocument()
-    expect(screen.getByText("LIVE")).toBeInTheDocument()
+    expect(screen.getByText("Everything the fleet reports, as it happens. About 252 signals a minute. One thing is unusual.")).toBeInTheDocument()
     expect(screen.getByText(/OOMKilled: container checkout exceeded 512Mi limit/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "What we know" }))
     expect(screen.getByText(/Follows recent rollout/)).toBeInTheDocument()
 
     // Safe drilldown links are rendered (next/link strips the trailing slash
@@ -401,12 +402,16 @@ describe("StreamView", () => {
     )
     expect(screen.queryByRole("link", { name: /External Unsafe/ })).not.toBeInTheDocument()
 
-    // Switch to Focus & horizon tab to inspect watcher & runtime telemetry cleanly.
-    await user.click(screen.getByRole("tab", { name: /Focus & horizon/ }))
-    expect(screen.getByText(/4 proto · 4 crd-meta · 1 crd-full/)).toBeInTheDocument()
-    expect(screen.getByLabelText("Stream runtime resource footprint")).toHaveTextContent(/18\.00 MiB/)
-    expect(screen.getByLabelText("Stream runtime resource footprint")).toHaveTextContent(/94% hit/)
-    expect(screen.getByLabelText("Stream runtime resource footprint")).toHaveTextContent(/3\.4%/)
+    // What the stream reads and what that costs is one press away.
+    await user.click(screen.getByRole("button", { name: "Watched closely" }))
+    const reads = await screen.findByRole("region", { name: "What it reads" })
+    expect(reads).toHaveTextContent(/Kubernetes' own kinds4/)
+    expect(reads).toHaveTextContent(/names only4/)
+    expect(reads).toHaveTextContent(/in full1/)
+    const costs = screen.getByRole("region", { name: "What it costs" })
+    expect(costs).toHaveTextContent(/18\.00 MiB/)
+    expect(costs).toHaveTextContent(/answers 94% of reads/)
+    expect(costs).toHaveTextContent(/3\.4%/)
   })
 
   it("queues live batches when paused and flushes them on Jump to live", async () => {
@@ -419,7 +424,7 @@ describe("StreamView", () => {
     expect(await screen.findByText(/OOMKilled: container checkout/)).toBeInTheDocument()
 
     await user.click(screen.getByRole("button", { name: "Pause" }))
-    expect(screen.getByText("PAUSED")).toBeInTheDocument()
+    expect(screen.getByText(/^The stream is paused\. /)).toBeInTheDocument()
 
     await act(async () => {
       pushable.push(
@@ -454,11 +459,13 @@ describe("StreamView", () => {
 
     // Queued record is not rendered yet while paused
     expect(screen.queryByText(/stripe gateway connection reset/)).not.toBeInTheDocument()
-    const jumpBtn = await screen.findByRole("button", { name: /Jump to live \(\+1\)/ })
+    expect(await screen.findByText(/paused, and 1 new signal waits/)).toBeInTheDocument()
+    const jumpBtn = screen.getByRole("button", { name: "Show 1 new" })
     await user.click(jumpBtn)
 
     expect(await screen.findByText(/stripe gateway connection reset/)).toBeInTheDocument()
-    expect(screen.getByText("LIVE")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Pause" })).toBeInTheDocument()
+    expect(screen.queryByText(/The stream is paused/)).not.toBeInTheDocument()
   })
 
   it("filters by signal tab and invokes Pin focus, Horizon window, Ack, and Resolve RPCs", async () => {
@@ -471,7 +478,7 @@ describe("StreamView", () => {
     expect(await screen.findByText(/http_5xx_ratio jumped to 4\.2%/)).toBeInTheDocument()
 
     // Filter stream to Metrics only
-    await user.click(screen.getByRole("tab", { name: "Metrics" }))
+    await user.click(screen.getByRole("button", { name: "Metrics" }))
     expect(screen.getByText(/http_5xx_ratio jumped to 4\.2%/)).toBeInTheDocument()
     expect(screen.queryByText(/OOMKilled: container checkout/)).not.toBeInTheDocument()
 
@@ -480,20 +487,21 @@ describe("StreamView", () => {
     expect(screen.getByText("5.40σ")).toBeInTheDocument()
 
     // Adjust hot query horizon window to 15m (900s)
-    await user.click(screen.getByRole("button", { name: "15m" }))
+    await user.click(screen.getByRole("button", { name: "Filters" }))
+    await user.click(screen.getByRole("button", { name: "15 min" }))
     await waitFor(() => expect(setStreamFocus).toHaveBeenCalledWith({ hotWindowSeconds: 900 }))
 
     // Expand evidence & acknowledge then resolve anomaly
-    const anomalyBoard = screen.getByLabelText("Surfaced events and anomalies")
-    await user.click(within(anomalyBoard).getByRole("button", { name: /Evidence \(1\)/ }))
+    const anomalyBoard = screen.getByRole("region", { name: "Unusual now" })
+    await user.click(within(anomalyBoard).getByRole("button", { name: "What we know" }))
     expect(within(anomalyBoard).getByText(/ExitCode 137 memory limit 512Mi/)).toBeInTheDocument()
 
-    await user.click(within(anomalyBoard).getByRole("button", { name: "Ack" }))
+    await user.click(within(anomalyBoard).getByRole("button", { name: /^Mark .* as seen$/ }))
     await waitFor(() =>
       expect(acknowledgeAnomaly).toHaveBeenCalledWith({ anomalyId: "anom-1", resolve: false }),
     )
 
-    await user.click(within(anomalyBoard).getByRole("button", { name: "Resolve" }))
+    await user.click(within(anomalyBoard).getByRole("button", { name: /^Resolve / }))
     await waitFor(() =>
       expect(acknowledgeAnomaly).toHaveBeenCalledWith({ anomalyId: "anom-1", resolve: true }),
     )
@@ -502,12 +510,12 @@ describe("StreamView", () => {
     await waitFor(() =>
       expect(screen.queryByText("Correlated incident on commerce/checkout-api")).not.toBeInTheDocument(),
     )
-    await user.click(within(anomalyBoard).getByRole("button", { name: /All \(1\)/ }))
+    await user.click(within(anomalyBoard).getByRole("button", { name: /^All ?1$/ }))
     expect(screen.getByText("Correlated incident on commerce/checkout-api")).toBeInTheDocument()
 
     // Pin focus target via SetStreamFocus RPC from the Focus & horizon tab
-    await user.click(screen.getByRole("tab", { name: /Focus & horizon/ }))
-    await user.click(screen.getByRole("button", { name: "Pin commerce/checkout-api" }))
+    await user.click(screen.getByRole("button", { name: "Watched closely" }))
+    await user.click(await screen.findByRole("button", { name: "Pin commerce/checkout-api" }))
     await waitFor(() =>
       expect(setStreamFocus).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -520,7 +528,7 @@ describe("StreamView", () => {
     )
 
     // Return to Live stream and verify incoming live anomaly appears immediately
-    await user.click(screen.getByRole("tab", { name: /Live stream/ }))
+    await user.click(screen.getByRole("button", { name: "Back to the stream" }))
 
     // Incoming live anomaly update appears immediately
     await act(async () => {
@@ -560,11 +568,12 @@ describe("StreamView", () => {
     await act(async () => {
       pushable.push(makeFixtureHandshake())
     })
-    expect(await screen.findByText(/All clusters \(3\)/)).toBeInTheDocument()
-    expect(screen.getByText(/All namespaces \(4\)/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Filters" }))
+    expect(await screen.findByText("All 3 clusters")).toBeInTheDocument()
+    expect(screen.getByText("All 4 namespaces")).toBeInTheDocument()
 
     // Select a specific cluster -> re-subscribes with clusters: ["prod-eu-west"]
-    await user.selectOptions(screen.getByLabelText("Filter by cluster"), "prod-eu-west")
+    await user.selectOptions(screen.getByLabelText("Cluster"), "prod-eu-west")
     await waitFor(() =>
       expect(watchStreamSpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -575,7 +584,7 @@ describe("StreamView", () => {
     )
 
     // Select namespace -> re-subscribes with clusters + namespaces
-    await user.selectOptions(screen.getByLabelText("Filter by namespace"), "payments")
+    await user.selectOptions(screen.getByLabelText("Namespace"), "payments")
     await waitFor(() =>
       expect(watchStreamSpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -589,7 +598,7 @@ describe("StreamView", () => {
     )
 
     // Toggle Query DSL chip -> passes -ns:kube-system to Query Horizon server filter
-    await user.click(screen.getByRole("button", { name: "-kube-system" }))
+    await user.click(screen.getByRole("button", { name: "Not kube-system" }))
     await waitFor(() =>
       expect(watchStreamSpy).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -762,30 +771,28 @@ describe("StreamView", () => {
     })
 
     // Fleet Contagion Radar renders cross-cluster spread and velocity
-    const contagionRegion = await screen.findByRole("region", { name: "Fleet contagion radar" })
+    const contagionRegion = await screen.findByRole("region", { name: "Spreading between clusters" })
     expect(within(contagionRegion).getByText("OOMKilled spreading across 2 clusters")).toBeInTheDocument()
-    expect(within(contagionRegion).getByText("prod-eu-west (6)")).toBeInTheDocument()
-    expect(within(contagionRegion).getByText("prod-us-east (3)")).toBeInTheDocument()
-    expect(within(contagionRegion).getByText("2.5 clusters/min")).toBeInTheDocument()
+    expect(within(contagionRegion).getByText("prod-eu-west 6 times, then prod-us-east 3 times. It reaches 2.5 clusters a minute.")).toBeInTheDocument()
 
     // Switch to Recorder & triggers tab for Flight Recorder board
-    await user.click(screen.getByRole("tab", { name: /Recorder & triggers/ }))
+    await user.click(screen.getByRole("button", { name: "Recordings" }))
 
     // Persistent Disk LRU telemetry & capsule list render
-    const recorderBoard = await screen.findByLabelText("Black-Box Flight Recorder")
-    expect(within(recorderBoard).getByText(/disk gzip LRU/)).toBeInTheDocument()
-    expect(within(recorderBoard).getByText(/4\.2×/)).toBeInTheDocument()
-    expect(within(recorderBoard).getByText(/suspect: Rollout \(v2\.14\.3\) 92%/)).toBeInTheDocument()
+    const recorderBoard = await screen.findByRole("region", { name: "Recordings" })
+    expect(within(recorderBoard).getByText(/ on disk/)).toBeInTheDocument()
+    expect(within(recorderBoard).getByText(/packed 4\.2 times smaller/)).toBeInTheDocument()
+    expect(within(recorderBoard).getByText(/Likely cause: Rollout v2\.14\.3, 92% sure/)).toBeInTheDocument()
 
     // Pinning a capsule invokes SetCapsulePin and protects it from LRU eviction
-    await user.click(within(recorderBoard).getByRole("button", { name: "Keep" }))
+    await user.click(within(recorderBoard).getByRole("button", { name: /^Keep /, pressed: false }))
     await waitFor(() =>
       expect(setCapsulePin).toHaveBeenCalledWith({ capsuleId: "cap-oom-9f8e7d6c", pinned: true }),
     )
-    expect(await within(recorderBoard).findByRole("button", { name: "Pinned" })).toBeInTheDocument()
+    expect(await within(recorderBoard).findByRole("button", { name: /^Keep /, pressed: true })).toBeInTheDocument()
 
     // Inspecting capsule loads full drawer with Brief, Suspect Changes, Causal Chain, Novel Templates & Pre/Post filter
-    await user.click(within(recorderBoard).getByRole("button", { name: "Inspect" }))
+    await user.click(within(recorderBoard).getByRole("button", { expanded: false }))
     await waitFor(() =>
       expect(getIncidentCapsule).toHaveBeenCalledWith(
         { capsuleId: "cap-oom-9f8e7d6c" },
@@ -793,22 +800,23 @@ describe("StreamView", () => {
       ),
     )
 
-    const drawer = await screen.findByLabelText("Flight Recorder capsule inspector")
+    const drawer = await screen.findByRole("region", { name: "Recording" })
     expect(within(drawer).getByText("OOMKilled followed rollout v2.14.3 by 45s across checkout-api")).toBeInTheDocument()
     expect(within(drawer).getByText(/Rollout v2\.14\.3 preceded OOMKilled by 45s/)).toBeInTheDocument()
-    expect(within(drawer).getByText(/×7 fatal error: runtime: out of memory/)).toBeInTheDocument()
+    expect(within(drawer).getByText("7 times").closest("li")).toHaveTextContent(/^fatal error: runtime: out of memory/)
 
     // Scrubber toggles between Pre-crash and Post-crash lossless records
-    await user.click(within(drawer).getByRole("button", { name: "Pre-crash (1)" }))
-    expect(within(drawer).getByText("Rollout v2.14.3 started on checkout-api")).toBeInTheDocument()
-    expect(within(drawer).queryByText("fatal error: runtime: out of memory in cart serializer")).not.toBeInTheDocument()
+    const timeline = within(drawer).getByRole("list", { name: "Everything recorded" })
+    await user.click(within(drawer).getByRole("button", { name: /^Before ?1$/ }))
+    expect(within(timeline).getByText("Rollout v2.14.3 started on checkout-api")).toBeInTheDocument()
+    expect(within(timeline).queryByText("fatal error: runtime: out of memory in cart serializer")).not.toBeInTheDocument()
 
-    await user.click(within(drawer).getByRole("button", { name: "Post-crash (1)" }))
-    expect(within(drawer).getByText("fatal error: runtime: out of memory in cart serializer")).toBeInTheDocument()
-    expect(within(drawer).queryByText("Rollout v2.14.3 started on checkout-api")).not.toBeInTheDocument()
+    await user.click(within(drawer).getByRole("button", { name: /^After ?1$/ }))
+    expect(within(timeline).getByText("fatal error: runtime: out of memory in cart serializer")).toBeInTheDocument()
+    expect(within(timeline).queryByText("Rollout v2.14.3 started on checkout-api")).not.toBeInTheDocument()
 
     // Triggering manual black-box capture invokes RPC and prepends CAPTURING capsule
-    await user.click(within(recorderBoard).getByRole("button", { name: "Capture black-box now" }))
+    await user.click(screen.getByRole("button", { name: "Record now" }))
     await waitFor(() => expect(triggerFlightCapture).toHaveBeenCalledTimes(1))
     expect(await within(recorderBoard).findByText("Manual black-box capture")).toBeInTheDocument()
   })
@@ -882,20 +890,23 @@ describe("StreamView", () => {
       pushable.push(hs)
     })
 
-    await user.click(screen.getByRole("tab", { name: /Rollout guard/ }))
-    const board = await screen.findByLabelText("Streaming Rollout Guardian and Wave Circuit-Breakers")
-    expect(within(board).getByText("AUTO-ROLLBACK")).toBeInTheDocument()
-    expect(within(board).getByText("32/100")).toBeInTheDocument()
-    expect(within(board).getByText("Wave halted")).toBeInTheDocument()
-    expect(within(board).getByText("prod-us-east, prod-ap-south")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Rollout guard" }))
+    const board = await screen.findByRole("region", { name: "Stopped rollouts" })
+    const guard = screen.getByRole("region", { name: "checkout-api in commerce" })
+    expect(within(guard).getByText("Sending it back")).toBeInTheDocument()
+    expect(within(guard).getByText("32 of 100")).toBeInTheDocument()
+    expect(within(guard).getByRole("row", { name: "Failures in Kubernetes 2 0" })).toBeInTheDocument()
+    expect(within(guard).getByText("panic: nil pointer")).toBeInTheDocument()
+    expect(within(board).getByText("Stopped", { selector: "span" })).toBeInTheDocument()
+    expect(within(board).getByText(/Kept away from prod-us-east, prod-ap-south\./)).toBeInTheDocument()
 
-    await user.click(within(board).getByRole("button", { name: "Override & resume" }))
+    await user.click(within(board).getByRole("button", { name: "Let it go on" }))
     await waitFor(() =>
       expect(overrideWaveBreaker).toHaveBeenCalledWith(
         expect.objectContaining({ breakerId: "wb-checkout-1", trip: false }),
       ),
     )
-    expect(await within(board).findByText("Overridden")).toBeInTheDocument()
+    expect(await within(board).findByText("Let go on")).toBeInTheDocument()
   })
 
   it("creates, dry-run tests, toggles, and deletes CEL recording triggers", async () => {
@@ -972,33 +983,33 @@ describe("StreamView", () => {
     })
 
     // Navigate to Recorder & triggers tab
-    await user.click(screen.getByRole("tab", { name: /Recorder & triggers/ }))
-    const triggerBoard = await screen.findByLabelText("CEL recording triggers")
+    await user.click(screen.getByRole("button", { name: "Recordings" }))
+    const triggerBoard = await screen.findByRole("region", { name: "Recorded when" })
     expect(within(triggerBoard).getByText("Pod OOMKilled capture")).toBeInTheDocument()
     expect(within(triggerBoard).getByText('reason == "OOMKilled"')).toBeInTheDocument()
-    expect(within(triggerBoard).getByText(/Inspect last capsule/)).toBeInTheDocument()
+    expect(within(triggerBoard).getByText("Open the last recording")).toBeInTheDocument()
 
     // Open composer, choose preset, dry-run test, and save new trigger
-    await user.click(within(triggerBoard).getByRole("button", { name: "New CEL trigger" }))
-    const editor = within(triggerBoard).getByLabelText("CEL recording trigger editor")
-    await user.click(within(editor).getByRole("button", { name: "Slow trace (> 500ms)" }))
-    expect(await within(editor).findByLabelText("CEL expression")).toHaveValue(
+    await user.click(within(triggerBoard).getByRole("button", { name: "New rule" }))
+    const editor = screen.getByRole("form", { name: "Recording rule" })
+    await user.click(within(editor).getByRole("button", { name: "Slow trace" }))
+    expect(await within(editor).findByLabelText("The rule in CEL")).toHaveValue(
       'signal == "trace" && span_duration_ms >= 500.0',
     )
 
-    await user.click(within(editor).getByRole("button", { name: "Test against live buffer" }))
+    await user.click(within(editor).getByRole("button", { name: "Try it on what is here" }))
     await waitFor(() => expect(testRecordingTrigger).toHaveBeenCalledTimes(1))
-    expect(await within(editor).findByText(/Valid CEL · matched 2 of 42 buffered records/)).toBeInTheDocument()
+    expect(await within(editor).findByText(/It matches 2 of the 42 signals kept now/)).toBeInTheDocument()
     expect(within(editor).getByText(/Trace GET \/api\/v2\/search shard-3 stall/)).toBeInTheDocument()
 
-    await user.click(within(editor).getByRole("button", { name: "Save trigger" }))
+    await user.click(within(editor).getByRole("button", { name: "Save rule" }))
     await waitFor(() => expect(upsertRecordingTrigger).toHaveBeenCalledTimes(1))
-    expect(await within(triggerBoard).findByText("Slow trace tail > 500ms")).toBeInTheDocument()
+    expect(await within(triggerBoard).findByText("A trace takes over 500 ms")).toBeInTheDocument()
 
     // Delete newly created trigger
-    await user.click(within(triggerBoard).getByRole("button", { name: "Delete trigger Slow trace tail > 500ms" }))
+    await user.click(within(triggerBoard).getByRole("button", { name: "Delete A trace takes over 500 ms" }))
     await waitFor(() => expect(deleteRecordingTrigger).toHaveBeenCalledWith({ triggerId: "trig-new-2" }))
-    await waitFor(() => expect(within(triggerBoard).queryByText("Slow trace tail > 500ms")).not.toBeInTheDocument())
+    await waitFor(() => expect(within(triggerBoard).queryByText("A trace takes over 500 ms")).not.toBeInTheDocument())
   })
 
   it("constructs CEL recording rules visually from discovered cluster CRDs with field and enum autocomplete", async () => {
@@ -1079,15 +1090,15 @@ describe("StreamView", () => {
       pushable.push(makeFixtureHandshake())
     })
 
-    await user.click(screen.getByRole("tab", { name: /Recorder & triggers/ }))
+    await user.click(screen.getByRole("button", { name: "Recordings" }))
     await waitFor(() => expect(getRecordingTriggerSchema).toHaveBeenCalled())
 
-    const triggerBoard = await screen.findByLabelText("CEL recording triggers")
-    await user.click(within(triggerBoard).getByRole("button", { name: "New CEL trigger" }))
-    const editor = within(triggerBoard).getByLabelText("CEL recording trigger editor")
+    const triggerBoard = await screen.findByRole("region", { name: "Recorded when" })
+    await user.click(within(triggerBoard).getByRole("button", { name: "New rule" }))
+    const editor = screen.getByRole("form", { name: "Recording rule" })
 
     // Pick discovered cluster CRD "Rollout" from the visual target selector
-    await user.click(within(editor).getByRole("button", { name: "Select target cluster CRD or resource type" }))
+    await user.click(within(editor).getByRole("button", { name: "Choose what to look at" }))
     await user.click(within(editor).getByRole("option", { name: /Rollout/ }))
 
     // Select "Paused" from CRD OpenAPI v3 enum autocomplete on condition 1
@@ -1096,13 +1107,13 @@ describe("StreamView", () => {
     await user.click(valInput)
     await user.click(within(editor).getByRole("option", { name: /Paused/ }))
 
-    expect(within(editor).getByLabelText("Generated CEL expression preview")).toHaveTextContent(
+    expect(within(editor).getByLabelText("The rule in CEL")).toHaveTextContent(
       'kind == "Rollout" && has(status.phase) && status.phase == "Paused"',
     )
 
     // Save the constructed CRD rule
-    await user.type(within(editor).getByLabelText("Trigger name"), "Paused rollout capture")
-    await user.click(within(editor).getByRole("button", { name: "Save trigger" }))
+    await user.type(within(editor).getByLabelText("Name"), "Paused rollout capture")
+    await user.click(within(editor).getByRole("button", { name: "Save rule" }))
     await waitFor(() =>
       expect(upsertRecordingTrigger).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1167,34 +1178,34 @@ describe("StreamView", () => {
       pushable.push(makeFixtureHandshake())
     })
 
-    await user.click(screen.getByRole("tab", { name: /Recorder & triggers/ }))
+    await user.click(screen.getByRole("button", { name: "Recordings" }))
     await waitFor(() => expect(getRecordingTriggerSchema).toHaveBeenCalled())
 
-    const triggerBoard = await screen.findByLabelText("CEL recording triggers")
-    await user.click(within(triggerBoard).getByRole("button", { name: "New CEL trigger" }))
-    const editor = within(triggerBoard).getByLabelText("CEL recording trigger editor")
+    const triggerBoard = await screen.findByRole("region", { name: "Recorded when" })
+    await user.click(within(triggerBoard).getByRole("button", { name: "New rule" }))
+    const editor = screen.getByRole("form", { name: "Recording rule" })
 
     // Pick Certificate CRD (auto-populates condition 1 with status.conditions[].type == "Ready")
-    await user.click(within(editor).getByRole("button", { name: "Select target cluster CRD or resource type" }))
+    await user.click(within(editor).getByRole("button", { name: "Choose what to look at" }))
     await user.click(within(editor).getByRole("option", { name: /Certificate/ }))
 
     // Add condition 2 (auto-picks status.conditions[].status) and pick "False"
-    await user.click(within(editor).getByRole("button", { name: "Add condition" }))
+    await user.click(within(editor).getByRole("button", { name: "Add a condition" }))
     const cond2Val = within(editor).getByLabelText("Condition 2 value")
     await user.clear(cond2Val)
     await user.type(cond2Val, "False")
 
     // Both array conditions on status.conditions[] must be grouped into a single .exists(item, ...) call!
-    expect(within(editor).getByLabelText("Generated CEL expression preview")).toHaveTextContent(
+    expect(within(editor).getByLabelText("The rule in CEL")).toHaveTextContent(
       'kind == "Certificate" && has(status.conditions) && status.conditions.exists(item, has(item.type) && item.type == "Ready" && has(item.status) && item.status == "False")',
     )
 
     // Now switch to + Custom CRD / Kind and define an arbitrary custom nested numeric field path
-    await user.click(within(editor).getByRole("button", { name: "Select target cluster CRD or resource type" }))
-    await user.type(within(editor).getByLabelText("Search cluster CRDs and types"), "PaymentPolicy")
-    await user.click(within(editor).getByRole("option", { name: /\+ Custom CRD \/ Kind/ }))
+    await user.click(within(editor).getByRole("button", { name: "Choose what to look at" }))
+    await user.type(within(editor).getByLabelText("Find a kind or a signal"), "PaymentPolicy")
+    await user.click(within(editor).getByRole("option", { name: /^Use PaymentPolicy/ }))
 
-    await user.type(within(editor).getByLabelText("Custom CRD apiVersion"), "billing.acme.io/v1")
+    await user.type(within(editor).getByLabelText("API version"), "billing.acme.io/v1")
 
     const cond1Field = within(editor).getByLabelText("Condition 1 field")
     await user.clear(cond1Field)
@@ -1204,7 +1215,7 @@ describe("StreamView", () => {
     await user.selectOptions(within(editor).getByLabelText("Condition 1 operator"), ">=")
     await user.type(within(editor).getByLabelText("Condition 1 value"), "3")
 
-    expect(within(editor).getByLabelText("Generated CEL expression preview")).toHaveTextContent(
+    expect(within(editor).getByLabelText("The rule in CEL")).toHaveTextContent(
       'kind == "PaymentPolicy" && api_version == "billing.acme.io/v1" && has(spec.customBudget) && has(spec.customBudget.maxRetries) && spec.customBudget.maxRetries >= 3',
     )
   })
@@ -1287,7 +1298,7 @@ describe("StreamView", () => {
       pushable.push(makeFixtureHandshake())
     })
 
-    await user.click(screen.getByRole("tab", { name: /Recorder & triggers/ }))
+    await user.click(screen.getByRole("button", { name: "Recordings" }))
     await waitFor(() =>
       expect(getRecordingTriggerSchema).toHaveBeenCalledWith(
         expect.objectContaining({ omitFields: true }),
@@ -1295,11 +1306,11 @@ describe("StreamView", () => {
       ),
     )
 
-    const triggerBoard = await screen.findByLabelText("CEL recording triggers")
-    await user.click(within(triggerBoard).getByRole("button", { name: "New CEL trigger" }))
-    const editor = within(triggerBoard).getByLabelText("CEL recording trigger editor")
+    const triggerBoard = await screen.findByRole("region", { name: "Recorded when" })
+    await user.click(within(triggerBoard).getByRole("button", { name: "New rule" }))
+    const editor = screen.getByRole("form", { name: "Recording rule" })
 
-    await user.click(within(editor).getByRole("button", { name: "Select target cluster CRD or resource type" }))
+    await user.click(within(editor).getByRole("button", { name: "Choose what to look at" }))
     const rolloutOption = within(editor).getByRole("option", { name: /Rollout/ })
     expect(rolloutOption).toHaveTextContent("2 fields")
     await user.click(rolloutOption)
@@ -1312,7 +1323,7 @@ describe("StreamView", () => {
     )
 
     await waitFor(() =>
-      expect(within(editor).getByLabelText("Generated CEL expression preview")).toHaveTextContent(
+      expect(within(editor).getByLabelText("The rule in CEL")).toHaveTextContent(
         'kind == "Rollout" && has(status.phase) && status.phase == "Paused"',
       ),
     )
@@ -1347,12 +1358,11 @@ describe("StreamView", () => {
       pushable.push(hs)
     })
 
-    const streamBoard = await screen.findByLabelText("Live multi-signal stream")
-    expect(within(streamBoard).getByText("120 of 120")).toBeInTheDocument()
+    const streamBoard = await screen.findByRole("region", { name: "The stream" })
     const mounted = within(streamBoard).getAllByText(/Bulk stream log line #/)
     expect(mounted.length).toBeGreaterThan(10)
     expect(mounted.length).toBeLessThanOrEqual(25)
-    expect(within(streamBoard).getByText(/Virtualized · .* DOM rows mounted · 120 of 120 buffered/)).toBeInTheDocument()
+    expect(within(streamBoard).getByText("120 of 120 signals kept here")).toBeInTheDocument()
   })
 
   it("preserves buffered stream records across tab visibility hide/show resume handshakes", async () => {
@@ -1412,11 +1422,11 @@ describe("StreamView", () => {
       pushable.push(hs)
     })
 
-    const streamBoard = await screen.findByLabelText("Live multi-signal stream")
+    const streamBoard = await screen.findByRole("region", { name: "The stream" })
     expect(within(streamBoard).getByText(/OOMKilled: container checkout exceeded 512Mi limit/)).toBeInTheDocument()
 
     // Search via compiled filter haystack (matches label/summary/body case-insensitively)
-    const searchInput = screen.getByLabelText("Query horizon DSL or search")
+    const searchInput = screen.getByLabelText("Search the stream")
     await user.type(searchInput, "http_5xx_ratio")
     expect(within(streamBoard).getByText(/http_5xx_ratio jumped to 4\.2%/)).toBeInTheDocument()
     expect(within(streamBoard).queryByText(/OOMKilled: container checkout exceeded 512Mi limit/)).not.toBeInTheDocument()
@@ -1455,8 +1465,8 @@ describe("StreamView", () => {
     expect(await screen.findByText(/OOMKilled: container checkout exceeded 512Mi limit/)).toBeInTheDocument()
 
     // Switch to Recorder tab (suspends live record React commits while off-tab)
-    await user.click(screen.getByRole("tab", { name: /Recorder & triggers/ }))
-    expect(await screen.findByLabelText("CEL recording triggers")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Recordings" }))
+    expect(await screen.findByRole("region", { name: "Recorded when" })).toBeInTheDocument()
 
     // Push a live batch while operator is working on the Recorder tab
     await act(async () => {
@@ -1488,7 +1498,7 @@ describe("StreamView", () => {
     })
 
     // Switch back to Live stream -> buffered record flushes immediately
-    await user.click(screen.getByRole("tab", { name: /Live stream/ }))
+    await user.click(screen.getByRole("button", { name: "Back to the stream" }))
     expect(
       await screen.findByText(/Background-buffered record #14 flushed on tab return/),
     ).toBeInTheDocument()
@@ -1578,7 +1588,8 @@ describe("StreamView", () => {
       pushable.push(hs)
     })
 
-    const kindSelect = await screen.findByLabelText("Filter by CRD or resource kind")
+    await user.click(screen.getByRole("button", { name: "Filters" }))
+    const kindSelect = await screen.findByLabelText("Kind of resource")
     // Focusing loads discovered CRD schema directory so options include apiVersion disambiguation
     fireEvent.focus(kindSelect)
     await waitFor(() =>
@@ -1598,15 +1609,15 @@ describe("StreamView", () => {
     })
 
     // Click "Watch CRD" -> jumps to Recorder & triggers pre-filled for Certificate@cert-manager.io/v1
-    const watchBtn = screen.getByRole("button", { name: "Create recording trigger watching selected CRD" })
+    const watchBtn = screen.getByRole("button", { name: "Record when this kind has trouble" })
     await user.click(watchBtn)
 
-    const triggerBoard = await screen.findByLabelText("CEL recording triggers")
-    expect(within(triggerBoard).getByText("watching Certificate (cert-manager.io/v1)")).toBeInTheDocument()
-    const editor = within(triggerBoard).getByLabelText("CEL recording trigger editor")
-    expect(within(editor).getByLabelText("Trigger name")).toHaveValue("Watch Certificate (cert-manager.io/v1)")
+    const triggerBoard = await screen.findByRole("region", { name: "Recorded when" })
+    expect(within(triggerBoard).getByText(/watches Certificate \(cert-manager\.io\/v1\)/)).toBeInTheDocument()
+    const editor = screen.getByRole("form", { name: "Recording rule" })
+    expect(within(editor).getByLabelText("Name")).toHaveValue("Watch Certificate (cert-manager.io/v1)")
     await waitFor(() =>
-      expect(within(editor).getByLabelText("CEL expression")).toHaveValue(
+      expect(within(editor).getByLabelText("The rule in CEL")).toHaveValue(
         'kind == "Certificate" && api_version == "cert-manager.io/v1" && severity_level >= 2',
       ),
     )
@@ -1686,39 +1697,39 @@ describe("StreamView", () => {
     })
 
     // 1. Pinned saved view renders in the Views bar and applies CRD + severity filters on click
-    const viewsBar = screen.getByRole("group", { name: "Saved stream views" })
-    const certViewBtn = within(viewsBar).getByRole("button", { name: /Cert-Manager CRDs/ })
+    const viewsBar = screen.getByRole("region", { name: "Saved searches" })
+    const certViewBtn = within(viewsBar).getByRole("button", { name: "Cert-Manager CRDs" })
     await user.click(certViewBtn)
 
     expect(await screen.findByText(/Certificate commerce\/checkout-edge-tls renewal pending/)).toBeInTheDocument()
     expect(screen.queryByText(/OOMKilled: container checkout exceeded 512Mi limit/)).not.toBeInTheDocument()
-    expect(screen.getByLabelText("Minimum severity")).toHaveValue(String(StreamSeverity.WARNING))
+    await user.click(screen.getByRole("button", { name: "Filters 2" }))
+    expect(screen.getByLabelText("Severity")).toHaveValue(String(StreamSeverity.WARNING))
     expect(window.location.search).toContain("view=cert-manager-crds")
 
     // 2. Open "Saved views" library, copy MCP & CLI tail snippets, and delete saved query cleanly
-    await user.click(screen.getByRole("button", { name: /Saved views \(1\)/ }))
-    const library = screen.getByLabelText("Saved stream views library")
-    expect(within(library).getByText("cert-manager-crds")).toBeInTheDocument()
-    expect(within(library).getByText("background CRD watch")).toBeInTheDocument()
+    await user.click(within(viewsBar).getByRole("button", { name: "About Cert-Manager CRDs" }))
+    expect(within(viewsBar).getByText("cert-manager-crds")).toBeInTheDocument()
+    expect(within(viewsBar).getByText("Its custom kinds are watched all the time")).toBeInTheDocument()
 
-    await user.click(within(library).getByRole("button", { name: "MCP tail" }))
-    expect(await within(library).findByText("Copied MCP")).toBeInTheDocument()
+    await user.click(within(viewsBar).getByRole("button", { name: "Copy for an agent" }))
+    expect(await within(viewsBar).findByText("Copied")).toBeInTheDocument()
 
-    await user.click(within(library).getByRole("button", { name: "CLI tail" }))
-    expect(await within(library).findByText("Copied CLI")).toBeInTheDocument()
+    await user.click(within(viewsBar).getByRole("button", { name: "Copy the command" }))
+    await waitFor(() => expect(within(viewsBar).queryByRole("button", { name: "Copy the command" })).not.toBeInTheDocument())
 
-    await user.click(within(library).getByRole("button", { name: "Delete saved view Cert-Manager CRDs" }))
+    await user.click(within(viewsBar).getByRole("button", { name: "Delete Cert-Manager CRDs" }))
     await waitFor(() => expect(deleteSavedQuery).toHaveBeenCalledWith({ queryId: "cert-manager-crds" }))
     await waitFor(() => expect(window.location.search).not.toContain("view=cert-manager-crds"))
 
     // 3. Save a new reusable filter view from the toolbar
-    await user.click(screen.getByRole("button", { name: "Save current stream filter" }))
-    const form = screen.getByLabelText("Save stream filter form")
-    await user.clear(within(form).getByLabelText("Saved view name"))
-    await user.type(within(form).getByLabelText("Saved view name"), "Checkout Errors")
-    await user.clear(within(form).getByLabelText("Saved view tags"))
-    await user.type(within(form).getByLabelText("Saved view tags"), "canary, commerce")
-    await user.click(within(form).getByRole("button", { name: "Save view" }))
+    await user.click(screen.getByRole("button", { name: "Save this search" }))
+    const form = screen.getByRole("form", { name: "Save this search" })
+    await user.clear(within(form).getByLabelText("Name"))
+    await user.type(within(form).getByLabelText("Name"), "Checkout Errors")
+    await user.clear(within(form).getByLabelText("Tags, with commas between"))
+    await user.type(within(form).getByLabelText("Tags, with commas between"), "canary, commerce")
+    await user.click(within(form).getByRole("button", { name: "Save" }))
 
     await waitFor(() =>
       expect(upsertSavedQuery).toHaveBeenCalledWith(
@@ -1731,6 +1742,25 @@ describe("StreamView", () => {
         }),
       ),
     )
-    expect(await within(viewsBar).findByRole("button", { name: /Checkout Errors/ })).toBeInTheDocument()
+    expect(await within(viewsBar).findByRole("button", { name: "Checkout Errors" })).toBeInTheDocument()
+  })
+
+  it("keeps the open view in the address and follows Back", async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, "", "/dashboard/stream/")
+    render(<StreamView client={client} />)
+    await act(async () => {
+      pushable.push(makeFixtureHandshake())
+    })
+
+    await user.click(screen.getByRole("button", { name: "Recordings" }))
+    expect(screen.getByRole("heading", { level: 1, name: "Recordings" })).toBeInTheDocument()
+    expect(window.location.search).toBe("?tab=recorder")
+
+    await act(async () => {
+      window.history.replaceState(null, "", "/dashboard/stream/")
+      window.dispatchEvent(new PopStateEvent("popstate"))
+    })
+    expect(screen.getByRole("heading", { level: 1, name: "Stream" })).toBeInTheDocument()
   })
 })

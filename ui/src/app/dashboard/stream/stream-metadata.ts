@@ -203,33 +203,33 @@ function prettyFieldLabel(key: string): string {
     case "http.path":
       return "Path"
     case "http.status":
-      return "HTTP Status"
+      return "HTTP status"
     case "latency_ms":
       return "Latency"
     case "trace_id":
-      return "Trace ID"
+      return "Trace id"
     case "span_id":
-      return "Span ID"
+      return "Span id"
     case "request_id":
-      return "Request ID"
+      return "Request id"
     case "image_tag":
-      return "Image Tag"
+      return "Image tag"
     case "db_pool":
-      return "DB Pool"
+      return "Database pool"
     case "pool_active":
-      return "Pool Active"
+      return "Pool in use"
     case "max_conns":
-      return "Max Conns"
+      return "Most connections"
     case "active_conns":
-      return "Active Conns"
+      return "Connections in use"
     case "waiting_conns":
       return "Waiting"
     case "exit_code":
-      return "Exit Code"
+      return "Exit code"
     case "dashboard_id":
       return "Dashboard"
     case "alert_rule_id":
-      return "Alert Rule"
+      return "Alert rule"
     default:
       return key.replace(/[._]/g, " ")
   }
@@ -422,11 +422,11 @@ export function extractRecordMetadata(record: StreamRecord): ExtractedRecordMeta
   }
 
   const groups: StructuredMetaGroup[] = []
-  if (httpFields.length > 0) groups.push({ id: "http", title: "HTTP & Network", fields: httpFields })
-  if (k8sFields.length > 0) groups.push({ id: "k8s", title: "Kubernetes & Rollout", fields: k8sFields })
-  if (runtimeFields.length > 0) groups.push({ id: "runtime", title: "Runtime & Pools", fields: runtimeFields })
-  if (traceFields.length > 0) groups.push({ id: "trace", title: "Tracing & Correlation", fields: traceFields })
-  if (extraFields.length > 0) groups.push({ id: "extra", title: "Attributes", fields: extraFields })
+  if (httpFields.length > 0) groups.push({ id: "http", title: "Request", fields: httpFields })
+  if (k8sFields.length > 0) groups.push({ id: "k8s", title: "Kubernetes and rollout", fields: k8sFields })
+  if (runtimeFields.length > 0) groups.push({ id: "runtime", title: "Database and runtime", fields: runtimeFields })
+  if (traceFields.length > 0) groups.push({ id: "trace", title: "Trace", fields: traceFields })
+  if (extraFields.length > 0) groups.push({ id: "extra", title: "Other", fields: extraFields })
 
   const result: ExtractedRecordMetadata = {
     cleanSummary,
