@@ -100,29 +100,38 @@ func (c *RedisCache) Replace(ctx context.Context, oldKey string, expected []byte
 	return outcome == 1, nil
 }
 
-// ScanPrefix visits every entry whose key starts with prefix. SCAN is not a
-// snapshot: see PrefixScanner for what a caller may miss.
+// scanPrefixScript reads every key under a prefix, with its value, in one step.
+// SCAN from the client can miss an entry that Replace moves to a new key while
+// the scan runs, so its caller could take a live entry for a missing one.
+var scanPrefixScript = redis.NewScript(`
+local found, seen, cursor = {}, {}, '0'
+repeat
+  local page = redis.call('SCAN', cursor, 'MATCH', ARGV[1], 'COUNT', 1000)
+  cursor = page[1]
+  for _, key in ipairs(page[2]) do
+    if not seen[key] then
+      seen[key] = true
+      local value = redis.call('GET', key)
+      if value then
+        found[#found + 1] = key
+        found[#found + 1] = value
+      end
+    end
+  end
+until cursor == '0'
+return found
+`)
+
+// ScanPrefix visits a snapshot of the entries whose key starts with prefix.
 func (c *RedisCache) ScanPrefix(ctx context.Context, prefix string, visit func(key string, value []byte) error) error {
-	seen := make(map[string]struct{})
-	iter := c.client.Scan(ctx, 0, prefix+"*", 1000).Iterator()
-	for key := range iter.Vals(ctx) {
-		if _, dup := seen[key]; dup {
-			continue
-		}
-		seen[key] = struct{}{}
-		value, err := c.Get(ctx, key)
-		if err != nil {
-			return err
-		}
-		if value == nil {
-			continue // removed or expired since SCAN returned its key
-		}
-		if err := visit(key, value); err != nil {
-			return err
-		}
-	}
-	if err := iter.Err(); err != nil {
+	found, err := scanPrefixScript.Run(ctx, c.client, nil, prefix+"*").StringSlice()
+	if err != nil {
 		return fmt.Errorf("redis scan: %w", err)
+	}
+	for i := 0; i+1 < len(found); i += 2 {
+		if err := visit(found[i], []byte(found[i+1])); err != nil {
+			return err
+		}
 	}
 	return nil
 }

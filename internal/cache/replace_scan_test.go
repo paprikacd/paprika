@@ -3,6 +3,7 @@ package cache
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -102,6 +103,37 @@ func TestScanPrefixVisitsLiveMatchesOnly(t *testing.T) {
 
 			stop := errors.New("stop")
 			assert.ErrorIs(t, store.ScanPrefix(ctx, "mcp:refresh:", func(string, []byte) error { return stop }), stop)
+		})
+	}
+}
+
+// An entry that keeps moving to a new key is in every scan exactly once.
+func TestScanPrefixNeverMissesAMovingEntry(t *testing.T) {
+	for name, store := range grantStores(t) {
+		t.Run(name, func(t *testing.T) {
+			ctx := t.Context()
+			require.NoError(t, store.Set(ctx, "mcp:refresh:0", []byte("grant"), time.Hour))
+			var done atomic.Bool
+			var mover sync.WaitGroup
+			mover.Go(func() {
+				for i := 0; !done.Load(); i++ {
+					from, to := fmt.Sprintf("mcp:refresh:%d", i), fmt.Sprintf("mcp:refresh:%d", i+1)
+					moved, err := store.Replace(ctx, from, []byte("grant"), to, []byte("grant"), time.Hour)
+					if !assert.NoError(t, err) || !assert.True(t, moved) {
+						return
+					}
+				}
+			})
+			for range 200 {
+				visits := 0
+				assert.NoError(t, store.ScanPrefix(ctx, "mcp:refresh:", func(string, []byte) error {
+					visits++
+					return nil
+				}))
+				assert.Equal(t, 1, visits)
+			}
+			done.Store(true)
+			mover.Wait()
 		})
 	}
 }

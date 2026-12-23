@@ -120,19 +120,13 @@ func (s *Server) liveGrants(ctx context.Context, match func(*liveGrant) bool) ([
 // or wins, and then the next pass removes its successor. A caller who may not
 // end the grant gets errOAuthGrantNotFound, the same as for an unknown ID.
 func (s *Server) endGrant(ctx context.Context, id string, allowed func(*refreshRecord) bool) (*refreshRecord, error) {
-	misses := 0
 	for range maxEndGrantPasses {
 		grants, err := s.liveGrants(ctx, func(g *liveGrant) bool { return g.id == id && allowed(&g.record) })
 		if err != nil {
 			return nil, err
 		}
 		if len(grants) == 0 {
-			// A scan that is not a snapshot can miss a grant while it renews.
-			misses++
-			if misses > 1 {
-				return nil, errOAuthGrantNotFound
-			}
-			continue
+			return nil, errOAuthGrantNotFound
 		}
 		payload, err := s.cache.GetDel(ctx, grants[0].key)
 		if err != nil {
