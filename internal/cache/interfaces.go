@@ -49,10 +49,10 @@ var (
 	errReplaceSuccessorExists = errors.New("cache replacement key already exists")
 )
 
-// PrefixScanner visits every live entry whose key starts with prefix. It is
-// for rare administrative reads, not a request path: a backend may read its
-// whole keyspace. Each key is visited at most once. A backend without
-// snapshots can miss an entry that is replaced under another key mid-scan.
+// PrefixScanner visits every live entry whose key starts with prefix, as of one
+// moment: an entry being moved by Replace is seen under its old key or its new
+// one. It is for rare administrative reads, not a request path: a backend may
+// read its whole keyspace.
 type PrefixScanner interface {
 	ScanPrefix(ctx context.Context, prefix string, visit func(key string, value []byte) error) error
 }
