@@ -75,6 +75,8 @@ try {
     await context.route("**/*", route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort())
     const open = (route = "workloads") => page.goto(origin + base + "/dashboard/" + route + "/?namespace=paprika-sandbox-local")
     const button = name => page.getByRole("button", { name, exact: true })
+    const link = name => page.getByRole("link", { name, exact: true })
+    const tab = name => page.getByRole("group", { name: "Workloads by state" }).getByRole("button", { name: new RegExp("^" + name) })
     const shot = async (state, reset = true) => {
       await page.evaluate(async reset => {
         await document.fonts.ready
@@ -83,13 +85,13 @@ try {
       }, reset)
       const values = await page.evaluate(() => {
         const h = document.querySelector("h1")
-        const board = document.querySelector("[data-slot=blueprint]")
+        const board = document.querySelector("[data-line-entry]")
         const rect = el => el ? { y: Math.round(el.getBoundingClientRect().top), height: Math.round(el.getBoundingClientRect().height) } : null
         const buttons = [...document.querySelectorAll("button")].filter(x => x.getClientRects().length)
         return { route: location.pathname + location.search, scrollY, width: innerWidth, documentWidth: document.documentElement.scrollWidth, fonts: document.fonts.status,
           titleFont: h ? getComputedStyle(h).fontFamily : "", canvas: getComputedStyle(document.body).backgroundColor, border: board && getComputedStyle(board).borderColor,
           overflow: [...document.querySelectorAll("body *")].filter(el => el.getBoundingClientRect().right > document.documentElement.clientWidth + 1 && getComputedStyle(el).position !== "fixed").slice(0, 12).map(el => [el.tagName,el.getAttribute("data-slot") || el.className?.toString().slice(0, 65),Math.round(el.getBoundingClientRect().right)]),
-          row: rect(buttons.find(x => x.getAttribute("aria-label") === "image-review" || x.textContent.trim() === "image-review")), action: rect(buttons.find(x => x.textContent.trim() === "Submit a run")),
+          row: rect([...document.querySelectorAll("a")].find(x => x.textContent.trim() === "image-review")), action: rect(buttons.find(x => x.textContent.trim() === "Submit a run")),
           focus: document.activeElement?.textContent?.trim().slice(0, 55) }
       })
       const file = state + "-" + width + ".png"
@@ -97,7 +99,7 @@ try {
       receipts.push({ file, height, dpr: 1, theme: "light", ...values })
     }
     await open()
-    await button("console-build").waitFor()
+    await link("console-build").waitFor()
     if (!mobile) await page.getByText("AUD 0.0015", { exact: true }).waitFor()
     await shot("inventory")
     const toolbar = button("Search commands")
@@ -111,8 +113,7 @@ try {
       await button("Fleet scope").click()
       await page.getByText("Stage", { exact: true }).first().waitFor()
       await button("Fleet scope").click()
-      assert.equal(await page.getByRole("region", { name: /^Inspect / }).count(), 0)
-      const target = await button("image-review").boundingBox()
+      const target = await link("image-review").boundingBox()
       assert.ok(target.height >= 44, "Touch row must be at least 44 CSS pixels tall")
     } else {
       const brand = page.locator("[data-dashboard-desktop-sidebar] img")
@@ -120,58 +121,55 @@ try {
     }
     const filter = page.getByRole("searchbox", { name: "Filter workloads" })
     await filter.pressSequentially("image-review")
-    await button("console-build").waitFor({ state: "detached" })
+    await link("console-build").waitFor({ state: "detached" })
     assert.equal(new URL(page.url()).searchParams.get("q"), "image-review")
     await filter.fill("no-matches")
-    await button("Clear inventory filters").click()
-    await button("console-build").waitFor()
-    await button("Needs attention").click()
-    await button("console-build").waitFor({ state: "detached" })
-    await button("Needs attention").click()
-    await button("image-review").focus()
+    await button("Clear the filters").click()
+    await link("console-build").waitFor()
+    await tab("In trouble").click()
+    await link("console-build").waitFor({ state: "detached" })
+    await tab("All").click()
+    await link("image-review").focus()
     await page.keyboard.press("Enter")
     await page.getByText(/the local fixture models busybox/).first().waitFor()
     assert.ok(await button("Submit a run").isDisabled())
     await shot("failed-detail", false)
-    const condition = page.getByRole("region", { name: "Readiness condition" })
-    const readiness = await condition.boundingBox()
-    const usage = await page.getByRole("heading", { name: "Resource usage" }).boundingBox()
-    assert.ok(readiness && usage && readiness.y < usage.y, "Failed readiness comes before the usage table")
-    if (mobile) {
-      assert.equal(await page.getByRole("table", { name: "Workload inventory" }).count(), 0)
-      await button("Inventory").click()
-      assert.ok(await button("image-review").evaluate(el => el === document.activeElement), "Back restores the selected row")
-    }
-    await button("console-build").click()
+    const readiness = await page.getByRole("region", { name: "Readiness condition" }).boundingBox()
+    const usage = await page.getByRole("group", { name: "Processor" }).boundingBox()
+    assert.ok(readiness && usage && readiness.y < usage.y, "Failed readiness comes before the use")
+    assert.equal(await page.getByRole("table", { name: "Workloads" }).count(), 0)
+    await link("All workloads").click()
+    await link("image-review").waitFor()
+    assert.ok(await link("image-review").evaluate(el => el === document.activeElement), "Back restores the selected row")
+    await link("console-build").click()
     await page.getByText("AUD 0.0015", { exact: true }).waitFor()
     assert.ok(await page.getByText("0 mCPU", { exact: true }).isVisible())
-    await button("Runs (1)").click()
-    await page.getByText("console-echo", { exact: true }).waitFor()
+    await page.getByRole("table", { name: "Runs" }).getByText("console-echo", { exact: true }).waitFor()
     await shot("run-history", false)
-    await button("Placement").click()
+    await button("Setup").click()
     await page.getByText(fixture.workloads[0].uid, { exact: true }).waitFor()
     await button("Submit a run").click()
     await page.getByRole("dialog").waitFor()
     await page.keyboard.press("Escape")
-    if (mobile) await button("Inventory").click()
+    await link("All workloads").click()
     await button("Create workload").click()
     await page.getByRole("dialog").waitFor()
     await shot("create", false)
     await page.keyboard.press("Escape")
     listState = "loading"
     await open()
-    await page.getByText("Loading workload inventory…", { exact: true }).waitFor()
+    await page.getByRole("heading", { name: "Reading workloads" }).waitFor()
     await shot("loading")
     listState = "empty"; releaseList()
-    await page.getByText("No workloads in this scope.", { exact: true }).waitFor()
+    await page.getByText("No workloads in this scope", { exact: true }).waitFor()
     await shot("empty")
     listState = "error"
     await open()
-    await button("Retry inventory").waitFor()
+    await button("Try again").waitFor()
     await shot("error")
     listState = "normal"
-    await button("Retry inventory").click()
-    await button("console-build").waitFor()
+    await button("Try again").click()
+    await link("console-build").waitFor()
     await open("rollouts")
     await page.getByText("No rollouts in flight", { exact: true }).waitFor()
     await shot("rollouts")

@@ -92,8 +92,9 @@ export async function exerciseInterfaces(page, origin, address, witness, uiRunNa
     assert.equal(detail.workload.providerId, witness.proof.podUID)
     assert.equal(detail.runs.find(r => r.name === runName).outcomeMessage, output + "\n")
     assert.ok(detail.runs.some(r => r.name === uiRunName && r.exitCode === 0))
-    const item = page.getByRole("listitem").filter({ has: page.getByText(runName, { exact: true }) })
-    await item.getByText(output, { exact: false }).waitFor({ timeout: 30_000 })
+    // The table names the run. What it printed is beside it, once it is picked.
+    await page.getByRole("table", { name: "Runs" }).getByRole("button", { name: runName, exact: true }).click({ timeout: 30_000 })
+    await page.getByRole("region", { name: "Run details" }).getByText(output, { exact: false }).waitFor()
     witness.checkRun(runName, command, output + "\n", run, surface)
   }
   witness.proof.interfaces = { mcpProtocol: mcp.version, connectProtocol: "1", browser: "Chromium",

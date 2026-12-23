@@ -41,11 +41,10 @@ async function submit(command, expectedCode, output) {
   await dialog.getByLabel("Arguments (one per line)").fill(command.slice(1).join("\n"))
   const name = await dialog.getByLabel("Run name").inputValue()
   await dialog.getByRole("button", { name: "Submit a run" }).click()
-  await page.getByRole("button", { name: /^Runs \(/ }).click()
-  const item = page.getByRole("listitem").filter({ has: page.getByText(name, { exact: true }) })
-  await item.getByText(new RegExp(`Exit ${expectedCode}\\b`)).waitFor({ timeout: 60_000 })
+  const item = page.getByRole("table", { name: "Runs" }).getByRole("row").filter({ has: page.getByText(name, { exact: true }) })
+  await item.getByRole("cell", { name: String(expectedCode), exact: true }).last().waitFor({ timeout: 60_000 })
   const phase = expectedCode === 0 ? "Succeeded" : "Failed"
-  await item.getByText(phase, { exact: true }).waitFor()
+  await item.getByText(expectedCode === 0 ? "Worked" : "Failed", { exact: true }).waitFor()
   if (witness) {
     const run = (await detail()).runs.find(r => r.name === name)
     assert.equal(run.phase, phase)
@@ -69,8 +68,8 @@ try {
   assert.equal(response.status(), 200)
   uid = (await response.json()).workload.uid
   assert.ok(uid)
-  await page.getByRole("row").filter({ has: page.getByRole("button", { name, exact: true }) }).getByText("Ready", { exact: true }).waitFor({ timeout: 120_000 })
-  await page.getByRole("button", { name, exact: true }).click()
+  await page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) }).getByText("Ready", { exact: true }).waitFor({ timeout: 120_000 })
+  await page.getByRole("link", { name, exact: true }).click()
   if (process.env.PAPRIKA_AGENT_KUBECONFIG) {
     witness = observeAgent(process.env.PAPRIKA_AGENT_KUBECONFIG, namespace, (await detail()).workload)
   }
@@ -92,8 +91,8 @@ try {
       await page.screenshot({ path: path.join(artifactDir, "workloads-runs.png"), fullPage: true })
     }
   }
-  await page.getByRole("button", { name: "Overview", exact: true }).click()
-  await page.getByRole("heading", { name: "Resource usage" }).waitFor()
+  await page.getByRole("button", { name: "Uses", exact: true }).click()
+  await page.getByRole("group", { name: "Processor" }).waitFor()
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 960 })
     await page.evaluate(() => document.fonts.ready)
@@ -103,15 +102,15 @@ try {
       await page.screenshot({ path: path.join(artifactDir, `workloads-${width}.png`), fullPage: true })
     }
   }
-  await page.getByRole("button", { name: "Inventory", exact: true }).click()
-  const row = page.getByRole("button", { name, exact: true })
-  assert.ok(await row.evaluate(el => el === document.activeElement), "Inventory returns focus to the chosen instance")
+  await page.getByRole("link", { name: "All workloads", exact: true }).click()
+  const row = page.getByRole("link", { name, exact: true })
+  await row.waitFor()
+  assert.ok(await row.evaluate(el => el === document.activeElement), "The list returns focus to the chosen instance")
   await row.press("Enter")
   await page.getByRole("button", { name: "Terminate", exact: true }).click()
   await dialog.getByLabel(`Enter ${name} to confirm`).fill(name)
   await dialog.getByRole("button", { name: "Terminate workload" }).click()
-  // The narrow inspector hides the inventory even while the workload exists.
-  // Confirm deletion against the API and then the visible inventory.
+  // Confirm deletion against the API and then the visible list.
   const deadline = Date.now() + 30_000
   while (true) {
     const inventory = await page.request.post(rpc("ListWorkloads"), { data: { namespace }, headers: { "Connect-Protocol-Version": "1" } })
@@ -121,8 +120,8 @@ try {
     await new Promise(done => setTimeout(done, 200))
   }
   await page.setViewportSize({ width: 1440, height: 960 })
+  await page.getByRole("link", { name: "All workloads", exact: true }).click()
   await page.getByRole("button", { name: "Refresh workloads" }).click()
-  await page.getByRole("heading", { name: "Workload inventory" }).waitFor()
   await row.waitFor({ state: "detached" })
   if (witness) {
     witness.checkCleanup()
