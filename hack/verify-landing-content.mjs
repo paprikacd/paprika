@@ -12,7 +12,7 @@ const destination = resolve(process.argv[2]);
 const manifest = readManifest();
 const analytics = readAnalyticsConfig();
 const items = [...manifest.docs, ...manifest.posts, ...manifest.comparisons];
-const routes = ['', 'tour.html', 'charts/', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)];
+const routes = ['', 'insights.html', 'tour.html', 'charts/', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)];
 const htmlRoutes = routes.filter((route) => route !== 'charts/').concat('404.html');
 const canonicalBase = new URL(siteURL);
 const contentRoutes = new Set(['kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)]);
@@ -176,7 +176,7 @@ for (const route of htmlRoutes) {
   else assert.ok(!meta.some((tag) => tag.name === 'robots' && /noindex/i.test(tag.content)), `Public page marked noindex: ${route}`);
   const structured = [...head.matchAll(/<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gi)].map((match) => JSON.parse(match[1]));
   assert.ok(structured.length, `Missing structured data: ${route}`);
-  const entities = (!route || contentRoutes.has(route)) ? verifyStructuredData(structured, html, route, title, description) : null;
+  const entities = (!route || route === 'insights.html' || contentRoutes.has(route)) ? verifyStructuredData(structured, html, route, title, description) : null;
   if (contentRoutes.has(route)) {
     assert.ok(links.some((tag) => tag.type === 'application/rss+xml'), `Missing RSS autodiscovery: ${route}`);
     const graph = structured.flatMap((schema) => schema['@graph'] || [schema]);
@@ -273,7 +273,7 @@ for (const route of [...routes, '404.html']) {
     verifyURL(attributes(consentLoaders[0][0]).src, route, { asset: true });
   }
 }
-for (const privatePath of ['node_modules', 'content', 'package.json', 'package-lock.json', 'build-content.mjs', 'analytics.test.mjs', 'verify-browser.mjs', 'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs', 'k8s-tools.test.mjs', 'seo-contracts.test.mjs']) {
+for (const privatePath of ['node_modules', 'content', 'package.json', 'package-lock.json', 'build-content.mjs', 'analytics.test.mjs', 'verify-browser.mjs', 'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs', 'k8s-tools.test.mjs', 'seo-contracts.test.mjs', 'line/line.test.mjs', 'line/render.mjs', 'line/catalogue.mjs', 'line/chart-drawings']) {
   assert.ok(!existsSync(join(destination, privatePath)), `Build source should not be published: ${privatePath}`);
 }
 assert.equal(failures.length, 0, `Public content verification failed:\n${failures.join('\n')}`);

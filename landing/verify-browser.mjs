@@ -170,28 +170,112 @@ async function visit(page, path) {
   await identity(page, path);
 }
 
-async function deploymentImage(page, filename) {
-  const image = page.locator('.deployment-diagram img');
-  await image.scrollIntoViewIfNeeded();
-  await page.waitForFunction((filename) => {
-    const image = document.querySelector('.deployment-diagram img');
-    return image?.complete && image.naturalWidth > 0 && new URL(image.currentSrc).pathname.endsWith(`/${filename}`);
-  }, filename);
-  await image.evaluate((element) => element.decode());
-  await page.waitForFunction(() => {
-    const workbench = document.querySelector('#deployment [data-gamma-tabs]');
-    return getComputedStyle(workbench).opacity === '1';
-  });
+async function stillLoaded(page, selector) {
+  const still = page.locator(`${selector} img:visible`).first();
+  await still.scrollIntoViewIfNeeded();
+  await page.waitForFunction((query) => [...document.querySelectorAll(`${query} img`)]
+    .some((image) => getComputedStyle(image).display !== 'none' && image.complete && image.naturalWidth > 0), selector);
 }
 
-async function deploymentTabs(page, device) {
-  const suffix = device === 'mobile' ? '-mobile' : '';
-  for (const phase of ['source', 'build', 'apply', 'observe']) {
-    await page.locator(`#deploy-${phase}-tab`).click();
-    await deploymentImage(page, `deployment-${phase}${suffix}.svg`);
-    assert(await page.locator(`#deploy-${phase}`).isVisible());
+// The front page: every still loads, every example answers, and the keyboard can leave a chart it opened.
+async function frontPage(page, device) {
+  const shot = async (selector, name) => {
+    const part = page.locator(selector);
+    await part.scrollIntoViewIfNeeded();
+    await part.screenshot({ path: resolve(artifacts, `${device}-${name}.png`), animations: 'disabled' });
+  };
+  for (const picture of ['.pl-field .pl-art', '.pl-mown', '.pl-crop', '.pl-hills', '.pl-gate', '.pl-foot-pic']) await stillLoaded(page, picture);
+
+  const pipelines = page.locator('#pipelines');
+  await pipelines.getByRole('button', { name: 'Policy test fails' }).click();
+  await pipelines.getByText('2 denials').waitFor({ state: 'visible' });
+  await shot('#pipelines', 'pipelines-failed');
+  await pipelines.getByRole('button', { name: 'Clean run' }).click();
+
+  const promotion = page.locator('#promotion');
+  await promotion.getByRole('button', { name: 'Approve for production' }).click();
+  await promotion.getByText('Release 42 is rolling out').waitFor({ state: 'visible' });
+  assert(await promotion.getByRole('button', { name: 'Start again' }).evaluate((button) => button === document.activeElement), 'Approving leaves the keyboard on the button that follows');
+  await promotion.getByRole('button', { name: 'Start again' }).click();
+
+  const rollouts = page.locator('#rollouts');
+  const share = rollouts.locator('[data-ro="share"]');
+  await rollouts.getByRole('button', { name: 'Move to 50%' }).click();
+  assert.equal(await share.innerText(), '50%');
+  await shot('#rollouts', 'rollouts');
+  for (const [example, steps] of [['Errors spike', ['Move to 10%', 'Move to 25%']], ['No data', ['Move to 10%']]]) {
+    await rollouts.getByRole('button', { name: example }).click();
+    for (const step of steps) await rollouts.getByRole('button', { name: step }).click();
+    assert.equal(await share.innerText(), '0%', `${example}: rolled back`);
+    assert.equal(await rollouts.locator('[data-ro="advance"]').isVisible(), false);
   }
-  await page.locator('.deployment-diagram').screenshot({ path: resolve(artifacts, `${device}-deployment.png`) });
+
+  const runtimes = page.locator('#runtimes');
+  await runtimes.getByText('Knative services').click();
+  assert(await runtimes.getByText('image-resizer').isVisible());
+  await shot('#runtimes', 'runtimes');
+
+  const wall = page.locator('[data-chart-wall]');
+  assert.equal(await wall.locator('.cw-c:visible').count(), device === 'mobile' ? 7 : 14, 'The wall starts with a first screen of charts');
+  await shot('#insights', 'insights');
+  await wall.locator('[data-wall-group="kubernetes"]').click();
+  assert(await wall.locator('.cw-c:visible').evaluateAll((tiles) => tiles.length > 0 && tiles.every((tile) => tile.dataset.group === 'kubernetes')));
+  await wall.locator('[data-wall-group="all"]').click();
+  await page.locator('[data-show-all]').click();
+  assert.equal(await wall.locator('.cw-c:visible').count(), await wall.locator('.cw-c').count(), 'Show all shows every chart');
+  await wall.getByRole('button', { name: 'Ember' }).click();
+  const enlarge = wall.locator('[data-enlarge]').first();
+  await enlarge.click();
+  await wall.getByRole('dialog').waitFor({ state: 'visible' });
+  await page.screenshot({ path: resolve(artifacts, `${device}-chart-large.png`), animations: 'disabled' });
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await wall.getByRole('dialog').count(), 1, 'Arrow keys go from chart to chart');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Escape');
+  assert.equal(await wall.getByRole('dialog').count(), 0, 'Escape closes a large chart');
+  assert(await enlarge.evaluate((button) => button === document.activeElement), 'Closing gives the keyboard its place back');
+
+  const agents = page.locator('#agents');
+  await agents.getByRole('button', { name: 'Let it change things' }).click();
+  assert.equal(await agents.locator('[data-gate-word]').innerText(), 'open');
+  assert.match(await agents.locator('[data-trail]').innerText(), /rollback_release/);
+  await agents.getByRole('button', { name: 'Codex', exact: true }).click();
+  assert(await agents.locator('#mcp-codex-command').isVisible());
+  await shot('#agents', 'agents');
+
+  await page.locator('[data-theme-toggle]').click();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  await stillLoaded(page, '.pl-field .pl-art');
+  await page.screenshot({ path: resolve(artifacts, `${device}-home-dark.png`), fullPage: true, animations: 'disabled' });
+  await page.reload({ waitUntil: 'load' });
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'The theme is remembered');
+  await page.locator('[data-theme-toggle]').click();
+  assertions += 1;
+}
+
+// The Insights demo: six dashboards, one timeline each.
+async function insightsDemo(page, device) {
+  const boards = page.locator('[data-board]');
+  for (let index = await boards.count() - 1; index >= 0; index -= 1) {
+    await boards.nth(index).click();
+    assert.equal(await page.locator('h1').innerText(), await boards.nth(index).innerText());
+    assert.equal(await page.locator('[data-board-charts]:visible').count(), 1, 'One dashboard shows at a time');
+    assert.equal(await page.locator('[data-timeline] .dm-r').count(), 3);
+  }
+  const timeline = page.locator('[data-timeline]');
+  await page.getByRole('button', { name: '7 days' }).click();
+  assert.match(await timeline.innerText(), /days ago/);
+  await page.getByRole('button', { name: '1 day' }).click();
+  await page.getByRole('switch', { name: 'Last week' }).click();
+  assert.equal(await timeline.locator('.dm-was').count(), 3);
+  await page.getByRole('switch', { name: 'What changed' }).click();
+  assert.equal(await timeline.locator('.dm-e').count(), 0);
+  await page.getByRole('switch', { name: 'What changed' }).click();
+  await timeline.focus();
+  for (let press = 0; press < 12; press += 1) await page.keyboard.press('ArrowLeft');
+  assert.match(await timeline.locator('[data-at]').first().innerText(), /^at \d\d:\d\d$/, 'Arrow keys read the timeline');
+  await page.screenshot({ path: resolve(artifacts, `${device}-insights.png`), fullPage: true, animations: 'disabled' });
+  assertions += 1;
 }
 
 async function structuredDataMatchesPage(page, path) {
@@ -328,98 +412,7 @@ async function run() {
   });
   assert.equal(traversalStatus, 403, 'Preview must reject path traversal');
   browser = await chromium.launch({ headless: true, timeout: 20000 });
-  const routes = ['', 'docs/', 'blog/', 'docs/getting-started/', 'blog/kubernetes-health-vs-drift/'];
-  async function platformUplift(page, device) {
-    // 1. Orchestration CLI workflow preview
-    const orch = page.locator('[data-orch-explorer]');
-    await orch.scrollIntoViewIfNeeded();
-    await orch.locator('[data-orch-flow="apply"]').click();
-    assert.match(await orch.locator('[data-orch-output]').innerText(), /ValidatePipelineYAML|DRY-RUN/i);
-    if (device === 'desktop') {
-      await page.locator('[data-orch-explorer]').screenshot({ path: resolve(artifacts, 'desktop-orchestration.png'), animations: 'disabled' });
-    }
-
-    // 2. Rollouts & Healthchecking workbench (Canary rollback, fail-closed hold, Blue-Green switchback)
-    const rollouts = page.locator('[data-rollouts-workbench]');
-    await rollouts.scrollIntoViewIfNeeded();
-    await rollouts.locator('[data-canary-step="3"]').click();
-    assert.match(await rollouts.locator('[data-canary-split]').innerText(), /Canary 50%/);
-    await rollouts.locator('[data-canary-probe="error-spike"]').click();
-    assert.match(await rollouts.locator('[data-canary-split]').innerText(), /Canary 0%/);
-    assert.match(await rollouts.locator('[data-canary-badge]').innerText(), /Auto Rollback/i);
-    await rollouts.locator('[data-canary-router="istio"]').click();
-    assert.match(await rollouts.locator('[data-canary-yaml]').innerText(), /provider: istio/);
-    await rollouts.locator('[data-canary-probe="zero-traffic"]').click();
-    assert.match(await rollouts.locator('[data-canary-badge]').innerText(), /Fail-Closed Hold/i);
-    await rollouts.locator('[data-canary-probe="healthy"]').click();
-    await rollouts.locator('[data-canary-step="2"]').click();
-    await rollouts.locator('[data-canary-router="gateway-api"]').click();
-    await rollouts.screenshot({ path: resolve(artifacts, `${device}-rollouts.png`), animations: 'disabled' });
-
-    await rollouts.locator('[data-rollout-mode="bluegreen"]').click();
-    assert(await rollouts.locator('#rollout-panel-bluegreen').isVisible(), `${device}: Blue-Green panel visible`);
-    await rollouts.locator('[data-bg-state="switchback"]').click();
-    assert.match(await rollouts.locator('[data-bg-verdict-title]').innerText(), /Switchback/i);
-    await rollouts.locator('[data-rollout-mode="canary"]').click();
-
-    // 3. Multi-Runtime Pod Compute & Sandboxes explorer
-    const runtimes = page.locator('[data-runtimes-explorer]');
-    await runtimes.scrollIntoViewIfNeeded();
-    await runtimes.locator('.uplift-board').screenshot({ path: resolve(artifacts, `${device}-runtimes.png`), animations: 'disabled' });
-    await runtimes.locator('[data-runtime-key="knative"]').click();
-    assert.match(await runtimes.locator('[data-rt-manifest]').innerText(), /serving\.knative\.dev\/v1/);
-    await runtimes.locator('[data-runtime-row="instance"]').click();
-    assert.match(await runtimes.locator('[data-rt-name]').innerText(), /Dedicated Instances/);
-    await runtimes.locator('[data-runtime-key="sandbox"]').click();
-
-    // 4. Incident, Tracing Alerts, Event Correlation & MCP workbench
-    const corr = page.locator('[data-correlation-workbench]');
-    await corr.scrollIntoViewIfNeeded();
-    await corr.screenshot({ path: resolve(artifacts, `${device}-correlation-alert.png`), animations: 'disabled' });
-    await corr.locator('[data-corr-step="trace"]').click();
-    assert.match(await corr.locator('[data-corr-stage]').innerText(), /pgxpool\.Acquire/);
-    assert.match(await corr.locator('[data-corr-mcp-code]').innerText(), /query_traces/);
-    await corr.locator('[data-corr-span="0"]').click();
-    assert.match(await corr.locator('[data-corr-span-detail]').innerText(), /edge-gateway/);
-    await corr.locator('[data-corr-span="3"]').click();
-    await corr.screenshot({ path: resolve(artifacts, `${device}-correlation-trace.png`), animations: 'disabled' });
-    await corr.locator('[data-corr-step="events"]').click();
-    assert.match(await corr.locator('[data-corr-mcp-code]').innerText(), /list_events/);
-    await corr.locator('[data-corr-step="health"]').click();
-    assert.match(await corr.locator('[data-corr-mcp-endpoint]').innerText(), /POST \/mcp/);
-    await corr.locator('[data-corr-step="dashboard"]').click();
-    assert.match(await corr.locator('[data-corr-stage]').innerText(), /tracing-alert-correlation/);
-    await corr.locator('[data-corr-mcp-mode="author"]').click();
-    assert.match(await corr.locator('[data-corr-mcp-code]').innerText(), /validate_dashboard/);
-    if (device === 'desktop') {
-      await corr.screenshot({ path: resolve(artifacts, 'desktop-correlation-dashboard.png'), animations: 'disabled' });
-    }
-    await corr.locator('[data-corr-scenario="search-shard-fanout"]').click();
-    assert.match(await corr.locator('[data-corr-app-meta]').innerText(), /search\/search-indexer/);
-    await corr.locator('[data-corr-mcp-mode="step"]').click();
-    await corr.locator('[data-corr-scenario="checkout-db-pool"]').click();
-    await corr.locator('[data-corr-step="alert"]').click();
-
-    // 5. Instant Interactive Telemetry Playground inside #dashboards
-    const pg = page.locator('[data-telemetry-playground]');
-    await pg.scrollIntoViewIfNeeded();
-    await pg.locator('[data-pg-service="payments"]').click();
-    await pg.locator('[data-pg-range="6h"]').click();
-    assert.match(await pg.locator('[data-pg-scrub]').innerText(), /payments-ledger \(6h\)/);
-    await pg.locator('[data-pg-markers]').click();
-    assert.equal(await pg.locator('[data-pg-markers]').getAttribute('aria-pressed'), 'false');
-    await pg.locator('[data-pg-markers]').click();
-    await pg.locator('[data-pg-service="checkout"]').click();
-    await pg.locator('[data-pg-range="1h"]').click();
-    if (device === 'desktop') {
-      await pg.screenshot({ path: resolve(artifacts, 'desktop-dashboards-playground.png'), animations: 'disabled' });
-    }
-    const mission = pg.locator('[data-demo-jump="example-paprika-kubernetes-cluster"]');
-    await mission.click();
-    await page.waitForFunction(() => new URL(document.querySelector('#dashboard-demo-frame').src).searchParams.get('dashboard') === 'example-paprika-kubernetes-cluster');
-    assertions += 5;
-  }
-
+  const routes = ['', 'insights.html', 'docs/', 'blog/', 'docs/getting-started/', 'blog/kubernetes-health-vs-drift/'];
   for (const [device, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
     const { page, context } = await newPage({ viewport });
     try {
@@ -432,9 +425,9 @@ async function run() {
           : device === 'mobile' && path.startsWith('blog/kubernetes-') ? 'mobile-article.png' : null;
         if (screenshot) await page.screenshot({ path: resolve(artifacts, screenshot), fullPage: false, animations: 'disabled' });
         if (path === '') {
-          await deploymentTabs(page, device);
-          await platformUplift(page, device);
+          await frontPage(page, device);
         }
+        if (path === 'insights.html') await insightsDemo(page, device);
       }
       if (device === 'mobile') {
         await visit(page, 'docs/');
@@ -454,7 +447,7 @@ async function run() {
         await tocAnchor(page);
       }
     } finally { await context.close(); }
-    console.log(`PASS ${device}: five page types, metadata, layout, all four decoded lifecycle diagrams${device === 'mobile' ? ', menu and contents navigation' : ''}`);
+    console.log(`PASS ${device}: six page types, metadata, layout, the front page's examples and the Insights demo${device === 'mobile' ? ', menu and contents navigation' : ''}`);
   }
 
   for (const [device, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
@@ -520,78 +513,6 @@ async function run() {
       assert.match(await preview.locator('iframe').getAttribute('src'), /\/charts\/#kubernetes-fleet$/);
       console.log('PASS ' + device + ': five synthetic dashboard demos, themed controls, accessible data states, decoded illustrations and on-demand gallery');
     } finally { await demoContext.close(); }
-  }
-
-  for (const [device, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
-    const suffix = device === 'mobile' ? '-mobile' : '';
-    const unavailable = ['source', 'build'].map((phase) => `${BASE}diagrams/deployment-${phase}${suffix}.svg`);
-    const { page, context } = await newPage({ viewport }, unavailable);
-    try {
-      const failureStatus = device === 'desktop' ? 503 : 200;
-      for (const path of unavailable) {
-        await page.route(`**${path}`, (route) => route.fulfill({ status: failureStatus,
-          contentType: 'image/svg+xml', body: 'Diagram temporarily unavailable' }));
-      }
-      const initialFailure = page.waitForResponse((response) => new URL(response.url()).pathname === unavailable[0]);
-      await visit(page, '');
-      await page.locator('.deployment-diagram').scrollIntoViewIfNeeded();
-      assert.equal((await initialFailure).status(), failureStatus);
-      await deploymentImage(page, `deployment${suffix}.svg`);
-
-      // A failed later phase must show the neutral overview, not the preceding phase's highlight.
-      await page.locator('#deploy-apply-tab').click();
-      await deploymentImage(page, `deployment-apply${suffix}.svg`);
-      const nextFailure = page.waitForResponse((response) => new URL(response.url()).pathname === unavailable[1]);
-      await page.locator('#deploy-build-tab').click();
-      assert.equal((await nextFailure).status(), failureStatus);
-      await deploymentImage(page, `deployment${suffix}.svg`);
-      assert(await page.locator('#deploy-build').isVisible());
-      await page.locator('.deployment-diagram').screenshot({ path: resolve(artifacts, `${device}-deployment-fallback.png`) });
-
-      // Both responsive sources must remain usable after a failed enhancement.
-      await page.setViewportSize(device === 'mobile' ? { width: 1440, height: 1000 } : { width: 390, height: 844 });
-      await deploymentImage(page, `deployment${device === 'mobile' ? '' : '-mobile'}.svg`);
-      await page.locator('#deploy-observe-tab').click();
-      await deploymentImage(page, `deployment-observe${device === 'mobile' ? '' : '-mobile'}.svg`);
-      console.log(`PASS ${device}: failed initial/later phase images retain the overview; resize and subsequent phases recover`);
-    } finally { await context.close(); }
-  }
-
-  const delayed = await newPage();
-  let releaseImages;
-  const pendingImages = new Promise((accept) => { releaseImages = accept; });
-  try {
-    const paths = ['deployment-build.svg', 'deployment-build-mobile.svg'];
-    for (const path of paths) {
-      await delayed.page.route(`**/diagrams/${path}`, async (route) => {
-        await pendingImages;
-        await route.continue();
-      });
-    }
-    await visit(delayed.page, '');
-    await deploymentImage(delayed.page, 'deployment-source.svg');
-    const requested = delayed.page.waitForRequest(`**/diagrams/deployment-build.svg`);
-    await delayed.page.locator('#deploy-build-tab').click();
-    await requested;
-    await deploymentImage(delayed.page, 'deployment.svg');
-    await delayed.page.locator('#deploy-observe-tab').click();
-    await deploymentImage(delayed.page, 'deployment-observe.svg');
-    releaseImages();
-    // Let the delayed SVGs finish decoding before checking that they did not win the race.
-    await delayed.page.evaluate(async (paths) => {
-      await Promise.all(paths.map(async (path) => {
-        const image = new Image();
-        image.src = `./diagrams/${path}`;
-        await image.decode();
-      }));
-      await new Promise((accept) => requestAnimationFrame(() => requestAnimationFrame(accept)));
-    }, paths);
-    await deploymentImage(delayed.page, 'deployment-observe.svg');
-    assert(await delayed.page.locator('#deploy-observe').isVisible());
-    console.log('PASS delayed phase images: overview remains visible while loading; the latest selected phase wins');
-  } finally {
-    releaseImages();
-    await delayed.context.close();
   }
 
   const { page, context } = await newPage();
@@ -727,7 +648,9 @@ async function run() {
     }
     await noJS.page.screenshot({ path: resolve(artifacts, 'mobile-chart-gallery-no-js.png') });
     await visit(noJS.page, '');
-    await deploymentImage(noJS.page, 'deployment-mobile.svg');
+    await stillLoaded(noJS.page, '.pl-field .pl-art');
+    assert.equal(await noJS.page.locator('.js-only:visible').count(), 0, 'No dead controls without JavaScript');
+    assert.equal(await noJS.page.locator('[data-chart-wall] .cw-c:visible').count(), await noJS.page.locator('[data-chart-wall] .cw-c').count(), 'Every chart shows without JavaScript');
     await visit(noJS.page, 'docs/');
     await directory(noJS.page);
     assert.equal(await noJS.page.locator('[data-docs-search]').isVisible(), false);
@@ -750,7 +673,7 @@ async function run() {
     console.log('PASS JavaScript disabled: complete directory, readable guides/articles, no dead enhancement controls');
     const manifest = readManifest();
     const schemaRoutes = [
-      '', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/',
+      '', 'insights.html', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/',
       ...manifest.docs.map((item) => item.route),
       ...manifest.comparisons.map((item) => item.route),
       ...manifest.posts.map((item) => item.route),
@@ -776,11 +699,6 @@ async function run() {
       if (path === 'blog/') {
         assert.equal(await noJS.page.locator('.post-cover img').count(), manifest.posts.length);
         assert.equal(await noJS.page.locator('.topic-article img').count(),
-          Math.min(3, manifest.posts.filter((post) => post.category === 'Dashboarding').length));
-      }
-      if (path === '') {
-        assert.equal(await noJS.page.locator('.reading-thumb img').count(), Math.min(3, manifest.posts.length));
-        assert.equal(await noJS.page.locator('.chart-reading-card img').count(),
           Math.min(3, manifest.posts.filter((post) => post.category === 'Dashboarding').length));
       }
       if (['docs/canary/', 'blog/building-dashboards-with-mcp/'].includes(path)) {
@@ -824,9 +742,16 @@ async function run() {
     console.log('PASS reduced motion: readable content and immediate contents navigation');
   } finally { await reduced.context.close(); }
 
-  // The chart gallery behind the landing showcase must render its catalogue and every showcase route.
-  const showcaseRoutes = [...new Set([...(await readFile(resolve(root, 'index.html'), 'utf8')).matchAll(/data-chart-route="([^"]+)"/g)].map((match) => match[1]))];
-  assert(showcaseRoutes.length >= 5, 'Landing must list the showcase routes');
+  const still = await newPage({ reducedMotion: 'reduce' });
+  try {
+    await visit(still.page, '');
+    await stillLoaded(still.page, '.pl-field .pl-art');
+    assert.equal(await still.page.locator('canvas.is-on').count(), 0, 'The breeze stays off for readers who ask for less motion');
+    console.log('PASS reduced motion on the front page: stills only');
+  } finally { await still.context.close(); }
+
+  // The chart gallery that the wall links to must render its catalogue and a study of each kind.
+  const showcaseRoutes = ['charts', 'kubernetes-fleet', 'performance-workbench', 'finance', 'distributed-systems'];
   const gallery = await newPage({ viewport: { width: 1440, height: 1000 } });
   try {
     await gallery.page.goto(url('charts/#charts'), { waitUntil: 'load' });
@@ -845,33 +770,12 @@ async function run() {
     console.log(`PASS chart gallery: the catalogue and ${showcaseRoutes.length} showcase routes render in Chromium`);
   } finally { await gallery.context.close(); }
 
-  // The demo console behind the landing's dashboards chapter: the chapter switches its frame, and the console opens
-  // every listed dashboard on its sample data without a failed request.
-  const demoDashboards = [...new Set([...(await readFile(resolve(root, 'index.html'), 'utf8')).matchAll(/data-demo-dashboard="([^"]+)"/g)].map((match) => match[1]))];
-  assert(demoDashboards.length >= 26, 'Landing must list every demo dashboard');
-  const statedChartTypes = Number((await readFile(resolve(root, 'index.html'), 'utf8')).match(/<strong data-demo-charts>(\d+)<\/strong>/)?.[1]);
-  assert(statedChartTypes > 0, 'Landing must state how many chart types the demo shows');
-  const chapter = await newPage({ viewport: { width: 1440, height: 1000 } });
-  try {
-    await chapter.page.goto(url(''), { waitUntil: 'load' });
-    const tab = chapter.page.locator('#dashboards .chart-showcase-tabs a').nth(1);
-    const chosen = await tab.getAttribute('data-demo-dashboard');
-    await tab.scrollIntoViewIfNeeded();
-    await tab.click();
-    await chapter.page.waitForFunction((id) => new URL(document.querySelector('#dashboard-demo-frame').src).searchParams.get('dashboard') === id, chosen);
-    assert.equal(await tab.getAttribute('aria-current'), 'true', 'The chosen demo tab is current');
-    assert.equal(await chapter.page.locator('[data-demo-caption]').innerText(), await tab.getAttribute('data-demo-description'), 'The demo caption follows the chosen dashboard');
-    assert.equal(new URL(await chapter.page.locator('[data-demo-open]').getAttribute('href'), chapter.page.url()).searchParams.get('dashboard'), chosen, 'The full-screen link follows the chosen dashboard');
-    assertions += 1;
-    // One tab opens the chart browser in the same frame.
-    const chartsTab = chapter.page.locator('#dashboards .chart-showcase-tabs a[data-demo-view="charts"]');
-    await chartsTab.click();
-    await chapter.page.waitForFunction(() => new URL(document.querySelector('#dashboard-demo-frame').src).searchParams.get('view') === 'charts');
-    assert.equal(await chartsTab.getAttribute('aria-current'), 'true', 'The chart types tab is current');
-    assert.equal(await tab.getAttribute('aria-current'), null, 'The earlier demo tab is no longer current');
-    assert.equal(new URL(await chapter.page.locator('[data-demo-open]').getAttribute('href'), chapter.page.url()).searchParams.get('view'), 'charts', 'The full-screen link follows the chart types tab');
-    assertions += 1;
-  } finally { await chapter.context.close(); }
+  // The console behind the demo page's list: it opens every listed dashboard on its sample data without a failed request.
+  const insights = await readFile(resolve(root, 'insights.html'), 'utf8');
+  const demoDashboards = [...insights.matchAll(/data-demo-dashboard="([^"]+)"/g)].map((match) => match[1]);
+  assert(demoDashboards.length >= 26, 'The Insights demo page must list every demo dashboard');
+  const statedChartTypes = Number(insights.match(/<strong data-demo-charts>(\d+)<\/strong>/)?.[1]);
+  assert(statedChartTypes > 0, 'The Insights demo page must state how many chart types the demo shows');
   const demo = await newPage({ viewport: { width: 1440, height: 1000 } });
   // The console's API paths are outside this site. The demo page answers them itself, so no request may leave it.
   demo.page.on('request', (req) => {
@@ -909,7 +813,7 @@ async function run() {
     await demo.page.goto(url('demo/dashboard/insights/?view=charts'), { waitUntil: 'load' });
     await demo.page.locator('[data-chart-browser]').waitFor({ state: 'visible', timeout: 20000 });
     await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
-    assert.equal(await demo.page.getByRole('tablist', { name: 'Chart types' }).getByRole('tab').count(), statedChartTypes, 'The chart browser shows the number of chart types the landing page states');
+    assert.equal(await demo.page.getByRole('tablist', { name: 'Chart types' }).getByRole('tab').count(), statedChartTypes, 'The chart browser shows the number of chart types the demo page states');
     await demo.page.getByRole('tab', { name: /^Distribution heatmap/ }).click();
     await demo.page.getByRole('tabpanel', { name: 'Distribution heatmap' }).waitFor();
     assert.equal(new URL(demo.page.url()).searchParams.get('chart'), 'distribution-heatmap', 'A chart type has its own address');

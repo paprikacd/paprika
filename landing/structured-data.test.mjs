@@ -56,11 +56,12 @@ test('engineering articles require safe, distinct, self-contained local SVG cove
 test('every published article ties its schema image to a visible figure and copied asset', () => {
   const destination = mkdtempSync(join(tmpdir(), 'paprika-article-images-'));
   try {
-    writeFileSync(join(destination, 'index.html'), readFileSync(new URL('index.html', import.meta.url), 'utf8'));
+    for (const name of ['index.html', 'insights.html']) writeFileSync(join(destination, name), readFileSync(new URL(name, import.meta.url), 'utf8'));
     buildContent(destination);
     const manifest = readManifest();
     const blogIndex = readFileSync(join(destination, 'blog/index.html'), 'utf8');
     const homepage = readFileSync(join(destination, 'index.html'), 'utf8');
+    const insights = readFileSync(join(destination, 'insights.html'), 'utf8');
     const sortedPosts = [...manifest.posts].sort((left, right) => right.date.localeCompare(left.date));
     for (const post of sortedPosts) {
       assert.ok(blogIndex.includes(`href="./${post.slug}/"`), `Blog index lists ${post.slug}`);
@@ -69,7 +70,8 @@ test('every published article ties its schema image to a visible figure and copi
     }
     assert.equal((blogIndex.match(/class="post-cover"/g) || []).length, manifest.posts.length);
     assert.equal((blogIndex.match(/class="topic-article"/g) || []).length, Math.min(3, manifest.posts.filter((post) => post.category === 'Dashboarding').length));
-    assert.equal((homepage.match(/class="chart-reading-card"/g) || []).length,
+    const reading = insights.match(/<!-- dashboard-articles:start -->([\s\S]*?)<!-- dashboard-articles:end -->/)[1];
+    assert.equal((reading.match(/href="\.\/blog\//g) || []).length,
       Math.min(3, manifest.posts.filter((post) => post.category === 'Dashboarding').length));
     for (const item of [...manifest.docs, ...manifest.posts]) {
       const html = readFileSync(join(destination, item.route, 'index.html'), 'utf8');
@@ -101,7 +103,7 @@ test('a rebuild replaces homepage schema, decodes metadata and retains one analy
   const destination = mkdtempSync(join(tmpdir(), 'paprika-schema-'));
   try {
     const homepage = join(destination, 'index.html');
-    writeFileSync(homepage, '<html><head><title>Paprika &amp; Kubernetes</title><meta name="description" content="Read &quot;the docs&quot; &amp; deploy. Literal $&."/><!-- structured-data:start --><!-- structured-data:end --></head><body><!-- dashboard-articles:start --><!-- dashboard-articles:end --></body></html>');
+    writeFileSync(homepage, '<html><head><title>Paprika &amp; Kubernetes</title><meta name="description" content="Read &quot;the docs&quot; &amp; deploy. Literal $&."/><!-- structured-data:start --><!-- structured-data:end --></head><body><!-- featured-posts:start --><!-- featured-posts:end --></body></html>');
     buildContent(destination);
     const first = readFileSync(homepage, 'utf8');
     buildContent(destination);
