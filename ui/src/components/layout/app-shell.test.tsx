@@ -65,6 +65,7 @@ describe("AppShell navigation", () => {
       ["Templates", "/dashboard/templates/"],
       ["Clusters", "/dashboard/clusters/"],
       ["Observability", "/dashboard/observability/"],
+      ["Connected agents", "/dashboard/agents/"],
     ])
     // next/link normalises the trailing slash here; `trailingSlash: true`
     // restores it in the export, which e2e asserts against the real build.
@@ -90,10 +91,10 @@ describe("AppShell navigation", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1)
   })
 
-  it("groups destinations under the three fleet sections", () => {
+  it("groups destinations under the fleet and access sections", () => {
     render(<AppShell>Fleet content</AppShell>)
 
-    for (const section of ["Fleet", "Delivery", "Sources"]) {
+    for (const section of ["Fleet", "Delivery", "Sources", "Access"]) {
       expect(
         screen.getByRole("heading", { name: section, level: 2 }),
       ).toBeInTheDocument()
@@ -147,7 +148,7 @@ describe("AppShell navigation", () => {
     const first = within(drawer).getByRole("link", { name: "Paprika operations overview" })
     first.focus()
     await user.tab({ shift: true })
-    expect(within(drawer).getByRole("link", { name: "Observability" })).toHaveFocus()
+    expect(within(drawer).getByRole("link", { name: "Connected agents" })).toHaveFocus()
     await user.tab()
     expect(first).toHaveFocus()
 

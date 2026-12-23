@@ -22,7 +22,7 @@ data:
   resource: {{ $resource | quote }}
   {{- if $existing }}
   {{- range $key, $value := $existing.data }}
-  {{- if hasPrefix "client." $key }}
+  {{- if or (hasPrefix "client." $key) (hasPrefix "name." $key) }}
   {{ $key }}: {{ $value | quote }}
   {{- end }}
   {{- end }}

@@ -94,8 +94,8 @@ func TestDynamicClientRegistrationSurvivesServerReplacementWithoutGrantingAccess
 func TestKubernetesClientRegistryRejectsReplacementAndPreservesExactRedirects(t *testing.T) {
 	_, registry := registryFixture(t)
 	ctx := t.Context()
-	require.NoError(t, registry.Register(ctx, "client-a", []string{"https://client.example/callback"}))
-	require.Error(t, registry.Register(ctx, "client-a", []string{"https://attacker.example/callback"}))
+	require.NoError(t, registry.Register(ctx, "client-a", []string{"https://client.example/callback"}, ""))
+	require.Error(t, registry.Register(ctx, "client-a", []string{"https://attacker.example/callback"}, ""))
 	redirects, err := registry.RedirectURIs(ctx, "client-a")
 	require.NoError(t, err)
 	assert.Equal(t, []string{"https://client.example/callback"}, redirects)
@@ -124,7 +124,7 @@ func TestKubernetesClientRegistryCapacityNeverEvictsExistingClients(t *testing.T
 			}
 			require.NoError(t, objects.Update(t.Context(), &cm))
 			before := cm.DeepCopy()
-			require.ErrorIs(t, registry.Register(t.Context(), "new-client", []string{"https://client.example/callback"}), errClientRegistryFull)
+			require.ErrorIs(t, registry.Register(t.Context(), "new-client", []string{"https://client.example/callback"}, "New"), errClientRegistryFull)
 			require.NoError(t, objects.Get(t.Context(), registry.key, &cm))
 			assert.Equal(t, before.Data, cm.Data)
 		})
@@ -157,10 +157,29 @@ func TestKubernetesClientRegistryRetriesConflictsWithoutLosingAnotherRegistratio
 	conflicting := &concurrentRegistryUpdate{clientRegistryObjects: objects}
 	registry, err := NewKubernetesClientRegistry(t.Context(), conflicting, "paprika", "mcp-clients", registryTestResource)
 	require.NoError(t, err)
-	require.NoError(t, registry.Register(t.Context(), "this-process", []string{"https://this.example/callback"}))
+	require.NoError(t, registry.Register(t.Context(), "this-process", []string{"https://this.example/callback"}, ""))
 	for _, id := range []string{"other-process", "this-process"} {
 		redirects, lookupErr := registry.RedirectURIs(t.Context(), id)
 		require.NoError(t, lookupErr)
 		require.Len(t, redirects, 1)
 	}
+}
+
+func TestKubernetesClientRegistryKeepsNamesApartFromAllowlists(t *testing.T) {
+	objects, registry := registryFixture(t)
+	require.NoError(t, registry.Register(t.Context(), "named", []string{"https://client.example/callback"}, "Claude\u202e Code"))
+	require.NoError(t, registry.Register(t.Context(), "unnamed", []string{"https://client.example/callback"}, ""))
+
+	name, err := registry.ClientName(t.Context(), "named")
+	require.NoError(t, err)
+	assert.Equal(t, "Claude Code", name)
+	for _, id := range []string{"unnamed", "unknown"} {
+		name, err = registry.ClientName(t.Context(), id)
+		require.NoError(t, err)
+		assert.Empty(t, name)
+	}
+	var cm corev1.ConfigMap
+	require.NoError(t, objects.Get(t.Context(), registry.key, &cm))
+	assert.JSONEq(t, `["https://client.example/callback"]`, cm.Data["client.named"], "earlier releases read this format")
+	assert.NotContains(t, cm.Data, "name.unnamed")
 }

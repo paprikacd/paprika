@@ -14,8 +14,9 @@ import (
 	"strings"
 	"time"
 
+	"sigs.k8s.io/controller-runtime/pkg/log"
+
 	"github.com/benebsworth/paprika/internal/api/auth"
-	"github.com/benebsworth/paprika/internal/cache"
 )
 
 // Default token lifetimes, used whenever ServerConfig.AccessTTL /
@@ -124,6 +125,8 @@ func (s *Server) RegisterOAuthRoutes(mux *http.ServeMux) {
 	mux.HandleFunc(s.routePrefix+"/authorize/consent", s.handleAuthorizeConsent)
 	mux.HandleFunc(s.routePrefix+"/token", s.handleToken)
 	mux.HandleFunc(s.routePrefix+"/register", s.handleRegister)
+	mux.HandleFunc("GET "+s.routePrefix+"/agents", s.consoleOnly(s.handleListAgents))
+	mux.HandleFunc("DELETE "+s.routePrefix+"/agents/{id}", s.consoleOnly(s.handleEndAgent))
 	// Well-known metadata lives under this server's route prefix
 	// (<prefix>/.well-known/…): RFC 9728 metadata is whatever absolute URL the
 	// 401 challenge's resource_metadata parameter names, and writeUnauthenticated
@@ -182,7 +185,8 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	clientID := "paprika-" + base64.RawURLEncoding.EncodeToString(raw)
 
-	if err := s.registerDynamicClient(r.Context(), clientID, req.RedirectURIs); err != nil {
+	clientName := cleanClientName(req.ClientName)
+	if err := s.registerDynamicClient(r.Context(), clientID, req.RedirectURIs, clientName); err != nil {
 		w.Header().Set("Retry-After", "60")
 		writeOAuthError(w, http.StatusServiceUnavailable, "temporarily_unavailable", "client registration storage is temporarily unavailable")
 		return
@@ -192,7 +196,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		"client_id":                  clientID,
 		"client_id_issued_at":        time.Now().Unix(),
 		"redirect_uris":              req.RedirectURIs,
-		"client_name":                req.ClientName,
+		"client_name":                clientName,
 		"grant_types":                []string{"authorization_code", "refresh_token"},
 		"response_types":             []string{"code"},
 		"token_endpoint_auth_method": "none",
@@ -359,6 +363,10 @@ type authCodeRecord struct {
 	RedirectURI   string   `json:"redirect_uri"`
 	CodeChallenge string   `json:"code_challenge"`
 	ClientID      string   `json:"client_id"`
+	// GroupsAsOf is when Groups were current, and ApprovedAt when the person
+	// approved the client, both in Unix seconds.
+	GroupsAsOf int64 `json:"groups_as_of,omitempty"`
+	ApprovedAt int64 `json:"approved_at,omitempty"`
 }
 
 // handleAuthorize implements the authorization_code + PKCE authorization
@@ -448,16 +456,12 @@ func (s *Server) handleAuthorize(w http.ResponseWriter, r *http.Request) {
 			"requested scope exceeds the scope granted to this principal")
 		return
 	}
-	code, err := s.issueAuthCode(ctx, &authCodeRecord{
-		Subject:       principal.Subject,
-		Email:         principal.Email,
-		Name:          principal.Name,
-		Groups:        append([]string{}, principal.Groups...),
+	code, err := s.approveClient(ctx, &authCodeRecord{
 		Scope:         scope,
 		RedirectURI:   redirectURI,
 		CodeChallenge: codeChallenge,
 		ClientID:      q.Get("client_id"),
-	})
+	}, principal)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -680,7 +684,10 @@ func (s *Server) stashPendingAuthz(ctx context.Context, rec *pendingAuthzRecord)
 //
 //nolint:tagliatelle // mirrors the snake_case OAuth field names GET /mcp/authorize's query parameters use.
 type pendingAuthzResponse struct {
-	ClientID            string `json:"client_id"`
+	ClientID string `json:"client_id"`
+	// ClientName is what the client calls itself. Nothing verifies it, so the
+	// consent page must present it as a claim.
+	ClientName          string `json:"client_name,omitempty"`
 	RedirectURI         string `json:"redirect_uri"`
 	CodeChallenge       string `json:"code_challenge"`
 	CodeChallengeMethod string `json:"code_challenge_method"`
@@ -740,6 +747,7 @@ func (s *Server) handleAuthorizePending(w http.ResponseWriter, r *http.Request) 
 
 	writeJSON(w, http.StatusOK, pendingAuthzResponse{
 		ClientID:            rec.ClientID,
+		ClientName:          s.clientName(r.Context(), rec.ClientID),
 		RedirectURI:         rec.RedirectURI,
 		CodeChallenge:       rec.CodeChallenge,
 		CodeChallengeMethod: rec.CodeChallengeMethod,
@@ -982,16 +990,12 @@ func (s *Server) finishConsentApprove(ctx context.Context, w http.ResponseWriter
 		return
 	}
 
-	code, err := s.issueAuthCode(ctx, &authCodeRecord{
-		Subject:       principal.Subject,
-		Email:         principal.Email,
-		Name:          principal.Name,
-		Groups:        append([]string{}, principal.Groups...),
+	code, err := s.approveClient(ctx, &authCodeRecord{
 		Scope:         scope,
 		RedirectURI:   req.RedirectURI,
 		CodeChallenge: req.CodeChallenge,
 		ClientID:      req.ClientID,
-	})
+	}, principal)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -1054,9 +1058,9 @@ func (s *Server) supportsScope(sc Scope) bool {
 	return false
 }
 
-func (s *Server) registerDynamicClient(ctx context.Context, id string, redirects []string) error {
+func (s *Server) registerDynamicClient(ctx context.Context, id string, redirects []string, name string) error {
 	if s.clientRegistry != nil {
-		if err := s.clientRegistry.Register(ctx, id, redirects); err != nil {
+		if err := s.clientRegistry.Register(ctx, id, redirects, name); err != nil {
 			return fmt.Errorf("register dynamic MCP client: %w", err)
 		}
 		return nil
@@ -1067,7 +1071,26 @@ func (s *Server) registerDynamicClient(ctx context.Context, id string, redirects
 		return errClientRegistryFull
 	}
 	s.dynClients[id] = append([]string(nil), redirects...)
+	if name != "" {
+		s.dynClientNames[id] = name
+	}
 	return nil
+}
+
+// clientName is what a registered client calls itself, or "" when it gave no
+// name or the registry can't say. It is only ever shown, never relied on.
+func (s *Server) clientName(ctx context.Context, id string) string {
+	if s.clientRegistry != nil {
+		name, err := s.clientRegistry.ClientName(ctx, id)
+		if err != nil {
+			log.FromContext(ctx).Error(err, "Failed to read MCP client name", "client", id)
+			return ""
+		}
+		return name
+	}
+	s.dynMu.Lock()
+	defer s.dynMu.Unlock()
+	return s.dynClientNames[id]
 }
 
 func (s *Server) dynamicClientRedirects(ctx context.Context, id string) ([]string, error) {
@@ -1220,6 +1243,21 @@ func scopesToString(scopes []Scope) string {
 	return strings.Join(out, " ")
 }
 
+// approveClient records principal's approval of the client in rec and mints the
+// authorization code for it.
+func (s *Server) approveClient(ctx context.Context, rec *authCodeRecord, principal *auth.Principal) (string, error) {
+	identity := s.identities.identityOf(principal)
+	rec.Subject, rec.Email, rec.Name = principal.Subject, principal.Email, principal.Name
+	rec.Groups, rec.GroupsAsOf = identity.Groups, identity.AsOf
+	rec.ApprovedAt = time.Now().Unix()
+	// Other grants of this person renew by what this sign-in says, too. The new
+	// grant carries it either way, so a failure here does not stop the approval.
+	if err := s.identities.Record(ctx, principal); err != nil {
+		log.FromContext(ctx).Error(err, "Failed to record a signed-in identity")
+	}
+	return s.issueAuthCode(ctx, rec)
+}
+
 // issueAuthCode mints a random authorization code and stores rec against it
 // for authCodeTTL, single-use (handleAuthorizationCodeGrant deletes it on
 // first exchange).
@@ -1257,6 +1295,20 @@ type refreshRecord struct {
 	Name     string   `json:"name,omitempty"`
 	Groups   []string `json:"groups"`
 	Scope    string   `json:"scope"`
+
+	// The fields below are absent from grants made before they existed. Times
+	// are Unix seconds.
+
+	// GrantID stays the same across renewals; see grantID for older grants.
+	GrantID    string `json:"grant_id,omitempty"`
+	ClientName string `json:"client_name,omitempty"`
+	ReturnsTo  string `json:"returns_to,omitempty"`
+	ApprovedAt int64  `json:"approved_at,omitempty"`
+	RenewedAt  int64  `json:"renewed_at,omitempty"`
+	// AccessUntil is when the access token issued with this record expires.
+	AccessUntil int64 `json:"access_until,omitempty"`
+	// GroupsAsOf is when Groups were current.
+	GroupsAsOf int64 `json:"groups_as_of,omitempty"`
 }
 
 func refreshKey(token string) string {
@@ -1280,6 +1332,10 @@ var errOAuthGrantNotFound = errors.New("OAuth grant not found or expired")
 // A storage outage must not tell a client that a valid grant is invalid: hosts
 // commonly discard their saved credentials on invalid_grant.
 func writeGrantError(w http.ResponseWriter, err error, missingDescription string) {
+	if errors.Is(err, errSignInRequired) {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "sign in to Paprika again, then reconnect this client")
+		return
+	}
 	if errors.Is(err, errOAuthGrantNotFound) {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", missingDescription)
 		return
@@ -1364,24 +1420,40 @@ func (s *Server) handleAuthorizationCodeGrant(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-	// RFC 6749 section 4.1.3 requires the token endpoint to verify the code
-	// was issued to the client presenting it here — PKCE and exact
-	// redirect_uri matching mitigate but do not replace this binding (a
-	// code issued to one client_id must not redeem as a different one).
-	if r.PostFormValue("client_id") != rec.ClientID {
-		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "code was not issued to this client")
-		return
-	}
-	if r.PostFormValue("redirect_uri") != rec.RedirectURI {
-		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "redirect_uri does not match the authorization request")
-		return
-	}
-	if !pkceMatches(verifier, rec.CodeChallenge) {
-		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "code_verifier does not match")
+	if problem := codeBindingProblem(r, &rec, verifier); problem != "" {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", problem)
 		return
 	}
 
-	s.issueTokenPair(r.Context(), w, rec.ClientID, rec.Subject, rec.Email, rec.Name, rec.Scope, rec.Groups)
+	grantID, err := newGrantID()
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	s.issueTokenPair(r.Context(), w, &refreshRecord{
+		ClientID: rec.ClientID, Subject: rec.Subject, Email: rec.Email, Name: rec.Name,
+		Groups: rec.Groups, GroupsAsOf: rec.GroupsAsOf, Scope: rec.Scope,
+		GrantID: grantID, ApprovedAt: rec.ApprovedAt,
+		ClientName: s.clientName(r.Context(), rec.ClientID), ReturnsTo: redirectOrigin(rec.RedirectURI),
+	})
+}
+
+// codeBindingProblem says why this request may not redeem rec, or "". RFC 6749
+// section 4.1.3 requires the token endpoint to verify the code was issued to
+// the client presenting it here — PKCE and exact redirect_uri matching mitigate
+// but do not replace this binding (a code issued to one client_id must not
+// redeem as a different one).
+func codeBindingProblem(r *http.Request, rec *authCodeRecord, verifier string) string {
+	switch {
+	case r.PostFormValue("client_id") != rec.ClientID:
+		return "code was not issued to this client"
+	case r.PostFormValue("redirect_uri") != rec.RedirectURI:
+		return "redirect_uri does not match the authorization request"
+	case !pkceMatches(verifier, rec.CodeChallenge):
+		return "code_verifier does not match"
+	default:
+		return ""
+	}
 }
 
 // consumeAuthCode atomically looks up and deletes code in a single cache
@@ -1412,112 +1484,82 @@ func pkceMatches(verifier, challenge string) bool {
 	return subtle.ConstantTimeCompare([]byte(computed), []byte(challenge)) == 1
 }
 
-// handleRefreshTokenGrant implements refresh-token rotation: the presented
-// token is deleted on lookup — burning it before anything else runs, so a
-// replay of the same token can never succeed even if a later step in this
-// same request were to fail — and a freshly generated refresh token is
-// stored in its place. See TestRefreshTokenRotatesAndRevokesPredecessor.
+// handleRefreshTokenGrant implements refresh-token rotation. The presented
+// token's record is replaced by its successor's in one atomic step, so of any
+// callers racing the same token exactly one gets a live successor, a replay
+// never succeeds, and a storage failure leaves the presented token usable. A
+// grant that was ended has no record to replace, so it can't renew. See
+// TestRefreshTokenRotatesAndRevokesPredecessor and
+// TestConcurrentRefreshTokenRedemptionOnlyOneSucceeds.
+//
+// The successor carries its owner's current groups, not the predecessor's: see
+// IdentityStore.
 func (s *Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Request) {
 	presented := r.PostFormValue("refresh_token")
 	if presented == "" {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "refresh_token is required")
 		return
 	}
-	if rotator, ok := s.cache.ConditionalReplacer(); ok {
-		s.handleAtomicRefreshTokenGrant(w, r, presented, rotator)
-		return
-	}
-
-	rec, err := s.consumeRefreshToken(r.Context(), presented)
-	if err != nil {
-		writeGrantError(w, err, "unknown or expired refresh_token")
-		return
-	}
-	if rec.Audience != s.audience || rec.ClientID == "" || rec.ClientID != r.PostFormValue("client_id") {
-		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "refresh token was not issued to this client")
-		return
-	}
-
-	s.issueTokenPair(r.Context(), w, rec.ClientID, rec.Subject, rec.Email, rec.Name, rec.Scope, rec.Groups)
-}
-
-func (s *Server) handleAtomicRefreshTokenGrant(w http.ResponseWriter, r *http.Request, presented string, rotator cache.ConditionalReplacer) {
+	const missing = "unknown or expired refresh_token"
 	ctx := r.Context()
-	payload, err := s.cache.Get(ctx, refreshKey(presented))
+	rec, payload, err := s.loadRefreshRecord(ctx, presented)
 	if err != nil {
-		writeGrantError(w, err, "unknown or expired refresh_token")
-		return
-	}
-	if len(payload) == 0 {
-		writeGrantError(w, errOAuthGrantNotFound, "unknown or expired refresh_token")
-		return
-	}
-	var rec refreshRecord
-	if unmarshalErr := json.Unmarshal(payload, &rec); unmarshalErr != nil {
-		writeGrantError(w, unmarshalErr, "unknown or expired refresh_token")
+		writeGrantError(w, err, missing)
 		return
 	}
 	if rec.Audience != s.audience || rec.ClientID == "" || rec.ClientID != r.PostFormValue("client_id") {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "refresh token was not issued to this client")
 		return
 	}
-	pair, successor, err := s.prepareTokenPair(rec.ClientID, rec.Subject, rec.Email, rec.Name, rec.Scope, rec.Groups)
+	identity, err := s.identities.current(ctx, rec.Subject, identityRecord{Groups: rec.Groups, AsOf: rec.GroupsAsOf})
+	if err != nil {
+		writeGrantError(w, err, missing)
+		return
+	}
+	rec.Groups, rec.GroupsAsOf = identity.Groups, identity.AsOf
+	rec.GrantID = rec.grantID(presented)
+
+	pair, successor, err := s.prepareTokenPair(rec)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	replaced, err := rotator.Replace(ctx, refreshKey(presented), payload, refreshKey(pair.RefreshToken), successor, s.refreshTTL)
+	replaced, err := s.cache.Replace(ctx, refreshKey(presented), payload, refreshKey(pair.RefreshToken), successor, s.refreshTTL)
 	if err != nil {
-		writeGrantError(w, err, "unknown or expired refresh_token")
+		writeGrantError(w, err, missing)
 		return
 	}
 	if !replaced {
-		writeGrantError(w, errOAuthGrantNotFound, "unknown or expired refresh_token")
+		writeGrantError(w, errOAuthGrantNotFound, missing)
 		return
 	}
 	writeJSON(w, http.StatusOK, pair)
 }
 
-// consumeRefreshToken atomically looks up and deletes token in a single
-// cache operation (GetDel) — the rotation and predecessor-revocation this
-// file's contract requires, made race-free: of any two callers racing the
-// same refresh token, exactly one observes it present and gets a live
-// successor chain; the other sees it already gone. A Get-then-Delete here
-// previously let concurrent callers both read the value before either
-// deleted it, so both could mint a live successor from the same
-// predecessor — see TestConcurrentRefreshTokenRedemptionOnlyOneSucceeds.
-//
-// Stranding risk: if issueTokenPair fails AFTER this call deletes token
-// (e.g. the subsequent cache.Set for the new refresh record fails), the
-// caller is left with no valid refresh token and must fully re-authorize.
-// This is accepted, not mitigated: deferring the delete until the new
-// token is safely stored would reopen the exact non-atomic race this
-// function exists to close, and re-authorization is a bounded, visible
-// failure mode rather than a silent double-spend.
-func (s *Server) consumeRefreshToken(ctx context.Context, token string) (refreshRecord, error) {
-	var rec refreshRecord
-	payload, err := s.cache.GetDel(ctx, refreshKey(token))
+// loadRefreshRecord reads what token resolves to, along with the exact stored
+// bytes that replacing it must match.
+func (s *Server) loadRefreshRecord(ctx context.Context, token string) (*refreshRecord, []byte, error) {
+	payload, err := s.cache.Get(ctx, refreshKey(token))
 	if err != nil {
-		return rec, fmt.Errorf("mcp: consume refresh token: %w", err)
+		return nil, nil, fmt.Errorf("mcp: read refresh token: %w", err)
 	}
 	if len(payload) == 0 {
-		return rec, errOAuthGrantNotFound
+		return nil, nil, errOAuthGrantNotFound
 	}
+	var rec refreshRecord
 	if err := json.Unmarshal(payload, &rec); err != nil {
-		return rec, fmt.Errorf("mcp: unmarshal refresh record: %w", err)
+		return nil, nil, fmt.Errorf("mcp: unmarshal refresh record: %w", err)
 	}
-	return rec, nil
+	return &rec, payload, nil
 }
 
 // issueTokenPair mints an access token bound to this server's audience (its
 // ServerConfig.Audience — MCPTokenAudience for the console surface,
 // ObservabilityTokenAudience for the observability gateway) plus a
 // fresh rotating refresh token, stores the refresh record, and writes the
-// RFC 6749 section 5.1 JSON response. It is the single place both grant
-// types converge, so every successful <prefix>/token response is built the same
-// way.
-func (s *Server) issueTokenPair(ctx context.Context, w http.ResponseWriter, clientID, subject, email, name, scope string, groups []string) {
-	pair, payload, err := s.prepareTokenPair(clientID, subject, email, name, scope, groups)
+// RFC 6749 section 5.1 JSON response.
+func (s *Server) issueTokenPair(ctx context.Context, w http.ResponseWriter, grant *refreshRecord) {
+	pair, payload, err := s.prepareTokenPair(grant)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -1529,15 +1571,19 @@ func (s *Server) issueTokenPair(ctx context.Context, w http.ResponseWriter, clie
 	writeJSON(w, http.StatusOK, pair)
 }
 
-func (s *Server) prepareTokenPair(clientID, subject, email, name, scope string, groups []string) (tokenResponse, []byte, error) {
+// prepareTokenPair mints the tokens for grant and the record to store under the
+// refresh token. It is where both grant types converge, so every successful
+// <prefix>/token response is built the same way.
+func (s *Server) prepareTokenPair(grant *refreshRecord) (tokenResponse, []byte, error) {
+	now := time.Now()
 	access, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-		Subject:  subject,
-		Email:    email,
-		Name:     name,
-		Groups:   groups,
+		Subject:  grant.Subject,
+		Email:    grant.Email,
+		Name:     grant.Name,
+		Groups:   grant.Groups,
 		Audience: s.audience,
 		Issuer:   s.publicURL,
-		Scope:    scope,
+		Scope:    grant.Scope,
 		TTL:      s.accessTTL,
 		Secret:   s.secret,
 	})
@@ -1549,7 +1595,11 @@ func (s *Server) prepareTokenPair(clientID, subject, email, name, scope string, 
 	if err != nil {
 		return tokenResponse{}, nil, err
 	}
-	payload, err := json.Marshal(refreshRecord{Audience: s.audience, ClientID: clientID, Subject: subject, Email: email, Name: name, Scope: scope, Groups: groups})
+	next := *grant
+	next.Audience = s.audience
+	next.RenewedAt = now.Unix()
+	next.AccessUntil = now.Add(s.accessTTL).Unix()
+	payload, err := json.Marshal(next)
 	if err != nil {
 		return tokenResponse{}, nil, fmt.Errorf("mcp: encode refresh grant: %w", err)
 	}
@@ -1558,7 +1608,7 @@ func (s *Server) prepareTokenPair(clientID, subject, email, name, scope string, 
 		RefreshToken: refresh,
 		TokenType:    "Bearer",
 		ExpiresIn:    int(s.accessTTL.Seconds()),
-		Scope:        scope,
+		Scope:        grant.Scope,
 	}, payload, nil
 }
 

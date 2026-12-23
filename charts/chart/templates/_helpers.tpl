@@ -708,3 +708,21 @@ non-overlapping rollout strategy when backed by a non-RWX PVC.
 {{- end -}}
 {{- end -}}
 {{- end -}}
+
+{{/*
+True when either agent surface keeps its grants in a Secret. Both then renew by
+the groups people last signed in with, which the API server records in a Secret
+the two share.
+*/}}
+{{- define "paprika.mcpIdentityStoreEnabled" -}}
+{{- if or (and .Values.mcp.enabled .Values.mcp.oauth.persistSessions) (and .Values.observabilityGateway.enabled .Values.observabilityGateway.persistSessions) }}true{{- end }}
+{{- end }}
+
+{{/* Flags for the API server and the observability gateway to agree on sign-ins. */}}
+{{- define "paprika.mcpIdentityArgs" -}}
+- --mcp-sign-in-max-age={{ .Values.mcp.signInMaxAge }}
+{{- if include "paprika.mcpIdentityStoreEnabled" . }}
+- --mcp-identity-secret={{ include "paprika.resourceName" (dict "suffix" "mcp-identities" "context" .) }}
+- --mcp-identity-namespace={{ .Release.Namespace }}
+{{- end }}
+{{- end }}

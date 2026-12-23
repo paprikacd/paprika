@@ -155,6 +155,9 @@ spec:
         - --mcp-session-namespace={{ .Release.Namespace }}
         {{- end }}
         {{- end }}
+        {{- if or .Values.mcp.enabled .Values.observabilityGateway.enabled }}
+        {{- include "paprika.mcpIdentityArgs" . | nindent 8 }}
+        {{- end }}
         {{- range .Values.apiServer.args }}
         - {{ . }}
         {{- end }}

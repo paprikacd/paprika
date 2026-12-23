@@ -66,6 +66,67 @@ func (c *RedisCache) GetDel(ctx context.Context, key string) ([]byte, error) {
 	return val, nil
 }
 
+// replaceScript compares, deletes and stores in one server-side step. It
+// returns 1 when it replaced the entry, 0 when the predecessor is gone or
+// changed, and -1 when the successor key is already taken.
+var replaceScript = redis.NewScript(`
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+if redis.call('EXISTS', KEYS[2]) == 1 then return -1 end
+redis.call('DEL', KEYS[1])
+if tonumber(ARGV[3]) > 0 then
+  redis.call('SET', KEYS[2], ARGV[2], 'PX', ARGV[3])
+else
+  redis.call('SET', KEYS[2], ARGV[2])
+end
+return 1
+`)
+
+// Replace swaps an unchanged, unexpired entry for a new one atomically.
+func (c *RedisCache) Replace(ctx context.Context, oldKey string, expected []byte, newKey string, value []byte, ttl time.Duration) (bool, error) {
+	if oldKey == newKey {
+		return false, errReplaceSameKey
+	}
+	millis := int64(0)
+	if ttl > 0 {
+		millis = max(ttl.Milliseconds(), 1)
+	}
+	outcome, err := replaceScript.Run(ctx, c.client, []string{oldKey, newKey}, expected, value, millis).Int()
+	if err != nil {
+		return false, fmt.Errorf("redis replace: %w", err)
+	}
+	if outcome < 0 {
+		return false, errReplaceSuccessorExists
+	}
+	return outcome == 1, nil
+}
+
+// ScanPrefix visits every entry whose key starts with prefix. SCAN is not a
+// snapshot: see PrefixScanner for what a caller may miss.
+func (c *RedisCache) ScanPrefix(ctx context.Context, prefix string, visit func(key string, value []byte) error) error {
+	seen := make(map[string]struct{})
+	iter := c.client.Scan(ctx, 0, prefix+"*", 1000).Iterator()
+	for key := range iter.Vals(ctx) {
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		value, err := c.Get(ctx, key)
+		if err != nil {
+			return err
+		}
+		if value == nil {
+			continue // removed or expired since SCAN returned its key
+		}
+		if err := visit(key, value); err != nil {
+			return err
+		}
+	}
+	if err := iter.Err(); err != nil {
+		return fmt.Errorf("redis scan: %w", err)
+	}
+	return nil
+}
+
 // Ping checks connectivity to Redis.
 func (c *RedisCache) Ping(ctx context.Context) error {
 	if err := c.client.Ping(ctx).Err(); err != nil {
@@ -98,11 +159,13 @@ func (c *RedisCache) DeleteByPrefix(ctx context.Context, prefix string) error {
 
 // Ensure RedisCache implements the fine-grained cache roles at compile time.
 var (
-	_ Getter        = (*RedisCache)(nil)
-	_ Setter        = (*RedisCache)(nil)
-	_ Deleter       = (*RedisCache)(nil)
-	_ GetDeleter    = (*RedisCache)(nil)
-	_ Pinger        = (*RedisCache)(nil)
-	_ Closer        = (*RedisCache)(nil)
-	_ PrefixDeleter = (*RedisCache)(nil)
+	_ Getter              = (*RedisCache)(nil)
+	_ Setter              = (*RedisCache)(nil)
+	_ Deleter             = (*RedisCache)(nil)
+	_ GetDeleter          = (*RedisCache)(nil)
+	_ ConditionalReplacer = (*RedisCache)(nil)
+	_ PrefixScanner       = (*RedisCache)(nil)
+	_ Pinger              = (*RedisCache)(nil)
+	_ Closer              = (*RedisCache)(nil)
+	_ PrefixDeleter       = (*RedisCache)(nil)
 )

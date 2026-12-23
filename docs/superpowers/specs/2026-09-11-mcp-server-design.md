@@ -452,6 +452,16 @@ shortening the access-token lifetime; at 24h the benefit is session continuity
 and rotation rather than prompt revocation. `--mcp-access-token-ttl` exists so
 this can be tightened without a code change.
 
+**Seeing and ending access (2026-12-23).** Each grant has an ID that survives
+renewal. `GET <prefix>/agents` lists the caller's own grants and
+`DELETE <prefix>/agents/{id}` ends one; both take a console session, never an
+agent's token. RBAC `admin` on `agents` across every namespace and project
+covers everyone's. Ending removes the refresh grant and wins against a renewal
+in flight. The limitation above still holds, so the response carries the latest
+time an outstanding access token can work. Renewal uses the person's groups as
+of their latest sign-in, and needs one within `--mcp-sign-in-max-age` (7 days by
+default). See `docs/guides/connected-agents.md`.
+
 ### Discovery
 
 - `/.well-known/oauth-protected-resource` (RFC 9728) on the MCP resource.

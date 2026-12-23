@@ -789,7 +789,7 @@ func buildOperatorAPIServerOptions(
 }
 
 func buildOperatorAuthHandlers(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config) ([]func(*http.ServeMux), error) {
-	handlers, err := buildAuthHandlers(ctx, authCfg, cfg)
+	handlers, err := buildAuthHandlers(ctx, authCfg, cfg, nil)
 	if err != nil {
 		return nil, err
 	}

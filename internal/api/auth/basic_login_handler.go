@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -18,7 +19,9 @@ type BasicLoginRequest struct {
 // BasicLoginHandler returns an http.Handler that validates basic auth credentials
 // and returns a self-signed token for subsequent API calls.
 // POST /auth/basic-login
-func BasicLoginHandler(cfg BasicAuthConfig, tokenSecret []byte) http.HandlerFunc {
+//
+// onSignIn, when set, is told who signed in.
+func BasicLoginHandler(cfg BasicAuthConfig, tokenSecret []byte, onSignIn SignInObserver) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		noStore(w)
 		if r.Method != http.MethodPost {
@@ -48,6 +51,7 @@ func BasicLoginHandler(cfg BasicAuthConfig, tokenSecret []byte) http.HandlerFunc
 			return
 		}
 
+		person := basicLoginPrincipal(req.Username)
 		// IssueTokenWithOptions (not the audience-less IssueToken) so this
 		// token carries aud=paprika-api: BuildAuthenticator now requires that
 		// audience strictly (see ConsoleAPIAudience), and a token with no aud
@@ -55,15 +59,19 @@ func BasicLoginHandler(cfg BasicAuthConfig, tokenSecret []byte) http.HandlerFunc
 		// audience would be. Without this, basic-auth login would keep
 		// issuing tokens the console API can never again accept.
 		token, err := IssueTokenWithOptions(TokenOptions{
-			Subject:  req.Username,
-			Email:    req.Username + "@paprika.cd",
-			Name:     req.Username,
+			Subject:  person.Subject,
+			Email:    person.Email,
+			Name:     person.Name,
 			Audience: ConsoleAPIAudience,
 			Secret:   tokenSecret,
 		})
 		if err != nil {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
+		}
+
+		if onSignIn != nil {
+			onSignIn(r.Context(), person)
 		}
 
 		resp := TokenResponse{
@@ -78,6 +86,18 @@ func BasicLoginHandler(cfg BasicAuthConfig, tokenSecret []byte) http.HandlerFunc
 		if err := json.NewEncoder(w).Encode(resp); err != nil {
 			http.Error(w, fmt.Sprintf("encode response: %v", err), http.StatusInternalServerError)
 		}
+	}
+}
+
+// basicLoginPrincipal is who the login token names. Its group is the one
+// principalFromClaims gives a token that carries no groups claim.
+func basicLoginPrincipal(username string) *Principal {
+	return &Principal{
+		Subject:  username,
+		Email:    username + "@paprika.cd",
+		Name:     username,
+		Groups:   []string{"users"},
+		IssuedAt: time.Now(),
 	}
 }
 

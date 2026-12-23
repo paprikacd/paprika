@@ -155,7 +155,7 @@ python3 - "$work/session-stores.yaml" <<'PY'
 import base64, pathlib, re, sys
 text = pathlib.Path(sys.argv[1]).read_text()
 documents = [doc for doc in text.split('\n---') if 'kind:' in doc]
-assert len(documents) == 6, 'fleet and observe need separate Secret/Role/RoleBinding triples'
+assert len(documents) == 9, 'fleet, observe and shared identities need separate Secret/Role/RoleBinding triples'
 stores = {}
 for doc in documents:
     kind = re.search(r'^kind: (\S+)$', doc, re.M).group(1)
@@ -167,7 +167,8 @@ for doc in documents:
         assert 'helm.sh/resource-policy: keep' in doc
         encoded = re.search(r'^  resource: "([^"]+)"$', doc, re.M).group(1)
         resource = base64.b64decode(encoded).decode()
-        assert resource == 'https://paprika.example.test' + ('/observe/mcp' if 'observe' in name else '/mcp')
+        path = '/mcp-identities' if 'identities' in name else '/observe/mcp' if 'observe' in name else '/mcp'
+        assert resource == 'https://paprika.example.test' + path
         assert 'entry.' not in doc and 'canary:' not in doc
     elif kind == 'Role':
         assert 'resources: [secrets]' in doc
@@ -175,8 +176,11 @@ for doc in documents:
         assert 'verbs: [get, update]' in doc and '*' not in doc
     elif kind == 'RoleBinding' and 'observe' in name:
         assert 'name: preapproved-observe-reader' in doc
+    elif kind == 'RoleBinding' and 'identities' in name:
+        accounts = set(re.findall(r'(?m)^  - kind: ServiceAccount\n    name: (\S+)$', doc))
+        assert len(accounts) == 2 and 'preapproved-observe-reader' in accounts, 'the API server and gateway share identities'
 assert sorted(stores['Secret']) == sorted(stores['Role']) == sorted(stores['RoleBinding'])
-assert len(set(stores['Secret'])) == 2
+assert len(set(stores['Secret'])) == 3
 PY
 helm lint "$root/charts/mcp-session-store" --set secretName=observe-sessions \
   --set resource=https://paprika.example.test/observe/mcp --set serviceAccount=preapproved-observe-reader >/dev/null
@@ -213,8 +217,14 @@ render --set mcp.oauth.persistSessions=true --show-only templates/observability-
 if grep -q -- '--mcp-session-' "$work/observe-unmodified.yaml"; then
   echo 'Fleet session persistence unexpectedly changed Observe authentication' >&2; exit 1
 fi
+# Either surface persisting its grants needs the sign-ins the API server records.
+for rendered in "$work/session-deployment.yaml" "$work/fleet-unmodified.yaml" "$work/observe-unmodified.yaml"; do
+  grep -Eq -- '--mcp-identity-secret=paprika-mcp-identities$' "$rendered"
+  grep -Eq -- '--mcp-identity-namespace=paprika-system$' "$rendered"
+  grep -Eq -- '--mcp-sign-in-max-age=168h$' "$rendered"
+done
 render > "$work/ephemeral-sessions.yaml"
-if grep -Eq -- '--mcp-session-secret=|--mcp-session-namespace=' "$work/ephemeral-sessions.yaml"; then
+if grep -Eq -- '--mcp-session-secret=|--mcp-session-namespace=|--mcp-identity-secret=' "$work/ephemeral-sessions.yaml"; then
   echo 'Session persistence unexpectedly enabled without an explicit opt-in' >&2; exit 1
 fi
 render --show-only templates/observability-gateway/deployment.yaml > "$work/deployment.yaml"

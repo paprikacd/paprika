@@ -514,6 +514,25 @@
       }
     },
     {
+      "slug": "connected-agents",
+      "title": "See and end agent access to Paprika",
+      "description": "List the agents that can use Paprika as you, end the ones you no longer want, and understand how long an agent's access lasts.",
+      "section": "Integrate",
+      "source": "docs/guides/connected-agents.md",
+      "image": {
+        "src": "article-images/mcp-access.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/mcp-access-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Configure an MCP client, complete native OAuth, then verify authorized fleet or Observe tools on the selected endpoint.",
+        "caption": "Choose /mcp for fleet operations or /observe/mcp for telemetry. Their audiences and permissions are separate; client setup does not grant server access."
+      }
+    },
+    {
       "slug": "mcp-plugin",
       "title": "Use the Paprika fleet plugin",
       "description": "Install the Paprika plugin for Codex or Claude, inspect fleet and application state, and understand permissions for delivery actions.",

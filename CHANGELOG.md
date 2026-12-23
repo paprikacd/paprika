@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ Features
+
+- 🤖 **Connected agents: see and end the access you gave**:
+  - Added a Connected agents page to the console, and `GET`/`DELETE` on `/mcp/agents` and `/observe/agents`, to list the MCP clients you have let in and end one. RBAC `admin` on the new `agents` resource covers everyone's. Ending is audited.
+  - Agents now renew with their person's current groups, and need that person to have signed in to Paprika in the last 7 days (`mcp.signInMaxAge`). Agents that are already connected stay connected.
+  - The name a client gives itself is shown on the consent pages and in the list as the client's own claim.
+
 ## [1.1.0] - 2026-12-22
 
 ### ✨ Features

@@ -7,6 +7,7 @@ package cache
 
 import (
 	"context"
+	"errors"
 	"time"
 )
 
@@ -37,9 +38,23 @@ type GetDeleter interface {
 
 // ConditionalReplacer atomically replaces an unchanged, unexpired entry
 // with a new entry. It prevents a refresh grant being consumed without its
-// successor being stored, while preserving single-use semantics.
+// successor being stored, while preserving single-use semantics. It reports
+// false, and stores nothing, when oldKey is gone or no longer holds expected.
 type ConditionalReplacer interface {
 	Replace(ctx context.Context, oldKey string, expected []byte, newKey string, value []byte, ttl time.Duration) (bool, error)
+}
+
+var (
+	errReplaceSameKey         = errors.New("cache replacement needs a different key")
+	errReplaceSuccessorExists = errors.New("cache replacement key already exists")
+)
+
+// PrefixScanner visits every live entry whose key starts with prefix. It is
+// for rare administrative reads, not a request path: a backend may read its
+// whole keyspace. Each key is visited at most once. A backend without
+// snapshots can miss an entry that is replaced under another key mid-scan.
+type PrefixScanner interface {
+	ScanPrefix(ctx context.Context, prefix string, visit func(key string, value []byte) error) error
 }
 
 // Pinger checks connectivity to the cache backend.
@@ -65,6 +80,8 @@ type cacheImpl interface {
 	Setter
 	Deleter
 	GetDeleter
+	ConditionalReplacer
+	PrefixScanner
 	Pinger
 	Closer
 	PrefixDeleter
@@ -76,13 +93,6 @@ type cacheImpl interface {
 // Setter, or PrefixDeleter.
 type Cache struct {
 	cacheImpl
-}
-
-// ConditionalReplacer reports whether this backend supports atomic rotation.
-// Other backends retain their existing single-use GetDel behavior.
-func (c *Cache) ConditionalReplacer() (ConditionalReplacer, bool) {
-	r, ok := c.cacheImpl.(ConditionalReplacer)
-	return r, ok
 }
 
 //go:generate mockgen -destination=mocks/cache.go -package=mocks -typed . Getter,Setter,Deleter,GetDeleter,Pinger,Closer,PrefixDeleter

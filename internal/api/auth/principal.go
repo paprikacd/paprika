@@ -4,6 +4,7 @@ package auth
 import (
 	"context"
 	"fmt"
+	"time"
 )
 
 // Principal represents an authenticated user.
@@ -14,7 +15,14 @@ type Principal struct {
 	Groups  []string
 	Scopes  []string
 	Claims  map[string]interface{}
+	// IssuedAt is when the credential behind this principal was issued, so when
+	// its groups were current. Zero means the authenticator did not say.
+	IssuedAt time.Time
 }
+
+// SignInObserver is told who signed in, with the identity the login credential
+// carries. It must not block for long: the person waits for it.
+type SignInObserver func(ctx context.Context, p *Principal)
 
 // IsInGroup returns true if the principal belongs to the given group.
 func (p *Principal) IsInGroup(group string) bool {

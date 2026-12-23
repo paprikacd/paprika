@@ -42,14 +42,23 @@ roleRef:
   kind: Role
   name: {{ $name }}
 subjects:
+  {{- range uniq .serviceAccounts }}
   - kind: ServiceAccount
-    name: {{ .serviceAccount }}
+    name: {{ . }}
     namespace: {{ $ctx.Release.Namespace }}
+  {{- end }}
 {{- end -}}
+{{- $apiAccount := include "paprika.serviceAccountName" . -}}
+{{- $gatewayAccount := .Values.observabilityGateway.serviceAccountName | default $apiAccount -}}
 {{- if and .Values.mcp.oauth.persistSessions .Values.mcp.enabled }}
-{{ include "paprika.mcpSessionStore" (dict "context" . "suffix" "mcp-sessions" "path" "/mcp" "serviceAccount" (include "paprika.serviceAccountName" .)) }}
+{{ include "paprika.mcpSessionStore" (dict "context" . "suffix" "mcp-sessions" "path" "/mcp" "serviceAccounts" (list $apiAccount)) }}
 {{- end }}
 {{- if and .Values.observabilityGateway.persistSessions .Values.observabilityGateway.enabled }}
 ---
-{{ include "paprika.mcpSessionStore" (dict "context" . "suffix" "observe-mcp-sessions" "path" "/observe/mcp" "serviceAccount" (.Values.observabilityGateway.serviceAccountName | default (include "paprika.serviceAccountName" .))) }}
+{{ include "paprika.mcpSessionStore" (dict "context" . "suffix" "observe-mcp-sessions" "path" "/observe/mcp" "serviceAccounts" (list $gatewayAccount)) }}
+{{- end }}
+{{- if include "paprika.mcpIdentityStoreEnabled" . }}
+---
+{{/* The API server records sign-ins here; both agent surfaces renew access by them. */}}
+{{ include "paprika.mcpSessionStore" (dict "context" . "suffix" "mcp-identities" "path" "/mcp-identities" "serviceAccounts" (list $apiAccount $gatewayAccount)) }}
 {{- end }}

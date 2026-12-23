@@ -30,7 +30,10 @@ type failingSessionReader struct {
 
 type transientClientRegistry struct{ unavailable atomic.Bool }
 
-func (r *transientClientRegistry) Register(context.Context, string, []string) error { return nil }
+func (r *transientClientRegistry) Register(context.Context, string, []string, string) error {
+	return nil
+}
+func (r *transientClientRegistry) ClientName(context.Context, string) (string, error) { return "", nil }
 func (r *transientClientRegistry) RedirectURIs(context.Context, string) ([]string, error) {
 	if r.unavailable.Load() {
 		return nil, errors.New("client registry unavailable")
@@ -70,7 +73,10 @@ func issuePersistentTestGrant(t *testing.T, store *cache.Cache) tokenResponse {
 	srv := newTestServer(t)
 	srv.cache = store
 	rec := httptest.NewRecorder()
-	srv.issueTokenPair(t.Context(), rec, "test", "subject", "user@example.test", "User", "paprika:read", []string{"team"})
+	srv.issueTokenPair(t.Context(), rec, &refreshRecord{
+		ClientID: "test", Subject: "subject", Email: "user@example.test", Name: "User",
+		Scope: "paprika:read", Groups: []string{"team"},
+	})
 	require.Equal(t, http.StatusOK, rec.Code)
 	var pair tokenResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &pair))
@@ -136,7 +142,7 @@ func TestClientRegistryOutageDoesNotInvalidateSavedGrant(t *testing.T) {
 	registry := &transientClientRegistry{}
 	srv.clientRegistry = registry
 	rec := httptest.NewRecorder()
-	srv.issueTokenPair(t.Context(), rec, "dynamic-client", "subject", "", "", "paprika:read", nil)
+	srv.issueTokenPair(t.Context(), rec, &refreshRecord{ClientID: "dynamic-client", Subject: "subject", Scope: "paprika:read"})
 	require.Equal(t, http.StatusOK, rec.Code)
 	var pair tokenResponse
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &pair))

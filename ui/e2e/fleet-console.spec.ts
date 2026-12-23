@@ -61,6 +61,7 @@ test("serves the compiled shell with exact links that all resolve", async ({ pag
     ["Templates", "/dashboard/templates/"],
     ["Clusters", "/dashboard/clusters/"],
     ["Observability", "/dashboard/observability/"],
+    ["Connected agents", "/dashboard/agents/"],
   ] as const
 
   // The rail carries these destinations, in this order, and nothing else:

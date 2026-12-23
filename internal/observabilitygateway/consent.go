@@ -229,6 +229,7 @@ a.docs:hover { text-decoration: underline; }
   </div>
   <section id="consent" hidden>
     <p id="client-line"></p>
+    <p id="client-name" class="info" hidden></p>
     <fieldset id="scopes"><legend>Requested access</legend></fieldset>
     <p class="info" id="access-description"></p>
     <div class="actions">
@@ -615,6 +616,11 @@ function render(rec) {
   clientLine.textContent = "Application ";
   clientLine.appendChild(clientCode);
   clientLine.appendChild(document.createTextNode(" requests the following access."));
+  var clientName = document.getElementById("client-name");
+  clientName.hidden = !rec.client_name;
+  clientName.textContent = rec.client_name
+    ? "It calls itself \u201c" + rec.client_name + "\u201d. Applications choose their own names, and Paprika doesn\u2019t check them."
+    : "";
 
   var scopes = String(rec.scope || "").split(/\s+/).filter(Boolean);
   if (scopes.length === 0) {

@@ -7,6 +7,8 @@
 
 export interface ConsentRequest {
   clientId: string
+  /** What the client calls itself. Nothing verifies it. */
+  clientName?: string
   redirectUri: string
   codeChallenge: string
   codeChallengeMethod: string
@@ -74,6 +76,7 @@ function scopesFromParam(scopeParam: string): string[] | null {
  */
 export interface PendingAuthzResponse {
   client_id: string
+  client_name?: string
   redirect_uri: string
   code_challenge: string
   code_challenge_method: string
@@ -84,6 +87,7 @@ export interface PendingAuthzResponse {
 function toConsentRequest(body: PendingAuthzResponse): ConsentRequest {
   return {
     clientId: body.client_id,
+    clientName: body.client_name || undefined,
     redirectUri: body.redirect_uri,
     codeChallenge: body.code_challenge,
     codeChallengeMethod: body.code_challenge_method,

@@ -190,6 +190,7 @@ function ConsentHandler() {
 
   const {
     clientId,
+    clientName,
     redirectUri,
     codeChallenge,
     codeChallengeMethod,
@@ -314,8 +315,15 @@ function ConsentHandler() {
         <EntryIdentity user={user} meta="Signed in" />
 
         <div className="space-y-2 border border-rule-soft p-3">
+          {clientName ? <InfoRow label="Calls itself" value={clientName} /> : null}
           <InfoRow label="Application" value={clientId} />
           <InfoRow label="Will redirect to" value={redirectUri} />
+          {clientName ? (
+            <p className="text-xs text-muted-foreground">
+              Applications choose their own names, and Paprika doesn’t check them. Allow this only if you just
+              started connecting it.
+            </p>
+          ) : null}
         </div>
 
         <div className="space-y-3">

@@ -1,6 +1,7 @@
 package cache
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"sync"
@@ -96,6 +97,56 @@ func (c *MemoryCache) GetDel(_ context.Context, key string) ([]byte, error) {
 	return item.value, nil
 }
 
+// Replace swaps an unchanged, unexpired entry for a new one under one lock.
+func (c *MemoryCache) Replace(_ context.Context, oldKey string, expected []byte, newKey string, value []byte, ttl time.Duration) (bool, error) {
+	if oldKey == newKey {
+		return false, errReplaceSameKey
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	now := c.clock.Now()
+	item, ok := c.items[oldKey]
+	if !ok || item.expired(now) || !bytes.Equal(item.value, expected) {
+		return false, nil
+	}
+	if next, exists := c.items[newKey]; exists && !next.expired(now) {
+		return false, errReplaceSuccessorExists
+	}
+	delete(c.items, oldKey)
+	var expiry time.Time
+	if ttl > 0 {
+		expiry = now.Add(ttl)
+	}
+	c.items[newKey] = memoryItem{value: value, expiry: expiry}
+	return true, nil
+}
+
+// ScanPrefix visits a snapshot of the live entries whose key starts with
+// prefix. visit runs without the lock held, so it may use the cache.
+func (c *MemoryCache) ScanPrefix(_ context.Context, prefix string, visit func(key string, value []byte) error) error {
+	c.mu.RLock()
+	now := c.clock.Now()
+	found := make(map[string][]byte)
+	for key, item := range c.items {
+		if strings.HasPrefix(key, prefix) && !item.expired(now) {
+			found[key] = item.value
+		}
+	}
+	c.mu.RUnlock()
+
+	for key, value := range found {
+		if err := visit(key, value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (i memoryItem) expired(now time.Time) bool {
+	return !i.expiry.IsZero() && now.After(i.expiry)
+}
+
 // Ping always succeeds for the in-memory cache.
 func (c *MemoryCache) Ping(ctx context.Context) error {
 	return nil
@@ -120,11 +171,13 @@ func (c *MemoryCache) DeleteByPrefix(_ context.Context, prefix string) error {
 
 // Ensure MemoryCache implements the fine-grained cache roles at compile time.
 var (
-	_ Getter        = (*MemoryCache)(nil)
-	_ Setter        = (*MemoryCache)(nil)
-	_ Deleter       = (*MemoryCache)(nil)
-	_ GetDeleter    = (*MemoryCache)(nil)
-	_ Pinger        = (*MemoryCache)(nil)
-	_ Closer        = (*MemoryCache)(nil)
-	_ PrefixDeleter = (*MemoryCache)(nil)
+	_ Getter              = (*MemoryCache)(nil)
+	_ Setter              = (*MemoryCache)(nil)
+	_ Deleter             = (*MemoryCache)(nil)
+	_ GetDeleter          = (*MemoryCache)(nil)
+	_ ConditionalReplacer = (*MemoryCache)(nil)
+	_ PrefixScanner       = (*MemoryCache)(nil)
+	_ Pinger              = (*MemoryCache)(nil)
+	_ Closer              = (*MemoryCache)(nil)
+	_ PrefixDeleter       = (*MemoryCache)(nil)
 )

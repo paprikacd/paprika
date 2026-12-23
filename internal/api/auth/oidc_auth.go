@@ -42,6 +42,7 @@ type OIDCAuthenticator struct {
 	groupsClaim  string
 	emailClaim   string
 	nameClaim    string
+	onSignIn     SignInObserver
 }
 
 // NewOIDCAuthenticator creates a new OIDC authenticator.
@@ -121,14 +122,20 @@ func (o *OIDCAuthenticator) Authenticate(ctx context.Context) (*Principal, error
 		return nil, errors.Join(err, ErrUnauthenticated)
 	}
 
+	return o.principalFromIDToken(token)
+}
+
+// principalFromIDToken reads the identity a verified ID token carries.
+func (o *OIDCAuthenticator) principalFromIDToken(token *oidc.IDToken) (*Principal, error) {
 	var claims map[string]interface{}
 	if err := token.Claims(&claims); err != nil {
 		return nil, errors.Join(fmt.Errorf("parse claims: %w", err), ErrUnauthenticated)
 	}
 
 	principal := &Principal{
-		Subject: token.Subject,
-		Claims:  claims,
+		Subject:  token.Subject,
+		Claims:   claims,
+		IssuedAt: token.IssuedAt,
 	}
 
 	if v, ok := claims[o.emailClaim].(string); ok {
@@ -142,6 +149,23 @@ func (o *OIDCAuthenticator) Authenticate(ctx context.Context) (*Principal, error
 	}
 
 	return principal, nil
+}
+
+// ObserveSignIns has fn told of every completed login and session renewal. Call
+// during setup, before serving requests.
+func (o *OIDCAuthenticator) ObserveSignIns(fn SignInObserver) {
+	o.onSignIn = fn
+}
+
+// signedIn reports a verified login or renewal. Recording who signed in never
+// fails the sign-in itself.
+func (o *OIDCAuthenticator) signedIn(ctx context.Context, token *oidc.IDToken) {
+	if o.onSignIn == nil {
+		return
+	}
+	if principal, err := o.principalFromIDToken(token); err == nil {
+		o.onSignIn(ctx, principal)
+	}
 }
 
 // OAuth2Config returns the OAuth2 config for the login flow.

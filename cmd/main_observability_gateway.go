@@ -524,7 +524,8 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 	// Kubernetes/cloud visibility. Namespace access follows explicit RBAC;
 	// an empty rule set denies access rather than the project compatibility
 	// authorizer's empty-project allowance.
-	backend := observabilitygateway.NewAuthorizedBackendWithBudget(k8sClient, auth.NewRBACAuthorizer(authCfg.RBACRules), budget, appOnly...)
+	authorizer := auth.NewRBACAuthorizer(authCfg.RBACRules)
+	backend := observabilitygateway.NewAuthorizedBackendWithBudget(k8sClient, authorizer, budget, appOnly...)
 	registry := mcp.NewRegistry()
 	usage := observabilitygateway.NewUsageTracker()
 	if err := observabilitygateway.RegisterTools(registry, backend, usage); err != nil {
@@ -550,6 +551,10 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 	if err != nil {
 		return nil, nil, nil, nil, err
 	}
+	identities, err := newSharedMCPIdentityStore(ctx, cfg, k8sClient, authCfg.TokenSecret)
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
 	var registerResources func(*sdkmcp.Server)
 	if slices.Contains(supportedScopes, mcp.ScopeInsightsWrite) {
 		registerResources = observabilitygateway.RegisterInsightsAppResources
@@ -568,6 +573,9 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 		AllowDynamicRegistrationOnly: cfg.MCPOAuthClientID == "" && len(cfg.MCPOAuthRedirectURIs) == 0,
 		AccessTTL:                    cfg.MCPAccessTokenTTL,
 		RefreshTTL:                   cfg.MCPRefreshTokenTTL,
+		Identities:                   identities,
+		SignInMaxAge:                 cfg.MCPSignInMaxAge,
+		AgentAuthorizer:              authorizer,
 		DynamicClientRegistry:        clientRegistry,
 		RoutePrefix:                  observabilityGatewayRoutePrefix,
 		ProtocolPath:                 observabilityGatewayRoutePrefix + "/mcp",
