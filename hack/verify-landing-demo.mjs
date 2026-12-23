@@ -86,10 +86,11 @@ assert.ok(chartTypes > 0);
 assert.equal(stated(insights, 'data-demo-charts'), chartTypes, 'The Insights demo page states the wrong number of chart types');
 assert.equal(stated(insights, 'data-demo-count'), library.size, 'The Insights demo page states the wrong number of dashboards');
 assert.equal(stated(landing, 'data-dashboard-count'), library.size, 'The front page states the wrong number of dashboards');
-// The page's own six boards are drawn at build time.
-const drawn = [...insights.matchAll(/data-board-charts="(\d)"/g)].length;
-assert.equal(drawn, [...insights.matchAll(/data-board="(\d)"/g)].length, 'Every dashboard on the line needs its charts');
-assert.ok(drawn >= 6 && insights.includes('class="dm-r"'), 'The Insights demo page has no timeline or too few dashboards');
+// The six dashboards that run on the page itself, and the one it opens with.
+const onPage = [...insights.matchAll(/data-board="[a-z]+" data-dashboard="([^"]+)"/g)].map((match) => match[1]);
+assert.ok(onPage.length >= 6, 'The Insights demo page shows too few dashboards');
+for (const id of onPage) assert.ok(library.has(id), `The Insights demo page shows a dashboard the library does not have: ${id}`);
+assert.ok(insights.includes(`dashboard=${onPage[0]}" data-board-open`), 'The demo link must open the dashboard that shows first');
 for (const asset of ['insights.js', 'insights.css']) assert.ok(existsSync(join(built, 'line', asset)), `Landing asset is missing: line/${asset}`);
 
 console.log(`Verified the public demo console (${files.length} files, ${total} B) and its ${library.size} dashboards.`);

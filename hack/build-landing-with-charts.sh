@@ -25,7 +25,7 @@ const excluded = new Set([
   'build-content.mjs', 'build-content.test.mjs', 'docs-components.mjs', 'docs-components.test.mjs',
   'analytics.test.mjs', 'verify-browser.mjs',
   'structured-data.mjs', 'structured-data.test.mjs', 'article-demos.test.mjs',
-  'k8s-tools.test.mjs', 'seo-contracts.test.mjs', 'line.test.mjs', 'render.mjs', 'catalogue.mjs', 'chart-drawings',
+  'k8s-tools.test.mjs', 'seo-contracts.test.mjs', 'line.test.mjs', 'render.mjs', 'catalogue.mjs',
   'DESIGN.md', 'README.md',
 ]);
 cpSync(process.argv[2], process.argv[3], {
@@ -34,6 +34,8 @@ cpSync(process.argv[2], process.argv[3], {
 });
 NODE
 cp -a "$repo_root/ui/packages/insights/lab/dist/." "$output/charts/"
+# The chart wall and the live dashboards of the two "one line" pages: the same widgets as one module, under line/charts/.
+npm run build:wall --prefix "$repo_root/ui/packages/insights/lab" -- --outDir "$output/line/charts" --emptyOutDir
 touch "$output/.nojekyll"
 # The demo console: the product's Insights app on its sample workspace, as static files under demo/.
 node "$repo_root/hack/build-landing-demo.mjs" "$output"
