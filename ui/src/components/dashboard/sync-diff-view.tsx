@@ -1,6 +1,6 @@
 "use client"
 
-import { useMemo, useState } from "react"
+import { Fragment, useMemo, useState } from "react"
 
 import { cn } from "@/lib/utils"
 
@@ -138,10 +138,13 @@ export function filterDiffLines(
   })
 }
 
+/** The block code and diffs sit on. */
+const codeBlock =
+  "overflow-x-auto bg-inset py-3 font-mono text-note leading-[22px] text-foreground"
+
 /**
- * The unified pane the workbench draws: a caption strip naming the object,
- * then the parsed lines. Deliberately chrome-free — the workbench supplies
- * its own header, counts and mode switch above it.
+ * The diff as one column: what Git says struck out, what the cluster has under
+ * it, with both line numbers. The caller draws the heading and the mode switch.
  */
 export function UnifiedDiffPane({
   diff,
@@ -152,30 +155,35 @@ export function UnifiedDiffPane({
   caption?: string
   labelledBy?: string
 }) {
-  const lines = useMemo(() => parseUnifiedDiff(diff), [diff])
+  const lines = useMemo(
+    () => parseUnifiedDiff(diff).filter((line) => line.kind !== "file"),
+    [diff],
+  )
 
   if (lines.length === 0) return <DiffEmptyState />
 
   return (
-    <div className="border border-rule bg-card">
+    <div className="min-w-0">
       {caption ? <DiffCaption>{caption}</DiffCaption> : null}
-      <div className={cn(diffGrid, "border-b border-rule bg-inset px-2.5 py-1 font-mono text-meta text-neutral-700")}>
-        <span>Desired</span>
-        <span>Live</span>
-        <span>Manifest</span>
-      </div>
-      <div aria-labelledby={labelledBy} className="overflow-x-auto font-mono text-reason leading-[1.85]">
-        {lines.map((line) => (
-          <DiffLineRow key={line.id} line={line} />
-        ))}
+      <div role="group" aria-labelledby={labelledBy} className={codeBlock}>
+        <div className="w-max min-w-full">
+          <div className={cn(diffGrid, "px-3 text-meta text-muted-foreground")}>
+            <span>Git</span>
+            <span>Live</span>
+            <span className="sr-only">Manifest</span>
+          </div>
+          {lines.map((line) => (
+            <DiffLineRow key={line.id} line={line} />
+          ))}
+        </div>
       </div>
     </div>
   )
 }
 
 /**
- * Side-by-side. Same parse, re-laid out: deletions sit on the desired side,
- * additions on the live side, and context repeats on both.
+ * Side by side. The same lines laid out again: what Git says on one side, what
+ * the cluster has on the other, and the lines they share on both.
  */
 export function SplitDiffPane({
   diff,
@@ -191,28 +199,30 @@ export function SplitDiffPane({
   if (rows.length === 0) return <DiffEmptyState />
 
   return (
-    <div className="border border-rule bg-card">
+    <div className="min-w-0">
       {caption ? <DiffCaption>{caption}</DiffCaption> : null}
-      <div className="grid grid-cols-2 border-b border-rule bg-inset font-mono text-meta text-neutral-700">
-        <span className="border-r border-rule px-2.5 py-1">Desired</span>
-        <span className="px-2.5 py-1">Live</span>
-      </div>
-      <div aria-labelledby={labelledBy} className="overflow-x-auto font-mono text-reason leading-[1.85]">
-        {rows.map((row) => (
-          <div key={row.id} className="grid grid-cols-2">
-            <SplitCell
-              className="border-r border-rule-faint"
-              line={row.left}
-              number={row.left?.oldLine}
-              tone={row.left?.kind === "delete" ? "delete" : "context"}
-            />
-            <SplitCell
-              line={row.right}
-              number={row.right?.newLine}
-              tone={row.right?.kind === "add" ? "add" : "context"}
-            />
-          </div>
-        ))}
+      <div role="group" aria-labelledby={labelledBy} className={codeBlock}>
+        <div className="grid w-max min-w-full grid-cols-[minmax(max-content,1fr)_minmax(max-content,1fr)]">
+          <span className="px-3 text-meta text-muted-foreground">Git says</span>
+          <span className="border-l border-rule px-3 text-meta text-muted-foreground">
+            The cluster has
+          </span>
+          {rows.map((row) => (
+            <Fragment key={row.id}>
+              <SplitCell
+                line={row.left}
+                number={row.left?.oldLine}
+                tone={row.left?.kind === "delete" ? "delete" : "context"}
+              />
+              <SplitCell
+                className="border-l border-rule"
+                line={row.right}
+                number={row.right?.newLine}
+                tone={row.right?.kind === "add" ? "add" : "context"}
+              />
+            </Fragment>
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -270,14 +280,16 @@ function SplitCell({
   className?: string
 }) {
   if (!line) {
-    return <span className={cn("block bg-zebra px-2.5", className)}>&nbsp;</span>
+    return <span className={cn("block px-3", className)}>&nbsp;</span>
   }
   return (
-    <span className={cn("flex px-2.5", toneClass(tone), className)}>
+    <span className={cn("flex px-3", toneClass(tone), className)}>
       <span aria-hidden className="w-7.5 shrink-0 pr-3 text-right text-diff-gutter select-none">
         {number ?? ""}
       </span>
-      <span className="whitespace-pre">{line.text || " "}</span>
+      <span className={cn("whitespace-pre", tone === "delete" && "line-through")}>
+        {line.text || " "}
+      </span>
     </span>
   )
 }
@@ -299,12 +311,9 @@ export function JsonPatchPane({
   const text = useMemo(() => JSON.stringify(operations, null, 2), [operations])
 
   return (
-    <div className="border border-rule bg-card">
+    <div className="min-w-0">
       {caption ? <DiffCaption>{caption}</DiffCaption> : null}
-      <pre
-        aria-labelledby={labelledBy}
-        className="overflow-x-auto px-2.5 py-2 font-mono text-reason leading-[1.85] text-diff-ctx-text"
-      >
+      <pre aria-labelledby={labelledBy} className={cn(codeBlock, "px-3")}>
         {text}
       </pre>
     </div>
@@ -341,18 +350,16 @@ function parseFieldValue(raw: string): unknown {
 
 function DiffCaption({ children }: { children: React.ReactNode }) {
   return (
-    <div className="border-b border-rule px-3 py-1.5 font-mono text-meta text-neutral-700">
-      {children}
-    </div>
+    <p className="pb-1.5 text-note break-words text-muted-foreground">{children}</p>
   )
 }
 
 function DiffEmptyState() {
   return (
-    <div className="flex min-h-40 flex-col items-center justify-center gap-1.5 border border-rule bg-card px-4 py-10 text-center">
-      <p className="font-cond text-count font-semibold">No differences</p>
-      <p className="max-w-sm text-note text-neutral-700">
-        The live manifest matches desired for this resource.
+    <div className="py-3">
+      <p className="font-cond text-count leading-6 font-semibold">No differences</p>
+      <p className="text-label text-(--text-secondary)">
+        The cluster has what Git says for this object.
       </p>
     </div>
   )
@@ -446,7 +453,7 @@ export function DiffLineRow({ line }: { line: ParsedDiffLine }) {
 
   if (line.kind === "hunk") {
     return (
-      <div className={cn(diffGrid, "border-t border-rule-faint bg-scope-active px-2.5 text-steel-800")}>
+      <div className={cn(diffGrid, "px-3 text-muted-foreground")}>
         <span />
         <span />
         <span className="whitespace-pre">{line.raw}</span>
@@ -458,7 +465,7 @@ export function DiffLineRow({ line }: { line: ParsedDiffLine }) {
   const marker = line.kind === "add" ? "+" : line.kind === "delete" ? "-" : " "
 
   return (
-    <div className={cn(diffGrid, "px-2.5", toneClass(tone))}>
+    <div className={cn(diffGrid, "px-3", toneClass(tone))}>
       <span aria-hidden className="text-diff-gutter tabular-nums select-none">
         {line.oldLine ?? ""}
       </span>
@@ -466,17 +473,17 @@ export function DiffLineRow({ line }: { line: ParsedDiffLine }) {
         {line.newLine ?? ""}
       </span>
       <span className="whitespace-pre">
-        <span aria-hidden className="pr-2 text-diff-gutter select-none">
+        <span aria-hidden className="inline-block pr-2 text-diff-gutter select-none">
           {marker}
         </span>
-        {line.text || " "}
+        <span className={cn(tone === "delete" && "line-through")}>{line.text || " "}</span>
       </span>
     </div>
   )
 }
 
 function toneClass(tone: "add" | "delete" | "context") {
-  if (tone === "add") return "bg-diff-add-bg text-diff-add-text"
+  if (tone === "add") return "bg-diff-add-bg font-medium text-diff-add-text"
   if (tone === "delete") return "bg-diff-del-bg text-diff-del-text"
   return "text-diff-ctx-text"
 }

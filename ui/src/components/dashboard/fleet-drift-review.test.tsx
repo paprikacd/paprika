@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render as rtlRender, screen } from "@testing-library/react"
+import { render as rtlRender, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
 
@@ -11,6 +11,7 @@ import {
   GetFleetDriftReviewResponse,
 } from "@/gen/paprika/v1/api_pb"
 
+import { fleetSay } from "./drift/fleet-model"
 import {
   FleetDriftReview,
   type FleetDriftReviewClient,
@@ -144,6 +145,37 @@ function f21FixtureResponse(): GetFleetDriftReviewResponse {
   })
 }
 
+describe("fleetSay", () => {
+  const say = (patch: Partial<GetFleetDriftReviewResponse>) =>
+    fleetSay(new GetFleetDriftReviewResponse(patch))
+
+  it("says when every cluster matches, and when none was seen", () => {
+    expect(
+      say({ totalApplicationsScanned: 9, totalClusters: 2, alignedClusters: 2 }),
+    ).toBe("9 applications looked at. All 2 clusters match Git.")
+    expect(say({ totalApplicationsScanned: 0 })).toBe(
+      "0 applications looked at. No cluster was seen.",
+    )
+  })
+
+  it("does not call a cluster that can't be read a match", () => {
+    expect(
+      say({ totalApplicationsScanned: 1, totalClusters: 1, unreachableClusters: 1 }),
+    ).toBe("1 application looked at. Of 1 cluster, 1 can't be read.")
+  })
+
+  it("says when the look was cut short", () => {
+    expect(
+      say({
+        totalApplicationsScanned: 200,
+        truncated: true,
+        totalClusters: 1,
+        alignedClusters: 1,
+      }),
+    ).toContain("200 applications looked at, which is as many as one look takes.")
+  })
+})
+
 describe("FleetDriftReview", () => {
   it("renders cluster matrix, semantic field diffs, ownership, ignore context, and navigates to resource diff", async () => {
     const user = userEvent.setup()
@@ -156,28 +188,39 @@ describe("FleetDriftReview", () => {
       <FleetDriftReview client={client} onOpenApplication={onOpenApplication} />
     )
 
-    expect(await screen.findByText("Cluster matrix (3)")).toBeInTheDocument()
-    expect(screen.getByText(/Aligned 1 · Drifted 1 · Unknown 1/)).toBeInTheDocument()
-    expect(screen.getByText("API unreachable")).toBeInTheDocument()
+    expect(
+      await screen.findByText(
+        "4 applications looked at. Of 3 clusters, 1 differs from Git, 1 can't be read and 1 matches.",
+      ),
+    ).toBeInTheDocument()
+    const line = within(screen.getByRole("list", { name: "Clusters" }))
+    expect(line.getAllByRole("button")).toHaveLength(3)
+    expect(line.getByText("API unreachable")).toBeInTheDocument()
 
-    // Selected resource inspector shows stable identity, semantic diff, ownership & ignore rules
-    expect(screen.getByText("Deployment: checkout-service")).toBeInTheDocument()
+    // The first object is open: what it is, what differs, who looks after it, what is kept.
+    expect(screen.getByRole("heading", { name: "checkout-service" })).toBeInTheDocument()
     expect(screen.getByText("50421")).toBeInTheDocument()
     expect(screen.getByText("v2.8.0")).toBeInTheDocument()
-    expect(screen.getByText("1 actionable · 1 ignored")).toBeInTheDocument()
+    expect(screen.getAllByText("1 to look at, 1 kept").length).toBeGreaterThan(0)
     expect(screen.getByText("HPA owns replicas")).toBeInTheDocument()
     expect(screen.getByText("#checkout")).toBeInTheDocument()
+    const fields = within(screen.getByRole("table", { name: "Fields that differ from Git" }))
+    expect(fields.getByRole("row", { name: /replicas.*Kept.*4 3/ })).toBeInTheDocument()
+    expect(fields.getByRole("row", { name: /To look at.*200m 250m/ })).toBeInTheDocument()
 
-    // Cross-fleet recurrence group & honesty notice
-    expect(screen.getByText(/Cross-fleet recurring differences \(1\)/)).toBeInTheDocument()
+    // The same change elsewhere is what is true now, not a history.
+    expect(
+      screen.getByRole("heading", { name: /The same change in several places/ }),
+    ).toBeInTheDocument()
     expect(screen.getByText(/Temporal drift history is shown only when retained observations exist/i)).toBeInTheDocument()
 
-    // Clicking a cluster filters the resource list; clicking Open resource diff calls owner callback
+    // Pressing a cluster keeps only its objects.
     await user.click(screen.getByRole("button", { name: /clu-d2.*API unreachable/i }))
-    expect(screen.getByText("Deployment: edge-gateway")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "edge-gateway" })).toBeInTheDocument()
     expect(screen.getByText("Target cluster API unreachable.")).toBeInTheDocument()
+    expect(screen.queryByText("50421")).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Open resource diff/i }))
+    await user.click(screen.getByRole("button", { name: "Open its diff" }))
     expect(onOpenApplication).toHaveBeenCalledWith("payments", "edge-gateway")
   })
 
@@ -192,7 +235,8 @@ describe("FleetDriftReview", () => {
     }
 
     renderWithQuery(<FleetDriftReview client={client} />)
-    expect(await screen.findByText("Drift detail collector is not configured")).toBeInTheDocument()
+    expect(await screen.findByText("Nothing compares the clusters yet")).toBeInTheDocument()
     expect(screen.getByText("per-resource drift detail is not configured")).toBeInTheDocument()
+    expect(screen.queryByRole("list", { name: "Clusters" })).not.toBeInTheDocument()
   })
 })
