@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
   Activity,
+  Bot,
   Boxes,
   ChartNoAxesCombined,
   Cpu,
@@ -69,6 +70,12 @@ const navigationSections: NavigationSection[] = [
       { label: "Templates", href: "/dashboard/templates/", icon: Layers },
       { label: "Clusters", href: "/dashboard/clusters/", icon: Server },
       { label: "Observability", href: "/dashboard/observability/", icon: Activity },
+    ],
+  },
+  {
+    label: "Access",
+    items: [
+      { label: "Connected agents", href: "/dashboard/agents/", icon: Bot },
     ],
   },
 ]

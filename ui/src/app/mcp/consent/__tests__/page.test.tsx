@@ -135,6 +135,26 @@ afterEach(() => {
 })
 
 describe("MCP consent page", () => {
+  it("shows the name a client gives itself as its own claim, beside its client ID", async () => {
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, client_name: "Claude Code" } })
+    stubLocation()
+    render(<ConsentPage />)
+
+    expect(await screen.findByText("Calls itself")).toBeInTheDocument()
+    expect(screen.getByText("Claude Code")).toBeInTheDocument()
+    expect(screen.getAllByText("claude-desktop").length).toBeGreaterThan(0)
+    expect(screen.getByText(/choose their own names, and Paprika doesn’t check them/)).toBeInTheDocument()
+  })
+
+  it("says nothing about a name when the client gave none", async () => {
+    installFetch({ pendingBody: DEFAULT_PENDING })
+    stubLocation()
+    render(<ConsentPage />)
+
+    await screen.findByText(/read fleet data/i)
+    expect(screen.queryByText("Calls itself")).not.toBeInTheDocument()
+  })
+
   it("defaults to read-only: write is unticked and approving sends only paprika:read", async () => {
     const fetchMock = installFetch({
       pendingBody: { ...DEFAULT_PENDING, scope: "paprika:read paprika:write" },

@@ -89,6 +89,13 @@ const DESTINATIONS: readonly Destination[] = [
     href: "/dashboard/stream/",
   },
   {
+    id: "destination:agents",
+    label: "Connected agents",
+    group: "Go to",
+    description: "The agents that use Paprika as you, and ending their access",
+    href: "/dashboard/agents/",
+  },
+  {
     id: "destination:insights",
     label: "Insights",
     group: "Go to",
