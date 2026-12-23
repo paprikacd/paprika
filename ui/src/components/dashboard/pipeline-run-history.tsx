@@ -263,7 +263,7 @@ function RunLines({
     if (element) element.scrollLeft = element.scrollWidth
   }, [])
   return (
-    <div ref={scrollRef} className="overflow-x-auto pt-3">
+    <div ref={scrollRef} className="relative overflow-x-auto pt-3">
       <div role="group" aria-label="Runs by time taken" className="relative min-w-fit">
         {usual !== null && items.length > 2 ? (
           <div
@@ -366,7 +366,7 @@ function CompareRuns({
         </p>
       </div>
       {comparison.steps.length > 0 ? (
-        <div className="overflow-x-auto pt-2">
+        <div className="relative overflow-x-auto pt-2">
           <table className="w-full border-collapse">
             <caption className="sr-only">
               Run {target.name} against run {baseline.name}, step by step
@@ -492,7 +492,7 @@ function AllRuns({
   cloneHref: string
 }) {
   return (
-    <div className="overflow-x-auto pt-2">
+    <div className="relative overflow-x-auto pt-2">
       <table className="w-full border-collapse">
         <caption className="sr-only">Runs on record, newest first</caption>
         <thead>
