@@ -418,7 +418,7 @@ export function ProviderManager({
         ) : (
           <LineState
             kind={total ? "empty" : "unknown"}
-            title={total ? "No data source fits" : "Nothing feeds Insights yet"}
+            title={total ? "None of the sources fits" : "Nothing feeds Insights yet"}
             className={styles.empty}
             actions={
               total ? (
@@ -428,7 +428,7 @@ export function ProviderManager({
               ) : undefined
             }
           >
-            {total ? "Try another name, kind or ID." : "No data sources connected yet. Connect one, and its metrics, records or traces can be asked here."}
+            {total ? "Try another name, kind or ID." : "There are none yet. Connect one, and its metrics, records or traces can be asked here."}
           </LineState>
         )}
         {example ? (

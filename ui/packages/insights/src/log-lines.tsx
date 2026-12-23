@@ -93,7 +93,7 @@ function OpenLine({
     ...(entry.traceId ? [["Trace", entry.traceId] as [string, string]] : []),
     ...(entry.spanId ? [["Span", entry.spanId] as [string, string]] : []),
     ...(entry.statusCode ? [["Status", String(entry.statusCode)] as [string, string]] : []),
-    ...Object.entries(entry.attributes).map(([key, value]): [string, string] => [key, String(value)]),
+    ...Object.entries(entry.attributes).map(([key, value]): [string, string] => [key, `${value}`]),
   ]
   return (
     <div className={styles.opened}>

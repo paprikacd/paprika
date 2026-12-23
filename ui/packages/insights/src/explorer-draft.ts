@@ -99,6 +99,22 @@ export function message(error: unknown) {
     ? error.message
     : "The request failed. Try again.";
 }
+export const METRIC_VIEWS = [
+  { value: "timeseries", label: "Lines" },
+  { value: "bar", label: "Bars" },
+  { value: "stat", label: "One number" },
+  { value: "table", label: "Table" },
+  { value: "heatmap", label: "Status grid" },
+];
+export const RECORD_VIEWS = [
+  { value: "record-table", label: "Records table" },
+  { value: "record-list", label: "Record cards" },
+  { value: "record-treemap", label: "Treemap" },
+  { value: "record-matrix", label: "Matrix" },
+  { value: "records-line", label: "Record line chart" },
+  { value: "records-bar", label: "Record bar chart" },
+];
+export function defaultView(kind: SavedQuery["kind"]) { return kind === "records" ? "record-table" : "timeseries"; }
 export function recordPreviewFields(type: string): { key: string; label: string; numeric?: boolean }[] {
   switch (type) {
     case "record-list": return [{ key: "title", label: "Title column" }];

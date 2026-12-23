@@ -46,7 +46,7 @@ const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
     ids: ["histogram"],
     reason: "\"histogram\" is a Prometheus metric family type in mock provider metadata, not the histogram plugin.",
   },
-  "explorer.tsx": {
+  "explorer-draft.ts": {
     ids: ["record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line"],
     reason: "The explorer's records view switcher offers these plugins by id and maps each to its column fields.",
   },

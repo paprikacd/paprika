@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { WidgetVisualization } from "./charts";
-import { isRecordView, recordPreviewFields, resultWidget } from "./explorer-draft";
+import { defaultView, isRecordView, METRIC_VIEWS, RECORD_VIEWS, recordPreviewFields, resultWidget } from "./explorer-draft";
 import { ExplorerLines } from "./explorer-lines";
 import { ExplorerRequests } from "./explorer-requests";
 import { GammaSelect } from "./gamma/select";
@@ -15,21 +15,6 @@ import styles from "./explorer.module.css";
 
 const SourceCompatibilityWorkbench = lazy(() => import("./source-compatibility-workbench").then((module) => ({ default: module.SourceCompatibilityWorkbench })));
 
-const METRIC_VIEWS = [
-  { value: "timeseries", label: "Lines" },
-  { value: "bar", label: "Bars" },
-  { value: "stat", label: "One number" },
-  { value: "table", label: "Table" },
-  { value: "heatmap", label: "Status grid" },
-];
-const RECORD_VIEWS = [
-  { value: "record-table", label: "Records table" },
-  { value: "record-list", label: "Record cards" },
-  { value: "record-treemap", label: "Treemap" },
-  { value: "record-matrix", label: "Matrix" },
-  { value: "records-line", label: "Record line chart" },
-  { value: "records-bar", label: "Record bar chart" },
-];
 
 /** What came back, as it was asked. It stays while the question above changes, and says so. */
 export function ExplorerAnswer({ explorer, onUse }: { explorer: ReturnType<typeof useExplorer>; onUse: (query: SavedQuery) => void }) {
@@ -56,7 +41,7 @@ export function ExplorerAnswer({ explorer, onUse }: { explorer: ReturnType<typeo
           <Seg label="Explore result visualization" value={view} options={METRIC_VIEWS} onChange={setView} className={styles.views} />
         ) : draft.query.kind === "records" ? (
           <div className={styles.views}>
-            <GammaSelect aria-label="Explore record visualization" size="sm" value={isRecordView(view) ? view : "record-table"} options={RECORD_VIEWS} onValueChange={setView} />
+            <GammaSelect aria-label="Explore record visualization" size="sm" value={isRecordView(view) ? view : defaultView("records")} options={RECORD_VIEWS} onValueChange={setView} />
           </div>
         ) : null}
       </div>

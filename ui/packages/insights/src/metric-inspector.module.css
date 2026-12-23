@@ -128,7 +128,7 @@
   vector-effect: non-scaling-stroke;
 }
 .faint {
-  stroke: var(--gamma-border-strong, var(--gamma-border));
+  stroke: var(--gamma-border);
 }
 .ends {
   display: grid;

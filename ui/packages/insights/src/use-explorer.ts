@@ -10,7 +10,7 @@ import {
   type SavedQueryEntry,
 } from "./schema";
 import { resolveSavedQueryTemplate } from "./saved-queries";
-import { fingerprint, fromQuery, message, newQuery, readDraft, type Draft, type ParameterDraft } from "./explorer-draft";
+import { defaultView, fingerprint, fromQuery, message, newQuery, readDraft, type Draft, type ParameterDraft } from "./explorer-draft";
 import { summarizeExplorerResult } from "./explorer-result-summary";
 import { buildSourceCompatibilityReport, detectMetricName, type PrometheusMetricInfo } from "./source-compatibility";
 import { assertProviderQueryTemplate } from "./provider-query-template";
@@ -206,7 +206,7 @@ export function useExplorer({
     setNotice("");
   }
   function updateQuery(patch: Partial<SavedQuery>) {
-    if (patch.kind && patch.kind !== draft.query.kind) setView(patch.kind === "records" ? "record-table" : "timeseries");
+    if (patch.kind && patch.kind !== draft.query.kind) setView(defaultView(patch.kind));
     change({ ...draft, query: { ...draft.query, ...patch } });
   }
   function updateParameter(index: number, patch: Partial<ParameterDraft>) {
@@ -231,7 +231,7 @@ export function useExplorer({
   function load(query: SavedQuery, entry?: SavedQueryEntry) {
     cancel();
     setDetailsTab("overview");
-    setView(query.kind === "records" ? "record-table" : "timeseries");
+    setView(defaultView(query.kind));
     const next = fromQuery(query);
     setDraft(next);
     setBaseline(fingerprint(next));

@@ -320,7 +320,7 @@ describe("provider management states and support", () => {
     expect(screen.queryByText("Cannot be asked")).not.toBeInTheDocument()
     rerender(<ProviderManager client={makeClient([])} providers={[...publicProviders, { ...publicProviders[0], id: "b", name: "Second" }]} onChange={vi.fn()} />)
     fireEvent.change(screen.getByRole("searchbox", { name: "Filter data sources" }), { target: { value: "loki" } })
-    expect(screen.getByRole("heading", { name: "No data source fits" })).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "None of the sources fits" })).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Show every source" }))
     expect(screen.getAllByRole("listitem")).toHaveLength(2)
   })
