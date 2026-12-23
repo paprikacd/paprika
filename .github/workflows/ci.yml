@@ -55,8 +55,25 @@ jobs:
           restore-keys: |
             go-build-core-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
 
+      # GitHub does not always receive this job's log from the self-hosted runner, so the output is also saved
+      # as a file. Saving it never decides the result: a full disk or a failed upload does not fail the tests.
       - name: Run core race tests
-        run: make test-race-core
+        shell: bash
+        run: |
+          mkdir -p artifacts/go-race-core
+          {
+            make test-race-core
+          } 2>&1 | { tee "artifacts/go-race-core/go-race-core-attempt-${GITHUB_RUN_ATTEMPT:-1}.txt" || true; }
+
+      - name: Upload core race test output
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: artifacts/go-race-core/go-race-core-attempt-${{ github.run_attempt }}.txt
+          archive: false
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Test deployment helpers
         run: |
