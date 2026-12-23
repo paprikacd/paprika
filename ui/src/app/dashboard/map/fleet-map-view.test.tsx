@@ -1,7 +1,10 @@
 import { render, screen, within } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { Cluster, DataState, FleetConnectionState } from "@/gen/paprika/v1/api_pb"
+import { DATA_SOURCES_QUERY_KEY, indexDataSources } from "@/lib/data-state"
 import type { FleetHealthStatus, FleetMatrixResult } from "@/lib/fleet-client"
 import type { FleetDataStatus } from "@/lib/use-fleet-data"
 
@@ -87,6 +90,41 @@ function mockFleet(
   })
 }
 
+/** The probe answers what the test says it does; the clusters come seeded. */
+function renderMap(clusters: Cluster[] = []) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  })
+  client.setQueryData(DATA_SOURCES_QUERY_KEY, {
+    index: indexDataSources([]),
+    indexGeneration: BigInt(1),
+  })
+  client.setQueryData(["fleet", "map-clusters"], clusters)
+  return render(<FleetMapView />, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  })
+}
+
+function cluster(overrides: ConstructorParameters<typeof Cluster>[0] = {}) {
+  return new Cluster({
+    identity: { namespace: "clusters", name: "prod-eu-1" },
+    displayName: "prod-eu-1",
+    connection: FleetConnectionState.HEALTHY,
+    ...overrides,
+  })
+}
+
+const memory = (requested: number, used?: number) => ({
+  allocatable: 100,
+  allocatableState: DataState.OK,
+  requested,
+  requestedState: DataState.OK,
+  used,
+  usedState: used === undefined ? DataState.NOT_AVAILABLE : DataState.OK,
+})
+
 describe("FleetMapView", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -95,7 +133,7 @@ describe("FleetMapView", () => {
   })
 
   it("renders the fleet matrix as a grid of stages by cluster", () => {
-    render(<FleetMapView />)
+    renderMap()
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Fleet map" }),
@@ -103,13 +141,13 @@ describe("FleetMapView", () => {
     const grid = screen.getByRole("table", { name: "Stages by cluster" })
     expect(within(grid).getByText("prod-eu-1")).toBeInTheDocument()
     expect(
-      within(grid).getByText("5 targets · 1 unhealthy"),
+      within(grid).getByText("5 targets, 1 unhealthy"),
     ).toBeInTheDocument()
   })
 
   it("groups rows by stage until asked for projects", async () => {
     const user = userEvent.setup()
-    render(<FleetMapView />)
+    renderMap()
 
     const rows = screen.getByRole("group", { name: "Group rows by" })
     expect(within(rows).getByRole("button", { name: "Stage" })).toHaveAttribute(
@@ -126,7 +164,7 @@ describe("FleetMapView", () => {
 
   it("queries the matrix on the cluster axis whatever the URL asks for", () => {
     navigation.params = new URLSearchParams("view=treemap&columns=stage")
-    render(<FleetMapView />)
+    renderMap()
 
     const [state] = fleet.useFleetData.mock.calls[0]
     expect(state.view).toBe("matrix")
@@ -135,7 +173,7 @@ describe("FleetMapView", () => {
   })
 
   it("names only the health states actually on the map", () => {
-    render(<FleetMapView />)
+    renderMap()
 
     const legend = screen.getByRole("list", { name: "Health legend" })
     expect(within(legend).getByText("Degraded")).toBeInTheDocument()
@@ -145,11 +183,47 @@ describe("FleetMapView", () => {
 
   it("reports an unavailable index instead of an empty grid", () => {
     mockFleet({ status: "unavailable", result: undefined })
-    render(<FleetMapView />)
+    renderMap()
 
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "Fleet index unavailable",
+      "The fleet index is not answering",
     )
     expect(screen.queryByRole("table")).not.toBeInTheDocument()
+  })
+
+  it("says how the map stands before showing it", () => {
+    renderMap()
+    expect(
+      screen.getByText("5 applications on 1 cluster. 1 of 5 targets is unhealthy."),
+    ).toBeInTheDocument()
+  })
+
+  it("draws no capacity and nothing to watch where no cluster reports any", () => {
+    renderMap([cluster()])
+    expect(screen.queryByRole("list", { name: "Capacity legend" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("region", { name: "Watch" })).not.toBeInTheDocument()
+  })
+
+  it("draws what is reserved when nothing measures what is in use, and says so", () => {
+    renderMap([cluster({ capacity: { memory: memory(60) } })])
+    expect(screen.getByText("Memory reserved")).toBeInTheDocument()
+    expect(
+      screen.getByText("Processor not reported, Memory 60% reserved"),
+    ).toBeInTheDocument()
+  })
+
+  it("lists a cluster that does not answer and one that is nearly full", () => {
+    renderMap([
+      cluster({
+        connection: FleetConnectionState.UNHEALTHY,
+        capacity: { memory: memory(91, 40) },
+      }),
+    ])
+    const watch = screen.getByRole("region", { name: "Watch" })
+    expect(within(watch).getByText("prod-eu-1 does not answer")).toBeInTheDocument()
+    expect(
+      within(watch).getByText(/91% of its memory is reserved/),
+    ).toBeInTheDocument()
+    expect(screen.getByText("Memory in use")).toBeInTheDocument()
   })
 })
