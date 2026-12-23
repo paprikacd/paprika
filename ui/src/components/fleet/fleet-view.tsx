@@ -2,7 +2,7 @@
 
 import { X } from "lucide-react"
 import Link from "next/link"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { ApplicationTable } from "@/components/fleet/application-table"
@@ -24,6 +24,7 @@ import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { Seg } from "@/components/ui/seg"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import { applicationURL } from "@/lib/application-url"
 import type { FleetFacetBucket } from "@/lib/fleet-client"
 import {
