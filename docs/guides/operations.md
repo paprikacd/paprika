@@ -13,14 +13,20 @@ How to build, deploy, debug, and verify Paprika on a Kubernetes cluster.
 
 ### Confirm the Context
 
-Always confirm the current kubectl context before any mutation:
+The management cluster is `omega-ha`. The local `omega-oidc` context and
+`terraform/omega.kubeconfig` refer to the retired cluster. Use the existing
+private `terraform/omega-ha.kubeconfig` from the Paprika repository:
 
 ```sh
-kubectl config current-context
+kubectl --kubeconfig terraform/omega-ha.kubeconfig config current-context
+kubectl --kubeconfig terraform/omega-ha.kubeconfig get --raw /readyz
+kubectl --kubeconfig terraform/omega-ha.kubeconfig -n paprika-e2e get pipelines.pipelines.paprika.io
 ```
 
-The VKE cluster context is `admin@vke-<cluster-id>`. Do not use local Kind
-contexts (e.g. `kind-deephost`) for paprika work.
+The context should be `admin@vke-40ee226a-9fd0-43fc-9571-e4a44668098d`.
+Confirm the context from the same kubeconfig before any mutation. The
+`make omega-nodes` target uses the HA kubeconfig by default. Keep the
+provider-managed client credentials in the private local file.
 
 ### Namespaces
 

@@ -346,9 +346,11 @@ func NewApplicationReconciler(c client.Client) *ApplicationReconciler {
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=stages,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=releases,verbs=get;list;watch;create;update;patch;delete
 // +kubebuilder:rbac:groups=core,resources=configmaps,verbs=get;list;watch
+// +kubebuilder:rbac:groups=core,resources=secrets,verbs=get;list;watch
 // +kubebuilder:rbac:groups=core,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups=events.k8s.io,resources=events,verbs=create;patch
 // +kubebuilder:rbac:groups=core.paprika.io,resources=appprojects,verbs=get;list;watch
+// +kubebuilder:rbac:groups=core.paprika.io,resources=repositories,verbs=get;list;watch
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=artifacts,verbs=get;list;watch
 // The diff engine compares these cluster-scoped configuration objects by name
 // (named reads, no LIST/WATCH informer), so only get on the desired names.
@@ -1479,6 +1481,18 @@ func (r *ApplicationReconciler) reconcileRelease(ctx context.Context, app *papri
 		return ctrl.Result{RequeueAfter: r.transientRequeue()}, nil
 	}
 
+	preflight, err := r.runReleasePreflight(ctx, app, targetStage)
+	if err != nil {
+		return ctrl.Result{}, fmt.Errorf("release preflight: %w", err)
+	}
+	if !preflight.passed {
+		r.setApplicationPhase(ctx, app, paprikav1.ApplicationPending, preflightFailedReason, preflight.message)
+		if err := r.patchAppStatus(ctx, app); err != nil {
+			return ctrl.Result{}, fmt.Errorf("failed to patch application status after release preflight: %w", err)
+		}
+		return ctrl.Result{RequeueAfter: defaultRequeue}, nil
+	}
+
 	release := r.buildRelease(app, targetStage)
 	if err := ctrl.SetControllerReference(app, release, r.Scheme); err != nil {
 		return ctrl.Result{}, fmt.Errorf("failed to set controller reference on release: %w", err)
@@ -1493,7 +1507,10 @@ func (r *ApplicationReconciler) reconcileRelease(ctx context.Context, app *papri
 
 	app.Status.ReleaseRef = release.Name
 	markPromotionStarted(app)
-	r.updatePhase(ctx, app, paprikav1.ApplicationPromoting, "ReleaseCreated", "created release for stage "+targetStage.Name)
+	r.setApplicationPhase(ctx, app, paprikav1.ApplicationPromoting, "ReleaseCreated", "created release for stage "+targetStage.Name)
+	if err := r.patchAppStatus(ctx, app); err != nil {
+		return ctrl.Result{}, fmt.Errorf("failed to patch application status after release creation: %w", err)
+	}
 	return ctrl.Result{}, nil
 }
 

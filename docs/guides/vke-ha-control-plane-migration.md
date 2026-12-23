@@ -461,8 +461,9 @@ curl -X DELETE -H "Authorization: Bearer $VULTR_API_KEY" \
 
 - IaC still hard-codes 104.156.233.70: `uptime/infra/modules/cloudflare-edge` (`origin_ip`),
   `flaggr/terraform/environments/dev` (`origin_ip`), `brandbrain/infra/terraform/envs/prod`
-  (`droplet_ip`), `tautau/terraform/cloudflare` (`cluster_gateway_ip`). The next apply of any
-  of them would point DNS back at omega, and after teardown at nothing. The pre-existing
+  (`backend_gateway_ip`, since renamed and pointing at omega-ha), `tautau/terraform/cloudflare`
+  (`cluster_gateway_ip`). The next apply of any remaining hard-code would point DNS back at
+  omega, and after teardown at nothing. The pre-existing
   cuttlefish `deploy/shared-droplet/dns.tf` drift (`api.cuttlefish.sh` → droplet
   `reserved_ip`) is older than this migration.
 - Mirror `quay.io/minio/minio@sha256:1dce27…` (and `minio/mc`) to a registry you control.
