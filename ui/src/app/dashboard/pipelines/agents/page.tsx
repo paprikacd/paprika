@@ -5,13 +5,13 @@ import { useSearchParams } from "next/navigation"
 
 import { AgentTaskWorkbench } from "@/components/dashboard/agent-task-workbench"
 import { parseFleetQuery } from "@/lib/fleet-query"
-import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
+import { PageLoading } from "@/components/line/page-head"
 
 export default function PipelineAgentsPage() {
   return (
     <Suspense
       fallback={
-        <PageLoading title="Agents">Loading</PageLoading>
+        <PageLoading title="Agents">Reading the agents</PageLoading>
       }
     >
       <PipelineAgentsContent />
@@ -25,15 +25,5 @@ function PipelineAgentsContent() {
   const namespace = query.namespaces.length === 1 ? query.namespaces[0] : "paprika-system"
   const project = query.projects.length === 1 ? query.projects[0].name : "default"
 
-  return (
-    <div>
-      <PageHead
-        title="Agents"
-        say="Agents that work inside a run, each with a limit on time, money and tools."
-      />
-      <PageBody>
-        <AgentTaskWorkbench namespace={namespace} project={project} />
-      </PageBody>
-    </div>
-  )
+  return <AgentTaskWorkbench namespace={namespace} project={project} />
 }

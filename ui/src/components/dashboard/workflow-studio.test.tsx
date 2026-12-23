@@ -159,7 +159,7 @@ describe("WorkflowStudio (#266)", () => {
     )
   })
 
-  it("edits one canonical draft across Canvas, Outline, and Source while retaining invalid source work", async () => {
+  it("edits one canonical draft across board, list and source while retaining invalid source work", async () => {
     render(<WorkflowStudio namespace="commerce" project="checkout" />)
 
     await waitFor(() => {
@@ -167,21 +167,21 @@ describe("WorkflowStudio (#266)", () => {
     })
 
     // Switch to Outline and add a step via non-drag keyboard-accessible controls.
-    fireEvent.click(screen.getByRole("tab", { name: "outline" }))
+    fireEvent.click(screen.getByRole("button", { name: "List" }))
     expect(screen.getByTestId("workflow-studio-outline")).toBeTruthy()
 
-    fireEvent.click(screen.getByRole("button", { name: "+wait" }))
+    fireEvent.click(screen.getByRole("button", { name: "Add wait" }))
     expect(screen.getAllByText(/wait-6/).length).toBeGreaterThanOrEqual(2)
 
     // Switch to Source and verify canonical draft already includes wait-6.
-    fireEvent.click(screen.getByRole("tab", { name: "source" }))
+    fireEvent.click(screen.getByRole("button", { name: "Source" }))
     const editor = screen.getByTestId("workflow-studio-source") as HTMLTextAreaElement
     expect(editor.value).toContain("wait-6")
 
     // Enter invalid JSON — retained in editor without crashing while showing last valid preview recovery!
     fireEvent.change(editor, { target: { value: "{ broken json" } })
-    expect(screen.getByText(/Parse error \(retained in editor\)/)).toBeTruthy()
-    expect(screen.getByText(/Last valid preview preserved/)).toBeTruthy()
+    expect(screen.getByText(/it stays as you typed it/)).toBeTruthy()
+    expect(screen.getByText(/is the last that worked/)).toBeTruthy()
   })
 
   it("keeps AI proposal Apply strictly draft-only and runs stubbed Test preview", async () => {
@@ -230,22 +230,22 @@ describe("WorkflowStudio (#266)", () => {
     await waitFor(() => expect(screen.getByTestId("workflow-studio-canvas")).toBeTruthy())
 
     // Propose AI diff and inspect before Apply.
-    fireEvent.change(screen.getByLabelText(/Describe a workflow or propose a change/i), {
+    fireEvent.change(screen.getByLabelText("Say what to change"), {
       target: { value: "Add human approval gate" },
     })
-    fireEvent.click(screen.getByRole("button", { name: "Draft with AI" }))
+    fireEvent.click(screen.getByRole("button", { name: "Draft it" }))
     await waitFor(() => expect(screen.getByTestId("workflow-ai-proposal")).toBeTruthy())
     expect(screen.getByText(/Insert human review wait step/)).toBeTruthy()
     expect(mockClient.saveWorkflowDraft).not.toHaveBeenCalled()
     expect(mockClient.publishWorkflowVersion).not.toHaveBeenCalled()
 
     // Apply edits draft only; does NOT auto-save or auto-publish.
-    fireEvent.click(screen.getByRole("button", { name: "Apply to draft" }))
-    expect(screen.getByText(/Applied AI diff to working draft only/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Take it into the draft" }))
+    expect(screen.getByText(/It is in the draft now, and nowhere else/)).toBeTruthy()
     expect(mockClient.saveWorkflowDraft).not.toHaveBeenCalled()
 
     // Test preview runs with production calls blocked.
-    fireEvent.click(screen.getByRole("button", { name: "Test workflow" }))
+    fireEvent.click(screen.getByRole("button", { name: "Test it" }))
     await waitFor(() => expect(screen.getByTestId("workflow-test-preview")).toBeTruthy())
     expect(screen.getByText(/no production call/i)).toBeTruthy()
   })
@@ -266,8 +266,8 @@ describe("WorkflowStudio (#266)", () => {
     await waitFor(() => expect(screen.getByTestId("workflow-studio-canvas")).toBeTruthy())
 
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }))
-    await waitFor(() => expect(screen.getByText(/Draft revision conflict \(server is at r9\)/)).toBeTruthy())
-    expect(screen.getByRole("button", { name: "Reload server draft" })).toBeTruthy()
-    expect(screen.getByRole("button", { name: /Rebase & retry save on r9/ })).toBeTruthy()
+    await waitFor(() => expect(screen.getByText(/Somebody saved draft 9 while you were working/)).toBeTruthy())
+    expect(screen.getByRole("button", { name: "Take theirs" })).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Save mine on top of 9" })).toBeTruthy()
   })
 })

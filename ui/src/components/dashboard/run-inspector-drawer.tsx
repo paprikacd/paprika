@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
 
 import { WorkflowPlatformService } from "@/gen/paprika/workflows/v1/workflows_connect"
@@ -12,13 +12,25 @@ import type {
   ForkWorkflowRunResponse,
   PromoteRunToTemplateDraftResponse,
 } from "@/gen/paprika/workflows/v1/workflows_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { ConsoleButton } from "@/components/ui/console-button"
+import { Facts, Section } from "@/components/line/section"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { createTransport } from "@/lib/transport"
-import type { StatusTone } from "@/lib/status-tone"
+import { cn } from "@/lib/utils"
 
-type InspectorViewMode = "graph" | "ordered"
+import {
+  Code,
+  Id,
+  More,
+  Notice,
+  TABLE_CELL,
+  TABLE_HEAD,
+  plainWords,
+  whenAt,
+  workflowMark,
+} from "./page-bits"
+import { ViewTabs } from "./view-tabs"
+
 type DetailTab = "inputs" | "outputs" | "attempts" | "receipts" | "waits"
 
 interface RunInspectorDrawerProps {
@@ -28,36 +40,7 @@ interface RunInspectorDrawerProps {
   onForkCreated?: (forkedRunId: string) => void
 }
 
-function statusTone(status: string): StatusTone {
-  switch (status) {
-    case "completed":
-    case "succeeded":
-    case "passed":
-    case "recovered":
-    case "present":
-    case "complete":
-    case "stubbed_ok":
-      return "healthy"
-    case "waiting":
-    case "paused":
-    case "partial":
-    case "expired":
-    case "inconclusive":
-    case "outcome_unknown":
-    case "uncertain":
-      return "degraded"
-    case "failed":
-    case "cancelled":
-    case "not_recovered":
-    case "missing":
-      return "failed"
-    case "running":
-      return "progressing"
-    default:
-      return "pending"
-  }
-}
-
+/** What the run recorded, step by step, and what can be made from it. */
 export function RunInspectorDrawer({
   namespace,
   project,
@@ -65,13 +48,9 @@ export function RunInspectorDrawer({
   onForkCreated,
 }: RunInspectorDrawerProps) {
   const client = useMemo(() => createPromiseClient(WorkflowPlatformService, createTransport()), [])
-  const focusReturnRef = useRef<HTMLButtonElement | null>(null)
 
   const [inspector, setInspector] = useState<GetRunInspectorResponse | null>(null)
   const [selectedStep, setSelectedStep] = useState<string>("")
-  const [viewMode, setViewMode] = useState<InspectorViewMode>(() =>
-    typeof window !== "undefined" && window.innerWidth < 768 ? "ordered" : "graph"
-  )
   const [detailTab, setDetailTab] = useState<DetailTab>("inputs")
   const [pageToken, setPageToken] = useState<string>("")
   const [loading, setLoading] = useState(false)
@@ -100,7 +79,7 @@ export function RunInspectorDrawer({
         )
         setErrorNote(null)
       } catch (err) {
-        setErrorNote(err instanceof Error ? err.message : "Run inspector unavailable")
+        setErrorNote(err instanceof Error ? err.message : "What this run recorded could not be read")
       } finally {
         setLoading(false)
       }
@@ -129,7 +108,7 @@ export function RunInspectorDrawer({
         setErrorNote(null)
       } catch (err) {
         if (!cancelled) {
-          setErrorNote(err instanceof Error ? err.message : "Run inspector unavailable")
+          setErrorNote(err instanceof Error ? err.message : "What this run recorded could not be read")
         }
       }
     }
@@ -166,7 +145,7 @@ export function RunInspectorDrawer({
         onForkCreated(res.forkedRunId)
       }
     } catch (err) {
-      setErrorNote(err instanceof Error ? err.message : "Failed to fork durable run")
+      setErrorNote(err instanceof Error ? err.message : "Failed to start a copy")
     } finally {
       setBusyAction(null)
     }
@@ -185,413 +164,353 @@ export function RunInspectorDrawer({
       })
       setTemplateResult(res)
     } catch (err) {
-      setErrorNote(err instanceof Error ? err.message : "Failed to promote template draft")
+      setErrorNote(err instanceof Error ? err.message : "Failed to make a draft")
     } finally {
       setBusyAction(null)
     }
   }
 
-  if (!inspector && !errorNote) {
-    return null
+  if (!inspector) {
+    return errorNote ? (
+      <Section title="What it recorded" className="mt-8">
+        <Notice tone="warn" role="alert" className="pt-1">
+          {errorNote}
+        </Notice>
+      </Section>
+    ) : null
   }
 
   const activeNode: RunInspectorNodeProto | null =
-    inspector?.nodes.find((n) => n.stepName === selectedStep) ?? inspector?.nodes[0] ?? null
-
-  const maxX = Math.max(
-    680,
-    ...(inspector?.nodes.map((n) => (n.position?.x ?? 40) + 236) ?? [680])
-  )
-  const maxY = Math.max(
-    240,
-    ...(inspector?.nodes.map((n) => (n.position?.y ?? 32) + 96) ?? [240])
-  )
+    inspector.nodes.find((n) => n.stepName === selectedStep) ?? inspector.nodes[0] ?? null
+  const actions = inspector.availableActions
+  const journal = inspector.journalPage
 
   return (
-    <Blueprint>
-      <BoardHeader
-        title={
-          inspector
-            ? `Run Inspector · ${inspector.pinnedWorkflowTitle || inspector.pinnedWorkflowId} v${inspector.pinnedWorkflowVersion}`
-            : `Run Inspector · ${runId}`
-        }
-        meta={
-          inspector ? (
-            <StatusPill tone={statusTone(inspector.phase)} label={inspector.phase} />
-          ) : undefined
-        }
-      />
+    <Section
+      title="What it recorded"
+      meta={`${inspector.pinnedWorkflowTitle || inspector.pinnedWorkflowId}, version ${inspector.pinnedWorkflowVersion}`}
+      className="mt-8"
+    >
+      <div data-testid="run-inspector-panel">
+        <p className="text-(--text-secondary)">
+          Looking never repeats a step: {inspector.dispatchedLiveCalls} live calls from here.
+          {inspector.newerDraftRevision > 0
+            ? ` Draft ${inspector.newerDraftRevision} does not change this run.`
+            : ""}
+        </p>
+        <div className="flex flex-wrap gap-2.5 pt-3">
+          <ConsoleButton
+            disabled={busyAction !== null || !actions?.canTestRecordedInputs}
+            onClick={() => void handleTestRecordedInputs()}
+          >
+            {busyAction === "test" ? "Rehearsing" : "Rehearse it"}
+          </ConsoleButton>
+          <ConsoleButton
+            disabled={busyAction !== null || !actions?.canForkRun}
+            onClick={() => void handleForkRun()}
+          >
+            {busyAction === "fork" ? "Starting" : "Start a copy"}
+          </ConsoleButton>
+          <ConsoleButton
+            disabled={busyAction !== null || !actions?.canCreateTemplate}
+            onClick={() => void handleCreateTemplateDraft()}
+          >
+            {busyAction === "template" ? "Making" : "Make a draft"}
+          </ConsoleButton>
+          <ConsoleButton
+            tone="quiet"
+            disabled={loading || busyAction !== null}
+            onClick={() => void fetchInspector(pageToken)}
+          >
+            Read it again
+          </ConsoleButton>
+        </div>
 
-      <div data-testid="run-inspector-panel" className="space-y-4 border-t border-rule p-4">
-        {inspector ? (
-          <div className="flex flex-col gap-2.5 border-b border-rule pb-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="font-mono text-meta text-neutral-700">
-              Pinned v{inspector.pinnedWorkflowVersion}
-              {inspector.newerDraftRevision > 0
-                ? ` · Draft r${inspector.newerDraftRevision} does not change this run`
-                : ""}
+        {errorNote ? (
+          <Notice tone="warn" role="alert" className="pt-3">
+            {errorNote}
+          </Notice>
+        ) : null}
+
+        {testResult ? (
+          <div data-testid="run-inspector-test-result" role="status" className="pt-4">
+            <p className="font-medium">
+              {testResult.productionBlocked
+                ? "Rehearsed. Nothing outside was touched."
+                : "Rehearsed, but outside calls were not blocked."}{" "}
+              {testResult.dispatchedLive} live calls.
             </p>
-            <div className="flex flex-wrap gap-1.5">
-              <ConsoleButton
-                tone="secondary"
-                disabled={loading || busyAction !== null}
-                onClick={() => void fetchInspector(pageToken)}
-              >
-                Inspect history
-              </ConsoleButton>
-              <ConsoleButton
-                tone="secondary"
-                disabled={busyAction !== null || !inspector.availableActions?.canTestRecordedInputs}
-                onClick={() => void handleTestRecordedInputs()}
-              >
-                {busyAction === "test" ? "Testing…" : "Test recorded inputs"}
-              </ConsoleButton>
-              <ConsoleButton
-                tone="secondary"
-                disabled={busyAction !== null || !inspector.availableActions?.canForkRun}
-                onClick={() => void handleForkRun()}
-              >
-                {busyAction === "fork" ? "Forking…" : "Fork new run"}
-              </ConsoleButton>
-              <ConsoleButton
-                tone="primary"
-                disabled={busyAction !== null || !inspector.availableActions?.canCreateTemplate}
-                onClick={() => void handleCreateTemplateDraft()}
-              >
-                {busyAction === "template" ? "Creating…" : "Create template draft"}
-              </ConsoleButton>
-            </div>
+            <p className="text-(--text-secondary)">{testResult.safetyNotice}</p>
+            <ul className="pt-1">
+              {testResult.steps.map((step) => (
+                <li key={step.nodeId} className="border-b border-rule py-2 last:border-b-0">
+                  <b className="font-medium">{plainWords(step.nodeId)}</b>{" "}
+                  <span className="text-(--text-secondary)">
+                    {step.kind}: {step.summary}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <ConsoleButton tone="quiet" onClick={() => setTestResult(null)}>
+              Put it away
+            </ConsoleButton>
           </div>
         ) : null}
-        {errorNote ? (
-          <p role="alert" className="border border-status-degraded-line bg-status-degraded-fill px-3 py-2 font-mono text-note text-status-degraded-text">
-            {errorNote}
-          </p>
+
+        {forkResult ? (
+          <div data-testid="run-inspector-fork-result" role="status" className="pt-4">
+            <p className="font-medium">
+              A copy is running: <Id>{forkResult.forkedRunId}</Id>, from{" "}
+              <Id>{forkResult.sourceRunId}</Id>, with {forkResult.freshInvocationCount} fresh
+              steps.
+            </p>
+            <p className="text-(--text-secondary)">{forkResult.forkBoundaryNotice}</p>
+          </div>
         ) : null}
 
-        {inspector ? (
-          <>
-            {/* Explicit separation & runtime derivation notice */}
-            <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-              <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-meta text-neutral-700">
-                {inspector.draftIsolationNotice}
-              </p>
-              <p className="border border-rule bg-inset/40 px-3 py-2 font-mono text-meta text-neutral-700">
-                {inspector.availableActions?.derivationNotice}
-              </p>
-            </div>
+        {templateResult ? (
+          <div data-testid="run-inspector-template-result" role="status" className="pt-4">
+            <p className="font-medium">
+              Draft {templateResult.draftRevision} of <Id>{templateResult.draftWorkflowId}</Id> is
+              ready. It is {templateResult.published ? "published" : "not published"} and{" "}
+              {templateResult.autoEnabled ? "switched on" : "switched off"}.
+            </p>
+            <p className="text-(--text-secondary)">{templateResult.boundaryNotice}</p>
+            <Link
+              href="/dashboard/pipelines/studio/"
+              className={cn(consoleButtonClass(), "mt-2.5")}
+            >
+              Open it in Studio
+            </Link>
+          </div>
+        ) : null}
 
-            {/* Distinct action outcome banners (Test / Fork / Template Draft) */}
-            {testResult ? (
-              <div data-testid="run-inspector-test-result" className="border border-status-degraded-line bg-status-degraded-fill p-3 text-note">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono font-semibold text-status-degraded-text">
-                    Test recorded inputs · production_blocked={String(testResult.productionBlocked)} · dispatched_live={testResult.dispatchedLive}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setTestResult(null)
-                      focusReturnRef.current?.focus()
-                    }}
-                    className="border border-rule px-2 py-0.5 font-mono text-meta"
+        <div className="grid items-start gap-x-10 gap-y-6 pt-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+          <table data-testid="run-inspector-ordered" className="w-full border-collapse">
+            <caption className="sr-only">Steps in order</caption>
+            <thead>
+              <tr className="border-b border-rule-strong">
+                <th scope="col" className={TABLE_HEAD}>
+                  Step
+                </th>
+                <th scope="col" className={TABLE_HEAD}>
+                  State
+                </th>
+                <th scope="col" className={TABLE_HEAD}>
+                  Proof
+                </th>
+                <th scope="col" className={cn(TABLE_HEAD, "hidden sm:table-cell")}>
+                  Checked
+                </th>
+                <th scope="col" className={cn(TABLE_HEAD, "hidden pr-0 sm:table-cell")}>
+                  Helped
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {inspector.nodes.map((node) => {
+                const on = activeNode?.stepName === node.stepName
+                return (
+                  <tr
+                    key={node.stepName}
+                    className={cn("border-b border-rule last:border-b-0", on && "bg-selected")}
                   >
-                    Dismiss
-                  </button>
-                </div>
-                <p className="mt-1 text-neutral-700">{testResult.safetyNotice}</p>
-                <ul className="mt-2 space-y-1 font-mono text-meta">
-                  {testResult.steps.map((s) => (
-                    <li key={s.nodeId}>
-                      {s.nodeId} [{s.kind}]: {s.summary}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {forkResult ? (
-              <div data-testid="run-inspector-fork-result" className="border border-status-healthy-line bg-status-healthy-fill p-3 text-note">
-                <p className="font-mono font-semibold text-status-healthy-text">
-                  Forked new run: {forkResult.forkedRunId} (from {forkResult.sourceRunId} · {forkResult.freshInvocationCount} fresh invocations)
-                </p>
-                <p className="mt-0.5 text-status-healthy-text">{forkResult.forkBoundaryNotice}</p>
-              </div>
-            ) : null}
-
-            {templateResult ? (
-              <div data-testid="run-inspector-template-result" className="border border-status-progressing-line bg-status-progressing-fill p-3 text-note">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-mono font-semibold text-status-progressing-text">
-                    Template draft created: {templateResult.draftWorkflowId} r{templateResult.draftRevision} (published={String(templateResult.published)} · auto_enabled={String(templateResult.autoEnabled)})
-                  </p>
-                  <Link
-                    href="/dashboard/pipelines/studio/"
-                    className="border border-status-progressing-line bg-card px-2.5 py-1 font-mono text-meta font-semibold text-status-progressing-text"
-                  >
-                    Open in Workflow Studio
-                  </Link>
-                </div>
-                <p className="mt-1 text-status-progressing-text">{templateResult.boundaryNotice}</p>
-              </div>
-            ) : null}
-
-            {/* View mode toggle: Authored-position SVG Execution Graph vs Equivalent Ordered Accessible View */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div role="tablist" aria-label="Run inspector graph view" className="flex gap-1">
-                {(["graph", "ordered"] as const).map((m) => (
-                  <button
-                    key={m}
-                    ref={m === viewMode ? focusReturnRef : undefined}
-                    type="button"
-                    role="tab"
-                    aria-selected={viewMode === m}
-                    onClick={() => setViewMode(m)}
-                    className={`border px-3 py-1 font-mono text-meta motion-reduce:transition-none ${
-                      viewMode === m
-                        ? "border-primary bg-primary/10 font-semibold text-foreground"
-                        : "border-rule bg-card text-neutral-600"
-                    }`}
-                  >
-                    {m === "graph" ? "Execution graph" : "Ordered steps"}
-                  </button>
-                ))}
-              </div>
-              <span className="font-mono text-meta text-neutral-600">
-                Dispatched live calls by inspector: {inspector.dispatchedLiveCalls} · selection preserved across refresh
-              </span>
-            </div>
-
-            {viewMode === "graph" ? (
-              <div
-                data-testid="run-inspector-graph"
-                className="overflow-auto border border-rule bg-card"
-                style={{
-                  backgroundImage:
-                    "linear-gradient(var(--color-rule-faint) 1px, transparent 1px), linear-gradient(90deg, var(--color-rule-faint) 1px, transparent 1px)",
-                  backgroundSize: "22px 22px",
-                }}
-              >
-                <svg
-                  role="img"
-                  aria-label={`Pinned execution graph for run ${inspector.runId}`}
-                  width={maxX}
-                  height={maxY}
-                  viewBox={`0 0 ${maxX} ${maxY}`}
-                  className="block min-w-full"
-                >
-                  {inspector.nodes.map((node, idx) => {
-                    const x = node.position?.x || (idx % 3) * 230 + 30
-                    const y = node.position?.y || Math.floor(idx / 3) * 104 + 28
-                    const selected = activeNode?.stepName === node.stepName
-                    return (
-                      <g
-                        key={node.stepName}
-                        transform={`translate(${x}, ${y})`}
-                        role="button"
-                        tabIndex={0}
-                        aria-pressed={selected}
-                        aria-label={`Inspect step ${node.title} (${node.status})`}
-                        onClick={() => setSelectedStep(node.stepName)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault()
-                            setSelectedStep(node.stepName)
-                          }
-                        }}
-                        className="cursor-pointer outline-none"
-                      >
-                        <rect
-                          width={208}
-                          height={64}
-                          rx={4}
-                          fill="var(--card)"
-                          stroke={selected ? "var(--status-progressing-text)" : "var(--muted-foreground)"}
-                          strokeWidth={selected ? 2.2 : 1.1}
-                        />
-                        <text x={10} y={20} fontSize={9} fill="var(--foreground)" fontFamily="var(--font-mono)" fontWeight={700}>
-                          {node.kind.toUpperCase()} · {node.status.toUpperCase()}
-                        </text>
-                        <text x={10} y={38} fontSize={12} fill="var(--foreground)" fontWeight={600}>
-                          {(node.title || node.stepName).slice(0, 24)}
-                        </text>
-                        <text x={10} y={53} fontSize={9} fill="var(--muted-foreground)" fontFamily="var(--font-mono)">
-                          ev:{node.evidenceState} · ver:{node.verificationState}
-                        </text>
-                      </g>
-                    )
-                  })}
-                </svg>
-              </div>
-            ) : (
-              <ol data-testid="run-inspector-ordered" className="divide-y divide-rule border border-rule">
-                {inspector.nodes.map((node) => {
-                  const selected = activeNode?.stepName === node.stepName
-                  return (
-                    <li
-                      key={node.stepName}
-                      className={`flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
-                        selected ? "bg-primary/5" : "bg-card"
-                      }`}
-                    >
-                      <div className="min-w-0">
-                        <button
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => setSelectedStep(node.stepName)}
-                          className="text-left font-mono text-note font-semibold text-foreground underline-offset-2 hover:underline"
-                        >
-                          #{node.order} {node.title || node.stepName} [{node.kind}]
-                        </button>
-                        <p className="mt-0.5 break-all font-mono text-meta text-neutral-600">
-                          inv={node.invocationId} · evidence={node.evidenceState} · verify={node.verificationState} · recovery={node.recoveryState}
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5">
-                        <StatusPill tone={statusTone(node.status)} label={node.status} />
-                        <StatusPill tone={statusTone(node.evidenceState)} label={`ev:${node.evidenceState}`} />
-                      </div>
-                    </li>
-                  )
-                })}
-              </ol>
-            )}
-
-            {/* Selected step inspection tabs: Inputs | Outputs | Attempts | Receipts | Waits */}
-            {activeNode ? (
-              <div data-testid="run-inspector-step-detail" className="border border-rule p-3 text-note">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="font-mono text-sm font-semibold text-foreground">
-                      {activeNode.title || activeNode.stepName} ({activeNode.stepName})
-                    </p>
-                    <p className="font-mono text-meta text-neutral-600">
-                      {activeNode.evidenceNote}
-                    </p>
-                  </div>
-                  <div role="tablist" aria-label="Step inspection details" className="flex flex-wrap gap-1">
-                    {(["inputs", "outputs", "attempts", "receipts", "waits"] as const).map((tab) => (
+                    <th scope="row" className="py-1.5 pr-4 text-left font-normal">
                       <button
-                        key={tab}
                         type="button"
-                        role="tab"
-                        aria-selected={detailTab === tab}
-                        onClick={() => setDetailTab(tab)}
-                        className={`border px-2 py-0.5 font-mono text-[11px] ${
-                          detailTab === tab ? "border-primary bg-primary/10 font-semibold" : "border-rule bg-card text-neutral-600"
-                        }`}
+                        aria-pressed={on}
+                        onClick={() => setSelectedStep(node.stepName)}
+                        className="cursor-pointer text-left font-cond text-count leading-6 font-semibold hover:underline pointer-coarse:min-h-11"
                       >
-                        {tab}
+                        {node.title || node.stepName}
                       </button>
-                    ))}
-                  </div>
-                </div>
+                      <span className="block text-note text-muted-foreground">{node.kind}</span>
+                    </th>
+                    <td className={TABLE_CELL}>
+                      <StatusPill tone={workflowMark(node.status)} label={plainWords(node.status)} />
+                    </td>
+                    <td className={TABLE_CELL}>
+                      <StatusPill
+                        tone={workflowMark(node.evidenceState)}
+                        label={plainWords(node.evidenceState)}
+                      />
+                    </td>
+                    <td className={cn(TABLE_CELL, "hidden text-note sm:table-cell")}>
+                      {plainWords(node.verificationState)}
+                    </td>
+                    <td className={cn(TABLE_CELL, "hidden pr-0 text-note sm:table-cell")}>
+                      {plainWords(node.recoveryState)}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
 
-                <div className="mt-2.5 border-t border-rule pt-2.5 font-mono text-meta">
-                  {detailTab === "inputs" ? (
-                    <pre className="overflow-x-auto bg-inset/50 p-2 text-foreground">{activeNode.inputsJson || "{}"}</pre>
-                  ) : null}
-                  {detailTab === "outputs" ? (
-                    <pre className="overflow-x-auto bg-inset/50 p-2 text-foreground">
-                      {activeNode.outputsJson || `(${activeNode.evidenceState}: ${activeNode.evidenceNote})`}
-                    </pre>
-                  ) : null}
-                  {detailTab === "attempts" ? (
-                    activeNode.attempts.length === 0 ? (
-                      <p className="text-neutral-600">No concrete execution attempts recorded for this step.</p>
-                    ) : (
-                      <ul className="space-y-1">
-                        {activeNode.attempts.map((a) => (
-                          <li key={a.attemptId} className="border border-rule bg-inset/40 p-2">
-                            #{a.attemptNumber} {a.attemptId} · {a.status} · worker={a.workerId} · epoch={String(a.fenceEpoch)}
-                          </li>
-                        ))}
-                      </ul>
-                    )
-                  ) : null}
-                  {detailTab === "receipts" ? (
-                    activeNode.effectReceipts.length === 0 ? (
-                      <p className="text-neutral-600">
-                        Verification={activeNode.verificationState} · Recovery={activeNode.recoveryState} (no target-bound mutation receipt attached).
-                      </p>
-                    ) : (
-                      <ul className="space-y-1">
-                        {activeNode.effectReceipts.map((r) => (
-                          <li key={r.invocationId} className="border border-rule bg-inset/40 p-2">
-                            {r.invocationId} · opKey={r.operationKey} · attr={r.attribution} · verify={r.postChangeVerification} · recovery={r.recoveryOutcome}
-                          </li>
-                        ))}
-                      </ul>
-                    )
-                  ) : null}
-                  {detailTab === "waits" ? (
-                    activeNode.waits.length === 0 ? (
-                      <p className="text-neutral-600">No resumable waits recorded on this step.</p>
-                    ) : (
-                      <ul className="space-y-1">
-                        {activeNode.waits.map((w) => (
-                          <li key={w.waitId} className="border border-rule bg-inset/40 p-2">
-                            {w.waitId} [{w.kind}] · status={w.status} · correlation={w.correlationKey || "—"}
-                          </li>
-                        ))}
-                      </ul>
-                    )
-                  ) : null}
-                </div>
-              </div>
-            ) : null}
+          {activeNode ? (
+            <div data-testid="run-inspector-step-detail" className="min-w-0">
+              <h3 className="font-cond text-count leading-6 font-semibold">
+                {activeNode.title || activeNode.stepName}
+              </h3>
+              <p className="text-note text-(--text-secondary)">{activeNode.evidenceNote}</p>
+              <ViewTabs
+                label={`What ${activeNode.title || activeNode.stepName} recorded`}
+                tabs={[
+                  { value: "inputs", label: "Given" },
+                  { value: "outputs", label: "Gave" },
+                  { value: "attempts", label: "Tries", count: activeNode.attempts.length },
+                  { value: "receipts", label: "Receipts", count: activeNode.effectReceipts.length },
+                  { value: "waits", label: "Waits", count: activeNode.waits.length },
+                ]}
+                value={detailTab}
+                onValueChange={setDetailTab}
+                className="mb-2 gap-5"
+              />
+              <NodeRecord node={activeNode} tab={detailTab} />
+              <Id className="block pt-2 text-muted-foreground">{activeNode.invocationId}</Id>
+            </div>
+          ) : null}
+        </div>
 
-            {/* Linked #221 Casebook captures & #234 Checklists (separate attestation / execution / recovery) */}
-            {inspector.linkedArtifacts.length > 0 ? (
-              <div className="border border-rule p-3 text-note">
-                <p className="text-meta font-semibold text-neutral-600">
-                  Linked captures (#221) &amp; evidence checklists (#234) — attestation, execution &amp; recovery kept separate
-                </p>
-                <ul className="mt-2 divide-y divide-rule border border-rule">
-                  {inspector.linkedArtifacts.map((art) => (
-                    <li key={art.id} className="flex flex-col gap-1.5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <span className="text-meta text-neutral-500">{art.kind}</span>{" "}
-                        <span className="font-semibold text-foreground">{art.title}</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1.5 font-mono text-meta">
-                        <StatusPill tone="pending" label={`attestation:${art.attestationState}`} />
-                        <StatusPill tone={statusTone(art.executionState)} label={`exec:${art.executionState}`} />
-                        <StatusPill tone="pending" label={`recovery:${art.recoveryState}`} />
-                      </div>
+        {inspector.linkedArtifacts.length > 0 ? (
+          <>
+            <h3 className="pt-5 font-cond text-count leading-6 font-semibold">Goes with it</h3>
+            <ul>
+              {inspector.linkedArtifacts.map((art) => (
+                <li
+                  key={art.id}
+                  className="flex flex-wrap items-baseline gap-x-5 gap-y-1 border-b border-rule py-2.5 last:border-b-0"
+                >
+                  <span className="mr-auto min-w-0">
+                    <b className="font-medium">{art.title}</b>{" "}
+                    <span className="text-note text-muted-foreground">{plainWords(art.kind)}</span>
+                  </span>
+                  <span className="text-note text-(--text-secondary)">
+                    Signed: {plainWords(art.attestationState).toLowerCase()}
+                  </span>
+                  <span className="text-note text-(--text-secondary)">
+                    Run: {plainWords(art.executionState).toLowerCase()}
+                  </span>
+                  <span className="text-note text-(--text-secondary)">
+                    Recovery: {plainWords(art.recoveryState).toLowerCase()}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+
+        {journal ? (
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-4 text-note">
+              <StatusPill
+                tone={workflowMark(journal.completeness)}
+                label={`Journal ${plainWords(journal.completeness).toLowerCase()}`}
+              />
+              <span className="text-(--text-secondary)">{journal.historyStatusNotice}</span>
+              {journal.nextPageToken ? (
+                <ConsoleButton
+                  onClick={() => {
+                    setPageToken(journal.nextPageToken)
+                    void fetchInspector(journal.nextPageToken)
+                  }}
+                >
+                  Next page
+                </ConsoleButton>
+              ) : null}
+            </div>
+            {journal.entries.length > 0 ? (
+              <More label={`Entries on this page, ${journal.entries.length}`}>
+                <ol>
+                  {journal.entries.map((entry) => (
+                    <li key={entry.eventId} className="flex gap-4 border-b border-rule py-1.5 text-note">
+                      <span className="w-[104px] flex-none text-muted-foreground tabular-nums">
+                        {whenAt(entry.occurredAtUnixMs)}
+                      </span>
+                      <span className="min-w-0">
+                        {entry.title}, {plainWords(entry.status).toLowerCase()}
+                      </span>
                     </li>
                   ))}
-                </ul>
-              </div>
-            ) : null}
-
-            {/* Paged #246 Journal Completeness Footer */}
-            {inspector.journalPage ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-rule bg-inset/30 px-3 py-2 font-mono text-meta">
-                <div className="flex flex-wrap items-center gap-2">
-                  <StatusPill
-                    tone={statusTone(inspector.journalPage.completeness)}
-                    label={`journal:${inspector.journalPage.completeness}`}
-                  />
-                  <span className="text-neutral-700">{inspector.journalPage.historyStatusNotice}</span>
-                </div>
-                {inspector.journalPage.nextPageToken ? (
-                  <ConsoleButton
-                    tone="secondary"
-                    onClick={() => {
-                      const next = inspector.journalPage?.nextPageToken ?? ""
-                      setPageToken(next)
-                      void fetchInspector(next)
-                    }}
-                  >
-                    Next journal page
-                  </ConsoleButton>
-                ) : null}
-              </div>
+                </ol>
+              </More>
             ) : null}
           </>
         ) : null}
+
+        <More label="What this page keeps apart" className="pt-2">
+          <p className="max-w-[80ch] text-note text-(--text-secondary)">
+            {inspector.draftIsolationNotice} {actions?.derivationNotice}
+          </p>
+        </More>
       </div>
-    </Blueprint>
+    </Section>
   )
+}
+
+function NodeRecord({ node, tab }: { node: RunInspectorNodeProto; tab: DetailTab }) {
+  const nothing = (words: string) => <p className="text-(--text-secondary)">{words}</p>
+  switch (tab) {
+    case "inputs":
+      return node.inputsJson ? <Code>{node.inputsJson}</Code> : nothing("It was given nothing.")
+    case "outputs":
+      return node.outputsJson ? (
+        <Code>{node.outputsJson}</Code>
+      ) : (
+        nothing(`${plainWords(node.evidenceState)}. ${node.evidenceNote}`)
+      )
+    case "attempts":
+      return node.attempts.length === 0 ? (
+        nothing("It has not been tried.")
+      ) : (
+        <ul>
+          {node.attempts.map((attempt) => (
+            <li key={attempt.attemptId} className="border-b border-rule py-2 text-note last:border-b-0">
+              Try {attempt.attemptNumber}, {plainWords(attempt.status).toLowerCase()}, on{" "}
+              {attempt.workerId}, turn {String(attempt.fenceEpoch)}{" "}
+              <Id className="text-muted-foreground">{attempt.attemptId}</Id>
+            </li>
+          ))}
+        </ul>
+      )
+    case "receipts":
+      return node.effectReceipts.length === 0 ? (
+        nothing("No receipt for a change outside.")
+      ) : (
+        <ul>
+          {node.effectReceipts.map((receipt) => (
+            <li key={receipt.invocationId} className="border-b border-rule py-2 last:border-b-0">
+              <Facts
+                className="text-note"
+                items={[
+                  { label: "Did it", value: plainWords(receipt.attribution) },
+                  { label: "Checked", value: plainWords(receipt.postChangeVerification) },
+                  { label: "Helped", value: plainWords(receipt.recoveryOutcome) },
+                  { label: "Key", value: <Id>{receipt.operationKey}</Id> },
+                  { label: "Id", value: <Id>{receipt.invocationId}</Id> },
+                ]}
+              />
+            </li>
+          ))}
+        </ul>
+      )
+    case "waits":
+      return node.waits.length === 0 ? (
+        nothing("It did not wait.")
+      ) : (
+        <ul>
+          {node.waits.map((wait) => (
+            <li key={wait.waitId} className="border-b border-rule py-2 text-note last:border-b-0">
+              {plainWords(wait.kind)}, {plainWords(wait.status).toLowerCase()}
+              {wait.correlationKey ? (
+                <>
+                  , about <Id>{wait.correlationKey}</Id>
+                </>
+              ) : null}{" "}
+              <Id className="text-muted-foreground">{wait.waitId}</Id>
+            </li>
+          ))}
+        </ul>
+      )
+  }
 }

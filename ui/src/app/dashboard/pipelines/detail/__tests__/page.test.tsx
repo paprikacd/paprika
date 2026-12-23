@@ -157,7 +157,7 @@ describe("PipelineDetailPage", () => {
 
   it("polls rather than opening an event stream, and refetches on focus", async () => {
     render(<PipelineDetailPage />)
-    await screen.findByText("Elapsed")
+    await screen.findByText("Time so far")
     expect(
       screen.getByRole("heading", { name: "checkout-api-build", level: 1 })
     ).toBeInTheDocument()
@@ -170,20 +170,21 @@ describe("PipelineDetailPage", () => {
     await waitFor(() => expect(mockClient.getPipeline).toHaveBeenCalledTimes(2))
   })
 
-  it("renders the two stats GetPipeline can substantiate", async () => {
+  it("shows the time and the steps GetPipeline can substantiate", async () => {
     render(<PipelineDetailPage />)
-    expect(await screen.findByText("Elapsed")).toBeInTheDocument()
+    expect(await screen.findByText("Time so far")).toBeInTheDocument()
     expect(screen.getByText("Steps")).toBeInTheDocument()
-    expect(screen.getByText("1/2")).toBeInTheDocument()
+    expect(screen.getByText("1 of 2 done")).toBeInTheDocument()
+    expect(screen.getByText(/^On unit-test, step 2 of 2\./)).toBeInTheDocument()
   })
 
   it("omits cache hit, tests and CPU-minutes when PIPELINE_RUNS is not configured", async () => {
     render(<PipelineDetailPage />)
-    await screen.findByText("Elapsed")
+    await screen.findByText("Time so far")
     await waitFor(() => expect(mockClient.getDataSources).toHaveBeenCalled())
 
-    expect(screen.queryByText("Cache hit")).not.toBeInTheDocument()
-    expect(screen.queryByText("CPU-min")).not.toBeInTheDocument()
+    expect(screen.queryByText("From cache")).not.toBeInTheDocument()
+    expect(screen.queryByText("CPU minutes")).not.toBeInTheDocument()
     expect(screen.queryByText("Tests")).not.toBeInTheDocument()
     expect(screen.queryByText("0%")).not.toBeInTheDocument()
     expect(mockClient.listPipelineRuns).not.toHaveBeenCalled()
@@ -195,10 +196,10 @@ describe("PipelineDetailPage", () => {
     )
     render(<PipelineDetailPage />)
 
-    expect(await screen.findByText("Cache hit")).toBeInTheDocument()
+    expect(await screen.findByText("From cache")).toBeInTheDocument()
     expect(screen.getByText("74%")).toBeInTheDocument()
     expect(screen.getByText("9.4")).toBeInTheDocument()
-    expect(screen.getByText("214/214")).toBeInTheDocument()
+    expect(screen.getByText("214 of 214 passed")).toBeInTheDocument()
   })
 
   it("greys the run metrics with the reason when the class is unavailable", async () => {
@@ -213,19 +214,19 @@ describe("PipelineDetailPage", () => {
     })
     render(<PipelineDetailPage />)
 
-    expect(await screen.findByText("Run metrics")).toBeInTheDocument()
+    expect(await screen.findByText("Run figures")).toBeInTheDocument()
     expect(screen.getByText("Unavailable")).toBeInTheDocument()
     expect(screen.getByText("history store unreachable")).toBeInTheDocument()
     expect(mockClient.listPipelineRuns).not.toHaveBeenCalled()
   })
 
-  it("omits the run number and commit from the sub-line but still says when it started", async () => {
+  it("leaves out the run number and commit it does not have, and still says when it started", async () => {
     render(<PipelineDetailPage />)
-    await screen.findByText("Elapsed")
+    await screen.findByText("Time so far")
     await waitFor(() => expect(mockClient.getDataSources).toHaveBeenCalled())
 
-    expect(screen.getByText(/started .* ago/)).toBeInTheDocument()
-    expect(screen.queryByText(/run #418/)).not.toBeInTheDocument()
+    expect(screen.getByText(/It started .* ago/)).toBeInTheDocument()
+    expect(screen.queryByText(/Run 418/)).not.toBeInTheDocument()
     expect(screen.queryByText(/9f3a1c2/)).not.toBeInTheDocument()
   })
 
@@ -238,7 +239,7 @@ describe("PipelineDetailPage", () => {
     )
     render(<PipelineDetailPage />)
 
-    expect(await screen.findByText(/run #418/)).toBeInTheDocument()
+    expect(await screen.findByText(/Run 418/)).toBeInTheDocument()
     expect(screen.getByText(/9f3a1c2/)).toBeInTheDocument()
     expect(screen.getByText(/fix idempotent capture/)).toBeInTheDocument()
   })
@@ -271,7 +272,7 @@ describe("PipelineDetailPage", () => {
   it("lists pipeline artifacts, and none when there are none", async () => {
     const { unmount } = render(<PipelineDetailPage />)
     await screen.findByTestId("pipeline-dag")
-    expect(screen.queryByText("Artifacts")).not.toBeInTheDocument()
+    expect(screen.queryByRole("heading", { name: "What it made" })).not.toBeInTheDocument()
     unmount()
 
     mockClient.getPipeline.mockResolvedValue({
@@ -285,8 +286,8 @@ describe("PipelineDetailPage", () => {
       ]),
     })
     render(<PipelineDetailPage />)
-    expect(await screen.findByText("Artifacts")).toBeInTheDocument()
-    expect(screen.getAllByText("junit-report.xml").length).toBeGreaterThanOrEqual(2)
+    expect(await screen.findByRole("heading", { name: "What it made" })).toBeInTheDocument()
+    expect(screen.getByText("junit-report.xml")).toBeInTheDocument()
   })
 
   it("attaches test counts to the report only when PIPELINE_RUNS supplies them", async () => {
@@ -417,7 +418,7 @@ describe("PipelineDetailPage", () => {
       )
 
     render(<PipelineDetailPage />)
-    await user.click(await screen.findByRole("button", { name: "Review retry" }))
+    await user.click(await screen.findByRole("button", { name: "Try this step again" }))
 
     expect(mockClient.getPipelineRetryPreview).toHaveBeenCalledWith({
       pipelineNamespace: "payments",
@@ -425,10 +426,10 @@ describe("PipelineDetailPage", () => {
       stepName: "deploy",
     })
     expect(mockClient.retryStep).not.toHaveBeenCalled()
-    expect(await screen.findByText("Review retry · deploy")).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Try deploy again" })).toBeInTheDocument()
 
     // First submit fails: error is surfaced, selected step stays preserved, no false acceptance.
-    await user.click(screen.getByRole("button", { name: "Retry 2 steps" }))
+    await user.click(screen.getByRole("button", { name: "Run 2 steps again" }))
     expect(mockClient.retryStep).toHaveBeenCalledWith({
       pipelineName: "checkout-api-build",
       pipelineNamespace: "payments",
@@ -441,12 +442,14 @@ describe("PipelineDetailPage", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "resource version mismatch; refresh preview"
     )
-    expect(screen.getByText("Review retry · deploy")).toBeInTheDocument()
-    expect(screen.queryByText(/New execution ID: retry-/)).not.toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Try deploy again" })).toBeInTheDocument()
+    expect(screen.queryByText(/It is running again/)).not.toBeInTheDocument()
 
     // Second submit succeeds: confirmed execution ID is rendered.
-    await user.click(screen.getByRole("button", { name: "Retry 2 steps" }))
-    expect(await screen.findByText(/New execution ID: retry-5555/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Run 2 steps again" }))
+    expect(await screen.findByText(/It is running again/)).toHaveTextContent(
+      "New execution ID: retry-5555"
+    )
   })
 
   it("explains cancelled-pipeline semantics and disables retry review on cancelled runs", async () => {
@@ -461,9 +464,9 @@ describe("PipelineDetailPage", () => {
 
     render(<PipelineDetailPage />)
     expect(
-      await screen.findByText(/Cancelled executions cannot be retried in place/i)
+      await screen.findByText(/A cancelled run cannot be tried again in place/)
     ).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Review retry" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Try this step again" })).toBeDisabled()
   })
 
   it("streams live step updates over StreamPipelineEvents and resolves ConfigMap artifact download URLs", async () => {
@@ -491,7 +494,9 @@ describe("PipelineDetailPage", () => {
 
     render(<PipelineDetailPage />)
 
-    expect(await screen.findByTestId("step-artifacts-section")).toBeInTheDocument()
+    const user = (await import("@testing-library/user-event")).default
+    await user.click(await screen.findByRole("button", { name: /^Made\s*1$/ }))
+    expect(screen.getByTestId("step-artifacts-section")).toBeInTheDocument()
     const downloadLinks = await screen.findAllByRole("link", { name: "Download unit-report" })
     expect(downloadLinks.length).toBeGreaterThanOrEqual(2)
     expect(downloadLinks[0]).toHaveAttribute(

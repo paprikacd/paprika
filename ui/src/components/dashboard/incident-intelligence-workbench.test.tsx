@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -270,28 +270,47 @@ describe("IncidentIntelligenceWorkbench", () => {
     const user = userEvent.setup()
     render(<IncidentIntelligenceWorkbench namespace="production" project="commerce" />)
 
-    expect(await screen.findByText(/No persisted incident cases/i)).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "No open incidents" })).toBeInTheDocument()
+    expect(mockClient.evaluateIncidentIntelligenceFixture).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole("button", { name: /Evaluate INC-284 fixture/i }))
+    await user.click(screen.getByRole("button", { name: "Open the practice case" }))
 
-    expect(await screen.findByText("Checkout is waiting for connections")).toBeInTheDocument()
-    expect(screen.getByText(/Retained case checks passed/i)).toBeInTheDocument()
-    expect(screen.getByText(/Material shift explained:/i)).toBeInTheDocument()
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Checkout is waiting for connections" }),
+    ).toBeInTheDocument()
+    expect(screen.getByText("This is the practice case.")).toBeInTheDocument()
+    expect(screen.getByText("Passed")).toBeInTheDocument()
+    expect(screen.getByText(/This changed our mind/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /^Pool contention, Our best reading/ })).toBeInTheDocument()
 
-    // Selecting E-14 claim opens exact cohort comparison preserving 1.24 s and 210 ms separately.
-    await user.click(screen.getByRole("button", { name: /E-14 · Revision comparison/i }))
-    expect(await screen.findByText("1.24 s")).toBeInTheDocument()
+    // The two groups keep the units they were read in: 1.24 s and 210 ms.
+    const evidence = screen.getByRole("list", { name: "Evidence" })
+    const comparison = within(evidence).getByRole("button", { name: /Revision comparison/ })
+    await user.click(comparison)
+    expect(await screen.findByRole("region", { name: "Evidence E-14" })).toBeInTheDocument()
+    expect(screen.getByText("1.24 s")).toBeInTheDocument()
     expect(screen.getByText("210 ms")).toBeInTheDocument()
 
-    // Closing evidence inspector returns focus cleanly.
-    await user.click(screen.getByRole("button", { name: /Close evidence/i }))
+    await user.click(screen.getByRole("button", { name: "Close" }))
     await waitFor(() => {
-      expect(screen.queryByRole("region", { name: /Evidence detail E-14/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole("region", { name: "Evidence E-14" })).not.toBeInTheDocument()
     })
+    await waitFor(() => expect(comparison).toHaveFocus())
 
-    // Switching to Revision v1 preserves evidence known at v1.
-    await user.click(screen.getByRole("tab", { name: /Rev v1/i }))
-    expect(screen.getByText(/Known evidence at v1: E-14/i)).toBeInTheDocument()
+    // Going back to the first version hides what was not known then.
+    await user.click(screen.getByRole("button", { name: "10:15" }))
+    expect(screen.getByText("1 of 4 known then")).toBeInTheDocument()
+    expect(within(evidence).getAllByText("Not known yet at that time")).toHaveLength(3)
+    expect(screen.getByRole("button", { name: /^Database overload, Our best reading/ })).toBeInTheDocument()
+
+    // Nobody can start a test on a made-up case.
+    await user.click(screen.getByRole("button", { name: /^Pool contention/ }))
+    await user.click(screen.getByRole("button", { name: "Run this test" }))
+    expect(screen.getByText(/no test was started/)).toBeInTheDocument()
+    expect(mockClient.dispatchHypothesisTest).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole("button", { name: "Close the practice case" }))
+    expect(screen.getByRole("heading", { name: "No open incidents" })).toBeInTheDocument()
   })
 
   it("dispatches a scoped hypothesis test on a persisted case and keeps pending execution excluded from support", async () => {
@@ -351,9 +370,10 @@ describe("IncidentIntelligenceWorkbench", () => {
     render(<IncidentIntelligenceWorkbench namespace="production" project="commerce" />)
 
     expect(await screen.findByText("Checkout is waiting for connections")).toBeInTheDocument()
-    await user.click(screen.getByRole("button", { name: /^Test hypothesis$/i }))
+    expect(screen.queryByText("This is the practice case.")).toBeNull()
+    await user.click(screen.getByRole("button", { name: "Run this test" }))
 
     expect(mockClient.dispatchHypothesisTest).toHaveBeenCalledTimes(1)
-    expect(await screen.findByText(/^Excluded from completed supporting evidence$/)).toBeInTheDocument()
+    expect(await screen.findByText(/It does not count for the idea yet/)).toBeInTheDocument()
   })
 })
