@@ -280,6 +280,9 @@ func (c *ShardedLRU[K, V]) PurgeExpired() int {
 }
 
 func (c *ShardedLRU[K, V]) purgeShardExpired(sh *lruShard[K, V], nowNano int64) (purged int, evicted []evictedKV[K, V]) {
+	if sh.entries.Load() == 0 {
+		return 0, nil
+	}
 	sh.mu.Lock()
 	defer sh.mu.Unlock()
 	for node := sh.tail; node != nil; {
@@ -294,7 +297,7 @@ func (c *ShardedLRU[K, V]) purgeShardExpired(sh *lruShard[K, V], nowNano int64) 
 		}
 		node = prev
 	}
-	if len(sh.items) == 0 && sh.usedBytes == 0 {
+	if purged > 0 && len(sh.items) == 0 && sh.usedBytes == 0 {
 		sh.items = make(map[K]*lruNode[K, V], min(sh.maxEntries, 16))
 	}
 	return purged, evicted

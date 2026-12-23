@@ -291,9 +291,14 @@ func gvrForObjectWithResolver(ctx context.Context, resolver GVRResolver, obj *un
 }
 
 func ensureManagedLabels(obj *unstructured.Unstructured, opts *DiffOptions) error {
-	labels := obj.GetLabels()
-	if labels == nil {
-		labels = make(map[string]string)
+	existing := obj.GetLabels()
+	if existing != nil && existing[ManagedByLabelKey] == ManagedByLabelValue &&
+		(opts.ApplicationName == "" || existing[ApplicationNameLabelKey] == opts.ApplicationName) {
+		return nil
+	}
+	labels := make(map[string]string, len(existing)+2)
+	for k, v := range existing {
+		labels[k] = v
 	}
 	labels[ManagedByLabelKey] = ManagedByLabelValue
 	if opts.ApplicationName != "" {

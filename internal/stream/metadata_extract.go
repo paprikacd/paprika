@@ -359,7 +359,7 @@ func extractTextSignalsIntoRecord(rec *Record, summary, body string) {
 	if combined == "" {
 		return
 	}
-	if rec.TraceID == "" {
+	if rec.TraceID == "" && containsFoldASCII(combined, "trace") {
 		if tid := extractTraceID(combined); tid != "" {
 			rec.TraceID = tid
 		}
@@ -370,20 +370,27 @@ func extractTextSignalsIntoRecord(rec *Record, summary, body string) {
 }
 
 func extractHTTPFromText(rec *Record, text string) {
-	if m := reHTTPMethodPath.FindStringSubmatch(text); len(m) == 3 {
-		setExtractedLabel(rec, "http.method", m[1])
-		setExtractedLabel(rec, "http.path", m[2])
-	} else if m := reInlinePath.FindStringSubmatch(text); len(m) == 2 {
-		setExtractedLabel(rec, "http.path", m[1])
+	if strings.IndexByte(text, '/') >= 0 {
+		if m := reHTTPMethodPath.FindStringSubmatch(text); len(m) == 3 {
+			setExtractedLabel(rec, "http.method", m[1])
+			setExtractedLabel(rec, "http.path", m[2])
+		} else if m := reInlinePath.FindStringSubmatch(text); len(m) == 2 {
+			setExtractedLabel(rec, "http.path", m[1])
+		}
 	}
-	if m := reHTTPStatusText.FindStringSubmatch(text); len(m) == 2 {
-		setExtractedLabel(rec, "http.status", m[1])
+	if hasHTTPStatusCandidate(text) {
+		if m := reHTTPStatusText.FindStringSubmatch(text); len(m) == 2 {
+			setExtractedLabel(rec, "http.status", m[1])
+		}
 	}
 }
 
 func extractLatencyFromText(rec *Record, text string) {
 	if rec.SpanDurationMs > 0 {
 		setExtractedLabel(rec, "latency_ms", formatLatencyLabel(rec.SpanDurationMs))
+		return
+	}
+	if !hasLatencyCandidate(text) {
 		return
 	}
 	m := reLatencyMs.FindStringSubmatch(text)
@@ -402,28 +409,88 @@ func extractLatencyFromText(rec *Record, text string) {
 }
 
 func extractOperationalTokensFromText(rec *Record, text string) {
-	for _, reason := range knownK8sReasons {
-		if strings.Contains(text, reason) {
-			setExtractedLabel(rec, "reason", reason)
-			break
+	if hasASCIIUpper(text) {
+		for _, reason := range knownK8sReasons {
+			if strings.Contains(text, reason) {
+				setExtractedLabel(rec, "reason", reason)
+				break
+			}
 		}
 	}
-	if m := reUpstreamHost.FindStringSubmatch(text); len(m) == 2 && !strings.Contains(m[1], "00:") {
-		setExtractedLabel(rec, "upstream", m[1])
-	}
-	if m := reSemverTag.FindStringSubmatch(text); len(m) == 2 {
-		setExtractedLabel(rec, "revision", m[1])
-	}
-	if m := reCanaryWeight.FindStringSubmatch(text); len(m) == 2 {
-		setExtractedLabel(rec, "weight", m[1])
+	extractOperationalRegexTokens(rec, text)
+	if containsFoldASCII(text, "canary") {
 		setExtractedLabel(rec, "role", "canary")
-	}
-	lower := strings.ToLower(text)
-	if strings.Contains(lower, "canary") {
-		setExtractedLabel(rec, "role", "canary")
-	} else if strings.Contains(lower, "stable") {
+	} else if containsFoldASCII(text, "stable") {
 		setExtractedLabel(rec, "role", "stable")
 	}
+}
+
+func extractOperationalRegexTokens(rec *Record, text string) {
+	if hasColonPortCandidate(text) {
+		if m := reUpstreamHost.FindStringSubmatch(text); len(m) == 2 && !strings.Contains(m[1], "00:") {
+			setExtractedLabel(rec, "upstream", m[1])
+		}
+	}
+	if hasSemverCandidate(text) {
+		if m := reSemverTag.FindStringSubmatch(text); len(m) == 2 {
+			setExtractedLabel(rec, "revision", m[1])
+		}
+	}
+	if strings.IndexByte(text, '%') >= 0 {
+		if m := reCanaryWeight.FindStringSubmatch(text); len(m) == 2 {
+			setExtractedLabel(rec, "weight", m[1])
+			setExtractedLabel(rec, "role", "canary")
+		}
+	}
+}
+
+func hasASCIIUpper(s string) bool {
+	for i := range len(s) {
+		if s[i] >= 'A' && s[i] <= 'Z' {
+			return true
+		}
+	}
+	return false
+}
+
+func hasHTTPStatusCandidate(s string) bool {
+	for i := 0; i+2 < len(s); i++ {
+		if s[i] >= '1' && s[i] <= '5' && s[i+1] >= '0' && s[i+1] <= '9' && s[i+2] >= '0' && s[i+2] <= '9' {
+			return true
+		}
+	}
+	return false
+}
+
+func hasLatencyCandidate(s string) bool {
+	sawDigit := false
+	for i := range len(s) {
+		c := s[i]
+		if c >= '0' && c <= '9' {
+			sawDigit = true
+		} else if sawDigit && (c == 's' || c == 'S') {
+			return true
+		}
+	}
+	return false
+}
+
+func hasColonPortCandidate(s string) bool {
+	for i := 0; i+1 < len(s); i++ {
+		if s[i] == ':' && s[i+1] >= '1' && s[i+1] <= '9' {
+			return true
+		}
+	}
+	return false
+}
+
+func hasSemverCandidate(s string) bool {
+	for i := 0; i+4 < len(s); i++ {
+		if s[i] == 'v' && s[i+1] >= '0' && s[i+1] <= '9' && strings.IndexByte(s[i+2:], '.') >= 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func extractObjectMetadata(rec *Record) {

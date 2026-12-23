@@ -10,6 +10,7 @@ import (
 	"image/draw"
 	"image/png"
 	"math"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -64,7 +65,87 @@ var (
 	parsedFontsOnce sync.Once
 	parsedFonts     [4]*opentype.Font
 	parsedFontsErr  error
+	facePools       sync.Map // faceKey -> *sync.Pool
 )
+
+func facePoolFor(key faceKey) *sync.Pool {
+	if v, ok := facePools.Load(key); ok {
+		if p, ok := v.(*sync.Pool); ok {
+			return p
+		}
+	}
+	p := &sync.Pool{}
+	actual, _ := facePools.LoadOrStore(key, p)
+	if stored, ok := actual.(*sync.Pool); ok {
+		return stored
+	}
+	return p
+}
+
+type pngBufPool struct {
+	pool sync.Pool
+}
+
+func (p *pngBufPool) Get() *png.EncoderBuffer {
+	if v := p.pool.Get(); v != nil {
+		if buf, ok := v.(*png.EncoderBuffer); ok {
+			return buf
+		}
+	}
+	return nil
+}
+
+func (p *pngBufPool) Put(b *png.EncoderBuffer) {
+	p.pool.Put(b)
+}
+
+var sharedPNGBufPool pngBufPool
+
+const maxPooledRGBABytes = 16 << 20
+
+var rgbaPixPool = sync.Pool{
+	New: func() any { return new([]byte) },
+}
+
+var rasPool = sync.Pool{
+	New: func() any { return new(vector.Rasterizer) },
+}
+
+func borrowRGBA(w, h int) *image.RGBA {
+	need := w * h * 4
+	if need <= 0 || need > maxPooledRGBABytes {
+		return image.NewRGBA(image.Rect(0, 0, w, h))
+	}
+	var buf []byte
+	if bp, ok := rgbaPixPool.Get().(*[]byte); ok && bp != nil {
+		buf = *bp
+		*bp = nil
+		rgbaPixPool.Put(bp)
+	}
+	if cap(buf) < need {
+		buf = make([]byte, need)
+	} else {
+		buf = buf[:need]
+		clear(buf)
+	}
+	return &image.RGBA{
+		Pix:    buf,
+		Stride: w * 4,
+		Rect:   image.Rect(0, 0, w, h),
+	}
+}
+
+func releaseRGBA(img *image.RGBA) {
+	if img == nil || cap(img.Pix) == 0 || cap(img.Pix) > maxPooledRGBABytes {
+		return
+	}
+	bp, ok := rgbaPixPool.Get().(*[]byte)
+	if !ok || bp == nil {
+		bp = new([]byte)
+	}
+	*bp = img.Pix[:0]
+	rgbaPixPool.Put(bp)
+}
 
 func loadParsedFonts() error {
 	parsedFontsOnce.Do(func() {
@@ -94,10 +175,12 @@ type Canvas struct {
 	scale  float64
 	svg    bool
 	img    *image.RGBA
+	ras    *vector.Rasterizer
 	faces  map[faceKey]font.Face
 	clips  []image.Rectangle
 	svgDef strings.Builder
 	svgOut strings.Builder
+	svgBuf []byte
 	gradID int
 	clipID int
 	drawn  int
@@ -130,18 +213,35 @@ func NewCanvas(cssW, cssH, scale int, svgMode bool) (*Canvas, error) {
 		svg:   svgMode,
 		faces: make(map[faceKey]font.Face, 16),
 	}
-	if !svgMode {
-		c.img = image.NewRGBA(image.Rect(0, 0, cssW*scale, cssH*scale))
+	if svgMode {
+		c.svgDef.Grow(2048)
+		c.svgOut.Grow(32 * 1024)
+		c.svgBuf = make([]byte, 0, 256)
+	} else {
+		c.img = borrowRGBA(cssW*scale, cssH*scale)
+		if ras, ok := rasPool.Get().(*vector.Rasterizer); ok && ras != nil {
+			c.ras = ras
+		} else {
+			c.ras = new(vector.Rasterizer)
+		}
 	}
 	return c, nil
 }
 
-// Close releases font faces owned by the canvas.
+// Close returns font faces, rasterizer, and pixel buffers owned by the canvas to shared pools.
 func (c *Canvas) Close() {
-	for _, f := range c.faces {
-		_ = f.Close() //nolint:errcheck // best-effort font face cleanup on canvas teardown
+	for key, f := range c.faces {
+		facePoolFor(key).Put(f)
 	}
 	c.faces = nil
+	if c.img != nil {
+		releaseRGBA(c.img)
+		c.img = nil
+	}
+	if c.ras != nil {
+		rasPool.Put(c.ras)
+		c.ras = nil
+	}
 }
 
 // PixelSize returns the raster pixel dimensions.
@@ -160,6 +260,12 @@ func (c *Canvas) face(family FontFamily, cssSize float64) font.Face {
 	key := faceKey{family: family, size10: int(math.Round(cssSize * s * 10))}
 	if f, ok := c.faces[key]; ok {
 		return f
+	}
+	if pooled := facePoolFor(key).Get(); pooled != nil {
+		if f, ok := pooled.(font.Face); ok {
+			c.faces[key] = f
+			return f
+		}
 	}
 	f, err := opentype.NewFace(parsedFonts[family], &opentype.FaceOptions{
 		Size:    cssSize * s,
@@ -229,8 +335,18 @@ func (c *Canvas) FillRect(x, y, w, h float64, col color.NRGBA) {
 	}
 	c.drawn++
 	if c.svg {
-		fmt.Fprintf(&c.svgOut, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" fill="%s"/>`,
-			x, y, w, h, SVGColor(col))
+		c.writeSVGRect(x, y, w, h, 0, col)
+		return
+	}
+	if rect, aligned := c.alignedRect(x, y, w, h); aligned {
+		clipped := rect.Intersect(c.activeClip())
+		if !clipped.Empty() {
+			op := draw.Over
+			if col.A == 255 {
+				op = draw.Src
+			}
+			draw.Draw(c.img, clipped, image.NewUniform(col), image.Point{}, op)
+		}
 		return
 	}
 	c.rasterizePath(x, y, x+w, y+h, col, func(r *vector.Rasterizer, ox, oy float32) {
@@ -242,6 +358,17 @@ func (c *Canvas) FillRect(x, y, w, h float64, col color.NRGBA) {
 		r.LineTo(x0, y1)
 		r.ClosePath()
 	})
+}
+
+func (c *Canvas) alignedRect(x, y, w, h float64) (image.Rectangle, bool) {
+	sx0, sy0 := x*c.scale, y*c.scale
+	sx1, sy1 := (x+w)*c.scale, (y+h)*c.scale
+	rx0, ry0 := math.Round(sx0), math.Round(sy0)
+	rx1, ry1 := math.Round(sx1), math.Round(sy1)
+	if math.Abs(sx0-rx0) > 1e-4 || math.Abs(sy0-ry0) > 1e-4 || math.Abs(sx1-rx1) > 1e-4 || math.Abs(sy1-ry1) > 1e-4 {
+		return image.Rectangle{}, false
+	}
+	return image.Rect(int(rx0), int(ry0), int(rx1), int(ry1)), true
 }
 
 // FillRoundedRect draws an anti-aliased rounded rectangle.
@@ -256,8 +383,7 @@ func (c *Canvas) FillRoundedRect(x, y, w, h, radius float64, col color.NRGBA) {
 	}
 	c.drawn++
 	if c.svg {
-		fmt.Fprintf(&c.svgOut, `<rect x="%.2f" y="%.2f" width="%.2f" height="%.2f" rx="%.2f" ry="%.2f" fill="%s"/>`,
-			x, y, w, h, r, r, SVGColor(col))
+		c.writeSVGRect(x, y, w, h, r, col)
 		return
 	}
 	c.rasterizePath(x, y, x+w, y+h, col, func(ras *vector.Rasterizer, ox, oy float32) {
@@ -298,7 +424,17 @@ func (c *Canvas) FillCircle(cx, cy, radius float64, col color.NRGBA) {
 	}
 	c.drawn++
 	if c.svg {
-		fmt.Fprintf(&c.svgOut, `<circle cx="%.2f" cy="%.2f" r="%.2f" fill="%s"/>`, cx, cy, radius, SVGColor(col))
+		c.svgBuf = c.svgBuf[:0]
+		c.svgBuf = append(c.svgBuf, `<circle cx="`...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, cx, 'f', 2, 64)
+		c.svgBuf = append(c.svgBuf, `" cy="`...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, cy, 'f', 2, 64)
+		c.svgBuf = append(c.svgBuf, `" r="`...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, radius, 'f', 2, 64)
+		c.svgBuf = append(c.svgBuf, `" fill="`...)
+		c.svgBuf = append(c.svgBuf, SVGColor(col)...)
+		c.svgBuf = append(c.svgBuf, `"/>`...)
+		_, _ = c.svgOut.Write(c.svgBuf)
 		return
 	}
 	c.rasterizePath(cx-radius-1, cy-radius-1, cx+radius+1, cy+radius+1, col, func(ras *vector.Rasterizer, ox, oy float32) {
@@ -406,20 +542,30 @@ func (c *Canvas) DrawPolyline(pts []Pt, strokeW float64, col color.NRGBA, dashSt
 		pts = smoothPolyline(pts, 6)
 	}
 	if c.svg {
-		var d strings.Builder
-		fmt.Fprintf(&d, "M %.2f %.2f", pts[0].X, pts[0].Y)
+		c.svgBuf = c.svgBuf[:0]
+		c.svgBuf = append(c.svgBuf, `<path d="M `...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[0].X, 'f', 2, 64)
+		c.svgBuf = append(c.svgBuf, ' ')
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[0].Y, 'f', 2, 64)
 		for i := 1; i < len(pts); i++ {
-			fmt.Fprintf(&d, " L %.2f %.2f", pts[i].X, pts[i].Y)
+			c.svgBuf = append(c.svgBuf, " L "...)
+			c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[i].X, 'f', 2, 64)
+			c.svgBuf = append(c.svgBuf, ' ')
+			c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[i].Y, 'f', 2, 64)
 		}
-		dashAttr := ""
+		c.svgBuf = append(c.svgBuf, `" fill="none" stroke="`...)
+		c.svgBuf = append(c.svgBuf, SVGColor(col)...)
+		c.svgBuf = append(c.svgBuf, `" stroke-width="`...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, strokeW, 'f', 2, 64)
+		c.svgBuf = append(c.svgBuf, `" stroke-linecap="round" stroke-linejoin="round"`...)
 		switch dashStyle {
 		case "dashed":
-			dashAttr = ` stroke-dasharray="5 4"`
+			c.svgBuf = append(c.svgBuf, ` stroke-dasharray="5 4"`...)
 		case "dotted":
-			dashAttr = ` stroke-dasharray="1.6 3.2"`
+			c.svgBuf = append(c.svgBuf, ` stroke-dasharray="1.6 3.2"`...)
 		}
-		fmt.Fprintf(&c.svgOut, `<path d="%s" fill="none" stroke="%s" stroke-width="%.2f" stroke-linecap="round" stroke-linejoin="round"%s/>`,
-			d.String(), SVGColor(col), strokeW, dashAttr)
+		c.svgBuf = append(c.svgBuf, `/>`...)
+		_, _ = c.svgOut.Write(c.svgBuf)
 		return
 	}
 	var segments [][]Pt
@@ -482,13 +628,21 @@ func (c *Canvas) FillPolygon(pts []Pt, col color.NRGBA) {
 	}
 	c.drawn++
 	if c.svg {
-		var d strings.Builder
-		fmt.Fprintf(&d, "M %.2f %.2f", pts[0].X, pts[0].Y)
+		c.svgBuf = c.svgBuf[:0]
+		c.svgBuf = append(c.svgBuf, `<path d="M `...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[0].X, 'f', 2, 64)
+		c.svgBuf = append(c.svgBuf, ' ')
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[0].Y, 'f', 2, 64)
 		for i := 1; i < len(pts); i++ {
-			fmt.Fprintf(&d, " L %.2f %.2f", pts[i].X, pts[i].Y)
+			c.svgBuf = append(c.svgBuf, " L "...)
+			c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[i].X, 'f', 2, 64)
+			c.svgBuf = append(c.svgBuf, ' ')
+			c.svgBuf = strconv.AppendFloat(c.svgBuf, pts[i].Y, 'f', 2, 64)
 		}
-		d.WriteString(" Z")
-		fmt.Fprintf(&c.svgOut, `<path d="%s" fill="%s"/>`, d.String(), SVGColor(col))
+		c.svgBuf = append(c.svgBuf, ` Z" fill="`...)
+		c.svgBuf = append(c.svgBuf, SVGColor(col)...)
+		c.svgBuf = append(c.svgBuf, `"/>`...)
+		_, _ = c.svgOut.Write(c.svgBuf)
 		return
 	}
 	minX, minY, maxX, maxY := polyBounds(pts)
@@ -531,20 +685,27 @@ func (c *Canvas) FillMultiPolygon(polys [][]Pt, fill, stroke color.NRGBA, stroke
 		return
 	}
 	if c.svg {
-		var d strings.Builder
+		c.svgBuf = c.svgBuf[:0]
+		c.svgBuf = append(c.svgBuf, `<path d="`...)
 		wrote := 0
 		for _, ring := range polys {
 			if len(ring) < 3 {
 				continue
 			}
 			if wrote > 0 {
-				d.WriteByte(' ')
+				c.svgBuf = append(c.svgBuf, ' ')
 			}
-			fmt.Fprintf(&d, "M%.1f,%.1f", ring[0].X, ring[0].Y)
+			c.svgBuf = append(c.svgBuf, 'M')
+			c.svgBuf = strconv.AppendFloat(c.svgBuf, ring[0].X, 'f', 1, 64)
+			c.svgBuf = append(c.svgBuf, ',')
+			c.svgBuf = strconv.AppendFloat(c.svgBuf, ring[0].Y, 'f', 1, 64)
 			for i := 1; i < len(ring); i++ {
-				fmt.Fprintf(&d, "L%.1f,%.1f", ring[i].X, ring[i].Y)
+				c.svgBuf = append(c.svgBuf, 'L')
+				c.svgBuf = strconv.AppendFloat(c.svgBuf, ring[i].X, 'f', 1, 64)
+				c.svgBuf = append(c.svgBuf, ',')
+				c.svgBuf = strconv.AppendFloat(c.svgBuf, ring[i].Y, 'f', 1, 64)
 			}
-			d.WriteByte('Z')
+			c.svgBuf = append(c.svgBuf, 'Z')
 			wrote++
 		}
 		if wrote == 0 {
@@ -555,12 +716,18 @@ func (c *Canvas) FillMultiPolygon(polys [][]Pt, fill, stroke color.NRGBA, stroke
 		if fill.A > 0 {
 			fillAttr = SVGColor(fill)
 		}
+		c.svgBuf = append(c.svgBuf, `" fill="`...)
+		c.svgBuf = append(c.svgBuf, fillAttr...)
+		c.svgBuf = append(c.svgBuf, `" fill-rule="evenodd"`...)
 		if stroke.A > 0 && strokeW > 0 {
-			fmt.Fprintf(&c.svgOut, `<path d="%s" fill="%s" fill-rule="evenodd" stroke="%s" stroke-width="%.2f" stroke-linejoin="round"/>`,
-				d.String(), fillAttr, SVGColor(stroke), strokeW)
-		} else {
-			fmt.Fprintf(&c.svgOut, `<path d="%s" fill="%s" fill-rule="evenodd"/>`, d.String(), fillAttr)
+			c.svgBuf = append(c.svgBuf, ` stroke="`...)
+			c.svgBuf = append(c.svgBuf, SVGColor(stroke)...)
+			c.svgBuf = append(c.svgBuf, `" stroke-width="`...)
+			c.svgBuf = strconv.AppendFloat(c.svgBuf, strokeW, 'f', 2, 64)
+			c.svgBuf = append(c.svgBuf, `" stroke-linejoin="round"`...)
 		}
+		c.svgBuf = append(c.svgBuf, `/>`...)
+		_, _ = c.svgOut.Write(c.svgBuf)
 		return
 	}
 
@@ -654,13 +821,13 @@ func (c *Canvas) FillAreaGradient(pts []Pt, topY, bottomY float64, topCol, botto
 	if bounds.Empty() {
 		return
 	}
-	ras := vector.NewRasterizer(bounds.Dx(), bounds.Dy())
+	c.ras.Reset(bounds.Dx(), bounds.Dy())
 	ox, oy := float32(bounds.Min.X), float32(bounds.Min.Y)
-	ras.MoveTo(float32(pts[0].X*c.scale)-ox, float32(pts[0].Y*c.scale)-oy)
+	c.ras.MoveTo(float32(pts[0].X*c.scale)-ox, float32(pts[0].Y*c.scale)-oy)
 	for i := 1; i < len(pts); i++ {
-		ras.LineTo(float32(pts[i].X*c.scale)-ox, float32(pts[i].Y*c.scale)-oy)
+		c.ras.LineTo(float32(pts[i].X*c.scale)-ox, float32(pts[i].Y*c.scale)-oy)
 	}
-	ras.ClosePath()
+	c.ras.ClosePath()
 	src := &verticalGradient{
 		y0:   topY * c.scale,
 		y1:   bottomY * c.scale,
@@ -668,7 +835,7 @@ func (c *Canvas) FillAreaGradient(pts []Pt, topY, bottomY float64, topCol, botto
 		bot:  bottomCol,
 		rect: bounds,
 	}
-	ras.Draw(c.img, bounds, src, bounds.Min)
+	c.ras.Draw(c.img, bounds, src, bounds.Min)
 }
 
 // MeasureText returns the width of s in logical CSS pixels.
@@ -786,7 +953,8 @@ func (c *Canvas) EncodePNG() ([]byte, error) {
 		return nil, errors.New("canvas was initialized in SVG mode")
 	}
 	var buf bytes.Buffer
-	enc := png.Encoder{CompressionLevel: png.BestSpeed}
+	buf.Grow(c.cssW * c.cssH / 4)
+	enc := png.Encoder{CompressionLevel: png.BestSpeed, BufferPool: &sharedPNGBufPool}
 	if err := enc.Encode(&buf, c.img); err != nil {
 		return nil, fmt.Errorf("encode png: %w", err)
 	}
@@ -796,6 +964,7 @@ func (c *Canvas) EncodePNG() ([]byte, error) {
 // EncodeSVG returns the self-contained SVG document bytes.
 func (c *Canvas) EncodeSVG() []byte {
 	var out bytes.Buffer
+	out.Grow(c.svgDef.Len() + c.svgOut.Len() + 128)
 	fmt.Fprintf(&out, `<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">`,
 		c.cssW, c.cssH, c.cssW, c.cssH)
 	if c.svgDef.Len() > 0 {
@@ -818,14 +987,36 @@ func (c *Canvas) pixelBounds(minX, minY, maxX, maxY float64) image.Rectangle {
 	return r.Intersect(c.activeClip())
 }
 
+func (c *Canvas) writeSVGRect(x, y, w, h, r float64, col color.NRGBA) {
+	c.svgBuf = c.svgBuf[:0]
+	c.svgBuf = append(c.svgBuf, `<rect x="`...)
+	c.svgBuf = strconv.AppendFloat(c.svgBuf, x, 'f', 2, 64)
+	c.svgBuf = append(c.svgBuf, `" y="`...)
+	c.svgBuf = strconv.AppendFloat(c.svgBuf, y, 'f', 2, 64)
+	c.svgBuf = append(c.svgBuf, `" width="`...)
+	c.svgBuf = strconv.AppendFloat(c.svgBuf, w, 'f', 2, 64)
+	c.svgBuf = append(c.svgBuf, `" height="`...)
+	c.svgBuf = strconv.AppendFloat(c.svgBuf, h, 'f', 2, 64)
+	if r > 0 {
+		c.svgBuf = append(c.svgBuf, `" rx="`...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, r, 'f', 2, 64)
+		c.svgBuf = append(c.svgBuf, `" ry="`...)
+		c.svgBuf = strconv.AppendFloat(c.svgBuf, r, 'f', 2, 64)
+	}
+	c.svgBuf = append(c.svgBuf, `" fill="`...)
+	c.svgBuf = append(c.svgBuf, SVGColor(col)...)
+	c.svgBuf = append(c.svgBuf, `"/>`...)
+	_, _ = c.svgOut.Write(c.svgBuf)
+}
+
 func (c *Canvas) rasterizePath(minX, minY, maxX, maxY float64, col color.NRGBA, build func(*vector.Rasterizer, float32, float32)) {
 	bounds := c.pixelBounds(minX, minY, maxX, maxY)
 	if bounds.Empty() {
 		return
 	}
-	ras := vector.NewRasterizer(bounds.Dx(), bounds.Dy())
-	build(ras, float32(bounds.Min.X), float32(bounds.Min.Y))
-	ras.Draw(c.img, bounds, image.NewUniform(col), image.Point{})
+	c.ras.Reset(bounds.Dx(), bounds.Dy())
+	build(c.ras, float32(bounds.Min.X), float32(bounds.Min.Y))
+	c.ras.Draw(c.img, bounds, image.NewUniform(col), image.Point{})
 }
 
 // verticalGradient implements image.Image for anti-aliased linear vertical fades.
@@ -1031,6 +1222,9 @@ func dashPolyline(pts []Pt, onLen, offLen float64) [][]Pt {
 }
 
 func escapeXML(s string) string {
+	if !strings.ContainsAny(s, "&<>\"'\t\n\r") {
+		return s
+	}
 	var b bytes.Buffer
 	_ = xml.EscapeText(&b, []byte(s)) //nolint:errcheck // bytes.Buffer writes never fail
 	return b.String()

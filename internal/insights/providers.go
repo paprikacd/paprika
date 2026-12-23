@@ -1,6 +1,7 @@
 package insights
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -368,24 +369,15 @@ func decodePrometheus(body []byte, requested int) (QueryResult, error) {
 			facts.overflow(maxTotalPoints, "points")
 			break
 		}
-		series := Series{Name: seriesName(row.Metric), Labels: row.Metric, Points: make([]Point, 0, min(len(row.Values), maxPoints))}
-		for _, pair := range row.Values {
-			if len(series.Points) >= maxPoints || total >= maxTotalPoints {
-				if len(series.Points) >= maxPoints {
-					facts.overflow(maxPoints, "points")
-				} else {
-					facts.overflow(maxTotalPoints, "points")
-				}
-				break
-			}
-			point, err := decodePrometheusPoint(pair)
-			if err != nil {
-				return QueryResult{}, err
-			}
-			series.Points = append(series.Points, point)
-			total++
+		points, err := decodePrometheusValues(row.Values, &facts, &total)
+		if err != nil {
+			return QueryResult{}, err
 		}
-		result.Series = append(result.Series, series)
+		result.Series = append(result.Series, Series{
+			Name:   seriesName(row.Metric),
+			Labels: row.Metric,
+			Points: points,
+		})
 	}
 	facts.rows = len(result.Series)
 	result.Truncated = facts.truncated()
@@ -393,26 +385,292 @@ func decodePrometheus(body []byte, requested int) (QueryResult, error) {
 	return result, nil
 }
 
+func decodePrometheusValues(raw json.RawMessage, facts *truncationFacts, total *int) ([]Point, error) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return []Point{}, nil
+	}
+	if points, ok, err := decodePrometheusValuesFast(trimmed, facts, total); err != nil {
+		return nil, err
+	} else if ok {
+		return points, nil
+	}
+	return decodePrometheusValuesSlow(trimmed, facts, total)
+}
+
+func decodePrometheusValuesSlow(raw []byte, facts *truncationFacts, total *int) ([]Point, error) {
+	var pairs [][2]json.RawMessage
+	if json.Unmarshal(raw, &pairs) != nil {
+		return nil, errUpstream
+	}
+	capPts := min(len(pairs), maxPoints, maxTotalPoints-*total)
+	points := make([]Point, 0, max(capPts, 0))
+	vals := make([]float64, max(capPts, 0))
+	vi := 0
+	for _, pair := range pairs {
+		if len(points) >= maxPoints || *total >= maxTotalPoints {
+			recordPointOverflow(facts, len(points))
+			break
+		}
+		point, err := decodePrometheusPoint(pair)
+		if err != nil {
+			return nil, err
+		}
+		if point.Value != nil {
+			vals[vi] = *point.Value
+			point.Value = &vals[vi]
+			vi++
+		}
+		points = append(points, point)
+		*total++
+	}
+	return points, nil
+}
+
+type fastPromPair struct {
+	ts     float64
+	val    float64
+	hasVal bool
+}
+
+func decodePrometheusValuesFast(raw []byte, facts *truncationFacts, total *int) (points []Point, ok bool, err error) {
+	if len(raw) < 2 || raw[0] != '[' {
+		return nil, false, nil
+	}
+	pos := skipJSONWS(raw, 1)
+	if empty, emptyErr := checkEmptyJSONArray(raw, pos); emptyErr != nil {
+		return nil, false, emptyErr
+	} else if empty {
+		return []Point{}, true, nil
+	}
+	return scanPrometheusFastArray(raw, pos, facts, total)
+}
+
+func checkEmptyJSONArray(raw []byte, pos int) (bool, error) {
+	if pos >= len(raw) || raw[pos] != ']' {
+		return false, nil
+	}
+	if skipJSONWS(raw, pos+1) != len(raw) {
+		return false, errUpstream
+	}
+	return true, nil
+}
+
+func scanPrometheusFastArray(raw []byte, pos int, facts *truncationFacts, total *int) (points []Point, ok bool, err error) {
+	capPts := max(min(max(bytes.Count(raw[pos:], []byte{'['}), 1), maxPoints, maxTotalPoints-*total), 0)
+	points = make([]Point, 0, capPts)
+	vals := make([]float64, capPts)
+	vi := 0
+	for pos < len(raw) {
+		if len(points) >= maxPoints || *total >= maxTotalPoints {
+			recordPointOverflow(facts, len(points))
+			return points, true, nil
+		}
+		pair, nextPos, pairOK, pairErr := parsePrometheusFastPair(raw, pos)
+		if pairErr != nil || !pairOK {
+			return nil, pairOK, pairErr
+		}
+		pt := Point{Timestamp: pair.ts * 1000}
+		if pair.hasVal {
+			vals[vi] = pair.val
+			pt.Value = &vals[vi]
+			vi++
+		}
+		points = append(points, pt)
+		*total++
+		var done bool
+		pos, done, err = advanceJSONArrayDelimiter(raw, nextPos)
+		if err != nil || done {
+			return points, done, err
+		}
+	}
+	return nil, false, errUpstream
+}
+
+func advanceJSONArrayDelimiter(raw []byte, pos int) (nextPos int, done bool, err error) {
+	pos = skipJSONWS(raw, pos)
+	if pos >= len(raw) {
+		return pos, false, errUpstream
+	}
+	if raw[pos] == ',' {
+		return skipJSONWS(raw, pos+1), false, nil
+	}
+	if raw[pos] == ']' && skipJSONWS(raw, pos+1) == len(raw) {
+		return len(raw), true, nil
+	}
+	return pos, false, errUpstream
+}
+
+func recordPointOverflow(facts *truncationFacts, seriesLen int) {
+	if seriesLen >= maxPoints {
+		facts.overflow(maxPoints, "points")
+	} else {
+		facts.overflow(maxTotalPoints, "points")
+	}
+}
+
+func parsePrometheusFastPair(raw []byte, pos int) (pair fastPromPair, nextPos int, ok bool, err error) {
+	numBytes, valBytes, endPos, scanned := scanPrometheusFastPairTokens(raw, pos)
+	if !scanned {
+		return fastPromPair{}, pos, false, nil
+	}
+	ts, parseErr := strconv.ParseFloat(string(numBytes), 64)
+	if parseErr != nil || !finite(ts) || !finite(ts*1000) {
+		return fastPromPair{}, endPos, true, errUpstream
+	}
+	v, parseErr := strconv.ParseFloat(string(valBytes), 64)
+	if parseErr != nil {
+		return fastPromPair{}, endPos, true, errUpstream
+	}
+	return fastPromPair{ts: ts, val: v, hasVal: finite(v)}, endPos, true, nil
+}
+
+func scanPrometheusFastPairTokens(raw []byte, pos int) (numBytes, valBytes []byte, nextPos int, ok bool) {
+	if pos >= len(raw) || raw[pos] != '[' {
+		return nil, nil, pos, false
+	}
+	pos = skipJSONWS(raw, pos+1)
+	numBytes, pos, ok = scanJSONNumberToken(raw, pos)
+	if !ok {
+		return nil, nil, pos, false
+	}
+	pos = skipJSONWS(raw, pos)
+	if pos >= len(raw) || raw[pos] != ',' {
+		return nil, nil, pos, false
+	}
+	pos = skipJSONWS(raw, pos+1)
+	valBytes, pos, ok = scanSimpleJSONStringToken(raw, pos)
+	if !ok {
+		return nil, nil, pos, false
+	}
+	pos = skipJSONWS(raw, pos)
+	if pos >= len(raw) || raw[pos] != ']' {
+		return nil, nil, pos, false
+	}
+	return numBytes, valBytes, pos + 1, true
+}
+
+func skipJSONWS(raw []byte, pos int) int {
+	for pos < len(raw) {
+		switch raw[pos] {
+		case ' ', '\t', '\n', '\r':
+			pos++
+		default:
+			return pos
+		}
+	}
+	return pos
+}
+
+func scanJSONDigits(raw []byte, pos int) int {
+	for pos < len(raw) && raw[pos] >= '0' && raw[pos] <= '9' {
+		pos++
+	}
+	return pos
+}
+
+func scanJSONFraction(raw []byte, pos int) (nextPos int, ok bool) {
+	if pos >= len(raw) || raw[pos] != '.' {
+		return pos, true
+	}
+	next := scanJSONDigits(raw, pos+1)
+	return next, next > pos+1
+}
+
+func scanJSONExponent(raw []byte, pos int) (nextPos int, ok bool) {
+	if pos >= len(raw) || (raw[pos] != 'e' && raw[pos] != 'E') {
+		return pos, true
+	}
+	pos++
+	if pos < len(raw) && (raw[pos] == '+' || raw[pos] == '-') {
+		pos++
+	}
+	next := scanJSONDigits(raw, pos)
+	return next, next > pos
+}
+
+func scanJSONNumberToken(raw []byte, pos int) (token []byte, nextPos int, ok bool) {
+	start := pos
+	if pos < len(raw) && raw[pos] == '-' {
+		pos++
+	}
+	if pos >= len(raw) || raw[pos] < '0' || raw[pos] > '9' {
+		return nil, pos, false
+	}
+	if raw[pos] == '0' {
+		pos++
+	} else {
+		pos = scanJSONDigits(raw, pos)
+	}
+	pos, ok = scanJSONFraction(raw, pos)
+	if !ok {
+		return nil, pos, false
+	}
+	pos, ok = scanJSONExponent(raw, pos)
+	if !ok {
+		return nil, pos, false
+	}
+	return raw[start:pos], pos, true
+}
+
+func scanSimpleJSONStringToken(raw []byte, pos int) (token []byte, nextPos int, ok bool) {
+	if pos >= len(raw) || raw[pos] != '"' {
+		return nil, pos, false
+	}
+	start := pos + 1
+	for i := start; i < len(raw); i++ {
+		b := raw[i]
+		if b == '"' {
+			return raw[start:i], i + 1, true
+		}
+		if b == '\\' || b < 0x20 {
+			return nil, pos, false
+		}
+	}
+	return nil, pos, false
+}
+
+func fallbackSeriesName(name string) string {
+	if name == "" {
+		return "Value"
+	}
+	return name
+}
+
 func seriesName(labels map[string]string) string {
 	name := labels["__name__"]
-	keys := make([]string, 0, len(labels))
+	if len(labels) == 0 || (len(labels) == 1 && name != "") {
+		return fallbackSeriesName(name)
+	}
+	var stackKeys [8]string
+	keys := stackKeys[:0]
+	if len(labels) > len(stackKeys) {
+		keys = make([]string, 0, len(labels))
+	}
 	for key := range labels {
 		if key != "__name__" {
 			keys = append(keys, key)
 		}
 	}
+	if len(keys) == 0 {
+		return fallbackSeriesName(name)
+	}
 	sort.Strings(keys)
-	parts := make([]string, 0, len(keys))
-	for _, key := range keys {
-		parts = append(parts, key+"="+strconv.Quote(labels[key]))
+	var sb strings.Builder
+	sb.Grow(len(name) + len(keys)*16 + 2)
+	sb.WriteString(name)
+	sb.WriteByte('{')
+	var qbuf [64]byte
+	for i, key := range keys {
+		if i > 0 {
+			sb.WriteString(", ")
+		}
+		sb.WriteString(key)
+		sb.WriteByte('=')
+		sb.Write(strconv.AppendQuote(qbuf[:0], labels[key]))
 	}
-	if len(parts) > 0 {
-		name += "{" + strings.Join(parts, ", ") + "}"
-	}
-	if name == "" {
-		return "Value"
-	}
-	return name
+	sb.WriteByte('}')
+	return sb.String()
 }
 
 // decodeTempo decodes a search response. requested is the trace limit the
@@ -636,24 +894,37 @@ type prometheusMatrixResponse struct {
 	Data      struct {
 		ResultType string `json:"resultType"`
 		Result     []struct {
-			Metric map[string]string    `json:"metric"`
-			Values [][2]json.RawMessage `json:"values"`
+			Metric map[string]string `json:"metric"`
+			Values json.RawMessage   `json:"values"`
 		} `json:"result"`
 	} `json:"data"`
 }
 
 func parsePrometheusMatrix(body []byte) (prometheusMatrixResponse, error) {
 	var response prometheusMatrixResponse
-	if json.Unmarshal(body, &response) == nil && response.Status == "error" {
-		// A rejected query answers 200 with status:error. Keep only its class.
-		errorType := response.ErrorType
-		if !providerErrorTypes[errorType] {
-			errorType = ""
+	if err := json.Unmarshal(body, &response); err != nil {
+		var errEnv struct {
+			Status    string `json:"status"`
+			ErrorType string `json:"errorType"`
 		}
-		return response, &providerHTTPError{status: http.StatusOK, errorType: errorType}
+		if json.Unmarshal(body, &errEnv) == nil && errEnv.Status == "error" {
+			return response, prometheusErrorResponse(errEnv.ErrorType)
+		}
+		return response, errUpstream
 	}
-	if json.Unmarshal(body, &response) != nil || response.Status != "success" || response.Data.ResultType != "matrix" {
+	if response.Status == "error" {
+		// A rejected query answers 200 with status:error. Keep only its class.
+		return response, prometheusErrorResponse(response.ErrorType)
+	}
+	if response.Status != "success" || response.Data.ResultType != "matrix" {
 		return response, errUpstream
 	}
 	return response, nil
+}
+
+func prometheusErrorResponse(errorType string) error {
+	if !providerErrorTypes[errorType] {
+		errorType = ""
+	}
+	return &providerHTTPError{status: http.StatusOK, errorType: errorType}
 }

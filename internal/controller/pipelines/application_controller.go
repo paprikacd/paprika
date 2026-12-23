@@ -138,8 +138,9 @@ func steadyStateRequeue(app *paprikav1.Application, base time.Duration) time.Dur
 }
 
 // manifestParseCache is a bounded content-addressed cache for
-// parseDesiredManifests results. Entries are immutable snapshots; callers get
-// deep copies because downstream diff code stamps management labels in place.
+// parseDesiredManifests results. Entries are immutable snapshots with
+// management labels pre-stamped for (namespace, appName), so diff callers
+// can reuse the parsed objects without DeepCopy allocations.
 type manifestParseCache struct {
 	mu      sync.Mutex
 	entries map[[32]byte][]unstructured.Unstructured
@@ -147,8 +148,20 @@ type manifestParseCache struct {
 
 const manifestParseCacheMax = 4096
 
-func (c *manifestParseCache) get(manifests []byte, namespace string) ([]unstructured.Unstructured, bool) {
-	key := sha256.Sum256(append(append([]byte(namespace), 0), manifests...))
+func manifestCacheKey(manifests []byte, namespace, appName string) [32]byte {
+	h := sha256.New()
+	_, _ = h.Write([]byte(namespace))
+	_, _ = h.Write([]byte{0})
+	_, _ = h.Write([]byte(appName))
+	_, _ = h.Write([]byte{0})
+	_, _ = h.Write(manifests)
+	var sum [32]byte
+	h.Sum(sum[:0])
+	return sum
+}
+
+func (c *manifestParseCache) get(manifests []byte, namespace, appName string) ([]unstructured.Unstructured, bool) {
+	key := manifestCacheKey(manifests, namespace, appName)
 	c.mu.Lock()
 	cached, ok := c.entries[key]
 	c.mu.Unlock()
@@ -156,14 +169,12 @@ func (c *manifestParseCache) get(manifests []byte, namespace string) ([]unstruct
 		return nil, false
 	}
 	out := make([]unstructured.Unstructured, len(cached))
-	for i := range cached {
-		out[i] = *cached[i].DeepCopy()
-	}
+	copy(out, cached)
 	return out, true
 }
 
-func (c *manifestParseCache) put(manifests []byte, namespace string, parsed []unstructured.Unstructured) {
-	key := sha256.Sum256(append(append([]byte(namespace), 0), manifests...))
+func (c *manifestParseCache) put(manifests []byte, namespace, appName string, parsed []unstructured.Unstructured) {
+	key := manifestCacheKey(manifests, namespace, appName)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if len(c.entries) >= manifestParseCacheMax {
@@ -173,17 +184,34 @@ func (c *manifestParseCache) put(manifests []byte, namespace string, parsed []un
 	c.entries[key] = parsed
 }
 
-func (r *ApplicationReconciler) parsedManifests(manifests []byte, namespace string) []unstructured.Unstructured {
+func (r *ApplicationReconciler) parsedManifests(manifests []byte, namespace, appName string) []unstructured.Unstructured {
 	if r.manifestCache != nil {
-		if cached, ok := r.manifestCache.get(manifests, namespace); ok {
+		if cached, ok := r.manifestCache.get(manifests, namespace, appName); ok {
 			return cached
 		}
 	}
 	parsed := parseDesiredManifests(manifests, namespace)
+	stampDesiredManagedLabels(parsed, appName)
 	if r.manifestCache != nil {
-		r.manifestCache.put(manifests, namespace, parsed)
+		r.manifestCache.put(manifests, namespace, appName, parsed)
 	}
-	return parsed
+	out := make([]unstructured.Unstructured, len(parsed))
+	copy(out, parsed)
+	return out
+}
+
+func stampDesiredManagedLabels(objs []unstructured.Unstructured, appName string) {
+	for i := range objs {
+		labels := objs[i].GetLabels()
+		if labels == nil {
+			labels = make(map[string]string, 2)
+		}
+		labels[engine.ManagedByLabelKey] = engine.ManagedByLabelValue
+		if appName != "" {
+			labels[engine.ApplicationNameLabelKey] = appName
+		}
+		objs[i].SetLabels(labels)
+	}
 }
 
 // sourceResolveCache memoizes ResolveSource results for the steady-state poll
@@ -2403,7 +2431,7 @@ func (r *ApplicationReconciler) computeApplicationDiff(ctx context.Context, app 
 	if app.Spec.Source.TargetNamespace != "" {
 		targetNamespace = app.Spec.Source.TargetNamespace
 	}
-	desired := r.parsedManifests(manifests, targetNamespace)
+	desired := r.parsedManifests(manifests, targetNamespace, app.Name)
 	result, err := diff.ComputeDiff(ctx, desired, &engine.DiffOptions{
 		Namespace:       targetNamespace,
 		LabelSelector:   engine.ManagedByAppSelector(app.Name).String(),

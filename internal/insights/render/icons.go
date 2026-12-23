@@ -6,8 +6,6 @@ import (
 	"image/color"
 	"math"
 	"strings"
-
-	"golang.org/x/image/vector"
 )
 
 // FillHorizontalGradientRoundedRect fills a rounded rectangle with a smooth horizontal
@@ -33,9 +31,9 @@ func (c *Canvas) FillHorizontalGradientRoundedRect(x, y, w, h, radius float64, l
 	if bounds.Empty() {
 		return
 	}
-	ras := vector.NewRasterizer(bounds.Dx(), bounds.Dy())
+	c.ras.Reset(bounds.Dx(), bounds.Dy())
 	ox, oy := float32(bounds.Min.X), float32(bounds.Min.Y)
-	addRoundedRectPath(ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
+	addRoundedRectPath(c.ras, x*c.scale-float64(ox), y*c.scale-float64(oy), w*c.scale, h*c.scale, r*c.scale, false)
 	src := &horizontalGradient{
 		x0:    x * c.scale,
 		x1:    (x + w) * c.scale,
@@ -43,7 +41,7 @@ func (c *Canvas) FillHorizontalGradientRoundedRect(x, y, w, h, radius float64, l
 		right: rightCol,
 		rect:  bounds,
 	}
-	ras.Draw(c.img, bounds, src, bounds.Min)
+	c.ras.Draw(c.img, bounds, src, bounds.Min)
 }
 
 type horizontalGradient struct {

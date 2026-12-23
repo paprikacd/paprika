@@ -1,7 +1,6 @@
 package render
 
 import (
-	"fmt"
 	"image/color"
 	"math"
 	"strconv"
@@ -292,12 +291,32 @@ func ContrastInk(bg color.NRGBA) color.NRGBA {
 	return color.NRGBA{R: 244, G: 248, B: 250, A: 255}
 }
 
+const hexDigits = "0123456789abcdef"
+
 // SVGColor formats c for SVG fill/stroke attributes.
 func SVGColor(c color.NRGBA) string {
 	if c.A == 255 {
-		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
+		var buf [7]byte
+		buf[0] = '#'
+		buf[1] = hexDigits[c.R>>4]
+		buf[2] = hexDigits[c.R&0x0f]
+		buf[3] = hexDigits[c.G>>4]
+		buf[4] = hexDigits[c.G&0x0f]
+		buf[5] = hexDigits[c.B>>4]
+		buf[6] = hexDigits[c.B&0x0f]
+		return string(buf[:])
 	}
-	return fmt.Sprintf("rgba(%d,%d,%d,%.3f)", c.R, c.G, c.B, float64(c.A)/255.0)
+	var buf [32]byte
+	b := append(buf[:0], "rgba("...)
+	b = strconv.AppendUint(b, uint64(c.R), 10)
+	b = append(b, ',')
+	b = strconv.AppendUint(b, uint64(c.G), 10)
+	b = append(b, ',')
+	b = strconv.AppendUint(b, uint64(c.B), 10)
+	b = append(b, ',')
+	b = strconv.AppendFloat(b, float64(c.A)/255.0, 'f', 3, 64)
+	b = append(b, ')')
+	return string(b)
 }
 
 func clamp01(v float64) float64 {

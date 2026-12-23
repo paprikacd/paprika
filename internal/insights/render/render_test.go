@@ -383,7 +383,7 @@ func TestRenderConcurrentSafety(t *testing.T) {
 	wg.Wait()
 }
 
-func TestRenderRichGammaStylingShowcase(t *testing.T) {
+func sampleRichGammaStylingShowcase() Dashboard {
 	now := float64(time.Date(2026, 12, 11, 14, 0, 0, 0, time.UTC).UnixMilli())
 	wave := func(base, amp, phase float64, n int) []Sample {
 		pts := make([]Sample, n)
@@ -406,7 +406,7 @@ func TestRenderRichGammaStylingShowcase(t *testing.T) {
 	hS2 := wave(22, 6, 1.3, 20)
 	hS3 := wave(14, 5, 2.5, 20)
 
-	doc := Dashboard{
+	return Dashboard{
 		ID:          "gamma-styling-showcase",
 		Title:       "Paprika Control Plane · Full Gamma Styling Parity",
 		Description: "Stat icons & accent cards, curved pipeline DAG, multi-group SLO table, gradient table gauges, LCD arcs, pie callouts, radar map, and streamgraph.",
@@ -569,7 +569,10 @@ func TestRenderRichGammaStylingShowcase(t *testing.T) {
 			},
 		},
 	}
+}
 
+func TestRenderRichGammaStylingShowcase(t *testing.T) {
+	doc := sampleRichGammaStylingShowcase()
 	require.Empty(t, ValidateDashboard(doc))
 	for _, theme := range []string{"dark", "light"} {
 		res, err := Render(doc, Request{
@@ -582,6 +585,78 @@ func TestRenderRichGammaStylingShowcase(t *testing.T) {
 		require.Len(t, res.Widgets, len(doc.Widgets))
 		if outDir := os.Getenv("PAPRIKA_WRITE_RENDER_SAMPLES"); outDir != "" {
 			require.NoError(t, os.WriteFile(filepath.Join(outDir, "styling-showcase-"+theme+"-2x.png"), res.Data, 0o600)) //nolint:gosec // optional developer visual sample export directory
+		}
+	}
+}
+
+func BenchmarkRenderShowcaseDashboard_PNG(b *testing.B) {
+	doc := sampleShowcaseDashboard()
+	req := Request{
+		Width: 1440, Theme: "dark", Chrome: "canvas", Scale: 1, Format: "png",
+		RangeLabel: "Last 6h",
+		Variables:  map[string]string{"cluster": "omega-vke"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Critical: 1, Warning: 2},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		res, err := Render(doc, req)
+		if err != nil || len(res.Data) == 0 {
+			b.Fatalf("render png failed: %v", err)
+		}
+	}
+}
+
+func BenchmarkRenderShowcaseDashboard_SVG(b *testing.B) {
+	doc := sampleShowcaseDashboard()
+	req := Request{
+		Width: 1440, Theme: "dark", Chrome: "canvas", Scale: 1, Format: "svg",
+		RangeLabel: "Last 6h",
+		Variables:  map[string]string{"cluster": "omega-vke"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Critical: 1, Warning: 2},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		res, err := Render(doc, req)
+		if err != nil || len(res.Data) == 0 {
+			b.Fatalf("render svg failed: %v", err)
+		}
+	}
+}
+
+func BenchmarkRenderRichShowcaseDashboard_PNG(b *testing.B) {
+	doc := sampleRichGammaStylingShowcase()
+	req := Request{
+		Width: 1440, Theme: "dark", Chrome: "canvas", Scale: 1, Format: "png",
+		RangeLabel: "Last 6h",
+		Variables:  map[string]string{"cluster": "omega-vke"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Critical: 1, Warning: 2},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		res, err := Render(doc, req)
+		if err != nil || len(res.Data) == 0 {
+			b.Fatalf("render png failed: %v", err)
+		}
+	}
+}
+
+func BenchmarkRenderRichShowcaseDashboard_SVG(b *testing.B) {
+	doc := sampleRichGammaStylingShowcase()
+	req := Request{
+		Width: 1440, Theme: "dark", Chrome: "canvas", Scale: 1, Format: "svg",
+		RangeLabel: "Last 6h",
+		Variables:  map[string]string{"cluster": "omega-vke"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Critical: 1, Warning: 2},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		res, err := Render(doc, req)
+		if err != nil || len(res.Data) == 0 {
+			b.Fatalf("render svg failed: %v", err)
 		}
 	}
 }

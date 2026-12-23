@@ -59,17 +59,21 @@ export const fullDateTimeFormat = new Intl.DateTimeFormat("en", fullDateTimeOpti
 export function latestPoint(
   series: Series,
 ): (Point & { value: number }) | undefined {
-  let latest: (Point & { value: number }) | undefined;
-  for (const point of series.points) {
+  let latest: Point | undefined;
+  let latestValue = 0;
+  for (let i = 0; i < series.points.length; i++) {
+    const point = series.points[i];
     if (
       typeof point.value === "number" &&
       Number.isFinite(point.value) &&
       validTimestamp(point.timestamp) &&
       (!latest || point.timestamp >= latest.timestamp)
-    )
-      latest = { ...point, value: point.value };
+    ) {
+      latest = point;
+      latestValue = point.value;
+    }
   }
-  return latest;
+  return latest ? { ...latest, value: latestValue } : undefined;
 }
 
 export function seriesName(series: Series, index: number) {
@@ -112,10 +116,19 @@ export function formatMetricDetails(value: number, unit = "", decimals?: number)
 /** A time interval in Unix milliseconds. */
 export type TimeInterval = { from: number; to: number };
 
-const inTimeOrder = (points: readonly Point[]) =>
-  points
-    .filter((point) => validTimestamp(point.timestamp))
-    .sort((a, b) => a.timestamp - b.timestamp);
+function inTimeOrder(points: readonly Point[]): readonly Point[] {
+  let previous = -Infinity;
+  for (let i = 0; i < points.length; i++) {
+    const timestamp = points[i].timestamp;
+    if (!validTimestamp(timestamp) || timestamp < previous) {
+      return points
+        .filter((point) => validTimestamp(point.timestamp))
+        .sort((a, b) => a.timestamp - b.timestamp);
+    }
+    previous = timestamp;
+  }
+  return points;
+}
 const isGapStep = (step: number, cadence: number | null) =>
   cadence !== null && step > cadence * 1.5;
 
@@ -124,24 +137,32 @@ const isGapStep = (step: number, cadence: number | null) =>
  * rule `heatmapGaps` uses. It needs three observed samples, so sparser series have no cadence (null).
  */
 export function sampleCadence(points: readonly Point[]): number | null {
-  const times = inTimeOrder(points)
-    .filter(observed)
-    .map((point) => point.timestamp);
-  if (times.length < 3) return null;
-  const steps = times
-    .slice(1)
-    .map((time, index) => time - times[index])
-    .filter((step) => step > 0)
-    .sort((a, b) => a - b);
-  return steps.length ? steps[Math.floor((steps.length - 1) / 2)] : null;
+  const ordered = inTimeOrder(points);
+  let observedCount = 0;
+  let previousTime = 0;
+  const steps: number[] = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const point = ordered[i];
+    if (!observed(point)) continue;
+    if (observedCount > 0) {
+      const step = point.timestamp - previousTime;
+      if (step > 0) steps.push(step);
+    }
+    previousTime = point.timestamp;
+    observedCount++;
+  }
+  if (observedCount < 3 || steps.length === 0) return null;
+  steps.sort((a, b) => a - b);
+  return steps[Math.floor((steps.length - 1) / 2)];
 }
 
 /** Steps between consecutive observed samples. An explicit missing sample between them is a gap even without a cadence. */
-function observedSteps(points: readonly Point[], cadence: number | null) {
+function observedStepsFromOrdered(ordered: readonly Point[], cadence: number | null) {
   const steps: (TimeInterval & { gap: boolean })[] = [];
   let previous: Point | undefined;
   let missingSince = false;
-  for (const point of inTimeOrder(points)) {
+  for (let i = 0; i < ordered.length; i++) {
+    const point = ordered[i];
     if (!observed(point)) {
       missingSince = true;
       continue;
@@ -164,26 +185,35 @@ function observedSteps(points: readonly Point[], cadence: number | null) {
  * on either side of an isolated sample apart instead of merging them into one band.
  */
 export function seriesCoverage(points: readonly Point[], cadence: number | null): TimeInterval[] {
-  const steps = observedSteps(points, cadence);
-  const intervals: TimeInterval[] = steps
-    .filter((step) => !step.gap)
-    .map(({ from, to }) => ({ from, to }));
-  inTimeOrder(points)
-    .filter(observed)
-    .forEach((sample, index) => {
-      const before = index > 0 ? steps[index - 1] : undefined;
-      const after: (typeof steps)[number] | undefined = steps[index];
-      const covered = (before && !before.gap) || (after && !after.gap);
-      if (!covered) intervals.push({ from: sample.timestamp, to: sample.timestamp });
-    });
+  const ordered = inTimeOrder(points);
+  const steps = observedStepsFromOrdered(ordered, cadence);
+  const intervals: TimeInterval[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (!step.gap) intervals.push({ from: step.from, to: step.to });
+  }
+  let observedIndex = 0;
+  for (let i = 0; i < ordered.length; i++) {
+    const sample = ordered[i];
+    if (!observed(sample)) continue;
+    const before = observedIndex > 0 ? steps[observedIndex - 1] : undefined;
+    const after: (typeof steps)[number] | undefined = steps[observedIndex];
+    const covered = (before && !before.gap) || (after && !after.gap);
+    if (!covered) intervals.push({ from: sample.timestamp, to: sample.timestamp });
+    observedIndex++;
+  }
   return intervals.sort((a, b) => a.from - b.from || a.to - b.to);
 }
 
 /** Gap intervals of one series: the steps that `seriesCoverage` leaves out. */
 export function seriesGaps(points: readonly Point[], cadence: number | null): TimeInterval[] {
-  return observedSteps(points, cadence)
-    .filter((step) => step.gap)
-    .map(({ from, to }) => ({ from, to }));
+  const steps = observedStepsFromOrdered(inTimeOrder(points), cadence);
+  const gaps: TimeInterval[] = [];
+  for (let i = 0; i < steps.length; i++) {
+    const step = steps[i];
+    if (step.gap) gaps.push({ from: step.from, to: step.to });
+  }
+  return gaps;
 }
 
 /**
@@ -232,11 +262,16 @@ export function uncoveredIntervals(
   const [start, end] = domain;
   if (!(end > start)) return [];
   // A zero-width interval is an isolated observation: it covers its instant and splits the holes around it.
-  const covered = coverages
-    .flat()
-    .map(({ from, to }) => ({ from: Math.max(start, from), to: Math.min(end, to) }))
-    .filter((interval) => interval.to >= interval.from)
-    .sort((a, b) => a.from - b.from);
+  const covered: TimeInterval[] = [];
+  for (let i = 0; i < coverages.length; i++) {
+    const group = coverages[i];
+    for (let j = 0; j < group.length; j++) {
+      const from = Math.max(start, group[j].from);
+      const to = Math.min(end, group[j].to);
+      if (to >= from) covered.push({ from, to });
+    }
+  }
+  covered.sort((a, b) => a.from - b.from);
   const holes: TimeInterval[] = [];
   let cursor = start;
   for (const interval of covered) {

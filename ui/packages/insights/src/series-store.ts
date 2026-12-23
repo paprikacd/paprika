@@ -90,11 +90,24 @@ function refuses(response: QueryResult, step: number, checkGrid: boolean): boole
     const key = seriesKey(series)
     if (keys.has(key)) return true
     keys.add(key)
-    const times = new Set<number>()
-    for (const point of series.points) {
-      if (times.has(point.timestamp)) return true
-      times.add(point.timestamp)
-      if (checkGrid && !onGrid(point.timestamp, step)) return true
+    const points = series.points
+    let prevTs = -Infinity
+    let times: Set<number> | undefined
+    for (let i = 0; i < points.length; i++) {
+      const ts = points[i].timestamp
+      if (checkGrid && !onGrid(ts, step)) return true
+      if (times) {
+        if (times.has(ts)) return true
+        times.add(ts)
+      } else if (ts > prevTs) {
+        prevTs = ts
+      } else {
+        if (ts === prevTs) return true
+        times = new Set<number>()
+        for (let j = 0; j < i; j++) times.add(points[j].timestamp)
+        if (times.has(ts)) return true
+        times.add(ts)
+      }
     }
   }
   return false
@@ -146,10 +159,20 @@ function differs(answer: QueryResult, settled: readonly GridRange[], response: Q
 }
 
 function sortedSeries(series: readonly ResponseSeries[] | undefined): ResponseSeries[] {
-  return (series ?? []).map(entry => ({
-    ...entry,
-    points: [...entry.points].sort((a, b) => a.timestamp - b.timestamp).map(point => ({ ...point })),
-  }))
+  return (series ?? []).map(entry => {
+    const pts = entry.points
+    const points = new Array<ResponseSeries["points"][number]>(pts.length)
+    let sorted = true
+    let prevTs = -Infinity
+    for (let i = 0; i < pts.length; i++) {
+      const point = pts[i]
+      if (point.timestamp < prevTs) sorted = false
+      prevTs = point.timestamp
+      points[i] = { ...point }
+    }
+    if (!sorted) points.sort((a, b) => a.timestamp - b.timestamp)
+    return { ...entry, points }
+  })
 }
 
 /**
@@ -232,9 +255,10 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     identity.windows = identity.windows.filter(entry => entry.at >= at - WINDOW_MEMORY_SECONDS)
     identity.windows.push({ at, g0: window.g0 })
     const floor = Math.min(...identity.windows.map(entry => entry.g0))
+    const floorMs = floor * 1000
     for (const [key, entry] of identity.series) {
-      for (const t of [...entry.values.keys()]) {
-        if (t < floor * 1000) entry.values.delete(t)
+      for (const t of entry.values.keys()) {
+        if (t < floorMs) entry.values.delete(t)
       }
       if (entry.values.size === 0) identity.series.delete(key)
     }
@@ -291,7 +315,7 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     const toMs = range.end * 1000
     if (!older) {
       for (const [key, entry] of identity.series) {
-        for (const t of [...entry.values.keys()]) {
+        for (const t of entry.values.keys()) {
           if (t >= fromMs && t <= toMs) entry.values.delete(t)
         }
         if (entry.values.size === 0) identity.series.delete(key)
@@ -372,12 +396,20 @@ export function createSeriesStore(scheduler: QueryFetcher, options: SeriesStoreO
     }
     const out: ResponseSeries[] = []
     const keys = unique([...identity.order, ...identity.series.keys()]).filter(key => identity.series.has(key))
+    const g0Ms = window.g0 * 1000
+    const g1Ms = window.g1 * 1000
     for (const key of keys) {
       const entry = identity.series.get(key)!
-      const points = [...entry.values.entries()]
-        .filter(([t]) => t >= window.g0 * 1000 && t <= window.g1 * 1000)
-        .sort((a, b) => a[0] - b[0])
-        .map(([timestamp, value]) => ({ timestamp, value }))
+      const points: ResponseSeries["points"] = []
+      let prevTs = -Infinity
+      let sorted = true
+      for (const [timestamp, value] of entry.values) {
+        if (timestamp < g0Ms || timestamp > g1Ms) continue
+        if (timestamp < prevTs) sorted = false
+        prevTs = timestamp
+        points.push({ timestamp, value })
+      }
+      if (!sorted) points.sort((a, b) => a.timestamp - b.timestamp)
       const headPoint = headByKey.get(key)
       if (headPoint) points.push({ timestamp: headPoint.timestamp, value: headPoint.value })
       if (points.length > 0) out.push({ name: entry.name, labels: { ...entry.labels }, points })

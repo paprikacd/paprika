@@ -406,12 +406,15 @@ func dashboardText(value string, limit int) (string, bool) {
 }
 
 func dashboardLabels(labels map[string]string, truncated bool) (bounded map[string]string, omittedCount int, wasTruncated bool) {
+	if len(labels) <= 8 {
+		return dashboardLabelsUnordered(labels, truncated)
+	}
 	keys := make([]string, 0, len(labels))
 	for key := range labels {
 		keys = append(keys, key)
 	}
 	sort.Strings(keys)
-	result := make(map[string]string, min(len(keys), 8))
+	result := make(map[string]string, 8)
 	omitted := 0
 	for _, key := range keys {
 		// Do not shorten keys: two original names could collapse to one identity.
@@ -420,6 +423,20 @@ func dashboardLabels(labels map[string]string, truncated bool) (bounded map[stri
 			continue
 		}
 		value, cut := dashboardText(labels[key], 128)
+		result[key], truncated = value, truncated || cut
+	}
+	return result, omitted, truncated || omitted > 0
+}
+
+func dashboardLabelsUnordered(labels map[string]string, truncated bool) (bounded map[string]string, omittedCount int, wasTruncated bool) {
+	result := make(map[string]string, len(labels))
+	omitted := 0
+	for key, rawVal := range labels {
+		if len(key) > 128 {
+			omitted++
+			continue
+		}
+		value, cut := dashboardText(rawVal, 128)
 		result[key], truncated = value, truncated || cut
 	}
 	return result, omitted, truncated || omitted > 0
@@ -475,18 +492,37 @@ func summarizeDashboardTrace(trace *Trace) (DashboardTraceExample, bool) {
 
 func dashboardNormalizedPoints(input []Point) []Point {
 	points := make([]Point, 0, len(input))
+	vals := make([]float64, len(input))
+	vi := 0
+	sorted := true
+	prevTs := math.Inf(-1)
 	for _, point := range input {
 		if !dashboardTimestamp(point.Timestamp) {
 			continue
 		}
+		if point.Timestamp < prevTs {
+			sorted = false
+		}
+		prevTs = point.Timestamp
 		normalized := Point{Timestamp: point.Timestamp}
 		if dashboardFiniteValue(point.Value) {
-			normalized.Value = dashboardNumber(*point.Value)
+			vals[vi] = normalizeDashboardZero(*point.Value)
+			normalized.Value = &vals[vi]
+			vi++
 		}
 		points = append(points, normalized)
 	}
-	sort.SliceStable(points, func(i, j int) bool { return points[i].Timestamp < points[j].Timestamp })
+	if !sorted {
+		sort.SliceStable(points, func(i, j int) bool { return points[i].Timestamp < points[j].Timestamp })
+	}
 	return points
+}
+
+func normalizeDashboardZero(value float64) float64 {
+	if value == 0 {
+		return 0
+	}
+	return value
 }
 
 // The same min/max buckets and gap separators as the UI retain incidents instead

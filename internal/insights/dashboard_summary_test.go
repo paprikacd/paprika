@@ -2,6 +2,7 @@ package insights
 
 import (
 	"encoding/json"
+	"fmt"
 	"math"
 	"reflect"
 	"strconv"
@@ -159,10 +160,43 @@ func BenchmarkDashboardSeriesSummary(b *testing.B) {
 	for i := range points {
 		points[i] = dashboardTestPoint(float64(i), float64(i%97)-48)
 	}
-	series := Series{Points: points}
+	series := Series{
+		Name:   "http_requests_total",
+		Labels: map[string]string{"cluster": "omega", "namespace": "prod", "service": "api", "status": "200"},
+		Points: points,
+	}
 	b.ReportAllocs()
 	for b.Loop() {
-		_ = summarizeDashboardSeries(series, 0, 0)
+		_ = summarizeDashboardSeries(series, 0, 24)
+	}
+}
+
+func BenchmarkDecodePrometheus_20Series_240Points(b *testing.B) {
+	var sb strings.Builder
+	sb.WriteString(`{"status":"success","data":{"resultType":"matrix","result":[`)
+	for s := range 20 {
+		if s > 0 {
+			sb.WriteByte(',')
+		}
+		fmt.Fprintf(&sb, `{"metric":{"__name__":"http_request_duration_seconds","cluster":"omega","namespace":"prod","pod":"api-%d","status":"200"},"values":[`, s)
+		for p := range 240 {
+			if p > 0 {
+				sb.WriteByte(',')
+			}
+			fmt.Fprintf(&sb, `[%d,"%.4f"]`, 1700000000+p*15, float64(p%50)*0.013+float64(s)*0.1)
+		}
+		sb.WriteString(`]}`)
+	}
+	sb.WriteString(`]}}`)
+	body := []byte(sb.String())
+	b.SetBytes(int64(len(body)))
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		res, err := decodePrometheus(body, 100)
+		if err != nil || len(res.Series) != 20 {
+			b.Fatalf("decode failed: err=%v series=%d", err, len(res.Series))
+		}
 	}
 }
 

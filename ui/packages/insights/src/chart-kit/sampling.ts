@@ -6,32 +6,40 @@ const MAX_POINTS = 480;
 export const validTimestamp = (value: number) =>
   Number.isFinite(value) && Math.abs(value) <= 8.64e15;
 
-/**
- * Min/max buckets preserve short incidents that stride sampling would miss.
- * Endpoint preservation keeps the visible time range stable during resizing.
- * An isolated observation (no observed neighbour) is kept too, because its dot is the only thing that draws it.
- * Input arrays are never mutated. Non-finite values become gaps, so a missing
- * scrape is never painted as a continuous successful measurement.
- */
-export function downsamplePoints(
-  input: readonly Point[],
-  maximum = MAX_POINTS,
-): Point[] {
-  const points = input
-    .filter((point) => validTimestamp(point.timestamp))
-    .map((point) => ({
+function normalizeOrderedPoints(input: readonly Point[]): Point[] {
+  const points: Point[] = [];
+  let previous = -Infinity;
+  let sorted = true;
+  for (let i = 0; i < input.length; i++) {
+    const point = input[i];
+    const timestamp = point.timestamp;
+    if (!validTimestamp(timestamp)) continue;
+    if (timestamp < previous) sorted = false;
+    previous = timestamp;
+    points.push({
       ...point,
       value:
         typeof point.value === "number" && Number.isFinite(point.value)
           ? point.value
           : null,
-    }))
-    .sort((a, b) => a.timestamp - b.timestamp);
+    });
+  }
+  if (!sorted) points.sort((a, b) => a.timestamp - b.timestamp);
+  return points;
+}
+
+function downsampleNormalized(points: Point[], maximum: number): Point[] {
   const limit = Number.isFinite(maximum)
     ? Math.max(2, Math.floor(maximum))
     : MAX_POINTS;
   if (points.length <= limit) return points;
-  const hasGaps = points.some((point) => point.value === null);
+  let hasGaps = false;
+  for (let i = 0; i < points.length; i++) {
+    if (points[i].value === null) {
+      hasGaps = true;
+      break;
+    }
+  }
   // Reserve enough room to separate every retained pair that crosses a missing
   // scrape. Keeping only the first null in each min/max bucket can reconnect a
   // later outage in that same bucket and falsely imply uninterrupted data.
@@ -98,6 +106,20 @@ export function downsamplePoints(
   return result;
 }
 
+/**
+ * Min/max buckets preserve short incidents that stride sampling would miss.
+ * Endpoint preservation keeps the visible time range stable during resizing.
+ * An isolated observation (no observed neighbour) is kept too, because its dot is the only thing that draws it.
+ * Input arrays are never mutated. Non-finite values become gaps, so a missing
+ * scrape is never painted as a continuous successful measurement.
+ */
+export function downsamplePoints(
+  input: readonly Point[],
+  maximum = MAX_POINTS,
+): Point[] {
+  return downsampleNormalized(normalizeOrderedPoints(input), maximum);
+}
+
 export const observed = (point: Point): point is Observation =>
   typeof point.value === "number" && Number.isFinite(point.value);
 
@@ -121,20 +143,18 @@ export function boundHistoryPoints(
   input: readonly Point[],
   maximum = 240,
 ): Point[] {
-  const normalized = downsamplePoints(input, Number.MAX_SAFE_INTEGER);
+  // normalizeOrderedPoints allocates fresh point objects so callers may freeze results safely.
+  const normalized = normalizeOrderedPoints(input);
   let latestValid = normalized.length - 1;
   while (latestValid >= 0 && normalized[latestValid].value === null)
     latestValid--;
-  const points =
-    latestValid >= 0 && latestValid < normalized.length - 1
-      ? [
-          ...downsamplePoints(
-            normalized.slice(0, latestValid + 1),
-            maximum - 1,
-          ),
-          normalized[normalized.length - 1],
-        ]
-      : downsamplePoints(normalized, maximum);
-  // Callers may freeze bounded results; never freeze shared provider objects.
-  return points.map((point) => ({ ...point }));
+  if (latestValid >= 0 && latestValid < normalized.length - 1) {
+    const prefix = downsampleNormalized(
+      normalized.slice(0, latestValid + 1),
+      maximum - 1,
+    );
+    prefix.push(normalized[normalized.length - 1]);
+    return prefix;
+  }
+  return downsampleNormalized(normalized, maximum);
 }

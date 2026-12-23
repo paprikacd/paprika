@@ -694,3 +694,27 @@ func BenchmarkHorizon_AppendWithAgedErrorAtHead(b *testing.B) {
 		h.Append(&rec)
 	}
 }
+
+func BenchmarkShardedLRU_PurgeExpired_Empty(b *testing.B) {
+	lru := NewShardedLRU[string, string](LRUOptions[string, string]{
+		Shards:     32,
+		MaxEntries: 4096,
+		MaxBytes:   16 << 20,
+		TTL:        time.Minute,
+	})
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		_ = lru.PurgeExpired()
+	}
+}
+
+func BenchmarkExtractTextSignals_PlainLogLine(b *testing.B) {
+	summary := "controller reconciled application status without drift for workload checkout-worker"
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		rec := Record{Summary: summary}
+		extractTextSignalsIntoRecord(&rec, summary, "")
+	}
+}
