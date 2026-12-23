@@ -7,7 +7,6 @@ import { identitySlot } from "./series-colors";
 import { registerRecordWidgetPlugins } from "./plugins/records";
 import { registerRichMetricPlugins } from "./plugins/rich-metrics";
 import { INSIGHTS_THEME_KEY } from "./insights-theme";
-import { CANVAS_DENSITY_KEY } from "./canvas-density";
 import type { Provider, QueryResult, Widget } from "./schema";
 
 afterEach(() => {
