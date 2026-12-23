@@ -132,6 +132,10 @@
   .focusHeader .historyAction { position: relative; }
   .focusHeader .historyAction::before { content: ""; position: absolute; inset: -6px; }
 }
+/* A short word like Look is narrower than a finger. */
+@media (pointer: coarse), (max-width: 700px) {
+  .focusEditor .focusBody [data-variant="underline"] [role="tab"] { min-width: 44px; }
+}
 .heading {
   display: flex;
   align-items: center;
