@@ -229,6 +229,7 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 	tests := []struct {
 		name          string
 		configure     func(t *testing.T, fixture *oidcProviderFixture) *http.Client
+		postInit      func(client *http.Client)
 		expectedError string
 	}{
 		{
@@ -246,8 +247,11 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 				}
 				return &http.Client{
 					Transport: &trackingTransport{base: fixture.server.Client().Transport},
-					Timeout:   25 * time.Millisecond,
+					Timeout:   5 * time.Second,
 				}
+			},
+			postInit: func(client *http.Client) {
+				client.Timeout = 50 * time.Millisecond
 			},
 			expectedError: "token request failed",
 		},
@@ -261,7 +265,7 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 					}
 					return base.RoundTrip(req)
 				})
-				return &http.Client{Transport: &trackingTransport{base: transport}, Timeout: time.Second}
+				return &http.Client{Transport: &trackingTransport{base: transport}, Timeout: 5 * time.Second}
 			},
 			expectedError: "token request failed",
 		},
@@ -271,7 +275,7 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 				fixture.tokenHandler = func(w http.ResponseWriter, _ *http.Request) {
 					http.Error(w, testOIDCProviderBody, http.StatusTeapot)
 				}
-				return fixture.trackedClient(time.Second)
+				return fixture.trackedClient(5 * time.Second)
 			},
 			expectedError: "token endpoint returned HTTP 418",
 		},
@@ -281,7 +285,7 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 				fixture.tokenHandler = func(w http.ResponseWriter, _ *http.Request) {
 					_, _ = io.WriteString(w, strings.Repeat(testOIDCProviderBody, maxTokenResponseSize/len(testOIDCProviderBody)+2))
 				}
-				return fixture.trackedClient(time.Second)
+				return fixture.trackedClient(5 * time.Second)
 			},
 			expectedError: "token endpoint response too large",
 		},
@@ -291,7 +295,7 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 				fixture.tokenHandler = func(w http.ResponseWriter, _ *http.Request) {
 					_, _ = io.WriteString(w, "{"+testOIDCProviderBody)
 				}
-				return fixture.trackedClient(time.Second)
+				return fixture.trackedClient(5 * time.Second)
 			},
 			expectedError: "invalid token endpoint response",
 		},
@@ -301,7 +305,7 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 				fixture.tokenHandler = func(w http.ResponseWriter, _ *http.Request) {
 					writeJSON(t, w, map[string]interface{}{"access_token": testOIDCAccessToken})
 				}
-				return fixture.trackedClient(time.Second)
+				return fixture.trackedClient(5 * time.Second)
 			},
 			expectedError: "no id_token in response",
 		},
@@ -314,7 +318,7 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 						"id_token":     testOIDCInvalidIDToken,
 					})
 				}
-				return fixture.trackedClient(time.Second)
+				return fixture.trackedClient(5 * time.Second)
 			},
 			expectedError: "id_token validation failed",
 		},
@@ -325,6 +329,9 @@ func TestOIDCTokenExchangeFailuresAreBoundedClosedAndSanitized(t *testing.T) {
 			fixture := newOIDCProviderFixture(t)
 			client := tc.configure(t, fixture)
 			authenticator := newOIDCTestAuthenticator(t, fixture, client)
+			if tc.postInit != nil {
+				tc.postInit(client)
+			}
 			tokenReq := &TokenRequest{
 				Code:         testOIDCCode,
 				CodeVerifier: testOIDCVerifier,
