@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/coreos/go-oidc/v3/oidc"
 )
 
 type TokenRequest struct {
@@ -165,9 +167,11 @@ func (o *OIDCAuthenticator) exchangeAndValidate(ctx context.Context, req *TokenR
 		return "", nil, errors.New("no id_token in response")
 	}
 
-	if err := o.validateIDToken(ctx, rawIDToken); err != nil {
+	verified, err := o.verifyIDToken(ctx, rawIDToken)
+	if err != nil {
 		return "", nil, errors.New("id_token validation failed")
 	}
+	o.signedIn(ctx, verified)
 
 	return rawIDToken, token, nil
 }
@@ -242,12 +246,12 @@ func (o *OIDCAuthenticator) tokenEndpoint() string {
 	return o.oauth2Config.Endpoint.TokenURL
 }
 
-func (o *OIDCAuthenticator) validateIDToken(ctx context.Context, rawIDToken string) error {
-	_, err := o.verifier.Verify(ctx, rawIDToken)
+func (o *OIDCAuthenticator) verifyIDToken(ctx context.Context, rawIDToken string) (*oidc.IDToken, error) {
+	verified, err := o.verifier.Verify(ctx, rawIDToken)
 	if err != nil {
-		return fmt.Errorf("verify id_token: %w", err)
+		return nil, fmt.Errorf("verify id_token: %w", err)
 	}
-	return nil
+	return verified, nil
 }
 
 func (t *oauth2Token) Extra(key string) interface{} {

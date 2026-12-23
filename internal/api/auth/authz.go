@@ -34,6 +34,10 @@ const (
 	ResourceArtifacts    Resource = "artifacts"
 	ResourceRollouts     Resource = "rollouts"
 	ResourceInsights     Resource = "insights"
+	// ResourceAgents is the agent (MCP client) access people have approved.
+	// Everyone manages their own; admin on it in every namespace and project
+	// manages everyone's.
+	ResourceAgents Resource = "agents"
 	// ResourceObservabilityProviders is the control-plane config namespace
 	// hosting ObservabilityProvider CRs and their credential Secrets.
 	// Providers are not project-scoped workload objects, so handlers

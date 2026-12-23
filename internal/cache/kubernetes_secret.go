@@ -141,11 +141,20 @@ func (c *secretCache) update(ctx context.Context, secret *corev1.Secret, opts ..
 
 func secretEntryKey(key string) string {
 	sum := sha256.Sum256([]byte(key))
-	class := "temporary."
-	if strings.HasPrefix(key, "mcp:refresh:") {
-		class = "refresh."
+	return secretEntryPrefix + secretEntryClass(key) + hex.EncodeToString(sum[:])
+}
+
+// secretEntryClass separates long-lived records from the unauthenticated,
+// short-lived ones whose number and size are capped on their own.
+func secretEntryClass(key string) string {
+	switch {
+	case strings.HasPrefix(key, "mcp:refresh:"):
+		return "refresh."
+	case strings.HasPrefix(key, "mcp:identity:"):
+		return "identity."
+	default:
+		return "temporary."
 	}
-	return secretEntryPrefix + class + hex.EncodeToString(sum[:])
 }
 
 // The expiry is authenticated as additional data, so it cannot be extended
@@ -303,7 +312,7 @@ func (c *secretCache) GetDel(ctx context.Context, key string) ([]byte, error) {
 // resource-version update. Concurrent rotations can have only one winner.
 func (c *secretCache) Replace(ctx context.Context, oldKey string, expected []byte, newKey string, value []byte, ttl time.Duration) (bool, error) {
 	if oldKey == newKey {
-		return false, errors.New("invalid OAuth session rotation")
+		return false, errReplaceSameKey
 	}
 	newName, sealed, err := c.prepareRecord(newKey, value, ttl)
 	if err != nil {
@@ -331,7 +340,7 @@ func (c *secretCache) replaceOnce(ctx context.Context, oldKey string, expected [
 		return false, nil
 	}
 	if _, exists := secret.Data[newName]; exists {
-		return false, errors.New("OAuth session successor already exists")
+		return false, errReplaceSuccessorExists
 	}
 	delete(secret.Data, secretEntryKey(oldKey))
 	secret.Data[newName] = sealed
@@ -347,6 +356,33 @@ func (c *secretCache) replaceOnce(ctx context.Context, oldKey string, expected [
 func (c *secretCache) Delete(ctx context.Context, key string) error {
 	_, err := c.GetDel(ctx, key)
 	return err
+}
+
+// ScanPrefix visits one consistent snapshot of the live records whose key
+// starts with prefix. prefix must name a whole record class, such as
+// "mcp:refresh:", so records of other classes are never decrypted.
+func (c *secretCache) ScanPrefix(ctx context.Context, prefix string, visit func(key string, value []byte) error) error {
+	secret, err := c.read(ctx)
+	if err != nil {
+		return err
+	}
+	class := secretEntryPrefix + secretEntryClass(prefix)
+	for name, encoded := range secret.Data {
+		if !strings.HasPrefix(name, class) || c.expired(encoded) {
+			continue
+		}
+		record, openErr := c.open(name, encoded)
+		if openErr != nil || secretEntryKey(record.Key) != name {
+			return errors.New("invalid OAuth session record")
+		}
+		if !strings.HasPrefix(record.Key, prefix) {
+			continue
+		}
+		if visitErr := visit(record.Key, record.Value); visitErr != nil {
+			return visitErr
+		}
+	}
+	return nil
 }
 
 func (c *secretCache) DeleteByPrefix(ctx context.Context, prefix string) error {

@@ -252,6 +252,7 @@ func (o *OIDCAuthenticator) RefreshHandler() http.HandlerFunc {
 			http.Error(w, "session expired; sign in again", http.StatusUnauthorized)
 			return
 		}
+		o.signedIn(ctx, verified)
 		o.completeRefresh(w, session, token, verified)
 	}
 }

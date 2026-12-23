@@ -69,6 +69,17 @@ type ServerConfig struct {
 	RedirectURIs  []string
 	AccessTTL     time.Duration
 	RefreshTTL    time.Duration
+	// Identities holds the groups people last signed in with, which agent
+	// access renews by. Surfaces with their own Cache should share one, so a
+	// sign-in counts for all of them. Nil keeps them in Cache with
+	// SignInMaxAge, which is then this surface's alone unless Cache is shared.
+	Identities *IdentityStore
+	// SignInMaxAge applies only when Identities is nil. Zero selects
+	// DefaultSignInMaxAge.
+	SignInMaxAge time.Duration
+	// AgentAuthorizer decides who may see and end other people's agents. Nil
+	// means nobody; everyone can always manage their own.
+	AgentAuthorizer auth.Authorizer
 	// DynamicClientRegistry persists public registrations across component
 	// replacement. Nil retains the in-memory local/test implementation.
 	DynamicClientRegistry DynamicClientRegistry
@@ -189,7 +200,12 @@ type Server struct {
 	// clientID/redirectURIs pair remains for first-party clients.
 	dynMu          sync.Mutex
 	dynClients     map[string][]string
+	dynClientNames map[string]string
 	clientRegistry DynamicClientRegistry
+
+	identities      *IdentityStore
+	agentAuthorizer auth.Authorizer
+	auditor         audit.Auditor
 
 	secret     []byte
 	accessTTL  time.Duration
@@ -253,6 +269,10 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 		clientID:                cfg.ClientID,
 		redirectURIs:            cfg.RedirectURIs,
 		dynClients:              map[string][]string{},
+		dynClientNames:          map[string]string{},
+		identities:              cfg.Identities,
+		agentAuthorizer:         cfg.AgentAuthorizer,
+		auditor:                 cfg.Auditor,
 		clientRegistry:          cfg.DynamicClientRegistry,
 		secret:                  cfg.Secret,
 		accessTTL:               defaultDuration(cfg.AccessTTL, defaultAccessTTL),
@@ -268,6 +288,12 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 		registerResources:       cfg.RegisterResources,
 		linkRequestCancellation: cfg.LinkRequestCancellation,
 		gzipLevel:               cfg.GzipLevel,
+	}
+	if s.identities == nil {
+		s.identities = NewIdentityStore(cfg.Cache, cfg.SignInMaxAge)
+	}
+	if s.auditor == nil {
+		s.auditor = audit.NoopAuditor{}
 	}
 	// The Invoker is built unconditionally: surfaces without a Connect client
 	// (the observability gateway) still dispatch tools — their Invoke funcs
@@ -294,7 +320,7 @@ func validateServerConfig(cfg *ServerConfig) error {
 	if len(cfg.Secret) == 0 {
 		return errors.New("mcp: ServerConfig.Secret is required")
 	}
-	if cfg.AccessTTL < 0 || cfg.RefreshTTL < 0 {
+	if cfg.AccessTTL < 0 || cfg.RefreshTTL < 0 || cfg.SignInMaxAge < 0 {
 		return errors.New("mcp: token lifetimes cannot be negative")
 	}
 	if err := validatePublicURL(cfg.PublicURL); err != nil {

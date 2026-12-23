@@ -1317,6 +1317,11 @@ mcp:
   bindAddress: ":8090"
   accessTokenTTL: "24h"
   refreshTokenTTL: "720h"
+  # -- How long an agent can go on renewing after its owner last signed in to
+  # Paprika, on both the fleet and Observe surfaces. Renewing uses the groups
+  # from that sign-in, so this bounds how old they can be. Shorter is stricter
+  # and asks people who rarely open the console to sign in more often.
+  signInMaxAge: "168h"
   oauth:
     # -- Retain public dynamic client IDs/redirect allowlists in chart-managed
     # ConfigMaps across pod replacement. This does not store OAuth tokens or

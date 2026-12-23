@@ -127,11 +127,12 @@ func principalFromClaims(claims *selfSignedClaims) *Principal {
 		groups = append([]string{}, (*claims.Groups)...)
 	}
 	return &Principal{
-		Subject: claims.Subject,
-		Email:   claims.Email,
-		Name:    claims.Name,
-		Groups:  groups,
-		Scopes:  strings.Fields(claims.Scope),
+		Subject:  claims.Subject,
+		Email:    claims.Email,
+		Name:     claims.Name,
+		Groups:   groups,
+		Scopes:   strings.Fields(claims.Scope),
+		IssuedAt: time.Unix(claims.IAT, 0),
 		Claims: map[string]interface{}{
 			"sub":    claims.Subject,
 			"email":  claims.Email,

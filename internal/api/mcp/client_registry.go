@@ -16,8 +16,12 @@ import (
 // or grants. A registered client still needs console authentication, consent,
 // the exact redirect URI and PKCE before receiving an access token.
 type DynamicClientRegistry interface {
-	Register(context.Context, string, []string) error
-	RedirectURIs(context.Context, string) ([]string, error)
+	// Register stores the client's redirect allowlist and the name it gives
+	// itself, which may be empty and is never verified.
+	Register(ctx context.Context, id string, redirects []string, name string) error
+	RedirectURIs(ctx context.Context, id string) ([]string, error)
+	// ClientName returns "" for a client that is unknown or gave no name.
+	ClientName(ctx context.Context, id string) (string, error)
 }
 
 var errClientRegistryFull = errors.New("dynamic client registration capacity unavailable")
@@ -25,6 +29,7 @@ var errClientRegistryFull = errors.New("dynamic client registration capacity una
 const (
 	clientRegistryResourceKey = "resource"
 	clientRegistryKeyPrefix   = "client."
+	clientRegistryNamePrefix  = "name."
 	// Leave ample room below Kubernetes' 1 MiB ConfigMap limit, including
 	// JSON escaping and object metadata. Capacity exhaustion never evicts a
 	// previously registered client.
@@ -36,8 +41,8 @@ type clientRegistryObjects interface {
 	Update(context.Context, client.Object, ...client.UpdateOption) error
 }
 
-// KubernetesClientRegistry stores only client IDs and exact redirect allowlists
-// in one pre-created ConfigMap. ResourceVersion updates serialize registrations
+// KubernetesClientRegistry stores only client IDs, exact redirect allowlists and
+// the names clients give themselves in one pre-created ConfigMap. ResourceVersion updates serialize registrations
 // across processes; a restart does not invalidate the host's cached client ID.
 // Codes, tokens, state and PKCE material never enter this ConfigMap.
 type KubernetesClientRegistry struct {
@@ -73,7 +78,7 @@ func (r *KubernetesClientRegistry) read(ctx context.Context) (*corev1.ConfigMap,
 
 // Register adds an immutable public registration. A full registry, conflicting
 // ID or storage error cannot overwrite another client's redirect allowlist.
-func (r *KubernetesClientRegistry) Register(ctx context.Context, id string, redirects []string) error {
+func (r *KubernetesClientRegistry) Register(ctx context.Context, id string, redirects []string, name string) error {
 	if id == "" || strings.ContainsAny(id, "/\\") || len(id) > 128 {
 		return errors.New("invalid dynamic client identifier")
 	}
@@ -89,7 +94,7 @@ func (r *KubernetesClientRegistry) Register(ctx context.Context, id string, redi
 		if readErr != nil {
 			return readErr
 		}
-		if addErr := addClientRegistration(cm, id, string(encoded)); addErr != nil {
+		if addErr := addClientRegistration(cm, id, string(encoded), cleanClientName(name)); addErr != nil {
 			return addErr
 		}
 		return r.objects.Update(ctx, cm)
@@ -100,7 +105,7 @@ func (r *KubernetesClientRegistry) Register(ctx context.Context, id string, redi
 	return nil
 }
 
-func addClientRegistration(cm *corev1.ConfigMap, id, encoded string) error {
+func addClientRegistration(cm *corev1.ConfigMap, id, encoded, name string) error {
 	key := clientRegistryKeyPrefix + id
 	if existing, ok := cm.Data[key]; ok {
 		if existing == encoded {
@@ -108,10 +113,20 @@ func addClientRegistration(cm *corev1.ConfigMap, id, encoded string) error {
 		}
 		return errors.New("dynamic client is already registered")
 	}
-	if len(cm.Data)-1 >= dynClientCap {
+	clients := 0
+	for stored := range cm.Data {
+		if strings.HasPrefix(stored, clientRegistryKeyPrefix) {
+			clients++
+		}
+	}
+	if clients >= dynClientCap {
 		return errClientRegistryFull
 	}
 	cm.Data[key] = encoded
+	if name != "" {
+		// A key of its own, so earlier releases still read the allowlist.
+		cm.Data[clientRegistryNamePrefix+id] = name
+	}
 	data, err := json.Marshal(cm.Data)
 	if err != nil {
 		return fmt.Errorf("encode MCP client registry: %w", err)
@@ -141,4 +156,13 @@ func (r *KubernetesClientRegistry) RedirectURIs(ctx context.Context, id string) 
 		return nil, errors.New("invalid stored MCP client redirect metadata")
 	}
 	return redirects, nil
+}
+
+// ClientName returns the name id registered with, as the client's own claim.
+func (r *KubernetesClientRegistry) ClientName(ctx context.Context, id string) (string, error) {
+	cm, err := r.read(ctx)
+	if err != nil {
+		return "", err
+	}
+	return cleanClientName(cm.Data[clientRegistryNamePrefix+id]), nil
 }

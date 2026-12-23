@@ -42,8 +42,6 @@ func TestSecretCacheRealKubernetesRotation(t *testing.T) {
 	oldKey := "mcp:refresh:old"
 	payload := []byte("stored grant")
 	require.NoError(t, first.Set(ctx, oldKey, payload, time.Hour))
-	rotator, ok := second.ConditionalReplacer()
-	require.True(t, ok)
 
 	const contenders = 12
 	start := make(chan struct{})
@@ -55,7 +53,7 @@ func TestSecretCacheRealKubernetesRotation(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			won, rotateErr := rotator.Replace(ctx, oldKey, payload,
+			won, rotateErr := second.Replace(ctx, oldKey, payload,
 				"mcp:refresh:new-"+strconv.Itoa(i), payload, time.Hour)
 			results <- won
 			errors <- rotateErr

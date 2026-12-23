@@ -159,6 +159,7 @@ spec:
         - --mcp-session-secret={{ include "paprika.resourceName" (dict "suffix" "observe-mcp-sessions" "context" $) }}
         - --mcp-session-namespace={{ .Release.Namespace }}
         {{- end }}
+        {{- include "paprika.mcpIdentityArgs" . | nindent 8 }}
         {{- if .Values.mcp.oauth.clientId }}
         - --mcp-oauth-client-id={{ .Values.mcp.oauth.clientId }}
         - --mcp-oauth-redirect-uris={{ join "," .Values.mcp.oauth.redirectUris }}

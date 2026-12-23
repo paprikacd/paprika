@@ -134,9 +134,10 @@ func (b *BasicAuthenticator) verifyCredential(key [32]byte, password string) boo
 
 func (b *BasicAuthenticator) principal() *Principal {
 	return &Principal{
-		Subject: b.username,
-		Name:    b.username,
-		Claims:  map[string]interface{}{"method": "basic"},
+		Subject:  b.username,
+		Name:     b.username,
+		Claims:   map[string]interface{}{"method": "basic"},
+		IssuedAt: time.Now(),
 	}
 }
 

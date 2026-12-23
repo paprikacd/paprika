@@ -305,6 +305,9 @@ type cliConfig struct {
 	MCPClientRegistryNamespace string        `mapstructure:"mcp-client-registry-namespace"`
 	MCPSessionSecret           string        `mapstructure:"mcp-session-secret"`
 	MCPSessionNamespace        string        `mapstructure:"mcp-session-namespace"`
+	MCPIdentitySecret          string        `mapstructure:"mcp-identity-secret"`
+	MCPIdentityNamespace       string        `mapstructure:"mcp-identity-namespace"`
+	MCPSignInMaxAge            time.Duration `mapstructure:"mcp-sign-in-max-age"`
 
 	// ZapOptions is bound directly by the zap flag set, not through viper.
 	ZapOptions zap.Options `mapstructure:"-"`
@@ -919,6 +922,10 @@ func registerMCPFlags(fs *pflag.FlagSet) {
 	fs.String("mcp-client-registry-namespace", "", "Namespace of the persistent MCP client registry ConfigMap.")
 	fs.String("mcp-session-secret", "", "Pre-created Secret retaining encrypted MCP OAuth sessions across restarts.")
 	fs.String("mcp-session-namespace", "", "Namespace of the persistent MCP OAuth session Secret.")
+	fs.String("mcp-identity-secret", "", "Pre-created Secret, shared by the fleet and Observe MCP surfaces, retaining the groups people last signed in with. Agent access renews by them.")
+	fs.String("mcp-identity-namespace", "", "Namespace of the shared MCP identity Secret.")
+	fs.Duration("mcp-sign-in-max-age", mcp.DefaultSignInMaxAge,
+		"How long an agent can go on renewing its access after its owner last signed in to Paprika.")
 }
 
 func registerRepoServerFlags(fs *pflag.FlagSet) {
@@ -1264,45 +1271,56 @@ func buildAPIExtraMuxHandlers(
 	hub *satellitecontrol.Hub,
 	observationStore obsstore.Store,
 ) ([]func(*http.ServeMux), *cache.Cache, error) {
-	extraMuxHandlers, err := buildAuthHandlers(apiCtx, clients.authCfg, cfg)
+	mcpHandlers, identities, mcpCache, err := buildAPIMCPSurface(apiCtx, cfg, connectHandler, clients, setupLog)
 	if err != nil {
-		return nil, nil, err
+		return nil, mcpCache, err
+	}
+	extraMuxHandlers, err := buildAuthHandlers(apiCtx, clients.authCfg, cfg, recordSignIns(identities))
+	if err != nil {
+		return nil, mcpCache, err
 	}
 	githubExchangeHandlers, err := buildGitHubActionsTokenExchangeHandlers(apiCtx, cfg, clients.k8sClient)
 	if err != nil {
-		return nil, nil, err
+		return nil, mcpCache, err
 	}
 	extraMuxHandlers = append(extraMuxHandlers, githubExchangeHandlers...)
 	dashboard, err := buildTautauDashboardHandler(apiCtx, clients.authCfg, clients.authzReader)
 	if err != nil {
-		return nil, nil, err
+		return nil, mcpCache, err
 	}
 	extraMuxHandlers = append(extraMuxHandlers, dashboard...)
 	satelliteRegistrar, err := satelliteMuxRegistrar(clients.restConfig, clients.client.Scheme(), hub, observationStore)
 	if err != nil {
-		return nil, nil, err
-	}
-	extraMuxHandlers = append(extraMuxHandlers, satelliteRegistrar)
-
-	var mcpCache *cache.Cache
-	if cfg.MCPEnabled {
-		mcpCache, err = newAPIMCPCache(apiCtx, cfg, clients, setupLog)
-		if err != nil {
-			return nil, mcpCache, err
-		}
-	}
-	var clientRegistry mcp.DynamicClientRegistry
-	if cfg.MCPEnabled {
-		clientRegistry, err = newMCPClientRegistry(apiCtx, cfg, clients.client, "/mcp")
-		if err != nil {
-			return nil, mcpCache, err
-		}
-	}
-	mcpHandlers, err := buildMCPHandlers(apiCtx, cfg, connectHandler, clients.authCfg, mcpCache, clientRegistry)
-	if err != nil {
 		return nil, mcpCache, err
 	}
+	extraMuxHandlers = append(extraMuxHandlers, satelliteRegistrar)
 	return append(extraMuxHandlers, mcpHandlers...), mcpCache, nil
+}
+
+// buildAPIMCPSurface builds the fleet MCP surface, when enabled, and the store
+// that sign-ins are recorded in. That store can exist with the fleet surface
+// disabled: a gateway-only install still needs the API server's sign-ins. The
+// returned cache is the caller's to close, on error too.
+func buildAPIMCPSurface(ctx context.Context, cfg *cliConfig, connectHandler http.Handler, clients *apiClients, setupLog logr.Logger) (
+	handlers []func(*http.ServeMux), identities *mcp.IdentityStore, mcpCache *cache.Cache, err error,
+) {
+	var clientRegistry mcp.DynamicClientRegistry
+	if cfg.MCPEnabled {
+		if mcpCache, err = newAPIMCPCache(ctx, cfg, clients, setupLog); err != nil {
+			return nil, nil, mcpCache, err
+		}
+		if clientRegistry, err = newMCPClientRegistry(ctx, cfg, clients.client, "/mcp"); err != nil {
+			return nil, nil, mcpCache, err
+		}
+	}
+	if identities, err = newAPIMCPIdentityStore(ctx, cfg, clients, mcpCache); err != nil {
+		return nil, nil, mcpCache, err
+	}
+	handlers, err = buildMCPHandlers(ctx, cfg, connectHandler, clients.authCfg, mcpCache, clientRegistry, identities)
+	if err != nil {
+		return nil, nil, mcpCache, err
+	}
+	return handlers, identities, mcpCache, nil
 }
 
 // closeMCPCacheIfPresent closes the MCP cache built by
@@ -1577,7 +1595,8 @@ func buildTautauDashboardHandler(ctx context.Context, cfg auth.Config, reader cl
 	}}, nil
 }
 
-func buildAuthHandlers(ctx context.Context, authCfg auth.Config, cfg *cliConfig) ([]func(*http.ServeMux), error) {
+// onSignIn, when set, is told of every completed login and session renewal.
+func buildAuthHandlers(ctx context.Context, authCfg auth.Config, cfg *cliConfig, onSignIn auth.SignInObserver) ([]func(*http.ServeMux), error) {
 	var handlers []func(*http.ServeMux)
 	issuer := ""
 	if cfg.ObservabilityGatewayAddr != "" {
@@ -1599,6 +1618,7 @@ func buildAuthHandlers(ctx context.Context, authCfg auth.Config, cfg *cliConfig)
 		return nil, err
 	}
 	if oidcAuth != nil {
+		oidcAuth.ObserveSignIns(onSignIn)
 		handlers = append(handlers, func(mux *http.ServeMux) {
 			mux.HandleFunc("/auth/login", oidcAuth.LoginHandler())
 			mux.HandleFunc("/auth/token", oidcAuth.TokenHandler())
@@ -1614,7 +1634,7 @@ func buildAuthHandlers(ctx context.Context, authCfg auth.Config, cfg *cliConfig)
 		secret := authCfg.TokenSecret
 		basicCfg := *authCfg.BasicAuth
 		handlers = append(handlers, func(mux *http.ServeMux) {
-			mux.HandleFunc("/auth/basic-login", auth.BasicLoginHandler(basicCfg, secret))
+			mux.HandleFunc("/auth/basic-login", auth.BasicLoginHandler(basicCfg, secret, onSignIn))
 		})
 	}
 
@@ -1736,6 +1756,7 @@ func buildMCPHandlers(
 	authCfg auth.Config,
 	mcpCache *cache.Cache,
 	clientRegistry mcp.DynamicClientRegistry,
+	identities *mcp.IdentityStore,
 ) ([]func(*http.ServeMux), error) {
 	if !cfg.MCPEnabled {
 		return nil, nil
@@ -1803,6 +1824,9 @@ func buildMCPHandlers(
 		RedirectURIs:          cfg.MCPOAuthRedirectURIs,
 		AccessTTL:             cfg.MCPAccessTokenTTL,
 		RefreshTTL:            cfg.MCPRefreshTokenTTL,
+		Identities:            identities,
+		SignInMaxAge:          cfg.MCPSignInMaxAge,
+		AgentAuthorizer:       auth.NewRBACAuthorizer(authCfg.RBACRules),
 		DynamicClientRegistry: clientRegistry,
 		Client:                mcpClient,
 	})
