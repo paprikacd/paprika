@@ -150,8 +150,8 @@ func TestStatusMarksMirrorStatusTokens(t *testing.T) {
 	if err := json.Unmarshal(data, &tokens); err != nil {
 		t.Fatal(err)
 	}
-	if len(statusMarks) != 15 {
-		t.Fatalf("status marks = %d, want 5 levels in 3 themes", len(statusMarks))
+	if len(statusMarks) != 10 {
+		t.Fatalf("status marks = %d, want 5 levels in 2 themes", len(statusMarks))
 	}
 	for _, mark := range statusMarks {
 		block, ok := tokens.Blocks[mark.theme]
