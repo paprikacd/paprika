@@ -1,6 +1,6 @@
 "use client"
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useCallback, useMemo } from "react"
 
 import { FleetMatrix } from "@/components/fleet/fleet-matrix"
@@ -9,6 +9,7 @@ import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { Seg } from "@/components/ui/seg"
 import { StatusGlyph } from "@/components/ui/status-chip"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import type { FleetHealthStatus, FleetMatrixHeader } from "@/lib/fleet-client"
 import {
   mergeFleetQuery,

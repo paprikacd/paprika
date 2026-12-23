@@ -4,7 +4,7 @@ import { Code, ConnectError } from "@connectrpc/connect"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { GitCompare, Search } from "lucide-react"
 import Link from "next/link"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useId, useMemo, useState } from "react"
 
 import type { MergedResource } from "@/components/dashboard/resource-list-table"
@@ -46,6 +46,7 @@ import {
   serializeFleetQuery,
   type FleetQueryState,
 } from "@/lib/fleet-query"
+import { useRouter } from "@/lib/console-router"
 import { useDataSourceIndex } from "@/lib/data-state"
 import { STATUS_TONES, toneRank, type StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"

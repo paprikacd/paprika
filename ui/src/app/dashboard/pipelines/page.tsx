@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { ArrowUpDown, Search, Workflow, XCircle } from "lucide-react"
 import { Suspense, useCallback, useId, useMemo, useState } from "react"
 
@@ -16,6 +16,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import { parseFleetQuery } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 
