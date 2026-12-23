@@ -6,6 +6,8 @@ import { AuthProvider } from "@/lib/auth-context"
 import { ConnectionProvider } from "@/lib/connection-context"
 import { FleetStreamBridge } from "@/lib/fleet-stream-bridge"
 import { QueryProvider } from "@/lib/query-provider"
+import { ThemeSync } from "@/lib/theme"
+import { themeScript } from "@/lib/theme-script"
 
 const barlow = Barlow({
   variable: "--font-sans",
@@ -43,9 +45,14 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${barlow.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable} h-full antialiased`}
-      style={{ colorScheme: "light" }}
+      // The script below sets data-theme before React sees the page.
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="min-h-full flex flex-col">
+        <ThemeSync />
         <AuthProvider>
           <ConnectionProvider>
             <QueryProvider>
