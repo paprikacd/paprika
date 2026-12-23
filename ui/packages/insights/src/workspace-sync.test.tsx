@@ -86,7 +86,7 @@ it("opens the selected MCP provider from Data sources and preserves an existing 
   expect(screen.getByLabelText("Query name")).toHaveValue("")
   expect(screen.getByText("POST /observe/api/query")).toBeVisible()
   expect(api.query).not.toHaveBeenCalled()
-}, 10000) // Three workspace transitions plus both confirmation paths exceed five seconds on CI.
+}, 20000) // Three workspace transitions plus both confirmation paths exceed five seconds on CI.
 
 it("shows externally created library documents and adopts a changed clean dashboard without reload", async () => {
   const { store, api } = fixture()
