@@ -300,7 +300,7 @@ export function StyleStudio({
 
       <div className={css.styleControls}>
         <div className={css.styleField}>
-          <span className={css.styleFieldLabel}>Look</span>
+          <span>Look</span>
           <GammaSelect
             size="sm"
             aria-label="Style presets"
@@ -314,7 +314,7 @@ export function StyleStudio({
         </div>
         {showPalette && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Palette</span>
+            <span>Palette</span>
             <GammaSelect
               size="sm"
               aria-label="Chart palette"
@@ -342,7 +342,7 @@ export function StyleStudio({
           <>
             {(kind === "timeseries" || kind === "records-line" || kind === "small-multiples") && (
               <span className={css.styleField}>
-                <span className={css.styleFieldLabel}>Fill</span>
+                <span>Fill</span>
                 <span className={css.styleSegment} role="group" aria-label="Series display">
                   {(["line", "area"] as const).map((mode) => (
                     <button
@@ -364,7 +364,7 @@ export function StyleStudio({
             )}
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Curve</span>
+              <span>Curve</span>
               <StyleSegment label="Line curve" className={css.styleSegment} options={CURVES}
                 value={options.curve ?? "linear"} onChange={curve => onPatch({ curve })}>
                 {curve => curve === "linear" ? "Linear" : curve === "monotone" ? "Smooth" : "Step"}
@@ -372,7 +372,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Grid</span>
+              <span>Grid</span>
               <StyleSegment label="Grid line style" className={css.styleSegment} options={GRID_STYLES}
                 value={options.gridStyle ?? "solid"} onChange={gridStyle => onPatch({ showGrid: true, gridStyle })}>
                 {style => style[0].toUpperCase() + style.slice(1)}
@@ -418,7 +418,7 @@ export function StyleStudio({
         {isBar && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Layout</span>
+              <span>Layout</span>
               <span className={css.styleSegment} role="group" aria-label="Bar layout">
                 <button
                   type="button"
@@ -438,7 +438,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Gap</span>
+              <span>Gap</span>
               <span className={css.styleSegment} role="group" aria-label="Bar separation">
                 {([
                   [0.06, "Tight"],
@@ -458,7 +458,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Corners</span>
+              <span>Corners</span>
               <span className={css.styleSegment} role="group" aria-label="Bar corner radius">
                 {[0, 3, 6, 9].map((radius) => (
                   <button
@@ -474,7 +474,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Grid</span>
+              <span>Grid</span>
               <span className={css.styleSegment} role="group" aria-label="Grid line style">
                 {(["solid", "dashed", "dotted"] as readonly GridStyleOption[]).map((gridStyle) => (
                   <button
@@ -509,7 +509,7 @@ export function StyleStudio({
         {isPie && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Shape</span>
+              <span>Shape</span>
               <span className={css.styleSegment} role="group" aria-label="Pie shape">
                 <button
                   type="button"
@@ -557,7 +557,7 @@ export function StyleStudio({
         {isStat && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Sparkline</span>
+              <span>Sparkline</span>
               <span className={css.styleSegment} role="group" aria-label="Sparkline placement">
                 <button
                   type="button"
@@ -583,7 +583,7 @@ export function StyleStudio({
               </span>
             </span>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Tone</span>
+              <span>Tone</span>
               <span className={css.styleSegment} role="group" aria-label="Stat card tone">
                 {([
                   ["surface", "Surface"],
@@ -602,7 +602,7 @@ export function StyleStudio({
               </span>
             </span>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Label</span>
+              <span>Label</span>
               <span className={css.styleSegment} role="group" aria-label="Stat label position">
                 {([
                   ["top-left", "Top left"],
@@ -624,7 +624,7 @@ export function StyleStudio({
 
         {isTable && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Cells</span>
+            <span>Cells</span>
             <span className={css.styleSegment} role="group" aria-label="Table cell display">
               {([
                 ["gauge", "Basic"],
@@ -656,7 +656,7 @@ export function StyleStudio({
         {isRecordTable && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Sparkline</span>
+              <span>Sparkline</span>
               <span className={css.styleSegment} role="group" aria-label="Record table sparkline style">
                 {([
                   ["line", "Line"],
@@ -676,7 +676,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Gauge</span>
+              <span>Gauge</span>
               <span className={css.styleSegment} role="group" aria-label="Record table bar gauge mode">
                 {([
                   ["basic", "Basic"],
@@ -704,7 +704,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Status</span>
+              <span>Status</span>
               <span className={css.styleSegment} role="group" aria-label="Record table status style">
                 {([
                   ["pill", "Badge"],
@@ -729,7 +729,7 @@ export function StyleStudio({
         {isRecordList && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Layout</span>
+              <span>Layout</span>
               <span className={css.styleSegment} role="group" aria-label="Record card layout">
                 {([
                   ["editorial", "Editorial"],
@@ -750,7 +750,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Visuals</span>
+              <span>Visuals</span>
               <span className={css.styleSegment} role="group" aria-label="Record card visuals">
                 {([
                   ["auto", "Auto"],
@@ -776,7 +776,7 @@ export function StyleStudio({
         {isTreemap && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Scale</span>
+              <span>Scale</span>
               <span className={css.styleSegment} role="group" aria-label="Treemap area scale">
                 {([
                   ["value", "Linear"],
@@ -798,7 +798,7 @@ export function StyleStudio({
 
             {treemapColumns.length > 1 && (
               <span className={css.styleField}>
-                <span className={css.styleFieldLabel}>Size by</span>
+                <span>Size by</span>
                 <GammaSelect
                   size="sm"
                   aria-label="Treemap sizing column"
@@ -824,7 +824,7 @@ export function StyleStudio({
 
         {(isTable || isHeatmap || isStatusGrid || isRecordTable || isMatrix) && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Cell size</span>
+            <span>Cell size</span>
             <span className={css.styleSegment} role="group" aria-label="Cell density">
               {([
                 ["compact", "Compact"],
@@ -846,7 +846,7 @@ export function StyleStudio({
 
         {isStatusGrid && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Fields</span>
+            <span>Fields</span>
             <span className={css.styleSegment} role="group" aria-label="Fields per monitor cell">
               {([
                 [0, "Dots"],
@@ -870,7 +870,7 @@ export function StyleStudio({
         {(isTable || isHeatmap) && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>X text</span>
+              <span>X text</span>
               <input
                 type="text"
                 className={css.styleTextInput}
@@ -881,7 +881,7 @@ export function StyleStudio({
               />
             </span>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Y text</span>
+              <span>Y text</span>
               <input
                 type="text"
                 className={css.styleTextInput}
@@ -897,7 +897,7 @@ export function StyleStudio({
         {isGauge && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Display</span>
+              <span>Display</span>
               <span className={css.styleSegment} role="group" aria-label="Gauge display">
                 {(["linear", "segmented", "radial"] as const).map((mode) => (
                   <button
@@ -913,7 +913,7 @@ export function StyleStudio({
             </span>
             {cfg.display === "segmented" && (
               <span className={css.styleField}>
-                <span className={css.styleFieldLabel}>Segments</span>
+                <span>Segments</span>
                 <span className={css.styleSegment} role="group" aria-label="Segment count">
                   {[12, 20, 28, 36].map((seg) => (
                     <button
@@ -933,7 +933,7 @@ export function StyleStudio({
 
         {isSlo && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>SLO colors</span>
+            <span>SLO colors</span>
             <span className={css.schemeList} role="group" aria-label="SLO color scheme">
               {SLO_COLOR_PRESETS.map((preset) => (
                 <button
@@ -958,7 +958,7 @@ export function StyleStudio({
         {isTraces && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>View</span>
+              <span>View</span>
               <span className={css.styleSegment} role="group" aria-label="Trace view">
                 {([
                   ["list", "List"],
@@ -976,7 +976,7 @@ export function StyleStudio({
               </span>
             </span>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Color by</span>
+              <span>Color by</span>
               <span className={css.styleSegment} role="group" aria-label="Trace coloring">
                 {([
                   ["service", "Service"],
@@ -1002,7 +1002,7 @@ export function StyleStudio({
               </span>
             </span>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Icons</span>
+              <span>Icons</span>
               <span className={css.styleSegment} role="group" aria-label="Trace icon mode">
                 {([
                   ["auto", "Auto"],
@@ -1037,7 +1037,7 @@ export function StyleStudio({
 
         {(isDistHeatmap || isHexmap || isTreemap || isMatrix || isIncidentCalendar || isK8sThrottle) && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Ramp</span>
+            <span>Ramp</span>
             <GammaSelect
               size="sm"
               aria-label="Density color ramp"
@@ -1056,7 +1056,7 @@ export function StyleStudio({
 
         {isDistHeatmap && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Scale</span>
+            <span>Scale</span>
             <span className={css.styleSegment} role="group" aria-label="Density scale">
               {(["linear", "logarithmic"] as const).map((scale) => (
                 <button
@@ -1075,7 +1075,7 @@ export function StyleStudio({
         {(isMap || isHexmap) && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Region</span>
+              <span>Region</span>
               <GammaSelect
                 size="sm"
                 aria-label="Map region zoom"
@@ -1091,7 +1091,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Map style</span>
+              <span>Map style</span>
               <span className={css.styleSegment} role="group" aria-label="Map cartographic style">
                 {([
                   ["editorial", "Editorial"],
@@ -1152,7 +1152,7 @@ export function StyleStudio({
         {isMap && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Mode</span>
+              <span>Mode</span>
               <span className={css.styleSegment} role="group" aria-label="Map display mode">
                 <button
                   type="button"
@@ -1184,7 +1184,7 @@ export function StyleStudio({
         {isHexmap && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Layout</span>
+              <span>Layout</span>
               <span className={css.styleSegment} role="group" aria-label="Hexmap layout">
                 <button
                   type="button"
@@ -1204,7 +1204,7 @@ export function StyleStudio({
             </span>
             {(cfg.mode ?? "map") === "map" && (
               <span className={css.styleField}>
-                <span className={css.styleFieldLabel}>Hex size</span>
+                <span>Hex size</span>
                 <span className={css.styleSegment} role="group" aria-label="Hexagon radius">
                   {[12, 16, 22, 28].map((r) => (
                     <button
@@ -1224,7 +1224,7 @@ export function StyleStudio({
 
         {isPipeline && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Style</span>
+            <span>Style</span>
             <span className={css.styleSegment} role="group" aria-label="Pipeline diagram style">
               {([
                 ["editorial", "Editorial"],
@@ -1247,7 +1247,7 @@ export function StyleStudio({
         {isK8sPlacement && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Size by</span>
+              <span>Size by</span>
               <span className={css.styleSegment} role="group" aria-label="Placement sizing resource">
                 {(["cpu", "memory"] as const).map((res) => (
                   <button
@@ -1263,7 +1263,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Group by</span>
+              <span>Group by</span>
               <span className={css.styleSegment} role="group" aria-label="Placement grouping">
                 {([
                   ["zone", "Zone"],
@@ -1284,7 +1284,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Color by</span>
+              <span>Color by</span>
               <span className={css.styleSegment} role="group" aria-label="Placement tile color">
                 {([
                   ["namespace", "Namespace"],
@@ -1318,7 +1318,7 @@ export function StyleStudio({
         {isK8sBars && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Label theme</span>
+              <span>Label theme</span>
               <span className={css.styleSegment} role="group" aria-label="Resource comparison label theme">
                 {RESOURCE_LABEL_THEME_OPTIONS.map((item) => {
                   const activeTheme = (options.resourceLabelTheme ?? (typeof cfg.labelTheme === "string" ? cfg.labelTheme : "editorial")) as ResourceLabelThemeOption
@@ -1343,7 +1343,7 @@ export function StyleStudio({
 
             {k8sGroupLabels.length > 1 && (
               <span className={css.styleField}>
-                <span className={css.styleFieldLabel}>Group by</span>
+                <span>Group by</span>
                 <span className={css.styleSegment} role="group" aria-label="Resource comparison group label">
                   {k8sGroupLabels.slice(0, 5).map((labelKey) => (
                     <button
@@ -1381,7 +1381,7 @@ export function StyleStudio({
 
         {isSmallMultiples && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Columns</span>
+            <span>Columns</span>
             <span className={css.styleSegment} role="group" aria-label="Small multiples columns">
               {[2, 3, 4].map((cols) => (
                 <button
@@ -1450,7 +1450,7 @@ export function StyleStudio({
         {isScatter && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Color mode</span>
+              <span>Color mode</span>
               <span className={css.styleSegment} role="group" aria-label="Scatter color mode">
                 {([
                   ["thresholds", "Status"],
@@ -1492,7 +1492,7 @@ export function StyleStudio({
 
             {options.colorRamp && (
               <span className={css.styleField}>
-                <span className={css.styleFieldLabel}>Ramp</span>
+                <span>Ramp</span>
                 <GammaSelect
                   size="sm"
                   aria-label="Scatter color ramp"
@@ -1504,7 +1504,7 @@ export function StyleStudio({
             )}
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>X scale</span>
+              <span>X scale</span>
               <span className={css.styleSegment} role="group" aria-label="Scatter X scale">
                 {(["linear", "log"] as const).map((s) => (
                   <button
@@ -1520,7 +1520,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Y scale</span>
+              <span>Y scale</span>
               <span className={css.styleSegment} role="group" aria-label="Scatter Y scale">
                 {(["linear", "log"] as const).map((s) => (
                   <button
@@ -1536,7 +1536,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Fill</span>
+              <span>Fill</span>
               <span className={css.styleSegment} role="group" aria-label="Scatter bubble opacity">
                 {([
                   [0.38, "Soft"],
@@ -1556,7 +1556,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Grid</span>
+              <span>Grid</span>
               <span className={css.styleSegment} role="group" aria-label="Scatter grid style">
                 {([
                   ["solid", "Solid"],
@@ -1599,7 +1599,7 @@ export function StyleStudio({
         {isHistogram && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Bar ramp</span>
+              <span>Bar ramp</span>
               <GammaSelect
                 size="sm"
                 aria-label="Histogram bar color ramp"
@@ -1613,7 +1613,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Corners</span>
+              <span>Corners</span>
               <span className={css.styleSegment} role="group" aria-label="Histogram bar corner radius">
                 {[0, 3, 6, 9].map((r) => (
                   <button
@@ -1629,7 +1629,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Gap</span>
+              <span>Gap</span>
               <span className={css.styleSegment} role="group" aria-label="Histogram bar gap">
                 {([
                   [0.05, "Tight"],
@@ -1680,7 +1680,7 @@ export function StyleStudio({
         {isBoxPlot && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Colors</span>
+              <span>Colors</span>
               <span className={css.styleSegment} role="group" aria-label="Box plot color mode">
                 {([
                   ["name", "Status"],
@@ -1699,7 +1699,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Fill</span>
+              <span>Fill</span>
               <span className={css.styleSegment} role="group" aria-label="Box fill opacity">
                 {([
                   [0.14, "Light"],
@@ -1741,7 +1741,7 @@ export function StyleStudio({
         {isLockTree && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Cards</span>
+              <span>Cards</span>
               <span className={css.styleSegment} role="group" aria-label="Lock tree card style">
                 {(["editorial", "flow", "compact"] as readonly PipelineStyleOption[]).map((ps) => (
                   <button
@@ -1757,7 +1757,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Links</span>
+              <span>Links</span>
               <span className={css.styleSegment} role="group" aria-label="Lock tree link curve">
                 {([
                   ["monotone", "Smooth"],
@@ -1790,7 +1790,7 @@ export function StyleStudio({
         {isStreamgraph && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Layout</span>
+              <span>Layout</span>
               <span className={css.styleSegment} role="group" aria-label="Streamgraph layout offset">
                 {([
                   ["silhouette", "Silhouette"],
@@ -1810,7 +1810,7 @@ export function StyleStudio({
             </span>
 
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Opacity</span>
+              <span>Opacity</span>
               <span className={css.styleSegment} role="group" aria-label="Streamgraph layer opacity">
                 {([
                   [0.68, "Soft"],
@@ -1843,7 +1843,7 @@ export function StyleStudio({
         {canTooltipSubChart && (
           <>
             <span className={css.styleField}>
-              <span className={css.styleFieldLabel}>Tooltip</span>
+              <span>Tooltip</span>
               <GammaSelect
                 size="sm"
                 aria-label="Tooltip sub-chart"
@@ -1868,7 +1868,7 @@ export function StyleStudio({
             {options.tooltipView && (
               <>
                 <span className={css.styleField}>
-                  <span className={css.styleFieldLabel}>Tip height</span>
+                  <span>Tip height</span>
                   <span className={css.styleSegment} role="group" aria-label="Tooltip sub-chart height">
                     {TOOLTIP_HEIGHT_OPTIONS.map((item) => (
                       <button
@@ -1888,7 +1888,7 @@ export function StyleStudio({
                 </span>
 
                 <span className={css.styleField}>
-                  <span className={css.styleFieldLabel}>Tip side</span>
+                  <span>Tip side</span>
                   <span className={css.styleSegment} role="group" aria-label="Tooltip placement">
                     {TOOLTIP_PLACEMENT_OPTIONS.map((item) => (
                       <button
@@ -1909,7 +1909,7 @@ export function StyleStudio({
 
         {showThresholdScheme && (
           <span className={css.styleField}>
-            <span className={css.styleFieldLabel}>Thresholds</span>
+            <span>Thresholds</span>
             <span className={css.schemeList} role="group" aria-label="Threshold color scheme">
               {THRESHOLD_COLOR_SCHEMES.map((scheme) => (
                 <button
