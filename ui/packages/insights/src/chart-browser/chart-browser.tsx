@@ -101,8 +101,8 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
       <GammaSelect aria-label="Another chart" value={selected.definition.id} onValueChange={chart => open({ chart })} searchable
         options={types.map(({ definition, note }) => ({ value: definition.id, label: definition.label, description: CHART_GROUPS.find(item => item.id === note.group)?.label }))} />
     )}
-    {/* In the console the bar above the page switches between light and dark. */}
-    {memory && <InsightsThemeToggle />}
+    {/* Not shown in the console: the bar above the page switches there. */}
+    <InsightsThemeToggle />
   </>
   const titleProps = { ref: heading, tabIndex: -1 }
 
