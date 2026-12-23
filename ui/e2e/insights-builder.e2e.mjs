@@ -116,6 +116,8 @@ async function surfaceAudit(width) {
     await openDashboardEditor(page)
     await page.getByRole("button", { name: "Edit Request traffic", exact: true }).click()
     const editor = page.getByRole("region", { name: "Widget editor", exact: true })
+    // The placeholder has the same name until the editor's own code has loaded.
+    await editor.getByRole("button", { name: "Apply changes", exact: true }).waitFor()
     await capture(page, `query-editor-${width}`, editor)
     record.measurements.queryControls = await metrics(editor.locator("button,input,textarea,[contenteditable=true]"))
     record.contrast.query = await textContrast(editor)
