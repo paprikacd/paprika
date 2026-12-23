@@ -166,7 +166,10 @@ paprika --token "${PAPRIKA_TOKEN}" apps list
 Paprika classifies `List*` and `Get*` RPCs as `read`; other RPCs are generally
 `write`. `write` permission implies `read`, and `admin` implies every action.
 Resources include `applications`, `pipelines`, `releases`, `stages`,
-`templates`, `artifacts`, and `rollouts`.
+`templates`, `artifacts`, and `rollouts`. `agents` is the access people have
+given to MCP clients: everyone manages their own, and `admin` on `agents` in
+every namespace and project manages everyone's. See
+[Connected agents](connected-agents.md#for-administrators).
 
 Global Helm RBAC rules match authenticated subjects, actions, resources,
 namespaces, and optional projects:

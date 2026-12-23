@@ -37,6 +37,10 @@ the session store in a separate release prevents later add-on upgrades from
 removing those prerequisites. See [MCP session persistence](mcp-client-setup.md#persist-oauth-sessions-across-restarts)
 for encryption, backup and first-enablement behavior.
 
+A standalone gateway has no sign-in of its own, so it learns a person's groups
+when they approve an agent and when they open Connected agents. See
+[Connected agents](connected-agents.md#for-administrators).
+
 Preconfigured OAuth clients are optional for the gateway. For dynamic client
 registration only, leave both `mcp.oauth.clientId` and
 `mcp.oauth.redirectUris` empty; the renderer omits both static-client arguments,

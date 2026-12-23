@@ -102,6 +102,13 @@ you intend to perform. See the [scope rules](../../internal/api/mcp/scope.go),
 [action definitions](../../internal/api/mcp/tools_write.go) and
 [confirmation implementation](../../internal/api/mcp/confirm.go).
 
+## See and end agent access
+
+**Connected agents** in the console lists every agent you have let in, on both
+`/mcp` and `/observe/mcp`, and ends the access of any you no longer want. See
+[Connected agents](connected-agents.md) for what ending does, how long an agent
+stays connected, and how an administrator manages everyone's.
+
 ## Requirements for a self-hosted endpoint
 
 MCP is disabled by default. An administrator must configure an authenticated
@@ -193,8 +200,14 @@ limitation. Once a client has connected against persistent storage, its grant
 survives normal gateway and API-server replacements until its refresh lifetime
 expires. Do not extract or copy credentials from a host to bypass this step.
 
+When either surface persists its sessions, the chart also creates a retained
+Secret, `<release>-mcp-identities`, with the same encryption. It holds the groups
+each person last signed in with, so an agent renews with its person's current
+access. See [Connected agents](connected-agents.md#for-administrators).
+
 For direct configuration, set both `--mcp-session-secret` and
-`--mcp-session-namespace`; omitting both retains the existing cache backend.
+`--mcp-session-namespace`, and for the shared identities both
+`--mcp-identity-secret` and `--mcp-identity-namespace`; omitting both of a pair retains the existing cache backend.
 This setting does not remove the chart's replica restrictions.
 
 Review the [chart settings](../../charts/chart/values.yaml#L859),

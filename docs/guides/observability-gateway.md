@@ -543,6 +543,9 @@ discovery all work exactly like the fleet MCP surface, under `/observe/*`:
 - Consent: browsers are redirected to `/observe/consent`, a minimal
   self-contained page embedded in the gateway binary. Unifying it with the
   branded console consent page is follow-up work.
+- Agent access: `GET /observe/agents` lists and `DELETE /observe/agents/{id}`
+  ends the access people have given agents here. The console's **Connected
+  agents** page uses both. See [Connected agents](connected-agents.md).
 
 ## Configuring providers
 
