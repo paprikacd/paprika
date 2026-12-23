@@ -6,8 +6,9 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/stretchr/testify/require"
+
+	"github.com/benebsworth/paprika/internal/api/auth"
 )
 
 func TestUsageDashboardRequiresObservabilityReader(t *testing.T) {
@@ -40,8 +41,14 @@ func TestUsageDashboardRequiresObservabilityReader(t *testing.T) {
 		{"observability reader", http.MethodGet, "reader", http.StatusOK},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			request := httptest.NewRequest(tt.method, TautauDashboardPath+"?collector=other", nil)
-			request.AddCookie(&http.Cookie{Name: "session", Value: "test"})
+			request := httptest.NewRequestWithContext(t.Context(), tt.method, TautauDashboardPath+"?collector=other", http.NoBody)
+			request.AddCookie(&http.Cookie{
+				Name:     "session",
+				Value:    "test",
+				Secure:   true,
+				HttpOnly: true,
+				SameSite: http.SameSiteLaxMode,
+			})
 			if tt.subject != "" {
 				token, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: tt.subject, Audience: auth.ConsoleAPIAudience, Secret: []byte("test")})
 				require.NoError(t, err)
