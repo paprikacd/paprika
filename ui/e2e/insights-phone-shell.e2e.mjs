@@ -98,6 +98,8 @@ async function tabStopsToCanvas(page) {
       return element.getAttribute("aria-label") || element.textContent.trim()
     })
     if (stop === "canvas") break
+    // The description under the title may open to its full length; it says nothing about the controls' order.
+    if (stop === "More") continue
     stops.push(stop)
   }
   return stops

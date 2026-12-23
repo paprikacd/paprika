@@ -139,7 +139,10 @@ export async function selectDashboardVariable(page, name, optionName) {
  */
 export async function openInsightsPlace(page, name) {
   const stop = page.getByRole("navigation", { name: "Fleet sections", exact: true }).getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}(\\s|$)`) }).locator("visible=true")
-  if (await stop.count() === 0) await page.getByRole("button", { name: "Open navigation", exact: true }).click()
+  // The menu arrives with the page, so wait for whichever of the two this screen has before choosing.
+  const opener = page.getByRole("button", { name: "Open navigation", exact: true }).locator("visible=true")
+  await stop.or(opener).first().waitFor()
+  if (await stop.count() === 0) await opener.click()
   await stop.click()
 }
 
