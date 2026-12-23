@@ -3,48 +3,27 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react"
 
 /**
- * The six boards, in the fixed order the overview reads. Hiding is the only
- * layout customisation — there is no drag-reorder — so the order is a constant
- * rather than state.
+ * The parts of the overview a person can put away, in the order the page reads.
+ * There is no drag-reorder, so the order is a constant rather than state.
  */
 export const BOARD_IDS = [
-  "lifecycle",
-  "posture",
+  "triggers",
   "attention",
   "inflight",
-  "triggers",
+  "lifecycle",
   "clusters",
+  "posture",
 ] as const
 
 export type BoardId = (typeof BOARD_IDS)[number]
 
-export interface BoardDefinition {
-  id: BoardId
-  /** Short name used on the customise chips. */
-  chip: string
-  /** Full board title, also used to name its collapse and hide controls. */
-  title: string
-}
-
-export const BOARD_DEFINITIONS: readonly BoardDefinition[] = [
-  {
-    id: "lifecycle",
-    chip: "Lifecycle",
-    title: "Application lifecycle",
-  },
-  { id: "posture", chip: "Health posture", title: "Health posture" },
-  {
-    id: "attention",
-    chip: "Needs attention",
-    title: "Needs attention",
-  },
-  { id: "inflight", chip: "Rollouts", title: "Rollouts" },
-  { id: "triggers", chip: "Source triggers", title: "Source triggers" },
-  {
-    id: "clusters",
-    chip: "Clusters · capacity",
-    title: "Clusters · capacity",
-  },
+export const BOARD_DEFINITIONS: readonly { id: BoardId; title: string }[] = [
+  { id: "triggers", title: "Arriving" },
+  { id: "attention", title: "Needs you" },
+  { id: "inflight", title: "Moving" },
+  { id: "lifecycle", title: "Phases" },
+  { id: "clusters", title: "Room left" },
+  { id: "posture", title: "Health" },
 ]
 
 export type PostureFormat = "bars" | "heatmap"
@@ -54,7 +33,6 @@ export type HeatDetail = "full" | "name" | "compact"
 
 export interface OverviewLayout {
   hidden: readonly BoardId[]
-  collapsed: readonly BoardId[]
   postureFormat: PostureFormat
   rolloutTab: RolloutTab
   heatGroup: HeatGroup
@@ -63,8 +41,7 @@ export interface OverviewLayout {
 
 export const DEFAULT_LAYOUT: OverviewLayout = {
   hidden: [],
-  collapsed: [],
-  postureFormat: "heatmap",
+  postureFormat: "bars",
   rolloutTab: "inflight",
   heatGroup: "project",
   heatDetail: "full",
@@ -93,9 +70,6 @@ export function parseLayout(raw: string | null): OverviewLayout {
   const value = parsed as Partial<Record<keyof OverviewLayout, unknown>>
   return {
     hidden: Array.isArray(value.hidden) ? value.hidden.filter(isBoardId) : [],
-    collapsed: Array.isArray(value.collapsed)
-      ? value.collapsed.filter(isBoardId)
-      : [],
     postureFormat:
       value.postureFormat === "bars" || value.postureFormat === "heatmap"
         ? value.postureFormat
@@ -124,10 +98,7 @@ export function parseLayout(raw: string | null): OverviewLayout {
 export interface OverviewLayoutController {
   layout: OverviewLayout
   isHidden: (id: BoardId) => boolean
-  isOpen: (id: BoardId) => boolean
   toggleHidden: (id: BoardId) => void
-  hide: (id: BoardId) => void
-  toggleCollapsed: (id: BoardId) => void
   set: (patch: Partial<OverviewLayout>) => void
   reset: () => void
 }
@@ -193,14 +164,14 @@ export function useOverviewLayout(): OverviewLayoutController {
     writeLayout({ ...readStoredLayout(), ...patch })
   }, [])
 
-  const toggleIn = useCallback((key: "hidden" | "collapsed", id: BoardId) => {
+  const toggleHidden = useCallback((id: BoardId) => {
     const current = readStoredLayout()
-    const list = current[key]
+    const { hidden } = current
     writeLayout({
       ...current,
-      [key]: list.includes(id)
-        ? list.filter((entry) => entry !== id)
-        : [...list, id],
+      hidden: hidden.includes(id)
+        ? hidden.filter((entry) => entry !== id)
+        : [...hidden, id],
     })
   }, [])
 
@@ -208,17 +179,10 @@ export function useOverviewLayout(): OverviewLayoutController {
     () => ({
       layout,
       isHidden: (id) => layout.hidden.includes(id),
-      isOpen: (id) => !layout.collapsed.includes(id),
-      toggleHidden: (id) => toggleIn("hidden", id),
-      hide: (id) => {
-        const current = readStoredLayout()
-        if (current.hidden.includes(id)) return
-        writeLayout({ ...current, hidden: [...current.hidden, id] })
-      },
-      toggleCollapsed: (id) => toggleIn("collapsed", id),
+      toggleHidden,
       set,
       reset: () => writeLayout(DEFAULT_LAYOUT),
     }),
-    [layout, set, toggleIn]
+    [layout, set, toggleHidden]
   )
 }

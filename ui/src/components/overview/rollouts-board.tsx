@@ -9,7 +9,7 @@ import {
   type Rollout,
   type RolloutHistoryEntry,
 } from "@/gen/paprika/v1/api_pb"
-import { STATUS_TONES, type StatusTone } from "@/lib/status-tone"
+import type { StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
 import { BoardEmpty, BoardFootnote } from "./overview-board"
@@ -18,8 +18,8 @@ import { formatAge, formatDuration, numbersAreReal, plural } from "./data-state"
 import { rolloutHref } from "./overview-links"
 
 /**
- * `ListRollouts` is unpaginated, so the board caps what it draws and links to
- * the rollouts view for the rest. A control plane mid-fleet-wide promotion must
+ * `ListRollouts` is unpaginated, so the column caps what it draws and links to
+ * the rollouts page for the rest. A control plane mid-fleet-wide promotion must
  * not be able to put a thousand rows on the overview.
  */
 export const MAX_IN_FLIGHT_ROWS = 6
@@ -48,9 +48,9 @@ function outcomeTone(outcome: RolloutOutcome): StatusTone {
 function outcomeLabel(outcome: RolloutOutcome): string {
   switch (outcome) {
     case RolloutOutcome.SUCCEEDED:
-      return "Completed"
+      return "Finished"
     case RolloutOutcome.ABORTED:
-      return "Aborted"
+      return "Stopped"
     case RolloutOutcome.FAILED:
       return "Failed"
     case RolloutOutcome.ROLLED_BACK:
@@ -58,51 +58,59 @@ function outcomeLabel(outcome: RolloutOutcome): string {
     case RolloutOutcome.SUPERSEDED:
       return "Superseded"
     default:
-      return "Unknown"
+      return "Outcome not reported"
   }
 }
 
-/** A step ladder: completed steps behind, the current step lit, the rest pending. */
-function StepLadder({
-  states,
-  className,
-}: {
-  states: readonly StatusTone[]
-  className?: string
-}) {
-  const last = Math.max(1, states.length - 1)
+/**
+ * The canary as a band: each step is a column and its red foot is the share of
+ * traffic it gives the new version. What has not happened yet is pale.
+ */
+function CanaryBand({ rollout, className }: { rollout: Rollout; className?: string }) {
+  const shares = rollout.canarySteps.map(
+    (_step, index, steps) =>
+      // A step that only waits keeps the share the step before it set.
+      steps.slice(0, index + 1).findLast((step) => step.setWeight > 0)?.setWeight ?? 0
+  )
   return (
     <span
       aria-hidden="true"
-      className={cn("flex items-end gap-px", className)}
+      data-slot="canary-band"
+      className={cn("flex gap-px overflow-hidden", className)}
     >
-      {states.map((tone, index) => (
-        <span
-          key={index}
-          style={{ height: `${8 + (index / last) * 14}px` }}
-          className={cn(
-            "flex-1 border",
-            STATUS_TONES[tone].line,
-            tone === "pending" ? "bg-transparent" : STATUS_TONES[tone].fill
-          )}
-        />
-      ))}
+      {shares.map((share, index) => {
+        const ahead = index > rollout.currentStep
+        const stopped = rollout.abort && index === rollout.currentStep
+        return (
+          <span
+            key={index}
+            className={cn("relative flex-1", ahead ? "bg-ahead-band" : "bg-line")}
+          >
+            <span
+              style={{ height: `${Math.min(100, share)}%` }}
+              className={cn(
+                "absolute inset-x-0 bottom-0",
+                stopped ? "bg-status-failed-text" : ahead ? "bg-live-band" : "bg-live"
+              )}
+            />
+          </span>
+        )
+      })}
     </span>
   )
 }
 
 /**
- * Board 04, in-flight tab — what the controller is doing right now.
+ * What the controller is doing right now.
  *
- * Every figure is read straight off the `Rollout`: the ladder is its canary
- * steps, the marker is `currentStep`, the weight is `currentWeight`. The design
- * also shows an analysis verdict per rollout ("1 metric failing"); that needs a
- * `ListAnalysisRuns` call per row, so the controller's own message is shown
- * instead of a verdict this board cannot substantiate.
+ * Every figure is read straight off the `Rollout`: the band is its canary
+ * steps, the place in it is `currentStep`, the share is `currentWeight`. An
+ * analysis verdict would need a `ListAnalysisRuns` call per row, so the
+ * controller's own message is shown instead.
  */
 export function InFlightRollouts({ rollouts }: { rollouts: readonly Rollout[] }) {
   if (rollouts.length === 0) {
-    return <BoardEmpty>No rollouts in flight.</BoardEmpty>
+    return <BoardEmpty>Nothing is moving.</BoardEmpty>
   }
 
   const shown = rollouts.slice(0, MAX_IN_FLIGHT_ROWS)
@@ -110,95 +118,79 @@ export function InFlightRollouts({ rollouts }: { rollouts: readonly Rollout[] })
   return (
     <>
       <ul className="list-none">
-        {shown.map((rollout) => {
-          const steps = rollout.canarySteps
-          const total = steps.length
-          const states: StatusTone[] = steps.map((_step, index) => {
-            if (index < rollout.currentStep) return "healthy"
-            if (index > rollout.currentStep) return "pending"
-            if (rollout.abort) return "failed"
-            return rollout.paused ? "degraded" : "progressing"
-          })
-          // `currentWeight`, `replicas` and `canaryReadyReplicas` are bare
-          // proto3 int32s: an unset field and a real zero decode identically.
-          // A rollout with no canary steps has no canary, so those numbers say
-          // nothing about it — reporting "0% canary weight" for a Rolling
-          // rollout is an invented figure, not a measurement.
-          const hasCanary = total > 0
-          const detail =
-            rollout.message ||
-            (hasCanary
-              ? `${rollout.canaryReadyReplicas} of ${rollout.replicas} canary ${plural(rollout.replicas, "pod")} ready`
-              : "")
-          return (
-            <li
-              key={`${rollout.namespace}/${rollout.name}`}
-              className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)_auto] items-center gap-3.5 border-b border-rule-soft px-3.5 py-2.5"
-            >
-              <span className="min-w-0">
-                <Link
-                  href={rolloutHref(rollout.namespace, rollout.name)}
-                  className="block truncate font-cond text-name font-semibold text-foreground"
-                >
-                  {rollout.name}
-                </Link>
-                <span className="mt-px block font-mono text-meta text-neutral-600">
-                  {rollout.namespace}
-                  {rollout.strategyType ? ` · ${rollout.strategyType}` : ""}
-                </span>
-              </span>
-              <span className="min-w-0">
-                {total > 0 ? <StepLadder states={states} className="h-5.5" /> : null}
-                <span className="mt-1 flex justify-between gap-2.5 text-meta text-muted-foreground">
-                  <span className="font-mono whitespace-nowrap">
-                    {total > 0
-                      ? `STEP ${Math.min(rollout.currentStep + 1, total)} / ${total}`
-                      : "NO CANARY STEPS"}{" "}
-                    · {rollout.phase.toUpperCase()}
-                  </span>
-                  <span className="truncate font-mono">{detail}</span>
-                </span>
-              </span>
-              <span className="text-right">
-                {hasCanary ? (
-                  <>
-                    <span className="block font-cond text-canary leading-none font-semibold tabular-nums">
-                      {rollout.currentWeight}%
-                    </span>
-                    <span className="mt-0.5 block text-kicker text-neutral-600">
-                      Canary weight
-                    </span>
-                  </>
-                ) : (
-                  <span className="block font-mono text-meta whitespace-nowrap text-neutral-500">
-                    no weighted traffic
-                  </span>
-                )}
-              </span>
-            </li>
-          )
-        })}
+        {shown.map((rollout, index) => (
+          <InFlightRow
+            key={`${rollout.namespace}/${rollout.name}`}
+            rollout={rollout}
+            tall={index === 0}
+          />
+        ))}
       </ul>
       {rollouts.length > shown.length ? (
         <BoardFootnote>
-          <span>
-            Showing {shown.length} of {rollouts.length} in flight.
-          </span>
-          <Link href="/dashboard/rollouts/" className="ml-auto whitespace-nowrap">
-            Open all rollouts →
-          </Link>
+          {shown.length} of {rollouts.length} moving.{" "}
+          <Link href="/dashboard/rollouts/">Open all rollouts</Link>
         </BoardFootnote>
       ) : null}
     </>
   )
 }
 
+function InFlightRow({ rollout, tall }: { rollout: Rollout; tall: boolean }) {
+  const total = rollout.canarySteps.length
+  // `currentWeight`, `replicas` and `canaryReadyReplicas` are bare proto3
+  // int32s: an unset field and a real zero decode identically. A rollout with
+  // no canary steps has no canary, so those numbers say nothing about it.
+  const hasCanary = total > 0
+  const detail =
+    rollout.message ||
+    (hasCanary
+      ? `${rollout.canaryReadyReplicas} of ${rollout.replicas} canary ${plural(rollout.replicas, "pod")} ready`
+      : "")
+  const step = hasCanary
+    ? `step ${Math.min(rollout.currentStep + 1, total)} of ${total}`
+    : "no canary steps"
+  const paused = rollout.paused || rollout.phase === "Paused"
+
+  return (
+    <li className="border-b border-rule py-2.5 last:border-b-0">
+      <span className="flex items-baseline gap-2.5">
+        <Link
+          href={rolloutHref(rollout.namespace, rollout.name)}
+          title={`${rollout.namespace}/${rollout.name}`}
+          className="min-w-0 truncate font-cond text-count leading-6 font-semibold text-foreground"
+        >
+          {rollout.name}
+        </Link>
+        <span className="mr-auto flex-none text-note text-muted-foreground">
+          {step}
+          {paused ? ", paused" : ""}
+        </span>
+        {hasCanary ? (
+          <span className="flex-none font-cond text-count leading-6 font-semibold text-live-text tabular-nums">
+            {rollout.currentWeight}%<span className="sr-only"> of traffic</span>
+          </span>
+        ) : null}
+      </span>
+      {hasCanary ? (
+        <CanaryBand rollout={rollout} className={cn("mt-2", tall ? "h-[58px]" : "h-6")} />
+      ) : null}
+      <span
+        title={detail || undefined}
+        className="mt-1 block truncate text-note text-muted-foreground"
+      >
+        {[rollout.namespace, rollout.strategyType, detail].filter(Boolean).join(", ")}
+      </span>
+    </li>
+  )
+}
+
 /**
- * Board 04, recent tab — completed rollouts from the history recorder.
+ * Completed rollouts from the history recorder.
  *
  * The tab only exists when `DATA_CLASS_ROLLOUT_HISTORY` says a recorder does.
- * The stats strip carries its own `DataState` because an aggregate can be
- * missing while the individual records are fine.
+ * The sentence above the table carries its own `DataState` because an
+ * aggregate can be missing while the individual records are fine.
  */
 export function RecentRollouts({
   history,
@@ -208,37 +200,33 @@ export function RecentRollouts({
   now: number
 }) {
   if (history.entries.length === 0) {
-    return <BoardEmpty>No rollouts completed in this window.</BoardEmpty>
+    return <BoardEmpty>No rollout finished this week.</BoardEmpty>
   }
 
   return (
     <>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-130 border-collapse text-left">
-          <caption className="sr-only">
-            Rollouts completed in the retention window
-          </caption>
-          <thead>
-            <tr className="border-b border-rule-strong bg-neutral-200">
-              {["Rollout", "Outcome", "Steps", "Took", "When"].map((label) => (
-                <th
-                  key={label}
-                  scope="col"
-                  className="px-2 py-1 text-kicker font-normal text-muted-foreground first:pl-3.5 last:pr-3.5"
-                >
-                  {label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {history.entries.map((entry) => (
-              <RecentRow key={entryKey(entry)} entry={entry} now={now} />
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <RecentStats history={history} now={now} />
+      <RecentStats history={history} />
+      <table className="w-full table-fixed border-collapse text-left">
+        <caption className="sr-only">Rollouts that finished lately</caption>
+        <thead>
+          <tr className="border-b border-rule text-note text-muted-foreground">
+            <th scope="col" className="h-8 font-medium">
+              Rollout
+            </th>
+            <th scope="col" className="w-16 text-right font-medium">
+              Took
+            </th>
+            <th scope="col" className="w-16 text-right font-medium">
+              Ago
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {history.entries.map((entry) => (
+            <RecentRow key={entryKey(entry)} entry={entry} now={now} />
+          ))}
+        </tbody>
+      </table>
     </>
   )
 }
@@ -257,123 +245,86 @@ function RecentRow({
   entry: RolloutHistoryEntry
   now: number
 }) {
-  const tone = outcomeTone(entry.outcome)
-  const spec = STATUS_TONES[tone]
-  const total = Math.max(entry.stepsTotal, entry.stepsCompleted)
-  const states: StatusTone[] = Array.from({ length: total }, (_value, index) => {
-    if (index < entry.stepsCompleted) return "healthy"
-    if (index === entry.stepsCompleted && tone !== "healthy") return tone
-    return "pending"
-  })
   const application = entry.application
-  const name = application?.name ?? entry.rollout?.name ?? "unknown"
+  const name = application?.name ?? entry.rollout?.name ?? "name not reported"
+  const steps =
+    entry.stepsTotal > 0
+      ? `${entry.stepsCompleted} of ${entry.stepsTotal} ${plural(entry.stepsTotal, "step")}`
+      : ""
+  const why = entry.message || entry.reason
+  const rest = [entry.release?.name, entry.strategy, steps, why]
+    .filter(Boolean)
+    .join(", ")
 
   return (
-    <tr
-      className={cn(
-        "border-b border-rule-soft border-l-[3px]",
-        spec.line,
-        tone === "healthy" ? "bg-card" : spec.fill
-      )}
-    >
-      <th scope="row" className="min-w-0 py-2 pr-2 pl-2.5 font-normal">
-        <span className="flex items-baseline gap-1.5">
+    <tr className="border-b border-rule align-top last:border-b-0">
+      <th scope="row" className="py-2 pr-2 font-normal">
+        <span className="flex min-w-0 items-baseline gap-2">
           {application ? (
             <Link
               href={rolloutHref(application.namespace, name)}
-              className="truncate font-cond text-label font-semibold text-foreground"
+              className="truncate font-medium text-foreground"
             >
               {name}
             </Link>
           ) : (
-            <span className="truncate font-cond text-label font-semibold">
-              {name}
-            </span>
+            <span className="truncate font-medium">{name}</span>
           )}
-          {entry.release?.name ? (
-            <span className="font-mono text-meta text-neutral-600">
-              {entry.release.name}
-            </span>
-          ) : null}
+          <StatusPill
+            tone={outcomeTone(entry.outcome)}
+            label={outcomeLabel(entry.outcome)}
+            className="flex-none"
+          />
         </span>
-        <span className="mt-px block truncate text-note text-muted-foreground">
-          {entry.message ||
-            entry.reason ||
-            `${entry.stepsCompleted} of ${entry.stepsTotal} ${plural(entry.stepsTotal, "step")}${entry.strategy ? ` · ${entry.strategy}` : ""}`}
-        </span>
+        {rest ? (
+          <span title={rest} className="block truncate text-note text-muted-foreground">
+            {rest}
+          </span>
+        ) : null}
       </th>
-      <td className="px-2 py-2">
-        <StatusPill tone={tone} label={outcomeLabel(entry.outcome)} />
-      </td>
-      <td className="px-2 py-2">
-        {total > 0 ? <StepLadder states={states} className="h-3.5 w-20" /> : null}
-        <span className="sr-only">
-          {entry.stepsCompleted} of {entry.stepsTotal} steps completed
-        </span>
-      </td>
-      <td className="px-2 py-2 text-right font-mono text-note tabular-nums">
+      <td className="py-2 text-right text-note tabular-nums">
         {formatDuration(entry.durationMs)}
       </td>
-      <td className="py-2 pr-3.5 pl-2 text-right font-mono text-meta text-neutral-600">
+      <td className="py-2 text-right text-note text-muted-foreground tabular-nums">
         {formatAge(entry.finishedAtUnixMs, now)}
       </td>
     </tr>
   )
 }
 
-function RecentStats({
-  history,
-  now,
-}: {
-  history: ListRolloutHistoryResponse
-  now: number
-}) {
+function RecentStats({ history }: { history: ListRolloutHistoryResponse }) {
   const stats = history.stats
   if (!stats) return null
   if (!numbersAreReal(stats.state)) {
     return (
-      <BoardFootnote>
-        <UnavailableNote
-          reason={
-            stats.state === undefined
-              ? "Rollout statistics are not available."
-              : "Rollout statistics are not available from this server."
-          }
-        />
-      </BoardFootnote>
+      <UnavailableNote
+        className="py-1.5"
+        reason="This server has no totals for them."
+      />
     )
   }
 
-  const window = stats.windowStartUnixMs
-    ? `${formatDuration(now - Number(stats.windowStartUnixMs))} window`
-    : "retention window"
+  const others = [
+    [stats.aborted, "stopped"],
+    [stats.failed, "failed"],
+    [stats.rolledBack, "rolled back"],
+  ] as const
+  const said = others
+    .filter(([count]) => count > BigInt(0))
+    .map(([count, word]) => `${count.toLocaleString()} ${word}`)
 
   return (
-    <BoardFootnote className="gap-x-4">
-      <span>
-        <span className="font-cond text-name font-semibold text-foreground">
-          {stats.total.toString()}
-        </span>{" "}
-        rollouts · {window}
+    <p className="flex items-baseline gap-2.5 pt-1.5 pb-1">
+      <span className="font-cond text-figure leading-[42px] font-semibold tabular-nums">
+        {stats.succeeded.toLocaleString()}
       </span>
-      <span>
-        <span className="font-cond text-name font-semibold text-status-healthy-text">
-          {stats.succeeded.toString()}
-        </span>{" "}
-        completed
+      <span className="text-note text-(--text-secondary)">
+        of {stats.total.toLocaleString()} finished
+        {said.length > 0 ? `, ${said.join(", ")}` : ""}.
+        {stats.sampleSize > BigInt(0)
+          ? ` Half took under ${formatDuration(stats.medianDurationMs)}, over ${stats.sampleSize.toLocaleString()} measured.`
+          : ""}
       </span>
-      <span>
-        <span className="font-cond text-name font-semibold text-status-failed-text">
-          {stats.aborted.toString()}
-        </span>{" "}
-        aborted
-      </span>
-      <span>
-        <span className="font-cond text-name font-semibold text-foreground">
-          {formatDuration(stats.medianDurationMs)}
-        </span>{" "}
-        median · {stats.sampleSize.toString()} sampled
-      </span>
-    </BoardFootnote>
+    </p>
   )
 }
