@@ -133,18 +133,44 @@ export async function selectDashboardVariable(page, name, optionName) {
 }
 
 /**
- * Choose the Light, Dark or System theme. paprika-charts moved the theme out of the topbar's Dashboard appearance select
- * into the Dashboard settings menu, as the Light theme, Dark theme and System theme items.
+ * Open a place of Insights from the console's menu: Dashboards, Explore, Logs, Events, Alerts, Workbenches, Sources or
+ * Chart types. A narrow screen keeps the menu behind "Open navigation". A stop may carry a note after its name, such as
+ * how many alerts are firing.
  */
+export async function openInsightsPlace(page, name) {
+  const stop = page.getByRole("navigation", { name: "Fleet sections", exact: true }).getByRole("link", { name: new RegExp(`^${escapeRegExp(name)}(\\s|$)`) }).locator("visible=true")
+  // The menu arrives with the page, so wait for whichever of the two this screen has before choosing.
+  const opener = page.getByRole("button", { name: "Open navigation", exact: true }).locator("visible=true")
+  await stop.or(opener).first().waitFor()
+  if (await stop.count() === 0) await opener.click()
+  await stop.click()
+}
+
+/** The table that lists every dashboard, on the Dashboards page. */
+export const dashboardLibrary = page => page.getByRole("table", { name: "Dashboards", exact: true })
+
+/** Open a dashboard from the Dashboards page. With unsaved work the workspace asks first, so the heading is the caller's to await. */
+export async function openFromLibrary(page, title) {
+  await openInsightsPlace(page, "Dashboards")
+  await dashboardLibrary(page).getByRole("button", { name: title, exact: true }).click()
+}
+
+/** The Dashboards page names the connected workspace. Read it there and come back with Back. */
+export async function readConnectedWorkspace(page) {
+  await openInsightsPlace(page, "Dashboards")
+  await page.getByText("Connected workspace", { exact: true }).waitFor()
+  await page.goBack()
+  await page.getByRole("region", { name: "Dashboard workspace", exact: true }).waitFor()
+}
+
+/** Choose the Light, Dark or System theme from a dashboard. The console has one theme, so its settings menu offers none. */
 export async function setDashboardTheme(page, theme) {
-  await chooseDashboardSetting(page, `${theme[0].toUpperCase()}${theme.slice(1).toLowerCase()} theme`)
-  await page.getByRole("menu", { name: "Dashboard settings", exact: true }).waitFor({ state: "hidden" })
+  await setInsightsThemePreference(page, theme)
 }
 
 /**
- * Set the Light, Dark or System theme from a view that has no Dashboard settings menu, such as Explore. The theme is a
- * browser preference (paprika-insights-theme in localStorage, applied on the paprika-insights-theme-change event), and
- * since paprika-charts only the dashboard's settings menu offers it; console-session.e2e.mjs sets it the same way.
+ * Set the Light, Dark or System theme from any view. The theme is a browser preference (paprika-insights-theme in
+ * localStorage, applied on the paprika-insights-theme-change event); console-session.e2e.mjs sets it the same way.
  */
 export async function setInsightsThemePreference(page, theme) {
   await page.evaluate(value => {

@@ -1,5 +1,5 @@
 import { thresholdForValue } from "../chart-renderers";
-import { thresholdPaint } from "../status";
+import { cellPaint } from "../status";
 import type { Point, Series } from "../chart-data";
 import type { Threshold } from "../schema";
 import { validTimestamp } from "../widget-context";
@@ -38,7 +38,7 @@ export function uptimeObservations(series: readonly Series[], thresholds: readon
           : kind === "mixed" && minFinite !== undefined && !missing
             ? thresholdForValue(minFinite, thresholds)
             : undefined;
-        return { day, kind, color: thresholdPaint(threshold), label: threshold?.label, threshold, latest, count: points.length, missing };
+        return { day, kind, color: cellPaint(threshold), label: threshold?.label, threshold, latest, count: points.length, missing };
       }) };
     }),
   };

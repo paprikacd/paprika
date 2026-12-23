@@ -128,6 +128,11 @@ export function linkPath(from: number, to: number): string {
   ].join("")
 }
 
+/** Registers an element the line arrives at, for a page drawn by a package that takes the call from its host. */
+export function useLineRegistration(): Register {
+  return useContext(LineContext)
+}
+
 /**
  * Marks the element the line arrives at. Put it on a piece of track whose
  * vertical middle is the line and whose left edge starts the page's drawing.

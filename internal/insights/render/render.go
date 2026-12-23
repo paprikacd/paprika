@@ -86,13 +86,10 @@ func Render(doc Dashboard, req Request) (*Result, error) {
 }
 
 func drawDashboardHeader(c *Canvas, t Theme, doc Dashboard, req Request, r Rect) {
-	// Clean editorial header bar matching Gamma chrome.
-	c.FillRoundedRect(r.X, r.Y, r.W, r.H, cardRadius, t.Surface)
-	c.StrokeRoundedRect(r.X, r.Y, r.W, r.H, cardRadius, 1.0, t.Border)
-	// Subtle Paprika brand accent stripe on the left edge.
-	c.FillRoundedRect(r.X, r.Y, 4, r.H, 2, t.Accent)
+	// The page heading: the name, then what is on it, over one hairline.
+	c.DrawLine(r.X, r.Y+r.H, r.X+r.W, r.Y+r.H, 1, t.Border, "solid")
 
-	rightX := r.X + r.W - 14
+	rightX := r.X + r.W
 	pillY := r.Y + 12
 
 	// Right-aligned range pill.
@@ -101,30 +98,28 @@ func drawDashboardHeader(c *Canvas, t Theme, doc Dashboard, req Request, r Rect)
 		rangeText = strings.TrimSpace(doc.TimeRange)
 	}
 	if rangeText != "" {
-		st := TextStyle{Family: FontMono, Size: 10.2, Color: t.Ink, Align: AlignLeft}
-		pw := c.MeasureText(rangeText, st) + 16
-		c.FillRoundedRect(rightX-pw, pillY, pw, 20, 5, t.Surface2)
-		c.StrokeRoundedRect(rightX-pw, pillY, pw, 20, 5, 0.8, t.Border)
-		c.DrawText(rangeText, rightX-pw+8, pillY+13.5, st)
-		rightX -= pw + 8
+		st := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
+		pw := c.MeasureText(rangeText, st)
+		c.DrawText(rangeText, rightX-pw, pillY+13.5, st)
+		rightX -= pw + 16
 	}
 
 	// Right-aligned attention pills.
 	if att := req.Attention; att != nil && r.W >= 540 {
 		if att.Failed > 0 {
-			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d FAILED", att.Failed), "critical", true) + 6
+			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d failed", att.Failed), "critical", true) + 14
 		}
 		if att.Critical > 0 {
-			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d CRITICAL", att.Critical), "critical", true) + 6
+			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d critical", att.Critical), "critical", true) + 14
 		}
 		if att.Warning > 0 {
-			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d WARNING", att.Warning), "warning", true) + 6
+			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d warning", att.Warning), "warning", true) + 14
 		}
 		if att.Stale > 0 {
-			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d STALE", att.Stale), "warning", true) + 6
+			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d stale", att.Stale), "warning", true) + 14
 		}
 		if att.Critical == 0 && att.Warning == 0 && att.Failed == 0 && att.Stale == 0 && att.Checked > 0 {
-			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d OK", att.Checked), "ok", true) + 6
+			rightX -= drawStatusPill(c, t, rightX, pillY+1, fmt.Sprintf("%d OK", att.Checked), "ok", true) + 14
 		}
 	}
 
@@ -133,13 +128,13 @@ func drawDashboardHeader(c *Canvas, t Theme, doc Dashboard, req Request, r Rect)
 	if title == "" {
 		title = doc.ID
 	}
-	titleStyle := TextStyle{Family: FontBold, Size: 17.0, Color: t.Ink, Align: AlignLeft}
-	titleW := max(80.0, rightX-(r.X+18))
-	c.DrawText(c.TruncateText(title, titleW, titleStyle), r.X+16, r.Y+28, titleStyle)
+	titleStyle := TextStyle{Family: FontName, Size: 26.0, Color: t.Ink, Align: AlignLeft}
+	titleW := max(80.0, rightX-r.X-18)
+	c.DrawText(c.TruncateText(title, titleW, titleStyle), r.X, r.Y+27, titleStyle)
 
 	// Sub-line: description and/or active variable chips.
 	subY := r.Y + 46
-	curX := r.X + 16
+	curX := r.X
 	if doc.Description != "" && r.W >= 640 {
 		descStyle := TextStyle{Family: FontRegular, Size: 11.2, Color: t.Muted, Align: AlignLeft}
 		c.DrawText(c.TruncateText(doc.Description, r.W-34, descStyle), curX, subY, descStyle)
@@ -151,14 +146,14 @@ func drawDashboardHeader(c *Canvas, t Theme, doc Dashboard, req Request, r Rect)
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
-		varStyle := TextStyle{Family: FontMono, Size: 9.8, Color: t.Muted, Align: AlignLeft}
+		varStyle := TextStyle{Family: FontMono, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
 		for _, k := range keys {
 			chip := k + "=" + req.Variables[k]
 			cw := c.MeasureText(chip, varStyle) + 12
 			if curX+cw > r.X+r.W-16 {
 				break
 			}
-			c.FillRoundedRect(curX, subY-12, cw, 17, 4, t.Surface2)
+			c.FillRect(curX, subY-12, cw, 17, t.Surface2)
 			c.DrawText(chip, curX+6, subY-0.5, varStyle)
 			curX += cw + 6
 		}

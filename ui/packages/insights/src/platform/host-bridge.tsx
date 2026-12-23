@@ -34,6 +34,18 @@ export interface InsightsHostBridge {
    * history; links and navigation go out through onNavigate. The embed always uses "memory".
    */
   routing?: "url" | "memory"
+  /**
+   * The host draws the menu, the bar above the page and the way back, so the workspace leaves out its own sidebar and
+   * breadcrumb. Its places are then opened by address (?panel=…) and named to the host through onPlaceChange.
+   */
+  hostMenu?: boolean
+  /**
+   * Hands the host the question to ask before it leaves Insights. The workspace registers it only while there is
+   * unsaved work; it answers false to stay. Returns the call that takes it back.
+   */
+  registerLeaveGuard?: (mayLeave: () => Promise<boolean>) => () => void
+  /** Hands the host the element its menu line runs into. Returns the call that takes it back. */
+  registerLineEntry?: (element: HTMLElement) => () => void
   /** The view to open with under "memory" routing, as a search string (for example "?dashboard=ops&range=6h"). */
   initialView?: string
 }

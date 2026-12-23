@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Annotation, Compartment, EditorState, type Extension } from "@codemirror/state"
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers, tooltips } from "@codemirror/view"
 import { bracketMatching, HighlightStyle, indentOnInput, syntaxHighlighting } from "@codemirror/language"
@@ -23,13 +23,13 @@ const externalUpdate = Annotation.define<boolean>()
 const noParameters: readonly QueryEditorParameter[] = []
 // Syntax tokens are the editor's own (gamma-theme.module.css), not series or status colours.
 const syntaxColors = HighlightStyle.define([
-  { tag: tags.keyword, color: "var(--gamma-syntax-keyword, #a24628)" },
-  { tag: [tags.function(tags.variableName), tags.operatorKeyword], color: "var(--gamma-syntax-function, #245a94)" },
+  { tag: tags.keyword, color: "var(--gamma-syntax-keyword, #a8371c)" },
+  { tag: [tags.function(tags.variableName), tags.operatorKeyword], color: "var(--gamma-syntax-function, #2f5e8a)" },
   { tag: [tags.string, tags.regexp], color: "var(--gamma-syntax-string, #2a6a43)" },
   { tag: [tags.number, tags.bool], color: "var(--gamma-syntax-number, #7a5210)" },
-  { tag: [tags.propertyName, tags.attributeName], color: "var(--gamma-syntax-function, #245a94)" },
+  { tag: [tags.propertyName, tags.attributeName], color: "var(--gamma-syntax-function, #2f5e8a)" },
   { tag: tags.comment, color: "var(--gamma-muted)", fontStyle: "italic" },
-  { tag: tags.special(tags.variableName), color: "var(--gamma-syntax-keyword, #a24628)" },
+  { tag: tags.special(tags.variableName), color: "var(--gamma-syntax-keyword, #a8371c)" },
 ])
 
 function inheritedDisabled(element: HTMLElement): boolean {
@@ -59,6 +59,8 @@ export interface QueryCodeEditorProps {
   onValidityChange?: (valid: boolean) => void
   /** Runs the query for Mod-Enter in the query text. Without it, Mod-Enter inserts a blank line, as CodeMirror does. */
   onSubmit?: () => void
+  /** Stands between the question and the notes under it, such as the line it is written on. */
+  under?: ReactNode
 }
 
 export function QueryCodeEditor(props: QueryCodeEditorProps) {
@@ -112,7 +114,7 @@ function SQLQueryEditor(props: QueryCodeEditorProps) {
   </div>
 }
 
-function PlainQueryCodeEditor({ value, onChange, language: requestedLanguage, provider, providerId, kind, client, parameters = noParameters, sqlConfig, label, disabled = false, className = "", onValidityChange, onSubmit }: QueryCodeEditorProps) {
+function PlainQueryCodeEditor({ value, onChange, language: requestedLanguage, provider, providerId, kind, client, parameters = noParameters, sqlConfig, label, disabled = false, className = "", onValidityChange, onSubmit, under }: QueryCodeEditorProps) {
   const language = requestedLanguage ?? providerQueryLanguage(provider, kind)
   const name = queryLanguageNames[language]
   const accessibleLabel = label ?? `${name} query`
@@ -235,8 +237,9 @@ function PlainQueryCodeEditor({ value, onChange, language: requestedLanguage, pr
     ] })
   }, [disabled, accessibleLabel, helpId])
 
-  return <div className={`${styles.editor} ${className}`} data-query-code-editor data-language={language}>
+  return <div className={`${styles.editor} ${className}`} data-query-code-editor data-language={language} data-on-line={under ? "" : undefined}>
     <div className={styles.surface} ref={host} />
+    {under}
     <div className={styles.footer}>
       <span role="status" aria-label="Query syntax status" className={syntaxStatus.includes("syntax issue") ? styles.syntaxIssue : undefined}>{syntaxStatus}</span>
       <span id={helpId} className={styles.shortcut}>Ctrl Space to complete · Tab to accept</span>

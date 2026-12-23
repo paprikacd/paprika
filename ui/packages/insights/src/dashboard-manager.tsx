@@ -12,6 +12,7 @@ import {
   type PortableImportProps,
 } from "./portable-import-panel";
 import { useSavedQueryLibrary } from "./saved-query-context";
+import { normalizeFolder } from "./dashboard-library";
 import "./lazy-style-boundary.css?dashboard-manager";
 import styles from "./dashboard-manager.module.css";
 import shared from "./insights.module.css";
@@ -40,16 +41,6 @@ function detailFields(item: Pick<Dashboard, "title" | "folder" | "description">)
     folder: item.folder ?? "",
     description: item.description ?? "",
   };
-}
-
-/** Folder text as the schema stores it: each segment trimmed, and "" means the workspace root. */
-function normalizeFolder(value: string) {
-  return (
-    value
-      .split("/")
-      .map((part) => part.trim())
-      .join("/") || undefined
-  );
 }
 
 /**

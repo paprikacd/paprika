@@ -47,9 +47,7 @@ describe("ProfileComparisonView (#223 F07 imported)", () => {
     render(<ProfileComparisonView control={control} canary={canary} />);
 
     // Imported captures are explicitly labeled imported (not live)
-    expect(screen.getByTestId("profile-source-badge")).toHaveTextContent(
-      "Imported captures (not live)",
-    );
+    expect(screen.getByTestId("profile-source-badge")).toHaveTextContent("Brought in, not live");
     expect(screen.getByTestId("exclusive-totals-row")).toHaveTextContent("500 samples");
     expect(screen.getByTestId("exclusive-totals-row")).toHaveTextContent("600 samples");
     expect(screen.getByTestId("estimated-cpu-per-request")).toHaveTextContent("5 ms/request");
@@ -58,12 +56,12 @@ describe("ProfileComparisonView (#223 F07 imported)", () => {
     const inspector = screen.getByTestId("selected-frame-inspector");
     expect(within(inspector).getByText("+140%")).toBeInTheDocument();
     expect(within(inspector).getByText("+20 percentage points")).toBeInTheDocument();
-    expect(screen.getByTestId("selected-call-path")).toHaveTextContent("Request → Decode");
+    expect(screen.getByTestId("selected-call-path")).toHaveTextContent("Request / Decode");
 
     // Switching normalization mode updates stated measure cleanly
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(screen.getByRole("button", { name: "Each request" }));
     expect(screen.getByTestId("active-normalization-label")).toHaveTextContent(
-      /Share of exclusive samples/i,
+      /Milliseconds for each request/i,
     );
   });
 

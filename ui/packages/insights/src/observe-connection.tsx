@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { HostLink as Link } from "./platform/host-bridge"
-import { CheckCircle2, Network, RefreshCw } from "lucide-react"
+import { CheckCircle2, RefreshCw } from "lucide-react"
 import { loadProviderCatalog, type InsightsClient, type ObserveConnection, type ProviderCatalog } from "./client"
 import { GammaButton } from "./gamma/button"
 import { GammaDisclosure } from "./gamma/disclosure"
@@ -52,15 +52,12 @@ export function ObserveConnectionCard({ client, onProvidersChange, loadCatalog =
   const connected = !loading && connection?.connected && !error
   const status = loading ? "Checking connection…" : error ? "Connection unavailable" : !connection?.configured ? "Not configured" : connected ? "Connected" : "Connection unavailable"
   return <section className={styles.card} aria-label="Paprika Observe MCP" aria-busy={loading}>
-    <div className={styles.heading}>
-      <span className={styles.mark}><Network size={18} aria-hidden="true" /></span>
-      <div><h3>Paprika Observe MCP</h3><p>Metrics and traces from your shared providers</p></div>
-    </div>
+    <h2>Paprika Observe MCP</h2>
     <p className={styles.status} data-connected={connected || undefined} role="status">
       {connected && <CheckCircle2 size={14} aria-hidden="true" />}{status}
       {connected && <span>· {connection.providerCount} {connection.providerCount === 1 ? "provider" : "providers"} discovered</span>}
     </p>
-    <p className={styles.description}>Uses your current Paprika session and Observability permissions. Choose a provider below, then build a query for your dashboard.</p>
+    <p className={styles.description}>Metrics and traces from your shared providers. It uses your current Paprika session and Observability permissions.</p>
     {!loading && !error && !connection?.configured && <p className={styles.description}>Ask your operator to enable the Paprika Observe connection for Insights.</p>}
     {error && <p className={styles.error} role="alert">{error}</p>}
     {providerError && <p className={styles.error} role="alert">Providers could not be refreshed. {providerError}</p>}

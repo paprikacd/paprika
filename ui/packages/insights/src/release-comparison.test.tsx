@@ -23,8 +23,8 @@ describe("ReleaseComparisonView (#218 F02)", () => {
 
     expect(screen.getByTestId("control-error-ratio")).toHaveTextContent("0.4%");
     expect(screen.getByTestId("canary-error-ratio")).toHaveTextContent("6.2%");
-    expect(screen.getByTestId("delta-error-pp")).toHaveTextContent("+5.8 pp");
-    expect(screen.getByTestId("error-delta-verbose")).toHaveTextContent("+5.8 percentage points");
+    expect(screen.getByTestId("delta-error-pp")).toHaveTextContent("+5.8 points");
+    expect(screen.getByTestId("error-delta-verbose")).toHaveTextContent("+5.8 more failures in every 100 requests");
     expect(screen.getByTestId("control-p95")).toHaveTextContent("210 ms");
     expect(screen.getByTestId("canary-p95")).toHaveTextContent("940 ms");
     expect(screen.getByTestId("delta-p95")).toHaveTextContent("+730 ms");
@@ -81,7 +81,7 @@ describe("ReleaseComparisonView (#218 F02)", () => {
     expect(screen.getByTestId("eligibility-status-badge")).toHaveAttribute("data-state", "partial");
 
     // Switching cohort selection updates the inspector while preserving context
-    fireEvent.click(screen.getByRole("button", { name: "Control" }));
+    fireEvent.click(screen.getByRole("button", { name: "v2.8.0" }));
     const inspector = screen.getByTestId("selected-population-details");
     expect(inspector).toHaveTextContent("v2.8.0");
     expect(inspector).toHaveTextContent("210 ms");
@@ -110,6 +110,6 @@ describe("ReleaseComparisonView (#218 F02)", () => {
     expect(unmatched.delta.errorRatioComparable).toBe(false);
     expect(unmatched.delta.errorPercentagePoints).toBeNull();
     expect(unmatched.checks.find((c) => c.id === "route")?.status).toBe("fail");
-    expect(within(screen.getByTestId("eligibility-checklist")).getByText(/Population balance check/i)).toBeInTheDocument();
+    expect(within(screen.getByTestId("eligibility-checklist")).getByText(/Nobody left out/i)).toBeInTheDocument();
   });
 });

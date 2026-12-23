@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarDateTime, calendarTick, calendarTickLabel, calendarTicks, defaultAreaOpacity, horizontalPlotBounds, signedAreaGradient, temporalPosition, timeAxisValue, visibleBaseline } from "./chart-presentation";
+import { DEFAULT_AREA_OPACITY, calendarDateTime, calendarTick, calendarTickLabel, calendarTicks, defaultAreaOpacity, horizontalPlotBounds, signedAreaGradient, temporalPosition, timeAxisValue, visibleBaseline } from "./chart-presentation";
 
 const DAY = 86_400_000;
 // 2026-01-02T23:30:00Z: late evening in UTC, already the next morning in Tokyo.
@@ -7,8 +7,8 @@ const lateUtc = Date.UTC(2026, 0, 2, 23, 30);
 
 describe("default area opacity", () => {
   it("keeps the full wash for one or two overlapping series", () => {
-    expect(defaultAreaOpacity(1)).toBe(0.28);
-    expect(defaultAreaOpacity(2)).toBe(0.28);
+    expect(defaultAreaOpacity(1)).toBe(DEFAULT_AREA_OPACITY);
+    expect(defaultAreaOpacity(2)).toBe(DEFAULT_AREA_OPACITY);
   });
 
   it("lightens the wash once three or more non-stacked fills overlap", () => {
@@ -19,7 +19,7 @@ describe("default area opacity", () => {
 
 describe("area gradient", () => {
   it("fades a positive-only series from its colour at the top to transparent at zero", () => {
-    const gradient = signedAreaGradient("fill-a", "#2867b9", [1, 4, null, 2]);
+    const gradient = signedAreaGradient("fill-a", "#2867b9", [1, 4, null, 2], 0.28);
     expect(gradient).toMatchObject({ id: "fill-a", type: "linear", x1: 0, y1: 0, x2: 0, y2: 1 });
     expect(gradient.stops).toEqual([
       { offset: 0, color: "#2867b9", opacity: 0.28 },
@@ -28,7 +28,7 @@ describe("area gradient", () => {
   });
 
   it("fades a negative-only series from transparent at zero to its colour at the bottom", () => {
-    const gradient = signedAreaGradient("fill-b", "#b4473d", [-1, -4]);
+    const gradient = signedAreaGradient("fill-b", "#b4473d", [-1, -4], 0.28);
     expect(gradient.stops).toEqual([
       { offset: 0, color: "#b4473d", opacity: 0 },
       { offset: 1, color: "#b4473d", opacity: 0.28 },

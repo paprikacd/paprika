@@ -330,14 +330,14 @@ export function TraceIconConfigEditor({
                     type="button"
                     aria-label={`Remove rule ${index + 1}`}
                     onClick={() => removeRule(index)}
-                    className="inline-flex size-6 flex-none items-center justify-center rounded-[5px] border border-transparent text-[var(--gamma-muted)] hover:border-[var(--gamma-border)] hover:bg-[var(--gamma-surface-2)] hover:text-[var(--gamma-danger,#b83b32)] cursor-pointer"
+                    className="inline-flex size-6 flex-none items-center justify-center rounded-[5px] border border-transparent text-[var(--gamma-muted)] hover:border-[var(--gamma-border)] hover:bg-[var(--gamma-surface-2)] hover:text-[var(--gamma-danger,#b4473d)] cursor-pointer"
                   >
                     <Trash2 size={12} aria-hidden="true" />
                   </button>
                 </div>
 
                 {invalidFavicon && (
-                  <p role="alert" className="m-0 text-[10.5px] text-[var(--gamma-danger,#b83b32)]">
+                  <p role="alert" className="m-0 text-[10.5px] text-[var(--gamma-danger,#b4473d)]">
                     Enter an https:// URL, a domain (e.g. github.com), or upload an image.
                   </p>
                 )}
@@ -352,7 +352,7 @@ export function TraceIconConfigEditor({
       )}
 
       {uploadError && (
-        <p role="alert" className="m-0 text-[10.5px] text-[var(--gamma-danger,#b83b32)]">
+        <p role="alert" className="m-0 text-[10.5px] text-[var(--gamma-danger,#b4473d)]">
           {uploadError}
         </p>
       )}

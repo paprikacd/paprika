@@ -12,83 +12,129 @@
 .editor *::after {
   box-sizing: border-box;
 }
-/* Focused chart workbench. Forms and preview use the same canonical owners as the canvas. */
+/* One chart, as large as the page: its name, the line, the chart hanging from it, and under a rule what it asks on the
+   left and how it reads on the right. On a wide screen the whole of it is one screen, so the chart stays in view while
+   either column scrolls. */
 .editor.focusEditor {
-  padding: 0;
   gap: 0;
-  height: 100dvh;
-  background: var(--gamma-page);
+  height: max(740px, calc(var(--insights-viewport-height, 100dvh) - 32px));
+  padding: 0;
+  background: none;
+  font-size: 14px;
 }
 .focusHeader {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-height: 76px;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--gamma-border);
-  background: var(--gamma-surface);
+  position: sticky;
+  top: var(--insights-host-top, 0px);
+  z-index: 6;
+  padding-bottom: 4px;
+  background: var(--gamma-page);
 }
-.focusHeader > button { flex-shrink: 0; }
-.focusIdentity { flex: 1; min-width: 0; }
-.focusIdentity > span { display: block; color: var(--gamma-muted); font-size: 11px; margin-bottom: 3px; }
-.focusIdentity h2 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.focusActions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-.draftState { font-size: 11px; color: var(--gamma-muted); white-space: nowrap; }
+.focusEditor .focusHeader h1 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 44px;
+  line-height: 44px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
 .editorSections { display: none; }
-.focusBody { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 460px); flex: 1; min-height: 0; }
-.previewWorkspace { display: grid; grid-template-rows: minmax(280px, 1fr) minmax(220px, .8fr); min-height: 0; min-width: 0; }
-.chartPreview { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 20px 24px 24px; gap: 12px; }
-.previewHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--gamma-muted); }
-.previewHeading h3 { margin: 0; color: var(--gamma-ink); font-size: 12px; font-weight: 600; }
-.previewHeading > span { font-size: 11px; }
+.chartIdentity {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 280px) minmax(0, 1fr);
+  align-items: end;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+.chartIdentity > [role="group"] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 36px; }
+.chartIdentity > [role="group"] > button { flex: none; }
+.chartIdentity > :not(label, [role="group"]) { grid-column: 1 / -1; }
+.focusBody {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(240px, 1.15fr) minmax(220px, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 40px;
+  min-height: 0;
+}
+.chartPreview { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; padding: 10px 0 16px; }
+.previewHeading { display: flex; align-items: center; gap: 12px; color: var(--gamma-muted); }
+.previewHeading h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.previewHeading > span { font-size: 13px; }
 .previewCanvas { flex: 1; min-height: 0; min-width: 0; }
-.previewSizeControl { display: flex; flex-wrap: wrap; gap: 4px; margin-inline: auto; }
-.previewNote { margin: 4px 0 0; font-size: 11px; color: var(--gamma-muted); }
+.previewSizeControl { order: 1; display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.previewNote { margin: 0; font-size: 13px; color: var(--gamma-muted); }
 /* A sized preview draws the tile at its dashboard footprint, centred. A footprint wider than the pane is clamped by max-width,
    and a taller one scrolls the pane. The control and the sizing are hidden on narrow screens, where the workbench stacks. */
 .previewCanvas[data-preview-size="dashboard"], .previewCanvas[data-preview-size="compact"] { overflow: auto; }
 .previewSized { display: flex; flex-direction: column; width: var(--preview-width); max-width: 100%; height: var(--preview-height); margin: 0 auto; }
 .previewSized > * { flex: 1; min-height: 0; }
-.queryWorkspace { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 24px 24px; border-top: 1px solid var(--gamma-border); background: var(--gamma-surface); }
+.queryWorkspace,
+.chartSettings {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Three pixels each side for the focus rings a scroller would cut; the rule keeps to the text. */
+  margin-inline: -3px;
+  padding: 6px 3px 16px;
+  background: linear-gradient(var(--gamma-ink), var(--gamma-ink)) 3px 0 / calc(100% - 6px) 2px no-repeat;
+}
+/* The tabs start with the text under them, and the chosen one is underlined in ink. */
+.focusEditor .focusBody [data-variant="underline"] [role="tablist"] { gap: 20px; margin-inline: -3px; padding: 3px; border: 0; }
+.focusEditor .focusBody [data-variant="underline"] [role="tab"] {
+  min-width: 0;
+  padding-inline: 0;
+  border-radius: 0;
+  border-bottom-width: 3px;
+  background: none;
+  font-size: 15px;
+  outline-offset: 1px;
+}
+.focusEditor .focusBody [data-variant="underline"] [role="tab"]:hover { color: var(--gamma-ink); }
 .queryWorkspace [role="tabpanel"] > .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .queryWorkspace [role="tabpanel"] > .stack > :not(label) { grid-column: 1 / -1; }
 .queryWorkspace .sourceInput { min-height: 180px; }
-.chartSettings { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 24px; border-left: 1px solid var(--gamma-border); background: var(--gamma-surface); }
-.chartIdentity { display: flex; flex-direction: column; gap: 18px; padding-bottom: 24px; }
+/* Both end at the editor's own edge, so their ring room stays inside it. */
+.queryWorkspace,
+.chartSettings { margin-inline-end: 0; }
 .chartSettings .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-.focusSaveHint { color: var(--gamma-muted); font-size: 11px; line-height: 1.6; border-top: 1px solid var(--gamma-border); padding-top: 20px; margin: 24px 0 0; }
+.focusSaveHint { color: var(--gamma-muted); font-size: 13px; line-height: 18px; border-top: 1px solid var(--gamma-border); padding-top: 12px; margin: 24px 0 0; }
+@media (max-width: 1160px) {
+  .chartIdentity { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chartIdentity > [role="group"] { grid-column: 1 / -1; }
+}
 @media (max-width: 950px) {
   .previewSizeControl, .previewNote { display: none; }
   .previewSized { width: auto; height: 100%; }
   .previewCanvas[data-preview-size] { overflow: visible; }
-  .editor.focusEditor { height: auto; min-height: 100dvh; }
-  .focusHeader { position: sticky; top: 0; z-index: 6; padding: 12px 16px; gap: 12px; flex-wrap: wrap; }
-  .focusHeader > button span { display: none; }
-  .draftState { display: none; }
-  .editorSections { display: flex; width: 100%; gap: 8px; border-top: 1px solid var(--gamma-border); padding-top: 8px; }
+  .editor.focusEditor { height: auto; }
+  .focusHeader { gap: 6px; }
+  .focusEditor .focusHeader h1 { font-size: 28px; line-height: 32px; }
+  .focusEditor .focusHeader > :first-child > div { display: none; }
+  .editorSections { display: flex; gap: 8px; margin-top: 8px; }
   .editorSections > button { flex: 1; }
-  .focusBody { display: flex; flex-direction: column; }
-  .previewWorkspace { display: contents; }
-  .chartPreview { order: 0; height: max(350px, calc(var(--widget-preview-min-height, 260px) + 60px)); padding: 16px; }
-  .queryWorkspace { order: 1; padding: 20px 16px; overflow: visible; }
-  .chartSettings { order: 2; padding: 20px 16px; border-left: 0; border-top: 1px solid var(--gamma-border); overflow: visible; }
+  .focusBody { display: flex; flex-direction: column; gap: 20px; }
+  .chartPreview { order: 0; height: max(350px, calc(var(--widget-preview-min-height, 260px) + 60px)); padding-bottom: 0; }
+  .queryWorkspace { order: 1; overflow: visible; }
+  .chartSettings { order: 2; overflow: visible; }
   .queryWorkspace [role="tabpanel"] > .stack { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 520px) {
-  .focusIdentity h2 { font-size: 14px; }
-  .focusHeader { gap: 8px; }
-  .focusIdentity { flex-basis: calc(100% - 52px); }
-  .focusActions { width: 100%; }
+  /* The acts stay on one row, so the head that stays on screen is short. */
+  .focusHeader > :last-child { flex-wrap: nowrap; justify-content: space-between; gap: 0; width: 100%; }
+  .focusEditor .focusHeader > :last-child button { padding-inline: 8px; }
   .chartPreview { height: max(320px, calc(var(--widget-preview-min-height, 260px) + 60px)); }
 }
-/* Below 360px the action row cannot hold its five controls on one line, so it wraps rather than pushing Apply off the page. */
 @media (max-width: 360px) {
-  .focusActions { flex-wrap: wrap; }
+  .focusHeader > :last-child { flex-wrap: wrap; }
 }
 /* Undo and redo stay 32px on screen; touch gets a 44px hit area that does not change the row's layout. */
 @media (pointer: coarse) {
-  .focusActions .historyAction { position: relative; }
-  .focusActions .historyAction::before { content: ""; position: absolute; inset: -6px; }
+  .focusHeader .historyAction { position: relative; }
+  .focusHeader .historyAction::before { content: ""; position: absolute; inset: -6px; }
+}
+/* A short word like Look is narrower than a finger. */
+@media (pointer: coarse), (max-width: 700px) {
+  .focusEditor .focusBody [data-variant="underline"] [role="tab"] { min-width: 44px; }
 }
 .heading {
   display: flex;
@@ -104,7 +150,7 @@
   letter-spacing: -0.8px;
 }
 .eyebrow {
-  font-size: 9px;
+  font-size: 12px;
   letter-spacing: 1.8px;
   font-weight: 650;
   color: var(--gamma-muted);
@@ -123,15 +169,9 @@
   flex-direction: column;
   gap: 10px;
 }
-.tooltipShortcut {
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--gamma-border);
-}
 .appearancePresets {
   display: grid;
   gap: 10px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--gamma-border);
 }
 .appearancePresets h3 { margin: 0; font-size: 13px; font-weight: 600; }
 .presetChoices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -146,9 +186,9 @@
   white-space: normal;
   text-align: left;
 }
-.presetChoice[data-gamma-button][aria-pressed="true"] { border-color: var(--gamma-accent); background: var(--gamma-accent-soft); }
+.presetChoice[data-gamma-button][aria-pressed="true"] { border-color: var(--gamma-accent); background: var(--gamma-accent-soft); color: var(--gamma-ink); }
 .presetChoice svg { width: 100%; height: 30px; color: var(--gamma-chart-1); }
-.presetChoice strong { font-size: 11px; font-weight: 600; }
+.presetChoice strong { font-size: 12px; font-weight: 600; }
 .presetGuide { fill: none; stroke: var(--gamma-border); stroke-width: 1; }
 .tooltipIntro h3 {
   margin: 0;
@@ -175,7 +215,7 @@
   flex-direction: column;
   gap: 7px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
 }
 .field > input,
@@ -218,7 +258,7 @@
   --gamma-field-font-size: 12px;
   field-sizing: fixed;
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
 }
 .row {
   display: flex;
@@ -234,7 +274,7 @@
   min-width: 0;
 }
 .boundHint {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--gamma-danger);
 }
@@ -248,7 +288,7 @@
 .hint {
   color: var(--gamma-muted);
   overflow-wrap: anywhere;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.65;
   margin: 0;
   font-weight: 400;
@@ -263,7 +303,7 @@
   justify-content: center;
   gap: 7px;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 550;
   line-height: 1.3;
   cursor: pointer;
@@ -297,7 +337,7 @@
   border: 0;
   color: var(--gamma-muted);
   padding: 8px 0;
-  font-size: 10px;
+  font-size: 12px;
 }
 .iconButton {
   width: 30px;
@@ -317,15 +357,14 @@
 }
 .editor button:focus-visible,
 .query summary:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 3px;
 }
 .error,
-.notice,
-.success {
+.notice {
   font-family: inherit;
   white-space: pre-wrap;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   margin: 0;
   padding: 12px;
@@ -346,15 +385,6 @@
   color: var(--gamma-warning);
   border: 1px solid
     color-mix(in srgb, var(--gamma-warning) 15%, var(--gamma-border));
-}
-.success {
-  display: flex;
-  align-items: start;
-  gap: 8px;
-  background: var(--gamma-success-soft);
-  color: var(--gamma-success);
-  border: 1px solid
-    color-mix(in srgb, var(--gamma-success) 15%, var(--gamma-border));
 }
 .code {
   white-space: pre-wrap;
@@ -402,17 +432,17 @@
   overflow: auto;
 }
 .thresholds {
-  border: 1px solid var(--gamma-border);
-  border-radius: var(--gamma-radius-control);
-  padding: 12px;
+  border: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
 .thresholds legend {
-  font-size: 11px;
-  padding: 0 6px;
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 13px;
   font-weight: 600;
 }
 /* The value sizes to its digits; the status and colour row takes the rest and wraps rather than truncating. */
@@ -432,7 +462,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--gamma-muted);
 }
 .thresholdLabel input {
@@ -445,7 +475,7 @@
 }
 .moveRow > span {
   flex: 1;
-  font-size: 11px;
+  font-size: 12px;
 }
 .footer {
   display: flex;
@@ -454,64 +484,6 @@
   border-top: 1px solid var(--gamma-border);
   margin-top: 4px;
   padding-top: 18px;
-}
-.providerList {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.provider {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 15px;
-  border: 1px solid var(--gamma-border);
-  border-radius: var(--gamma-radius-panel);
-  background: var(--gamma-bg);
-}
-.providerTitle {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.providerTitle > div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.providerTitle strong {
-  font-size: 12px;
-}
-.providerTitle small {
-  font-size: 11px;
-  color: var(--gamma-muted);
-}
-.provider code {
-  font:
-    11px ui-monospace,
-    monospace;
-  color: var(--gamma-muted);
-  overflow-wrap: anywhere;
-}
-.providerURL {
-  margin: 0;
-  font-size: 11px;
-  overflow-wrap: anywhere;
-  color: var(--gamma-muted);
-}
-.providerForm {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  border-top: 1px solid var(--gamma-border);
-  padding-top: 20px;
-}
-.providerForm h3 {
-  font-size: 16px;
-  margin: 0;
-  font-weight: 550;
 }
 
 /* Keep layout hooks local; Gamma adapters own control appearance. */
@@ -523,7 +495,7 @@
 }
 .eyebrow {
   color: var(--gamma-accent);
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 1.35px;
 }
 .heading h2 {
@@ -533,7 +505,7 @@
 }
 .field {
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-ink);
 }
 .field > button[role="combobox"] {
@@ -544,16 +516,9 @@
   padding: 13px;
 }
 .preview,
-.thresholds,
-.provider {
+.thresholds {
   background: var(--gamma-bg);
   border-radius: var(--gamma-radius-panel);
-}
-.provider {
-  padding: 17px;
-}
-.providerTitle strong {
-  font-size: 13px;
 }
 .footer {
   margin-top: 8px;
@@ -591,7 +556,7 @@
   border-radius: var(--gamma-radius-control);
   background: var(--gamma-warning-soft);
   color: var(--gamma-warning);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -600,17 +565,6 @@
   max-height: 55vh;
   overflow: auto;
   white-space: pre;
-}
-
-.providerManageLink {
-  color: var(--gamma-accent-text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.providerManageLink:focus-visible {
-  outline: 2px solid var(--gamma-accent);
-  outline-offset: 3px;
-  border-radius: 2px;
 }
 .pluginToggle {
   border: 0;
@@ -621,192 +575,5 @@
 
 @media (max-width: 520px) {
   .applySaveAction { display: none; }
-}
-
-.providerToolbar {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--gamma-border);
-  border-radius: var(--gamma-radius-panel);
-  background: var(--gamma-bg);
-}
-
-.providerSearchRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.providerSearchWrap {
-  position: relative;
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-}
-
-.providerSearchIcon {
-  position: absolute;
-  left: 9px;
-  color: var(--gamma-muted);
-  pointer-events: none;
-}
-
-.providerSearchInput {
-  width: 100%;
-  border: 1px solid var(--gamma-border);
-  border-radius: var(--gamma-radius-control);
-  background: var(--gamma-surface);
-  color: var(--gamma-ink);
-  font-size: 12px;
-  padding: 6px 10px 6px 28px;
-  outline: none;
-}
-
-.providerSearchInput:focus {
-  border-color: var(--gamma-accent);
-  box-shadow: var(--gamma-focus-ring);
-}
-
-.providerFilterRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.providerFilterTab {
-  padding: 4px 9px;
-  border-radius: 5px;
-  border: 1px solid var(--gamma-border);
-  background: transparent;
-  color: var(--gamma-muted);
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
-}
-
-.providerFilterTab:hover {
-  color: var(--gamma-ink);
-}
-
-.providerFilterTab[data-active="true"] {
-  background: var(--gamma-surface);
-  border-color: var(--gamma-accent);
-  color: var(--gamma-ink);
-  font-weight: 600;
-}
-
-.providerHealthLedger {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding-top: 6px;
-  border-top: 1px solid var(--gamma-border);
-  font-size: 11px;
-  color: var(--gamma-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.ledgerHealthy {
-  color: var(--gamma-status-ok, #1b7f5a);
-  font-weight: 600;
-}
-
-.ledgerFailed {
-  color: var(--gamma-status-critical, var(--gamma-danger));
-  font-weight: 600;
-}
-
-.providerDiagnostic {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 9px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--gamma-border);
-  background: var(--gamma-surface);
-  font-size: 11px;
-}
-
-.providerDiagnostic[data-status="ok"] {
-  border-color: color-mix(in srgb, var(--gamma-status-ok, #1b7f5a) 35%, var(--gamma-border));
-}
-
-.providerDiagnostic[data-status="error"] {
-  border-color: color-mix(in srgb, var(--gamma-status-critical, var(--gamma-danger)) 42%, var(--gamma-border));
-}
-
-.providerDiagHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.providerDiagStatus {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: 600;
-  color: var(--gamma-ink);
-}
-
-.providerDiagnostic[data-status="ok"] .providerDiagStatus {
-  color: var(--gamma-status-ok, #1b7f5a);
-}
-
-.providerDiagnostic[data-status="error"] .providerDiagStatus {
-  color: var(--gamma-status-critical, var(--gamma-danger));
-}
-
-.providerDiagMeta {
-  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10.5px;
-  color: var(--gamma-muted);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.providerDiagMsg {
-  margin: 0;
-  color: var(--gamma-muted);
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-
-.providerProbeQuery {
-  display: block;
-  padding: 5px 7px;
-  border-radius: 4px;
-  background: var(--gamma-bg);
-  border: 1px solid var(--gamma-border);
-  font-size: 10.5px;
-  color: var(--gamma-ink);
-  overflow-x: auto;
-  white-space: nowrap;
-}
-
-.providerProbePreview {
-  list-style: none;
-  margin: 2px 0 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  font-family: var(--gamma-font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 10.5px;
-  color: var(--gamma-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.providerProbePreview li {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 

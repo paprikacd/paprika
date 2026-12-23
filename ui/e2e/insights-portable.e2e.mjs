@@ -220,7 +220,7 @@ try {
   for (const document of bundle.dashboards) await source.api(`dashboards/${document.id}`, "PUT", document, { "If-None-Match": "*" })
   await check("Code exports an actual JSON file with one shared top-level/tooltip query and typed parameters", async () => {
     await open(source, metricDashboard)
-    await page.getByRole("button", { name: "Dashboard as code", exact: true }).click()
+    await activateDashboardAction(page, "Code")
     await editor().getByRole("button", { name: "JSON", exact: true }).click()
     const exported = await download(() => editor().getByRole("button", { name: "Export", exact: true }).click(), "json")
     assertBundle(exported.document, [metricDashboard], [metricQuery])

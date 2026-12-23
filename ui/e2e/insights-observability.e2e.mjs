@@ -10,7 +10,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { buildGoBinary } from "./insights-go-build.mjs"
-import { selectDashboardVariable, selectGammaOption, setDashboardTheme } from "./gamma-controls.mjs"
+import { selectDashboardVariable, selectGammaOption, setDashboardTheme, openInsightsPlace } from "./gamma-controls.mjs"
 import { assertMetricCall, assertObserveMCP, assertObserveREST, readObserveProtocol } from "./observe-protocol.mjs"
 import { plannedStep } from "./query-step.mjs";
 
@@ -53,14 +53,8 @@ async function check(name, fn) {
 const explorer = () => page.getByRole("region", { name: "Data source explorer", exact: true })
 const results = () => page.getByRole("region", { name: "Explore query results", exact: true })
 const tile = () => page.locator('[data-widget-id="selected-service"]')
-async function openNavigation() {
-  const nav = page.locator("#insights-navigation")
-  if (!await nav.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-  return nav
-}
 async function openExplorer() {
-  const nav = await openNavigation()
-  await nav.getByRole("button", { name: /^Explore\b/ }).click()
+  await openInsightsPlace(page, "Explore")
   await explorer().getByRole("heading", { name: "Explore", exact: true }).waitFor()
 }
 async function showService(service) {
@@ -103,7 +97,7 @@ async function open(width) {
   page.on("response", response => { if (/\/api\/insights\/query$/.test(response.url())) void response.json().then(body => responses.push({ status: response.status(), request: JSON.parse(response.request().postData() || "{}"), body })).catch(() => {}) })
   await page.goto(`${fixture.baseURL}/dashboard/insights/?dashboard=observe-flow`, { waitUntil: "networkidle" })
   await page.getByRole("heading", { name: "Shared observability flow", exact: true }).waitFor()
-  assert.equal(await page.locator("[data-dashboard-shell-content]").count(), 0, "The dedicated workspace must not be nested in a second dashboard shell")
+  assert.equal(await page.locator("[data-dashboard-shell-content]").count(), 1, "Insights stands inside the console, once")
   await showService(services[0])
 }
 async function complete(field, prefix, name) {
@@ -189,8 +183,9 @@ try {
   }
   await open(1512)
   await check("The MCP connection exposes discovered tools and opens a shared provider in Explore", async () => {
-    const nav = await openNavigation(); await nav.getByRole("button", { name: /^Data sources\b/ }).click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
+    await panel.getByRole("list", { name: "Sources", exact: true }).getByText(metricProvider.name, { exact: true }).first().click()
     const card = panel.getByRole("article").filter({ hasText: fixture.providerRef })
     const connection = panel.getByRole("region", { name: "Paprika Observe MCP", exact: true })
     await connection.getByRole("status").filter({ hasText: /^Connected\b/ }).waitFor()
@@ -222,7 +217,7 @@ try {
     await complete(field, 'http_requests_total{service="api', /^api-gateway\b/)
     assert.equal(responses.length, before, "Metadata completion must not execute a query")
     await field.fill(template)
-    await results().getByLabel("Test value for service", { exact: true }).fill(services[1])
+    await explorer().getByLabel("Test value for service", { exact: true }).fill(services[1])
     await explorer().getByRole("button", { name: "Run query", exact: true }).click()
     const exact = template.replace("{{service}}", JSON.stringify(services[1]))
     await until(() => responses.some(item => item.status === 200 && item.request.providerId === metricProvider.id && item.request.query === exact), "Shared PromQL execution did not resolve the service parameter")
@@ -247,7 +242,7 @@ try {
     await until(async () => /2\s+Stored series/.test(await inspector.innerText()), "Stored series count did not arrive from Observe")
     assert.match(await inspector.innerText(), /service\s+2/)
     assert.equal(await inspector.getByText(/Cardinality unavailable/).count(), 0)
-    await inspector.locator("summary").filter({ hasText: "service" }).click()
+    await inspector.getByRole("button", { name: /^service\b/ }).click()
     await page.screenshot({ path: join(output, "shared-metric-cardinality.png"), fullPage: false })
     await inspector.getByRole("button", { name: 'Filter service = "api-gateway"', exact: true }).click()
     await inspector.waitFor({ state: "hidden" })

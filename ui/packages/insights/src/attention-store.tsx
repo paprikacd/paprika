@@ -66,8 +66,10 @@ export type AttentionStore = ReturnType<typeof createAttentionStore>;
 const fallback: AttentionStore = { getSnapshot: () => NO_ENTRIES, subscribe: () => () => {}, publish() {}, release() {}, prune() {} };
 const Context = createContext<AttentionStore>(fallback);
 
-export function AttentionStoreProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(createAttentionStore);
+/** `shared` is a store the caller reads as well, for a page that says how the dashboard stands outside its canvas. */
+export function AttentionStoreProvider({ shared, children }: { shared?: AttentionStore; children: ReactNode }) {
+  const [own] = useState(createAttentionStore);
+  const store = shared ?? own;
   return <Context.Provider value={store}>{children}</Context.Provider>;
 }
 

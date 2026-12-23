@@ -1,18 +1,25 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { BookmarkPlus, Play, Radio, RefreshCw } from "lucide-react"
+import { ChevronDown, RefreshCw } from "lucide-react"
 import type { InsightsClient } from "./client"
+import { GammaActionMenu } from "./gamma/action-menu"
 import { GammaButton } from "./gamma/button"
 import { useWorkspaceOperations } from "./workspace-events-context"
 import {
   buildLogHistogram,
   computeLogFacets,
+  describeLogs,
   filterLogEntries,
   synthesizeLogStream,
   type LogEntry,
+  type LogFacetCount,
   type LogLevel,
 } from "./log-explorer"
+import { LEVEL_WORD, LogLines } from "./log-lines"
+import { LogVolume } from "./log-volume"
+import { SearchField, Seg } from "./page/controls"
+import { LineState, PageHead } from "./page/page"
 import "./lazy-style-boundary.css?log-explorer-view"
 import styles from "./log-explorer-view.module.css"
 
@@ -23,38 +30,56 @@ const QUICK_QUERIES = [
   { label: "Checkout timeouts", query: '{service="checkout"} |= "deadline"' },
   { label: "GPU KV cache", query: '{service="vllm-inference"}' },
 ]
+const RANGES = [
+  { value: "15", label: "15 min" },
+  { value: "60", label: "1 h" },
+  { value: "360", label: "6 h" },
+  { value: "1440", label: "24 h" },
+] as const
+const LEVELS: LogLevel[] = ["error", "warn", "info", "debug"]
+/** The most lines one question asks for. */
+const QUERY_LIMIT = 120
+const LINES_SHOWN = 80
+const FACETS_SHOWN = 6
+const BUCKETS = 40
 
 export interface LogExplorerViewProps {
   client: InsightsClient
   onClose?: () => void
 }
 
-export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewProps) {
+export function LogExplorerView({ client, onClose }: LogExplorerViewProps) {
   const { saveEvent } = useWorkspaceOperations()
   const [queryText, setQueryText] = useState("")
   const [windowMinutes, setWindowMinutes] = useState(60)
   const [levelFilter, setLevelFilter] = useState<LogLevel | "all">("all")
   const [liveTail, setLiveTail] = useState(false)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [entries, setEntries] = useState<LogEntry[]>([])
   const [rangeBounds, setRangeBounds] = useState(() => {
     const end = Date.now()
     return { startMs: end - 60 * 60_000, endMs: end }
   })
   const [recordedNotice, setRecordedNotice] = useState("")
+  const [recordedIds, setRecordedIds] = useState<ReadonlySet<string>>(new Set())
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [aroundId, setAroundId] = useState<string | null>(null)
+  /** Where the list starts, when that is not the newest line. */
+  const [momentMs, setMomentMs] = useState<number | null>(null)
   const [queryError, setQueryError] = useState<string | null>(null)
 
   const runQuery = useCallback(
     async (nextQuery = queryText, minutes = windowMinutes) => {
       setLoading(true)
       setQueryError(null)
+      setMomentMs(null)
       const endMs = Date.now()
       const startMs = endMs - minutes * 60_000
       setRangeBounds({ startMs, endMs })
       try {
         if (client.queryLogs) {
           const effectiveQuery = nextQuery.trim() || '{job=~".+"}'
-          const fetched = await client.queryLogs({ query: effectiveQuery, startMs, endMs, limit: 120 })
+          const fetched = await client.queryLogs({ query: effectiveQuery, startMs, endMs, limit: QUERY_LIMIT })
           setEntries(fetched)
         } else {
           setEntries(filterLogEntries(synthesizeLogStream(startMs, endMs, 110, 42), nextQuery))
@@ -122,32 +147,43 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
     () => (levelFilter === "all" ? entries : entries.filter((entry) => entry.level === levelFilter)),
     [entries, levelFilter],
   )
-
+  const shown = useMemo(
+    () => (momentMs === null ? visibleEntries : visibleEntries.filter((entry) => entry.timestampMs <= momentMs)).slice(0, LINES_SHOWN),
+    [momentMs, visibleEntries],
+  )
   const facets = useMemo(() => computeLogFacets(entries), [entries])
-  const histogram = useMemo(
-    () => buildLogHistogram(visibleEntries, rangeBounds.startMs, rangeBounds.endMs, 28),
-    [visibleEntries, rangeBounds],
+  const allBuckets = useMemo(() => buildLogHistogram(entries, rangeBounds.startMs, rangeBounds.endMs, BUCKETS), [entries, rangeBounds])
+  const buckets = useMemo(
+    () => (levelFilter === "all" ? allBuckets : buildLogHistogram(visibleEntries, rangeBounds.startMs, rangeBounds.endMs, BUCKETS)),
+    [allBuckets, levelFilter, rangeBounds, visibleEntries],
   )
-  const maxBucket = useMemo(
-    () => Math.max(1, ...histogram.map((b) => b.total)),
-    [histogram],
-  )
+  const clock = useMemo(() => {
+    const seconds = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })
+    const minutes = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hour12: false })
+    return {
+      seconds: (ms: number) => seconds.format(new Date(ms)),
+      minutes: (ms: number) => minutes.format(new Date(ms)),
+    }
+  }, [])
+  const step = (rangeBounds.endMs - rangeBounds.startMs) / 8
+  const opened = openId === null ? undefined : shown.find((entry) => entry.id === openId)
+  const atMs = momentMs ?? rangeBounds.endMs
+  const firstShown = shown.length && momentMs !== null ? visibleEntries.length - visibleEntries.filter((entry) => entry.timestampMs <= momentMs).length : 0
 
-  const clockFormat = useMemo(
-    () =>
-      new Intl.DateTimeFormat(undefined, {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-        hour12: false,
-      }),
-    [],
-  )
+  function ask(next: string) {
+    setQueryText(next)
+    void runQuery(next, windowMinutes)
+  }
+
+  function goTo(ms: number | null) {
+    setOpenId(null)
+    setMomentMs(ms === null || ms >= rangeBounds.endMs ? null : Math.max(rangeBounds.startMs, ms))
+  }
 
   async function recordLogAsEvent(entry: LogEntry) {
     await saveEvent({
       title: `${entry.service}: ${entry.message.slice(0, 62)}`,
-      description: `Recorded from Log Explorer (trace=${entry.traceId ?? "n/a"}, region=${entry.region}). ${entry.message}`,
+      description: `Recorded from Logs (trace=${entry.traceId ?? "n/a"}, region=${entry.region}). ${entry.message}`,
       category: entry.level === "error" ? "incident" : entry.level === "warn" ? "alert" : "annotation",
       severity: entry.level === "error" ? "critical" : entry.level === "warn" ? "warning" : "info",
       timestamp: entry.timestamp,
@@ -155,272 +191,176 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
       tags: ["log-explorer", entry.level, entry.service],
       source: "manual",
     })
-    setRecordedNotice(`Saved "${entry.service}" log as a chart event.`)
+    setRecordedIds((previous) => new Set(previous).add(entry.id))
+    setRecordedNotice(`Every chart now shows this ${entry.service} line at ${clock.seconds(entry.timestampMs)}.`)
   }
+
+  const say = queryError
+    ? "The question did not get an answer."
+    : loading && !entries.length
+      ? "Reading the logs…"
+      : describeLogs(entries, allBuckets, { minutes: windowMinutes, limit: QUERY_LIMIT, clock: clock.minutes })
 
   return (
     <section className={styles.page} aria-label="Log explorer">
-      <header className={styles.header}>
-        <div>
-          <h1>Log Explorer</h1>
-          <p>
-            Search structured application logs with LogQL selectors, inspect severity volume, tail live streams, and pin notable log lines directly onto dashboard charts.
-          </p>
-        </div>
-        <GammaButton
-          size="sm"
-          variant={liveTail ? "primary" : "secondary"}
-          aria-pressed={liveTail}
-          onClick={() => setLiveTail((v) => !v)}
-        >
-          <Radio size={14} /> {liveTail ? "Live tail: On" : "Live tail"}
-        </GammaButton>
-      </header>
+      <PageHead
+        title="Logs"
+        say={<span role="status">{say}</span>}
+        line={false}
+        actions={
+          <>
+            {onClose ? <GammaButton variant="quiet" onClick={onClose}>Dashboards</GammaButton> : null}
+            <GammaButton variant="quiet" aria-label="Refresh logs" loading={loading} onClick={() => void runQuery(queryText, windowMinutes)}>
+              {loading ? null : <RefreshCw size={15} aria-hidden="true" />} Refresh
+            </GammaButton>
+            <GammaButton aria-pressed={liveTail} onClick={() => setLiveTail((on) => !on)}>
+              {liveTail ? "Live tail is on" : "Live tail"}
+            </GammaButton>
+            <Seg
+              label="Log time range"
+              value={String(windowMinutes)}
+              options={RANGES}
+              onChange={(value) => setWindowMinutes(Number(value))}
+            />
+          </>
+        }
+      />
 
       <form
-        className={styles.queryBar}
-        onSubmit={(e) => {
-          e.preventDefault()
+        className={styles.question}
+        onSubmit={(event) => {
+          event.preventDefault()
           void runQuery(queryText, windowMinutes)
         }}
       >
-        <input
-          className={styles.queryInput}
-          aria-label="LogQL query"
-          placeholder='e.g. {service="payments", level="error"} |= "pool" != "healthz"'
+        <SearchField
+          label="LogQL query"
+          className={styles.query}
+          placeholder={'Plain words, or LogQL such as {service="payments"} |= "pool"'}
           value={queryText}
-          onChange={(e) => setQueryText(e.target.value)}
+          onChange={(event) => setQueryText(event.target.value)}
         />
-        <select
-          className={styles.select}
-          aria-label="Log time range"
-          value={String(windowMinutes)}
-          onChange={(e) => setWindowMinutes(Number(e.target.value))}
-        >
-          <option value="15">Last 15m</option>
-          <option value="60">Last 1h</option>
-          <option value="360">Last 6h</option>
-          <option value="1440">Last 24h</option>
-        </select>
-        <GammaButton size="sm" variant="primary" type="submit" disabled={loading}>
-          <Play size={13} /> {loading ? "Querying…" : "Run query"}
+        <GammaButton variant="primary" type="submit" disabled={loading}>
+          Run query
         </GammaButton>
-        <GammaButton
-          size="sm"
-          variant="quiet"
-          type="button"
-          aria-label="Refresh logs"
-          onClick={() => void runQuery(queryText, windowMinutes)}
-        >
-          <RefreshCw size={13} />
-        </GammaButton>
+        <GammaActionMenu
+          label="Quick questions"
+          iconOnly={false}
+          className={styles.quick}
+          trigger={<>Quick questions <ChevronDown size={15} aria-hidden="true" /></>}
+          items={QUICK_QUERIES.map((preset) => ({
+            id: preset.label,
+            label: preset.label,
+            description: preset.query || "Every line from every service",
+            selected: queryText === preset.query,
+            onSelect: () => ask(preset.query),
+          }))}
+        />
+        <Seg
+          label="Filter logs by severity"
+          value={levelFilter}
+          options={[
+            { value: "all", label: "All", count: entries.length },
+            ...LEVELS.map((level) => ({
+              value: level,
+              label: level === "error" ? "Errors" : level === "warn" ? "Warnings" : LEVEL_WORD[level],
+              count: facets.levels[level],
+            })),
+          ]}
+          onChange={setLevelFilter}
+        />
       </form>
 
-      <div className={styles.chipRow} role="group" aria-label="Quick log queries">
-        {QUICK_QUERIES.map((preset) => (
-          <button
-            key={preset.label}
-            type="button"
-            className={styles.chip}
-            data-active={queryText === preset.query}
-            onClick={() => {
-              setQueryText(preset.query)
-              void runQuery(preset.query, windowMinutes)
-            }}
-          >
-            {preset.label}
-          </button>
-        ))}
-        {recordedNotice && (
-          <span role="status" style={{ marginLeft: "auto", fontSize: 12, color: "var(--gamma-status-ok, #1b7f5a)" }}>
-            {recordedNotice}
-          </span>
-        )}
-      </div>
-
-      {queryError && (
-        <p role="alert" style={{ margin: 0, fontSize: 12, color: "var(--gamma-status-critical)" }}>
-          {queryError}
-        </p>
-      )}
-
-      <div className={styles.histogramCard}>
-        <div className={styles.histogramTop}>
-          <strong>
-            Log volume · {visibleEntries.length} matching lines
-          </strong>
-          <div className={styles.levelFilters} role="group" aria-label="Filter logs by severity">
-            <button
-              type="button"
-              className={styles.levelBtn}
-              data-active={levelFilter === "all"}
-              onClick={() => setLevelFilter("all")}
-            >
-              All ({entries.length})
-            </button>
-            {(["error", "warn", "info", "debug"] as LogLevel[]).map((lvl) => (
-              <button
-                key={lvl}
-                type="button"
-                className={styles.levelBtn}
-                data-active={levelFilter === lvl}
-                onClick={() => setLevelFilter(levelFilter === lvl ? "all" : lvl)}
-              >
-                <span
-                  className={styles.dot}
-                  style={{
-                    background:
-                      lvl === "error"
-                        ? "var(--gamma-status-critical)"
-                        : lvl === "warn"
-                          ? "var(--gamma-status-warning)"
-                          : lvl === "info"
-                            ? "var(--gamma-status-info)"
-                            : "var(--gamma-muted)",
-                  }}
-                />
-                {lvl} ({facets.levels[lvl]})
-              </button>
-            ))}
-          </div>
-        </div>
-        <svg
-          viewBox="0 0 700 68"
-          width="100%"
-          height="68"
-          role="img"
-          aria-label="Log volume histogram by severity"
-          style={{ display: "block" }}
+      {queryError ? (
+        <LineState
+          entry
+          kind="failed"
+          title="The logs could not be read"
+          className={styles.state}
+          actions={<GammaButton onClick={() => void runQuery(queryText, windowMinutes)}>Try again</GammaButton>}
         >
-          {histogram.map((bucket, idx) => {
-            const barW = 700 / histogram.length - 3
-            const x = idx * (700 / histogram.length) + 1.5
-            const scale = (n: number) => (n / maxBucket) * 58
-            const hErr = scale(bucket.error)
-            const hWarn = scale(bucket.warn)
-            const hInfo = scale(bucket.info)
-            const hDebug = scale(bucket.debug)
-            let y = 64
-            const segments = [
-              { h: hDebug, fill: "var(--gamma-muted)" },
-              { h: hInfo, fill: "var(--gamma-status-info)" },
-              { h: hWarn, fill: "var(--gamma-status-warning)" },
-              { h: hErr, fill: "var(--gamma-status-critical)" },
-            ]
-            return (
-              <g key={bucket.startMs}>
-                {segments.map((seg, sIdx) => {
-                  if (seg.h <= 0.4) return null
-                  y -= seg.h
-                  return (
-                    <rect
-                      key={sIdx}
-                      x={x}
-                      y={y}
-                      width={Math.max(2, barW)}
-                      height={seg.h}
-                      rx={1}
-                      fill={seg.fill}
-                      fillOpacity={0.85}
-                    />
-                  )
-                })}
-              </g>
-            )
-          })}
-        </svg>
-      </div>
-
-      <div className={styles.layout}>
-        <aside className={styles.facets} aria-label="Log facets">
-          <div className={styles.facetGroup}>
-            <h3>Services</h3>
-            {facets.services.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                className={styles.facetItem}
-                onClick={() => {
-                  const next = `{service="${item.value}"}`
-                  setQueryText(next)
-                  void runQuery(next, windowMinutes)
-                }}
-              >
-                <span>{item.value}</span>
-                <span style={{ color: "var(--gamma-muted)", fontVariantNumeric: "tabular-nums" }}>
-                  {item.count}
-                </span>
-              </button>
-            ))}
+          {queryError}
+        </LineState>
+      ) : !entries.length ? (
+        <LineState
+          entry
+          kind={loading ? "loading" : "empty"}
+          title={loading ? "Reading the logs" : "No line matches"}
+          className={styles.state}
+          actions={!loading && queryText ? <GammaButton onClick={() => ask("")}>Show every line</GammaButton> : undefined}
+        >
+          {loading ? undefined : "Try other words, or a longer time."}
+        </LineState>
+      ) : (
+        <>
+          <LogVolume
+            buckets={buckets}
+            label={levelFilter === "all" ? "All lines" : levelFilter === "warn" ? "Warnings" : LEVEL_WORD[levelFilter]}
+            onlyErrors={levelFilter === "error"}
+            cursorMs={opened?.timestampMs ?? momentMs ?? undefined}
+            live={liveTail}
+            clock={clock.minutes}
+            onPick={goTo}
+          />
+          <div className={styles.from}>
+            <Facets label="From" items={facets.services} onPick={(value) => ask(`{service="${value}"}`)} />
+            <Facets label="in" items={facets.regions} onPick={(value) => ask(`{region="${value}"}`)} />
+            <span className={styles.shown}>
+              {visibleEntries.length
+                ? `${firstShown + 1} to ${firstShown + shown.length} of ${visibleEntries.length} lines`
+                : "No line at this level"}
+            </span>
+            <span className={styles.moves}>
+              <GammaButton size="sm" variant="quiet" disabled={atMs <= rangeBounds.startMs} onClick={() => goTo(atMs - step)}>Earlier</GammaButton>
+              <GammaButton size="sm" variant="quiet" disabled={momentMs === null} onClick={() => goTo(atMs + step)}>Later</GammaButton>
+              <GammaButton size="sm" variant="quiet" disabled={momentMs === null} onClick={() => goTo(null)}>Latest</GammaButton>
+            </span>
           </div>
-          <div className={styles.facetGroup}>
-            <h3>Regions</h3>
-            {facets.regions.map((item) => (
-              <button
-                key={item.value}
-                type="button"
-                className={styles.facetItem}
-                onClick={() => {
-                  const next = `{region="${item.value}"}`
-                  setQueryText(next)
-                  void runQuery(next, windowMinutes)
-                }}
-              >
-                <span>{item.value}</span>
-                <span style={{ color: "var(--gamma-muted)", fontVariantNumeric: "tabular-nums" }}>
-                  {item.count}
-                </span>
-              </button>
-            ))}
-          </div>
-        </aside>
-
-        <div className={styles.logStream} role="region" aria-label="Log lines">
-          {visibleEntries.length === 0 ? (
-            <p style={{ padding: 20, margin: 0, fontSize: 13, color: "var(--gamma-muted)" }}>
-              No log lines match your current selector and severity filter.
-            </p>
+          <p role="status" className={styles.notice}>{recordedNotice}</p>
+          {shown.length ? (
+            <LogLines
+              lines={shown}
+              all={entries}
+              openId={openId}
+              aroundId={aroundId}
+              recordedIds={recordedIds}
+              clock={clock.seconds}
+              onToggle={(entry) => setOpenId((current) => (current === entry.id ? null : entry.id))}
+              onAround={(entry) => setAroundId((current) => (current === entry.id ? null : entry.id))}
+              onRecord={(entry) => void recordLogAsEvent(entry)}
+            />
           ) : (
-            visibleEntries.slice(0, 80).map((entry) => (
-              <details key={entry.id} className={styles.logRow}>
-                <summary className={styles.logSummary}>
-                  <span className={styles.ts}>{clockFormat.format(new Date(entry.timestampMs))}</span>
-                  <span className={styles.levelBadge} data-level={entry.level}>
-                    {entry.level}
-                  </span>
-                  <span className={styles.serviceCell}>{entry.service}</span>
-                  <span className={styles.messageCell}>{entry.message}</span>
-                  <span className={styles.ts}>
-                    {entry.durationMs !== undefined ? `${entry.durationMs}ms` : entry.region}
-                  </span>
-                </summary>
-                <div className={styles.expandedBody}>
-                  <div className={styles.attrGrid}>
-                    <span className={styles.attrChip}>timestamp={entry.timestamp}</span>
-                    <span className={styles.attrChip}>region={entry.region}</span>
-                    {entry.traceId && <span className={styles.attrChip}>trace_id={entry.traceId}</span>}
-                    {entry.statusCode && <span className={styles.attrChip}>status={entry.statusCode}</span>}
-                    {Object.entries(entry.attributes).map(([k, v]) => (
-                      <span key={k} className={styles.attrChip}>
-                        {k}={String(v)}
-                      </span>
-                    ))}
-                  </div>
-                  <div>
-                    <GammaButton
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => void recordLogAsEvent(entry)}
-                    >
-                      <BookmarkPlus size={13} /> Mark as chart event
-                    </GammaButton>
-                  </div>
-                </div>
-              </details>
-            ))
+            <p className={styles.none}>
+              {visibleEntries.length
+                ? "Nothing came in before this moment."
+                : "No line at this level. The other levels have some."}
+            </p>
           )}
-        </div>
-      </div>
+        </>
+      )}
     </section>
+  )
+}
+
+/** Where the lines come from, most first. Choosing one asks for it alone. */
+function Facets({ label, items, onPick }: { label: string; items: readonly LogFacetCount[]; onPick: (value: string) => void }) {
+  const [all, setAll] = useState(false)
+  const named = items.filter((item) => item.value)
+  if (!named.length) return null
+  const visible = all ? named : named.slice(0, FACETS_SHOWN)
+  return (
+    <span className={styles.facets}>
+      <span className={styles.shown}>{label}</span>
+      {visible.map((item) => (
+        <button key={item.value} type="button" className={styles.facet} onClick={() => onPick(item.value)}>
+          {item.value} <span>{item.count}</span>
+        </button>
+      ))}
+      {named.length > visible.length ? (
+        <button type="button" className={styles.more} onClick={() => setAll(true)}>
+          {named.length - visible.length} more
+        </button>
+      ) : null}
+    </span>
   )
 }

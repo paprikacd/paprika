@@ -171,23 +171,23 @@ describe("EvidenceCoverageView component (#216 / F03)", () => {
     const matrix = buildF03Matrix("checkout-api");
     const { container, rerender } = render(<EvidenceCoverageView matrix={matrix} />);
 
-    expect(screen.getByText("checkout-api / production / eu-west-1 / /checkout")).toBeTruthy();
-    expect(screen.getByText("[09:41, 09:53) UTC")).toBeTruthy();
-    expect(screen.getByText("12/12 expected 1-minute bins")).toBeTruthy();
+    expect(screen.getByText("checkout-api, production, eu-west-1, /checkout")).toBeTruthy();
+    expect(screen.getByText("09:41 to 09:53 UTC, in steps of 1 min")).toBeTruthy();
+    expect(screen.getByText("12 of 12 steps of metrics came")).toBeTruthy();
 
     // Sampling policy (10%) and Collection coverage (Unknown) are rendered separately.
     const traceSection = container.querySelector("[data-trace-sampling-section]")!;
     const dts = Array.from(traceSection.querySelectorAll("dt")).map((el) => el.textContent);
     const dds = Array.from(traceSection.querySelectorAll("dd")).map((el) => el.textContent);
-    expect(dts).toEqual(["Sampling policy", "Collection coverage"]);
+    expect(dts).toEqual(["Set to keep", "How many really came"]);
     expect(dds).toEqual(["10%", "Unknown"]);
 
     // Click heartbeat gap cell at 09:47 (bin index 6) and inspect provenance.
     const gapCell = container.querySelector('[data-coverage-cell="payment-heartbeat-log:6"]') as HTMLButtonElement;
     fireEvent.click(gapCell);
 
-    const inspector = screen.getByRole("region", { name: "Selected source provenance inspector" });
-    expect(within(inspector).getByText("[09:47, 09:50) UTC")).toBeTruthy();
+    const inspector = screen.getByRole("region", { name: "The chosen source" });
+    expect(within(inspector).getByText("09:47 to 09:50 UTC")).toBeTruthy();
     expect(within(inspector).getByText("payment-svc")).toBeTruthy();
     expect(within(inspector).getByText("heartbeat-log")).toBeTruthy();
     expect(within(inspector).getByText('service="payment-svc" AND signal="heartbeat-log"')).toBeTruthy();
@@ -205,13 +205,13 @@ describe("EvidenceCoverageView component (#216 / F03)", () => {
     expect(document.activeElement).toBe(nextCell);
 
     // Switch to non-color-only Exact table mode.
-    fireEvent.click(screen.getByRole("button", { name: "Exact table" }));
-    const exactTable = screen.getByRole("table", { name: "Exact evidence coverage table" });
-    expect(within(exactTable).getByText("[09:47, 09:50)")).toBeTruthy();
-    expect(within(exactTable).getByText(/Sampling policy: 10% · Collection coverage: Unknown/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Exact list" }));
+    const exactTable = screen.getByRole("table", { name: "What came, as a list" });
+    expect(within(exactTable).getByText("09:47 to 09:50")).toBeTruthy();
+    expect(within(exactTable).getByText(/Set to keep 10%. How many really came: unknown/)).toBeTruthy();
 
     // Changing scope invalidates transient selection cleanly.
     rerender(<EvidenceCoverageView matrix={buildF03Matrix("orders-api")} />);
-    expect(screen.getByText(/Select a cell in the matrix or an evidence item/i)).toBeTruthy();
+    expect(screen.getByText(/Choose a mark, or one of the findings/i)).toBeTruthy();
   });
 });

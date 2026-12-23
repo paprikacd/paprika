@@ -12,6 +12,7 @@ import (
 	"reflect"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -655,7 +656,7 @@ func TestAssignSeriesColorsMatchesTypeScriptAlgorithm(t *testing.T) {
 	th := ThemeFor("dark")
 
 	// Well-known roles reserve their canonical slots from SERIES_ROLE_SLOT:
-	// status=5xx -> server-error (slot 6), quantile=0.99 -> p99 (slot 3), status=2xx -> success (slot 4).
+	// status=5xx -> server-error (slot 6), quantile=0.99 -> p99 (slot 1), status=2xx -> success (slot 4).
 	series := []Series{
 		{Name: "5xx", Labels: map[string]string{"status_code": "5xx"}},
 		{Name: "p99", Labels: map[string]string{"quantile": "0.99"}},
@@ -672,9 +673,13 @@ func TestAssignSeriesColorsMatchesTypeScriptAlgorithm(t *testing.T) {
 	cols := AssignSeriesColors(th, w, series)
 	require.Len(t, cols, 4)
 	require.Equal(t, th.Series[6], cols[0], "5xx must map to server-error slot 6")
-	require.Equal(t, th.Series[3], cols[1], "quantile=0.99 must map to p99 slot 3")
+	require.Equal(t, th.Series[1], cols[1], "quantile=0.99 must map to p99 slot 1")
 	require.Equal(t, th.Series[4], cols[2], "2xx must map to success slot 4")
 	require.Equal(t, mustHex("#112233"), cols[3], "authored seriesColors rule must override")
+
+	// A lone series is the lead one: the ink slot, whatever its name.
+	lone := AssignSeriesColors(th, Widget{}, []Series{{Name: "checkout", Labels: map[string]string{"service": "checkout"}}})
+	require.Equal(t, th.Series[0], lone[0])
 
 	// Order independence in "name" mode: reversing series keeps identical colors per identity.
 	rev := []Series{series[3], series[2], series[1], series[0]}
@@ -683,4 +688,20 @@ func TestAssignSeriesColorsMatchesTypeScriptAlgorithm(t *testing.T) {
 	require.Equal(t, cols[1], revCols[2])
 	require.Equal(t, cols[2], revCols[1])
 	require.Equal(t, cols[3], revCols[0])
+}
+
+// The defaults a chart takes when its author sets nothing are the React renderer's own.
+func TestMarkDefaultsMatchTypeScriptSourceOfTruth(t *testing.T) {
+	src, err := os.ReadFile("../../../ui/packages/insights/src/chart-kit/defaults.ts")
+	require.NoError(t, err)
+	for key, want := range map[string]float64{
+		"leadLine": leadLineWidth, "line": lineWidth, "smallLine": smallLineWidth,
+		"barRadius": markRadius, "barGap": barGapShare, "axisText": axisTextSize,
+	} {
+		m := regexp.MustCompile(`(?m)^\s*` + key + `: ([\d.]+),`).FindSubmatch(src)
+		require.Len(t, m, 2, "MARKS.%s", key)
+		got, err := strconv.ParseFloat(string(m[1]), 64)
+		require.NoError(t, err)
+		require.InDelta(t, got, want, 1e-9, "MARKS.%s", key)
+	}
 }

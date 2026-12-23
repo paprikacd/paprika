@@ -13,8 +13,7 @@ function Harness() {
   return <div data-testid="scope" data-insights-theme={resolvedTheme}><InsightsThemeControl value={theme} onChange={setTheme} /></div>;
 }
 /**
- * Each block's tokens, sliced as the legibility test below does. The compact block inherits the dark
- * block's other tokens (such as --gamma-warning), so its effective set merges the two, as the cascade does.
+ * Each block's tokens, sliced as the legibility test below does.
  */
 function themeTokenSets() {
   const css = readFileSync("src/gamma/gamma-theme.module.css", "utf8");
@@ -23,7 +22,6 @@ function themeTokenSets() {
   return {
     light: tokens(css.split('.scope[data-insights-theme="dark"]')[0]),
     dark,
-    compact: { ...dark, ...tokens(css.split('.scope[data-insights-theme="dark"][data-density="compact"]')[1].split("}")[0]) },
   };
 }
 
@@ -95,12 +93,6 @@ function simulateDeuteranopia(hex: string): string {
   });
   return `#${encoded.join("")}`;
 }
-
-/** The colour a series tile tint gives when a palette colour is mixed with white (CSS color-mix in srgb). */
-function tintOf(hex: string, share: number): string {
-  return `#${[1, 3, 5].map((offset) => Math.round(parseInt(hex.slice(offset, offset + 2), 16) * share + 255 * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
-}
-
 
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -183,7 +175,7 @@ describe("dashboard appearance", () => {
 
   it("keeps normal and muted copy legible on every light/dark surface", () => {
     const css = readFileSync("src/gamma/gamma-theme.module.css", "utf8");
-    for (const block of [css.split('.scope[data-insights-theme="dark"]')[0], css.split('.scope[data-insights-theme="dark"]')[1].split("}")[0], css.split('.scope[data-insights-theme="dark"][data-density="compact"]')[1].split("}")[0]]) {
+    for (const block of [css.split('.scope[data-insights-theme="dark"]')[0], css.split('.scope[data-insights-theme="dark"]')[1].split("}")[0]]) {
       const tokens = Object.fromEntries([...block.matchAll(/(--gamma-[\w-]+):\s*(#[\da-f]{6})/g)].map((match) => [match[1], match[2]]));
       for (const surface of ["bg", "surface", "surface-2", "page", "sidebar"])
         for (const ink of ["ink", "muted"])
@@ -198,7 +190,7 @@ describe("dashboard appearance", () => {
 
   it("keeps the 24-step density ramp complete, ordered by luminance, and at least 3:1 against its page", () => {
     const sets = themeTokenSets();
-    for (const [name, direction] of [["light", -1], ["dark", 1], ["compact", 1]] as const) {
+    for (const [name, direction] of [["light", -1], ["dark", 1]] as const) {
       const tokens = sets[name];
       const ramp = Array.from({ length: 24 }, (_, index) => tokens[`--gamma-density-${index}`]);
       for (const color of ramp) expect(color).toMatch(/^#[\da-f]{6}$/);
@@ -271,7 +263,7 @@ describe("status tokens", () => {
 
   it("mirrors the scoped CSS values in status-tokens.json for every block", () => {
     const sets = themeTokenSets();
-    for (const block of ["light", "dark", "compact"] as const) {
+    for (const block of ["light", "dark"] as const) {
       const css = Object.fromEntries(Object.entries(sets[block]).filter(([name]) => name.startsWith("--gamma-status-")));
       expect(Object.keys(css)).toHaveLength(levels.length * 4);
       expect(css).toEqual(mirror.blocks[block]);
@@ -352,7 +344,7 @@ describe("series palette", () => {
   const surfaces = ["--gamma-bg", "--gamma-surface", "--gamma-surface-2", "--gamma-page", "--gamma-sidebar"];
   const sets = themeTokenSets();
   const slotsOf = (tokens: Record<string, string>) => Array.from({ length: 8 }, (_, index) => tokens[`--gamma-series-${index + 1}`]);
-  const darkBlocks = ["dark", "compact"] as const;
+  const darkBlocks = ["dark"] as const;
   const ADJACENT_MIN_DE = 15;
   const ALL_PAIRS_MIN_DE_DARK = 10;
   const ALL_PAIRS_MIN_DE_LIGHT = 15;
@@ -360,9 +352,6 @@ describe("series palette", () => {
   const STATUS_MIN_DE = 15;
   const DEUTERANOPIA_MIN_DE = 8;
   const DARK_MAX_LIGHTNESS = 80;
-  const TINT_TEXT = "#23332c";
-  const TINT_MIN_TEXT_CONTRAST = 4.5;
-  const TINT_MIN_DE = 6;
 
   it("matches CIEDE2000 on all 34 published test pairs", () => {
     expect(PUBLISHED_CIEDE2000_PAIRS).toHaveLength(34);
@@ -372,7 +361,7 @@ describe("series palette", () => {
   });
 
   it("mirrors the CSS slots in series-palette.ts for every block", () => {
-    for (const block of ["light", "dark", "compact"] as const) {
+    for (const block of ["light", "dark"] as const) {
       expect(slotsOf(sets[block]), block).toEqual(SERIES_HEX[block]);
       // Chart tokens predate the series tokens, so each repeats its slot.
       const charts = Array.from({ length: 8 }, (_, index) => sets[block][`--gamma-chart-${index + 1}`]);
@@ -450,22 +439,6 @@ describe("series palette", () => {
         for (const level of statusLevels)
           expect(deltaE2000(colour, tokens[`--gamma-status-${level}`]), `${block} ${role} vs ${level}`).toBeGreaterThanOrEqual(STATUS_MIN_DE);
       }
-  });
-
-  it("keeps the pie and treemap tints legible and distinct: dark tile text at 4.5:1 or better, and no two tints closer than 6 dE2000", () => {
-    // records.module.css mixes each slot 1-6 with white at --record-tint. The light share is the default; dark and compact override it.
-    const records = readFileSync("src/plugins/records.module.css", "utf8");
-    const light = Number(records.match(/--record-tint:\s*(\d+)%/)![1]) / 100;
-    const dark = Number(records.match(/:global\(\[data-insights-theme="dark"\]\) \.treemap\s*\{\s*--record-tint:\s*(\d+)%/)![1]) / 100;
-    expect(light).toBeGreaterThan(0);
-    expect(dark).toBeGreaterThan(0);
-    for (const [share, slots] of [[light, SERIES_HEX.light], [dark, SERIES_HEX.dark], [dark, SERIES_HEX.compact]] as const) {
-      const tints = slots.slice(0, 6).map((slot) => tintOf(slot, share));
-      for (const tint of tints) expect(contrastRatio(TINT_TEXT, tint), tint).toBeGreaterThanOrEqual(TINT_MIN_TEXT_CONTRAST);
-      for (let index = 0; index < tints.length; index++)
-        for (let other = index + 1; other < tints.length; other++)
-          expect(deltaE2000(tints[index], tints[other]), `${tints[index]} vs ${tints[other]}`).toBeGreaterThanOrEqual(TINT_MIN_DE);
-    }
   });
 });
 

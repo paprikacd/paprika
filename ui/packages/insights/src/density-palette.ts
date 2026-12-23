@@ -40,8 +40,8 @@ const CUSTOM_RAMPS: Record<Exclude<ColorRampName, "paprika">, readonly string[]>
   plasma: buildRamp(["#0d0887", "#7e03a8", "#cc4778", "#f89540", "#f0f921"]),
 };
 
-const PAPRIKA_HEX_LIGHT = buildRamp(["#f4ece4", "#e6cdb8", "#d89f74", "#c56f42", "#a53f20", "#6e2212"]);
-const PAPRIKA_HEX_DARK = buildRamp(["#261e1a", "#4a2e20", "#7c4227", "#b65332", "#de7b52", "#f6c1a2"]);
+const PAPRIKA_HEX_LIGHT = buildRamp(["#eef4fa", "#b4cfe7", "#8db4d8", "#5689b8", "#2f5e8a", "#1b3752"]);
+const PAPRIKA_HEX_DARK = buildRamp(["#142130", "#24405c", "#3b6c98", "#5f8fbc", "#9dc1e4", "#e9f2fa"]);
 
 /** Returns a 24-step colour ramp for density heatmaps and hexmaps. */
 export function getDensityRamp(ramp?: ColorRampName): readonly string[] {

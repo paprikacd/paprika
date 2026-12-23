@@ -1,5 +1,4 @@
-import { useState } from "react"
-import { Bookmark, Braces, Check, Clock3, Plus, Redo2, RefreshCw, Share2, Undo2, X } from "lucide-react"
+import { Braces, Clock3, Plus, Redo2, RefreshCw, Undo2, X } from "lucide-react"
 import { MAX_WIDGETS, type Dashboard } from "../schema"
 import { ariaKeyshortcutsFor, hintFor } from "../shortcuts"
 import { TimeRangeControl, savedRangeLabel } from "../time-range"
@@ -8,11 +7,12 @@ import { GammaButton } from "../gamma/button"
 import { GammaSelect } from "../gamma/select"
 import { PhoneVariables, VariableBar } from "../dashboard-variables"
 import { viewTimeDiffers } from "../dashboard-view"
-import { ReadingPauseButton } from "../reading-pause"
+import { ReadingPauseButton, useReadingPause } from "../reading-pause"
+import { DashboardLine } from "../dashboard-line"
 import { useWorkspaceOperations } from "../workspace-events-context"
 import type { Shell } from "./types"
 
-function ToolbarOpsControls({
+function ToolbarEvents({
   panel,
   openBuilderPanel,
   importingBundle,
@@ -21,58 +21,30 @@ function ToolbarOpsControls({
   openBuilderPanel: Shell["openBuilderPanel"]
   importingBundle: boolean
 }) {
-  const ops = useWorkspaceOperations()
-  const [copied, setCopied] = useState(false)
-  const activeCount = ops?.activeChartEvents.length ?? 0
-  const showEvents = ops?.showChartEvents ?? true
-
-  function copyShareLink() {
-    if (typeof window === "undefined") return
-    const url = window.location.href
-    void navigator.clipboard?.writeText(url).catch(() => undefined)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 1800)
-  }
-
+  const { activeChartEvents, showChartEvents } = useWorkspaceOperations()
+  const activeCount = activeChartEvents.length
   return (
-    <>
-      <GammaButton
-        data-panel-opener="events-drawer"
-        size="sm"
-        variant="quiet"
-        className={panel === "events-drawer" ? styles.activeTool : undefined}
-        disabled={importingBundle}
-        aria-pressed={panel === "events-drawer"}
-        title={showEvents ? `${activeCount} chart events visible — click to manage chart overlays` : "Chart event overlays hidden — click to manage"}
-        onClick={() => openBuilderPanel(panel === "events-drawer" ? null : "events-drawer")}
-      >
-        <Bookmark size={13} />
-        Events
-        {activeCount > 0 && (
-          <span
-            style={{
-              fontSize: 11,
-              fontWeight: 600,
-              fontVariantNumeric: "tabular-nums",
-              opacity: showEvents ? 1 : 0.45,
-            }}
-          >
-            {activeCount}
-          </span>
-        )}
-      </GammaButton>
-      <GammaButton
-        size="sm"
-        variant="quiet"
-        aria-label="Copy shareable dashboard snapshot link"
-        title="Copy shareable link with current time range and variables"
-        onClick={copyShareLink}
-      >
-        {copied ? <Check size={13} /> : <Share2 size={13} />}
-        {copied ? "Copied" : "Share"}
-      </GammaButton>
-    </>
+    <GammaButton
+      data-panel-opener="events-drawer"
+      size="sm"
+      variant="quiet"
+      className={panel === "events-drawer" ? styles.activeTool : undefined}
+      disabled={importingBundle}
+      aria-pressed={panel === "events-drawer"}
+      title={showChartEvents ? `${activeCount} chart events visible. Click to manage chart overlays` : "Chart event overlays hidden. Click to manage"}
+      onClick={() => openBuilderPanel(panel === "events-drawer" ? null : "events-drawer")}
+    >
+      Events
+      {activeCount > 0 && <span className={styles.toolCount} data-off={showChartEvents ? undefined : ""}>{activeCount}</span>}
+    </GammaButton>
   )
+}
+
+/** The line the canvas hangs from: the dashboard's window, with the workspace's own events at their time. */
+export function TimeLine({ range, live }: { range: Shell["range"]; live: boolean }) {
+  const { activeChartEvents } = useWorkspaceOperations()
+  const { paused } = useReadingPause()
+  return <DashboardLine className={styles.line} start={range.start} end={range.end} live={live && !paused} events={activeChartEvents} />
 }
 
 export function renderDashboardToolbar(
@@ -229,7 +201,7 @@ export function renderDashboardToolbar(
             />
           )}
           {!phoneShell && (
-            <ToolbarOpsControls
+            <ToolbarEvents
               panel={panel}
               openBuilderPanel={openBuilderPanel}
               importingBundle={importingBundle}
@@ -245,7 +217,6 @@ export function renderDashboardToolbar(
               data-panel-opener="add"
               size="sm"
               variant="quiet"
-              className={styles.addButton}
               onClick={() => openBuilderPanel(panel === "add" ? null : "add")}
               disabled={importingBundle || dashboard.widgets.length >= MAX_WIDGETS}
             >

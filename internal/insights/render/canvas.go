@@ -32,6 +32,7 @@ const (
 	FontMedium
 	FontBold
 	FontMono
+	FontName
 )
 
 // TextAlign controls horizontal text alignment relative to x.
@@ -63,7 +64,7 @@ type Rect struct {
 
 var (
 	parsedFontsOnce sync.Once
-	parsedFonts     [4]*opentype.Font
+	parsedFonts     [5]*opentype.Font
 	parsedFontsErr  error
 	facePools       sync.Map // faceKey -> *sync.Pool
 )
@@ -184,7 +185,7 @@ func releaseRGBA(img *image.RGBA) {
 
 func loadParsedFonts() error {
 	parsedFontsOnce.Do(func() {
-		raws := [4][]byte{goregular.TTF, gomedium.TTF, gobold.TTF, gomono.TTF}
+		raws := [...][]byte{goregular.TTF, gomedium.TTF, gobold.TTF, gomono.TTF, barlowCondensedMedium}
 		for i, data := range raws {
 			f, err := opentype.Parse(data)
 			if err != nil {
@@ -951,63 +952,6 @@ func (c *Canvas) FillMultiPolygon(polys [][]Pt, fill, stroke color.NRGBA, stroke
 	}
 }
 
-// FillAreaGradient fills a closed polygon with a vertical linear gradient from topY to bottomY.
-func (c *Canvas) FillAreaGradient(pts []Pt, topY, bottomY float64, topCol, bottomCol color.NRGBA) {
-	if len(pts) < 3 || (topCol.A == 0 && bottomCol.A == 0) {
-		return
-	}
-	c.drawn++
-	if c.svg {
-		c.gradID++
-		gid := fmt.Sprintf("gr%d", c.gradID)
-		fmt.Fprintf(&c.svgDef, `<linearGradient id="%s" x1="0" y1="%.2f" x2="0" y2="%.2f" gradientUnits="userSpaceOnUse"><stop offset="0%%" stop-color="#%02x%02x%02x" stop-opacity="%.3f"/><stop offset="100%%" stop-color="#%02x%02x%02x" stop-opacity="%.3f"/></linearGradient>`,
-			gid, topY, bottomY,
-			topCol.R, topCol.G, topCol.B, float64(topCol.A)/255.0,
-			bottomCol.R, bottomCol.G, bottomCol.B, float64(bottomCol.A)/255.0)
-		var d strings.Builder
-		fmt.Fprintf(&d, "M %.2f %.2f", pts[0].X, pts[0].Y)
-		for i := 1; i < len(pts); i++ {
-			fmt.Fprintf(&d, " L %.2f %.2f", pts[i].X, pts[i].Y)
-		}
-		d.WriteString(" Z")
-		fmt.Fprintf(&c.svgOut, `<path d="%s" fill="url(#%s)"/>`, d.String(), gid)
-		return
-	}
-	minX, minY, maxX, maxY := polyBounds(pts)
-	bounds := c.pixelBounds(minX-1, minY-1, maxX+1, maxY+1)
-	if bounds.Empty() {
-		return
-	}
-	c.ras.Reset(bounds.Dx(), bounds.Dy())
-	ox, oy := float32(bounds.Min.X), float32(bounds.Min.Y)
-	c.ras.MoveTo(float32(pts[0].X*c.scale)-ox, float32(pts[0].Y*c.scale)-oy)
-	for i := 1; i < len(pts); i++ {
-		c.ras.LineTo(float32(pts[i].X*c.scale)-ox, float32(pts[i].Y*c.scale)-oy)
-	}
-	c.ras.ClosePath()
-	alpha := c.scratchAlpha(bounds.Dx(), bounds.Dy())
-	c.ras.Draw(alpha, alpha.Bounds(), image.Opaque, image.Point{})
-	compositeVerticalGradient(c.img, bounds, alpha, topY*c.scale, bottomY*c.scale, topCol, bottomCol)
-}
-
-func compositeVerticalGradient(dst *image.RGBA, bounds image.Rectangle, mask *image.Alpha, y0, y1 float64, topCol, bottomCol color.NRGBA) {
-	span := y1 - y0
-	w, h := bounds.Dx(), bounds.Dy()
-	for dy := range h {
-		t := 0.0
-		if span > 0 {
-			t = (float64(bounds.Min.Y+dy) - y0) / span
-		}
-		col := LerpColor(topCol, bottomCol, t)
-		if col.A == 0 {
-			continue
-		}
-		mRow := mask.Pix[dy*mask.Stride : dy*mask.Stride+w]
-		dOff := dst.PixOffset(bounds.Min.X, bounds.Min.Y+dy)
-		blendUniformRowOver(dst.Pix[dOff:dOff+w*4], mRow, col)
-	}
-}
-
 func blendChannelOver(src16 uint32, dst8 byte, effA, invA uint32) byte {
 	v := ((src16*effA)/0xffff + uint32(dst8)*0x101*invA/0xffff) >> 8
 	if v > 0xff {
@@ -1117,6 +1061,8 @@ func (c *Canvas) DrawText(s string, x, y float64, style TextStyle) {
 			weight = "500"
 		case FontBold:
 			weight = "600"
+		case FontName:
+			fam, weight = `'Barlow Condensed', 'Arial Narrow', sans-serif`, "500"
 		case FontMono:
 			fam = `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace`
 		}

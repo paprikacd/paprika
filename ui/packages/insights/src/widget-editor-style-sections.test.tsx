@@ -12,7 +12,7 @@ const STYLE_TITLES = ["Highlight", "Value", "Color", "Lines", "Axes", "Value det
 /** The Style tab's section headings, in the order they appear. */
 function styleSectionTitles(subject: Widget) {
   render(<WidgetEditor {...editorProps({ widget: subject })} widget={subject} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   return screen
     .getAllByRole("heading", { level: 3 })
     .map((heading) => heading.textContent ?? "")
@@ -40,7 +40,7 @@ describe("grouped Style tab", () => {
     try {
       const pluginWidget: Widget = { ...widget, type: "plugin", pluginId: "sections-plugin-controls", dataKind: "metrics", title: "Plugin", options: {} } as Widget;
       render(<WidgetEditor {...editorProps({ widget: pluginWidget })} widget={pluginWidget} />);
-      fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+      fireEvent.click(screen.getByRole("tab", { name: "Look" }));
       expect(screen.getByLabelText("Unit")).toBeVisible();
       expect(screen.getByLabelText("Decimal places")).toBeVisible();
       const legend = screen.getByRole("heading", { level: 3, name: "Legend and grid" }).closest("section");

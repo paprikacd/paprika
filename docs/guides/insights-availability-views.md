@@ -3,7 +3,7 @@
 Insights includes three metric widgets for monitor and service status. Select
 them in the widget library and connect them to a metrics query or saved query.
 For a binary Prometheus `up` metric, the default thresholds show values below
-1 as down and values from 1 as up. Change the thresholds in the Style tab if
+1 as down and values from 1 as up. Change the thresholds in the Look tab if
 the source uses different status values.
 
 - **Monitor status grid** shows the latest returned observation for each

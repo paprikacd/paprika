@@ -59,7 +59,7 @@ export function InspectorEvents({ events }: { events: readonly RecordedEvent[] }
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
               <StatusChip status={(event.severity ?? "unknown") as StatusLevel} label={event.label} size="inline" />
               {event.category && (
-                <span className="text-[10px] font-semibold uppercase tracking-wide opacity-70">
+                <span className="text-[12px] opacity-80">
                   {CATEGORY_LABELS[event.category]}
                 </span>
               )}
@@ -69,7 +69,7 @@ export function InspectorEvents({ events }: { events: readonly RecordedEvent[] }
               </time>
             </div>
             {(event.service || event.description) && (
-              <p className="m-0 text-[11px] leading-snug opacity-80">
+              <p className="m-0 text-[12px] leading-snug opacity-80">
                 {event.service ? <strong>{event.service}: </strong> : null}
                 {event.description}
               </p>
@@ -86,7 +86,7 @@ export function InspectorEvents({ events }: { events: readonly RecordedEvent[] }
                 {onOpenEventDashboard && primaryDash && (
                   <button
                     type="button"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-current/20 bg-current/[0.04] px-1.5 py-0.5 text-[10.5px] font-medium transition-colors hover:bg-current/[0.1]"
+                    className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent py-0.5 pr-2 text-[12px] font-medium text-[var(--gamma-accent-text)] underline-offset-2 hover:underline pointer-coarse:min-h-11"
                     title={`Open ${primaryDash.dashboard.title} focused on ${focusLabel ?? "event window"}`}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -101,7 +101,7 @@ export function InspectorEvents({ events }: { events: readonly RecordedEvent[] }
                 {onFocusTimeWindow && resolved.focusWindow && (
                   <button
                     type="button"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-current/20 bg-current/[0.04] px-1.5 py-0.5 text-[10.5px] font-medium transition-colors hover:bg-current/[0.1]"
+                    className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent py-0.5 pr-2 text-[12px] font-medium text-[var(--gamma-accent-text)] underline-offset-2 hover:underline pointer-coarse:min-h-11"
                     title={`Zoom current dashboard to ${focusLabel ?? "incident window"}`}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -115,7 +115,7 @@ export function InspectorEvents({ events }: { events: readonly RecordedEvent[] }
                 {onOpenAlert && primaryAlert && (
                   <button
                     type="button"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-current/20 bg-current/[0.04] px-1.5 py-0.5 text-[10.5px] font-medium transition-colors hover:bg-current/[0.1]"
+                    className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent py-0.5 pr-2 text-[12px] font-medium text-[var(--gamma-accent-text)] underline-offset-2 hover:underline pointer-coarse:min-h-11"
                     title={`Open alert detail: ${primaryAlert.name}`}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -130,7 +130,7 @@ export function InspectorEvents({ events }: { events: readonly RecordedEvent[] }
                 {onOpenApplication && resolved.application && (
                   <button
                     type="button"
-                    className="inline-flex cursor-pointer items-center gap-1 rounded border border-current/20 bg-current/[0.04] px-1.5 py-0.5 text-[10.5px] font-medium transition-colors hover:bg-current/[0.1]"
+                    className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent py-0.5 pr-2 text-[12px] font-medium text-[var(--gamma-accent-text)] underline-offset-2 hover:underline pointer-coarse:min-h-11"
                     title={`Open application ${formatApplicationRef(resolved.application)}`}
                     onClick={(e) => {
                       e.stopPropagation();

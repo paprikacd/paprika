@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption, respondToGammaConfirmation, waitForDashboardView, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption, respondToGammaConfirmation, waitForDashboardView, setDashboardTheme, dashboardSaveButton, openInsightsPlace, openFromLibrary, readConnectedWorkspace, dashboardLibrary } from "./gamma-controls.mjs";
 // Real MCP -> authenticated API proxy -> Insights storage, followed by the real
 // browser workspace. Only Kubernetes and telemetry are deterministic fixtures.
 import assert from "node:assert/strict"
@@ -143,10 +143,10 @@ async function openTooltipSettings() {
   await openDashboardEditor(page)
   await tile().getByRole("button", { name: `Edit ${dashboardEntry.document.widgets[0].title}`, exact: true }).click()
   const editor = widgetEditor()
-  await editor.getByRole("tab", { name: "Style", exact: true }).click()
+  await editor.getByRole("tab", { name: "Look", exact: true }).click()
   assert.equal(await editor.getByRole("switch", { name: "Show tooltips", exact: true }).count(), 0)
   await editor.getByRole("button", { name: "Configure tooltips", exact: true }).click()
-  const tab = editor.getByRole("tab", { name: "Tooltips", exact: true })
+  const tab = editor.getByRole("tab", { name: "When you point", exact: true })
   assert.equal(await tab.getAttribute("aria-selected"), "true")
   assert.equal(await tab.evaluate(element => element === document.activeElement), true)
   assert.equal(await editor.getByRole("button", { name: "Add tooltip widget", exact: true }).count(), 0)
@@ -178,23 +178,12 @@ async function openBrowser(width = 1512, dashboardId) {
     if (response.request().method() === "GET" && path.startsWith("/api/insights/dashboards/")) documentReads.push({ path, status: response.status(), etag: response.headers().etag })
   })
   await page.goto(`${fixture.baseURL}/dashboard/insights/${dashboardId ? `?dashboard=${dashboardId}` : ""}`, { waitUntil: "domcontentloaded" })
-  // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
-  // The phone shell keeps the sidebar in a drawer, so a narrow page opens the drawer to read it and closes it again.
-  const navigation = page.locator("#insights-navigation")
-  const drawer = width < 600
-  if (drawer) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-  await navigation.getByText("Connected workspace", { exact: true }).waitFor()
-  if (drawer) {
-    await navigation.getByRole("button", { name: "Close navigation", exact: true }).click()
-    await navigation.waitFor({ state: "hidden" })
-  }
+  await readConnectedWorkspace(page)
   if (!dashboardId) await page.getByRole("heading", { name: "Untitled dashboard", exact: true }).waitFor()
   await page.bringToFront()
 }
 async function openExplorer() {
-  const navigation = page.locator("#insights-navigation")
-  if (!await navigation.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-  await navigation.getByRole("button", { name: /^Explore\b/ }).click()
+  await openInsightsPlace(page, "Explore")
   await explorer().getByRole("heading", { name: "Explore", exact: true }).waitFor()
 }
 async function discardDialog() {
@@ -298,8 +287,9 @@ try {
   await check("MCP creates saved queries and dashboards that appear in the already-open UI", async () => {
     queryEntry = verifyDocumentResult(await tool("create_saved_query", { document: saved }), saved)
     dashboardEntry = verifyDocumentResult(await tool("create_dashboard", { document: dashboard }), dashboard)
-    const treeEntry = page.locator("#insights-navigation").getByRole("button", { name: dashboard.title, exact: true })
-    await treeEntry.waitFor(); await treeEntry.click()
+    await openInsightsPlace(page, "Dashboards")
+    const entry = dashboardLibrary(page).getByRole("button", { name: dashboard.title, exact: true })
+    await entry.waitFor(); await entry.click()
     await page.getByRole("heading", { name: dashboard.title, exact: true }).waitFor()
     const reading = await showReading(services[0])
     assert.deepEqual((await api(`saved-queries/${saved.id}`)).document, saved)
@@ -359,7 +349,7 @@ try {
     await option.click()
     await until(async () => await explorer().getByRole("textbox", { name: "Query description", exact: true }).inputValue() === patch.description, "Patched saved-query metadata did not appear in the query editor")
     await page.screenshot({ path: join(output, "patched-query-metadata.png"), fullPage: false })
-    await page.locator("#insights-navigation").getByRole("button", { name: dashboardEntry.document.title, exact: true }).click()
+    await openFromLibrary(page, dashboardEntry.document.title)
     await page.getByRole("heading", { name: dashboardEntry.document.title, exact: true }).waitFor()
     await showReading(services[0], 2)
     return { preserved: ["id", "providerId", "kind", "query", "parameters", "metadata.tier"], removed: ["imageUrl", "metadata.temporary"], tagsReplaced: true, dropdownAndEditorRefreshed: true }
@@ -615,7 +605,8 @@ try {
       const editor = await openTooltipSettings()
       assert.equal(await editor.getByRole("textbox", { name: "Tooltip heading", exact: true }).inputValue(), "Service throughput")
       assert.equal(await editor.getByLabel("Tooltip decimal places", { exact: true }).inputValue(), "3")
-      assert.equal(await editor.evaluate(element => element.scrollWidth <= element.clientWidth), true)
+      // Names what sticks out, so a failure says where to look.
+      assert.deepEqual(await editor.evaluate(element => element.scrollWidth <= element.clientWidth ? [] : [`${element.scrollWidth} in ${element.clientWidth}`, ...[...element.querySelectorAll("*")].filter(node => node.getBoundingClientRect().right > element.getBoundingClientRect().right + 1).slice(0, 6).map(node => `${node.tagName} ${String(node.className?.baseVal ?? node.className).slice(0, 60)} "${node.textContent.trim().slice(0, 30)}" ${Math.round(node.getBoundingClientRect().left)}-${Math.round(node.getBoundingClientRect().right)}`)]), [])
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
       await page.screenshot({ path: join(output, `tooltip-workspace-${theme.toLowerCase()}-${width}.png`), fullPage: false })
       await applyWidgetChanges(page);

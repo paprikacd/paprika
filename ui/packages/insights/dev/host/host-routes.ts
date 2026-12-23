@@ -4,10 +4,11 @@ import {
   type ApplicationRef,
 } from "../../src/application-unification"
 import type { VariableValues } from "../../src/drilldown"
+import { isInsightsPanel, type InsightsPanel } from "../../src/core"
 import type { HostViewId } from "./HostTopBar"
 import type { AppDetailTab } from "./PaprikaAppsView"
 
-export type WorkspacePanelSlug = "alerts" | "logs" | "workbenches" | "events"
+export type WorkspacePanelSlug = InsightsPanel
 
 export interface HostRouteState {
   view: HostViewId
@@ -32,13 +33,6 @@ const VALID_APP_TABS: readonly AppDetailTab[] = [
   "alerts",
   "events",
   "policy",
-]
-
-const VALID_WORKSPACE_PANELS: readonly WorkspacePanelSlug[] = [
-  "alerts",
-  "events",
-  "logs",
-  "workbenches",
 ]
 
 const RESERVED_DASHBOARD_PARAMS = new Set([
@@ -81,10 +75,6 @@ function safeDecodeSegment(segment: string): string {
 
 function isAppDetailTab(value: string | undefined | null): value is AppDetailTab {
   return Boolean(value && (VALID_APP_TABS as readonly string[]).includes(value))
-}
-
-function isWorkspacePanel(value: string | undefined | null): value is WorkspacePanelSlug {
-  return Boolean(value && (VALID_WORKSPACE_PANELS as readonly string[]).includes(value))
 }
 
 /** Parses either Insights' official `vars` JSON param or flat readable query params (`?service=orders-worker`). */
@@ -190,7 +180,7 @@ export function parseHostLocation(pathname: string, search: string): HostRouteSt
         alertApp,
       }
     }
-    if (sub && isWorkspacePanel(sub)) {
+    if (sub && isInsightsPanel(sub)) {
       return {
         ...base,
         view: "workspace",
@@ -232,7 +222,7 @@ export function parseHostLocation(pathname: string, search: string): HostRouteSt
 
   if (hostView === "workspace" || params.has("dashboard") || params.get("example") === "1") {
     const rawPanel = params.get("panel")
-    const workspacePanel = isWorkspacePanel(rawPanel) ? rawPanel : null
+    const workspacePanel = isInsightsPanel(rawPanel) ? rawPanel : null
     return {
       ...base,
       view: "workspace",

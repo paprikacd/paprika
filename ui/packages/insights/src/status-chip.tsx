@@ -1,15 +1,19 @@
 "use client";
 
 import { useLayoutEffect, useState, type CSSProperties, type HTMLAttributes, type RefObject } from "react";
-import { statusToken, thresholdInk, thresholdPaint, type StatusLevel, type StatusMark } from "./status";
+import { statusToken, thresholdPaint, type StatusLevel, type StatusMark } from "./status";
 import styles from "./status-chip.module.css";
 
-/**
- * The second, non-hue cue for a status: a glyph plus a word. The glyphs match the console's status tones
- * (ok ✓, critical ×, warning !, unknown ?) and info uses i. Glyphs are decorative; the word is the name.
- */
-export const STATUS_GLYPHS: Record<StatusLevel, string> = { ok: "✓", info: "i", warning: "!", critical: "×", unknown: "?" };
+/** The word for each status. Beside it goes a shape of its own (StatusGlyph), so a state never rests on colour. */
 export const STATUS_WORDS: Record<StatusLevel, string> = { ok: "OK", info: "Info", warning: "Warning", critical: "Critical", unknown: "Unknown" };
+
+/**
+ * The status's shape, as on the console: a disc for well, a triangle for a warning, a diamond for critical, a ring for
+ * a fact and a dotted ring for not known. It is decorative: the text beside it names the state.
+ */
+export function StatusGlyph({ status, color }: StatusMark & { status: StatusLevel }) {
+  return <i className={styles.glyph} data-shape={status} aria-hidden="true" style={{ "--chip-mark": thresholdPaint({ status, color }) } as CSSProperties} />;
+}
 
 /** Whether `text` already contains the status word as a whole word, ignoring case ("Critical 90%" names Critical). */
 function namesWord(text: string, word: string): boolean {
@@ -93,12 +97,11 @@ export interface StatusChipProps extends Omit<HTMLAttributes<HTMLSpanElement>, "
 }
 
 /**
- * Glyph plus label for one status. It is non-interactive: a plain span with no role, focus or handler. Callers
+ * Shape plus label for one status. It is non-interactive: a plain span with no role, focus or handler. Callers
  * that need interaction wrap it. The accessible name always includes the status word, so a custom label such as
  * "Elevated" is announced as "Warning: Elevated", and a label that already says the word is not repeated.
  */
 export function StatusChip({ status, color, label, size = "inline", className = "", style, ...rest }: StatusChipProps) {
-  const mark = { status, color };
   const word = STATUS_WORDS[status];
   const text = label?.trim() ? label.trim() : word;
   const announcedWord = namesWord(text, word) ? undefined : word;
@@ -109,14 +112,11 @@ export function StatusChip({ status, color, label, size = "inline", className = 
       data-status={status}
       data-size={size}
       style={{
-        "--chip-soft": statusToken(status, "-soft"),
         "--chip-text": statusToken(status, "-text"),
-        "--chip-mark": thresholdPaint(mark),
-        "--chip-ink": thresholdInk(mark),
         ...style,
       } as CSSProperties}
     >
-      <span className={styles.glyph} aria-hidden="true">{STATUS_GLYPHS[status]}</span>
+      <StatusGlyph status={status} color={color} />
       <span className={styles.text}>
         {announcedWord && <span className={styles.srOnly}>{announcedWord}: </span>}
         {text}

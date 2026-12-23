@@ -1,0 +1,222 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+}
+.search {
+  display: flex;
+  flex: 0 1 220px;
+  align-items: center;
+  gap: 8px;
+  min-width: 160px;
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--gamma-border);
+  color: var(--gamma-muted);
+}
+.search:focus-within {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 2px;
+}
+.search.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--gamma-ink);
+  font-size: 14px;
+}
+.count {
+  margin: 0 0 0 6px;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.clear.clear {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gamma-accent-text);
+  font-size: 14px;
+}
+.clear:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.empty {
+  margin: 28px 0 0;
+  color: var(--gamma-muted);
+  font-size: 15px;
+}
+
+/* The line. Each stretch draws its own top and, where the next one follows, the turn down to it: a frame open on one
+   side, whose lower edge is the next stretch's top. */
+.line {
+  --track: 5px;
+  position: relative;
+  margin-top: 22px;
+  container-type: inline-size;
+}
+.entry {
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 40px;
+  height: var(--track);
+  background: var(--gamma-ink);
+}
+.stretch {
+  position: relative;
+  display: flex;
+  gap: 32px;
+  padding: 16px 26px 22px;
+}
+.stretch::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--track));
+  border: 0 solid var(--gamma-ink);
+  border-top-width: var(--track);
+  pointer-events: none;
+}
+.stretch[data-turn]::before {
+  border-bottom-width: var(--track);
+}
+/* Each frame stops short of its open end, where the rounded turn of the next or the last one stands. */
+.stretch[data-turn="right"]::before {
+  left: 20px;
+  border-right-width: var(--track);
+  border-radius: 0 16px 16px 0;
+}
+.stretch[data-turn="left"]::before {
+  right: 20px;
+  border-left-width: var(--track);
+  border-radius: 16px 0 0 16px;
+}
+.stretch[data-turn="left"] + .stretch:not([data-turn])::before {
+  left: 20px;
+}
+.stretch[data-turn="right"] + .stretch:not([data-turn])::before {
+  right: 20px;
+}
+.family {
+  position: relative;
+  flex: var(--charts) 1 0;
+  min-width: 0;
+}
+/* The family's stop on the line. */
+.family::before {
+  content: "";
+  position: absolute;
+  top: calc(-16px + var(--track) / 2 - 7px);
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--gamma-ink);
+  border-radius: 50%;
+  background: var(--gamma-bg);
+}
+.familyHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+.familyHead.familyHead h2 {
+  margin: 0;
+  font-family: var(--gamma-font-name);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 26px;
+}
+.familyHead span {
+  color: var(--gamma-muted);
+  font-size: 13px;
+}
+.family ul {
+  display: grid;
+  grid-template-columns: repeat(var(--charts), minmax(0, 120px));
+  gap: 14px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.chart {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gamma-ink);
+  text-align: left;
+  text-decoration: none;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+}
+.chart.chart strong {
+  display: block;
+  font-family: var(--gamma-font-name);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 19px;
+}
+.chart.chart small {
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 17px;
+}
+.chart:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+.chart:focus-visible,
+.clear:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 4px;
+}
+
+/* Too narrow for two families side by side: the line runs down the left edge and each family hangs from it. */
+@container (max-width: 860px) {
+  .entry {
+    left: 0;
+    width: var(--track);
+  }
+  .stretch {
+    display: block;
+    padding: 0 0 0 24px;
+    border-left: var(--track) solid var(--gamma-ink);
+  }
+  .stretch::before {
+    display: none;
+  }
+  .family {
+    padding: 16px 0 12px;
+  }
+  .family::before {
+    top: 22px;
+    left: -34px;
+  }
+  .family ul {
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  }
+}
+@media (max-width: 1023px) {
+  .entry {
+    left: 0;
+  }
+}
+@media (pointer: coarse) {
+  .search,
+  .clear {
+    min-height: 44px;
+  }
+}

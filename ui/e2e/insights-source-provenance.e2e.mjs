@@ -6,7 +6,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { createReferenceDashboardEnvironment } from "./fixtures/reference-dashboard-environment.mjs"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { openInsightsPlace, selectGammaOption } from "./gamma-controls.mjs"
 import { until } from "./insights-portable-fixture.mjs"
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))
@@ -39,7 +39,8 @@ try {
     })
     await page.goto(`${environment.baseURL}/dashboard/insights/?dashboard=welcome`)
     await page.getByRole("heading", { name: welcome.title, exact: true }).waitFor()
-    await page.getByRole("button", { name: new RegExp(`^Examples ${catalog.length}$`) }).click()
+    await openInsightsPlace(page, "Dashboards")
+    await page.getByRole("button", { name: "Examples", exact: true }).click()
     const gallery = page.getByRole("region", { name: "Repository examples", exact: true })
     for (const entry of liveEntries.slice(0, 5)) {
       await gallery.getByRole("textbox", { name: "Find an example" }).fill(entry.title)

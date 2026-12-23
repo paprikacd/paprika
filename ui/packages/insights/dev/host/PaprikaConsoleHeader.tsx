@@ -1,10 +1,11 @@
 import { SlidersHorizontal } from "lucide-react"
 import type { HostViewId } from "./HostTopBar"
+import type { WorkspacePanelSlug } from "./host-routes"
 import { cn } from "./PaprikaPrimitives"
 
 export interface PaprikaConsoleHeaderProps {
   activeView: HostViewId
-  activeWorkspacePanel: "alerts" | "logs" | "workbenches" | "events" | null
+  activeWorkspacePanel: WorkspacePanelSlug | null
   selectedAppLabel: string | null
   mockDrawerOpen: boolean
   onToggleMockDrawer: () => void

@@ -83,12 +83,12 @@ describe("configured numeric precision", () => {
       return <WidgetEditor {...editorProps({ widget: value, providers, onApply: setValue })} />;
     }
     render(<Host />);
-    fireEvent.click(screen.getByRole("tab", { name: "Tooltips" }));
+    fireEvent.click(screen.getByRole("tab", { name: "When you point" }));
     for (const decimals of [0, 2, 4]) {
       fireEvent.change(screen.getByLabelText("Details decimal places"), { target: { value: String(decimals) } });
       expect(current.options?.decimals).toBe(decimals);
     }
-    fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Look" }));
     expect(screen.getByLabelText("Decimal places")).toHaveValue(4);
     fireEvent.change(screen.getByLabelText("Decimal places"), { target: { value: "" } });
     expect(current.options?.decimals).toBeUndefined();

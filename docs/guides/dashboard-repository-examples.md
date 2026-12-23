@@ -154,7 +154,7 @@ Each chart type in the Demo Explorer has a deep link—for example [`?view=chart
 
 ## Explore locally
 
-Every Paprika installation includes the exact same offline sample workspace at `/dashboard/insights/?example=1`. Open **Examples** in the Insights sidebar to browse or re-import entries without contacting any live telemetry provider.
+Every Paprika installation includes the exact same offline sample workspace at `/dashboard/insights/?example=1`. Choose **Examples** on the **Dashboards** page to browse or re-import entries without contacting any live telemetry provider.
 
 ## Connect live data
 

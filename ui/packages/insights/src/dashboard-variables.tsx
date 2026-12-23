@@ -199,7 +199,7 @@ function VariableBarDraft({ dashboard, values, onApply, loaders, range, layout =
             Reset values
           </GammaButton>
         )}
-        {filtered && <span role="status" className="inline-flex items-center rounded-full bg-[var(--gamma-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--gamma-accent)]">Filtered</span>}
+        {filtered && <span role="status" className="inline-flex items-center rounded-full bg-[var(--gamma-accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--gamma-accent)]">Filtered</span>}
         {filtered && <GammaButton
           type="button"
           size="sm"

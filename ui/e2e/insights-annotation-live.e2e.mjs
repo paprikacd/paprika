@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { selectGammaOption, activateDashboardAction } from "./gamma-controls.mjs"
 
 const ready = process.env.PAPRIKA_GALLERY_READY
 if (!ready) throw Error("Set PAPRIKA_GALLERY_READY to the local gallery receipt")
@@ -88,7 +88,7 @@ try {
       assert.equal(await ordinary.locator(`[data-annotation-timestamp=${JSON.stringify(samples.checkout.timestamp)}]`).count(), 0)
       assert.deepEqual(errors, [])
       if (theme === "light") {
-        await page.getByRole("button", { name: "Dashboard as code", exact: true }).click()
+        await activateDashboardAction(page, "Code")
         const editor = page.getByRole("region", { name: "Dashboard source editor", exact: true })
         await editor.getByRole("button", { name: "JSON", exact: true }).click()
         const pending = page.waitForEvent("download")

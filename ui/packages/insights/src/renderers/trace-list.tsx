@@ -1,12 +1,11 @@
 import { NO_DATA } from "../benign-states";
 import { ArrowUpRight } from "lucide-react";
 import { ChartTable } from "../chart-table";
-import { type ComponentProps, Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, lazy, type ReactNode, Suspense, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { prefetchModuleWhenIdle } from "../idle-prefetch";
 import { useTraceFetcher } from "../trace-fetcher";
-import { buildSyntheticSpans, TraceWaterfall } from "../trace-waterfall";
+import { TraceWaterfall } from "../trace-waterfall";
 import { LazyPanelBoundary, retryableImport } from "../lazy-panel";
-import type { TraceDialog as TraceDialogView } from "../trace-dialog";
 import { formatMetric, formatMetricDetails, fullDateTimeFormat, timeFormat } from "../chart-data";
 import { useEmbeddedWidget } from "../widget-presentation";
 import { ObservationDetails } from "../observation-tooltip";
@@ -30,11 +29,7 @@ import { Trace, MAX_ROWS, statusReported } from "./shared";
 // demand, when a trace is opened, and is warmed when the browser is idle. A failed load is contained by
 // LazyPanelBoundary, and a failed warm-up is not kept (retryableImport).
 const loadTraceDialog = retryableImport(() => import("../trace-dialog").then(({ TraceDialog }) => TraceDialog));
-const TraceDialog = lazy(() => loadTraceDialog().then((View) => ({
-  default: function TraceDialogForTrace({ trace, ...props }: Omit<ComponentProps<typeof TraceDialogView>, "fallbackSpans"> & { trace: Trace }) {
-    return <View {...props} fallbackSpans={buildSyntheticSpans(trace)} />;
-  },
-})));
+const TraceDialog = lazy(() => loadTraceDialog().then((View) => ({ default: View })));
 
 /** Trace ids the detail dialog can open. */
 const TRACE_ID = /^[a-fA-F0-9]{12,64}$/;
@@ -142,14 +137,14 @@ export function TraceList({
         if (paint) return paint;
       }
       const ratio = Number.isFinite(trace.durationMs) ? trace.durationMs / maximum : 0;
-      if (ratio >= 0.72) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)";
-      if (ratio >= 0.38) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)";
-      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)";
+      if (ratio >= 0.72) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #7f0a12)";
+      if (ratio >= 0.38) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #986111)";
+      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #4b9864)";
     }
     if (colorMode === "status") {
-      if (failed) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)";
-      if (successful) return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)";
-      return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)";
+      if (failed) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #7f0a12)";
+      if (successful) return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #4b9864)";
+      return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #986111)";
     }
     return servicePalette.get(trace.service || "Unknown service") ?? seriesSlot(0, palette);
   };
@@ -181,10 +176,10 @@ export function TraceList({
                   setSelectedInlineId(trace.traceId);
                   onContextChange?.(traceContext(trace));
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2 py-0.5 text-[11px] font-medium leading-tight transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 border-0 border-b-2 bg-transparent px-1 py-0.5 text-[12px] leading-tight transition-colors cursor-pointer pointer-coarse:min-h-11 ${
                   selected
-                    ? "border-[var(--gamma-accent)] bg-[var(--gamma-accent-soft)] text-[var(--gamma-ink)]"
-                    : "border-[var(--gamma-border)] bg-[var(--gamma-surface)] text-[var(--gamma-muted)] hover:text-[var(--gamma-ink)]"
+                    ? "border-[var(--gamma-accent)] text-[var(--gamma-ink)]"
+                    : "border-transparent text-[var(--gamma-muted)] hover:text-[var(--gamma-ink)]"
                 }`}
               >
                 {traceIcon ? <TraceSpanIcon icon={traceIcon} size={12} /> : <span className="size-2 rounded-full flex-none" style={{ background: dotColor }} aria-hidden="true" />}
@@ -202,7 +197,6 @@ export function TraceList({
         >
           <TraceWaterfall
             traceId={activeTrace.traceId}
-            fallbackSpans={buildSyntheticSpans(activeTrace)}
             decimals={widget.options?.decimals}
             palette={palette}
             colorMode={colorMode}

@@ -11,6 +11,7 @@ import { type TimeRangeChoice } from "../time-range"
 import { resolveDashboardVariables, type DashboardNavigation } from "../drilldown"
 import type { AfterDocumentActions } from "./types"
 import { managerName } from "../client"
+import { isFullView } from "./navigation"
 
 /** A new, unsaved copy of a dashboard under a fresh id, titled as a copy. */
 export function copyOfDashboard(source: Dashboard): Dashboard {
@@ -128,8 +129,9 @@ export function useViewActions(
     // The button leaves the toolbar once the view matches the draft; focus moves to the next step, Save.
     saveButton.current?.focus()
   }
+  // A dashboard started from another place is a step on from it, so Back returns there.
   function resetView(next: Dashboard) {
-    applyView({ dashboardId: next.id }, "reset")
+    applyView({ dashboardId: next.id }, isFullView(panel) ? "navigate" : "reset")
     setReturnTo(null)
     setLinkNotice("")
   }
@@ -179,10 +181,20 @@ export function useViewActions(
     setMobileSidebar(false)
   }
 
-  function duplicateDashboard() {
+  async function duplicateDashboard(source: Dashboard = dashboard) {
     if (bundleImportActive.current) return
-    ++openRequest.current
-    const copy = copyOfDashboard(dashboard)
+    const request = ++openRequest.current
+    if (source.id !== dashboard.id) {
+      if (busy || ((dirty || widgetDraftDirty) && !await confirmDiscard())) return
+      try {
+        source = (await backend.load(source)).dashboard
+      } catch (error) {
+        if (request === openRequest.current) setError(error instanceof Error ? error.message : "Could not open dashboard")
+        return
+      }
+      if (request !== openRequest.current) return
+    }
+    const copy = copyOfDashboard(source)
     resetView(copy)
     reset(copy)
     setSaved("")
@@ -191,33 +203,46 @@ export function useViewActions(
     setMessage("Dashboard duplicated. Save it to add the copy to your library.")
   }
 
-  async function deleteDashboard() {
+  async function deleteDashboard(target: Dashboard = dashboard) {
     if (busy) return
     const request = ++openRequest.current
     if (
-      !await confirmation.ask({ title: "Delete dashboard?", description: `Delete “${dashboard.title}” from the workspace? This cannot be undone.`, action: "Delete dashboard" })
+      !await confirmation.ask({ title: "Delete dashboard?", description: `Delete “${target.title}” from the workspace? This cannot be undone.`, action: "Delete dashboard" })
     )
       return
     if (request !== openRequest.current) return
-    const id = dashboard.id
+    const id = target.id
+    const open = id === dashboard.id
     setBusy(true)
     setError("")
     try {
       const remaining = dashboards.filter((item) => item.id !== id)
-      await backend.remove(id, remaining, etags.current.get(id))
+      const etag = open ? etags.current.get(id) : (await backend.load(target)).etag
+      await backend.remove(id, remaining, etag)
       etags.current.delete(id)
       setDashboards((items) => items.filter((item) => item.id !== id))
       if (request !== openRequest.current) return
-      // An example opens the next stored dashboard; live, the workspace starts a new draft.
-      const stored = backend.afterDelete(remaining)
-      const next = stored ?? newDashboard()
-      ++openRequest.current
-      resetView(next)
-      reset(next)
-      setSaved(stored ? documentFingerprint(next) : "")
-      enterEdit()
-      close()
-      setMessage("Dashboard deleted.")
+      if (open && panel === "dashboards" && remaining.length) {
+        // Deleted from the library, which stays on screen: the next saved dashboard waits behind it.
+        const next = await backend.load(remaining[0])
+        if (next.etag) etags.current.set(next.dashboard.id, next.etag)
+        ++openRequest.current
+        exitEdit()
+        applyView({ dashboardId: next.dashboard.id }, "keep")
+        reset(next.dashboard)
+        setSaved(documentFingerprint(next.dashboard))
+      } else if (open) {
+        // An example opens the next stored dashboard; live, the workspace starts a new draft.
+        const stored = backend.afterDelete(remaining)
+        const next = stored ?? newDashboard()
+        ++openRequest.current
+        resetView(next)
+        reset(next)
+        setSaved(stored ? documentFingerprint(next) : "")
+        enterEdit()
+        close()
+      }
+      setMessage(open ? "Dashboard deleted." : `Deleted ${target.title}.`)
     } catch (error) {
       setError(
         error instanceof Error ? error.message : "Could not delete dashboard.",
@@ -252,7 +277,8 @@ export function useViewActions(
 
   async function moveDashboard(id: string, folder?: string) {
     if (busy) return
-    if (id === dashboard.id) {
+    // The open dashboard is a draft, so its new folder is saved with it. From the library a clean one moves at once.
+    if (id === dashboard.id && (dirty || panel !== "dashboards")) {
       update({ ...dashboard, folder })
       enterEdit()
       setMessage("Dashboard moved. Save to keep its new location.")
@@ -270,6 +296,10 @@ export function useViewActions(
       setDashboards((items) =>
         items.map((item) => (item.id === id ? moved : item)),
       )
+      if (id === dashboard.id) {
+        reset(moved)
+        setSaved(documentFingerprint(moved))
+      }
       setMessage(`Moved ${moved.title} to ${folder || "workspace root"}.`)
     } catch (error) {
       setError(

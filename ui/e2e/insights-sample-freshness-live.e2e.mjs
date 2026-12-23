@@ -35,7 +35,7 @@ try {
       await openDashboardEditor(page);
       await tile.getByRole("button", { name: "Edit Old returned samples · expected", exact: true }).click();
       const editor = page.getByRole("region", { name: "Widget editor" });
-      await editor.getByRole("tab", { name: "Style" }).click();
+      await editor.getByRole("tab", { name: "Look" }).click();
       await editor.getByRole("spinbutton", { name: "Warn when last valid sample is older than (seconds)" }).fill("300");
       await tile.locator("[data-stale-observation]").waitFor();
       await editor.getByRole("button", { name: "Apply changes" }).click();

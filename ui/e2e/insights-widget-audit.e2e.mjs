@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectGammaOption, respondToGammaConfirmation, activateDashboardAction, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, selectGammaOption, respondToGammaConfirmation, activateDashboardAction, dashboardSaveButton, openFromLibrary } from "./gamma-controls.mjs";
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 // Renderer/editor audit using deterministic normalized API responses. Real Go
 // adapters and durable persistence are exercised by the separate live suites.
@@ -443,7 +443,7 @@ async function editingAudit() {
     await editWidget(page, kind)
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     assert.equal(await page.locator("select").count(), 0)
-    await editor(page).getByRole("tab", { name: "Style", exact: true }).click()
+    await editor(page).getByRole("tab", { name: "Look", exact: true }).click()
     await editor(page).getByLabel("Decimal places", { exact: true }).fill("3")
     await editor(page).getByLabel("Background", { exact: true }).fill("#eef3eb")
     await editor(page).getByLabel("Text color", { exact: true }).fill("#24392c")
@@ -483,7 +483,7 @@ async function editingAudit() {
     assert.equal(requests.filter(request => request.query === originalQuery).length, beforeStyle, "Cosmetic edits must reuse existing query data")
     await editWidget(page, kind)
     await screenshot(page, `editor-${kind}-390.png`)
-    await editor(page).getByRole("tab", { name: "Query", exact: true }).click()
+    await editor(page).getByRole("tab", { name: "Question", exact: true }).click()
     const query = editor(page).getByRole("textbox", { name: kind === "traces" ? /^TraceQL query/ : /^PromQL query/ })
     assert.equal(await query.evaluate(element => getComputedStyle(element).resize), "none", "Gamma query textareas must retain their responsive layout")
     const edited = kind === "traces" ? '{ name = "audit_traces_edited" }' : `audit_${kind}_edited`
@@ -494,7 +494,7 @@ async function editingAudit() {
     await page.waitForLoadState("networkidle")
     assert.equal(requests.filter(request => request.query === edited).length, beforeDraft + 1, "One settled query edit previews once before Apply")
     if (kind === "gauge") {
-      await editor(page).getByRole("tab", { name: "Options", exact: true }).click()
+      await editor(page).getByRole("tab", { name: "Reading", exact: true }).click()
       await editor(page).getByRole("textbox", { name: "Meter label", exact: true }).fill("Edited capacity")
     }
     await editor(page).getByRole("button", { name: "Run query", exact: true }).click()
@@ -571,30 +571,28 @@ async function confirmationAudit(width) {
     await openDashboardEditor(page)
     await page.getByLabel("Dashboard title", { exact: true }).fill("Unpublished audit draft")
     const navigate = async () => {
-      const link = page.getByRole("navigation", { name: "Dashboard library", exact: true }).getByRole("button", { name: "Audit destination", exact: true })
-      if (!(await link.isVisible())) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-      await link.click()
+      await openFromLibrary(page, "Audit destination")
       const dialog = page.getByRole("alertdialog")
       await dialog.waitFor(); await withinViewport(page, dialog)
       assert.equal(await dialog.getByRole("button", { name: "Cancel", exact: true }).evaluate(element => element === document.activeElement), true)
       await page.keyboard.press("Tab")
-      assert.equal(await dialog.getByRole("button", { name: "Discard changes", exact: true }).evaluate(element => element === document.activeElement), true, "Tab must stay in the top confirmation rather than the underlying drawer")
+      assert.equal(await dialog.getByRole("button", { name: "Discard changes", exact: true }).evaluate(element => element === document.activeElement), true, "Tab must stay in the top confirmation rather than the page under it")
       await page.keyboard.press("Shift+Tab")
       return dialog
     }
+    // Staying leaves the library open, which says what is unsaved and goes back to it.
+    const returnToDraft = () => page.getByRole("button", { name: "Go back to it", exact: true }).click()
     const firstDialog = await navigate(); await page.keyboard.press("Escape")
     await firstDialog.waitFor({ state: "hidden" })
-    if (width < 600) {
-      assert.equal(await page.getByRole("dialog", { name: "Insights navigation", exact: true }).isVisible(), true, "Escape should dismiss only the top confirmation")
-      assert.equal(await page.evaluate(() => document.body.style.overflow), "hidden", "Drawer should retain its scroll lock after cancelling the nested dialog")
-    }
+    await returnToDraft()
     assert.equal(await page.getByLabel("Dashboard title", { exact: true }).inputValue(), "Unpublished audit draft")
     await navigate(); await respondToGammaConfirmation(page, "Cancel")
+    await returnToDraft()
     assert.equal(new URL(page.url()).searchParams.get("dashboard"), "audit")
     await navigate(); await screenshot(page, `confirmation-${width}.png`)
     await respondToGammaConfirmation(page, "Discard changes")
     await page.getByRole("heading", { name: "Audit destination", exact: true }).waitFor()
-    assert.notEqual(await page.evaluate(() => document.body.style.overflow), "hidden", "Accepted navigation should release both modal and drawer scroll locks")
+    assert.notEqual(await page.evaluate(() => document.body.style.overflow), "hidden", "Accepted navigation should release the scroll lock")
     assert.equal(documents.get("audit").title, "Every widget audit")
     await activateDashboardAction(page, "Manage dashboards")
     const manager = page.getByRole("region", { name: "Manage dashboards", exact: true })

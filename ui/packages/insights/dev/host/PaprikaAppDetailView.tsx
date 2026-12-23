@@ -87,6 +87,8 @@ export function PaprikaAppDetailView({
   onDeployRelease,
   onAttachDashboard,
 }: PaprikaAppDetailViewProps) {
+  // The dev host's sample applications always carry a goal.
+  const { sloActual = 0, sloTarget = 0 } = application
   const {
     alertRules,
     events,
@@ -944,9 +946,9 @@ export function PaprikaAppDetailView({
                     title="Service level objective"
                     badge={
                       <StatusPill
-                        tone={application.sloActual >= application.sloTarget ? "healthy" : "degraded"}
+                        tone={sloActual >= sloTarget ? "healthy" : "degraded"}
                         label={
-                          application.sloActual >= application.sloTarget
+                          sloActual >= sloTarget
                             ? "Within budget"
                             : "Burning budget"
                         }
@@ -958,11 +960,11 @@ export function PaprikaAppDetailView({
                       30d availability
                     </dt>
                     <dd className="border-b border-rule-faint py-1 text-right font-mono text-note font-semibold tabular-nums text-foreground">
-                      {application.sloActual.toFixed(2)}%
+                      {sloActual.toFixed(2)}%
                     </dd>
                     <dt className="py-1 text-note text-muted-foreground">Target</dt>
                     <dd className="py-1 text-right font-mono text-note tabular-nums text-muted-foreground">
-                      {application.sloTarget.toFixed(2)}%
+                      {sloTarget.toFixed(2)}%
                     </dd>
                   </dl>
                 </Blueprint>
