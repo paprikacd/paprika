@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import GithubSlugger from 'github-slugger';
+import { renderBoards, renderTimeline, renderWall } from './line/render.mjs';
 import { jsonScript, pageStructuredData, repositoryURL, siteURL } from './structured-data.mjs';
 import { renderDashboardDemo, renderGalleryPreview } from './article-demos.js';
 import { registerMdxComponents } from './docs-components.mjs';
@@ -77,7 +78,7 @@ export function annotateAnalyticsLinks(html, route) {
     if (target.origin === 'https://github.com' && /^\/paprikacd\/paprika\/releases\/download\/[^/]+\/paprika_[^/]+\.(?:tar\.gz|zip)$/.test(target.pathname)) event = 'cli_download';
     if (target.origin === new URL(siteURL).origin) {
       if (target.pathname === '/paprika/docs/getting-started/' || (target.pathname === '/paprika/' && target.hash === '#get-started')) event = 'get_started';
-      else if (target.pathname === '/paprika/tour.html') event = 'demo_open';
+      else if (['/paprika/tour.html', '/paprika/insights.html'].includes(target.pathname)) event = 'demo_open';
       else if (target.pathname.startsWith('/paprika/docs/')) event = 'docs_open';
       else if (target.pathname.startsWith('/paprika/blog/')) event = 'blog_open';
       else if (target.pathname.startsWith('/paprika/compare/')) event = 'compare_open';
@@ -917,30 +918,26 @@ function rss(manifest) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/elements/1.1/"><channel><title>Paprika engineering blog</title><link>${siteURL}blog/</link><description>Engineering notes on Kubernetes delivery, observability and dashboard design.</description><language>en</language><atom:link href="${siteURL}feed.xml" rel="self" type="application/rss+xml"/>${[...manifest.posts].sort((left, right) => right.date.localeCompare(left.date)).map((post) => `<item><title>${escapeXML(post.title)}</title><link>${publicURL(post.route)}</link><guid isPermaLink="true">${publicURL(post.route)}</guid><description>${escapeXML(post.description)}</description><category>${escapeXML(post.category)}</category><dc:date>${post.date}</dc:date></item>`).join('')}</channel></rss>\n`;
 }
 
-function featuredPosts(manifest) {
-  const latest = [...manifest.posts].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 3);
-  return `<ol class="reading-list">${latest.map((post) => `<li>
-    <a class="reading-thumb" href="./${post.route}" aria-label="Read ${escapeHTML(post.title)}"><img src="./${post.cover.src}" alt="" width="1200" height="675" loading="lazy" decoding="async"/></a>
-    <div class="reading-meta"><span>${escapeHTML(post.category)}</span><span>Engineering</span></div>
-    <div class="reading-copy"><h3><a href="./${post.route}">${escapeHTML(post.title)}</a></h3><p>${escapeHTML(post.description)}</p></div>
-    <a class="reading-open" href="./${post.route}" aria-label="Read ${escapeHTML(post.title)}">Read article <span aria-hidden="true">→</span></a>
-  </li>`).join('')}</ol>`;
-}
+const articleLinks = (posts) => `<p class="pl-links">${posts.map((post) => `<a class="pl-doc" href="./${post.route}">${escapeHTML(post.title)}</a>`).join('')}</p>`;
+const featuredPosts = (manifest) => articleLinks([...manifest.posts].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 3));
+const dashboardArticles = (manifest) => articleLinks(dashboardPosts(manifest).slice(0, 3));
 
-function dashboardArticles(manifest) {
-  const selection = dashboardPosts(manifest).slice(0, 3);
-  return `<section class="chart-showcase-reading" aria-labelledby="dashboard-notes-title">
-    <div class="chart-showcase-reading-head">
-      <div><p class="chart-showcase-context-label">Engineering field notes / Dashboarding</p>
-        <h3 id="dashboard-notes-title">Build charts that make a decision easier.</h3>
-        <p>Go beyond the gallery: discover the right signals, select an honest visual form and verify the live result.</p></div>
-      <a href="./blog/" class="link-arrow">All engineering articles</a>
-    </div>
-    <div class="chart-showcase-reading-grid">${selection.map((post) => `<a class="chart-reading-card" href="./${post.route}">
-      <img src="./${post.cover.src}" alt="" width="1200" height="675" loading="lazy" decoding="async"/>
-      <span class="chart-reading-card-body"><small>${escapeHTML(post.category)} / Field note</small><strong>${escapeHTML(post.title)}</strong><span>Read article <span aria-hidden="true">↗</span></span></span>
-    </a>`).join('')}</div>
-  </section>`;
+/** Fill a hand-written page: its JSON-LD from its own title and description, and each <!-- name:start --><!-- name:end --> part. */
+function fillPage(path, route, parts) {
+  if (!existsSync(path)) return;
+  const content = readFileSync(path, 'utf8');
+  const decode = new MarkdownIt().utils.unescapeAll;
+  const title = decode(content.match(/<title>([^<]+)<\/title>/)?.[1] || '');
+  const description = decode(content.match(/<meta name="description" content="([^"]+)"/)?.[1] || '');
+  assert.ok(title && description, `${route || 'Homepage'} metadata is required for structured data`);
+  const structured = jsonScript(pageStructuredData({ route, title, description }));
+  const marker = /<!-- structured-data:start -->[\s\S]*?<!-- structured-data:end -->/g;
+  assert.equal([...content.matchAll(marker)].length, 1, `${route || 'Homepage'} needs one structured-data placeholder`);
+  const all = { 'structured-data': () => `<script type="application/ld+json">${structured}</script>`, ...parts };
+  writeFileSync(path, Object.entries(all).reduce((html, [name, render]) => html.replace(
+    new RegExp(`<!-- ${name}:start -->[\\s\\S]*?<!-- ${name}:end -->`),
+    () => `<!-- ${name}:start -->\n${render()}\n<!-- ${name}:end -->`,
+  ), content));
 }
 
 export function buildContent(output) {
@@ -989,25 +986,12 @@ export function buildContent(output) {
   writeFileSync(join(destination, 'feed.xml'), rss(manifest));
   writeFileSync(join(destination, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${siteURL}sitemap.xml\n`);
   writeFileSync(join(destination, 'search-index.json'), JSON.stringify(manifest.docs.map((item) => ({ title: item.title, description: item.description, section: item.section, href: item.route, text: rendered.get(item.source).text }))) + '\n');
-  const routes = ['', 'tour.html', 'charts/', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)];
+  const routes = ['', 'insights.html', 'tour.html', 'charts/', 'kubernetes/', 'compare/', 'tools/', 'examples/', 'docs/', 'blog/', ...items.map((item) => item.route)];
   writeFileSync(join(destination, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${routes.map((route) => `<url><loc>${publicURL(route)}</loc></url>`).join('')}</urlset>\n`);
-  const homepage = join(destination, 'index.html');
-  if (existsSync(homepage)) {
-    const content = readFileSync(homepage, 'utf8');
-    assert.equal([...content.matchAll(/<!-- dashboard-articles:start -->[\s\S]*?<!-- dashboard-articles:end -->/g)].length, 1,
-      'Homepage needs one dashboard articles placeholder');
-    const decode = new MarkdownIt().utils.unescapeAll;
-    const title = decode(content.match(/<title>([^<]+)<\/title>/)?.[1] || '');
-    const description = decode(content.match(/<meta name="description" content="([^"]+)"/)?.[1] || '');
-    assert.ok(title && description, 'Homepage metadata is required for structured data');
-    const marker = /<!-- structured-data:start -->[\s\S]*?<!-- structured-data:end -->/g;
-    assert.equal([...content.matchAll(marker)].length, 1, 'Homepage needs one structured-data placeholder');
-    const structured = jsonScript(pageStructuredData({ route: '', title, description }));
-    writeFileSync(homepage, content
-      .replace(marker, () => `<!-- structured-data:start -->\n<script type="application/ld+json">${structured}</script>\n<!-- structured-data:end -->`)
-      .replace(/<!-- featured-posts:start -->[\s\S]*?<!-- featured-posts:end -->/, `<!-- featured-posts:start -->\n${featuredPosts(manifest)}\n<!-- featured-posts:end -->`)
-      .replace(/<!-- dashboard-articles:start -->[\s\S]*?<!-- dashboard-articles:end -->/, `<!-- dashboard-articles:start -->\n${dashboardArticles(manifest)}\n<!-- dashboard-articles:end -->`));
-  }
+  fillPage(join(destination, 'index.html'), '', { 'chart-wall': renderWall, 'featured-posts': () => featuredPosts(manifest) });
+  fillPage(join(destination, 'insights.html'), 'insights.html', {
+    'insights-timeline': renderTimeline, 'insights-boards': renderBoards, 'dashboard-articles': () => dashboardArticles(manifest),
+  });
   const gaConfig = readGAConfig();
   for (const route of [...routes, '404.html']) {
     const path = join(destination, route.endsWith('.html') ? route : `${route}index.html`);

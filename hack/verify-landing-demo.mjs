@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node hack/verify-landing-demo.mjs <built-directory>
-// Checks the public demo console at <built-directory>/demo and the landing chapter that opens it.
+// Checks the public demo console at <built-directory>/demo and the pages that open it.
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -60,36 +60,36 @@ const overview = exampleSource.match(/export const exampleDashboard: Dashboard =
 assert.ok(overview, 'example.ts no longer declares exampleDashboard with a literal id');
 const library = new Set([overview[1], ...widgets.keys()]);
 
-// 3. The landing chapter.
+// 3. The Insights demo page, which lists the whole library, and the counts on the front page.
 const landing = readFileSync(join(built, 'index.html'), 'utf8');
-assert.match(landing, /<section id="dashboards" class="chart-showcase dashboard-demo/, 'Landing page is missing the #dashboards chapter');
-const frame = landing.match(/<iframe id="dashboard-demo-frame"[^>]*\bdata-src="([^"]+)"[^>]*>/);
-assert.ok(frame, 'Landing page is missing #dashboard-demo-frame with a data-src');
-// The script loads the console when the chapter is near; markup that loads it would also load it without JavaScript.
-assert.doesNotMatch(frame[0], /\ssrc="/, 'The demo frame must not load from the markup');
-assert.match(landing, /data-demo-fallback>[^<]*<a href="\.\/demo\/dashboard\/insights\/\?example=1&amp;dashboard=/, 'The demo frame needs a plain link for browsers without JavaScript');
-const links = [...landing.matchAll(/<a\b[^>]*\bdata-demo-dashboard="([^"]+)"[^>]*>/g)].map(match => {
+const insights = readFileSync(join(built, 'insights.html'), 'utf8');
+assert.match(landing, /<a [^>]*class="[^"]*pl-btn-primary" href="\.\/insights\.html"[^>]*>/, 'The front page must open the Insights demo');
+assert.match(landing, /<span class="pl-anchor" id="dashboards">/, 'Older links to #dashboards must still land on Insights');
+const links = [...insights.matchAll(/<a\b[^>]*\bdata-demo-dashboard="([^"]+)"[^>]*>/g)].map(match => {
   const attribute = (name) => decode(match[0].match(new RegExp(`\\b${name}="([^"]*)"`))?.[1] ?? '');
-  return { id: match[1], href: attribute('href'), count: attribute('data-demo-widgets'), description: attribute('data-demo-description') };
+  return { id: match[1], href: attribute('href'), count: attribute('data-demo-widgets'), description: attribute('title') };
 });
-assert.ok(links.length > 0, 'Landing page lists no demo dashboards');
+assert.ok(links.length > 0, 'The Insights demo page lists no dashboards');
 for (const link of links) {
-  assert.ok(library.has(link.id), `Landing page links a dashboard the demo does not have: ${link.id}`);
+  assert.ok(library.has(link.id), `The Insights demo page links a dashboard the demo does not have: ${link.id}`);
   assert.equal(link.href, `./demo/dashboard/insights/?example=1&dashboard=${link.id}`, `Demo link for ${link.id} must be its deep link`);
   assert.ok(link.description.length >= 20, `Demo link for ${link.id} needs a description`);
-  if (link.count && widgets.has(link.id)) assert.equal(Number(link.count), widgets.get(link.id), `Landing page states ${link.count} widgets for ${link.id}; the example has ${widgets.get(link.id)}`);
+  if (link.count && widgets.has(link.id)) assert.equal(Number(link.count), widgets.get(link.id), `The Insights demo page states ${link.count} widgets for ${link.id}; the example has ${widgets.get(link.id)}`);
 }
 const listed = new Set(links.map(link => link.id));
-for (const id of library) assert.ok(listed.has(id), `Landing page does not list the example dashboard ${id}`);
-assert.equal(decode(frame[1]), links[0].href, 'The demo frame must open the first listed dashboard');
-// The chapter also opens the chart browser, and states how many chart types it shows.
-assert.match(landing, /<a href="\.\/demo\/dashboard\/insights\/\?view=charts" data-demo-view="charts" data-demo-description="[^"]{20,}"/, 'Landing page needs a tab that opens the chart browser');
+assert.equal(listed.size, links.length, 'The Insights demo page lists a dashboard twice');
+for (const id of library) assert.ok(listed.has(id), `The Insights demo page does not list the example dashboard ${id}`);
+assert.match(insights, /<a [^>]*class="[^"]+" href="\.\/demo\/dashboard\/insights\/\?view=charts" data-demo-view="charts">/, 'The Insights demo page needs a link to the chart browser');
 const chartTypes = (readFileSync(join(project, 'ui/packages/insights/src/chart-browser/chart-types.ts'), 'utf8').match(/^    group: "/gm) ?? []).length;
-const statedCharts = landing.match(/<strong data-demo-charts>(\d+)<\/strong>/);
-assert.ok(chartTypes > 0 && statedCharts && Number(statedCharts[1]) === chartTypes, `Landing page states ${statedCharts?.[1]} chart types; the chart browser has ${chartTypes}`);
-const stated = landing.match(/<strong data-demo-count>(\d+)<\/strong>/);
-assert.ok(stated && Number(stated[1]) === library.size, `Landing page states ${stated?.[1]} example dashboards; the demo has ${library.size}`);
-assert.doesNotMatch(landing, /\b(?:thirty example dashboards|thirty-one chart types|all thirty dashboards)\b/i, 'Landing page prose contains stale dashboard or chart-type counts');
-for (const asset of ['dashboard-demo.js', 'dashboard-demo.css']) assert.ok(existsSync(join(built, asset)), `Landing asset is missing: ${asset}`);
+const stated = (page, attribute) => Number(page.match(new RegExp(`<(?:strong|span) ${attribute}>(\\d+)<`))?.[1]);
+assert.ok(chartTypes > 0);
+assert.equal(stated(insights, 'data-demo-charts'), chartTypes, 'The Insights demo page states the wrong number of chart types');
+assert.equal(stated(insights, 'data-demo-count'), library.size, 'The Insights demo page states the wrong number of dashboards');
+assert.equal(stated(landing, 'data-dashboard-count'), library.size, 'The front page states the wrong number of dashboards');
+// The page's own six boards are drawn at build time.
+const drawn = [...insights.matchAll(/data-board-charts="(\d)"/g)].length;
+assert.equal(drawn, [...insights.matchAll(/data-board="(\d)"/g)].length, 'Every dashboard on the line needs its charts');
+assert.ok(drawn >= 6 && insights.includes('class="dm-r"'), 'The Insights demo page has no timeline or too few dashboards');
+for (const asset of ['insights.js', 'insights.css']) assert.ok(existsSync(join(built, 'line', asset)), `Landing asset is missing: line/${asset}`);
 
-console.log(`Verified the public demo console (${files.length} files, ${total} B) and its ${library.size} dashboards on the landing page.`);
+console.log(`Verified the public demo console (${files.length} files, ${total} B) and its ${library.size} dashboards.`);

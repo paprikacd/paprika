@@ -4,15 +4,17 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 landing="${repo_root}/landing/index.html"
+copy_script="${repo_root}/landing/line/copy.js"
+styles="${repo_root}/landing/line/base.css"
 cli_docs="${repo_root}/docs/cli.md"
 getting_started="${repo_root}/docs/getting-started.md"
 
-python3 - "${landing}" <<'PY'
+python3 - "${landing}" "${copy_script}" "${styles}" <<'PY'
 import re
 import sys
 from html.parser import HTMLParser
 
-landing_path = sys.argv[1]
+landing_path, script_path, styles_path = sys.argv[1:]
 html = open(landing_path, encoding="utf-8").read()
 
 class Node:
@@ -91,24 +93,26 @@ for node in nodes:
         ids[node_id] = node
 
 install = "curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | sh"
-login = "paprika login --server https://paprika.benebsworth.com"
-status = "paprika status"
-pin = "curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | PAPRIKA_VERSION=vX.Y.Z sh"
-install_dir = 'curl -fsSL https://raw.githubusercontent.com/paprikacd/paprika/master/install.sh | PAPRIKA_INSTALL_DIR="$HOME/.local/bin" sh'
+check = "kubectl get pods -n paprika-system paprika login --server https://paprika.example.com paprika status"
+helm = (
+    "helm install paprika oci://ghcr.io/paprikacd/charts/paprika \\ --version VERSION --namespace paprika-system --create-namespace \\ "
+    "--set manager.image.repository=ghcr.io/paprikacd/paprika \\ --set manager.image.tag=VERSION"
+)
 expected_targets = {
+    "install-operator-command": helm,
     "install-latest-command": install,
-    "install-version-command": pin,
-    "install-dir-command": install_dir,
+    "install-check-command": check,
     "mcp-codex-command": "codex mcp add paprika --url https://paprika.example.com/mcp codex mcp login paprika",
     "mcp-claude-command": "claude mcp add --scope user --transport http paprika https://paprika.example.com/mcp claude mcp login paprika",
-    "mcp-endpoint-command": "https://paprika.example.com/mcp",
-    "observe-codex-command": "npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client codex",
-    "observe-claude-command": "npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client claude",
+    "observe-codex-command": "codex mcp add paprika_observe --url https://paprika.example.com/observe/mcp codex mcp login paprika_observe",
+    "observe-claude-command": "claude mcp add --scope user --transport http paprika_observe https://paprika.example.com/observe/mcp claude mcp login paprika_observe",
 }
+# The commands for one agent show at a time; the switch between them is on the page.
+switched = {"mcp-codex-command", "observe-codex-command"}
 
 for target, command in expected_targets.items():
-    if target not in ids or not visible(ids[target]) or ids[target].text() != command:
-        fail(f"copy target {target!r} must contain the exact visible command")
+    if target not in ids or visible(ids[target]) == (target in switched) or ids[target].text() != command:
+        fail(f"copy target {target!r} must contain the exact command, visible unless it is behind the agent switch")
 
 buttons = [node for node in nodes if node.tag == "button" and "data-copy-target" in node.attrs]
 if len(buttons) != len(expected_targets):
@@ -121,32 +125,26 @@ for button in buttons:
     if target not in expected_targets or target in button_targets:
         fail(f"copy target {target!r} must be expected and unique")
     button_targets.add(target)
-    describedby = button.attrs.get("aria-describedby")
-    family = "mcp" if target.startswith("mcp-") else ("observe" if target.startswith("observe-") else "install")
-    if describedby != f"{family}-copy-guidance" or button.attrs.get("data-copy-feedback") != f"{family}-copy-feedback":
-        fail(f"copy control for {target!r} must reference its section fallback guidance")
+    family = "install" if target.startswith("install-") else "mcp"
+    if button.attrs.get("data-copy-feedback") != f"{family}-copy-feedback":
+        fail(f"copy control for {target!r} must report to its section's status line")
+if not any(node.attrs.get("data-set-scene") == "codex" for node in nodes):
+    fail("the Codex commands need the switch that shows them")
 
-for region_id in ("install-copy-feedback", "mcp-copy-feedback", "observe-copy-feedback"):
+for region_id in ("install-copy-feedback", "mcp-copy-feedback"):
     region = ids.get(region_id)
     if not region or not visible(region) or region.attrs.get("role") != "status" or region.attrs.get("aria-live") != "polite":
         fail(f"{region_id} must be a polite visible status region")
-    if "sr-only" in region.classes:
-        fail(f"{region_id} must be visually available")
-
-for guidance_id in ("install-copy-guidance", "mcp-copy-guidance", "observe-copy-guidance"):
-    guidance = ids.get(guidance_id)
-    if not guidance or not visible(guidance) or "select" not in guidance.text().lower() or "copy" not in guidance.text().lower():
-        fail(f"{guidance_id} must give visible manual-copy recovery guidance")
 
 def has_anchor(container, href, text):
     return any(node.tag == "a" and visible(node) and node.attrs.get("href") == href and node.text() == text for node in container.descendants())
 
-nav = next((node for node in nodes if node.tag == "header" and "nav" in node.classes), None)
-hero = next((node for node in nodes if node.tag == "section" and "hero" in node.classes), None)
-if not nav or not has_anchor(nav, "#get-started", "Get started"):
-    fail("nav must link to the self-hosted getting started section")
-if not hero or not has_anchor(hero, "#get-started", "Start self-hosting"):
-    fail("hero must link to the self-hosted getting started section")
+nav = next((node for node in nodes if node.tag == "header"), None)
+hero = ids.get("top")
+if not nav or not has_anchor(nav, "#get-started", "Install"):
+    fail("nav must link to the install section")
+if not hero or not has_anchor(hero, "#get-started", "Install on your cluster"):
+    fail("hero must link to the install section")
 
 skip = next((node for node in nodes if node.tag == "a" and "skip-link" in node.classes), None)
 main = ids.get("main-content")
@@ -156,38 +154,31 @@ if not skip or not anchors or anchors[0] is not skip or skip.attrs.get("href") !
 if not main or main.tag != "main" or main.attrs.get("tabindex") != "-1":
     fail("main content must be a programmatically focusable skip target")
 
-latest_checksum = "https://github.com/paprikacd/paprika/releases/latest/download/checksums.txt"
-pinned_checksum = "https://github.com/paprikacd/paprika/releases/download/vX.Y.Z/checksums.txt"
-links = [node.attrs.get("href") for node in nodes if node.tag == "a"]
-if latest_checksum not in links:
-    fail("missing real latest-release checksum audit link")
-if pinned_checksum in links:
-    fail("pinned checksum URL pattern must be text, not a broken placeholder link")
-if pinned_checksum not in parser.root.text():
-    fail("missing visible pinned checksum URL pattern")
-
-install_section = ids.get("install")
+install_section = ids.get("get-started")
 visible_install = install_section.text() if install_section else ""
-for phrase in ("Darwin", "Linux", "amd64", "arm64", "PAPRIKA_VERSION", "PAPRIKA_INSTALL_DIR", "checksum", "sudo", "PATH", "Homebrew", "Build from source"):
-    if phrase.lower() not in visible_install.lower():
+for phrase in ("macOS", "Linux", "amd64", "checks the download", "never uses sudo", "VERSION", "without the v"):
+    if phrase not in visible_install:
         fail(f"install section missing visible {phrase!r} guidance")
-if "never invokes" not in visible_install.lower() or "sudo" not in visible_install.lower() or "not yet supported" not in visible_install.lower():
-    fail("install section must explicitly state the no-sudo and unsupported-Homebrew boundaries")
-if "git clone https://github.com/paprikacd/paprika.git" not in visible_install:
-    fail("install section must show the canonical source clone URL")
+install_links = [node.attrs.get("href") for node in install_section.descendants() if node.tag == "a"]
+for link in ("https://github.com/paprikacd/paprika/releases", "./docs/getting-started/", "./docs/cli/"):
+    if link not in install_links:
+        fail(f"install section must link {link}")
 
-script = "\n".join("".join(node.data) for node in nodes if node.tag == "script")
+script = open(script_path, encoding="utf-8").read()
 script = re.sub(r"/\*.*?\*/|//[^\n]*", "", script, flags=re.S)
 for invariant in ("navigator.clipboard", "document.execCommand", "previousFocus", "isConnected", "focus({ preventScroll: true })", "WeakMap", "feedbackStates", "clearTimeout", "requestAnimationFrame"):
     if invariant not in script:
         fail(f"copy behavior missing {invariant!r}")
+if "select the command text and copy it manually" not in script.lower():
+    fail("a failed copy must say how to copy by hand")
 if "initiatingButton" in script:
     fail("async copy handlers must not reclaim focus after the user moves on")
 if not re.search(r"previousFeedback\.owner\.textContent\s*=\s*previousFeedback\.defaultLabel", script):
     fail("superseding feedback must synchronously restore the previous button label")
 if "innerHTML" in script:
     fail("copy behavior must not use an innerHTML sink")
-if not re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", html) or ":focus-visible" not in html or ".skip-link:focus-visible" not in html:
+styles = open(styles_path, encoding="utf-8").read()
+if not re.search(r"@media\s*\(prefers-reduced-motion:\s*reduce\)", styles) or ":focus-visible" not in styles or ".skip-link:focus-visible" not in styles:
     fail("missing reduced-motion or focus-visible CSS")
 if re.search(r"v0\.1\.0[^<\n]*first release", html, re.I):
     fail("landing must not claim an unreleased v0.1.0 release")

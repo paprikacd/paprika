@@ -1,60 +1,50 @@
 # Landing design system
 
-The landing page uses the Paprika console's visual language: a technical instrument board for source, release, and cluster evidence. Keep product screenshots and configuration illustrations visibly distinct. Product captures on this page come from the real console connected to a local synthetic fleet; they do not represent customer deployments.
+Three kinds of page live here, each with its own stylesheets: the front page and the Insights demo ("one line", in [`line/`](line/)), the captured console tour (`tour.html`, `site.css`, `gamma-ui.*`), and the documentation and blog (`content.css`).
 
-## Foundations
+## One line
 
-| Role | Value | Use |
-| --- | --- | --- |
-| Paper | `#f2f2f3` | Main background |
-| White | `#ffffff` | Console captures and figure plates |
-| Navy | `#1d2d3d` | Navigation, evidence, community, terminal |
-| Steel | `#5980a6` | Accent and selected mechanisms |
-| Steel dark | `#416180` | Readable actions and links on paper |
-| Steel pale | `#e7f0f8` | Promotion chapter |
-| Text | `#1d1f20` | Copy on light backgrounds |
+The front page is one route through one wheat field. A commit enters on the left, and the black line it travels on runs down the whole page: through each section's stop, round the fork in the pipelines, up to the gate an agent needs opened, and home at the station in the footer. The parts of the picture mean something, so keep their meaning when you change them:
 
-The source of truth for tokens, type scales, and breakpoints is [`site.css`](site.css). Use Barlow for reading, Barlow Condensed for display and actions, and the system monospace stack for short technical labels. Keep square corners, restrained rules, and visible keyboard focus. Do not add fabricated status values, adoption metrics, customer logos, or testimonials to fill space.
+| In the picture | On the page |
+| --- | --- |
+| The mown line | The release route: solid where it has been, hollow where it is still to go |
+| The red stop | Where the release is now. One per picture |
+| Wheat and poppies | The stable release and the canary, by share of traffic |
+| The nearest hill | The latency curve, with releases marked on it |
+| The gate | `paprika:write`: shut until you open it |
 
-## Visual grammar
+- **Colour and type** are the console's Signal Line tokens, in [`line/tokens.css`](line/tokens.css): ink and paper, one paprika red for what is live, Barlow Condensed for display, Barlow to read, JetBrains Mono for things you type. Light and dark are one state, `<html data-theme>`, kept in the browser.
+- **Each fact once.** One heading, one lead and one picture that carries the point. No card grids, badges or repeated calls to action.
+- **Motion is slow and slight**, like wind through grass. The pictures are stills; `breeze.js` lets a slow breeze move them where WebGL is available, and does nothing for readers who ask for less motion. Never make motion carry information.
+- **Only what Paprika does today.** Check every sentence against the code before you change it, and label examples as sample data. Things in preview say so.
 
-Use recognizable software entities: Git revision cards, Application configuration, container Jobs, rendered manifests, Release records and Kubernetes resource stacks. Depth and light should help separate these entities. A decorative machine must not carry product meaning that is only recoverable from its caption.
+### How it is put together
 
-The delivery sections tell four distinct stories, each with one primary figure. The separate Charts chapter below is a public, interactive showcase rather than another delivery diagram:
+| File | What it does |
+| --- | --- |
+| `index.html`, `insights.html` | The pages, written by hand and complete without scripts. Examples stand in their first state; controls that need a script are `.js-only` |
+| `line/base.css`, `charts.css`, `home.css`, `insights.css` | The shared frame, the charts, and one file for each page |
+| `line/scene.js` | Named states in the markup: `data-scene`, `data-set-scene`, `data-when`, `data-states` |
+| `line/rollout.js`, `agents.js`, `timeline.js` | The examples with logic of their own. Each has a plain function that the tests call and a small part that draws it |
+| `line/charts.js` | Colours, large view, pointer readout and filters for charts that are already in the page |
+| `line/catalogue.mjs`, `boards.js` | Which charts hang where: the wall's 36, and the demo's six dashboards |
+| `line/chart-drawings/` | The drawings, made once with the console's chart library on sample data. They hold no ids and no scripts |
+| `line/render.mjs` | Puts the drawings and the first timeline into the pages when `build-content.mjs` runs |
 
-| Story | Diagram | Meaning |
-| --- | --- | --- |
-| Deployment | `diagrams/deployment.svg` | Application source resolves a revision; an optional Pipeline executes configured work; a Release renders and applies resources; health and sync observations return from the target. Stage/cluster is target configuration. |
-| Pipeline | `diagrams/pipeline-running.svg`, `pipeline-blocked.svg` | Container step dependencies, bounded parallel work, and a failed prerequisite preventing a dependent step from running. Outputs are declared references. |
-| Promotion | `diagrams/promotion.svg` | Separate management-cluster Application records select distinct workload targets. Verification Jobs run on the management cluster against the upstream environment. Production can retain its accepted Release while a candidate awaits approval. |
-| Resource evidence | `diagrams/evidence.svg` | A synthetic desired manifest and live object differ in a field. Sync comparison and health assessment remain distinct. |
+Opened straight from this folder, the front page shows a link where the chart wall goes; the assembled site has the wall. Stylesheet and script addresses carry a version (`?v=line-1`): raise it when the markup and the styles change together.
 
-Each figure has a purpose-built mobile composition. Keep labels as native SVG text and supply adjacent HTML explanation and useful alt text. The static diagrams use Anatomy isometric primitives; their generator, license notice and product semantics live in [`diagrams/`](diagrams/README.md). No moving 3D geometry is introduced by these figures.
+The chart wall shows each type in the console's chart browser once. When a type is added there, `hack/verify-landing-charts.mjs` fails until it has a drawing and an entry in `catalogue.mjs`.
 
-The earlier routing table, stage lift, environment conveyor, comparator and release press remain in the repository as previous explorations. They are no longer embedded in the landing page. Do not reintroduce multiple promotion metaphors or imply that an image/package travels between environment clusters.
+## Install and agents
 
-## Gamma components and effects
+The install section shows the Helm command for the operator first, then the command line installer, then how to check both. Addresses in examples are always `https://paprika.example.com`. Copy buttons say what happened, fall back to a selection when the clipboard is refused, and never take the keyboard's place. `hack/test-landing-install.sh` holds the exact commands.
 
-The maintained Gamma MCP implementations of MorphTabs, SpotlightSurface and ProgressStack inform [`gamma-ui.js`](gamma-ui.js) and [`gamma-ui.css`](gamma-ui.css). These small vanilla adaptations use Paprika's tokens and do not add a React runtime. Preserve the source provenance and contracts in [`docs/design/gamma-provenance.md`](../docs/design/gamma-provenance.md).
+## The gallery and the demo console
 
-- Tabs change readable explanatory panels, with a moving underline and short directional entrance for pointer input. Keyboard selection is immediate and uses Left/Right, Home and End.
-- Spotlight surfaces add a local pointer highlight behind meaningful copy and native actions. Keyboard focus gets a centered equivalent; touch keeps normal scrolling.
-- Process cards explain clearly labelled illustrative states. They do not simulate live telemetry, percentages or deployment progress.
-- Reduced motion removes movement. Content stays readable if JavaScript fails or is disabled. Hover must never reveal the only explanation or action.
+The full chart catalogue is built from `ui/packages/insights/lab` and published beneath `/paprika/charts/`. The product's own Insights console, in example mode, is published beneath `/paprika/demo/` (`hack/build-landing-demo.mjs`): only the Insights route, answering every query from fixtures in the bundle, and with no request leaving the site. It opens dark until a visitor picks a side.
 
-The page's versioned local stylesheet URLs prevent a newly published HTML page from using a previous cached layout. Bump the version suffix when changing these layout contracts.
-
-## Imagegen direction
-
-The built-in image generation tool produced [`gamma-delivery-vision.png`](../docs/design/gamma-delivery-vision.png) as an inspiration board. Its upright document cards, target islands, Pod stacks and quiet construction grid informed the native implementation. The generated board is design reference material and is not served as a factual product diagram. The full prompt and tool mode are recorded in [`gamma-imagegen-brief.md`](../docs/design/gamma-imagegen-brief.md).
-
-## Install and agent onboarding
-
-The CLI download hub uses native SVG platform motifs on dimensional plates, direct version-pinned macOS and Linux archives, architecture labels, checksums and an all-releases route. The Windows plate explicitly states that no native release is published. It must never imply an available `.exe`, MSI, PowerShell installer, or tested WSL route without new release evidence. The automatic shell installer remains separate from installing the Kubernetes operator.
-
-The Skills & MCP section presents the one repository-shipped Paprika operations skill and three client routes: Codex, Claude Code and other remote HTTP MCP clients. Every self-hosted example uses the clearly labelled `https://paprika.example.com/mcp` placeholder. The bundled plugin's hosted-fleet default is stated separately. Showing these options does not enable the server or change account permissions.
-
-Gamma CopyField's integrated action/recovery pattern informs the command surfaces; the existing clipboard implementation supplies fallback selection and avoids taking focus after asynchronous completion. Gamma DisclosureStack's visual pattern is adapted to native `<details>` elements for capability descriptions. Preserve selectable code, pending/success/failure feedback, named copy controls, and the read/write scope distinction.
+`insights.html` is the way in: six dashboards drawn in the page itself, then a link to every example dashboard in the console. `hack/verify-landing-demo.mjs` compares that list, its count and each stated widget count with the example library, and holds the demo to a size budget. Links to both must resolve on the GitHub Pages origin; never assume that the signed-in console is on the same domain.
 
 ## Captured console tour
 
@@ -66,31 +56,9 @@ Use steel focus plates and restrained amber attention cues, a changing screensho
 
 ## Content and review
 
-Check claims against the current [feature list](../docs/features.md), [getting-started guide](../docs/getting-started.md), [Pipeline guide](../docs/guides/pipelines.md), and [promotion guide](../docs/guides/environment-promotion.md). A Pipeline is optional for a Release. Staged promotion is a configured link between separate Applications.
+Check claims against the code, the [feature list](../docs/features.md), the [getting-started guide](../docs/getting-started.md), the [Pipeline guide](../docs/guides/pipelines.md) and the [promotion guide](../docs/guides/environment-promotion.md).
 
-Run `bash hack/test-landing-install.sh` from the repository root after editing install copy or markup. Review desktop and 390px layouts, keyboard navigation, horizontal console capture scrolling, reduced motion, no-JavaScript content, tab interactions, and all four diagram stories before publishing. The static page is deployed from `landing/` by `.github/workflows/gh-pages.yml` after a merge to `master`.
-
-## Public chart showcase
-
-The **Charts** landing chapter is the public home for the full interactive chart catalogue and 26 synthetic dashboard lenses. The source remains in `ui/packages/insights/lab`, importing the canonical Insights chart renderers; the GitHub Pages workflow builds it and publishes the generated assets beneath `/paprika/charts/`. Do not clone chart implementations into marketing HTML or import the standalone showcase into the authenticated Next.js console.
-
-The landing chapter uses the existing technical-instrument palette, Barlow typography, thin navy/steel rules and visible focus treatment. Keep one lazy-loaded frame, a compact row of deep-linked representative studies, a direct full-screen link, and factual prose describing the synthetic fixture data. The complete chart/navigation experience belongs to the nested gallery. At narrow widths its own scrolling is expected; the full-screen link is the accessible escape hatch.
-
-**Product separation:** The authenticated Insights app is for connecting providers, building, saving and operating dashboards. Existing importable starter templates remain a builder function, not a marketing demo destination. Site links to the chart gallery and the demo console must resolve on the GitHub Pages origin, not assume the authenticated console is hosted on the same domain.
-
-## Live demo console
-
-The **Dashboards** landing chapter opens the product's own Insights console in example mode, published as static files beneath `/paprika/demo/` (owner decision, 2026-12-01: the landing page renders the demo library with the real console). `hack/build-landing-demo.mjs` builds `ui/` with the Pages base path and copies only the Insights route and its assets; no other console route is published, because the rest needs a control plane. The demo opens the sample workspace: the repository examples and the service overview. It answers every query from fixtures in the bundle and keeps a visitor's edits in their browser. The console's API paths (`/auth`, `/api`) are outside this site, so the demo page answers them itself: "no sign-in configured" for the one request the console makes when it starts, and "not available" for any other. No request leaves the site, and the demo's client has no server-side dry run.
-
-The chapter reuses the chart showcase's stage: a row of representative dashboards, one frame, a caption and a full-screen link, then a list of every example dashboard in the demo. Three rules are specific to it:
-
-- **The frame loads from script, never from markup.** The console is about 7 MB of application. `dashboard-demo.js` loads it when the chapter is near the viewport; without JavaScript the chapter shows a plain link in the frame's place.
-- **Every dashboard in the demo is listed, and nothing else.** `hack/verify-landing-demo.mjs` compares the chapter's links, its stated count and each stated widget count with the example library, and holds the demo to a size budget.
-- **Say what each example is.** Sample data is labelled; a caption names the widgets or the source that was reproduced, not an outcome the sample data cannot support.
-- **It opens dark, and one click switches it.** The site around the frame is dark, so a visitor who has chosen nothing gets the dark console (owner decision, 2026-12-01). The top bar and the chart browser each carry a single button that switches between dark and light, and the choice is kept in that browser. The demo page paints the dark ground before the console's scripts have loaded. The product itself still follows the system setting.
-- **The chart browser is one more tab.** The **Chart types** tab opens the console's chart browser (`?view=charts`) in the same frame. The verifier checks that the chapter's stated number of chart types is the number the browser lists.
-
-The chapter leads with the Storefront dashboards and the three domain studies, because their sample data is the most telling: it follows the day and the week, and a rush, a release or an incident shows on every chart it touches (owner request, 2026-12-01: the earlier demo dashboards were "really boring", and so was a first pass that only gave them smoother lines). Their layouts follow the widget lab's reference studies.
+Run `npm test --prefix landing` and `bash hack/test-landing-install.sh` after editing copy or markup. Before publishing, look at both pages in light and dark at 1440 and 390 pixels, with the keyboard, with less motion and without JavaScript; `verify-browser.mjs` does the same in Chromium and keeps its pictures. The site is published from `landing/` by `.github/workflows/gh-pages.yml` after a merge to `master`.
 
 ## Documentation and engineering articles
 

@@ -4,6 +4,9 @@ The landing page, console tour, documentation and engineering blog are static
 HTML. The chart gallery is built from `ui/packages/insights/lab` and published alongside
 them at <https://paprikacd.github.io/paprika/>.
 
+The front page and the Insights demo are written by hand; `DESIGN.md` says how
+they are put together.
+
 ## Build and check
 
 From the repository root, with Node.js 22:
@@ -68,8 +71,8 @@ before presenting a configuration field as working behavior.
 ## Editorial artwork and identity
 
 Each published blog post has two purposeful visuals in `content/site.json`:
-`cover` is an original 1200×675 SVG illustration for the blog index,
-the homepage's reading list, and the article opening; `image` is the
+`cover` is an original 1200×675 SVG illustration for the blog index
+and the article opening; `image` is the
 desktop/mobile PNG technical diagram that explains a specific claim.
 The Markdown source remains the article's authoritative text. Covers
 should introduce a question or mechanism; diagrams should clarify its
@@ -81,8 +84,7 @@ metadata. Use the restrained navy, steel, cool-white and attention-amber
 palette in `DESIGN.md`; keep linework and labels legible at card size,
 avoid fabricated metric values, and use native SVG shapes rather than
 external assets or embedded scripts. The build validates the local SVG
-and publishes only referenced covers. Both the article listing and
-homepage use the same source file at the appropriate 16:9 aspect ratio.
+and publishes only referenced covers.
 
 The article retains its PNG explanatory diagram and PNG Open Graph/Twitter
 preview, because social crawlers do not reliably render SVG cards. The
@@ -95,16 +97,16 @@ Run the standard site build, then the no-JavaScript and responsive
 Playwright checks. The browser test verifies SVG decoding, intrinsic
 dimensions, title-linked cover navigation and the existing article-image
 metadata. Its screenshots include a mobile and desktop editorial cover;
-inspect those alongside the blog index and product reading-list cards.
+inspect those alongside the blog index.
 
 ## Dashboarding editorial discovery
 
-The homepage's chart showcase and the engineering blog topic hub now surface
+The Insights demo page and the engineering blog topic hub surface
 current dashboarding articles from the same published `posts` manifest.
 `build-content.mjs` selects the latest three entries in the `Dashboarding`
-category for the showcase and topic hub, and the three latest posts overall
-for the homepage engineering notes. Keep canonical article identities and
-publication dates in the manifest; do not edit these card lists manually.
+category for both, and the three latest posts overall
+for the homepage. Keep canonical article identities and
+publication dates in the manifest; do not edit these lists by hand.
 
 The dashboarding content and search-intent matrix is maintained in
 [`content/EDITORIAL_SEO.md`](content/EDITORIAL_SEO.md). This is a

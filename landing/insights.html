@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Insights demo: six Kubernetes dashboards on one timeline · Paprika</title>
+  <meta name="description" content="Six Paprika Insights dashboards on sample data: a shop, Kubernetes, PostgreSQL, reliability, the edge and inference. Change the range, mark what shipped, compare with last week, or open all 27 in the full demo." />
+  <link rel="canonical" href="https://paprikacd.github.io/paprika/insights.html" />
+  <link rel="icon" type="image/png" href="./paprika-mark.png" />
+  <meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0F1115" media="(prefers-color-scheme: dark)" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Paprika Insights demo" />
+  <meta property="og:description" content="Six dashboards on sample data, each with what shipped marked on its timeline." />
+  <meta property="og:url" content="https://paprikacd.github.io/paprika/insights.html" />
+  <meta property="og:image" content="https://paprikacd.github.io/paprika/demo-applications.webp" />
+  <meta property="og:image:alt" content="Paprika console application inventory with local synthetic fleet data" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Paprika Insights demo" />
+  <meta name="twitter:description" content="Six dashboards on sample data, each with what shipped marked on its timeline." />
+  <meta name="twitter:image" content="https://paprikacd.github.io/paprika/demo-applications.webp" />
+  <meta name="twitter:image:alt" content="Paprika console application inventory with local synthetic fleet data" />
+  <link rel="alternate" type="application/rss+xml" title="Paprika engineering notes" href="./feed.xml" />
+  <!-- structured-data:start --><!-- structured-data:end -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <script>(function(d){d.classList.add('js');var t;try{t=localStorage.getItem('pk-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t})(document.documentElement)</script>
+  <link rel="stylesheet" href="./line/tokens.css?v=line-1" />
+  <link rel="stylesheet" href="./line/base.css?v=line-1" />
+  <link rel="stylesheet" href="./line/charts.css?v=line-1" />
+  <link rel="stylesheet" href="./cookie-banner.css?v=consent-1" />
+  <script src="./analytics-config.js" defer></script>
+  <script src="./google-analytics.js" defer></script>
+  <link rel="stylesheet" href="./line/insights.css?v=line-1" />
+  <script type="module" src="./line/insights.js?v=line-1"></script>
+</head>
+<body class="pl-root dm">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="dm-h">
+  <a href="./" class="pl-logo" aria-label="Paprika home"><img src="./line/art/mark.webp" width="34" height="34" alt="" /><img class="pl-d" src="./line/art/wordmark-light.webp" width="90" height="30" alt="" /><img class="pl-n" src="./line/art/wordmark-dark.webp" width="90" height="30" alt="" loading="lazy" /></a>
+  <span class="dm-t">Insights demo, on sample data</span>
+  <button type="button" class="pl-theme-btn js-only" data-theme-toggle aria-label="Switch between light and dark"><svg class="pl-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg><svg class="pl-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+  <a class="pl-navlink dm-hide" href="./#insights">Front page</a>
+  <a class="pl-btn pl-btn-secondary" href="./#get-started">Install</a>
+</header>
+<div class="cw-line dm-line js-only" role="group" aria-label="Dashboards" data-boards>
+  <button type="button" class="cw-stop is-on" aria-pressed="true" data-board="0"><i></i><b>Storefront</b></button>
+  <button type="button" class="cw-stop" aria-pressed="false" data-board="1"><i></i><b>Kubernetes</b></button>
+  <button type="button" class="cw-stop" aria-pressed="false" data-board="2"><i></i><b>PostgreSQL</b></button>
+  <button type="button" class="cw-stop" aria-pressed="false" data-board="3"><i></i><b>Reliability</b></button>
+  <button type="button" class="cw-stop" aria-pressed="false" data-board="4"><i></i><b>Edge</b></button>
+  <button type="button" class="cw-stop" aria-pressed="false" data-board="5"><i></i><b>Inference</b></button>
+</div>
+<main id="main-content" tabindex="-1">
+  <div class="dm-head">
+    <div><h1 class="pl-h2 dm-h1" data-board-name>Storefront</h1><p class="pl-lead" data-board-say>Checkout got slow after release 42 and settled after release 43.</p></div>
+    <div class="dm-ctl js-only">
+      <div class="dm-seg" role="group" aria-label="How far back the timeline goes"><button type="button" aria-pressed="false" data-range="60">1 hour</button><button type="button" aria-pressed="false" data-range="360">6 hours</button><button type="button" aria-pressed="true" data-range="1440">1 day</button><button type="button" aria-pressed="false" data-range="10080">7 days</button></div>
+      <button type="button" class="pl-track-switch" role="switch" aria-checked="true" data-marks><i></i><span>What changed</span></button>
+      <button type="button" class="pl-track-switch" role="switch" aria-checked="false" data-compare><i></i><span>Last week</span></button>
+    </div>
+  </div>
+  <section class="dm-tl" aria-label="Three signals on one timeline" tabindex="0" data-timeline>
+    <!-- insights-timeline:start --><!-- insights-timeline:end -->
+  </section>
+  <!-- insights-boards:start -->
+  <p class="pl-small"><a class="pl-doc" href="./charts/">See every chart type in the catalogue</a></p>
+  <!-- insights-boards:end -->
+
+  <section class="dm-end" aria-labelledby="all-dashboards-title">
+    <div class="dm-end-head">
+      <h2 class="pl-h2 pl-h2s" id="all-dashboards-title">There are <strong data-demo-count>27</strong> to start from.</h2>
+      <p class="pl-small">They open in Paprika's own console, on sample data, with all <strong data-demo-charts>36</strong> chart types to browse. Your edits stay in your browser. Each one is a file you can copy, change and keep in Git.</p>
+      <p class="pl-links"><a class="pl-doc" href="./demo/dashboard/insights/?view=charts" data-demo-view="charts">Browse the chart types</a><a class="pl-doc" href="./docs/dashboards/">Point them at your data</a><a class="pl-doc" href="./docs/dashboards-as-code/">Keep them in Git</a></p>
+    </div>
+    <div class="dm-all">
+      <div class="dm-group"><h3 class="pl-h4">Storefront, with shared rushes, releases and incidents</h3>
+        <ul>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service" data-demo-dashboard="example-paprika-storefront-service" data-demo-widgets="17" title="One service of a synthetic online shop over a day: traffic by status class, the latency distribution, scaling and its objective. Rushes, releases and incidents mark every chart they touch.">Service health</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-reliability" data-demo-dashboard="example-paprika-storefront-reliability" data-demo-widgets="13" title="Thirty days of the same shop: the burn rate with its major incidents, the state of each service, the days with a long incident, 240 synthetic checks and releases.">Reliability</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-edge" data-demo-dashboard="example-paprika-storefront-edge" data-demo-widgets="17" title="The shop&#x27;s edge network: traffic in both directions, top destinations, request outcomes, risk by source and where requests come from.">Edge and traffic</a></li>
+        </ul></div>
+      <div class="dm-group"><h3 class="pl-h4">Other domains, on invented figures</h3>
+        <ul>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-grid" data-demo-dashboard="example-paprika-studies-grid" data-demo-widgets="13" title="An invented electricity network over a day: demand against forecast, the generation mix, the battery, the state of each asset and the lines near their limits.">Grid operations</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-inference" data-demo-dashboard="example-paprika-studies-inference" data-demo-widgets="15" title="An invented fleet of GPUs serving six language models: utilisation by rack, the time to first token, queues, routing and each model&#x27;s workload.">Inference fleet</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-studies-market" data-demo-dashboard="example-paprika-studies-market" data-demo-widgets="13" title="An invented investment portfolio over thirty days: holdings, return against a benchmark, drawdown, correlation, liquidity and each position.">Market risk</a></li>
+        </ul></div>
+      <div class="dm-group"><h3 class="pl-h4">Services and signals</h3>
+        <ul>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-control-plane" data-demo-dashboard="example-paprika-control-plane" data-demo-widgets="13" title="Paprika&#x27;s own control plane and GitOps delivery board: reconcile throughput and liveness, stale apps, drift table, promotion topology, 30-day controller SLOs, waterfall traces and container headroom.">Paprika control plane</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=service-overview" data-demo-dashboard="service-overview" data-demo-widgets="7" title="Traffic, latency, errors and a health grid for six sample services, filtered by service.">Service overview</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-features" data-demo-dashboard="example-paprika-signal-features" data-demo-widgets="5" title="Metrics, a status history and traces on one board, sharing one service filter.">Signal interactions</a></li>
+        </ul></div>
+      <div class="dm-group"><h3 class="pl-h4">Kubernetes explorer, linked by drilldowns</h3>
+        <ul>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-cluster" data-demo-dashboard="example-paprika-kubernetes-cluster" data-demo-widgets="12" title="A synthetic three-node cluster: where the pods run, and use by node and namespace. Choose a namespace or a deployment to open it.">Kubernetes cluster</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-namespace" data-demo-dashboard="example-paprika-kubernetes-namespace" data-demo-widgets="11" title="One namespace: use against requests, CPU throttling and its pods. Choose a pod to filter the charts, or a deployment to open it.">Kubernetes namespace</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-kubernetes-workload" data-demo-dashboard="example-paprika-kubernetes-workload" data-demo-widgets="11" title="One deployment: replicas, pod readiness, memory against the limit and restarts.">Kubernetes workload</a></li>
+        </ul></div>
+      <div class="dm-group"><h3 class="pl-h4">High-density showcases</h3>
+        <ul>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-atlas-command" data-demo-dashboard="example-paprika-atlas-command" data-demo-widgets="12" title="Maps with country and state borders, zoom and a locked view, beside edge traffic, a routing topology and a table of 36 PoPs.">Global and regional atlas</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-platform-command" data-demo-dashboard="example-paprika-platform-command" data-demo-widgets="16" title="Six stats over a latency heatmap, objectives, gauges in a table, waterfall traces, 180 monitors and a service flow.">Platform command</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-finops-mesh" data-demo-dashboard="example-paprika-finops-mesh" data-demo-widgets="11" title="Workload placement, cloud spend on a map and a treemap, costs with utilisation and savings advice.">FinOps and Kubernetes</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-signal-lab" data-demo-dashboard="example-paprika-signal-lab" data-demo-widgets="11" title="Spikes, ramps, surges, steps and oscillations with noise, as charts to zoom by dragging and as sparkline tables.">Signal lab</a></li>
+        </ul></div>
+      <div class="dm-group"><h3 class="pl-h4">Engineering dashboards</h3>
+        <ul>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-analytics" data-demo-dashboard="example-paprika-postgres-analytics" data-demo-widgets="21" title="Follow query activity, storage, sessions, and replication across a primary and its replicas.">PostgreSQL analytics</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-disk" data-demo-dashboard="example-paprika-postgres-disk" data-demo-widgets="14" title="Inspect disk I/O, tablespace headroom, table bloat, and autovacuum activity.">PostgreSQL storage and vacuum</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-queries" data-demo-dashboard="example-paprika-postgres-queries" data-demo-widgets="15" title="Compare statement impact, latency distributions, scan ratios, and SQL traces.">PostgreSQL queries and plans</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-sessions" data-demo-dashboard="example-paprika-postgres-sessions" data-demo-widgets="14" title="Inspect connection pools, wait events, blocking chains, and lock contention.">PostgreSQL pools and sessions</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-postgres-replication" data-demo-dashboard="example-paprika-postgres-replication" data-demo-widgets="16" title="Track write-ahead log throughput, checkpoint duration, and standby lag.">PostgreSQL replication</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-product-delivery" data-demo-dashboard="example-paprika-product-delivery" data-demo-widgets="14" title="Review delivery metrics, API availability, dependencies, and active rollouts.">Product and API delivery</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-component-detail" data-demo-dashboard="example-paprika-component-detail" data-demo-widgets="13" title="Drill into request rates, latency, errors, dependencies, and traces for a component.">Component telemetry and traces</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-frontend-rum" data-demo-dashboard="example-paprika-frontend-rum" data-demo-widgets="14" title="Compare Web Vitals, hydration, JavaScript errors, and browser-to-API traces.">Frontend health and Web Vitals</a></li>
+        </ul></div>
+      <div class="dm-group"><h3 class="pl-h4">Reproduced from application pages</h3>
+        <ul>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-slo" data-demo-dashboard="example-uptime-slo" data-demo-widgets="7" title="Objectives and error budgets as stats and record tables, over a window you choose.">SLO dashboard</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-reliability" data-demo-dashboard="example-uptime-reliability" data-demo-widgets="6" title="Reliability stats, ranked record lists and a threshold gauge.">Reliability insights</a></li>
+          <li><a href="./demo/dashboard/insights/?example=1&amp;dashboard=example-uptime-overview" data-demo-dashboard="example-uptime-overview" data-demo-widgets="6" title="Monitor totals with a table and a list drawn from a records provider.">Uptime overview</a></li>
+        </ul></div>
+    </div>
+  </section>
+  <section class="pl-beside" aria-labelledby="dashboard-notes-title"><h2 class="pl-h3" id="dashboard-notes-title">Reading on dashboards</h2>
+    <!-- dashboard-articles:start --><!-- dashboard-articles:end -->
+    <p class="pl-links"><a class="pl-doc" href="./docs/dashboard-examples/">Example guide</a><a class="pl-doc" href="./charts/">Chart catalogue</a></p>
+  </section>
+</main>
+<footer class="dm-foot"><p class="pl-small">Everything on this page is sample data.</p><nav aria-label="Footer" class="pl-links"><a class="pl-doc" href="./">Paprika</a><a class="pl-doc" href="./docs/">Docs</a><a class="pl-doc" href="https://github.com/paprikacd/paprika">GitHub</a></nav></footer>
+</body>
+</html>

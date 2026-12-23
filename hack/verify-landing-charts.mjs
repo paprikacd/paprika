@@ -65,24 +65,22 @@ function verifyGallery(chartsDir) {
 
 function verifyLanding(dest) {
   const landing = readFileSync(join(dest, 'index.html'), 'utf8');
-  const lenses = readFileSync(join(project, 'ui/packages/insights/lab/src/lenses/lens-routes.ts'), 'utf8');
-  const routes = new Set(['charts', 'edge', 'reliability']);
-  for (const [, route] of lenses.matchAll(/\bid:'([a-z][a-z0-9-]+)'/g)) routes.add(route);
+  assert.match(landing, /id="charts"/, 'Missing the chart wall section');
+  assert.ok(landing.includes('href="./charts/"'), 'The chart wall must link the full catalogue');
 
-  assert.match(landing, /id="charts" class="chart-showcase/);
-  assert.match(landing, /id="chart-showcase-frame"[^>]+src="\.\/charts\/#charts"/);
-  const selectors = [...landing.matchAll(/data-chart-route="([^"]+)"/g)].map((match) => match[1]);
-  assert.ok(selectors.length >= 5, 'Landing should expose the full catalogue and multiple representative lenses');
-  assert.equal(new Set(selectors).size, selectors.length, 'No duplicate showcase picker routes');
-  for (const route of selectors) {
-    assert.ok(routes.has(route), 'Unknown public lens: ' + route);
-    assert.ok(landing.includes('href="./charts/#' + route + '"'), 'Missing non-JavaScript route fallback: ' + route);
-  }
-  assert.ok(existsSync(join(dest, 'chart-showcase.js')), 'Missing landing interaction module');
-  assert.ok(existsSync(join(dest, 'chart-showcase.css')), 'Missing landing styles');
+  // The wall shows each type in the product's chart browser once, with a drawing in it.
+  const browser = readFileSync(join(project, 'ui/packages/insights/src/chart-browser/chart-types.ts'), 'utf8');
+  const types = [...browser.matchAll(/^  "?([a-z][a-z0-9-]+)"?: \{\n    group: "/gm)].map((match) => match[1]).sort();
+  const tiles = [...landing.matchAll(/<div class="cw-c [^>]*data-chart="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
+  assert.ok(types.length > 0, 'chart-types.ts no longer lists its types by name');
+  assert.deepEqual(tiles.map((match) => match[1]).sort(), types, 'The chart wall and the chart browser list different types');
+  for (const [, type, tile] of tiles) assert.match(tile, /<div class="ck [^"]+"><\w+/, `The wall has no drawing for ${type}`);
+  assert.equal(Number(landing.match(/<span data-chart-count>(\d+)<\/span>/)?.[1]), types.length, 'The landing page states the wrong number of chart types');
+  assert.ok(landing.includes(`data-show-all>Show all ${types.length}</button>`), 'The wall button states the wrong number of chart types');
+  for (const asset of ['charts.js', 'charts.css']) assert.ok(existsSync(join(dest, 'line', asset)), `Missing chart wall asset: line/${asset}`);
   assert.ok(existsSync(join(dest, '.nojekyll')), 'GitHub Pages must serve generated assets without Jekyll filters');
   verifyGallery(join(dest, 'charts'));
-  return { selectors: selectors.length, routes: routes.size };
+  return tiles.length;
 }
 
 const args = process.argv.slice(2);
@@ -92,6 +90,6 @@ if (args[0] === '--gallery') {
   console.log('Verified widget lab gallery and its size budget (' + files + ' files).');
 } else {
   if (!args[0]) throw new Error('Usage: node hack/verify-landing-charts.mjs [--gallery] <built-directory>');
-  const { selectors: shortcuts, routes } = verifyLanding(resolve(args[0]));
-  console.log('Verified landing + full chart gallery (' + shortcuts + ' example shortcuts, ' + routes + ' known routes).');
+  const types = verifyLanding(resolve(args[0]));
+  console.log('Verified the chart wall (' + types + ' types) and the full chart gallery.');
 }
