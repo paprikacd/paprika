@@ -205,8 +205,10 @@ export function Stat({
       : "grid-cols-[minmax(0,auto)_minmax(48px,1fr)] grid-rows-[minmax(0,1fr)] gap-3.5 pr-2";
   // A phone's card has no fixed height to share out, so its summary keeps its content's height.
   const summaryFlex = intrinsic && showTrend ? "flex-none" : showBar ? "flex-[1_1_0] min-h-0" : sideTrend ? "flex-[1_1_0] min-h-0" : showTrend ? "flex-[1_0_auto]" : "";
+  const sparkEnabled = !!widget.options?.showSparkline;
   const valuePadding = !showTrend
-    ? ""
+    // The tile leaves its padding to a card with a trend. When there is no trend to draw, the reading still stands clear of the edge.
+    ? sparkEnabled && !embedded ? "px-[var(--stat-reading-inset,0px)]" : ""
     : intrinsic || oneRow
       ? "p-0"
       : sideTrend
@@ -217,7 +219,6 @@ export function Stat({
   const valueGap = embedded || compact && !sideTrend ? "gap-1" : intrinsic ? "gap-0.5" : sideTrend ? "gap-[3px]" : "gap-2.5";
   // The root's padding and gap, by tier, as the previous layout set them: a card with a trend has no padding, a card of TINY_STAT_WIDTH or
   // less has none beside its reading, and a one-row card has no gap (a bar sits in its own column).
-  const sparkEnabled = !!widget.options?.showSparkline;
   const rootPadding = embedded || sparkEnabled
     ? "p-0"
     : intrinsic
