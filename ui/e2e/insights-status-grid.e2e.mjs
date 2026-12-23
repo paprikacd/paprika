@@ -46,7 +46,7 @@ try {
     const box=await cells.nth(1).boundingBox(); assert.ok(box&&box.width>=10&&box.height>=10,"Status cells must be individually hoverable")
     if (width === 390) assert.ok(box.width>=24&&box.height>=24,"Touch targets are at least 24px")
     await page.mouse.move(box.x+box.width/2,box.y+box.height/2)
-    const tooltip=page.getByRole("tooltip"); await tooltip.waitFor()
+    const tooltip=page.getByRole("tooltip"); await tooltip.getByText(/Down/).first().waitFor()
     assert.match(await tooltip.innerText(),/Down/)
     if (statusBands) {
       const down = cells.nth(1), healthy = cells.nth(2), glyph = tooltip.locator('[data-status="critical"] [aria-hidden="true"]')
