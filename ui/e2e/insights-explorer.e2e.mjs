@@ -1162,7 +1162,7 @@ try {
       await until(async () => /3\s+Stored series/.test(await inspector.innerText()), "Series count missing")
       assert.match(await inspector.innerText(), /service\s+2/); assert.match(await inspector.innerText(), /status\s+2/)
       await contained(inspector); await shot(`metric-inspection-${width}.png`)
-      await inspector.locator("summary").filter({ hasText: "service" }).click()
+      await inspector.getByRole("button", { name: /^service\b/ }).click()
       await inspector.getByRole("button", { name: 'Filter service = "api"', exact: true }).click()
       await inspector.waitFor({ state: "hidden" })
       assert.equal(await explorer().getByRole("combobox", { name: "Filter 1 label", exact: true }).inputValue(), "service")

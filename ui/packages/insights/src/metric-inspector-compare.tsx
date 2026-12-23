@@ -195,7 +195,7 @@ export function MetricInspectorCompare({
         <CardinalityComparisonView before={before} after={after} />
       ) : (
         <p className={styles.status} role="status">
-          Capture both a baseline and a comparison snapshot—or import a complete JSON capture pair—to inspect series inventory deltas and label-omission collisions. Live bounded metadata caps at {LIVE_BOUNDED_READER_SERIES_CAP.toLocaleString()} series.
+          Capture a baseline and a comparison, or import a complete JSON capture pair, to see which series came and went and which would merge if a label were dropped. Live metadata stops at {LIVE_BOUNDED_READER_SERIES_CAP.toLocaleString()} series.
         </p>
       )}
     </div>

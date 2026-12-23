@@ -27,8 +27,8 @@ describe("metric inspection", () => {
     await waitFor(() => expect(within(dialog).getByText("3")).toBeInTheDocument())
     expect(metadata).toHaveBeenCalledWith("prod", { kind: "series", metric: "up" }, expect.any(AbortSignal))
     expect(within(dialog).getByText(/24-hour window is approximate/)).toBeInTheDocument()
-    const label = within(dialog).getByText("service").closest("details")!
-    fireEvent.click(label.querySelector("summary")!)
+    fireEvent.click(within(dialog).getByRole("button", { name: /^service/ }))
+    expect(within(dialog).getByRole("heading", { name: "service splits it 2 ways" })).toBeInTheDocument()
     fireEvent.click(await screen.findByRole("button", { name: 'Filter service = "api"' }))
     expect(add).toHaveBeenCalledWith("service", "api")
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
@@ -41,8 +41,7 @@ describe("metric inspection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Inspect metric" }))
     expect(await screen.findByText(/Cardinality unavailable/)).toBeInTheDocument()
     expect(screen.queryByText(/private endpoint/)).not.toBeInTheDocument()
-    const label = screen.getByText("service").closest("details")!
-    fireEvent.click(label.querySelector("summary")!)
+    fireEvent.click(screen.getByRole("button", { name: /^service/ }))
     expect(await screen.findByRole("button", { name: 'Filter service = "api"' })).toBeInTheDocument()
     expect(metadata).toHaveBeenCalledWith("prod", { kind: "values", label: "service", metric: "up" }, expect.any(AbortSignal))
     fireEvent.click(screen.getByRole("button", { name: "Retry cardinality" }))
@@ -71,8 +70,7 @@ describe("metric inspection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Inspect metric" }))
     expect(await screen.findByText(/series and cardinalities are lower bounds/)).toBeInTheDocument()
     expect(screen.getByText(/Example metadata/)).toBeInTheDocument()
-    const label = screen.getByText("service").closest("details")!
-    fireEvent.click(label.querySelector("summary")!)
+    fireEvent.click(screen.getByRole("button", { name: /^service/ }))
     expect(await screen.findByRole("button", { name: 'Filter service = "api"' })).toBeDisabled()
     expect(screen.getByText(/Showing up to 12 short values/)).toBeInTheDocument()
   })
@@ -83,8 +81,7 @@ describe("metric inspection", () => {
     render(<QueryBuilder widget={{ id: "w", title: "Up", type: "timeseries", providerId: "prod", query: "up", unit: "", layout: { x: 0, y: 0, w: 6, h: 4 } }} compact defaultExpanded showRunControl={false} client={{ metadata, query } as unknown as InsightsClient} onChange={onChange} />)
     fireEvent.click(screen.getByRole("button", { name: "Inspect metric" }))
     await screen.findByText("Stored series · last 24h")
-    const label = (await within(screen.getByRole("dialog")).findByText("service")).closest("details")!
-    fireEvent.click(label.querySelector("summary")!)
+    fireEvent.click(await within(screen.getByRole("dialog")).findByRole("button", { name: /^service/ }))
     fireEvent.click(await screen.findByRole("button", { name: 'Filter service = "api"' }))
     expect(screen.getByLabelText("Generated query")).toHaveTextContent('up{service="api"}')
     expect(onChange).not.toHaveBeenCalled()

@@ -242,7 +242,7 @@ try {
     await until(async () => /2\s+Stored series/.test(await inspector.innerText()), "Stored series count did not arrive from Observe")
     assert.match(await inspector.innerText(), /service\s+2/)
     assert.equal(await inspector.getByText(/Cardinality unavailable/).count(), 0)
-    await inspector.locator("summary").filter({ hasText: "service" }).click()
+    await inspector.getByRole("button", { name: /^service\b/ }).click()
     await page.screenshot({ path: join(output, "shared-metric-cardinality.png"), fullPage: false })
     await inspector.getByRole("button", { name: 'Filter service = "api-gateway"', exact: true }).click()
     await inspector.waitFor({ state: "hidden" })
