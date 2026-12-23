@@ -195,3 +195,8 @@
     min-height: 44px;
   }
 }
+@media (pointer: coarse), (max-width: 700px) {
+  .actions.actions.actions.actions [data-gamma-button] {
+    min-height: 44px;
+  }
+}
