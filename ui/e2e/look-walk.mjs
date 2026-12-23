@@ -41,14 +41,14 @@ async function visit(href, index) {
         const shown = e => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== "hidden" && s.opacity !== "0" && r.bottom > 0 }
         const small = [], wide = [], cut = []
         for (const e of document.querySelectorAll("body *")) {
-          if (!shown(e) || e.closest("[aria-hidden=true],svg,canvas")) continue
+          if (!shown(e) || e.closest("[aria-hidden=true],svg,canvas,.sr-only") || /^Skip to/.test(e.textContent)) continue
           const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim())
           const s = getComputedStyle(e), r = e.getBoundingClientRect(), label = `${e.tagName.toLowerCase()} "${e.textContent.trim().slice(0, 40)}"`
           if (own && parseFloat(s.fontSize) < 11.95) small.push(`${s.fontSize} ${label}`)
           if (own && r.right > innerWidth + 1 && !e.closest("[data-scroll-x],table,pre") ) { let p = e.parentElement, scrolls = false; for (; p && p !== document.body; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) { scrolls = true; break } if (!scrolls) wide.push(label) }
           if (own && s.overflow !== "visible" && e.scrollHeight > e.clientHeight + 4 && s.overflowY === "hidden" && s.webkitLineClamp === "none") cut.push(label)
         }
-        return { h1: [...document.querySelectorAll("h1")].map(h => h.textContent.trim()), overflow: document.documentElement.scrollWidth - innerWidth, small: small.slice(0, 5), wide: wide.slice(0, 5), cut: cut.slice(0, 5), bad: (document.body.innerText.match(/undefined|NaN|\[object [A-Z]\w*\]/g) || []).slice(0, 3), busy: document.querySelectorAll("[aria-busy=true]").length, height: document.documentElement.scrollHeight }
+        return { h1: [...document.querySelectorAll("h1")].filter(shown).map(h => h.textContent.trim()), overflow: document.documentElement.scrollWidth - innerWidth, small: small.slice(0, 5), wide: wide.slice(0, 5), cut: cut.slice(0, 5), bad: (document.body.innerText.match(/undefined|NaN|\[object [A-Z]\w*\]/g) || []).slice(0, 3), busy: document.querySelectorAll("[aria-busy=true]").length, height: document.documentElement.scrollHeight }
       })
       await page.screenshot({ path: path.join(output, file), fullPage: facts.height < 3200, timeout: 20_000 })
     } catch (e) { problems.push("walk: " + String(e.message).slice(0, 300)) }

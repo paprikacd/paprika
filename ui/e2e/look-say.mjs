@@ -14,8 +14,9 @@ if (kind === "suites") {
   const failed = new Set([...summary.matchAll(/^ {2}(?:failed|timed out|flaky)\s+\S+ s\s+(\S+)/gm)].map(m => m[1]))
   pack([summary.split("\n").filter(l => !/^ {2}passed/.test(l)).join("\n"), ...[...last].filter(([n]) => !failed.size || failed.has(n)).map(([, p]) => {
     const lines = p.split("\n").filter(l => l.trim() && !/node_modules|node:internal|^\s+at .*\(node:/.test(l))
-    const at = lines.findIndex((l, i) => i && /Error\b|not ok|failed/i.test(l))
-    return [lines[0], ...lines.slice(Math.max(1, at - 1)).slice(0, 34)].join("\n").slice(0, 1750)
+    const at = lines.findIndex((l, i) => i && /(Error\b.*:|Timeout \d+ms|not ok)/.test(l))
+    const passed = lines.filter(l => /^(PASS|ok) /.test(l))
+    return [lines[0], `(${passed.length} passed before it) ${passed.at(-1)?.slice(0, 160) ?? ""}`, ...(at < 0 ? lines.slice(-22) : lines.slice(at, at + 24)), ...lines.filter(l => /e2e\/insights[^ ]*mjs:\d+/.test(l)).slice(0, 3)].map(l => l.slice(0, 300)).join("\n").slice(0, 1750)
   })])
 } else if (kind === "specs") {
   const failures = text.split(/\n(?=  \d+\) )/).slice(1)
