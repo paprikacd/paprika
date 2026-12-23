@@ -8,7 +8,7 @@ import { Station } from "./station"
 /**
  * What the line looks like when there is nothing to draw. Loading, it runs on
  * ahead; empty, it stops at a buffer; cut, it ends at a cross and the rest is
- * dotted. The words under it carry the meaning.
+ * dotted; switched off, it is dotted from where it could go on. The words under it carry the meaning.
  */
 export function LineState({
   kind,
@@ -17,7 +17,7 @@ export function LineState({
   action,
   className,
 }: {
-  kind: "loading" | "empty" | "error"
+  kind: "loading" | "empty" | "off" | "error"
   title: string
   children?: ReactNode
   action?: ReactNode
@@ -47,11 +47,9 @@ export function LineState({
           <span className="h-[5px] flex-1 bg-inset bg-[linear-gradient(90deg,var(--surface-inset),var(--ahead),var(--surface-inset))] bg-[length:40%_100%] bg-no-repeat motion-safe:animate-[line-run_1.8s_linear_infinite]" />
         ) : null}
         {kind === "empty" ? <span className="h-[26px] w-[5px] bg-line" /> : null}
-        {kind === "error" ? (
-          <>
-            <Station state="fail" className="mx-4" />
-            <span className="h-0 flex-1 border-t-[5px] border-dotted border-ahead" />
-          </>
+        {kind === "error" ? <Station state="fail" className="mx-4" /> : null}
+        {kind === "error" || kind === "off" ? (
+          <span className="h-0 flex-1 border-t-[5px] border-dotted border-ahead" />
         ) : null}
       </div>
       <div className={cn("pt-6 lg:pl-2", kind !== "loading" && "sm:pt-9 sm:pl-[220px]")}>

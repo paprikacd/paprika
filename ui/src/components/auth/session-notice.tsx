@@ -5,8 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { peekAuthConfiguration } from "@/lib/browser-session"
 import { safeAuthReturnTo, writeAuthReturnTo } from "@/lib/auth-return-to"
-import { useEntryTheme } from "./entry-theme"
-import styles from "./entry-theme.module.css"
+import { ConsoleButton } from "@/components/ui/console-button"
 
 export function SessionNotice() {
   return <Suspense fallback={null}><SessionNoticeContent /></Suspense>
@@ -18,7 +17,6 @@ function SessionNoticeContent() {
   const searchParams = useSearchParams()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
-  const theme = useEntryTheme()
   // Public examples run entirely from local data and need no server session.
   const insights = pathname.replace(/\/+$/, "") === "/dashboard/insights"
   const example = insights && searchParams.get("example") === "1"
@@ -34,11 +32,11 @@ function SessionNoticeContent() {
     window.location.href = "/login/"
   }
   const showSignIn = peekAuthConfiguration()?.authRequired !== false
-  return <div role="alert" data-entry-theme={theme} className={`${styles.scope} fixed right-4 bottom-4 left-4 z-[100] mx-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-3 border border-rule bg-card px-4 py-3 text-foreground shadow-lg`}>
+  return <div role="alert" className="fixed right-4 bottom-4 left-4 z-[100] mx-auto flex max-w-xl flex-wrap items-center gap-x-4 gap-y-3 rounded-[6px] border border-rule bg-popover px-4 py-3 text-foreground shadow-popover">
     <div className="min-w-0 flex-1 text-note"><p className="font-semibold">Connection interrupted</p><p className="mt-1 text-muted-foreground">{failed ? "Still unable to reconnect. Check your connection and retry." : "Your workspace is still here. Reconnect to resume live updates."}</p></div>
-    <div className="flex flex-wrap items-center gap-3">
-      <button type="button" disabled={busy} onClick={() => void reconnect()} className="cursor-pointer border border-rule px-3 py-2 text-note font-medium hover:bg-inset focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60">{busy ? "Reconnecting…" : "Retry connection"}</button>
-      {showSignIn && <button type="button" disabled={busy} onClick={signIn} className="cursor-pointer text-note underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60">Sign in again</button>}
+    <div className="flex flex-wrap items-center gap-2">
+      <ConsoleButton disabled={busy} onClick={() => void reconnect()}>{busy ? "Reconnecting…" : "Retry connection"}</ConsoleButton>
+      {showSignIn && <ConsoleButton tone="quiet" disabled={busy} onClick={signIn}>Sign in again</ConsoleButton>}
     </div>
   </div>
 }

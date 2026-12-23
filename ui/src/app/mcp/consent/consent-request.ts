@@ -5,6 +5,8 @@
  * what we send back — can be unit tested without rendering anything.
  */
 
+import { isLoopback } from "@/lib/return-address"
+
 export interface ConsentRequest {
   clientId: string
   /** What the client calls itself. Nothing verifies it. */
@@ -154,11 +156,10 @@ export async function fetchPendingAuthz(
  * malicious `redirect_uri` could carry.
  */
 const ALLOWED_DENY_SCHEMES = new Set(["https:"])
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "::1"])
 
 function isAllowedDenyTarget(url: URL): boolean {
   if (ALLOWED_DENY_SCHEMES.has(url.protocol)) return true
-  return url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname)
+  return url.protocol === "http:" && isLoopback(url)
 }
 
 /**

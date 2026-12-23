@@ -1,0 +1,107 @@
+/* One line down the left, past the station the reader is at, then along the
+   foot of the page to where the step leads. The text sits inside its bend. */
+.frame {
+  --track: 5px;
+  --track-x: 20px;
+  --text-x: 58px;
+  --head: 68px;
+  --foot: 40px;
+  --drop: 24px;
+  --edge: 24px;
+  /* The station's middle, from the top of the text. */
+  --stop: 22px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+@media (min-width: 760px) {
+  .frame {
+    --track: 7px;
+    --track-x: 48px;
+    --text-x: 112px;
+    --head: 92px;
+    --foot: 96px;
+    --drop: 44px;
+    --edge: 72px;
+    --stop: 28px;
+  }
+  .wide { --drop: 128px; --stop: 33px; }
+}
+@media (min-width: 760px) and (max-height: 860px) {
+  .wide { --drop: 72px; }
+}
+
+.head { height: var(--head); }
+
+.track,
+.reached {
+  position: absolute;
+  left: var(--track-x);
+  top: var(--head);
+}
+.track {
+  right: var(--edge);
+  bottom: var(--foot);
+  border: solid var(--route-line);
+  border-width: 0 0 var(--track) var(--track);
+  border-bottom-left-radius: 30px;
+}
+/* A line that is cut is ink as far as the station and grey after it. */
+.cut { border-color: var(--ahead-band); }
+.reached {
+  width: var(--track);
+  height: calc(var(--drop) + var(--stop));
+  background: var(--route-line);
+}
+
+.end {
+  position: absolute;
+  right: calc(var(--edge) - 12px);
+  bottom: calc(var(--foot) + var(--track) / 2 - 12px);
+}
+.endWords {
+  position: absolute;
+  right: calc(var(--edge) + 28px);
+  bottom: calc(var(--foot) + 28px);
+}
+
+.body {
+  position: relative;
+  padding: var(--drop) var(--edge) calc(var(--foot) + 56px) var(--text-x);
+}
+.station {
+  position: absolute;
+  left: calc(var(--track-x) + var(--track) / 2 - 12px);
+  top: calc(var(--drop) + var(--stop) - 12px);
+}
+
+/* From the line to a station that sits at the start of the text. */
+.branch {
+  position: absolute;
+  left: calc(var(--track-x) - var(--text-x) + 2px);
+  width: calc(var(--text-x) - var(--track-x) + 4px);
+}
+
+/* The one thing that moves while the page waits on the network. Under reduced
+   motion it rests in place, so the wait still shows. */
+.rail {
+  position: relative;
+  height: 5px;
+  overflow: hidden;
+  background: var(--surface-inset);
+}
+.rail > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 34%;
+  background: var(--route-line);
+  animation: rail 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes rail {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(295%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail > span { animation: none; }
+}

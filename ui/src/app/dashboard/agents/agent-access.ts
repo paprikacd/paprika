@@ -1,3 +1,4 @@
+import { returnAddress } from "@/lib/return-address"
 import { sessionFetch } from "@/lib/session-request"
 
 /**
@@ -135,18 +136,78 @@ export function canChangeThings(agent: ConnectedAgent): boolean {
   return agent.scopes.some((scope) => scope.endsWith(":write"))
 }
 
-const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"])
+/** What each endpoint can grant, in the order the page draws it. */
+export const SURFACE_SCOPES: Record<AgentSurface["label"], readonly string[]> = {
+  Fleet: ["paprika:read", "paprika:write"],
+  Observe: ["paprika:observe", "paprika:insights:write"],
+}
+
+/** What an agent may do, as a sentence. */
+export function whatItCan(agent: ConnectedAgent, whose = "your"): string {
+  const has = (scope: string) => agent.scopes.includes(scope)
+  if (agent.surface.label === "Fleet") {
+    const fleet = `${whose} fleet`
+    if (has("paprika:read")) {
+      return has("paprika:write") ? `It can see and change ${fleet}.` : `It can see ${fleet}, and change nothing.`
+    }
+    if (has("paprika:write")) return `It can change ${fleet}, but not see it.`
+  } else {
+    const signals = `${whose} signals`
+    if (has("paprika:observe")) {
+      return has("paprika:insights:write") ? `It can read ${signals} and make dashboards.` : `It can read ${signals}, and change nothing.`
+    }
+    if (has("paprika:insights:write")) return `It can make dashboards, but not read ${signals}.`
+  }
+  return "It has no permission this page knows."
+}
 
 /** Where approval sends the browser back to: a site, or the agent's own computer. */
 export function returnPlace(returnsTo: string | undefined): string {
   if (!returnsTo) return "Not recorded"
-  try {
-    const url = new URL(returnsTo)
-    if (LOOPBACK_HOSTS.has(url.hostname)) return "The computer it runs on"
-    return url.host || returnsTo
-  } catch {
-    return returnsTo
+  const back = returnAddress(returnsTo)
+  return back.local ? "The computer it runs on" : back.host
+}
+
+const DAY = 86_400_000
+/** An agent this close to running out is worth a word. */
+const SOON_DAYS = 3
+
+/** Whole days until an unused agent runs out, when that is soon. */
+export function runsOutSoon(agent: ConnectedAgent, now = Date.now()): number | undefined {
+  const at = parse(agent.expiresAt)?.getTime()
+  if (at === undefined) return undefined
+  const days = Math.max(0, Math.floor((at - now) / DAY))
+  return days < SOON_DAYS ? days : undefined
+}
+
+export function inDays(days: number): string {
+  if (days === 0) return "within a day"
+  return days === 1 ? "in a day" : `in ${days} days`
+}
+
+const NUMBERS = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
+const inWords = (count: number) => NUMBERS[count] ?? String(count)
+
+/** How things stand, for the top of the page. `agents` leaves out what was ended here. */
+export function agentsSentence(agents: readonly ConnectedAgent[], everyone: boolean, now = Date.now()): string {
+  const as = everyone ? "the person who let them in" : "you"
+  const fleet = everyone ? "the fleet" : "your fleet"
+  if (agents.length === 0) return `None can use Paprika as ${as} any more.`
+
+  const changers = agents.filter((agent) => agent.scopes.includes("paprika:write")).length
+  const ending = agents.map((agent) => runsOutSoon(agent, now)).filter((days) => days !== undefined)
+  if (agents.length === 1) {
+    const runsOut = ending.length ? `, and runs out ${inDays(ending[0])} unless it is used` : ""
+    return `One agent can use Paprika as ${as}. It ${changers ? "can" : "cannot"} change ${fleet}${runsOut}.`
   }
+  const change = `${inWords(changers)} of them can change ${fleet}`
+  const runsOut =
+    ending.length === 0
+      ? ""
+      : ending.length === 1
+        ? `, and one runs out ${inDays(ending[0])} unless it is used`
+        : `, and ${inWords(ending.length).toLowerCase()} run out within ${SOON_DAYS} days unless they are used`
+  return `${inWords(agents.length)} agents can use Paprika as ${as}. ${change}${runsOut}.`
 }
 
 export function ownerLabel(agent: ConnectedAgent): string {
@@ -173,7 +234,7 @@ const momentFormat = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 })
 
-function parse(value: string | undefined): Date | undefined {
+export function parse(value: string | undefined): Date | undefined {
   if (!value) return undefined
   const date = new Date(value)
   return Number.isNaN(date.getTime()) ? undefined : date

@@ -19,7 +19,7 @@ beforeEach(() => {
 })
 afterEach(() => { resetBrowserSessionForTests(); Object.defineProperty(window, "location", { value: originalLocation, configurable: true, writable: true }); vi.unstubAllGlobals(); localStorage.clear(); sessionStorage.clear() })
 async function submitLogin() {
-  fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "fixture" } })
+  fireEvent.change(await screen.findByLabelText("User name"), { target: { value: "fixture" } })
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "fixture-password" } })
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
 }
@@ -30,13 +30,13 @@ function remember() {
 describe("entry page", () => {
   it("greets a returning visitor by name while restoring their session", () => {
     remember(); auth.status = "loading"; render(<LoginPage />)
-    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "Welcome back, Ada." })).toBeVisible()
     expect(screen.getByRole("status")).toHaveTextContent("Reconnecting as Ada…")
     expect(screen.queryByLabelText("Password")).not.toBeInTheDocument()
   })
   it("shows a first-time visitor the sign-in options while the session probe runs", async () => {
     auth.status = "loading"; render(<LoginPage />)
-    expect(screen.getByRole("heading", { name: "Welcome to Paprika" })).toBeVisible()
+    expect(screen.getByRole("heading", { name: "Good to meet you." })).toBeVisible()
     expect(await screen.findByRole("button", { name: "Continue with Google" })).toBeVisible()
     expect(screen.queryByText(/Reconnecting/)).not.toBeInTheDocument()
   })
@@ -49,12 +49,12 @@ describe("entry page", () => {
   it("says where a connection sign-in returns to", async () => {
     sessionStorage.setItem("paprika_return_to", "/mcp/consent/?rid=fleet")
     render(<LoginPage />)
-    expect(screen.getByText("Sign in to finish connecting your MCP client to Paprika.")).toBeVisible()
+    expect(screen.getByText("Sign in to finish connecting your agent to Paprika.")).toBeVisible()
   })
   it("adopts a safe return_to query parameter when sessionStorage is empty", async () => {
     Object.defineProperty(window, "location", { value: { href: "", pathname: "/login/", search: "?return_to=%2Fobserve%2Fconsent%3Frid%3Dopaque", assign: (path: string) => { window.location.href = path } }, configurable: true, writable: true })
     render(<LoginPage />)
-    expect(screen.getByText("Sign in to finish connecting your MCP client to Paprika.")).toBeVisible()
+    expect(screen.getByText("Sign in to finish connecting your agent to Paprika.")).toBeVisible()
     await waitFor(() => expect(sessionStorage.getItem("paprika_return_to")).toBe("/observe/consent?rid=opaque"))
   })
   it("makes Google primary and hides disabled password login", async () => {
@@ -71,7 +71,8 @@ describe("entry page", () => {
   it("shows the last used account and forgets only its display hint", async () => {
     remember(); render(<LoginPage />)
     expect(await screen.findByRole("button", { name: "Continue as Ada" })).toBeVisible()
-    expect(screen.getByText("Last used · Google")).toBeVisible()
+    expect(screen.getByText("ada@example.test")).toBeVisible()
+    expect(screen.getByText(/, with Google$/)).toBeVisible()
     fireEvent.click(screen.getByRole("button", { name: "Use another account" }))
     expect(auth.login).toHaveBeenCalledWith({ switchAccount: true, loginHint: undefined })
   })
@@ -80,7 +81,7 @@ describe("entry page", () => {
     const preference = JSON.parse(localStorage.getItem("paprika_login_preference")!)
     localStorage.setItem("paprika_login_preference", JSON.stringify({ ...preference, lastSignInAt: Date.now() - 3 * 86_400_000 }))
     render(<LoginPage />)
-    expect(await screen.findByText("Last used · Google · 3 days ago")).toBeVisible()
+    expect(await screen.findByText("Pick up where you left off, 3 days ago.")).toBeVisible()
   })
   it("removes remembered account details when asked to forget", async () => {
     remember(); render(<LoginPage />)
@@ -93,6 +94,7 @@ describe("entry page", () => {
     auth.login.mockRejectedValue(new Error("Couldn’t start sign-in. Please try again."))
     render(<LoginPage />); fireEvent.click(await screen.findByRole("button", { name: "Continue with Google" }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t start sign-in")
+    expect(screen.getByRole("heading", { name: "Not quite." })).toBeVisible()
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled()
   })
   it.each(["/observe/consent?rid=opaque", "/mcp/consent/?rid=fleet"])("resumes successful basic sign-in at %s", async (destination) => {
@@ -108,9 +110,16 @@ describe("entry page", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, text: async () => "Invalid credentials" }))
     configuration.password.mockRejectedValue(new Error("Invalid credentials"))
     render(<LoginPage />); await submitLogin()
-    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid credentials")
+    expect(await screen.findByRole("alert")).toHaveTextContent("That name and password don’t match.")
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled()
     expect(auth.persistAuth).not.toHaveBeenCalled()
     expect(sessionStorage.getItem("paprika_return_to")).toBe("/observe/consent?rid=opaque")
+  })
+  it("shows what the server said when a password sign-in fails for another reason", async () => {
+    configuration.password.mockRejectedValue(new Error("Couldn’t finish switching accounts. Please try again."))
+    render(<LoginPage />); await submitLogin()
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn’t finish switching accounts")
+    expect(screen.queryByText(/Check the name and password/)).not.toBeInTheDocument()
   })
   it("consumes an authenticated user's pending destination once in StrictMode", async () => {
     auth.user = { email: "ada@example.test" }; auth.status = "authenticated"
@@ -127,6 +136,7 @@ describe("entry page", () => {
   it("keeps the entry page actionable while offline instead of redirecting a cached profile", async () => {
     auth.user = { email: "ada@example.test" }; auth.status = "unavailable"; auth.error = "Connection interrupted"
     render(<LoginPage />)
+    expect(screen.getByRole("heading", { name: "The line stops here." })).toBeVisible()
     fireEvent.click(await screen.findByRole("button", { name: "Retry connection" }))
     expect(auth.retry).toHaveBeenCalledOnce()
     expect(navigation.router.replace).not.toHaveBeenCalled()

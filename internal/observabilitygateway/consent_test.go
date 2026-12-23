@@ -63,9 +63,15 @@ func TestConsentHandlerServesPage(t *testing.T) {
 	require.Contains(t, page, "data:image/png;base64,")
 	require.Contains(t, page, `id="endpoint"`)
 	require.Contains(t, page, "github.com/paprikacd/paprika/blob/master/docs/guides/observability-gateway.md")
-	// The dither texture is the Bayer-ordered 8x8 SVG tile layered over
-	// the paprika gradient.
-	require.Contains(t, page, "width='8' height='8'")
+	// The person sees where an approval goes back to, and an agent that goes
+	// back to a website gets a warning. Both are filled in from the request.
+	require.Contains(t, page, `id="return-address"`)
+	require.Contains(t, page, `id="stranger"`)
+	require.Contains(t, page, "rec.redirect_uri")
+	// Light or dark is the console's own stored choice.
+	require.Contains(t, page, `localStorage.getItem("paprika-insights-theme")`)
+	// Nothing on the page is fetched from another origin.
+	require.NotRegexp(t, `(?:src|@import|url\()\s*=?\s*["']?https?:`, page)
 	require.Contains(t, page, `sessionStorage.setItem("paprika_return_to"`)
 	require.NotContains(t, page, `localStorage.setItem("paprika_return_to"`)
 	// An expired console token is renewed in place from the HttpOnly browser
