@@ -48,7 +48,7 @@ export function AnalysisBoard({
           ))}
         </ul>
       ) : null}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full border-collapse">
           <caption className="sr-only">
             Analysis checks for this rollout, with the limit each declares and
