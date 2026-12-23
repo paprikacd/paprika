@@ -93,7 +93,8 @@
 .queryWorkspace [role="tabpanel"] > .stack { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .queryWorkspace [role="tabpanel"] > .stack > :not(label) { grid-column: 1 / -1; }
 .queryWorkspace .sourceInput { min-height: 180px; }
-/* The settings end at the editor's own edge, so their ring room stays inside it. */
+/* Both end at the editor's own edge, so their ring room stays inside it. */
+.queryWorkspace,
 .chartSettings { margin-inline-end: 0; }
 .chartSettings .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 .focusSaveHint { color: var(--gamma-muted); font-size: 13px; line-height: 18px; border-top: 1px solid var(--gamma-border); padding-top: 12px; margin: 24px 0 0; }
