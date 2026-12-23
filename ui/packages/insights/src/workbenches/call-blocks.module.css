@@ -1,0 +1,59 @@
+.scroll {
+  overflow-x: auto;
+  margin: 24px 0 0 -10px;
+  padding-left: 10px;
+}
+.blocks {
+  position: relative;
+  min-width: 620px;
+}
+.line {
+  position: relative;
+  height: 5px;
+  background: var(--gamma-ink);
+}
+.blocks.blocks button {
+  position: absolute;
+  height: 52px;
+  padding: 7px 9px;
+  overflow: hidden;
+  border: 0;
+  border-right: 2px solid var(--gamma-bg);
+  background: var(--gamma-surface-2);
+  color: var(--gamma-ink);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.blocks.blocks button:disabled {
+  cursor: default;
+}
+.blocks.blocks button[data-kind="grew"] {
+  background: color-mix(in srgb, var(--gamma-action) var(--much), var(--gamma-bg));
+}
+.blocks.blocks button[data-kind="shrank"] {
+  background: color-mix(in srgb, var(--gamma-series-3) var(--much), var(--gamma-bg));
+}
+.blocks.blocks button[aria-pressed="true"] {
+  box-shadow: inset 0 -5px 0 var(--gamma-ink);
+}
+.blocks.blocks button:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: -3px;
+}
+.blocks b,
+.blocks span:not([data-line-entry]) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.blocks b {
+  font-family: var(--gamma-font-name);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.blocks span:not([data-line-entry]) {
+  font-size: 12px;
+  line-height: 16px;
+}
