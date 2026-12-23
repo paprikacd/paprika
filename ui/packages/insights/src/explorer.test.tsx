@@ -604,6 +604,14 @@ describe("Explore query workspace", () => {
     await screen.findByLabelText("TraceQL query");
     expect(queryValue("TraceQL query")).toBe("");
   });
+  it("keeps the keyboard on the source picker after another source is chosen", async () => {
+    render(<Harness api={client()} />);
+    const picker = () => screen.getByRole("combobox", { name: "Explore data source" });
+    fireEvent.click(picker());
+    fireEvent.click(screen.getByRole("option", { name: "Production traces" }));
+    await waitFor(() => expect(picker()).toHaveTextContent("Production traces"));
+    expect(picker()).toHaveFocus();
+  });
   it("deletes with the current ETag only after confirmation", async () => {
     const api = client();
     render(<Harness api={api} initial={[saved]} />);
