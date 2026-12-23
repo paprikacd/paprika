@@ -11,8 +11,6 @@ import { useRouter as useNextRouter } from "next/navigation"
  */
 type NextRouter = ReturnType<typeof useNextRouter>
 
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
-
 const bare = (path: string) => path.replace(/\/+$/, "")
 
 /** Whether a browser address is the page that is open, whatever its query. An address with a hash is left to Next. */
@@ -40,7 +38,8 @@ export function useRouter(): NextRouter {
       (how: "push" | "replace"): NextRouter["push"] =>
       (href, options) => {
         // The router's paths leave out the build's base path; the address has it.
-        const url = new URL(href.startsWith("/") ? `${BASE_PATH}${href}` : href, window.location.href)
+        const base = process.env.NEXT_PUBLIC_BASE_PATH ?? ""
+        const url = new URL(href.startsWith("/") ? `${base}${href}` : href, window.location.href)
         if (isThisPage(url)) moveWithinPage(url, how, options?.scroll !== false)
         else if (options) router[how](href, options)
         else router[how](href)
