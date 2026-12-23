@@ -143,7 +143,7 @@ try {
     await link("image-review").waitFor()
     assert.ok(await link("image-review").evaluate(el => el === document.activeElement), "Back restores the selected row")
     await link("console-build").click()
-    await page.getByText("AUD 0.0015", { exact: true }).waitFor()
+    await page.getByRole("region", { name: "About this workload" }).getByText(/^AUD 0\.0015/).waitFor()
     await page.getByRole("group", { name: "Processor" }).getByText("0 mCPU", { exact: true }).waitFor()
     await page.getByRole("table", { name: "Runs" }).getByText("console-echo", { exact: true }).waitFor()
     await shot("run-history", false)
