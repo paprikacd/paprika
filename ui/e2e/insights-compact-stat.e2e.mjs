@@ -48,12 +48,12 @@ try {
       await openDashboardEditor(page);
       await page.getByRole("button", { name: "Edit Ingress", exact: true }).click();
       const editor = page.getByRole("region", { name: "Widget editor" });
-      await editor.getByRole("tab", { name: "Style" }).click();
+      await editor.getByRole("tab", { name: "Look" }).click();
       await selectGammaOption(page, editor.getByRole("combobox", { name: "Stat icon" }), "Arrow up");
       await editor.getByRole("switch", { name: /^Show value bar/ }).check();
       await editor.getByLabel("Bar minimum").fill("10");
       await editor.getByLabel("Bar maximum").fill("200");
-      await editor.getByRole("tab", { name: "Layout" }).click();
+      await editor.getByRole("tab", { name: "Size and place" }).click();
       assert.ok((await editor.getByRole("combobox", { name: "Height" }).innerText()).includes("1 row"));
       await editor.getByRole("button", { name: "Apply changes" }).click();
       await applyWidgetChanges(page);

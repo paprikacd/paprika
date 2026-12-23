@@ -465,7 +465,7 @@ const scenes = {
       await edit.click()
       const editor = page.getByRole("region", { name: "Widget editor", exact: true })
       await editor.waitFor()
-      await editor.getByRole("tab", { name: "Style", exact: true }).click()
+      await editor.getByRole("tab", { name: "Look", exact: true }).click()
       await settle(page)
       await audit(page, 'section[aria-label="Widget editor"]', `editor ${id} ${key}`)
       await shot(page, `editor-${id}-${key}`, undefined, true)

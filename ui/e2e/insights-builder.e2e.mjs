@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, dashboardSaveButton, dashboardEditButton } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, dashboardSaveButton, dashboardEditButton, openInsightsPlace } from "./gamma-controls.mjs"
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { queryEditorGeometry, queryEditorValue } from "./query-editor.mjs"
 // Builder surface review. Deterministic normalized API fixtures isolate authored
@@ -134,7 +134,7 @@ async function surfaceAudit(width) {
     assert.ok(gap <= 12, `Metric popup is detached from its field by ${gap}px`)
     await capture(page, `query-metric-open-${width}`)
     await page.keyboard.press("Escape")
-    await editor.getByRole("tab", { name: "Style", exact: true }).click()
+    await editor.getByRole("tab", { name: "Look", exact: true }).click()
     await capture(page, `style-editor-${width}`, editor)
     record.measurements.switchesChecked = await switches(editor)
     const toggle = editor.getByRole("switch", { name: "Show legend", exact: true })
@@ -166,9 +166,7 @@ async function surfaceAudit(width) {
       if (!baseline && name === "code") assert.ok(parseFloat(await panel.getByRole("textbox", { name: "Dashboard source", exact: true }).evaluate(element => getComputedStyle(element).fontSize)) >= 12)
       await panel.getByRole("button", { name: close, exact: true }).click()
     }
-    const sources = page.getByRole("button", { name: /^Data sources/ })
-    if (!(await sources.isVisible())) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-    await sources.click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     await capture(page, `providers-${width}`, panel)
     await panel.getByRole("button", { name: "Add data source", exact: true }).click()
@@ -275,9 +273,7 @@ async function queryAudit(width) {
 }
 async function providerAudit(width) {
   await check("provider validation, busy/disabled states, connection failure and CRUD", width, async ({ page, gates, faults, calls }) => {
-    const trigger = page.getByRole("button", { name: /^Data sources/ })
-    if (!(await trigger.isVisible())) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-    await trigger.click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     await panel.getByRole("button", { name: "Add data source", exact: true }).click()
     await panel.getByLabel("Provider ID", { exact: true }).fill("browser-managed")
@@ -323,7 +319,7 @@ function toOpenUI(document) {
 async function tooltipAuthoring(width) {
   await check("heatmap tooltip options survive visual authoring, JSON, YAML, OpenUI and reload", width, async ({ page, documents, queries }) => {
     const panel = await widgetEditor(page, "Service health")
-    await panel.getByRole("tab", { name: "Tooltips", exact: true }).click()
+    await panel.getByRole("tab", { name: "When you point", exact: true }).click()
     await panel.getByRole("button", { name: "Add tooltip widget", exact: true }).click()
     await selectGammaOption(page, panel.getByRole("combobox", { name: "Tooltip chart height", exact: true }), /Expanded/)
     await panel.getByRole("switch", { name: "Show tooltip chart grid", exact: true }).uncheck()
@@ -610,7 +606,7 @@ async function previewFootprint(width) {
       return { width: box.width, height: box.height }
     })
     // The fixture stages Request traffic at 8 columns by 5 rows.
-    await panel.getByRole("tab", { name: "Layout", exact: true }).click()
+    await panel.getByRole("tab", { name: "Size and place", exact: true }).click()
     let box = await sized()
     assert.ok(box, "Dashboard size renders the tile in a footprint box")
     assert.ok(Math.abs(box.width - footprintWidth(8)) <= 1, `width ${box.width} is the 8-column footprint ${footprintWidth(8)}`)

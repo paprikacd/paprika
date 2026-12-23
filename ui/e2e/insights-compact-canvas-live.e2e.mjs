@@ -54,7 +54,6 @@ try {
       const beforeDocument = await fetch(endpoint)
       const originalDocument = await beforeDocument.text(), etag = beforeDocument.headers.get("x-paprika-document-etag") ?? beforeDocument.headers.get("etag")
       await page.goto(new URL(path, app).href, { waitUntil: "networkidle" })
-      if (width === 1332) await page.getByRole("button", { name: "Toggle sidebar" }).click()
       // paprika-charts moved the toolbar's Compact view toggle into the Dashboard settings menu as Compact density.
       const canvas = page.getByTestId("dashboard-canvas")
       const compactDisabled = async () => {

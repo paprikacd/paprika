@@ -39,7 +39,7 @@ try {
         await dashboardEditButton(page).click();
         await tile.getByRole("button", { name: "Edit CPU utilization by node", exact: true }).click();
         const editor = page.getByRole("region", { name: "Widget editor", exact: true });
-        await editor.getByRole("tab", { name: "Options", exact: true }).click();
+        await editor.getByRole("tab", { name: "Reading", exact: true }).click();
         await editor.getByLabel("Event 1 label").fill("Deploy v2");
         await editor.getByRole("button", { name: "Apply changes", exact: true }).click();
         await applyWidgetChanges(page);

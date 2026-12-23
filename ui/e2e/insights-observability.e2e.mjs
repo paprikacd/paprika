@@ -10,7 +10,7 @@ import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { chromium } from "playwright"
 import { buildGoBinary } from "./insights-go-build.mjs"
-import { selectDashboardVariable, selectGammaOption, setDashboardTheme } from "./gamma-controls.mjs"
+import { selectDashboardVariable, selectGammaOption, setDashboardTheme, openInsightsPlace } from "./gamma-controls.mjs"
 import { assertMetricCall, assertObserveMCP, assertObserveREST, readObserveProtocol } from "./observe-protocol.mjs"
 import { plannedStep } from "./query-step.mjs";
 
@@ -53,14 +53,8 @@ async function check(name, fn) {
 const explorer = () => page.getByRole("region", { name: "Data source explorer", exact: true })
 const results = () => page.getByRole("region", { name: "Explore query results", exact: true })
 const tile = () => page.locator('[data-widget-id="selected-service"]')
-async function openNavigation() {
-  const nav = page.locator("#insights-navigation")
-  if (!await nav.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-  return nav
-}
 async function openExplorer() {
-  const nav = await openNavigation()
-  await nav.getByRole("button", { name: /^Explore\b/ }).click()
+  await openInsightsPlace(page, "Explore")
   await explorer().getByRole("heading", { name: "Explore", exact: true }).waitFor()
 }
 async function showService(service) {
@@ -189,7 +183,7 @@ try {
   }
   await open(1512)
   await check("The MCP connection exposes discovered tools and opens a shared provider in Explore", async () => {
-    const nav = await openNavigation(); await nav.getByRole("button", { name: /^Data sources\b/ }).click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     const card = panel.getByRole("article").filter({ hasText: fixture.providerRef })
     const connection = panel.getByRole("region", { name: "Paprika Observe MCP", exact: true })

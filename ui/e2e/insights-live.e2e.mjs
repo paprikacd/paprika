@@ -1,4 +1,4 @@
-import { applyWidgetChanges, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, dashboardEditButton, dashboardSaveButton, openInsightsPlace, openFromLibrary, readConnectedWorkspace } from "./gamma-controls.mjs";
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { queryEditorValue } from "./query-editor.mjs"
 // Run from ui/ with a local Next development server already running:
@@ -226,10 +226,9 @@ try {
   await check("live provider registry opens an empty server-backed workspace", async () => {
     await page.goto(`${baseURL}/dashboard/insights/`, { waitUntil: "networkidle" })
     await page.getByRole("heading", { name: "Untitled dashboard", exact: true }).waitFor()
-    // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
-    await page.getByText("Connected workspace", { exact: true }).waitFor()
+    await readConnectedWorkspace(page)
     assert.equal(await page.getByText("Sample data", { exact: true }).count(), 0)
-    await page.getByRole("button", { name: /Data sources/ }).click()
+    await openInsightsPlace(page, "Sources")
     await page.getByText("Live Prometheus", { exact: true }).waitFor()
     await page.getByText("Live Tempo", { exact: true }).waitFor()
     await page.getByRole("button", { name: "Close data sources" }).click()
@@ -237,13 +236,14 @@ try {
   })
 
   await check("visual editing queries actual Prometheus and Tempo adapters", async () => {
+    await openInsightsPlace(page, "Dashboards")
     await page.getByRole("button", { name: "New dashboard", exact: true }).click()
     await page.getByRole("textbox", { name: "Dashboard title", exact: true }).fill("Live integration dashboard")
     await page.getByRole("button", { name: "Single value One number, clear context" }).click()
     let editor = page.getByRole("region", { name: "Widget editor" })
     await editor.getByLabel("Title", { exact: true }).fill("Live requests")
     await editor.getByRole("textbox", { name: /^PromQL query/ }).fill("live_requests")
-    await editor.getByRole("tab", { name: "Style", exact: true }).click()
+    await editor.getByRole("tab", { name: "Look", exact: true }).click()
     await editor.getByLabel("Unit", { exact: true }).fill("req/s")
     await editor.getByRole("button", { name: "Apply changes", exact: true }).click()
     await page.getByRole("article", { name: "Live requests", exact: true }).getByText("42.5", { exact: false }).waitFor()
@@ -325,7 +325,7 @@ try {
 
   const managedID = "browser-managed"
   await check("administrator adds, tests, edits, and persists a managed provider", async () => {
-    await page.getByRole("button", { name: /Data sources/ }).click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     const provisioned = panel.getByRole("article").filter({ has: page.getByText("Live Tempo", { exact: true }) })
     await provisioned.getByRole("button", { name: "Test connection", exact: true }).click()
@@ -359,12 +359,13 @@ try {
     assert.ok(bridgedRequests.some((item) => item.path.endsWith(`/provider-configs/${managedID}`) && item.method === "PUT" && item.ifNoneMatch === "*" && item.status === 200))
     assert.ok(bridgedRequests.some((item) => item.path.endsWith(`/provider-configs/${managedID}`) && item.method === "PUT" && item.ifMatch && item.status === 200))
     await restartAndReload()
-    await page.getByRole("button", { name: /Data sources/ }).click()
+    await openInsightsPlace(page, "Sources")
     await panel.getByText("Managed production metrics", { exact: true }).waitFor()
     managed = panel.getByRole("article").filter({ has: page.getByText("Managed production metrics", { exact: true }) })
     await managed.getByRole("button", { name: "Test connection", exact: true }).click()
     await panel.getByRole("status").getByText(/Managed production metrics: Connected/).waitFor()
     await panel.getByRole("button", { name: "Close data sources" }).click()
+    await openFromLibrary(page, (await getSavedDashboards())[0].title)
     return { managedID, restartedService: true, credentialsResolvedOnlyServerSide: true }
   })
 
@@ -373,7 +374,7 @@ try {
     await dashboardEditButton(page).click()
     await page.getByRole("button", { name: "Edit Live requests", exact: true }).click()
     const editor = page.getByRole("region", { name: "Widget editor" })
-    await editor.getByRole("tab", { name: "Query", exact: true }).click()
+    await editor.getByRole("tab", { name: "Question", exact: true }).click()
     await selectGammaOption(page, editor.getByRole("combobox", { name: /^Data source/ }), "Managed production metrics")
     await editor.getByText("Guided query builder", { exact: true }).click()
     await editor.getByRole("combobox", { name: "Metric", exact: true }).fill("live_requests_total")
@@ -440,7 +441,7 @@ try {
   })
 
   await check("provider edit conflicts preserve local input and deletion persists", async () => {
-    await page.getByRole("button", { name: /Data sources/ }).click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     let row = panel.getByRole("article").filter({ has: page.getByText("Managed production metrics", { exact: true }) })
     await row.getByRole("button", { name: "Edit", exact: true }).click()
@@ -463,7 +464,7 @@ try {
     assert.ok(bridgedRequests.some((item) => item.path.endsWith(`/provider-configs/${managedID}`) && item.method === "PUT" && item.ifMatch && item.status === 412))
     await panel.getByRole("button", { name: "Close data sources" }).click()
     await page.reload({ waitUntil: "networkidle" })
-    await page.getByRole("button", { name: /Data sources/ }).click()
+    await openInsightsPlace(page, "Sources")
     row = panel.getByRole("article").filter({ has: page.getByText("Saved by provider administrator", { exact: true }) })
     await row.getByRole("button", { name: "Remove Saved by provider administrator", exact: true }).click()
     await row.getByRole("button", { name: "Remove provider", exact: true }).click()

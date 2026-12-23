@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation, dashboardSaveButton, dashboardEditButton } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation, dashboardSaveButton, dashboardEditButton, openInsightsPlace, openFromLibrary, dashboardLibrary } from "./gamma-controls.mjs"
 import assert from "node:assert/strict"
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { resolve } from "node:path"
@@ -80,7 +80,7 @@ try {
       )
       await openDashboardEditor(page)
       await page.getByRole("button", { name: "Edit Service health", exact: true }).click()
-      await editor().getByRole("tab", { name: "Style", exact: true }).click()
+      await editor().getByRole("tab", { name: "Look", exact: true }).click()
       await editor().getByLabel("Threshold 1 colour", { exact: true }).fill("#ad3f32")
       await editor().getByLabel("Threshold 1 label", { exact: true }).fill("Needs attention")
       await editor().getByRole("button", { name: "Apply changes", exact: true }).click()
@@ -98,7 +98,7 @@ try {
     "chart styling changes axes, interpolation, colors, bounds, and tooltip controls",
     async () => {
       await page.getByRole("button", { name: "Edit Traffic over time", exact: true }).click()
-      await editor().getByRole("tab", { name: "Style", exact: true }).click()
+      await editor().getByRole("tab", { name: "Look", exact: true }).click()
       await editor().getByLabel("X axis label", { exact: true }).fill("Observation time")
       await editor().getByLabel("Y axis label", { exact: true }).fill("Requests per second")
       await editor().getByLabel("Decimal places", { exact: true }).fill("1")
@@ -107,7 +107,7 @@ try {
       await editor().getByLabel("Y minimum", { exact: true }).fill("0")
       await editor().getByLabel("Y maximum", { exact: true }).fill("2000")
       await editor().getByLabel("Background", { exact: true }).fill("#f5f8f1")
-      await editor().getByRole("tab", { name: "Tooltips", exact: true }).click()
+      await editor().getByRole("tab", { name: "When you point", exact: true }).click()
       await editor().getByRole("switch", { name: "Show tooltips", exact: true }).uncheck()
       await editor().getByRole("button", { name: "Apply changes", exact: true }).click()
       const tile = page.locator('[data-widget-id="traffic"]')
@@ -152,7 +152,7 @@ try {
         })
         .click()
       await editor().getByLabel("Title", { exact: true }).fill("Available capacity")
-      await editor().getByRole("tab", { name: "Options", exact: true }).click()
+      await editor().getByRole("tab", { name: "Reading", exact: true }).click()
       await editor().getByText("Advanced configuration", { exact: true }).click()
       await editor()
         .getByLabel(/^Plugin configuration/)
@@ -195,25 +195,29 @@ try {
     },
   )
   await check(
-    "dashboard filetree supports rename, nested folders, duplication, and drag moves",
+    "the dashboard library supports rename, nested folders, duplication, and moves",
     async () => {
       await activateDashboardAction(page, "Manage dashboards")
       await manager().getByLabel("Name", { exact: true }).fill("Production overview")
       await manager().getByLabel("Folder", { exact: true }).fill("Production/Payments")
       await save()
-      const tree = page.getByRole("navigation", { name: "Dashboard library" })
-      await tree.getByRole("button", { name: "Production", exact: true }).waitFor()
-      await tree.getByRole("button", { name: "Payments", exact: true }).waitFor()
+      await openInsightsPlace(page, "Dashboards")
+      await dashboardLibrary(page).getByRole("row", { name: /^Production overview/ }).getByText("Production/Payments", { exact: true }).waitFor()
+      await openFromLibrary(page, "Production overview")
       await activateDashboardAction(page, "Manage dashboards")
       await manager().getByRole("button", { name: "Duplicate", exact: true }).click()
       await page.getByLabel("Dashboard title", { exact: true }).fill("Staging overview")
       await activateDashboardAction(page, "Manage dashboards")
       await manager().getByLabel("Folder", { exact: true }).fill("Staging")
       await save()
-      await tree
-        .getByRole("button", { name: "Staging overview", exact: true })
-        .dragTo(tree.getByRole("button", { name: "Payments", exact: true }))
-      await save()
+      await openInsightsPlace(page, "Dashboards")
+      await page.getByRole("button", { name: "Actions for Staging overview", exact: true }).click()
+      await page.getByRole("menuitem", { name: "Move to a folder", exact: true }).click()
+      const move = page.getByRole("dialog", { name: "Move Staging overview", exact: true })
+      await move.getByLabel("Folder", { exact: true }).fill("Production/Payments")
+      await move.getByRole("button", { name: "Move", exact: true }).click()
+      await dashboardLibrary(page).getByRole("row", { name: /^Staging overview/ }).getByText("Production/Payments", { exact: true }).waitFor()
+      await openFromLibrary(page, "Staging overview")
       assert.equal((await document()).folder, "Production/Payments")
       await page.reload({ waitUntil: "networkidle" })
       await page.getByRole("heading", { name: "Staging overview", exact: true }).waitFor()
@@ -259,10 +263,7 @@ try {
         .getByRole("status")
         .getByText(/^1 dashboard decisions? completed\./)
         .waitFor()
-      await page
-        .getByRole("navigation", { name: "Dashboard library" })
-        .getByRole("button", { name: "Imported production", exact: true })
-        .click()
+      await openFromLibrary(page, "Imported production")
       const current = await document()
       assert.notEqual(current.id, imported.id)
       assert.deepEqual(current.widgets, production.widgets)
@@ -270,17 +271,12 @@ try {
       await manager().getByRole("button", { name: "Delete dashboard", exact: true }).click()
       await respondToGammaConfirmation(page, "Delete dashboard")
       await page.getByText("Dashboard deleted.", { exact: true }).waitFor()
-      assert.equal(
-        await page
-          .getByRole("navigation", { name: "Dashboard library" })
-          .getByRole("button", { name: "Imported production", exact: true })
-          .count(),
-        0,
-      )
+      await openInsightsPlace(page, "Dashboards")
+      assert.equal(await dashboardLibrary(page).getByRole("button", { name: "Imported production", exact: true }).count(), 0)
     },
   )
   await check("Gamma editor, dashboard manager, and custom dates fit a mobile screen", async () => {
-    await page.getByRole("navigation", { name: "Dashboard library" }).getByRole("button", { name: "Production overview", exact: true }).click()
+    await openFromLibrary(page, "Production overview")
     await page.screenshot({ path: resolve(output, "dashboard-advanced-desktop.png"), fullPage: true })
     await page.setViewportSize({ width: 390, height: 844 })
     await activateDashboardAction(page, "Manage dashboards")
@@ -290,7 +286,7 @@ try {
     await manager().getByRole("button", { name: "Close dashboard manager" }).click()
     await openDashboardEditor(page)
     await page.getByRole("button", { name: "Edit Service health", exact: true }).click()
-    await editor().getByRole("tab", { name: "Style", exact: true }).click()
+    await editor().getByRole("tab", { name: "Look", exact: true }).click()
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
     await page.screenshot({
       path: resolve(output, "dashboard-advanced-mobile.png"),
