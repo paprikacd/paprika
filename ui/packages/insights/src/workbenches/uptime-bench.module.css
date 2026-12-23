@@ -8,7 +8,7 @@
   border-bottom: 5px solid var(--gamma-ink);
 }
 .stand > [data-line-entry] {
-  margin-top: 2.5px;
+  margin-top: 0;
 }
 .stand > span[data-state] {
   position: relative;

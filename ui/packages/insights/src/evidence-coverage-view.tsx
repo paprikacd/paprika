@@ -201,7 +201,7 @@ export function EvidenceCoverageView({ matrix, initialView = "matrix", frame }: 
                 ]}
               />
             ) : (
-              <Note>Choose a mark, or a line on the right, to see what was asked and what came.</Note>
+              <Note>Choose a mark, or one of the findings, to see what was asked and what came.</Note>
             )}
             {sampled ? (
               <div className={styles.extra} data-trace-sampling-section="">

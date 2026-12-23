@@ -4,8 +4,8 @@ import { useMemo, useState, type ReactNode } from "react"
 import {
   evaluateCostAllocationLedger,
   formatCostIncreasePct,
-  formatCurrencyWhole,
   formatUnitCost,
+  moneyWriter,
   type CostAllocationLedgerInput,
   type CostAllocationLedgerResult,
   type CostColumnKey,
@@ -38,14 +38,14 @@ const DENOMINATORS: { value: CostDenominatorMode; label: string; words: string }
   { value: "completions", label: "Finished", words: "finished" },
 ]
 
-function sentence(ledger: CostAllocationLedgerResult, names: { control: string; canary: string }): string {
-  const spent = `${formatCurrencyWhole(ledger.totals.total, ledger.currencySymbol)} in ${ledger.intervalHours} hours.`
+function sentence(ledger: CostAllocationLedgerResult, names: { control: string; canary: string }, money: (amount: number) => string): string {
+  const spent = `${money(ledger.totals.total)} in ${ledger.intervalHours} hours.`
   const per = ledger.per1000Completions.available ? ledger.per1000Completions : ledger.per1000Attempts
   if (per.available && per.increasePercent !== null) {
     const size = Math.abs(per.increasePercent).toFixed(1).replace(/\.0$/, "")
     return `${spent} ${names.canary} costs ${size}% ${per.increasePercent < 0 ? "less" : "more"} than ${names.control} for every 1,000 requests${per === ledger.per1000Completions ? " that finished" : ""}.`
   }
-  return `${spent} ${formatCurrencyWhole(ledger.totals.unallocated, ledger.currencySymbol)} of it belongs to neither ${names.control} nor ${names.canary}.`
+  return `${spent} ${money(ledger.totals.unallocated)} of it belongs to neither ${names.control} nor ${names.canary}.`
 }
 
 /** What 1,000 requests cost on each side, tried or finished. Both are always written; the choice says which is drawn. */
@@ -138,8 +138,10 @@ function ThousandRequests({
 export function CostAllocationView({ input, initialDenominator = "completions", names = { control: "Control", canary: "Canary" }, frame, actions }: CostAllocationViewProps) {
   const ledger = useMemo(() => evaluateCostAllocationLedger(input), [input])
   const [cell, setCell] = useState<{ category: string; column: CostColumnKey } | null>(null)
-  const symbol = ledger.currencySymbol
-  const money = (amount: number) => formatCurrencyWhole(amount, symbol)
+  const money = moneyWriter(
+    ledger.currencySymbol,
+    ledger.rows.flatMap((item) => [item.control, item.canary, item.unallocated]),
+  )
   const columns: { key: CostColumnKey; name: string }[] = [
     { key: "control", name: names.control },
     { key: "canary", name: names.canary },
@@ -150,7 +152,7 @@ export function CostAllocationView({ input, initialDenominator = "completions", 
 
   return (
     <section aria-label="What two sides cost" data-interval-hours={ledger.intervalHours} data-currency={ledger.currency} data-unallocated-excluded="true">
-      <BenchHead frame={frame} line={ledger.totals.total <= 0} title="Where the money goes" say={sentence(ledger, names)} actions={actions} />
+      <BenchHead frame={frame} line={ledger.totals.total <= 0} title="Where the money goes" say={sentence(ledger, names, money)} actions={actions} />
       {ledger.reconciles ? null : <Caution>These rows do not add up to the total, so take them with care.</Caution>}
       <MoneyFlow
         label={columns.map((item) => `${item.name} ${money(ledger.totals[item.key])}`).join(", ")}

@@ -104,7 +104,7 @@ export function CallBlocks({
               aria-pressed={row ? row.frameKey === chosen : undefined}
               data-kind={Math.abs(change) < 0.15 ? "same" : change > 0 ? "grew" : "shrank"}
               title={`${call.name}, ${call[side === "control" ? "control" : "canary"]} samples`}
-              style={{ left: `${left}%`, width: `${width}%`, top: 8 + call.depth * ROW, "--much": `${Math.round(18 + (Math.abs(change) / most) * 62)}%` } as CSSProperties}
+              style={{ left: `${left}%`, width: `${width}%`, top: 8 + call.depth * ROW, "--much": `${Math.round(18 + (Math.abs(change) / most) * 60)}%` } as CSSProperties}
               onClick={() => row && onChoose(row)}
             >
               <b>{call.name}</b>

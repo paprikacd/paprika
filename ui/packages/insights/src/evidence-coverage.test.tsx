@@ -212,6 +212,6 @@ describe("EvidenceCoverageView component (#216 / F03)", () => {
 
     // Changing scope invalidates transient selection cleanly.
     rerender(<EvidenceCoverageView matrix={buildF03Matrix("orders-api")} />);
-    expect(screen.getByText(/Choose a mark, or a line on the right/i)).toBeTruthy();
+    expect(screen.getByText(/Choose a mark, or one of the findings/i)).toBeTruthy();
   });
 });

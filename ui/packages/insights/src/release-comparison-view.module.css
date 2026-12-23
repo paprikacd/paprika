@@ -60,8 +60,8 @@
   position: absolute;
   font-size: 13px;
   font-weight: 500;
+  margin-top: -9px;
   line-height: 18px;
-  transform: translate(0, -50%);
 }
 .ends [data-role="canary"] {
   color: var(--gamma-action);
@@ -116,7 +116,7 @@
   }
   .ends span {
     position: static;
-    transform: none;
+    margin-top: 0;
   }
   .difference {
     left: 26%;

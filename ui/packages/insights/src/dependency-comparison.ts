@@ -352,8 +352,8 @@ export function compareDependencyWindows(
     const sample = a ?? b!;
     const presentBefore = b !== undefined;
     const presentAfter = a !== undefined;
-    const metricDelta =
-      presentBefore && presentAfter ? evaluateMetricDelta(b.metric, a.metric) : null;
+    // Seen in one window only, a connection still keeps the one value it had, with nothing to compare it with.
+    const metricDelta = evaluateMetricDelta(b?.metric, a?.metric);
 
     let status: EdgeChangeStatus;
     let changeSymbol: "+" | "−" | "Δ" | "—";

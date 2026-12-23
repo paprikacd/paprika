@@ -11,11 +11,11 @@
   border-bottom: 5px solid var(--gamma-ink);
 }
 .tries > [data-line-entry] {
-  margin-top: 2.5px;
+  margin-top: 0;
 }
 .place {
   flex: 1 1 0;
-  min-width: 190px;
+  min-width: 240px;
   padding-right: 32px;
 }
 .place:last-child {

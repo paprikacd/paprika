@@ -4,8 +4,8 @@
   left: -8px;
   width: 10px;
   height: 5px;
+  margin-top: -2.5px;
   background: var(--gamma-ink);
-  transform: translate(0, -50%);
 }
 .figure {
   display: flex;

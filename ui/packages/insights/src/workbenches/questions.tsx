@@ -87,13 +87,22 @@ export function Questions({
                   <button type="button" onClick={() => onOpen(link.view)}>
                     {link.label}
                   </button>
-                  {unread.has(link.view) ? <small>example only</small> : null}
+                  {unread.has(link.view) ? (
+                    <i title="Shown only as an example">
+                      <span>, shown only as an example</span>
+                    </i>
+                  ) : null}
                 </li>
               ))}
             </ul>
           </div>
         ))}
       </div>
+      {unread.size > 0 ? (
+        <p className={styles.key}>
+          <i aria-hidden="true" /> Shown only as an example. No source feeds it yet.
+        </p>
+      ) : null}
     </>
   )
 }

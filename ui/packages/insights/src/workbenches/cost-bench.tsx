@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { CostAllocationView } from "../cost-allocation-view"
-import { formatCurrencyWhole } from "../cost-allocation"
 import { GammaButton } from "../gamma/button"
 import { PageBody, Section } from "../page/page"
 import { Columns, Field, PlainTable, Segments } from "../page/parts"
@@ -16,10 +15,10 @@ const BY: { value: CostBy; label: string; one: string }[] = [
   { value: "label:version", label: "Version", one: "version" },
 ]
 const MOST = 6
-const cents = (amount: number) => Math.round(amount * 100) / 100
+const writer = (costs: CostOwners) => (amount: number) => `${costs.symbol}${amount.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 function strandsOf(costs: CostOwners): MoneyStrand[] {
-  const money = (amount: number) => formatCurrencyWhole(cents(amount), costs.symbol)
+  const money = writer(costs)
   const shown = costs.owners.length > MOST ? costs.owners.slice(0, MOST - 1) : costs.owners
   const rest = costs.owners.slice(shown.length)
   const restTotal = rest.reduce((sum, owner) => sum + owner.total, 0)
@@ -33,7 +32,7 @@ function strandsOf(costs: CostOwners): MoneyStrand[] {
 }
 
 function sentence(costs: CostOwners): string {
-  const spent = `${formatCurrencyWhole(cents(costs.total), costs.symbol)} in the last ${costs.hours === 24 ? "24 hours" : `${costs.hours / 24} days`}.`
+  const spent = `${writer(costs)(costs.total)} in the last ${costs.hours === 24 ? "24 hours" : `${costs.hours / 24} days`}.`
   const share = Math.round((costs.unclaimed.total / costs.total) * 100)
   const top = costs.owners[0]
   if (!top) return `${spent} Nobody claims any of it.`
@@ -60,7 +59,7 @@ export function CostBench({
 }) {
   const [pair, setPair] = useState<{ control: string; canary: string } | null>(null)
   const [comparing, setComparing] = useState(false)
-  const money = (amount: number) => formatCurrencyWhole(cents(amount), costs.symbol)
+  const money = writer(costs)
   const by = BY.find((item) => item.value === costs.by)!
   const names = costs.owners.map((owner) => owner.name)
   const control = pair && names.includes(pair.control) ? pair.control : names[0]
