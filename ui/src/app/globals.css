@@ -209,6 +209,8 @@
    dark form; the second block below holds only colours that differ.
    ──────────────────────────────────────────────────────────────────────── */
 :root {
+  color-scheme: light;
+
   --neutral-50: #f7f7f5;
   --neutral-100: #efeeea;
   --neutral-200: #e2e1de;
@@ -325,6 +327,8 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
+
   --neutral-50: #0f1115;
   --neutral-100: #171a20;
   --neutral-200: #1f232b;

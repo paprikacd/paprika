@@ -1,38 +1,12 @@
 "use client"
 
-import { Check } from "lucide-react"
+import { entryButtonClass, EntryFrame } from "@/components/auth/entry-frame"
+import { DocsLink } from "@/components/line/docs-link"
+import { Facts, Section } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
+import { CopyButton } from "@/components/ui/copy-button"
 
-import { Button } from "@/components/ui/button"
-
-const CAPSICUM_STEM = String.raw`           __
-          / /_
-      ___/    \_`
-
-const CAPSICUM_BODY = String.raw`   .-'   \__.-' '-.
-  /   .-.     .-.  \
- /   /   \   /   \  \
- |   |    \_/    |  |
- |   |           |  |
- |   |           |  |
-  \   \         /  /
-   \   '-.___.-'  /
-    '.    |    .'
-      '-._/ \_.-'`
-
-export function CapsicumMark({ large = false }: { large?: boolean }) {
-  return (
-    <pre
-      aria-hidden="true"
-      className={`mx-auto w-fit select-none font-mono leading-[1.15] text-[#b44032] ${
-        large ? "text-[12px] sm:text-[14px]" : "text-[7px]"
-      }`}
-    >
-      <span className="text-[#4a7c52]">{CAPSICUM_STEM}</span>
-      {"\n"}
-      {CAPSICUM_BODY}
-    </pre>
-  )
-}
+const FIRST_ASK = "Use Paprika to show fleet status and applications that need attention."
 
 /**
  * Approval is complete; the client still needs to exchange its code. The
@@ -40,54 +14,58 @@ export function CapsicumMark({ large = false }: { large?: boolean }) {
  * rendered, persisted, or sent to a second window.
  */
 export function AuthorizationApproved({
+  agent,
   account,
   instance,
   writeGranted,
   onContinue,
 }: {
+  /** What the agent calls itself, when it gave a name. */
+  agent?: string
   account: string
   instance: string
   writeGranted: boolean
   onContinue: () => void
 }) {
+  const who = agent || "your agent"
   return (
-    <section
-      aria-labelledby="approval-heading"
-      className="w-full text-center"
+    <EntryFrame
+      station="done"
+      title="You let it in."
+      description={`Go back to ${who} so it can finish connecting.`}
+      phase="approved"
+      aside={
+        <>
+          <Section title="Ask it this first">
+            <p className="mt-2 mb-3.5 font-cond text-[21px] leading-7 font-medium">“{FIRST_ASK}”</p>
+            <div><CopyButton value={FIRST_ASK}>Copy it</CopyButton></div>
+            <p className="mt-3 text-note leading-[18px] text-muted-foreground">
+              It should name your applications. If it finds none, check which account you used.
+            </p>
+          </Section>
+          <Section title="Read more">
+            <DocsLink page="mcp-plugin" note="Prompts for health, releases and rollouts">What you can ask it</DocsLink>
+            <DocsLink page="mcp-client-setup" note="What each permission covers">How connecting works</DocsLink>
+            <DocsLink page="connected-agents" note="See your agents, and end one">Connected agents</DocsLink>
+          </Section>
+        </>
+      }
     >
-      <div role="status" className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-status-healthy-text">
-        <Check aria-hidden="true" className="size-4" />
-        Access approved
-      </div>
-      <CapsicumMark large />
-      <h2 id="approval-heading" className="mt-5 font-cond text-5xl font-semibold leading-none tracking-tight">
-        add some spice
-      </h2>
-      <p className="mx-auto mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-        Paprika is ready. Continue to your application to finish connecting.
+      <div role="status" className="sr-only">Access approved</div>
+      <Facts
+        items={[
+          { label: "It can", value: <span className="font-semibold">{writeGranted ? "See and change your fleet" : "See your fleet"}</span> },
+          { label: "As", value: <span className="break-all">{account}</span> },
+          ...(instance ? [{ label: "On", value: <span className="break-all">{instance}</span> }] : []),
+        ]}
+      />
+      <ConsoleButton tone="primary" className={`${entryButtonClass} h-auto min-h-[50px] py-2 whitespace-normal pointer-coarse:h-auto`} onClick={onContinue}>
+        Go back to {who}
+      </ConsoleButton>
+      {/* authCodeTTL in internal/api/mcp/oauth.go. */}
+      <p className="text-note leading-[18px] text-muted-foreground">
+        It has to pick this up within 5 minutes, and it tells you when the connection is complete.
       </p>
-      <dl className="my-6 space-y-3 border-y border-rule-soft py-4 text-left text-sm">
-        {instance && (
-          <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-4">
-            <dt className="text-muted-foreground">Instance</dt>
-            <dd className="break-all font-medium sm:text-right">{instance}</dd>
-          </div>
-        )}
-        <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:gap-4">
-          <dt className="text-muted-foreground">Account</dt>
-          <dd className="break-all font-medium sm:text-right">{account}</dd>
-        </div>
-        <div className="flex justify-between gap-4">
-          <dt className="text-muted-foreground">Access</dt>
-          <dd className="font-medium">{writeGranted ? "Read and write" : "Read only"}</dd>
-        </div>
-      </dl>
-      <Button className="w-full" type="button" onClick={onContinue}>
-        Continue to application
-      </Button>
-      <p className="mt-3 text-note text-muted-foreground">
-        Your application will confirm when the connection is complete.
-      </p>
-    </section>
+    </EntryFrame>
   )
 }

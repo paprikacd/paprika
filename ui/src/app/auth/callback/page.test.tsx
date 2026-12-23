@@ -25,11 +25,11 @@ describe("callback", () => {
     let finish!: () => void
     auth.exchange.mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
     render(<CallbackPage />)
-    expect(await screen.findByText("Verified with Google")).toBeVisible()
-    expect(screen.getByText("Securing your session").closest("li")).toHaveAttribute("data-state", "active")
+    expect(await screen.findByText("Check it is you with Google")).toBeVisible()
+    expect(screen.getByText("Secure your session").closest("li")).toHaveAttribute("data-state", "active")
     finish()
-    expect(await screen.findByRole("heading", { name: "Welcome, Ada" })).toBeVisible()
-    expect(screen.getByText("Opening your workspace").closest("li")).toHaveAttribute("data-state", "active")
+    expect(await screen.findByRole("heading", { name: "Welcome, Ada." })).toBeVisible()
+    expect(screen.getByText("Open your console").closest("li")).toHaveAttribute("data-state", "active")
   })
   it.each([
     ["/dashboard/search?q=a?b=c", "/dashboard/search/?q=a?b=c"],

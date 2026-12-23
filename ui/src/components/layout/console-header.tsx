@@ -17,6 +17,7 @@ import {
 import { ConsoleCommand } from "@/components/layout/console-command"
 import { navigationPosition } from "@/components/layout/navigation"
 import { usePublishedCrumbs } from "@/components/layout/page-crumbs"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
 import {
   BreadcrumbTrail,
   type BreadcrumbTrailItem,
@@ -203,6 +204,7 @@ export function ConsoleHeader() {
         </Popover.Portal>
       </Popover.Root>
       <ConsoleCommand />
+      <ThemeToggle />
     </header>
   )
 }
