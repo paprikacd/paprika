@@ -14,9 +14,10 @@ import {
   WEBHOOK_MAX_BODY_BYTES,
 } from "./webhook-simulator"
 import {
-  buildAlertNotificationPayload,
-  buildDryRunFromRule,
+  buildAlertMessage,
   evaluateAlertRuleDetailed,
+  pastObservations,
+  ruleDryRunSpec,
 } from "./alert-testing"
 import { createDefaultAlertRules } from "./alerting"
 import type { Provider, QueryResult } from "./schema"
@@ -223,16 +224,26 @@ describe("alert rule detailed evaluation and notification testing", () => {
     expect(report.seriesBreakdown[1].breached).toBe(false)
     expect(report.sparklineValues).toEqual([72, 81, 88.5])
 
-    const slack = buildAlertNotificationPayload(rule, "slack", 1_792_500_000_000)
-    expect(slack.status).toBe(200)
-    expect(slack.destination).toBe("#ops-alerts")
+    // The message is the evaluator's own; a channel it does not deliver to has none.
+    expect(buildAlertMessage(rule, "slack")).toEqual({
+      text: "[CRITICAL] *Payments P95 Latency SLO Burn* is *FIRING* (threshold `> 75`) — observed `83.4 ms`",
+    })
+    expect(buildAlertMessage(rule, "webhook")).toMatchObject({ event: "insights.alert.firing", ruleId: rule.id, value: 83.4 })
+    expect(buildAlertMessage(rule, "pagerduty")).toBeNull()
+    expect(buildAlertMessage(rule, "email")).toBeNull()
 
-    const pd = buildAlertNotificationPayload(rule, "pagerduty", 1_792_500_000_000)
-    expect(pd.status).toBe(202)
-    expect(pd.payload.event_action).toBe("trigger")
-
-    const dryRun = buildDryRunFromRule(rule, report, 1_792_500_000_000)
-    expect(dryRun.initialSpec.threshold).toBe(rule.threshold)
-    expect(dryRun.observations.length).toBeGreaterThanOrEqual(6)
+    expect(ruleDryRunSpec(rule, 60)).toMatchObject({ threshold: rule.threshold, holdSeconds: rule.forMinutes * 60, cadenceSeconds: 60 })
+    expect(
+      pastObservations(rule, {
+        series: [
+          { name: "calm", labels: {}, points: [{ timestamp: 1, value: 10 }] },
+          { name: "worst", labels: {}, points: [{ timestamp: 1, value: 90 }, { timestamp: 2, value: null }] },
+        ],
+      }),
+    ).toEqual([
+      { timestampMs: 1000, value: 90, status: "observed" },
+      { timestampMs: 2000, value: null, status: "missing" },
+    ])
+    expect(pastObservations(rule, {})).toEqual([])
   })
 })

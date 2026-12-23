@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import {
   RULE_DRY_RUN_ENGINE,
   RULE_DRY_RUN_ENGINE_VERSION,
@@ -8,6 +8,8 @@ import {
   evaluateHistoricalRuleDryRun,
 } from "./rule-dryrun";
 import { RuleDryRunView } from "./rule-dryrun-view";
+
+afterEach(cleanup);
 
 describe("RuleDryRunView (#227 F11)", () => {
   it("evaluates the exact F11 fixture (Pending [09:01, 09:03), Firing [09:03, 09:04), 1 firing episode) and persists engine metadata", () => {
@@ -30,12 +32,11 @@ describe("RuleDryRunView (#227 F11)", () => {
 
     render(<RuleDryRunView initialSpec={spec} observations={observations} />);
 
-    expect(screen.getByTestId("simulated-badge")).toHaveTextContent("Simulated");
-    expect(screen.getByTestId("transition-summary")).toHaveTextContent(
-      "Pending [09:01, 09:03), Firing [09:03, 09:04), then Normal.",
-    );
-    expect(screen.getByTestId("firing-episode-details")).toHaveTextContent("Firing [09:03, 09:04)");
+    expect(screen.getByTestId("transition-summary")).toHaveTextContent("It would have fired once. Nothing is sent.");
+    expect(screen.getByTestId("firing-episode-details")).toHaveTextContent("09:03 to 09:04");
     expect(screen.getByTestId("firing-episode-details")).toHaveTextContent("1.4%");
+    fireEvent.click(screen.getByRole("button", { name: "Receipt" }));
+    expect(screen.getByTestId("dryrun-receipt")).toHaveTextContent("A trial. It reads and changes nothing");
     expect(screen.getByTestId("dryrun-receipt")).toHaveTextContent(
       `${RULE_DRY_RUN_ENGINE}@${RULE_DRY_RUN_ENGINE_VERSION}`,
     );
@@ -75,7 +76,9 @@ describe("RuleDryRunView (#227 F11)", () => {
       <RuleDryRunView initialSpec={spec} baselineSpec={spec} observations={observations} />,
     );
     fireEvent.change(screen.getByLabelText("Hold seconds"), { target: { value: "60" } });
-    fireEvent.click(screen.getByRole("button", { name: "Run historical evaluation" }));
-    expect(screen.getByTestId("revision-diff-panel")).toHaveTextContent("Changed evaluations: 1");
+    fireEvent.click(screen.getByRole("button", { name: /What differs/ }));
+    const changes = screen.getByRole("table", { name: "Checks that come out differently" });
+    expect(within(changes).getAllByRole("rowheader")).toHaveLength(1);
+    expect(changes).toHaveTextContent("Over, waitingFiring");
   });
 });

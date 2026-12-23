@@ -31,15 +31,8 @@ export interface AlertRuleTestReport {
   error?: string
 }
 
-export interface AlertNotificationPreview {
-  channel: AlertChannel
-  destination: string
-  status: number
-  statusText: string
-  durationMs: number
-  sentAt: string
-  payload: Record<string, unknown>
-}
+/** The message Paprika's evaluator would post, or null for a channel it does not deliver to. */
+export type AlertMessage = Record<string, unknown> | null
 
 export function evaluateAlertRuleDetailed(
   ruleOrDraft: AlertRule | AlertRuleDraft,
@@ -162,175 +155,86 @@ export function evaluateAlertRuleDetailed(
   }
 }
 
-export function buildAlertNotificationPayload(
-  rule: AlertRule,
-  channel: AlertChannel,
-  nowMs = Date.now(),
-): AlertNotificationPreview {
-  const sentAt = new Date(nowMs).toISOString()
-  const unitSuffix = rule.unit ? ` ${rule.unit}` : ""
-  const valueText = rule.lastValue !== undefined ? `${rule.lastValue}${unitSuffix}` : `${rule.threshold}${unitSuffix}`
-  const summary = `[TEST] ${rule.name} (${rule.severity.toUpperCase()}) — ${rule.lastSeries ?? rule.service ?? rule.providerId} at ${valueText} (threshold ${rule.operator} ${rule.threshold}${unitSuffix})`
-
-  switch (channel) {
-    case "slack":
-      return {
-        channel,
-        destination: "#ops-alerts",
-        status: 200,
-        statusText: "OK",
-        durationMs: 38,
-        sentAt,
-        payload: {
-          channel: "#ops-alerts",
-          username: "Paprika Alerts",
-          text: summary,
-          blocks: [
-            {
-              type: "header",
-              text: { type: "plain_text", text: `Test Alert: ${rule.name}` },
-            },
-            {
-              type: "section",
-              fields: [
-                { type: "mrkdwn", text: `*Severity:* ${rule.severity}` },
-                { type: "mrkdwn", text: `*Condition:* ${rule.operator} ${rule.threshold}${unitSuffix}` },
-                { type: "mrkdwn", text: `*Observed:* ${valueText}` },
-                { type: "mrkdwn", text: `*Service:* ${rule.service ?? "global"}` },
-              ],
-            },
-          ],
-        },
-      }
-    case "pagerduty":
-      return {
-        channel,
-        destination: "PagerDuty Events v2",
-        status: 202,
-        statusText: "Accepted",
-        durationMs: 54,
-        sentAt,
-        payload: {
-          routing_key: "<PAPRIKA_PAGERDUTY_ROUTING_KEY>",
-          event_action: "trigger",
-          dedup_key: `paprika-test-${rule.id}`,
-          payload: {
-            summary,
-            source: rule.service ?? rule.providerId,
-            severity: rule.severity === "critical" ? "critical" : rule.severity === "warning" ? "warning" : "info",
-            timestamp: sentAt,
-            custom_details: {
-              rule_id: rule.id,
-              query: rule.query,
-              observed_value: rule.lastValue ?? null,
-              threshold: `${rule.operator} ${rule.threshold}${unitSuffix}`,
-              test_delivery: true,
-            },
-          },
-        },
-      }
-    case "webhook":
-      return {
-        channel,
-        destination: "https://hooks.internal/paprika-alerts",
-        status: 202,
-        statusText: "Accepted",
-        durationMs: 41,
-        sentAt,
-        payload: {
-          event: "alert.test",
-          ruleId: rule.id,
-          ruleName: rule.name,
-          state: rule.state,
-          severity: rule.severity,
-          service: rule.service ?? null,
-          observedValue: rule.lastValue ?? null,
-          threshold: { operator: rule.operator, value: rule.threshold, unit: rule.unit ?? null },
-          triggeredAt: sentAt,
-        },
-      }
-    case "email":
-      return {
-        channel,
-        destination: "oncall@paprika.example",
-        status: 202,
-        statusText: "Queued",
-        durationMs: 29,
-        sentAt,
-        payload: {
-          to: ["oncall@paprika.example"],
-          subject: `[Paprika Test · ${rule.severity.toUpperCase()}] ${rule.name}`,
-          text: `${summary}\n\nQuery:\n${rule.query}\n\nSent at ${sentAt}.`,
-        },
-      }
+/**
+ * The message a firing rule sends, as internal/insights/alert_evaluator.go builds it. Nothing is sent from here. The
+ * evaluator posts to Slack and to a webhook; PagerDuty and email are only noted on the rule.
+ */
+export function buildAlertMessage(rule: AlertRule, channel: AlertChannel): AlertMessage {
+  if (channel === "slack") {
+    const unit = rule.unit ? ` ${rule.unit}` : ""
+    const observed = rule.lastValue === undefined ? "" : ` — observed \`${rule.lastValue}${unit}\``
+    return {
+      text: `[${rule.severity.toUpperCase()}] *${rule.name}* is *FIRING* (threshold \`${rule.operator} ${rule.threshold}\`)${observed}`,
+    }
   }
+  if (channel === "webhook") {
+    return {
+      event: "insights.alert.firing",
+      ruleId: rule.id,
+      ruleName: rule.name,
+      severity: rule.severity,
+      state: "firing",
+      service: rule.service ?? "",
+      value: rule.lastValue ?? null,
+      threshold: rule.threshold,
+      operator: rule.operator,
+      evaluatedAt: rule.lastEvaluatedAt ?? "",
+      firingSince: rule.firingSince ?? "",
+      runbookUrl: rule.runbookUrl ?? "",
+      labels: rule.labels,
+    }
+  }
+  return null
 }
 
-export function buildDryRunFromRule(
-  rule: AlertRule,
-  report?: AlertRuleTestReport,
-  nowMs = Date.now(),
-): {
-  initialSpec: RuleDryRunSpec
-  baselineSpec: RuleDryRunSpec
-  observations: RuleDryRunObservation[]
-} {
-  const holdSeconds = Math.max(60, rule.forMinutes * 60)
-  const baselineThreshold = Number((rule.threshold * (rule.operator.startsWith(">") ? 1.1 : 0.9)).toFixed(2))
-
-  const baselineSpec: RuleDryRunSpec = {
-    ruleRevision: `${rule.id}-current`,
-    queryRevision: "q-live",
-    inputIdentity: `${rule.providerId}:${rule.id}`,
-    metricLabel: rule.name,
-    operator: rule.operator,
-    threshold: baselineThreshold,
-    unit: rule.unit ?? "",
-    cadenceSeconds: 60,
-    holdSeconds: holdSeconds + 60,
-    noDataPolicy: "mark_unknown",
+/** The readings of the series that came closest to the limit, or went furthest past it. Missing readings stay missing. */
+export function pastObservations(rule: Pick<AlertRule, "operator">, result: QueryResult): RuleDryRunObservation[] {
+  const over = rule.operator.startsWith(">")
+  let worst: { extreme: number; points: { timestamp: number; value: number | null }[] } | null = null
+  for (const series of result.series ?? []) {
+    const values = series.points.map((p) => p.value).filter((v): v is number => typeof v === "number" && Number.isFinite(v))
+    if (values.length === 0) continue
+    const extreme = values.reduce((a, b) => (over ? Math.max(a, b) : Math.min(a, b)))
+    if (!worst || (over ? extreme > worst.extreme : extreme < worst.extreme)) worst = { extreme, points: series.points }
   }
+  return (worst?.points ?? []).map(({ timestamp, value }) => {
+    const observed = typeof value === "number" && Number.isFinite(value)
+    return {
+      timestampMs: timestamp > 1e12 ? timestamp : timestamp * 1000,
+      value: observed ? value : null,
+      status: observed ? "observed" : "missing",
+    }
+  })
+}
 
-  const initialSpec: RuleDryRunSpec = {
-    ruleRevision: `${rule.id}-candidate`,
-    queryRevision: "q-live",
+/** Sets a rule up to be tried on recorded readings. Both sides start as the rule is; only the draft is then changed. */
+export function ruleDryRunSpec(rule: AlertRule, cadenceSeconds: number): RuleDryRunSpec {
+  return {
+    ruleRevision: rule.id,
+    queryRevision: "as saved",
     inputIdentity: `${rule.providerId}:${rule.id}`,
     metricLabel: rule.name,
     operator: rule.operator,
     threshold: rule.threshold,
     unit: rule.unit ?? "",
-    cadenceSeconds: 60,
-    holdSeconds,
+    cadenceSeconds,
+    holdSeconds: rule.forMinutes * 60,
     noDataPolicy: "mark_unknown",
   }
+}
 
-  if (report && report.sparklineValues.length >= 6 && report.sparklineTimestampsMs.length === report.sparklineValues.length) {
-    return {
-      initialSpec,
-      baselineSpec,
-      observations: report.sparklineValues.map((val, idx) => ({
-        timestampMs: report.sparklineTimestampsMs[idx],
-        value: Number(val.toFixed(2)),
-        status: "observed",
-      })),
-    }
-  }
+const EXAMPLE_WAVE = [
+  -0.55, -0.45, -0.35, -0.2, 0.05, 0.25, 0.45, 0.65, 0.72, 0.55, 0.35, 0.15, -0.05, -0.3, -0.45, -0.5, -0.35, 0.1, 0.35,
+  0.6, 0.78, 0.52, 0.2, -0.1, -0.35, -0.45, -0.5, -0.52, -0.55, -0.58,
+]
 
-  // Synthesize a realistic 30-minute observation curve around the rule's threshold & lastValue
-  const baseMs = Math.floor(nowMs / 60_000) * 60_000 - 30 * 60_000
-  const anchor = rule.lastValue ?? rule.threshold
-  const spread = Math.max(Math.abs(rule.threshold) * 0.22, 4)
-  const wave = [
-    -0.55, -0.45, -0.35, -0.2, 0.05, 0.25, 0.45, 0.65, 0.72, 0.55,
-    0.35, 0.15, -0.05, -0.3, -0.45, -0.5, -0.35, 0.1, 0.35, 0.6,
-    0.78, 0.52, 0.2, -0.1, -0.35, -0.45, -0.5, -0.52, -0.55, -0.58,
-  ]
-  const sign = rule.operator.startsWith("<") ? -1 : 1
-  const observations: RuleDryRunObservation[] = wave.map((w, i) => ({
-    timestampMs: baseMs + i * 60_000,
-    value: Number((anchor + sign * w * spread).toFixed(2)),
+/** Made-up readings around a rule's limit, one a minute. Show them only as an example. */
+export function exampleObservations(rule: AlertRule, nowMs = Date.now()): RuleDryRunObservation[] {
+  const startMs = (Math.floor(nowMs / 60_000) - EXAMPLE_WAVE.length) * 60_000
+  const spread = Math.max(Math.abs(rule.threshold) * 0.22, 4) * (rule.operator.startsWith("<") ? -1 : 1)
+  return EXAMPLE_WAVE.map((w, i) => ({
+    timestampMs: startMs + i * 60_000,
+    value: Number((rule.threshold + w * spread).toFixed(2)),
     status: "observed",
   }))
-
-  return { initialSpec, baselineSpec, observations }
 }

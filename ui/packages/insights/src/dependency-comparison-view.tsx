@@ -1,455 +1,241 @@
-"use client";
+"use client"
 
-import { useId, useMemo, useRef, useState } from "react";
-import { Search, Table2 } from "lucide-react";
-import { GammaButton } from "./gamma/button";
+import { useMemo, useState } from "react"
 import {
   compareDependencyWindows,
+  type CanonicalServiceIdentity,
   type ComparedDependencyEdge,
   type DependencyComparisonInput,
+  type DependencyComparisonResult,
   type EdgeChangeStatus,
-  type PositionedDependencyNode,
-} from "./dependency-comparison";
-import styles from "./dependency-comparison-view.module.css";
+} from "./dependency-comparison"
+import { Facts, PageBody, Section } from "./page/page"
+import { Columns, PlainTable, Segments, StateMark, TabbedSection, type MarkKind } from "./page/parts"
+import { BenchHead, Caution, Choices, Note, SubHead, type BenchFrame } from "./workbenches/bench"
+import { ConnectionMap, type MapSide } from "./workbenches/connection-map"
+import "./lazy-style-boundary.css?dependency-comparison-view"
+import styles from "./dependency-comparison-view.module.css"
 
 export interface DependencyComparisonViewProps {
-  input: DependencyComparisonInput;
+  input: DependencyComparisonInput
+  frame?: BenchFrame
 }
 
-const NODE_W = 92;
-const NODE_H = 28;
+const STATUS: Record<EdgeChangeStatus, { kind: MarkKind; words: string }> = {
+  persisting: { kind: "ok", words: "As before" },
+  changed: { kind: "warn", words: "Changed" },
+  newly_observed: { kind: "live", words: "New" },
+  no_longer_observed: { kind: "gone", words: "Not seen now" },
+}
 
-function statusDisplayLabel(status: EdgeChangeStatus): string {
-  switch (status) {
-    case "persisting":
-      return "Persisting";
-    case "changed":
-      return "Changed";
-    case "newly_observed":
-      return "Newly observed";
-    case "no_longer_observed":
-      return "No longer observed";
+const nameOf = (edge: ComparedDependencyEdge) => `${edge.source.service} to ${edge.target.service}`
+const placeOf = (identity: CanonicalServiceIdentity) => `${identity.environment}, ${identity.provider}`
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+function sentence(result: DependencyComparisonResult): string {
+  const { counts, defaultPath: path } = result
+  const first = path?.labels[0]
+  const last = path?.labels.at(-1)
+  const between = path?.labels.slice(1, -1).join(" and ")
+  if (path?.summaryStatus === "newly_observed" && between && path.relatedNoLongerObserved.some((edge) => edge.source.service === first && edge.target.service === last)) {
+    return `${first} now reaches ${last} through ${between}, and was not seen calling it directly again.`
   }
+  const parts = [
+    counts.newlyObserved ? `${count(counts.newlyObserved, "connection is", "connections are")} new` : "",
+    counts.noLongerObserved ? `${count(counts.noLongerObserved, "was", "were")} not seen again` : "",
+    counts.changed ? `${counts.changed} changed` : "",
+  ].filter(Boolean)
+  return parts.length ? `${parts.join(", ")}.` : "The same connections were seen in both windows."
 }
 
-function WindowGraph({
-  side,
-  title,
-  width,
-  height,
-  nodes,
+function titleOf(result: DependencyComparisonResult): string {
+  const callers = result.nodes.filter((node) => node.layer === 0)
+  return callers.length === 1 ? `What ${callers[0]!.identity.service} talks to` : "Who talks to whom"
+}
+
+function Connections({
   edges,
-  highlightedNodeIds,
-  selectedEdgeKey,
-  onSelectEdge,
+  chosen,
+  onChoose,
 }: {
-  side: "before" | "after";
-  title: string;
-  width: number;
-  height: number;
-  nodes: readonly PositionedDependencyNode[];
-  edges: readonly ComparedDependencyEdge[];
-  highlightedNodeIds: ReadonlySet<string>;
-  selectedEdgeKey: string | null;
-  onSelectEdge: (edgeKey: string) => void;
+  edges: readonly ComparedDependencyEdge[]
+  chosen: string | null
+  onChoose: (key: string) => void
 }) {
-  const arrowId = useId().replace(/:/g, "");
-  const nodeById = useMemo(() => new Map(nodes.map((n) => [n.canonicalId, n])), [nodes]);
-  const visibleEdges = edges.filter((e) => (side === "before" ? e.presentBefore : e.presentAfter));
-  const visibleNodes = nodes.filter((n) => (side === "before" ? n.presentBefore : n.presentAfter));
-
+  const measured = edges.some((edge) => edge.metricDelta !== null)
+  const places = new Set(edges.flatMap((edge) => [placeOf(edge.source), placeOf(edge.target)]))
   return (
-    <section className={styles.card} aria-label={`${side === "before" ? "Before" : "After"} graph ${title}`}>
-      <div className={styles.cardHeader}>
-        <h3 className={styles.cardTitle}>
-          {side === "before" ? "Before" : "After"}: {title}
-        </h3>
-        <span className={styles.cardMeta}>{visibleEdges.length} edges</span>
-      </div>
-      <svg
-        className={styles.graphSvg}
-        viewBox={`0 0 ${width} ${height}`}
-        data-testid={`dependency-graph-${side}`}
-        role="img"
-        aria-label={`${side === "before" ? "Before" : "After"} dependency graph for ${title}, ${visibleEdges.length} observed edges`}
-      >
-        <defs>
-          <marker
-            id={arrowId}
-            viewBox="0 0 8 8"
-            refX="7"
-            refY="4"
-            markerWidth="6"
-            markerHeight="6"
-            orient="auto-start-reverse"
-          >
-            <path d="M0,1 L7,4 L0,7 z" fill="var(--gamma-muted)" />
-          </marker>
-        </defs>
-
-        {visibleEdges.map((edge) => {
-          const src = nodeById.get(edge.sourceId);
-          const tgt = nodeById.get(edge.targetId);
-          if (!src || !tgt) return null;
-          const isSelected = edge.canonicalKey === selectedEdgeKey;
-          const stroke =
-            edge.status === "newly_observed"
-              ? "var(--gamma-status-warning, #986111)"
-              : edge.status === "no_longer_observed"
-                ? "var(--gamma-status-critical, #7f0a12)"
-                : "var(--gamma-muted)";
+    <PlainTable label="Every connection">
+      <thead>
+        <tr>
+          <th scope="col">Who calls whom</th>
+          <th scope="col">State</th>
+          <th scope="col">Before</th>
+          <th scope="col">After</th>
+          {measured ? (
+            <th scope="col" data-num>
+              Difference
+            </th>
+          ) : null}
+        </tr>
+      </thead>
+      <tbody>
+        {edges.map((edge) => {
+          const metric = edge.metricDelta
+          const seen = (present: boolean, value?: number) =>
+            present ? (value === undefined ? "Seen" : `${value} ${metric?.unit ?? ""}`) : "Not seen"
           return (
-            <line
-              key={`${side}-${edge.canonicalKey}`}
-              data-edge={edge.canonicalKey}
-              x1={src.x}
-              y1={src.y + NODE_H / 2}
-              x2={tgt.x}
-              y2={tgt.y - NODE_H / 2}
-              stroke={stroke}
-              strokeWidth={isSelected ? 2.4 : 1.5}
-              strokeDasharray={edge.status === "no_longer_observed" ? "4 3" : undefined}
-              markerEnd={`url(#${arrowId})`}
-              style={{ cursor: "pointer" }}
-              onClick={() => onSelectEdge(edge.canonicalKey)}
-            />
-          );
+            <tr key={edge.canonicalKey} data-chosen={edge.canonicalKey === chosen}>
+              <td>
+                <button type="button" className={styles.name} aria-pressed={edge.canonicalKey === chosen} onClick={() => onChoose(edge.canonicalKey)}>
+                  {edge.source.service} <i>to</i> {edge.target.service}
+                </button>
+                {places.size > 1 ? <small className={styles.place}>{placeOf(edge.source)}</small> : null}
+              </td>
+              <td>
+                <StateMark kind={STATUS[edge.status].kind}>{STATUS[edge.status].words}</StateMark>
+              </td>
+              <td data-quiet>{seen(edge.presentBefore, metric?.beforeValue)}</td>
+              <td>{seen(edge.presentAfter, metric?.afterValue)}</td>
+              {measured ? (
+                <td data-num>
+                  {metric === null || edge.presentBefore !== edge.presentAfter ? "" : metric.compatible ? `${metric.delta! > 0 ? "+" : ""}${metric.delta} ${metric.unit}` : "Not comparable"}
+                </td>
+              ) : null}
+            </tr>
+          )
         })}
-
-        {visibleNodes.map((node) => {
-          const highlighted = highlightedNodeIds.has(node.canonicalId);
-          return (
-            <g
-              key={`${side}-${node.canonicalId}`}
-              data-node={node.canonicalId}
-              data-x={node.x}
-              data-y={node.y}
-              transform={`translate(${node.x - NODE_W / 2}, ${node.y - NODE_H / 2})`}
-            >
-              <rect
-                width={NODE_W}
-                height={NODE_H}
-                rx={5}
-                fill={
-                  highlighted
-                    ? "var(--gamma-accent-soft, color-mix(in srgb, var(--gamma-accent) 16%, var(--gamma-surface)))"
-                    : "var(--gamma-surface)"
-                }
-                stroke={highlighted ? "var(--gamma-accent, #0f1115)" : "var(--gamma-border)"}
-                strokeWidth={highlighted ? 1.5 : 1}
-              />
-              <text
-                x={NODE_W / 2}
-                y={NODE_H / 2 + 4}
-                textAnchor="middle"
-                fontSize="11"
-                fontWeight={highlighted ? "700" : "500"}
-                fill="var(--gamma-ink)"
-              >
-                {node.identity.service}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
-    </section>
-  );
+      </tbody>
+    </PlainTable>
+  )
 }
 
-export function DependencyComparisonView({ input }: DependencyComparisonViewProps) {
-  const result = useMemo(() => compareDependencyWindows(input), [input]);
-  const [selectedEdgeKey, setSelectedEdgeKey] = useState<string | null>(
-    () =>
-      result.defaultPath?.edges[0]?.canonicalKey ??
-      result.edges.find((e) => e.status === "newly_observed")?.canonicalKey ??
-      result.edges[0]?.canonicalKey ??
-      null,
-  );
-  const edgeTableRef = useRef<HTMLElement | null>(null);
-  const pathInspectorRef = useRef<HTMLElement | null>(null);
-
-  const selectedEdge =
-    result.edges.find((e) => e.canonicalKey === selectedEdgeKey) ?? result.edges[0] ?? null;
-
-  const highlightedNodeIds = useMemo(() => {
-    const ids = new Set<string>();
-    if (result.defaultPath) {
-      for (const id of result.defaultPath.nodeIds) ids.add(id);
-    }
-    if (selectedEdge) {
-      ids.add(selectedEdge.sourceId);
-      ids.add(selectedEdge.targetId);
-    }
-    return ids;
-  }, [result.defaultPath, selectedEdge]);
+/** Which services were seen calling which, before and after. */
+export function DependencyComparisonView({ input, frame }: DependencyComparisonViewProps) {
+  const result = useMemo(() => compareDependencyWindows(input), [input])
+  const { counts, limits, defaultPath: path } = result
+  const [side, setSide] = useState<MapSide>("changed")
+  const [scope, setScope] = useState<"all" | "differs">("all")
+  const [picked, setPicked] = useState<string | null>(null)
+  const chosen =
+    result.edges.find((edge) => edge.canonicalKey === picked) ??
+    path?.edges[0] ??
+    result.edges.find((edge) => edge.status === "newly_observed") ??
+    result.edges[0] ??
+    null
+  const rows = scope === "all" ? result.edges : result.edges.filter((edge) => edge.status !== "persisting")
+  const onPath = path && chosen && path.edges.some((edge) => edge.canonicalKey === chosen.canonicalKey)
 
   return (
-    <section
-      className={styles.workbench}
-      aria-label="Observed dependency changes"
-      data-window-eligible={result.windowEligible ? "true" : "false"}
-    >
-      <header className={styles.headerRow}>
-        <h2 className={styles.title}>Observed dependency changes</h2>
-        <div className={styles.headerActions}>
-          <GammaButton
-            size="sm"
-            variant="primary"
-            onClick={() => pathInspectorRef.current?.focus()}
+    <section aria-label="What talks to what" data-window-eligible={result.windowEligible ? "true" : "false"}>
+      <BenchHead frame={frame} line={false} title={titleOf(result)} say={sentence(result)} />
+      <Choices>
+        <Segments<MapSide>
+          label="Which window"
+          value={side}
+          onChange={setSide}
+          options={[
+            { value: "changed", label: "What changed" },
+            { value: "before", label: "Before" },
+            { value: "after", label: "After" },
+          ]}
+        />
+        <span>Before is {result.beforeWindow.label}</span>
+        <span>After is {result.afterWindow.label}</span>
+      </Choices>
+      {result.windowEligible ? null : <Caution>The two windows were not read the same way, so take the differences with care.</Caution>}
+      {limits.collapsedNodes > 0 || limits.collapsedEdges > 0 ? (
+        <Caution data-testid="graph-limit-disclosure">
+          The map holds {limits.maxNodes} services and {limits.maxEdges} connections. {count(limits.collapsedNodes, "service", "services")} and{" "}
+          {count(limits.collapsedEdges, "connection", "connections")} are left out.
+        </Caution>
+      ) : null}
+      <ConnectionMap nodes={result.nodes} edges={result.edges} path={path?.nodeIds ?? []} side={side} chosen={chosen?.canonicalKey ?? null} onChoose={setPicked} />
+      <PageBody>
+        <Columns widths="minmax(0, 2.4fr) minmax(0, 1fr)">
+          <Section
+            title="Every connection"
+            actions={
+              <Segments
+                label="Which connections"
+                value={scope}
+                onChange={setScope}
+                options={[
+                  { value: "all", label: "All" },
+                  { value: "differs", label: "Only what differs" },
+                ]}
+              />
+            }
           >
-            <Search size={13} aria-hidden="true" />
-            <span>Inspect path</span>
-          </GammaButton>
-          <GammaButton
-            size="sm"
-            variant="quiet"
-            onClick={() => edgeTableRef.current?.focus()}
-          >
-            <Table2 size={13} aria-hidden="true" />
-            <span>Open edge table</span>
-          </GammaButton>
-        </div>
-      </header>
-
-      <div className={styles.summaryStrip} data-testid="dependency-ledger-counts">
-        <span className={styles.summaryHeading}>Edge ledger (observed)</span>
-        <div className={styles.summaryStat}>
-          <span className={styles.summaryCount} data-testid="count-before">{result.counts.before}</span>
-          <span className={styles.summaryLabel}>Before</span>
-        </div>
-        <div className={styles.summaryStat}>
-          <span className={styles.summaryCount} data-testid="count-after">{result.counts.after}</span>
-          <span className={styles.summaryLabel}>After</span>
-        </div>
-        <div className={styles.summaryStat}>
-          <span className={styles.summaryCount} data-testid="count-persisting">{result.counts.persisting}</span>
-          <span className={styles.summaryLabel}>Persisting</span>
-        </div>
-        {result.counts.changed > 0 && (
-          <div className={styles.summaryStat}>
-            <span className={styles.summaryCount} data-testid="count-changed">{result.counts.changed}</span>
-            <span className={styles.summaryLabel}>Changed</span>
-          </div>
-        )}
-        <div className={styles.summaryStat}>
-          <span className={styles.summaryCount} data-testid="count-newly-observed">
-            {result.counts.newlyObserved}
-          </span>
-          <span className={styles.summaryLabel}>Newly observed</span>
-        </div>
-        <div className={styles.summaryStat}>
-          <span className={styles.summaryCount} data-testid="count-no-longer-observed">
-            {result.counts.noLongerObserved}
-          </span>
-          <span className={styles.summaryLabel}>No longer observed</span>
-        </div>
-      </div>
-
-      {(result.limits.collapsedNodes > 0 || result.limits.collapsedEdges > 0) && (
-        <div className={styles.limitBanner} role="status" data-testid="graph-limit-disclosure">
-          Graph bounded to {result.limits.maxNodes} nodes and {result.limits.maxEdges} edges:{" "}
-          {result.limits.collapsedNodes} collapsed nodes, {result.limits.collapsedEdges} collapsed edges.
-        </div>
-      )}
-
-      <div className={styles.layoutGrid}>
-        <div className={styles.mainColumn}>
-          <div className={styles.graphsGrid}>
-            <WindowGraph
-              side="before"
-              title={result.beforeWindow.label}
-              width={result.canvas.width}
-              height={result.canvas.height}
-              nodes={result.nodes}
-              edges={result.edges}
-              highlightedNodeIds={highlightedNodeIds}
-              selectedEdgeKey={selectedEdge?.canonicalKey ?? null}
-              onSelectEdge={setSelectedEdgeKey}
-            />
-            <WindowGraph
-              side="after"
-              title={result.afterWindow.label}
-              width={result.canvas.width}
-              height={result.canvas.height}
-              nodes={result.nodes}
-              edges={result.edges}
-              highlightedNodeIds={highlightedNodeIds}
-              selectedEdgeKey={selectedEdge?.canonicalKey ?? null}
-              onSelectEdge={setSelectedEdgeKey}
-            />
-          </div>
-
-          <section
-            ref={edgeTableRef}
-            tabIndex={-1}
-            className={styles.card}
-            aria-label="Edge ledger table"
-          >
-            <h3 className={styles.cardTitle}>Edge ledger (observed)</h3>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">Edge</th>
-                    <th scope="col">Environment / Provider</th>
-                    <th scope="col">Before</th>
-                    <th scope="col">After</th>
-                    <th scope="col">Change</th>
-                    <th scope="col">Metric delta</th>
-                    <th scope="col">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.edges.map((edge) => {
-                    const isSelected = edge.canonicalKey === selectedEdge?.canonicalKey;
-                    const metricText =
-                      edge.metricDelta === null
-                        ? "—"
-                        : edge.metricDelta.compatible
-                          ? `${edge.metricDelta.delta! > 0 ? "+" : ""}${edge.metricDelta.delta} ${edge.metricDelta.unit}`
-                          : "Incompatible";
-                    return (
-                      <tr
-                        key={edge.canonicalKey}
-                        className={styles.edgeRow}
-                        data-selected={isSelected ? "true" : "false"}
-                      >
-                        <td>
-                          <button
-                            type="button"
-                            className={styles.edgeSelectBtn}
-                            aria-pressed={isSelected}
-                            onClick={() => setSelectedEdgeKey(edge.canonicalKey)}
-                          >
-                            {edge.source.service} → {edge.target.service}
-                          </button>
-                        </td>
-                        <td>
-                          {edge.source.environment} · {edge.source.provider}
-                        </td>
-                        <td>{edge.presentBefore ? "Yes" : "No"}</td>
-                        <td>{edge.presentAfter ? "Yes" : "No"}</td>
-                        <td>{edge.changeSymbol}</td>
-                        <td>{metricText}</td>
-                        <td>
-                          <span className={styles.statusLabel} data-status={edge.status}>
-                            {statusDisplayLabel(edge.status)}
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-
-        <aside
-          ref={pathInspectorRef}
-          tabIndex={-1}
-          role="region"
-          aria-label="Path evidence inspector"
-          className={styles.railColumn}
-        >
-          <section className={styles.card}>
-            <h3 className={styles.cardTitle}>Path evidence</h3>
-            {result.defaultPath ? (
-              <>
-                <div className={styles.pathChain} data-testid="selected-path-chain">
-                  {result.defaultPath.labels.map((label, idx) => (
-                    <span key={`${label}-${idx}`} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                      {idx > 0 && <span aria-hidden="true">→</span>}
-                      <span className={styles.pathNode}>{label}</span>
-                    </span>
-                  ))}
-                </div>
-                <dl className={styles.kvList}>
-                  <dt>Path</dt>
-                  <dd>{result.defaultPath.labels.join(" → ")}</dd>
-                  <dt>Before</dt>
-                  <dd>{result.defaultPath.observedBefore ? "Observed" : "Not observed"}</dd>
-                  <dt>After</dt>
-                  <dd>{result.defaultPath.observedAfter ? "Observed" : "Not observed"}</dd>
-                  <dt>Status</dt>
-                  <dd>
-                    {result.defaultPath.summaryStatus === "mixed"
-                      ? "Mixed"
-                      : statusDisplayLabel(result.defaultPath.summaryStatus)}
-                  </dd>
-                </dl>
-                {result.defaultPath.relatedNoLongerObserved.length > 0 && (
-                  <div data-testid="related-no-longer-observed">
-                    <h4 className={styles.cardTitle} style={{ marginBottom: 4 }}>
-                      Related edge
-                    </h4>
-                    {result.defaultPath.relatedNoLongerObserved.map((rel) => (
-                      <div key={rel.canonicalKey}>
-                        <code>
-                          {rel.source.service} → {rel.target.service}
-                        </code>{" "}
-                        ·{" "}
-                        <span className={styles.statusLabel} data-status={rel.status}>
-                          No longer observed
-                        </span>
-                      </div>
+            <p className={styles.counts} data-testid="dependency-ledger-counts">
+              <span data-testid="count-before">{counts.before} before</span>, <span data-testid="count-after">{counts.after} after</span>.{" "}
+              <span data-testid="count-newly-observed">{counts.newlyObserved} new</span>,{" "}
+              <span data-testid="count-no-longer-observed">{counts.noLongerObserved} not seen now</span>,{" "}
+              {counts.changed > 0 ? (
+                <>
+                  <span data-testid="count-changed">{counts.changed} changed</span>,{" "}
+                </>
+              ) : null}
+              <span data-testid="count-persisting">{counts.persisting} as before</span>.
+            </p>
+            <Connections edges={rows} chosen={chosen?.canonicalKey ?? null} onChoose={setPicked} />
+          </Section>
+          <TabbedSection
+            label="About the chosen connection"
+            tabs={[
+              {
+                id: "means",
+                label: "This connection",
+                content: chosen ? (
+                  <>
+                    <SubHead>{nameOf(chosen)}</SubHead>
+                    <Facts
+                      items={[
+                        { label: "State", value: STATUS[chosen.status].words },
+                        { label: "Caller", value: placeOf(chosen.source) },
+                        { label: "Called", value: placeOf(chosen.target) },
+                        ...(chosen.metricDelta?.definition ? [{ label: "Measured", value: chosen.metricDelta.definition }] : []),
+                        ...(chosen.metricDelta?.incompatibilityReason && chosen.presentBefore === chosen.presentAfter ? [{ label: "Not compared", value: chosen.metricDelta.incompatibilityReason }] : []),
+                        ...(onPath ? [{ label: "On the way", value: <code data-testid="selected-path-chain">{path.labels.join(" / ")}</code> }] : []),
+                      ]}
+                    />
+                    {path && path.relatedNoLongerObserved.length > 0 ? (
+                      <p className={styles.gone} data-testid="related-no-longer-observed">
+                        {path.relatedNoLongerObserved.map(nameOf).join(", ")} {path.relatedNoLongerObserved.length === 1 ? "was" : "were"} not seen in the window after.
+                      </p>
+                    ) : null}
+                    <Note>Not seen now does not mean removed, and it does not mean no traffic. It was only not seen in that window.</Note>
+                  </>
+                ) : (
+                  <Note>No connection was seen in either window.</Note>
+                ),
+              },
+              {
+                id: "know",
+                label: "How we know",
+                content: (
+                  <>
+                    <Facts
+                      items={[
+                        { label: "Traces kept before", value: result.beforeWindow.samplingPolicy ?? "Not reported" },
+                        { label: "Traces kept after", value: result.afterWindow.samplingPolicy ?? "Not reported" },
+                        {
+                          label: "Calls that could not be paired",
+                          value: `${result.beforeWindow.pairingFailures ?? "Not reported"} before, ${result.afterWindow.pairingFailures ?? "not reported"} after`,
+                        },
+                      ]}
+                    />
+                    {result.eligibilityNotes.map((note) => (
+                      <Note key={note}>{note}</Note>
                     ))}
-                  </div>
-                )}
-              </>
-            ) : selectedEdge ? (
-              <dl className={styles.kvList}>
-                <dt>Edge</dt>
-                <dd>
-                  {selectedEdge.source.service} → {selectedEdge.target.service}
-                </dd>
-                <dt>Source ID</dt>
-                <dd>{selectedEdge.sourceId}</dd>
-                <dt>Target ID</dt>
-                <dd>{selectedEdge.targetId}</dd>
-                <dt>Status</dt>
-                <dd>{statusDisplayLabel(selectedEdge.status)}</dd>
-              </dl>
-            ) : null}
-
-            <p className={styles.notice}>
-              No longer observed means the edge was not observed in the after window. This does not
-              establish deletion or zero traffic.
-            </p>
-          </section>
-
-          <section className={styles.card} aria-label="Window provenance and eligibility">
-            <h3 className={styles.cardTitle}>Window coverage &amp; provenance</h3>
-            <dl className={styles.kvList}>
-              <dt>Before</dt>
-              <dd>{result.beforeWindow.label}</dd>
-              <dt>After</dt>
-              <dd>{result.afterWindow.label}</dd>
-              <dt>Sampling</dt>
-              <dd>
-                {result.beforeWindow.samplingPolicy ?? "Unspecified"} /{" "}
-                {result.afterWindow.samplingPolicy ?? "Unspecified"}
-              </dd>
-              <dt>Pairing failures</dt>
-              <dd>
-                {result.beforeWindow.pairingFailures ?? 0} before ·{" "}
-                {result.afterWindow.pairingFailures ?? 0} after
-              </dd>
-              <dt>Eligibility</dt>
-              <dd>{result.windowEligible ? "Comparable windows" : "Review provenance warnings"}</dd>
-            </dl>
-            {result.eligibilityNotes.map((note, idx) => (
-              <p key={idx} className={styles.notice}>
-                {note}
-              </p>
-            ))}
-            <p className={styles.notice}>
-              This is a supplied-record view of observed dependency changes for the shown windows.
-              An observation window does not establish the exact first-observation time.
-            </p>
-          </section>
-        </aside>
-      </div>
+                    <Note>A window says what was seen in it, not when a connection first appeared.</Note>
+                  </>
+                ),
+              },
+            ]}
+          />
+        </Columns>
+      </PageBody>
     </section>
-  );
+  )
 }
