@@ -9,8 +9,282 @@ concurrency:
   group: one-line-check-${{ github.sha }}
   cancel-in-progress: true
 jobs:
-  insights-master:
-    name: Every Insights browser suite on master
+  fleet-ui-smoke:
+    name: Fleet console & session browser smoke
+    runs-on: [self-hosted, cuttlefish, linux]
+    timeout-minutes: 45
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reclaim self-hosted runner disk
+        uses: ./.github/actions/reclaim-runner-disk
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Cache Next.js build
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ui/.next/cache
+          key: next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-
+
+      - name: Cache Playwright Chromium
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+
+      - name: Cache Go build (fleet smoke)
+        if: runner.environment == 'github-hosted'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+
+      - name: Install UI dependencies
+        run: npm ci
+        working-directory: ui
+
+      - name: Build compiled UI
+        run: npm run build
+        working-directory: ui
+
+      - name: Build real fleet fixture
+        run: go build -o bin/fleet-console-fixture ./test/fleetconsole
+
+      - name: Install Chromium
+        shell: bash
+        run: |
+          # --with-deps installs system packages through apt (Linux only).
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+        working-directory: ui
+
+      - name: Run real fleet console smoke
+        run: |
+          set -o pipefail
+          npm run test:e2e -- fleet-console.spec.ts 2>&1 | tee "$RUNNER_TEMP/fleet.log"
+        working-directory: ui
+
+      - name: Say what Fleet console found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Fleet console' "$RUNNER_TEMP/fleet.log" specs 10
+        working-directory: ui
+
+      - name: Run real console session browser smoke
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          set -o pipefail
+          npm run test:e2e:session 2>&1 | tee "$RUNNER_TEMP/session.log"
+        working-directory: ui
+        env:
+          SESSION_E2E_STATIC: "1"
+
+      - name: Say what Console session found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Console session' "$RUNNER_TEMP/session.log" plain 4
+        working-directory: ui
+
+      - name: Console shell in a browser
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          npm run test:e2e -- console-shell.spec.ts --output test-results/shell 2>&1 | tee "$RUNNER_TEMP/shell.log"
+        working-directory: ui
+
+      - name: Say what Console shell found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Console shell' "$RUNNER_TEMP/shell.log" specs 5
+        working-directory: ui
+
+      - name: Workloads review in a browser
+        if: ${{ !cancelled() }}
+        timeout-minutes: 5
+        run: |
+          set -o pipefail
+          node e2e/workloads-review.mjs test-results/workloads-review 2>&1 | tee "$RUNNER_TEMP/review.log"
+        working-directory: ui
+
+      - name: Say what Workloads review found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Workloads review' "$RUNNER_TEMP/review.log" plain 3
+        working-directory: ui
+
+      - name: Walk every page
+        if: ${{ !cancelled() }}
+        timeout-minutes: 20
+        run: |
+          ./bin/fleet-console-fixture --listen 127.0.0.1:3140 --assets ui/out --applications 60 &
+          fixture=$!
+          trap 'kill "$fixture"' EXIT
+          for _ in $(seq 60); do curl -fsS http://127.0.0.1:3140/readyz >/dev/null 2>&1 && break; sleep 1; done
+          cd ui && node e2e/look-walk.mjs http://127.0.0.1:3140 test-results/walk
+          node e2e/look-say.mjs "Page walk" test-results/walk/walk.txt plain 10
+
+      - name: Upload browser diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fleet-ui-smoke
+          path: |
+            ui/playwright-report
+            ui/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  insights-ui-smoke:
+    name: Insights MCP & dashboard browser smoke
+    runs-on: [self-hosted, cuttlefish, linux]
+    timeout-minutes: 25
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Reclaim self-hosted runner disk
+        uses: ./.github/actions/reclaim-runner-disk
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+          cache-dependency-path: ui/package-lock.json
+
+      - name: Decide whether the Insights browser checks are affected
+        id: insights-relevance
+        # Prints relevant=true or relevant=false (see ui/e2e/insights-relevance.mjs). Only pull requests can skip:
+        # a push to master passes no base, which always runs. The fetch uses the job token only for this step, so
+        # the checkout keeps persist-credentials: false; the encoded header is masked and git output is discarded.
+        # Any doubt means true, and the steps below run unless the output is exactly false.
+        run: |
+          if [ -n "$BASE_SHA" ]; then
+            auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+            echo "::add-mask::$auth"
+            export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+          fi
+          node e2e/run-insights.mjs --relevance "$BASE_SHA" >> "$GITHUB_OUTPUT"
+        working-directory: ui
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+
+      - name: Set up Go
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.5'
+          cache: ${{ runner.environment == 'github-hosted' }}
+
+      - name: Cache Next.js build
+        if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ui/.next/cache
+          key: next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-
+
+      - name: Cache Playwright Chromium
+        if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+
+      - name: Cache Go build (insights smoke)
+        if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+            go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+
+      - name: Install UI dependencies
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        run: npm ci
+        working-directory: ui
+
+      - name: Build compiled UI
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        run: npm run build
+        working-directory: ui
+
+      - name: Install Chromium
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        shell: bash
+        run: |
+          # --with-deps installs system packages through apt (Linux only).
+          if [[ "${RUNNER_OS}" == "Linux" ]]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install chromium
+          fi
+        working-directory: ui
+
+      - name: Run Insights MCP and dashboard browser smoke
+        if: steps.insights-relevance.outputs.relevant != 'false'
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 4 2>&1 | tee "$RUNNER_TEMP/smoke.log"
+        working-directory: ui
+        env:
+          INSIGHTS_QUERY_INSPECTOR_OUTPUT: ${{ github.workspace }}/artifacts/insights/query-inspector
+          INSIGHTS_E2E_RECEIPT_PATH: ${{ github.workspace }}/artifacts/insights/smoke-receipt.json
+
+      - name: Say what Insights smoke found
+        if: ${{ !cancelled() }}
+        run: node e2e/look-say.mjs 'Insights smoke' "$RUNNER_TEMP/smoke.log" suites 10
+        working-directory: ui
+
+      - name: Upload Insights smoke diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: insights-ui-smoke
+          path: |
+            artifacts/insights/dashboard-query
+            artifacts/insights/query-inspector
+            artifacts/insights/observe-authoring
+            artifacts/insights/render-worker
+            artifacts/insights/variable-filter
+            artifacts/insights/smoke-receipt.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  insights-full:
+    name: Every Insights browser suite
     runs-on: [self-hosted, cuttlefish, linux]
     timeout-minutes: 90
     env:
@@ -20,7 +294,6 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: 30b3e97cfd12826124de6c0cbbd291205699f1e3
 
       - name: Reclaim self-hosted runner disk
         uses: ./.github/actions/reclaim-runner-disk
@@ -118,14 +391,14 @@ jobs:
 
       - name: Say what Insights suites found
         if: ${{ !cancelled() }}
-        run: curl -fsSL "https://raw.githubusercontent.com/paprikacd/paprika/$GITHUB_SHA/ui/e2e/look-say.mjs" -o "$RUNNER_TEMP/look-say.mjs" && node "$RUNNER_TEMP/look-say.mjs" 'On master' "$RUNNER_TEMP/full.log" suites 28
+        run: node e2e/look-say.mjs 'Insights suites' "$RUNNER_TEMP/full.log" suites 28
         working-directory: ui
 
       - name: Upload Insights smoke diagnostics
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: insights-master
+          name: insights-full
           path: |
             artifacts/insights
             !artifacts/insights/**/*.webm
