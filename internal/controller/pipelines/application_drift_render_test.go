@@ -13,6 +13,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/client/fake"
 
 	paprikav1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	"github.com/benebsworth/paprika/internal/source"
 )
 
 // The drift render of brandbrain-api on 2026-10-29 pinned the active release's
@@ -159,4 +160,105 @@ func TestDesiredManifests_DriftRenderNewFormatSourceHash(t *testing.T) {
 			require.Equal(t, releaseHash, renderer.captured.Status.SourceHash)
 		})
 	}
+}
+
+type countingTemplateRenderer struct {
+	calls int
+	out   []byte
+}
+
+func (c *countingTemplateRenderer) Render(_ context.Context, _ *paprikav1.Template, _ map[string]string) ([]byte, error) {
+	c.calls++
+	return c.out, nil
+}
+
+func (c *countingTemplateRenderer) ResolveSource(_ context.Context, _ *paprikav1.Template) (*source.ResolveResult, error) {
+	return &source.ResolveResult{}, nil
+}
+
+func TestDesiredManifests_RenderCacheReusesPinnedOutput(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	app := &paprikav1.Application{
+		ObjectMeta: metav1.ObjectMeta{Name: "cached-app", Namespace: "default"},
+		Spec: paprikav1.ApplicationSpec{
+			Source: paprikav1.ApplicationSource{
+				Type:     paprikav1.SourceTypeGit,
+				RepoURL:  "https://github.com/paprikacd/example.git",
+				Revision: "main",
+				Path:     "deploy/chart",
+			},
+			Parameters: map[string]string{"replicas": "2"},
+		},
+		Status: paprikav1.ApplicationStatus{
+			SourceHash:     "abc123:content001",
+			SourceRevision: "abc1234567890abcdef1234567890abcdef12345",
+		},
+	}
+	tmpl := &paprikav1.Template{
+		ObjectMeta: metav1.ObjectMeta{Name: "cached-app-template", Namespace: "default"},
+		Spec:       buildTemplateSpec(app),
+	}
+	scheme := runtime.NewScheme()
+	require.NoError(t, paprikav1.AddToScheme(scheme))
+
+	renderer := &countingTemplateRenderer{out: []byte("apiVersion: v1\nkind: ConfigMap\n")}
+	r := NewApplicationReconciler(fake.NewClientBuilder().WithScheme(scheme).WithObjects(app, tmpl).Build())
+	r.TemplateRenderer = renderer
+
+	got1, err := r.desiredManifests(ctx, app)
+	require.NoError(t, err)
+	require.Equal(t, renderer.out, got1)
+	require.Equal(t, 1, renderer.calls)
+
+	// Identical pinned identity + params hits renderCache without invoking renderer.
+	got2, err := r.desiredManifests(ctx, app)
+	require.NoError(t, err)
+	require.Equal(t, renderer.out, got2)
+	require.Equal(t, 1, renderer.calls)
+
+	// Changing a parameter misses the cache and re-renders.
+	app.Spec.Parameters["replicas"] = "3"
+	_, err = r.desiredManifests(ctx, app)
+	require.NoError(t, err)
+	require.Equal(t, 2, renderer.calls)
+
+	// Changing sourceHash misses the cache and re-renders.
+	app.Status.SourceHash = "def456:content002"
+	_, err = r.desiredManifests(ctx, app)
+	require.NoError(t, err)
+	require.Equal(t, 3, renderer.calls)
+}
+
+func TestDeploymentObservationOnlyPatch(t *testing.T) {
+	t.Parallel()
+
+	t1 := metav1.NewTime(time.Unix(1700000000, 0).UTC())
+	t2 := metav1.NewTime(time.Unix(1700000030, 0).UTC())
+	fresh := &paprikav1.Application{
+		ObjectMeta: metav1.ObjectMeta{Name: "app", Namespace: "default", ResourceVersion: "42"},
+		Status: paprikav1.ApplicationStatus{
+			Phase:  paprikav1.ApplicationHealthy,
+			Synced: true,
+			DeploymentObservation: &paprikav1.ApplicationDeploymentObservation{
+				Release:    "app-r1",
+				ReleaseUID: "uid-1",
+				ObservedAt: t1,
+			},
+		},
+	}
+
+	desired := fresh.Status.DeepCopy()
+	desired.DeploymentObservation.ObservedAt = t2
+	patchBytes, ok := deploymentObservationOnlyPatch(fresh, desired)
+	require.True(t, ok)
+	require.Contains(t, string(patchBytes), `"resourceVersion":"42"`)
+	require.Contains(t, string(patchBytes), `"deploymentObservation"`)
+	require.NotContains(t, string(patchBytes), `"phase"`)
+
+	// When another field also changed, fall back to full status update.
+	desired.Synced = false
+	_, ok = deploymentObservationOnlyPatch(fresh, desired)
+	require.False(t, ok)
 }

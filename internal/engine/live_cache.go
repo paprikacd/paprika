@@ -31,6 +31,8 @@ type LiveResourceCache struct {
 	dynClient     dynamic.Interface
 	resyncPeriod  time.Duration
 	labelSelector string
+	cacheReqs     labels.Requirements
+	cacheSelOK    bool
 	// syncTimeout bounds the wait for a new informer's initial sync. It is a
 	// field rather than a constant only so tests can reach the failure path
 	// without waiting the full production timeout.
@@ -46,6 +48,13 @@ func NewLiveResourceCache(dynClient dynamic.Interface) *LiveResourceCache {
 // server-side label selector (for example "app.paprika.io/managed-by=paprika")
 // so unrelated cluster objects are never downloaded or retained in memory.
 func NewLiveResourceCacheWithLabelSelector(dynClient dynamic.Interface, labelSelector string) *LiveResourceCache {
+	var cacheReqs labels.Requirements
+	var cacheSelOK bool
+	if labelSelector != "" {
+		if parsed, err := labels.Parse(labelSelector); err == nil {
+			cacheReqs, cacheSelOK = parsed.Requirements()
+		}
+	}
 	return &LiveResourceCache{
 		factories:     make(map[string]informers.GenericInformer),
 		stopChans:     make(map[string]chan struct{}),
@@ -53,6 +62,8 @@ func NewLiveResourceCacheWithLabelSelector(dynClient dynamic.Interface, labelSel
 		dynClient:     dynClient,
 		resyncPeriod:  10 * time.Minute,
 		labelSelector: labelSelector,
+		cacheReqs:     cacheReqs,
+		cacheSelOK:    cacheSelOK,
 		syncTimeout:   30 * time.Second,
 	}
 }
@@ -241,11 +252,15 @@ func (c *LiveResourceCache) coversSelector(selector labels.Selector) bool {
 	if selector == nil || selector.Empty() {
 		return false
 	}
-	cacheSel, err := labels.Parse(c.labelSelector)
-	if err != nil {
-		return false
+	cacheReqs := c.cacheReqs
+	cacheOK := c.cacheSelOK
+	if !cacheOK {
+		cacheSel, err := labels.Parse(c.labelSelector)
+		if err != nil {
+			return false
+		}
+		cacheReqs, cacheOK = cacheSel.Requirements()
 	}
-	cacheReqs, cacheOK := cacheSel.Requirements()
 	queryReqs, queryOK := selector.Requirements()
 	if !cacheOK || !queryOK {
 		return false

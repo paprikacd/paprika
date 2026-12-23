@@ -262,6 +262,31 @@ var payloadExcludedKeys = map[string]bool{
 	"status":     true,
 }
 
+type diffPathFlags uint8
+
+const (
+	pathInEnv diffPathFlags = 1 << iota
+	pathInProbe
+	pathInResources
+	pathInResourceQty
+)
+
+func nextPathFlags(flags diffPathFlags, key string) diffPathFlags {
+	switch key {
+	case "env":
+		return flags | pathInEnv
+	case "livenessProbe", "readinessProbe", "startupProbe":
+		return flags | pathInProbe
+	case "resources":
+		return flags | pathInResources
+	case "limits", "requests":
+		if flags&pathInResources != 0 {
+			return flags | pathInResourceQty
+		}
+	}
+	return flags
+}
+
 // payloadContains compares every desired top-level payload key against live —
 // spec plus the data-carrying fields of kinds that have no spec (ConfigMap
 // data/binaryData/immutable, Secret data/type, RBAC rules/roleRef, Service
@@ -274,12 +299,11 @@ func payloadContains(desired, live map[string]interface{}) bool {
 		// secrets declared via stringData don't report permanent drift.
 		desired = normalizeSecretStringData(desired)
 	}
-	var pathBuf [16]string
 	for k, dv := range desired {
 		if payloadExcludedKeys[k] {
 			continue
 		}
-		if !specContainsAt(append(pathBuf[:0], k), dv, live[k]) {
+		if !specContainsFlags(nextPathFlags(0, k), dv, live[k]) {
 			return false
 		}
 	}
@@ -315,7 +339,8 @@ func normalizeSecretStringData(desired map[string]interface{}) map[string]interf
 }
 
 // metaEqual compares name, namespace, labels, and annotations after stripping
-// server-managed fields and controller-injected annotations.
+// server-managed fields and controller-injected annotations without allocating
+// intermediate label/annotation map copies.
 func metaEqual(desired, live unstructured.Unstructured) bool {
 	if desired.GetName() != live.GetName() {
 		return false
@@ -323,26 +348,39 @@ func metaEqual(desired, live unstructured.Unstructured) bool {
 	if desired.GetNamespace() != live.GetNamespace() {
 		return false
 	}
-	if !labelsEqual(desired.GetLabels(), live.GetLabels()) {
+	if !rawStringMapContains(nestedRawMapNoCopy(desired.Object, "metadata", "labels"), nestedRawMapNoCopy(live.Object, "metadata", "labels"), false) {
 		return false
 	}
-	return annotationsEqual(desired.GetAnnotations(), live.GetAnnotations())
+	return rawStringMapContains(nestedRawMapNoCopy(desired.Object, "metadata", "annotations"), nestedRawMapNoCopy(live.Object, "metadata", "annotations"), true)
 }
 
-func labelsEqual(desired, live map[string]string) bool {
-	for k, v := range desired {
-		if bv, ok := live[k]; !ok || bv != v {
+func nestedRawMapNoCopy(obj map[string]interface{}, fields ...string) map[string]interface{} {
+	val, found, err := unstructured.NestedFieldNoCopy(obj, fields...)
+	if err != nil || !found {
+		return nil
+	}
+	m, ok := val.(map[string]interface{})
+	if !ok {
+		return nil
+	}
+	return m
+}
+
+func rawStringMapContains(desired, live map[string]interface{}, skipServerAnnotations bool) bool {
+	for k, dv := range desired {
+		if skipServerAnnotations && isServerManagedAnnotation(k) {
+			continue
+		}
+		ds, ok := dv.(string)
+		if !ok {
+			continue
+		}
+		lv, exists := live[k]
+		if !exists {
 			return false
 		}
-	}
-	return true
-}
-
-func annotationsEqual(desired, live map[string]string) bool {
-	desired = stripServerAnnotations(desired)
-	live = stripServerAnnotations(live)
-	for k, v := range desired {
-		if bv, ok := live[k]; !ok || bv != v {
+		ls, lok := lv.(string)
+		if !lok || ls != ds {
 			return false
 		}
 	}
@@ -383,7 +421,8 @@ func isPaprikaInternalResource(obj *unstructured.Unstructured) bool {
 	if isApplicationManifestSnapshot(obj) {
 		return true
 	}
-	if obj.GetLabels()[ReleaseNameLabelKey] == "" {
+	rel, found, err := unstructured.NestedString(obj.Object, "metadata", "labels", ReleaseNameLabelKey)
+	if err != nil || !found || rel == "" {
 		return false
 	}
 	for _, ref := range obj.GetOwnerReferences() {
@@ -408,33 +447,39 @@ func isApplicationManifestSnapshot(obj *unstructured.Unstructured) bool {
 	if err != nil || !hasPayload {
 		return false
 	}
+	appLabel, _, err := unstructured.NestedString(obj.Object, "metadata", "labels", ApplicationNameLabelKey)
+	if err != nil {
+		return false
+	}
+	return ownedByApplication(obj, appLabel)
+}
+
+func ownedByApplication(obj *unstructured.Unstructured, appLabel string) bool {
 	for _, owner := range obj.GetOwnerReferences() {
 		if owner.Kind == "Application" && strings.HasPrefix(owner.APIVersion, "pipelines.paprika.io/") &&
-			owner.Name == obj.GetLabels()[ApplicationNameLabelKey] {
+			owner.Name == appLabel {
 			return true
 		}
 	}
 	return false
 }
 
-// specContainsAt performs a desired-centric comparison: every key-value pair
-// in desired must be present and equal in live. Extra keys in live
-// (Kubernetes defaults such as progressDeadlineSeconds, strategy, clusterIP)
-// are allowed. Lists are compared element-by-element: each desired element
-// must match at least one live element (by name if available, allowing live
-// to carry extra defaulted fields on list items like containers and ports).
-func specContainsAt(path []string, desired, live interface{}) bool {
+// specContainsFlags performs a zero-allocation desired-centric comparison using
+// bitmask flags instead of allocating a []string path slice. Every key-value
+// pair in desired must be present and equal in live; extra defaulted keys in
+// live are allowed.
+func specContainsFlags(flags diffPathFlags, desired, live interface{}) bool {
 	dMap, dOK := desired.(map[string]interface{})
 	lMap, lOK := live.(map[string]interface{})
 	if dOK && lOK {
-		return mapContains(path, dMap, lMap)
+		return mapContainsFlags(flags, dMap, lMap)
 	}
 	dSlice, dOK := desired.([]interface{})
 	lSlice, lOK := live.([]interface{})
 	if dOK && lOK {
-		return sliceContains(path, dSlice, lSlice)
+		return sliceContainsFlags(flags, dSlice, lSlice)
 	}
-	if isResourceQuantityPath(path) {
+	if flags&pathInResourceQty != 0 {
 		if quantitiesEqual(desired, live) {
 			return true
 		}
@@ -442,35 +487,34 @@ func specContainsAt(path []string, desired, live interface{}) bool {
 	return scalarEqual(desired, live)
 }
 
-func mapContains(path []string, dMap, lMap map[string]interface{}) bool {
-	baseLen := len(path)
+func mapContainsFlags(flags diffPathFlags, dMap, lMap map[string]interface{}) bool {
 	for k, dv := range dMap {
-		path = append(path[:baseLen], k)
+		nextFlags := nextPathFlags(flags, k)
 		lv, ok := lMap[k]
 		if !ok {
 			// An explicit null is the manifest-level way to say "field absent".
 			// server-side apply removes the field, so a live object whose key is
 			// missing matches a declared null and is not drift.
-			if dv == nil || isOmittedKubernetesDefault(path, dv) {
+			if dv == nil || isOmittedKubernetesDefaultFlag(flags, k, dv) {
 				continue
 			}
 			return false
 		}
-		if !specContainsAt(path, dv, lv) {
+		if !specContainsFlags(nextFlags, dv, lv) {
 			return false
 		}
 	}
 	return true
 }
 
-func sliceContains(path []string, dSlice, lSlice []interface{}) bool {
+func sliceContainsFlags(flags diffPathFlags, dSlice, lSlice []interface{}) bool {
 	if len(dSlice) > len(lSlice) {
 		return false
 	}
 	for _, dv := range dSlice {
 		matched := false
 		for _, lv := range lSlice {
-			if specContainsAt(path, dv, lv) {
+			if specContainsFlags(flags, dv, lv) {
 				matched = true
 				break
 			}
@@ -480,6 +524,25 @@ func sliceContains(path []string, dSlice, lSlice []interface{}) bool {
 		}
 	}
 	return true
+}
+
+func pathFlagsFromSlice(path []string) diffPathFlags {
+	var flags diffPathFlags
+	for _, part := range path {
+		flags = nextPathFlags(flags, part)
+	}
+	return flags
+}
+
+func sliceContains(path []string, dSlice, lSlice []interface{}) bool {
+	return sliceContainsFlags(pathFlagsFromSlice(path), dSlice, lSlice)
+}
+
+func isOmittedKubernetesDefaultFlag(parentFlags diffPathFlags, key string, desired interface{}) bool {
+	if key == "value" && parentFlags&pathInEnv != 0 && isEmptyString(desired) {
+		return true
+	}
+	return key == "initialDelaySeconds" && parentFlags&pathInProbe != 0 && isZeroNumber(desired)
 }
 
 // scalarEqual compares scalar YAML/JSON values without allocating formatted

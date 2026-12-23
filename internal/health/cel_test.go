@@ -155,6 +155,18 @@ func TestEvalExpression_HTTPResult(t *testing.T) {
 			httpResult: httpResult,
 			wantStatus: paprikav1.HealthHealthy,
 		},
+		{
+			name:       "http index access to bodyJson",
+			expr:       `http["bodyJson"]["components"]["database"]["status"] == "healthy"`,
+			httpResult: httpResult,
+			wantStatus: paprikav1.HealthHealthy,
+		},
+		{
+			name:       "has http json check",
+			expr:       `has(http.json) && http.statusCode == 200`,
+			httpResult: httpResult,
+			wantStatus: paprikav1.HealthHealthy,
+		},
 	}
 
 	for _, tc := range tests {
@@ -250,5 +262,90 @@ func TestAggregateHealth(t *testing.T) {
 				t.Errorf("expected %s, got %s", tc.expected, got)
 			}
 		})
+	}
+}
+
+func benchmarkHealthApp() *paprikav1.Application {
+	resources := make([]paprikav1.ResourceSync, 20)
+	for i := range resources {
+		resources[i] = paprikav1.ResourceSync{
+			Kind:      "Deployment",
+			Name:      "service-component",
+			Namespace: "production",
+			Status:    "Synced",
+		}
+	}
+	return &paprikav1.Application{
+		Spec: paprikav1.ApplicationSpec{
+			Project:  "platform",
+			Strategy: paprikav1.StrategyCanary,
+			Source: paprikav1.ApplicationSource{
+				Type:     paprikav1.SourceTypeGit,
+				RepoURL:  "https://github.com/paprikacd/example.git",
+				Revision: "main",
+				Path:     "deploy/chart",
+			},
+			Parameters: map[string]string{
+				"imageTag":    "v1.2.3",
+				"replicas":    "3",
+				"environment": "production",
+			},
+		},
+		Status: paprikav1.ApplicationStatus{
+			Phase:          paprikav1.ApplicationHealthy,
+			Synced:         true,
+			SourceHash:     "abcdef1234567890:0123456789abcdef",
+			SourceRevision: "abcdef1234567890abcdef1234567890abcdef12",
+			Resources:      resources,
+		},
+	}
+}
+
+func BenchmarkCELEvaluator_EvalExpression_HTTPStatus(b *testing.B) {
+	eval := NewCELEvaluator()
+	app := benchmarkHealthApp()
+	httpRes := &HTTPResult{
+		StatusCode: 200,
+		Body:       `{"status":"healthy","version":"1.2.3","uptimeSeconds":86400}`,
+		Headers:    map[string]string{"Content-Type": "application/json"},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		status, _ := eval.evalExpression("http.statusCode == 200", app, httpRes)
+		if status != paprikav1.HealthHealthy {
+			b.Fatalf("unexpected status: %s", status)
+		}
+	}
+}
+
+func BenchmarkCELEvaluator_EvalExpression_HTTPJSON(b *testing.B) {
+	eval := NewCELEvaluator()
+	app := benchmarkHealthApp()
+	httpRes := &HTTPResult{
+		StatusCode: 200,
+		Body:       `{"status":"healthy","components":{"database":{"status":"healthy"},"cache":{"status":"healthy"}}}`,
+		Headers:    map[string]string{"Content-Type": "application/json"},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		status, _ := eval.evalExpression(`http.statusCode == 200 && http.bodyJson.status == "healthy" && http.bodyJson.components.database.status == "healthy"`, app, httpRes)
+		if status != paprikav1.HealthHealthy {
+			b.Fatalf("unexpected status: %s", status)
+		}
+	}
+}
+
+func BenchmarkCELEvaluator_EvalExpression_AppAndStatus(b *testing.B) {
+	eval := NewCELEvaluator()
+	app := benchmarkHealthApp()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		status, _ := eval.evalExpression(`app.strategy == "Canary" && status.sourceHash != ""`, app, nil)
+		if status != paprikav1.HealthHealthy {
+			b.Fatalf("unexpected status: %s", status)
+		}
 	}
 }

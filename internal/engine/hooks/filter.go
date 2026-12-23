@@ -13,9 +13,8 @@ func IsHook(obj *unstructured.Unstructured) bool {
 	if obj == nil {
 		return false
 	}
-	ann := obj.GetAnnotations()
-	v, ok := ann[paprikav1.HookAnnotation]
-	return ok && v != ""
+	v, ok, err := unstructured.NestedString(obj.Object, "metadata", "annotations", paprikav1.HookAnnotation)
+	return err == nil && ok && v != ""
 }
 
 // FilterHooks returns a copy of objs with hook resources removed.

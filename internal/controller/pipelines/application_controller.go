@@ -148,6 +148,93 @@ type manifestParseCache struct {
 
 const manifestParseCacheMax = 4096
 
+// manifestRenderCache memoizes rendered manifest bytes for templates pinned to
+// an immutable content identity (non-empty sourceHash) so steady-state drift
+// polls reuse the rendered output without repeating repo-server RPCs every
+// interval. Entries expire after manifestRenderCacheTTL and errors are never
+// cached.
+type manifestRenderCache struct {
+	mu      sync.Mutex
+	entries map[[32]byte]manifestRenderEntry
+	now     func() time.Time
+}
+
+type manifestRenderEntry struct {
+	manifests []byte
+	expires   time.Time
+}
+
+const (
+	manifestRenderCacheMax = 512
+	manifestRenderCacheTTL = 5 * time.Minute
+)
+
+func newManifestRenderCache(now func() time.Time) *manifestRenderCache {
+	return &manifestRenderCache{
+		entries: make(map[[32]byte]manifestRenderEntry),
+		now:     now,
+	}
+}
+
+func manifestRenderCacheKey(tmpl *paprikav1.Template, params map[string]string) [32]byte {
+	h := sha256.New()
+	_, _ = h.Write([]byte(tmpl.Namespace))
+	_, _ = h.Write([]byte{0})
+	_, _ = h.Write([]byte(tmpl.Name))
+	_, _ = h.Write([]byte{0})
+	_, _ = h.Write([]byte(tmpl.Status.SourceHash))
+	_, _ = h.Write([]byte{0})
+	_, _ = h.Write([]byte(tmpl.Status.SourceRevision))
+	_, _ = h.Write([]byte{0})
+	specRaw, err := json.Marshal(tmpl.Spec)
+	if err != nil {
+		specRaw = []byte(fmt.Sprintf("%+v", tmpl.Spec))
+	}
+	_, _ = h.Write(specRaw)
+	_, _ = h.Write([]byte{0})
+	if len(params) > 0 {
+		keys := make([]string, 0, len(params))
+		for k := range params {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			_, _ = h.Write([]byte(k))
+			_, _ = h.Write([]byte{'='})
+			_, _ = h.Write([]byte(params[k]))
+			_, _ = h.Write([]byte{0})
+		}
+	}
+	var sum [32]byte
+	h.Sum(sum[:0])
+	return sum
+}
+
+func (c *manifestRenderCache) get(key [32]byte) ([]byte, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.entries[key]
+	if !ok || !e.expires.After(c.now()) {
+		return nil, false
+	}
+	return e.manifests, true
+}
+
+func (c *manifestRenderCache) put(key [32]byte, manifests []byte, ttl time.Duration) {
+	if ttl <= 0 {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if len(c.entries) >= manifestRenderCacheMax {
+		c.entries = make(map[[32]byte]manifestRenderEntry, manifestRenderCacheMax)
+	}
+	c.entries[key] = manifestRenderEntry{
+		manifests: manifests,
+		expires:   c.now().Add(ttl),
+	}
+}
+
 func manifestCacheKey(manifests []byte, namespace, appName string) [32]byte {
 	h := sha256.New()
 	_, _ = h.Write([]byte(namespace))
@@ -332,6 +419,10 @@ type ApplicationReconciler struct {
 	// a Healthy application's unchanged snapshot is not re-unmarshalled on
 	// every poll.
 	manifestCache *manifestParseCache
+	// renderCache memoizes rendered desired manifests keyed by pinned template
+	// identity + params so steady-state drift polls avoid redundant repo-server
+	// RPCs.
+	renderCache *manifestRenderCache
 	// resolveCache memoizes ResolveSource results for the poll path; built
 	// lazily so zero-value reconcilers in tests still work.
 	resolveCache     *sourceResolveCache
@@ -358,10 +449,12 @@ func (r *ApplicationReconciler) transientRequeue() time.Duration {
 // given Kubernetes client. Callers should set the exported dependencies before
 // calling SetupWithManager.
 func NewApplicationReconciler(c client.Client) *ApplicationReconciler {
-	return &ApplicationReconciler{
+	r := &ApplicationReconciler{
 		client:        c,
 		manifestCache: &manifestParseCache{entries: make(map[[32]byte][]unstructured.Unstructured)},
 	}
+	r.renderCache = newManifestRenderCache(r.currentTime)
+	return r
 }
 
 // +kubebuilder:rbac:groups=pipelines.paprika.io,resources=applications,verbs=get;list;watch;create;update;patch;delete
@@ -951,6 +1044,12 @@ func (r *ApplicationReconciler) patchAppStatusPreserving(ctx context.Context, ap
 		if equality.Semantic.DeepEqual(fresh.Status, *desiredStatus) {
 			return nil
 		}
+		if patchBytes, ok := deploymentObservationOnlyPatch(&fresh, desiredStatus); ok {
+			if err := r.client.Status().Patch(ctx, &fresh, client.RawPatch(types.MergePatchType, patchBytes)); err != nil {
+				return fmt.Errorf("patching application deployment observation: %w", err)
+			}
+			return nil
+		}
 		fresh.Status = *desiredStatus
 		if err := r.client.Status().Update(ctx, &fresh); err != nil {
 			return fmt.Errorf("updating application status: %w", err)
@@ -960,6 +1059,43 @@ func (r *ApplicationReconciler) patchAppStatusPreserving(ctx context.Context, ap
 		return fmt.Errorf("patching application status: %w", err)
 	}
 	return nil
+}
+
+type deploymentObservationPatchBody struct {
+	DeploymentObservation *paprikav1.ApplicationDeploymentObservation `json:"deploymentObservation"`
+}
+
+type deploymentObservationMergePatch struct {
+	Metadata *statusPatchMetadata           `json:"metadata,omitempty"`
+	Status   deploymentObservationPatchBody `json:"status"`
+}
+
+// deploymentObservationOnlyPatch returns a minimal JSON merge patch when the
+// sole status difference between fresh and desired is DeploymentObservation.
+// Steady-state healthy reconciles advance ObservedAt every 30s; patching that
+// single field avoids serializing the entire Application object on Status().Update.
+func deploymentObservationOnlyPatch(fresh *paprikav1.Application, desired *paprikav1.ApplicationStatus) ([]byte, bool) {
+	if equality.Semantic.DeepEqual(fresh.Status.DeploymentObservation, desired.DeploymentObservation) {
+		return nil, false
+	}
+	probe := fresh.Status
+	probe.DeploymentObservation = desired.DeploymentObservation
+	if !equality.Semantic.DeepEqual(probe, *desired) {
+		return nil, false
+	}
+	payload := deploymentObservationMergePatch{
+		Status: deploymentObservationPatchBody{
+			DeploymentObservation: desired.DeploymentObservation,
+		},
+	}
+	if fresh.ResourceVersion != "" {
+		payload.Metadata = &statusPatchMetadata{ResourceVersion: fresh.ResourceVersion}
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return nil, false
+	}
+	return raw, true
 }
 
 // adoptConcurrentStatus carries into desired, and into app, the status fields
@@ -2506,9 +2642,21 @@ func (r *ApplicationReconciler) desiredManifests(ctx context.Context, app *papri
 	revision := r.driftRenderRevision(ctx, app, &tmpl, renderCtx)
 	stampTemplateSourceIdentity(&tmpl, renderCtx.sourceHash, revision)
 
+	var renderKey [32]byte
+	cacheable := r.renderCache != nil && renderCtx.sourceHash != ""
+	if cacheable {
+		renderKey = manifestRenderCacheKey(&tmpl, renderCtx.params)
+		if cached, ok := r.renderCache.get(renderKey); ok {
+			return cached, nil
+		}
+	}
+
 	manifests, err := renderer.Render(ctx, &tmpl, renderCtx.params)
 	if err != nil {
 		return nil, fmt.Errorf("render template for diff: %w", err)
+	}
+	if cacheable {
+		r.renderCache.put(renderKey, manifests, manifestRenderCacheTTL)
 	}
 	return manifests, nil
 }
@@ -3816,6 +3964,9 @@ func (r *ApplicationReconciler) SetupWithManager(mgr ctrl.Manager) error {
 	}
 	if r.manifestCache == nil {
 		r.manifestCache = &manifestParseCache{entries: make(map[[32]byte][]unstructured.Unstructured)}
+	}
+	if r.renderCache == nil {
+		r.renderCache = newManifestRenderCache(r.currentTime)
 	}
 
 	if err := ctrl.NewControllerManagedBy(mgr).

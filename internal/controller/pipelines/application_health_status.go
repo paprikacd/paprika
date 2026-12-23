@@ -2,17 +2,59 @@ package pipelines
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
 
 	"k8s.io/apimachinery/pkg/api/equality"
+	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/util/retry"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	api "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 	"github.com/benebsworth/paprika/internal/health"
 )
+
+type statusPatchMetadata struct {
+	ResourceVersion string `json:"resourceVersion"`
+}
+
+type healthStatusPatchBody struct {
+	Health       *api.HealthStatus       `json:"health"`
+	HealthChecks []api.HealthCheckResult `json:"healthChecks"`
+}
+
+type healthStatusMergePatch struct {
+	Metadata *statusPatchMetadata  `json:"metadata,omitempty"`
+	Status   healthStatusPatchBody `json:"status"`
+}
+
+func marshalHealthStatusPatch(resourceVersion string, healthStatus api.HealthStatus, checks []api.HealthCheckResult) ([]byte, error) {
+	var healthPtr *api.HealthStatus
+	if healthStatus != "" {
+		h := healthStatus
+		healthPtr = &h
+	}
+	var checksSlice []api.HealthCheckResult
+	if len(checks) > 0 {
+		checksSlice = checks
+	}
+	payload := healthStatusMergePatch{
+		Status: healthStatusPatchBody{
+			Health:       healthPtr,
+			HealthChecks: checksSlice,
+		},
+	}
+	if resourceVersion != "" {
+		payload.Metadata = &statusPatchMetadata{ResourceVersion: resourceVersion}
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return nil, fmt.Errorf("marshal health status merge patch: %w", err)
+	}
+	return raw, nil
+}
 
 // Persist only health fields before delivery reconciliation. Concurrent release
 // updates are preserved, and observations of an old probe spec are discarded.
@@ -30,10 +72,11 @@ func (r *ApplicationReconciler) reconcileHealthStatus(ctx context.Context, app *
 		if latest.UID != app.UID || !equality.Semantic.DeepEqual(effectiveDeploymentApp(&latest).Spec.HealthChecks, effectiveDeploymentApp(app).Spec.HealthChecks) {
 			return errors.New("health check configuration changed during observation; retrying")
 		}
-		base := latest.DeepCopy()
-		latest.Status.Health = app.Status.Health
-		latest.Status.HealthChecks = app.Status.HealthChecks
-		if err := r.client.Status().Patch(ctx, &latest, client.MergeFromWithOptions(base, client.MergeFromWithOptimisticLock{})); err != nil {
+		patchBytes, err := marshalHealthStatusPatch(latest.ResourceVersion, app.Status.Health, app.Status.HealthChecks)
+		if err != nil {
+			return fmt.Errorf("health status API operation: %w", err)
+		}
+		if err := r.client.Status().Patch(ctx, &latest, client.RawPatch(types.MergePatchType, patchBytes)); err != nil {
 			return fmt.Errorf("health status API operation: %w", err)
 		}
 		app.Status = latest.Status
