@@ -3,7 +3,7 @@
 import { Popover } from "@base-ui/react/popover"
 import { Select } from "@base-ui/react/select"
 import { ChevronDown } from "lucide-react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import {
   createContext,
   useContext,
@@ -24,6 +24,7 @@ import {
 import { SearchField } from "@/components/ui/search-field"
 import { Tooltip } from "@/components/ui/tooltip"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import type {
   FleetFacetBucket,
   FleetFacetDimension,
