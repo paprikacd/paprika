@@ -17,9 +17,13 @@ describe("useRouter", () => {
   it("writes the address itself when only the query of the open page changes", () => {
     const { result } = renderHook(() => useRouter())
     const entries = window.history.length
+    const followed = vi.fn()
+    window.addEventListener("popstate", followed)
     result.current.push("/dashboard/insights/?panel=explore")
     expect(here()).toBe("/dashboard/insights/?panel=explore")
     expect(window.history.length).toBe(entries + 1)
+    expect(followed).toHaveBeenCalledOnce()
+    window.removeEventListener("popstate", followed)
     result.current.replace("/dashboard/insights", { scroll: false })
     expect(here()).toBe("/dashboard/insights")
     expect(window.history.length).toBe(entries + 1)

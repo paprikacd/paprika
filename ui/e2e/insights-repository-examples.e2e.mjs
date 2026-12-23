@@ -4,6 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { resolve, join } from "node:path"
 import { chromium } from "playwright"
+import {openInsightsPlace} from "./gamma-controls.mjs"
 
 const root=resolve(fileURLToPath(new URL("../../",import.meta.url)))
 const base=process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
@@ -48,7 +49,8 @@ try{
     }}
   }
   await check("Gallery exposes provenance and portable query closure",async()=>{
-    await page.getByRole("button",{name:new RegExp(`^Examples ${catalog.length}$`)}).click()
+    await openInsightsPlace(page,"Dashboards")
+    await page.getByRole("button",{name:"Examples",exact:true}).click()
     await page.getByRole("region",{name:"Repository examples"}).waitFor()
     const entry=catalog.find(item=>item.id==="uptime-overview")
     await page.getByRole("textbox",{name:"Find an example"}).fill(entry.title)
