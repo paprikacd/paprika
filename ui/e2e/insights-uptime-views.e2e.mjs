@@ -49,7 +49,8 @@ try {
       assert.equal(await widget.locator('[data-uptime-key][tabindex="0"]').count(), 1, "Only one day is in the keyboard tab order");
       assert.ok(await widget.getByText("Not a measured uptime percentage").isVisible());
       const empty = widget.locator('[data-uptime-state="unknown"]').first();
-      await empty.scrollIntoViewIfNeeded(); await empty.hover({ force: true });
+      // The pointer can already rest where this day is drawn, and a day drawn under a still pointer gets no enter event.
+      await empty.scrollIntoViewIfNeeded(); await page.mouse.move(0, 0); await empty.hover({ force: true });
       const detail = page.getByRole("tooltip");
       await detail.getByText("No recorded value", { exact: true }).waitFor({ timeout: 8000 }).catch(async error => {
         console.log("PROBE " + width + " " + theme + " " + id + " " + JSON.stringify(await empty.evaluate(node => {

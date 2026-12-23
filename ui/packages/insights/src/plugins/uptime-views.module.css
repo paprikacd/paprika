@@ -3,6 +3,7 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .calendarRow, .timelineRow { min-width: 0; padding: 4px 0 6px; }
 .calendarRow + .calendarRow, .timelineRow + .timelineRow { border-top: 1px solid var(--gamma-border); padding-top: 6px; }
+.calendarRow:last-child, .timelineRow:last-child { padding-bottom: 0; }
 .rowHead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 12px; line-height: 1.4; margin: 0 0 4px; }
 .rowHead strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowHead span { color: var(--gamma-muted); flex-shrink: 0; }
