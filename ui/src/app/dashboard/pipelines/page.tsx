@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { ListFilter } from "lucide-react"
 import { Suspense, useCallback, useId, useMemo, useState } from "react"
 
@@ -18,6 +18,7 @@ import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-butto
 import { SearchField } from "@/components/ui/search-field"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import { parseFleetQuery } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 
