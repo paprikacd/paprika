@@ -6,20 +6,19 @@ import { useSearchParams } from "next/navigation";
 import { createPromiseClient } from "@connectrpc/connect";
 import { createTransport } from "@/lib/transport";
 import {
-  ArrowLeft,
-  ChevronRight,
   FolderTree,
   RefreshCw,
   Rocket,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ApplicationSetRollingSync } from "@/components/dashboard/applicationset-rolling-sync";
 
 import { PaprikaService } from "@/gen/paprika/v1/api_connect";
 import type { ApplicationSet } from "@/gen/paprika/v1/api_pb";
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 
 const transport = createTransport();
 const client = createPromiseClient(PaprikaService, transport);
@@ -73,44 +72,27 @@ function ApplicationSetDetail() {
   const pageNamespace = set?.namespace ?? namespace;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-6 py-8">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-1 hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Dashboard
-        </Link>
-        <ChevronRight className="h-4 w-4" />
-        <Link
-          href="/dashboard/applicationsets"
-          className="hover:text-foreground"
-        >
-          Application Sets
-        </Link>
-        <ChevronRight className="h-4 w-4" />
-        <span className="text-foreground">{pageTitle}</span>
-      </div>
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{pageTitle}</h1>
-          <p className="text-muted-foreground">{pageNamespace}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={`/dashboard/release-trains/?namespace=${encodeURIComponent(pageNamespace)}&owner=${encodeURIComponent(pageTitle)}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[2px] border border-rule bg-card px-3 text-sm font-medium hover:bg-neutral-50"
-          >
-            Review in release train
-          </Link>
-          <Button variant="outline" onClick={fetchData} disabled={loading}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-        </div>
-      </div>
+    <div>
+      <PageHead
+        title={pageTitle || "Application set"}
+        say={pageNamespace ? `Makes applications in ${pageNamespace}.` : undefined}
+        crumbs={pageTitle ? [{ label: pageTitle }] : undefined}
+        actions={
+          <>
+            <Link
+              href={`/dashboard/release-trains/?namespace=${encodeURIComponent(pageNamespace)}&owner=${encodeURIComponent(pageTitle)}`}
+              className={consoleButtonClass()}
+            >
+              Review in release train
+            </Link>
+            <ConsoleButton onClick={fetchData} disabled={loading}>
+              <RefreshCw aria-hidden className={`size-3.5 ${loading ? "motion-safe:animate-spin" : ""}`} />
+              Refresh
+            </ConsoleButton>
+          </>
+        }
+      />
+      <PageBody>
 
       {error && (
         <div className="rounded-[2px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
@@ -170,6 +152,7 @@ function ApplicationSetDetail() {
           <ApplicationSetRollingSync applicationSet={set} />
         </div>
       )}
+      </PageBody>
     </div>
   );
 }
@@ -177,11 +160,7 @@ function ApplicationSetDetail() {
 export default function ApplicationSetDetailPage() {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl space-y-8 px-6 py-8">
-          <SkeletonCard />
-        </div>
-      }
+      fallback={<PageLoading title="Application set">Reading the application set</PageLoading>}
     >
       <ApplicationSetDetail />
     </Suspense>

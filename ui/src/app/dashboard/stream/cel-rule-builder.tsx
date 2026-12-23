@@ -603,7 +603,7 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                       className={cn(
                         "cursor-pointer px-2 py-0.5",
                         categoryFilter === key
-                          ? "bg-steel-700 font-semibold text-ink-on"
+                          ? "bg-primary font-semibold text-primary-foreground"
                           : "bg-inset text-neutral-700 hover:text-foreground",
                       )}
                     >
@@ -897,14 +897,14 @@ export const CELRuleBuilder = memo(function CELRuleBuilder({
                       }}
                       className={cn(
                         "flex w-full cursor-pointer items-baseline justify-between gap-2 px-2.5 py-1.5 text-left font-mono text-[11px]",
-                        selected ? "bg-steel-700 text-ink-on" : "hover:bg-inset",
+                        selected ? "bg-primary text-primary-foreground" : "hover:bg-inset",
                       )}
                     >
                       <span className="min-w-0 truncate font-semibold">{item.label}</span>
                       <span
                         className={cn(
                           "flex-none truncate text-[10px]",
-                          selected ? "text-ink-on/80" : "text-muted-foreground",
+                          selected ? "text-primary-foreground/80" : "text-muted-foreground",
                         )}
                       >
                         {item.detail}

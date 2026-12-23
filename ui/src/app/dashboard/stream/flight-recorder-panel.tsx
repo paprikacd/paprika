@@ -228,7 +228,7 @@ export const FlightRecorderBoard = memo(function FlightRecorderBoard({
                     className={cn(
                       "inline-flex h-7 cursor-pointer items-center gap-1 border px-2 font-mono text-[11px]",
                       cap.pinned
-                        ? "border-steel-700 bg-steel-700 text-ink-on"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-rule bg-card text-foreground hover:bg-inset",
                     )}
                   >
@@ -444,7 +444,7 @@ function CapsuleInspectorDrawer({
                 onClick={() => setPhaseFilter(tab.id)}
                 className={cn(
                   "h-5 cursor-pointer px-2 font-mono text-[10px] font-medium",
-                  phaseFilter === tab.id ? "bg-steel-700 text-ink-on" : "text-neutral-600 hover:text-foreground",
+                  phaseFilter === tab.id ? "bg-primary text-primary-foreground" : "text-neutral-600 hover:text-foreground",
                 )}
               >
                 {tab.label}

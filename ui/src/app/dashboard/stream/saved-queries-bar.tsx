@@ -289,7 +289,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                   className={cn(
                     "inline-flex cursor-pointer items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] transition-colors",
                     active
-                      ? "border-steel-700 bg-steel-700 font-semibold text-ink-on"
+                      ? "border-primary bg-primary font-semibold text-primary-foreground"
                       : "border-rule bg-card text-foreground hover:border-steel-700",
                   )}
                 >
@@ -298,7 +298,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
                     <span
                       className={cn(
                         "inline-flex items-center gap-0.5 px-1 py-px text-[9px] uppercase tracking-wider",
-                        active ? "bg-ink-on/20 text-ink-on" : "bg-inset text-steel-800",
+                        active ? "bg-background/20 text-primary-foreground" : "bg-inset text-steel-800",
                       )}
                     >
                       <Radio className="size-2.5" />
@@ -320,7 +320,7 @@ export const SavedQueriesBar = memo(function SavedQueriesBar({
               className={cn(
                 "inline-flex h-7 cursor-pointer items-center gap-1 border px-2 font-cond text-meta font-medium",
                 libraryOpen
-                  ? "border-steel-700 bg-steel-700 text-ink-on"
+                  ? "border-primary bg-primary text-primary-foreground"
                   : "border-rule bg-card text-neutral-700 hover:border-steel-700 hover:text-foreground",
               )}
             >

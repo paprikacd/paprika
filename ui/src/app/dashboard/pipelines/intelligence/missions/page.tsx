@@ -4,12 +4,12 @@ import { Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 
 import { MissionDashboardWorkbench } from "@/components/dashboard/discovery-workbenches"
-import { IntelligenceWorkspaceHeader } from "@/components/dashboard/intelligence-subnav"
 import { parseFleetQuery } from "@/lib/fleet-query"
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
 
 export default function IntelligenceMissionsPage() {
   return (
-    <Suspense fallback={<div className="px-[22px] py-[18px]"><div className="h-64 animate-pulse bg-inset" /></div>}>
+    <Suspense fallback={<PageLoading title="Missions">Loading</PageLoading>}>
       <IntelligenceMissionsContent />
     </Suspense>
   )
@@ -21,10 +21,13 @@ function IntelligenceMissionsContent() {
   const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
-      <IntelligenceWorkspaceHeader title="Adaptive mission dashboards" activeTab="missions" />
-      <div className="px-[22px] pt-[18px] pb-8">
+      <PageHead
+        title="Missions"
+        say="Ask a question and get a dashboard built for it."
+      />
+      <PageBody>
         <MissionDashboardWorkbench namespace={namespace} project={project} />
-      </div>
+      </PageBody>
     </div>
   )
 }

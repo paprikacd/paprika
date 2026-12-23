@@ -6,13 +6,11 @@ import { useId, type ReactNode } from "react"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
 import { cn } from "@/lib/utils"
 
-import instrument from "./overview-instrument.module.css"
-
 import type { BoardId } from "./overview-layout"
 
 /**
- * The chrome every overview board wears: the blueprint frame, a numbered
- * header, a collapse control and — in customise mode — a control that removes
+ * The chrome every overview board wears: the ruled column, its
+ * heading, a collapse control and — in customise mode — a control that removes
  * the board from the page.
  *
  * The two mechanisms are deliberately separate. Collapsing keeps the board on
@@ -21,7 +19,6 @@ import type { BoardId } from "./overview-layout"
  */
 function OverviewBoard({
   id,
-  index,
   title,
   meta,
   controls,
@@ -33,7 +30,6 @@ function OverviewBoard({
   children,
 }: {
   id: BoardId
-  index: string
   title: string
   meta?: ReactNode
   controls?: ReactNode
@@ -49,11 +45,10 @@ function OverviewBoard({
   return (
     <Blueprint
       data-board={id}
-      aria-label={`${index} ${title}`}
-      className={cn("min-w-0", instrument.board, className)}
+      aria-label={title}
+      className={cn("min-w-0", className)}
     >
       <BoardHeader
-        index={index}
         title={title}
         meta={meta}
         actions={

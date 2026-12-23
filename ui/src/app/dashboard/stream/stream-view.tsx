@@ -45,7 +45,6 @@ import {
 } from "@/gen/paprika/stream/v1/stream_pb"
 import { getStreamClient, type StreamClient } from "@/lib/stream-client"
 import { cn } from "@/lib/utils"
-import { PageBand, PageBody } from "../rollouts/rollout-chrome"
 import { ContagionRadarStrip } from "./contagion-radar-strip"
 import {
   SavedQueriesBar,
@@ -79,6 +78,7 @@ import {
 } from "./stream-model"
 import { useStreamFeed } from "./use-stream-feed"
 import { VirtualStreamRecordList } from "./virtual-stream-list"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 const loadRecordingTriggersPanel = () =>
   import("./recording-triggers-panel").then((m) => ({ default: m.RecordingTriggersPanel }))
@@ -724,12 +724,11 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
 
   return (
     <div className="min-w-0">
-      <PageBand
-        breadcrumb="Fleet / Stream"
+      <PageHead
         title="Stream"
-        badge={<StatusPill tone={connTone} label={connLabel} />}
-        subline={
+        say={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums">
+            <StatusPill tone={connTone} label={connLabel} />
             <span>
               <strong className="text-foreground">{activeAnomalyCount}</strong>{" "}
               {activeAnomalyCount === 1 ? "anomaly" : "anomalies"}
@@ -941,7 +940,7 @@ export function StreamView({ client }: { client?: StreamClient } = {}) {
                             className={cn(
                               "cursor-pointer rounded-xs px-1.5 py-0.5 font-mono text-[11px] transition-colors",
                               active
-                                ? "bg-steel-700 font-semibold text-ink-on"
+                                ? "bg-primary font-semibold text-primary-foreground"
                                 : "bg-inset/80 text-neutral-700 hover:bg-inset hover:text-foreground",
                             )}
                           >

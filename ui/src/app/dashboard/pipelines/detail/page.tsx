@@ -18,9 +18,7 @@ import { PipelineDAG } from "@/components/dashboard/pipeline-dag"
 import { PipelineRetryPreviewPanel } from "@/components/dashboard/pipeline-retry-preview"
 import { PipelineRunHistoryBoard } from "@/components/dashboard/pipeline-run-history"
 import { StepDetailPanel } from "@/components/dashboard/step-detail-panel"
-import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { Button } from "@/components/ui/button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { useConnection } from "@/lib/connection-context"
@@ -47,6 +45,9 @@ import {
   type Availability,
 } from "../pipeline-model"
 import { PipelineStatStrip } from "../pipeline-stats"
+import { PageBody, PageHead } from "@/components/line/page-head"
+import { LineState } from "@/components/line/line-state"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 
 const TAIL_LINES = 200
 
@@ -436,52 +437,46 @@ function PipelineDetail() {
 
   if (!namespace || !name) {
     return (
-      <div className="px-[22px] py-8">
-        <p className="text-console text-muted-foreground">
-          This link is missing the pipeline namespace or name.
-        </p>
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-3"
-          onClick={() => router.push("/dashboard/pipelines/")}
-        >
-          Back to pipelines
-        </Button>
-      </div>
+      <>
+        <PageHead title="Pipeline" line={false} />
+        <LineState
+          kind="empty"
+          title="This link is missing the pipeline namespace or name."
+          className="mt-6"
+          action={
+            <ConsoleButton onClick={() => router.push("/dashboard/pipelines/")}>
+              Back to pipelines
+            </ConsoleButton>
+          }
+        />
+      </>
     )
   }
 
   if (error && !pipeline) {
     return (
-      <div className="px-[22px] py-8">
-        <div
-          role="alert"
-          className="border border-status-failed-line bg-status-failed-fill px-4 py-3 text-console text-status-failed-text"
+      <>
+        <PageHead title={name} crumbs={[{ label: name }]} line={false} />
+        <LineState
+          kind="error"
+          title="The pipeline did not load."
+          className="mt-6"
+          action={
+            <ConsoleButton onClick={() => void fetchPipeline()}>Try again</ConsoleButton>
+          }
         >
           {error}
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-3"
-          onClick={() => void fetchPipeline()}
-        >
-          Try again
-        </Button>
-      </div>
+        </LineState>
+      </>
     )
   }
 
   if (!pipeline) {
     return (
-      <div className="px-[22px] py-8">
-        <p className="sr-only" role="status">
-          Loading pipeline {name}
-        </p>
-        <div className="h-8 w-48 animate-pulse bg-inset" />
-        <div className="mt-4 h-96 animate-pulse bg-inset" />
-      </div>
+      <>
+        <PageHead title={name} crumbs={[{ label: name }]} line={false} />
+        <LineState kind="loading" title={`Loading pipeline ${name}`} className="mt-6" />
+      </>
     )
   }
 
@@ -521,54 +516,43 @@ function PipelineDetail() {
 
   return (
     <div>
-      <div className="border-b border-rule bg-card px-[22px] py-4">
-        <div className="flex flex-wrap items-start justify-between gap-5">
-          <div className="min-w-0">
-            <BreadcrumbTrail
-              items={[
-                { label: "Pipelines", href: "/dashboard/pipelines/" },
-                {
-                  label: pipeline.namespace,
-                  href: `/dashboard/pipelines/?namespace=${encodeURIComponent(pipeline.namespace)}`,
-                },
-                { label: pipeline.name },
-              ]}
-            />
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="font-cond text-title leading-none font-semibold tracking-[0.01em]">
-                {pipeline.name}
-              </h1>
-              <StatusPill
+      <PageHead
+        title={pipeline.name}
+        crumbs={[
+          {
+            label: pipeline.namespace,
+            href: `/dashboard/pipelines/?namespace=${encodeURIComponent(pipeline.namespace)}`,
+          },
+          { label: pipeline.name },
+        ]}
+        say={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusPill
                 tone={phaseTone(pipeline.phase)}
                 label={phaseLabel(pipeline.phase)}
               />
-            </div>
-            {subline.length > 0 ? (
-              <p className="mt-1.5 font-mono text-note text-neutral-700">
-                {subline.join(" · ")}
-              </p>
-            ) : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+            {subline.length > 0 ? <span>{subline.join(", ")}</span> : null}
+          </span>
+        }
+        actions={
+          <>
             <Link
               href={`/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}`}
-              className="inline-flex h-8 items-center gap-1.5 border border-rule bg-card px-2.5 font-mono text-meta text-foreground hover:bg-inset"
+              className={consoleButtonClass("quiet")}
             >
               <FileCode2 aria-hidden className="size-3.5" />
               Edit YAML
             </Link>
             <Link
               href={`/dashboard/pipelines/editor/?namespace=${encodeURIComponent(pipeline.namespace)}&name=${encodeURIComponent(pipeline.name)}&clone=1`}
-              className="inline-flex h-8 items-center gap-1.5 border border-rule bg-card px-2.5 font-mono text-meta text-foreground hover:bg-inset"
+              className={consoleButtonClass("quiet")}
             >
               <CopyPlus aria-hidden className="size-3.5" />
               Clone &amp; re-run
             </Link>
             {terminal ? null : (
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-none text-destructive"
+              <ConsoleButton
+                tone="destructive"
                 disabled={cancelling}
                 onClick={() => void handleCancel()}
               >
@@ -576,23 +560,23 @@ function PipelineDetail() {
                   <Loader2 aria-hidden className="size-3 animate-spin" />
                 ) : null}
                 Cancel run
-              </Button>
+              </ConsoleButton>
             )}
-          </div>
-        </div>
-      </div>
-
+          </>
+        }
+      />
+      <PageBody>
       {error ? (
         <div
           role="status"
           aria-live="polite"
-          className="border-b border-status-degraded-line bg-status-degraded-fill px-[22px] py-2 text-note text-status-degraded-text"
+          className="text-note text-status-degraded-text"
         >
           Showing the last loaded pipeline state. Refresh failed: {error}
         </div>
       ) : null}
 
-      <div className="grid items-start gap-4 px-[22px] pt-[18px] pb-8 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-4">
           <Blueprint>
             <BoardHeader
@@ -687,6 +671,7 @@ function PipelineDetail() {
           ) : null}
         </div>
       </div>
+      </PageBody>
     </div>
   )
 }

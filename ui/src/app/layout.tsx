@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import { Barlow, Barlow_Condensed } from "next/font/google"
+import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
 import { Nav } from "@/components/layout/nav"
 import { AuthProvider } from "@/lib/auth-context"
@@ -19,6 +19,12 @@ const barlowCondensed = Barlow_Condensed({
   weight: ["400", "500", "600", "700"],
 })
 
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+})
+
 export const metadata: Metadata = {
   title: {
     template: "%s | Paprika",
@@ -36,7 +42,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${barlow.variable} ${barlowCondensed.variable} h-full antialiased`}
+      className={`${barlow.variable} ${barlowCondensed.variable} ${jetbrainsMono.variable} h-full antialiased`}
       style={{ colorScheme: "light" }}
     >
       <body className="min-h-full flex flex-col">

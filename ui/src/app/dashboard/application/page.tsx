@@ -66,12 +66,15 @@ import { ApplicationSyncWindows } from "@/components/dashboard/application-sync-
 import { ApplicationNotifications } from "@/components/dashboard/application-notifications"
 import { OperationalLinkIcon } from "@/components/dashboard/operational-link-icon"
 import { OperationalMetadata, safeOperationalLink } from "@/components/dashboard/application-operations"
-import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { CopyField } from "@/components/ui/copy-field"
 import { DisclosureStack } from "@/components/ui/disclosure-stack"
 import { MorphTabList, MorphTabPanel, type MorphTabDirection } from "@/components/ui/morph-tabs"
 import { ResizablePanes } from "@/components/ui/resizable-panes"
 import { cn } from "@/lib/utils"
+import { LineRule } from "@/components/line/line-link"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 
 
 /* ── DataState gating ──────────────────────────────────────────────────
@@ -541,17 +544,19 @@ function ApplicationDetail() {
 
   if (!namespace || !name) {
     return (
-      <p className="px-5 py-12 text-center text-chip text-muted-foreground">
-        This page needs a namespace and a name in the address.
-      </p>
+      <>
+        <PageHead title="Application" line={false} />
+        <LineState kind="empty" title="This page needs a namespace and a name in the address." className="mt-6" />
+      </>
     )
   }
 
   if (loading && !application) {
     return (
-      <p role="status" aria-busy="true" className="px-5 py-12 text-chip text-muted-foreground">
-        Loading {namespace}/{name}…
-      </p>
+      <div aria-busy="true">
+        <PageHead title={name} crumbs={[{ label: name }]} line={false} />
+        <LineState kind="loading" title={`Loading ${namespace}/${name}`} className="mt-6" />
+      </div>
     )
   }
 
@@ -559,12 +564,16 @@ function ApplicationDetail() {
 
   if (!application) {
     return (
-      <div className="px-5 py-12">
-        <h1 className="font-cond text-title font-semibold">{error ? "Application unavailable" : "Application not found"}</h1>
-        <p className="mt-2 text-chip text-muted-foreground">
+      <>
+        <PageHead title={name} crumbs={[{ label: name }]} line={false} />
+        <LineState
+          kind={error ? "error" : "empty"}
+          title={error ? "Application unavailable" : "Application not found"}
+          className="mt-6"
+        >
           {error ?? `No application named ${name} in ${namespace}.`}
-        </p>
-      </div>
+        </LineState>
+      </>
     )
   }
 
@@ -580,30 +589,24 @@ function ApplicationDetail() {
     : `${application.namespace}/${application.project}`
 
   return (
-    <div className="bg-background">
-      {/* ── Header slab ─────────────────────────────────────────────── */}
-      <div className="border-b border-rule bg-card px-5 pt-4">
-        <div className="flex items-start justify-between gap-5">
-          <div className="min-w-0">
-            <BreadcrumbTrail
-              items={[
-                { label: "Applications", href: "/dashboard/applications/" },
-                ...(application.project
-                  ? [
-                      {
-                        label: application.project,
-                        href: `/dashboard/applications/?project=${encodeURIComponent(projectScope)}`,
-                      },
-                    ]
-                  : []),
-                { label: application.name },
-              ]}
-            />
-
-            <div className="mt-1.5 flex flex-wrap items-center gap-3">
-              <h1 className="font-cond text-title leading-none font-semibold tracking-[0.01em]">
-                {application.name}
-              </h1>
+    <div>
+      <PageHead
+        title={application.name}
+        line={false}
+        crumbs={[
+          ...(application.project
+            ? [
+                {
+                  label: application.project,
+                  href: `/dashboard/applications/?project=${encodeURIComponent(projectScope)}`,
+                },
+              ]
+            : []),
+          { label: application.name },
+        ]}
+        say={
+          <>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <StatusPill
                 tone={healthTone}
                 label={STATUS_TONES[healthTone].label}
@@ -624,7 +627,7 @@ function ApplicationDetail() {
                     type="button"
                     onClick={() => changeTab("policy")}
                     title={winCond.message || "Inspect sync window schedule and rules"}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border border-status-degraded-line bg-status-degraded-fill px-2 py-0.5 font-mono text-meta font-semibold text-status-degraded-text hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    className="inline-flex cursor-pointer items-center gap-1.5 text-note font-medium text-status-degraded-text hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     {winCond.reason === "Invalid" ? "Window invalid" : "Window blocked"}
                   </button>
@@ -650,10 +653,10 @@ function ApplicationDetail() {
                     onClick={() => changeTab("promotion")}
                     title={promoCond.message || "Inspect promotion candidate and verification state"}
                     className={cn(
-                      "inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border px-2 py-0.5 font-mono text-meta font-semibold hover:underline focus-visible:outline-2 focus-visible:outline-ring",
+                      "inline-flex cursor-pointer items-center gap-1.5 text-note font-medium hover:underline focus-visible:outline-2 focus-visible:outline-ring",
                       failed
-                        ? "border-status-failed-line bg-status-failed-fill text-status-failed-text"
-                        : "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
+                        ? "text-status-failed-text"
+                        : "text-status-degraded-text"
                     )}
                   >
                     {label}
@@ -661,8 +664,7 @@ function ApplicationDetail() {
                 )
               })()}
             </div>
-
-            <ul className="mt-2 flex list-none flex-wrap gap-1.5">
+            <ul className="mt-1.5 flex list-none flex-wrap gap-x-4 gap-y-1">
               {ownershipGate.visible && ownership ? (
                 <>
                   {ownership.ownerLabel || ownership.owner ? (
@@ -682,9 +684,10 @@ function ApplicationDetail() {
               ) : null}
               {application.currentStage ? <Tag>{application.currentStage}</Tag> : null}
             </ul>
-          </div>
-
-          <div className="flex flex-none flex-wrap items-center gap-1.5">
+          </>
+        }
+        actions={
+          <>
             {currentRelease ? (
               <ActionButton
                 busy={rollbackSubmitting}
@@ -700,7 +703,7 @@ function ApplicationDetail() {
             <ApplicationMetricsLink namespace={namespace} name={name} />
             <Link
               href={`/dashboard/diff/?namespace=${encodeURIComponent(namespace)}&name=${encodeURIComponent(name)}`}
-              className="inline-flex h-[30px] items-center border border-rule bg-card px-3 font-cond text-label font-semibold no-underline hover:bg-inset"
+              className={consoleButtonClass("quiet")}
             >
               Diff
             </Link>
@@ -715,8 +718,9 @@ function ApplicationDetail() {
             >
               Sync now
             </ActionButton>
-          </div>
-        </div>
+          </>
+        }
+      />
 
         <MorphTabList
           tabs={SUB_TABS}
@@ -725,37 +729,37 @@ function ApplicationDetail() {
           label="Application sections"
           idPrefix="app-tab"
           panelId="app-tabpanel"
-          className="mt-3.5"
+          className="mt-6"
         />
-      </div>
+      <LineRule />
 
       {notice ? (
-        <p role="status" className="border-b border-rule bg-inset px-5 py-2 text-note">
+        <p role="status" className="pt-4 text-note">
           {notice}
         </p>
       ) : null}
       {error ? (
         <p
           role="alert"
-          className="border-b border-status-failed-line bg-status-failed-fill px-5 py-2 text-note text-status-failed-text"
+          className="pt-4 text-note text-status-failed-text"
         >
           {error}
         </p>
       ) : null}
 
       {["overview", "resources", "health"].includes(tab) && (queries.tree.isPending || queries.tree.isError) ? (
-        <p role="status" className="border-b border-rule px-5 py-2 text-note text-muted-foreground">
+        <p role="status" className="pt-4 text-note text-muted-foreground">
           {queries.tree.isError ? "Live resource details are unavailable. Showing the application's recorded resources." : "Loading live resource details…"}
         </p>
       ) : null}
-      {queries.releases.isError ? <p role="status" className="px-5 py-2 text-note">Release details could not be refreshed.</p> : null}
+      {queries.releases.isError ? <p role="status" className="pt-4 text-note">Release details could not be refreshed.</p> : null}
 
       <MorphTabPanel
         key={tab}
         id="app-tabpanel"
         labelledBy={`app-tab-${tab}`}
         direction={tabDirection}
-        className="flex flex-col gap-4 px-5 pt-4.5 pb-8"
+        className="flex flex-col gap-8 pt-6"
       >
         {tab === "overview" ? (
           <>
@@ -974,7 +978,7 @@ function ApplicationDetail() {
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <li className="inline-flex items-center rounded-[2px] bg-inset px-2.5 py-[3px] text-note tracking-[0.02em] text-neutral-800">
+    <li className="text-chip text-muted-foreground">
       {children}
     </li>
   )
@@ -992,21 +996,9 @@ function ActionButton({
   primary?: boolean
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={busy}
-      className={cn(
-        "inline-flex h-[30px] items-center border px-3 font-cond text-label font-semibold",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        primary
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-rule bg-card hover:bg-inset"
-      )}
-    >
+    <ConsoleButton tone={primary ? "primary" : "secondary"} onClick={onClick} disabled={busy}>
       {busy ? "Working…" : children}
-    </button>
+    </ConsoleButton>
   )
 }
 

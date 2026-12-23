@@ -36,7 +36,6 @@ export type CapacityScenarioClient = Pick<
 export interface CapacityScenarioPlannerProps {
   namespace: string
   clusterName: string
-  boardIndex?: string
   client?: Partial<CapacityScenarioClient>
 }
 
@@ -631,7 +630,6 @@ function CapacitySummaryBars({
 export function CapacityScenarioPlanner({
   namespace,
   clusterName,
-  boardIndex = "06",
   client,
 }: CapacityScenarioPlannerProps) {
   const resolved = useMemo(() => client ?? getFleetClient(), [client])
@@ -738,7 +736,6 @@ export function CapacityScenarioPlanner({
   return (
     <Blueprint>
       <BoardHeader
-        index={boardIndex}
         title="Capacity: scenario planner"
         meta={data ? `${data.scopeLabel} · read-only` : "read-only"}
       />

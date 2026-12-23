@@ -7,19 +7,18 @@ import { useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { ComputePod } from "@/gen/paprika/v1/workloads_pb"
 import { getFleetClient } from "@/lib/fleet-client"
 import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
-import { PageBand } from "../rollouts/rollout-chrome"
 import { charge, cpu, memory, timestamp, tone } from "../workloads/workload-model"
 import { agentName, hostedSandboxProviders, providerName, runtimes } from "./compute-model"
 import { ComputePodDetail } from "./compute-pod-detail"
 import { ComputeVMDetail, ComputeVMRow, vmNeedsAttention } from "./compute-vm"
 import { ProviderComparison, ProviderMark } from "./provider-comparison"
 import { startupDuration } from "./provider-evidence"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 const boardId = (mode: string, provider: string) => "compute-" + encodeURIComponent(JSON.stringify([mode, provider]))
 
@@ -107,13 +106,12 @@ function ComputeInventory({namespace}: {namespace: string}) {
     setSelectedVM("")
   }
   return <>
-    <PageBand
+    <PageHead
       title="Compute"
-      breadcrumb={<BreadcrumbTrail items={[{ label: "Fleet", href: "/dashboard/" }, { label: "Compute" }]}/>}
-      subline="Workers and containers by runtime and provider"
+      say="Machines and containers, by how they run and who provides them."
       actions={<ConsoleButton aria-label="Refresh compute inventory" onClick={() => {void inventory.refetch(); if (showCharges) void charges.refetch()}}><RefreshCw size={14} aria-hidden/></ConsoleButton>}
     />
-    <div className="space-y-4 px-4 pb-8 pt-5 sm:px-[22px]">
+    <PageBody>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <NamespacePicker key={namespace} namespace={namespace}/>
         <Link href="/dashboard/workloads/" className="text-sm font-semibold text-steel-700 underline underline-offset-4">Sandbox workloads</Link>
@@ -207,7 +205,7 @@ function ComputeInventory({namespace}: {namespace: string}) {
             }} onSelectPod={selectPod}/></Blueprint>}
         </div>
       </>}
-    </div>
+    </PageBody>
   </>
 }
 

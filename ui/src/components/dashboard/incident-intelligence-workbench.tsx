@@ -262,7 +262,6 @@ export function IncidentIntelligenceWorkbench({
     <div className="space-y-4">
       <Blueprint>
         <BoardHeader
-          index="INCIDENT INTELLIGENCE"
           title="Versioned hypotheses & exact evidence"
           meta={
             activeCase
@@ -372,7 +371,6 @@ export function IncidentIntelligenceWorkbench({
           {qualityMetrics ? (
             <Blueprint>
               <BoardHeader
-                index="QUALITY EVALUATION"
                 title={qualityPassed ? "Retained case checks passed" : "Quality findings detected"}
                 meta={`${qualityMetrics.evaluatedCases} case · ${qualityMetrics.totalClaims} claims`}
               />
@@ -389,9 +387,13 @@ export function IncidentIntelligenceWorkbench({
 
           <Blueprint>
             <BoardHeader
-              index={`${activeCase.caseId} · ${activeCase.scope?.application ?? ""} · ${activeCase.scope?.environment ?? ""}`}
               title={activeCase.title}
-              meta={isFixturePreview ? "Synthetic fixture · read-only" : `Rev v${activeCase.currentRevision}`}
+              meta={[
+                activeCase.caseId,
+                activeCase.scope?.application,
+                activeCase.scope?.environment,
+                isFixturePreview ? "Synthetic fixture, read-only" : `Rev v${activeCase.currentRevision}`,
+              ].filter(Boolean).join(" · ")}
             />
             <div className="space-y-4 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">

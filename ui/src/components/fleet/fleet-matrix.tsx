@@ -87,7 +87,7 @@ export function FleetMatrix({
       <Blueprint>
         <BoardHeader title={label} meta={meta ?? indexMeta(result)} />
         <div role="status" aria-live="polite" className="px-3.5 py-8 text-center">
-          <h3 className="font-cond text-card font-semibold tracking-[0.02em]">
+          <h3 className="font-cond text-count font-semibold tracking-[0.02em]">
             No populated intersections
           </h3>
           <p className="mx-auto mt-1.5 max-w-prose text-reason text-muted-foreground">
@@ -140,7 +140,7 @@ export function FleetMatrix({
                   scope="col"
                   className="min-w-40 border border-rule bg-muted px-3 py-2 align-bottom"
                 >
-                  <span className="block font-cond text-card font-semibold tracking-[0.04em]">
+                  <span className="block font-cond text-count font-semibold tracking-[0.04em]">
                     {column.label}
                   </span>
                   <span className="mt-px block font-mono text-meta font-normal text-muted-foreground">

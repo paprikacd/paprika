@@ -2,6 +2,7 @@
 
 import { Check } from "lucide-react"
 import { useState, type ReactNode } from "react"
+import { BrandMark } from "@/components/layout/brand"
 import { Blueprint } from "@/components/ui/blueprint"
 import type { AuthUser } from "@/lib/browser-session"
 import { useEntryTheme } from "./entry-theme"
@@ -17,38 +18,30 @@ import styles from "./entry-theme.module.css"
 export function EntryFrame({ title = "Welcome to Paprika", description = "Your applications, deployments and signals in one place.", phase, children }: { title?: string | null; description?: ReactNode; phase?: string; children: ReactNode }) {
   const theme = useEntryTheme()
   return <div data-entry-theme={theme} className={`${styles.scope} flex min-h-dvh bg-background`}>
-    <aside className="hidden w-nav flex-none flex-col bg-ink-surface text-ink-on lg:flex">
-      <div className="border-b border-ink-rule px-4 pt-3.5 pb-3">
-        <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/paprika-mark.png" alt="" className="size-6 object-contain" />
-          <span className="font-cond text-[19px] leading-none font-bold tracking-[0.14em]">PAPRIKA</span>
-        </div>
-        <p className="mt-2 font-mono text-kicker tracking-[0.12em] text-ink-accent uppercase">Control plane</p>
+    <aside className="hidden w-nav flex-none flex-col border-r border-rule bg-card text-foreground lg:flex">
+      <div className="px-6 pt-5">
+        <BrandMark />
       </div>
-      <div className="flex-1 px-4 py-5">
-        <p className="font-cond text-name leading-snug tracking-[0.02em]">One control plane for every delivery.</p>
-        <p className="mt-2 text-note leading-[1.55] text-ink-muted">Applications, releases, rollouts, and the clusters they run on — in one operations console.</p>
+      <div className="flex-1 px-6 py-8">
+        <p className="font-cond text-board leading-7 font-semibold">One control plane for every delivery.</p>
+        <p className="mt-2 text-note leading-[1.55] text-muted-foreground">Applications, releases, rollouts, and the clusters they run on, in one operations console.</p>
       </div>
-      <div className="border-t border-ink-rule px-4 py-3 font-mono text-kicker tracking-[0.12em] text-ink-faint uppercase">Operations console</div>
     </aside>
     <main className="flex flex-1 items-center justify-center p-5">
       <div className="w-full max-w-[430px]">
-        <div className="mb-5 flex items-center gap-2.5 lg:hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/paprika-mark.png" alt="" className="size-7 object-contain" />
-          <span className="font-cond text-[19px] leading-none font-bold tracking-[0.14em]">PAPRIKA</span>
+        <div className="mb-5 lg:hidden">
+          <BrandMark />
         </div>
         <Blueprint className="bg-card">
           <div className="border-b border-rule px-5 py-5">
             {title === null
               ? <div aria-hidden="true" className={`${styles.skeleton} h-[26px] w-44`} />
-              : <h1 key={title} className="font-cond text-title leading-none font-semibold tracking-[0.01em] animate-in fade-in duration-200">{title}</h1>}
+              : <h1 key={title} className="font-cond text-stat leading-8 font-semibold animate-in fade-in duration-200">{title}</h1>}
             <p className="mt-2 text-note leading-relaxed text-muted-foreground">{description}</p>
           </div>
           <div key={phase} className="min-h-44 px-5 py-5 animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out">{children}</div>
         </Blueprint>
-        <p className="mt-4 text-center font-mono text-meta text-muted-foreground">Authenticated access · Paprika control plane</p>
+        <p className="mt-4 text-center text-note text-muted-foreground">Authenticated access to Paprika</p>
       </div>
     </main>
   </div>

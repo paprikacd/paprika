@@ -4,16 +4,14 @@ import { Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 
 import { IncidentIntelligenceWorkbench } from "@/components/dashboard/incident-intelligence-workbench"
-import { IntelligenceWorkspaceHeader } from "@/components/dashboard/intelligence-subnav"
 import { parseFleetQuery } from "@/lib/fleet-query"
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
 
 export default function IncidentIntelligencePage() {
   return (
     <Suspense
       fallback={
-        <div className="px-[22px] py-[18px]">
-          <div className="h-64 animate-pulse bg-inset" />
-        </div>
+        <PageLoading title="Now">Loading</PageLoading>
       }
     >
       <IncidentIntelligenceContent />
@@ -29,10 +27,13 @@ function IncidentIntelligenceContent() {
 
   return (
     <div>
-      <IntelligenceWorkspaceHeader title="Incident intelligence" activeTab="incidents" />
-      <div className="px-[22px] pt-[18px] pb-8">
+      <PageHead
+        title="Now"
+        say="What is going wrong now, the evidence for it, and what could be done."
+      />
+      <PageBody>
         <IncidentIntelligenceWorkbench namespace={namespace} project={project} />
-      </div>
+      </PageBody>
     </div>
   )
 }

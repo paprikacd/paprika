@@ -4,12 +4,12 @@ import { Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 
 import { IncidentMemoryWorkbench } from "@/components/dashboard/incident-memory-workbench"
-import { IntelligenceWorkspaceHeader } from "@/components/dashboard/intelligence-subnav"
 import { parseFleetQuery } from "@/lib/fleet-query"
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
 
 export default function IntelligenceMemoryPage() {
   return (
-    <Suspense fallback={<div className="px-[22px] py-[18px]"><div className="h-64 animate-pulse bg-inset" /></div>}>
+    <Suspense fallback={<PageLoading title="Memory">Loading</PageLoading>}>
       <IntelligenceMemoryContent />
     </Suspense>
   )
@@ -21,10 +21,13 @@ function IntelligenceMemoryContent() {
   const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
-      <IntelligenceWorkspaceHeader title="Incident memory" activeTab="memory" />
-      <div className="px-[22px] pt-[18px] pb-8">
+      <PageHead
+        title="Memory"
+        say="Past incidents that look like this one, and what was learned."
+      />
+      <PageBody>
         <IncidentMemoryWorkbench namespace={namespace} project={project} />
-      </div>
+      </PageBody>
     </div>
   )
 }

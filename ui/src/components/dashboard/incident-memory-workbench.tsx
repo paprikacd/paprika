@@ -97,7 +97,6 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
     <div className="space-y-4">
       <Blueprint>
         <BoardHeader
-          index="STUDY 13 · INCIDENT MEMORY"
           title={workspace.headline}
           meta={`${workspace.currentCaseId || "Live fleet"} · ${workspace.excludedCount} excluded`}
         />
@@ -133,7 +132,6 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
       {/* Keyboard-accessible precedent comparison table */}
       <Blueprint>
         <BoardHeader
-          index="EXPLAINED PRECEDENT COMPARISON"
           title="Current incident vs authorized retained cases"
           meta={`Contrast: ${workspace.quality?.contrastInc219VsInc187Ok ? "Verified" : "Unverified"} · Leaks: ${workspace.quality?.hindsightLeakageCount ?? 0}`}
         />
@@ -210,9 +208,8 @@ export function IncidentMemoryWorkbench({ namespace, project }: IncidentMemoryWo
       {selectedPrecedent ? (
         <Blueprint>
           <BoardHeader
-            index={`${selectedPrecedent.caseId} · RETAINED EVIDENCE & ANALOGY BREAKDOWN`}
             title={`Analogy strength: ${selectedPrecedent.analogyStrength} (similarity ${(selectedPrecedent.similarityScore * 100).toFixed(0)}%)`}
-            meta={`Evidence: ${selectedPrecedent.evidenceCompleteness}`}
+            meta={`${selectedPrecedent.caseId} · Evidence: ${selectedPrecedent.evidenceCompleteness}`}
           />
           <div className="space-y-4 p-4 text-xs">
             <div className="grid gap-3 md:grid-cols-3">

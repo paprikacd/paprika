@@ -19,6 +19,7 @@ import {
 } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { useFleetData } from "@/lib/use-fleet-data"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 /**
  * Repositories, honestly scoped.
@@ -89,22 +90,15 @@ export function RepositoriesView() {
   )
 
   return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Repositories
-        </h1>
-      </header>
+    <div>
+      <PageHead title="Repositories" say="Where the fleet comes from." />
+      <PageBody>
 
       <FleetStateNotice status={fleet.status} />
 
       {result ? (
         <Blueprint>
           <BoardHeader
-            index="01"
             title="Where the fleet deploys from"
             meta={`${counter.format(result.total)} applications · gen ${result.indexGeneration.toString()}`}
           />
@@ -153,9 +147,9 @@ export function RepositoriesView() {
         </Blueprint>
       ) : null}
 
-      <div className="mt-4">
+      <div>
         <Blueprint>
-          <BoardHeader index="02" title="Repository inventory" />
+          <BoardHeader title="Repository inventory" />
           <div role="status" className="px-3.5 py-5">
             <p className="max-w-prose text-reason text-neutral-800">
               Paprika has no repository inventory: a repository is a property of
@@ -171,6 +165,7 @@ export function RepositoriesView() {
           </div>
         </Blueprint>
       </div>
+      </PageBody>
     </div>
   )
 }

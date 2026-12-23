@@ -36,6 +36,7 @@ import {
 } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { useFleetData, type FleetPresentationData } from "@/lib/use-fleet-data"
+import { PageHead } from "@/components/line/page-head"
 
 const canvasPresentations: readonly FleetViewName[] = ["treemap", "matrix"]
 
@@ -249,6 +250,12 @@ export function FleetView() {
       ? fleet.displayData.applications.length
       : undefined
   const total = fleet.displayData ? presentationTotal(fleet.displayData) : undefined
+  const say =
+    total === undefined
+      ? undefined
+      : loaded === undefined || BigInt(loaded) === BigInt(total)
+        ? `${total.toString()} in view.`
+        : `${total.toString()} in view, ${loaded.toLocaleString()} loaded so far.`
 
   return (
     <section
@@ -257,29 +264,17 @@ export function FleetView() {
       data-fleet-ready={fleetReadyTotal}
       className="min-w-0 bg-background"
     >
-      <header className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3 px-5.5 pt-4.5 pb-3.5">
-        <div>
-          <p className="font-mono text-kicker tracking-[0.2em] text-steel-600">
-            FLEET INVENTORY
-          </p>
-          <h1
-            ref={headingRef}
-            id="applications-title"
-            tabIndex={-1}
-            className="mt-1 font-cond text-title font-semibold tracking-[0.01em] outline-none"
-          >
-            Applications
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-3.5">
+      <PageHead
+        title="Applications"
+        titleProps={{ ref: headingRef, id: "applications-title", tabIndex: -1 }}
+        say={say}
+        actions={
+          <>
           <span className="flex items-center gap-2">
-            <span className="font-mono text-kicker tracking-[0.14em] whitespace-nowrap text-neutral-600">
-              GROUP BY
-            </span>
+            <span className="text-note text-muted-foreground">Group by</span>
             <Seg
               label="Group by"
-              className="h-7.5 pointer-coarse:h-11"
+              className="pointer-coarse:h-11"
               options={GROUP_OPTIONS}
               value={group}
               onValueChange={(next) => {
@@ -296,31 +291,23 @@ export function FleetView() {
             data-preserve-fleet-focus="true"
             className="flex items-center gap-2"
           >
-            <span className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
-              VIEW
-            </span>
+            <span className="text-note text-muted-foreground">View</span>
             <Seg
               label="View"
-              className="h-7.5 pointer-coarse:h-11"
+              className="pointer-coarse:h-11"
               options={VIEW_OPTIONS}
               value={parsed.state.view}
               onValueChange={(view) => patchState({ view })}
             />
           </span>
-        </div>
-      </header>
+        </>
+        }
+      />
 
       <FacetToolbar
         state={parsed.state}
         facets={displayFacets}
         onPatch={patchState}
-        summary={
-          total === undefined
-            ? undefined
-            : loaded === undefined
-              ? `${total.toString()} indexed`
-              : `${loaded.toLocaleString()} loaded / ${total.toString()} indexed`
-        }
       />
 
       {queryNotice ? (

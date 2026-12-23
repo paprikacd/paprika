@@ -249,7 +249,7 @@ describe("OverviewView — data-state gating", () => {
     const client = fakeClient()
     renderOverview(client)
 
-    await screen.findByRole("region", { name: "02 Health posture" })
+    await screen.findByRole("region", { name: "Health posture" })
     expect(screen.queryByRole("region", { name: /Source triggers/ })).toBeNull()
     expect(client.calls.listSourceEvents).toBeUndefined()
   })
@@ -259,7 +259,7 @@ describe("OverviewView — data-state gating", () => {
 
     expect(await screen.findByText("acme/checkout-api → main")).toBeDefined()
     expect(
-      screen.getByRole("region", { name: "05 Source triggers" })
+      screen.getByRole("region", { name: "Source triggers" })
     ).toBeDefined()
   })
 
@@ -267,7 +267,7 @@ describe("OverviewView — data-state gating", () => {
     const client = fakeClient()
     renderOverview(client)
 
-    await screen.findByRole("region", { name: "02 Health posture" })
+    await screen.findByRole("region", { name: "Health posture" })
     expect(
       screen.queryByRole("region", { name: /Clusters · capacity/ })
     ).toBeNull()
@@ -283,7 +283,7 @@ describe("OverviewView — data-state gating", () => {
     )
 
     const board = await screen.findByRole("region", {
-      name: "06 Clusters · capacity",
+      name: "Clusters · capacity",
     })
     expect(
       await within(board).findByText("node listing is denied for this cluster")
@@ -298,7 +298,7 @@ describe("OverviewView — data-state gating", () => {
   it("omits the lifecycle board when no lifecycle projection exists", async () => {
     renderOverview(fakeClient())
 
-    await screen.findByRole("region", { name: "02 Health posture" })
+    await screen.findByRole("region", { name: "Health posture" })
     expect(
       screen.queryByRole("region", { name: /Application lifecycle/ })
     ).toBeNull()
@@ -313,7 +313,7 @@ describe("OverviewView — data-state gating", () => {
     )
 
     const board = await screen.findByRole("region", {
-      name: "01 Application lifecycle",
+      name: "Application lifecycle",
     })
     expect(
       within(board).getByText("the pipeline projection is offline")
@@ -327,7 +327,7 @@ describe("OverviewView — data-state gating", () => {
     )
 
     const board = await screen.findByRole("region", {
-      name: "01 Application lifecycle",
+      name: "Application lifecycle",
     })
     expect(
       await within(board).findByText(
@@ -345,7 +345,7 @@ describe("OverviewView — data-state gating", () => {
     const client = fakeClient()
     renderOverview(client)
 
-    await screen.findByRole("region", { name: "04 Rollouts" })
+    await screen.findByRole("region", { name: "Rollouts" })
     expect(screen.queryByRole("group", { name: "Rollout window" })).toBeNull()
     expect(client.calls.listRolloutHistory).toBeUndefined()
   })
@@ -402,7 +402,7 @@ describe("OverviewView — scope", () => {
     ])
     expect(
       screen
-        .getByRole("link", { name: "Open inventory" })
+        .getByRole("link", { name: "Open all applications" })
         .getAttribute("href")
     ).toContain("project=payments%2Fcore")
   })
@@ -414,7 +414,7 @@ describe("OverviewView — customise and collapse", () => {
     const user = userEvent.setup()
 
     await screen.findByText("Showing 1 of 6 ranked by blast radius.")
-    await user.click(screen.getByRole("button", { name: "Customise" }))
+    await user.click(screen.getByRole("button", { name: "Arrange" }))
 
     const chip = screen.getByRole("button", { name: "Needs attention" })
     expect(chip.getAttribute("aria-pressed")).toBe("true")
@@ -422,13 +422,13 @@ describe("OverviewView — customise and collapse", () => {
 
     await waitFor(() => {
       expect(
-        screen.queryByRole("region", { name: "03 Needs attention" })
+        screen.queryByRole("region", { name: "Needs attention" })
       ).toBeNull()
     })
 
     await user.click(screen.getByRole("button", { name: "Reset to default" }))
     expect(
-      await screen.findByRole("region", { name: "03 Needs attention" })
+      await screen.findByRole("region", { name: "Needs attention" })
     ).toBeDefined()
   })
 
@@ -437,7 +437,7 @@ describe("OverviewView — customise and collapse", () => {
     const user = userEvent.setup()
 
     await screen.findByText("Showing 1 of 6 ranked by blast radius.")
-    const board = screen.getByRole("region", { name: "03 Needs attention" })
+    const board = screen.getByRole("region", { name: "Needs attention" })
 
     await user.click(
       within(board).getByRole("button", {

@@ -39,6 +39,7 @@ import {
 } from "@/gen/paprika/v1/api_pb"
 import { createTransport } from "@/lib/transport"
 import { cn } from "@/lib/utils"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 export interface ReleaseTrainPlanClient {
   listReleaseTrainPlans: (req: { namespace?: string; project?: string }) => Promise<{
@@ -515,14 +516,15 @@ export function ReleaseTrainPlanWorkbench({
   )
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] min-w-0 flex-col gap-4 px-4 py-5 sm:px-6">
+    <>
+    <PageHead
+      title="Release trains"
+      say="Which releases go out together, in what order, and what still blocks them."
+    />
+    <PageBody>
       {/* Top Plan Selector & Composer Toggle Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="font-mono text-[11px] font-medium tracking-[0.14em] text-steel-600 uppercase">
-            Release planning
-          </span>
-          <span className="text-neutral-300">/</span>
           {plans.length > 0 ? (
             <label className="flex items-center gap-1.5 text-xs text-neutral-600">
               <span className="sr-only">Select saved plan</span>
@@ -867,9 +869,9 @@ export function ReleaseTrainPlanWorkbench({
             <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h1 className="font-cond text-2xl leading-tight font-bold tracking-[0.01em] text-neutral-950">
+                  <h2 className="font-cond text-board leading-7 font-semibold">
                     Release train plan: {activePlan.name}
-                  </h1>
+                  </h2>
                   <span
                     className={cn(
                       "inline-flex items-center gap-1.5 self-start rounded-[2px] border px-2.5 py-0.5 text-xs font-medium sm:self-auto",
@@ -1463,6 +1465,7 @@ export function ReleaseTrainPlanWorkbench({
           </div>
         </>
       )}
-    </div>
+    </PageBody>
+    </>
   )
 }

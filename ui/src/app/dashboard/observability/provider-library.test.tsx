@@ -343,7 +343,7 @@ describe("ProviderLibrary", () => {
 
     const card = cardOf(list, "Amazon CloudWatch Logs")
     expect(within(card).getByText("AWS · logs")).toBeInTheDocument()
-    expect(within(card).getByText("logs")).toHaveAttribute(
+    expect(within(card).getByText("logs").parentElement).toHaveAttribute(
       "data-tone",
       "unknown",
     )
@@ -437,7 +437,7 @@ describe("ProviderLibrary", () => {
 
     // A refused credential is still DATA_STATE_OK on the wire; the refusal
     // travels in connectorState and reason.
-    expect(await screen.findByText("Forbidden")).toHaveAttribute(
+    expect((await screen.findByText("Forbidden")).parentElement).toHaveAttribute(
       "data-tone",
       "degraded",
     )

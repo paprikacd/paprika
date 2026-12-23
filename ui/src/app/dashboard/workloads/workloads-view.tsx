@@ -7,7 +7,6 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchField } from "@/components/ui/search-field"
@@ -18,11 +17,11 @@ import { parseFleetQuery } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
 import { useMediaQuery } from "@/lib/use-media-query"
 import { cn } from "@/lib/utils"
-import { PageBand } from "../rollouts/rollout-chrome"
 import { workloadInventoryInterval, type WorkloadObservation } from "./workload-observation"
 import { WorkloadDetail } from "./workload-detail"
 import { WorkloadForm, type WorkloadAction } from "./workload-form"
 import { placement, projectFacets, tone, type WorkloadClient } from "./workload-model"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 const empty: Workload[] = []
 const phases = ["Pending", "Provisioning", "Ready", "Degraded", "Failed", "Terminating"]
@@ -121,10 +120,9 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
   ] as const
 
   return <div className="min-w-0">
-    {!detailOnly && <PageBand
-      breadcrumb={<BreadcrumbTrail items={[{ label: "Fleet", href: "/dashboard/" }, ...(namespace ? [{ label: namespace }] : []), { label: "Workloads" }]}/>}
+    {!detailOnly && <PageHead
       title="Workloads"
-      subline={<dl aria-label="Workload counts" className="flex flex-wrap items-baseline gap-x-4 gap-y-1 font-sans text-sm">
+      say={<dl aria-label="Workload counts" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         {counts.map(([label, value]) => <div key={label} className="inline-flex flex-row-reverse items-baseline gap-1">
           <dt>{label === "Needs attention" && list.isSuccess ? <button
             className="text-steel-700 underline decoration-dotted underline-offset-4 hover:decoration-solid"
@@ -137,7 +135,7 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
         <ConsoleButton tone="primary" onClick={() => setAction({ kind: "create", namespace: scope.projects[0]?.namespace || namespace, project: scope.projects[0]?.name ?? "" })}><Plus size={15} aria-hidden/>Create workload</ConsoleButton>
       </>}
     />}
-    <div className="space-y-4 px-4 pt-[18px] pb-8 sm:px-[22px]">
+    <PageBody>
       {notice && <p role="status" className="border-l-2 border-status-healthy-line bg-card px-3 py-2 text-sm">{notice}</p>}
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,1fr)]">
         {!detailOnly && <div ref={inventory} tabIndex={-1} className="min-w-0">
@@ -185,7 +183,7 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
           <Blueprint><WorkloadDetail key={selected.uid} target={selected} client={client} observation={selected.uid === observation?.uid ? observation : undefined} onAction={setAction} onBack={backToInventory}/></Blueprint>
         </div>}
       </div>
-    </div>
+    </PageBody>
     {action && <WorkloadForm action={action} client={client} onClose={() => setAction(null)} onSuccess={(message, uid, runName) => {
       if (uid) {
         setSelectedUid(uid)

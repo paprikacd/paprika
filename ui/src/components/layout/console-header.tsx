@@ -1,7 +1,8 @@
 "use client"
 
+import { Popover } from "@base-ui/react/popover"
 import { Select } from "@base-ui/react/select"
-import { ChevronDown, SlidersHorizontal } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import {
   createContext,
@@ -14,6 +15,12 @@ import {
 } from "react"
 
 import { ConsoleCommand } from "@/components/layout/console-command"
+import { navigationPosition } from "@/components/layout/navigation"
+import { usePublishedCrumbs } from "@/components/layout/page-crumbs"
+import {
+  BreadcrumbTrail,
+  type BreadcrumbTrailItem,
+} from "@/components/ui/breadcrumb-trail"
 import { SearchField } from "@/components/ui/search-field"
 import { Tooltip } from "@/components/ui/tooltip"
 import { useConnection } from "@/lib/connection-context"
@@ -108,8 +115,7 @@ export function ConsoleHeader() {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { signals } = useContext(ScopeSignalsContext)
-  const [scopeOpen, setScopeOpen] = useState(false)
-  const scopeToggle = useRef<HTMLButtonElement>(null)
+  const crumbs = usePublishedCrumbs()
   const workloadSearchInInventory = pathname.replace(/\/$/, "") === "/dashboard/workloads"
 
   const raw = searchParams.toString()
@@ -140,64 +146,82 @@ export function ConsoleHeader() {
   const anyScope = SCOPES.some((scope) => selection[scope.key] !== ALL)
 
   return (
-    <header className="sticky top-14 z-30 flex flex-wrap items-center border-b border-rule bg-card sm:min-h-header sm:flex-nowrap lg:top-0">
-      <button
-        ref={scopeToggle} type="button" aria-expanded={scopeOpen} aria-controls="console-scope-filters"
-        onClick={() => setScopeOpen(open => !open)}
-        className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-semibold text-steel-800 sm:hidden"
-      >
-        <SlidersHorizontal size={15} aria-hidden />Fleet scope{anyScope && <span aria-label="Active filters"> · filtered</span>}
-      </button>
-      <div
-        id="console-scope-filters"
-        className={cn("order-last min-w-0 basis-full flex-wrap items-stretch gap-y-1 border-t border-rule bg-card sm:order-none sm:flex sm:min-h-header sm:flex-1 sm:basis-auto sm:flex-nowrap sm:border-t-0",
-          scopeOpen ? "flex" : "hidden")}
-        onKeyDown={event => {
-          if (event.key === "Escape" && scopeOpen && !event.defaultPrevented) {
-            setScopeOpen(false)
-            scopeToggle.current?.focus()
-          }
-        }}
-      >
-        {SCOPES.map((scope) => (
-          <ScopeSelect
-            key={scope.key}
-            label={scope.label}
-            value={selection[scope.key]}
-            options={facetOptions(signals.facets, scope.dimension)}
-            onChange={(value) => apply(scopePatch(scope.key, value))}
-          />
-        ))}
-
-        {anyScope ? (
-          <button
-            type="button"
-            onClick={() =>
-              apply({ projects: [], clusters: [], stages: [] })
-            }
-            className="flex min-h-11 min-w-0 max-w-full items-center gap-1.5 overflow-hidden border-r border-rule px-3 text-note text-ellipsis whitespace-nowrap sm:min-h-header sm:max-w-48 text-steel-700 hover:bg-foreground/[0.04]"
-          >
-            {scopeSummary(selection)} · clear
-          </button>
-        ) : null}
-
-        {!workloadSearchInInventory && <SearchField
-          variant="bar"
-          hideLabel
-          label="Search applications, resources, revisions and runs"
-          defaultValue={state.q}
-          onChange={applySearch}
-          placeholder="Search apps, resources, revisions, runs…"
-          className="flex min-h-11 min-w-0 basis-full items-stretch px-3.5 sm:min-h-0 sm:flex-1 sm:basis-auto"
-        />}
-      </div>
-      <div className="ml-auto flex flex-none items-center border-l border-rule px-2 sm:min-h-header">
-        <ConsoleCommand />
-      </div>
-
+    <header className="sticky top-14 z-30 flex min-h-12 items-center gap-1 bg-background px-4 lg:top-0 lg:h-header lg:pr-8 lg:pl-10">
+      <BreadcrumbTrail
+        items={trail(pathname, crumbs)}
+        className="mr-auto min-w-0"
+      />
       <FreshnessIndicator signals={signals} />
+      <Popover.Root>
+        <Popover.Trigger
+          aria-label={`Fleet scope, ${anyScope ? scopeSummary(selection) : "all projects"}`}
+          className="inline-flex h-9 max-w-[16rem] cursor-pointer items-center gap-2 rounded-[4px] px-3.5 font-medium hover:bg-inset data-[popup-open]:bg-inset pointer-coarse:h-11"
+        >
+          <span className="truncate">
+            {anyScope ? scopeSummary(selection) : "All projects"}
+          </span>
+          <ChevronDown className="size-4 flex-none" strokeWidth={1.75} aria-hidden="true" />
+        </Popover.Trigger>
+        <Popover.Portal>
+          <Popover.Positioner align="end" sideOffset={6} className="z-[70]">
+            <Popover.Popup
+              aria-label="Fleet scope"
+              className="grid w-[300px] gap-3.5 rounded-[6px] border border-rule bg-popover p-4 shadow-popover outline-none"
+            >
+              <p className="text-note text-muted-foreground">
+                What you pick here holds on every page.
+              </p>
+              {SCOPES.map((scope) => (
+                <ScopeSelect
+                  key={scope.key}
+                  label={scope.label}
+                  value={selection[scope.key]}
+                  options={facetOptions(signals.facets, scope.dimension)}
+                  onChange={(value) => apply(scopePatch(scope.key, value))}
+                />
+              ))}
+              {workloadSearchInInventory ? null : (
+                <SearchField
+                  hideLabel
+                  label="Search applications, resources, revisions and runs"
+                  defaultValue={state.q}
+                  onChange={applySearch}
+                  placeholder="Name, revision or run"
+                />
+              )}
+              {anyScope ? (
+                <button
+                  type="button"
+                  onClick={() => apply({ projects: [], clusters: [], stages: [] })}
+                  className="cursor-pointer justify-self-start font-medium text-(--text-link) hover:underline"
+                >
+                  Clear, show everything
+                </button>
+              ) : null}
+            </Popover.Popup>
+          </Popover.Positioner>
+        </Popover.Portal>
+      </Popover.Root>
+      <ConsoleCommand />
     </header>
   )
+}
+
+/** Overview, then the menu's stop, then whatever the page adds. */
+function trail(
+  pathname: string,
+  crumbs: readonly BreadcrumbTrailItem[],
+): BreadcrumbTrailItem[] {
+  const { item, stop } = navigationPosition(pathname)
+  const items: BreadcrumbTrailItem[] = [{ label: "Overview", href: "/dashboard/" }]
+  if (item && item.href !== "/dashboard/") {
+    items.push({ label: item.label, href: item.href })
+  }
+  // The first smaller stop is the item itself under another name.
+  if (stop && stop.href !== item?.href) {
+    items.push({ label: stop.label, href: stop.href })
+  }
+  return [...items, ...crumbs]
 }
 
 /**
@@ -253,35 +277,26 @@ function FreshnessIndicator({ signals }: { signals: ConsoleScopeSignals }) {
             : `polled ${formatAge(age)} ago`
 
   return (
-    <div className="flex items-center gap-3 border-l border-rule px-3.5">
-      <span className="inline-flex items-center gap-1.5">
+    <Tooltip content={detail}>
+      <span
+        tabIndex={0}
+        className="hidden items-center gap-[7px] rounded-[4px] px-2 text-note whitespace-nowrap text-muted-foreground sm:inline-flex"
+      >
         <span
           className={cn(
-            "size-1.5",
+            "size-[7px] rounded-full",
             !online
               ? "bg-status-degraded-text"
               : streamStatus === "live"
-                ? "bg-status-healthy-text"
-                : "bg-primary",
+                ? "bg-status-healthy-line"
+                : "bg-ahead",
             (isRefreshing || streamStatus === "live") && "motion-safe:animate-[var(--animate-blip)]"
           )}
           aria-hidden="true"
         />
-        <Tooltip content={detail}>
-          <span
-            tabIndex={0}
-            className="font-mono text-meta text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            {statusLabel}
-          </span>
-        </Tooltip>
+        {statusLabel}
       </span>
-      {indexGeneration !== undefined ? (
-        <span className="font-mono text-meta text-neutral-600">
-          gen {indexGeneration.toString()}
-        </span>
-      ) : null}
-    </div>
+    </Tooltip>
   )
 }
 
@@ -311,33 +326,29 @@ function ScopeSelect({
       value={value}
       onValueChange={(next) => onChange(next ?? ALL)}
     >
-      <Select.Trigger className="flex min-h-11 min-w-0 max-w-full flex-1 items-center gap-1.5 border-r border-rule px-2.5 sm:min-h-header sm:max-w-48 sm:flex-initial sm:gap-2 sm:px-3 hover:bg-foreground/[0.04] data-[popup-open]:bg-inset">
-        <span className="font-mono text-kicker tracking-[0.12em] text-neutral-600 uppercase">
-          {label}
-        </span>
-        <span className="min-w-0 truncate font-cond text-label font-semibold tracking-[0.02em]">
-          {current?.label ?? "All"}
-        </span>
-        <Select.Icon>
-          <ChevronDown
-            className="size-3 text-neutral-600"
-            strokeWidth={1.5}
-            aria-hidden="true"
-          />
-        </Select.Icon>
-      </Select.Trigger>
+      <div className="grid gap-1.5">
+        <Select.Label className="text-note font-medium">{label}</Select.Label>
+        <Select.Trigger className="flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-[4px] border border-input bg-card px-3 hover:bg-inset data-[popup-open]:bg-inset pointer-coarse:h-11">
+          <span className="min-w-0 flex-1 truncate text-left">
+            {current?.label ?? "All"}
+          </span>
+          <Select.Icon>
+            <ChevronDown className="size-4 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
+          </Select.Icon>
+        </Select.Trigger>
+      </div>
       <Select.Portal>
-        <Select.Positioner align="start" sideOffset={0}>
-          <Select.Popup className="z-[80] max-h-80 min-w-[220px] overflow-y-auto border border-rule-strong bg-card shadow-dropdown">
+        <Select.Positioner align="start" sideOffset={4} alignItemWithTrigger={false} className="z-[80]">
+          <Select.Popup className="max-h-80 min-w-[var(--anchor-width)] overflow-y-auto rounded-[6px] border border-rule bg-popover p-1.5 shadow-dropdown">
             {all.map((option) => (
               <Select.Item
                 key={option.value}
                 value={option.value}
-                className="flex cursor-pointer items-center justify-between gap-4 px-3 py-1.5 text-console data-[highlighted]:bg-inset data-[selected]:bg-selected"
+                className="flex cursor-pointer items-center justify-between gap-4 rounded-[4px] px-2.5 py-1.5 data-[highlighted]:bg-inset data-[selected]:font-semibold"
               >
                 <Select.ItemText>{option.label}</Select.ItemText>
                 {option.count !== undefined ? (
-                  <span className="font-mono text-meta text-neutral-600">
+                  <span className="text-note font-normal text-muted-foreground tabular-nums">
                     {option.count.toString()}
                   </span>
                 ) : null}

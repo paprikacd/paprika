@@ -4,12 +4,12 @@ import { Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 
 import { AIWorkloadTraceWorkbench } from "@/components/dashboard/discovery-workbenches"
-import { IntelligenceWorkspaceHeader } from "@/components/dashboard/intelligence-subnav"
 import { parseFleetQuery } from "@/lib/fleet-query"
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
 
 export default function IntelligenceAITracesPage() {
   return (
-    <Suspense fallback={<div className="px-[22px] py-[18px]"><div className="h-64 animate-pulse bg-inset" /></div>}>
+    <Suspense fallback={<PageLoading title="AI traces">Loading</PageLoading>}>
       <IntelligenceAITracesContent />
     </Suspense>
   )
@@ -21,10 +21,13 @@ function IntelligenceAITracesContent() {
   const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
-      <IntelligenceWorkspaceHeader title="AI workload tracing" activeTab="ai-traces" />
-      <div className="px-[22px] pt-[18px] pb-8">
+      <PageHead
+        title="AI traces"
+        say="Each model call: what was asked, what came back, and how long it took."
+      />
+      <PageBody>
         <AIWorkloadTraceWorkbench namespace={namespace} project={project} />
-      </div>
+      </PageBody>
     </div>
   )
 }

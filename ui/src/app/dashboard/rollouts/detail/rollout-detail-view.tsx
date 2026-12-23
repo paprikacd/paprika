@@ -5,7 +5,6 @@ import { useMemo, useState } from "react"
 
 import { RolloutDebugPanel } from "@/components/dashboard/rollout-debug-panel"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
-import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { StatusPill } from "@/components/ui/status-chip"
 import { rolloutLabel } from "@/lib/status-tone"
 import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
@@ -13,7 +12,7 @@ import { FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
 import { AnalysisBoard } from "../analysis-board"
 import { BlueGreenPreviewBoard } from "../bluegreen-preview-board"
 import { RolloutActions } from "../rollout-actions"
-import { PageBand, PageBody, useNow } from "../rollout-chrome"
+import { useNow } from "../rollout-chrome"
 import { RolloutDecisionEvidenceBoard } from "../rollout-decision-evidence"
 import { RolloutLog } from "../rollout-log"
 import {
@@ -33,8 +32,9 @@ import {
   useRolloutDecisionEvidence,
   type RolloutConsoleClient,
 } from "../rollout-queries"
-import { RolloutBoardSkeleton } from "../rollout-skeleton"
 import { TrafficLadder } from "../traffic-ladder"
+import { PageBody, PageHead } from "@/components/line/page-head"
+import { LineState } from "@/components/line/line-state"
 
 /**
  * The rollout detail screen: the traffic ladder from `canarySteps`, the
@@ -90,10 +90,7 @@ export function RolloutDetailView({
     return buildAnalysisRows(rollout.analysisChecks, results)
   }, [rollout, analysisRuns.data])
 
-  const breadcrumb = (
-    <BreadcrumbTrail
-      items={[
-        { label: "Rollouts", href: "/dashboard/rollouts/" },
+  const crumbs = [
         ...(namespace
           ? [
               {
@@ -103,17 +100,13 @@ export function RolloutDetailView({
             ]
           : []),
         ...(name ? [{ label: name }] : []),
-      ]}
-    />
-  )
+      ]
 
   if (detail.isPending) {
     return (
       <>
-        <PageBand breadcrumb={breadcrumb} title={name || "Rollout"} />
-        <PageBody>
-          <RolloutBoardSkeleton label="Loading rollout" />
-        </PageBody>
+        <PageHead title={name || "Rollout"} crumbs={crumbs} line={false} />
+        <LineState kind="loading" title="Loading rollout" className="mt-6" />
       </>
     )
   }
@@ -121,14 +114,16 @@ export function RolloutDetailView({
   if (detail.isError || !rollout) {
     return (
       <>
-        <PageBand breadcrumb={breadcrumb} title={name || "Rollout"} />
-        <PageBody>
-          <p className="text-reason text-status-failed-text">
-            {detail.isError
+        <PageHead title={name || "Rollout"} crumbs={crumbs} line={false} />
+        <LineState
+          kind={detail.isError ? "error" : "empty"}
+          title={
+            detail.isError
               ? "This rollout could not be loaded."
-              : "No rollout matches that namespace and name."}
-          </p>
-        </PageBody>
+              : "No rollout matches that namespace and name."
+          }
+          className="mt-6"
+        />
       </>
     )
   }
@@ -152,11 +147,12 @@ export function RolloutDetailView({
 
   return (
     <>
-      <PageBand
-        breadcrumb={breadcrumb}
+      <PageHead
         title={rollout.name}
-        badge={
-          <StatusPill
+        crumbs={crumbs}
+        say={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusPill
             tone={rolloutPhaseTone(rollout)}
             label={
               stepNumber
@@ -164,8 +160,9 @@ export function RolloutDetailView({
                 : phaseLabel
             }
           />
+            {subline ? <span>{subline}</span> : null}
+          </span>
         }
-        subline={subline || undefined}
         actions={
           <RolloutActions
             client={client}

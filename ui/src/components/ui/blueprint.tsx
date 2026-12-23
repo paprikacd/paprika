@@ -3,44 +3,28 @@ import type { ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * The frame every board, figure and panel wears: square, hairline-bordered,
- * with `+` registration marks at the four corners. The marks are drawn from
- * pseudo-elements in `globals.css`; the four `<i>` children position them.
- *
- * They are decoration, so they stay out of the accessibility tree.
+ * A board: a rule with what belongs to it underneath. It has no box, so boards
+ * are kept apart by space. New pages use `Section` from `components/line`,
+ * whose content is flush with its heading; this keeps the inset that older
+ * board bodies draw themselves against.
  */
-function Blueprint({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<"section">) {
+function Blueprint({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       data-slot="blueprint"
-      className={cn("blueprint bg-card", className)}
+      className={cn("border-t-2 border-line", className)}
       {...props}
-    >
-      <i aria-hidden className="corner tl" />
-      <i aria-hidden className="corner tr" />
-      <i aria-hidden className="corner bl" />
-      <i aria-hidden className="corner br" />
-      {children}
-    </section>
+    />
   )
 }
 
-/**
- * A board's title bar. The index is a positional label — boards are referred
- * to by number in the overview — not an ordinal ranking of importance.
- */
+/** A board's heading, with a short fact and its controls at the right end. */
 function BoardHeader({
-  index,
   title,
   meta,
   actions,
   className,
 }: {
-  index?: string
   title: string
   meta?: ReactNode
   actions?: ReactNode
@@ -50,24 +34,17 @@ function BoardHeader({
     <div
       data-slot="board-header"
       className={cn(
-        "flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-rule py-2 pr-3 pl-3.5",
+        "flex min-h-12 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pt-2 pr-3 pl-3.5",
         className
       )}
     >
-      <div className="flex min-w-0 items-baseline gap-2.5">
-        {index ? (
-          <span className="font-mono text-meta tracking-[0.14em] text-steel-600">
-            {index}
-          </span>
-        ) : null}
-        <h2 className="font-cond text-board leading-tight font-semibold tracking-[0.01em]">
-          {title}
-        </h2>
-      </div>
+      <h2 className="min-w-0 font-cond text-board leading-7 font-semibold">
+        {title}
+      </h2>
       {meta || actions ? (
-        <span className="ml-auto flex flex-wrap items-center gap-2.5">
+        <span className="flex min-w-0 flex-wrap items-center gap-2.5 sm:ml-auto">
           {meta ? (
-            <span className="font-mono text-meta whitespace-nowrap text-muted-foreground">
+            <span className="text-note text-muted-foreground sm:whitespace-nowrap">
               {meta}
             </span>
           ) : null}

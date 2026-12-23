@@ -518,7 +518,6 @@ export function WorkflowStudio({ namespace, project }: WorkflowStudioProps) {
       {/* Top workflow selector + create bar */}
       <Blueprint>
         <BoardHeader
-          index="STUDIO"
           title={detail ? detail.draft?.title || detail.workflowId : "Create or select a workflow definition"}
           meta={
             detail ? (

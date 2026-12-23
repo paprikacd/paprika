@@ -193,7 +193,6 @@ export function EffectReconciliationPanel({ namespace, project }: EffectReconcil
       {/* Safety invariants & deterministic scenario verifier */}
       <Blueprint>
         <BoardHeader
-          index="EFFECTS"
           title="Target-bound action dispatch & uncertain effect reconciliation"
           meta={
             <span className="font-mono text-meta text-neutral-600">

@@ -7,7 +7,9 @@ import {
   ConsoleHeader,
   ConsoleScopeProvider,
 } from "@/components/layout/console-header"
+import { PageCrumbsProvider } from "@/components/layout/page-crumbs"
 import { Sidebar } from "@/components/layout/sidebar"
+import { LineProvider } from "@/components/line/line-link"
 import { SessionNotice } from "@/components/auth/session-notice"
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -19,36 +21,38 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <ConsoleScopeProvider>
-      <div className="min-h-dvh bg-background">
-        <SessionNotice />
-        <a
-          href="#dashboard-main"
-          data-dashboard-skip-link
-          className="sr-only fixed top-4 left-4 z-[100] bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground focus:not-sr-only"
-        >
-          Skip to fleet content
-        </a>
-        <Sidebar />
-        <div data-dashboard-shell-content className="lg:pl-nav">
-          {/* The header reads scope from the URL, so it opts out of
-              prerendering; the fallback holds the bar's height to stop the
-              page shifting when it hydrates. */}
-          <Suspense
-            fallback={
-              <div className="sticky top-14 z-30 h-header border-b border-rule bg-card lg:top-0" />
-            }
+      <PageCrumbsProvider>
+        <div className="min-h-dvh bg-background">
+          <SessionNotice />
+          <a
+            href="#dashboard-main"
+            data-dashboard-skip-link
+            className="sr-only fixed top-4 left-4 z-[100] rounded-[4px] bg-primary px-4 py-3 font-semibold text-primary-foreground focus:not-sr-only"
           >
-            <ConsoleHeader />
-          </Suspense>
-          <main
-            id="dashboard-main"
-            tabIndex={-1}
-            className="min-h-[calc(100dvh-6.5rem)] outline-none lg:min-h-[calc(100dvh-var(--spacing-header))]"
-          >
-            {children}
-          </main>
+            Skip to fleet content
+          </a>
+          <LineProvider>
+            <Sidebar />
+            <div data-dashboard-shell-content className="lg:pl-nav">
+              {/* The header reads scope from the URL, so it opts out of
+                  prerendering; the fallback holds the bar's height to stop the
+                  page shifting when it hydrates. */}
+              <Suspense
+                fallback={<div className="sticky top-14 z-30 h-12 bg-background lg:top-0 lg:h-header" />}
+              >
+                <ConsoleHeader />
+              </Suspense>
+              <main
+                id="dashboard-main"
+                tabIndex={-1}
+                className="min-h-[calc(100dvh-6.5rem)] px-4 pb-8 outline-none lg:min-h-[calc(100dvh-var(--spacing-header))] lg:pr-8 lg:pl-10"
+              >
+                {children}
+              </main>
+            </div>
+          </LineProvider>
         </div>
-      </div>
+      </PageCrumbsProvider>
     </ConsoleScopeProvider>
   )
 }

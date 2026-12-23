@@ -40,7 +40,7 @@ export function PipelineStatStrip({
           <dd className="mt-0.5">
             {cell.unavailableReason ? (
               <>
-                <span className="font-cond text-card font-semibold text-neutral-500">
+                <span className="font-cond text-count font-semibold text-neutral-500">
                   Unavailable
                 </span>
                 <span className="block text-meta text-neutral-600">

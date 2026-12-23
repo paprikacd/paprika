@@ -93,7 +93,6 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
     <div className="space-y-4">
       <Blueprint>
         <BoardHeader
-          index="STUDY 10 · TEMPORAL ATLAS"
           title="Living system atlas"
           meta={
             atlas
@@ -166,9 +165,8 @@ export function LivingSystemAtlasWorkbench({ namespace, project }: LivingSystemA
         <>
           <Blueprint>
             <BoardHeader
-              index={`${atlas.mode.toUpperCase()} · ${atlas.selectedTimeLabel} UTC`}
               title={atlas.headline}
-              meta={`${atlas.nodes.length} services · ${atlas.edges.length} links`}
+              meta={`${atlas.mode === "live" ? "Live" : atlas.mode} · ${atlas.selectedTimeLabel} UTC · ${atlas.nodes.length} services · ${atlas.edges.length} links`}
             />
             <div className="space-y-4 p-4">
               <p className="font-mono text-xs text-neutral-600">{atlas.coverageNote}</p>

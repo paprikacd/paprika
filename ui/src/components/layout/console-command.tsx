@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
+import { NAVIGATION, type NavigationStop } from "@/components/layout/navigation"
 import { QuickCommand, type QuickCommandItem } from "@/components/ui/quick-command"
 import { applicationURL } from "@/lib/application-url"
 import { queryApplications } from "@/lib/fleet-client"
@@ -17,105 +18,24 @@ interface Destination extends QuickCommandItem {
   href: string
 }
 
+const destination = (stop: NavigationStop, group: string): Destination => ({
+  id: `destination:${stop.href}`,
+  label: stop.label,
+  group,
+  description: stop.description,
+  href: stop.href,
+})
+
+/** The menu's stops, then the smaller stops inside each one. */
 const DESTINATIONS: readonly Destination[] = [
-  {
-    id: "destination:overview",
-    label: "Overview",
-    group: "Go to",
-    description: "Fleet posture, attention and in-flight work",
-    href: "/dashboard/",
-  },
-  {
-    id: "destination:applications",
-    label: "Applications",
-    group: "Go to",
-    description: "The indexed fleet inventory",
-    href: "/dashboard/applications/",
-  },
-  {
-    id: "destination:workloads",
-    label: "Workloads",
-    group: "Go to",
-    description: "Sandbox instances, resource usage and runs",
-    href: "/dashboard/workloads/",
-  },
-  {
-    id: "destination:compute",
-    label: "Compute",
-    group: "Go to",
-    description: "Provider workers, Pods and container health",
-    href: "/dashboard/compute/",
-  },
-  {
-    id: "destination:map",
-    label: "Fleet map",
-    group: "Go to",
-    description: "Every target, drawn by weight",
-    href: "/dashboard/map/",
-  },
-  {
-    id: "destination:rollouts",
-    label: "Rollouts",
-    group: "Go to",
-    description: "The rollouts the control plane is reconciling",
-    href: "/dashboard/rollouts/",
-  },
-  {
-    id: "destination:release-trains",
-    label: "Release trains",
-    group: "Go to",
-    description: "Pinned multi-application version-set plans (planning only)",
-    href: "/dashboard/release-trains/",
-  },
-  {
-    id: "destination:pipelines",
-    label: "Pipelines",
-    group: "Go to",
-    description: "Pipeline runs and their steps",
-    href: "/dashboard/pipelines/",
-  },
-  {
-    id: "destination:clusters",
-    label: "Clusters",
-    group: "Go to",
-    description: "Registered clusters and their capacity",
-    href: "/dashboard/clusters/",
-  },
-  {
-    id: "destination:stream",
-    label: "Stream",
-    group: "Go to",
-    description: "Real-time K8s, log, metric and trace stream with anomaly detection",
-    href: "/dashboard/stream/",
-  },
-  {
-    id: "destination:agents",
-    label: "Connected agents",
-    group: "Go to",
-    description: "The agents that use Paprika as you, and ending their access",
-    href: "/dashboard/agents/",
-  },
-  {
-    id: "destination:insights",
-    label: "Insights",
-    group: "Go to",
-    description: "Dashboards, saved queries and metrics exploration",
-    href: "/dashboard/insights/",
-  },
-  {
-    id: "destination:observability",
-    label: "Observability",
-    group: "Go to",
-    description: "Provider library and query surfaces",
-    href: "/dashboard/observability/",
-  },
-  {
-    id: "destination:diff",
-    label: "Sync & diff",
-    group: "Go to",
-    description: "Compare what is live against what is wanted",
-    href: "/dashboard/diff/",
-  },
+  ...NAVIGATION.flatMap((section) =>
+    section.items.map((item) => destination(item, "Go to")),
+  ),
+  ...NAVIGATION.flatMap((section) => section.items).flatMap((item) =>
+    (item.stops ?? [])
+      .filter((stop) => stop.href !== item.href)
+      .map((stop) => destination(stop, item.label)),
+  ),
 ]
 
 function matches(item: QuickCommandItem, query: string): boolean {
@@ -217,7 +137,8 @@ export function ConsoleCommand({ className }: { className?: string }) {
       filterItems={false}
       shortcut
       label="Search commands"
-      placeholder="Search applications and pages…"
+      triggerText="Find"
+      placeholder="A page or an application"
       onQueryChange={(text) => {
         setQuery(text)
         runSearch(text)

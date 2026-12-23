@@ -35,6 +35,7 @@ import {
   stepProgress,
 } from "./pipeline-model"
 import { cn } from "@/lib/utils"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 /**
  * `ListPipelines` is unpaginated, so the page — not the server — is what
@@ -279,6 +280,11 @@ function PipelinesList() {
     }
   }
 
+  const running = pipelines?.filter((p) => !isTerminalPhase(p.phase)).length ?? 0
+  const say = pipelines
+    ? `${pipelines.length === 1 ? "One pipeline" : `${pipelines.length} pipelines`}, ${running === 0 ? "none running" : `${running} running`}.`
+    : undefined
+
   const handleBulkCancel = async () => {
     if (selectedActiveRows.length === 0) return
     setBulkCancelling(true)
@@ -308,67 +314,8 @@ function PipelinesList() {
 
   return (
     <div>
-      <div className="border-b border-rule bg-card px-[22px] pt-4">
-        <p className="font-mono text-kicker tracking-[0.14em] text-steel-600 uppercase">
-          Delivery
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Pipelines
-        </h1>
-        <nav aria-label="Pipeline workspace views" className="mt-3 flex flex-wrap gap-1">
-          <Link
-            href="/dashboard/pipelines/"
-            aria-current="page"
-            className="border-b-2 border-primary px-3 py-1.5 font-mono text-meta font-semibold tracking-[0.06em] text-foreground uppercase"
-          >
-            Pipelines
-          </Link>
-          <Link
-            href="/dashboard/pipelines/editor/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            YAML Editor
-          </Link>
-          <Link
-            href="/dashboard/pipelines/studio/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Studio
-          </Link>
-          <Link
-            href="/dashboard/pipelines/actions/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Actions
-          </Link>
-          <Link
-            href="/dashboard/pipelines/runs/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Runs
-          </Link>
-          <Link
-            href="/dashboard/pipelines/effects/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Effects
-          </Link>
-          <Link
-            href="/dashboard/pipelines/agents/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Agents
-          </Link>
-          <Link
-            href="/dashboard/pipelines/intelligence/"
-            className="border-b-2 border-transparent px-3 py-1.5 font-mono text-meta tracking-[0.06em] text-neutral-600 uppercase hover:text-foreground"
-          >
-            Intelligence
-          </Link>
-        </nav>
-      </div>
-
-      <div className="px-[22px] pt-[18px] pb-8">
+      <PageHead title="Pipelines" say={say} />
+      <PageBody>
         {error && !pipelines ? (
           <div
             role="alert"
@@ -769,7 +716,7 @@ function PipelinesList() {
             ) : null}
           </Blueprint>
         ) : null}
-      </div>
+      </PageBody>
     </div>
   )
 }

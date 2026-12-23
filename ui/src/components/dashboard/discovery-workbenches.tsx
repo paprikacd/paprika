@@ -89,7 +89,7 @@ export function MissionDashboardWorkbench({ namespace, project }: ScopedProps) {
   return (
     <div className="space-y-4">
       <Blueprint>
-        <BoardHeader index="DISCOVERY · #274" title="Adaptive mission dashboards" meta="Draft compiler · Apply/Save safe" />
+        <BoardHeader title="Adaptive mission dashboards" meta="Draft compiler · Apply/Save safe" />
         <div className="space-y-3 p-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
             <label className="min-w-0 flex-1 space-y-1">
@@ -119,7 +119,7 @@ export function MissionDashboardWorkbench({ namespace, project }: ScopedProps) {
       {plan ? (
         <>
           <Blueprint>
-            <BoardHeader index="DISCOVERED SOURCES & REPAIRS" title={plan.windowSummary} meta={`${plan.widgets.length} widgets · ${plan.repairs.length} repairs`} />
+            <BoardHeader title={plan.windowSummary} meta={`${plan.widgets.length} widgets · ${plan.repairs.length} repairs`} />
             <div className="grid gap-4 p-4 md:grid-cols-2">
               <div className="space-y-2 text-xs">
                 <p className="font-mono text-label font-semibold text-steel-700 uppercase">Discovered fields</p>
@@ -168,7 +168,7 @@ export function MissionDashboardWorkbench({ namespace, project }: ScopedProps) {
           </Blueprint>
 
           <Blueprint>
-            <BoardHeader index="COMPILED CANONICAL DRAFT" title="Editable widget bindings & responsive priority" meta={plan.planId} />
+            <BoardHeader title="Editable widget bindings & responsive priority" meta={plan.planId} />
             <div className="grid gap-3 p-4 md:grid-cols-2">
               {plan.widgets.map((w) => (
                 <article key={w.widgetId} className="space-y-1.5 border border-rule bg-card p-3 text-xs">
@@ -221,7 +221,7 @@ export function ResilienceRiskWorkbench({ namespace, project }: ScopedProps) {
   return (
     <div className="space-y-4">
       <Blueprint>
-        <BoardHeader index="DISCOVERY · #275" title="Emerging resilience risks & bounded experiments" meta={`Autonomous dispatch blocked: ${String(ws.autonomousDispatchBlocked)}`} />
+        <BoardHeader title="Emerging resilience risks & bounded experiments" meta={`Autonomous dispatch blocked: ${String(ws.autonomousDispatchBlocked)}`} />
         <div className="space-y-3 p-4 text-xs">
           {errorBanner ? <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-red-900">{errorBanner}</div> : null}
           <p className="border border-rule bg-inset/50 p-3 text-neutral-700">{ws.noAutoRemediationNotice}</p>
@@ -247,7 +247,7 @@ export function ResilienceRiskWorkbench({ namespace, project }: ScopedProps) {
       </Blueprint>
 
       <Blueprint>
-        <BoardHeader index="RANKED CONCERNS" title="Reused #233 capacity, #236 drift & #242 preflight evidence" meta={`${ws.concerns.length} concerns`} />
+        <BoardHeader title="Reused #233 capacity, #236 drift & #242 preflight evidence" meta={`${ws.concerns.length} concerns`} />
         <div className="space-y-3 p-4 text-xs">
           {ws.concerns.length === 0 ? (
             <p className="border border-rule bg-inset/40 p-4 text-neutral-600">
@@ -318,7 +318,7 @@ export function AIWorkloadTraceWorkbench({ namespace, project }: ScopedProps) {
   return (
     <div className="space-y-4">
       <Blueprint>
-        <BoardHeader index="DISCOVERY · #276" title="AI workload tracing — retrieval, models, tools, cost & outcomes" meta={ws.traceId ? `${ws.traceId} · ${ws.application}` : "Uninstrumented"} />
+        <BoardHeader title="AI workload tracing — retrieval, models, tools, cost & outcomes" meta={ws.traceId ? `${ws.traceId} · ${ws.application}` : "Uninstrumented"} />
         <div className="space-y-3 p-4 text-xs">
           {errorBanner ? <div role="alert" className="border border-red-300 bg-red-50 px-3 py-2 text-red-900">{errorBanner}</div> : null}
           <div className="grid gap-2 border border-rule bg-inset/50 p-3 md:grid-cols-2">
@@ -343,7 +343,7 @@ export function AIWorkloadTraceWorkbench({ namespace, project }: ScopedProps) {
       </Blueprint>
 
       <Blueprint>
-        <BoardHeader index="SPAN WATERFALL" title="Retrieval → Model → Tool → Synthesis" meta={`Raw prompts: ${String(ws.privacyPolicy?.rawPromptsCaptured ?? false)}`} />
+        <BoardHeader title="Retrieval → Model → Tool → Synthesis" meta={`Raw prompts: ${String(ws.privacyPolicy?.rawPromptsCaptured ?? false)}`} />
         <div className="overflow-x-auto p-4">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
@@ -387,7 +387,7 @@ export function AIWorkloadTraceWorkbench({ namespace, project }: ScopedProps) {
       </Blueprint>
 
       <Blueprint>
-        <BoardHeader index="COHORT COMPARISON & ADAPTER GAPS" title="Compatible revision cohorts" meta={`${ws.privacyPolicy?.retentionDays ?? 14}d retention`} />
+        <BoardHeader title="Compatible revision cohorts" meta={`${ws.privacyPolicy?.retentionDays ?? 14}d retention`} />
         <div className="space-y-3 p-4 text-xs">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left font-mono text-xs">

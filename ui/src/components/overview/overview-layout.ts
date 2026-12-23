@@ -20,7 +20,6 @@ export type BoardId = (typeof BOARD_IDS)[number]
 
 export interface BoardDefinition {
   id: BoardId
-  index: string
   /** Short name used on the customise chips. */
   chip: string
   /** Full board title, also used to name its collapse and hide controls. */
@@ -30,22 +29,19 @@ export interface BoardDefinition {
 export const BOARD_DEFINITIONS: readonly BoardDefinition[] = [
   {
     id: "lifecycle",
-    index: "01",
     chip: "Lifecycle",
     title: "Application lifecycle",
   },
-  { id: "posture", index: "02", chip: "Health posture", title: "Health posture" },
+  { id: "posture", chip: "Health posture", title: "Health posture" },
   {
     id: "attention",
-    index: "03",
     chip: "Needs attention",
     title: "Needs attention",
   },
-  { id: "inflight", index: "04", chip: "Rollouts", title: "Rollouts" },
-  { id: "triggers", index: "05", chip: "Source triggers", title: "Source triggers" },
+  { id: "inflight", chip: "Rollouts", title: "Rollouts" },
+  { id: "triggers", chip: "Source triggers", title: "Source triggers" },
   {
     id: "clusters",
-    index: "06",
     chip: "Clusters · capacity",
     title: "Clusters · capacity",
   },

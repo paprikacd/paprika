@@ -350,7 +350,7 @@ function DiffCaption({ children }: { children: React.ReactNode }) {
 function DiffEmptyState() {
   return (
     <div className="flex min-h-40 flex-col items-center justify-center gap-1.5 border border-rule bg-card px-4 py-10 text-center">
-      <p className="font-cond text-card font-semibold tracking-[0.02em]">No differences</p>
+      <p className="font-cond text-count font-semibold tracking-[0.02em]">No differences</p>
       <p className="max-w-sm text-note text-neutral-700">
         The live manifest matches desired for this resource.
       </p>
@@ -380,7 +380,7 @@ export function SyncDiffView({ diff }: { diff: string }) {
     <div className="space-y-2.5">
       <div className="flex flex-col gap-3 border border-rule bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <p className="font-cond text-card font-semibold tracking-[0.02em]">Desired to live diff</p>
+          <p className="font-cond text-count font-semibold tracking-[0.02em]">Desired to live diff</p>
           <p className="text-note text-neutral-700">
             Server-cleaned manifests with Kubernetes-managed fields removed.
           </p>

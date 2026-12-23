@@ -49,6 +49,8 @@ import {
 import { useDataSourceIndex } from "@/lib/data-state"
 import { STATUS_TONES, toneRank, type StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
+import { PageHead } from "@/components/line/page-head"
+import { ConsoleButton } from "@/components/ui/console-button"
 
 export type DriftFilter = "all" | "drifted" | "missing" | "degraded" | "pruned"
 
@@ -671,18 +673,15 @@ export function SyncDiffWorkbench({
 
   return (
     <div className="flex min-w-0 flex-col">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-rule bg-card px-5 py-4">
-        <div className="min-w-0">
-          <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-            Drift control
-          </p>
-          <h1
-            className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]"
-          >
-            Sync &amp; diff workbench
-          </h1>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <PageHead
+        title="What differs from Git"
+        say={
+          workbenchView === "fleet"
+            ? "Every application that no longer matches what Git says."
+            : "Pick what to bring back in line, then sync it."
+        }
+        actions={
+          <>
           <Seg
             label="Drift review scope"
             options={[
@@ -702,24 +701,17 @@ export function SyncDiffWorkbench({
             }}
           />
           {workbenchView === "application" ? (
-            <button
-              type="button"
-              disabled={checkedCount === 0}
-              onClick={runSync}
-              className={cn(
-                "inline-flex h-11 items-center border border-primary bg-primary px-3 font-cond text-label font-semibold text-primary-foreground sm:h-7.5",
-                "hover:bg-steel-600 active:bg-steel-700",
-                "disabled:cursor-not-allowed disabled:opacity-45",
-              )}
-            >
+            <ConsoleButton tone="primary" disabled={checkedCount === 0}
+              onClick={runSync}>
               {checkedCount === 0 ? "Sync selected" : `Sync ${checkedCount} selected`}
-            </button>
+            </ConsoleButton>
           ) : null}
-        </div>
-      </div>
+        </>
+        }
+      />
 
       {workbenchView === "fleet" ? (
-        <div className="p-5">
+        <div className="pt-6">
           <FleetDriftReview
             onOpenApplication={(nextNamespace, nextName) => {
               setWorkbenchView("application")
@@ -734,7 +726,7 @@ export function SyncDiffWorkbench({
       ) : (
         <>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule bg-card px-5 py-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule py-3">
         <ApplicationPicker
           applications={applications.data}
           current={applicationKey}

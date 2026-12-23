@@ -520,7 +520,6 @@ export function InvestigationCasebook({
   return (
     <Blueprint>
       <BoardHeader
-        index="CB"
         title="Saved investigation casebook"
         meta={`${namespace}/${application} · immutable captures`}
       />

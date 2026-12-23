@@ -98,7 +98,6 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
     <div className="space-y-4">
       <Blueprint>
         <BoardHeader
-          index="STUDY 11 · RECOVERY REHEARSAL"
           title="Compare recovery plans with explicit assumptions"
           meta={`${workspace.incidentCaseId || "Live fleet"} · Rehearsal · no changes applied`}
         />
@@ -150,7 +149,7 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
       <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
         {/* Observed live baseline column */}
         <Blueprint>
-          <BoardHeader index="OBSERVED" title="Live fleet snapshot" meta={workspace.incidentCaseId || namespace || "fleet"} />
+          <BoardHeader title="Live fleet snapshot" meta={workspace.incidentCaseId || namespace || "fleet"} />
           <dl className="divide-y divide-rule p-3 text-xs">
             {Object.entries(workspace.observedSummary).map(([k, v]) => (
               <div key={k} className="flex flex-wrap justify-between gap-1 py-1.5">
@@ -164,7 +163,7 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
         {/* Modelled recovery candidates A / B / C */}
         <div className="min-w-0 space-y-4">
           <Blueprint>
-            <BoardHeader index="MODELLED SCENARIOS" title="Candidate recovery branches" meta="Select branch to inspect diff" />
+            <BoardHeader title="Candidate recovery branches" meta="Select branch to inspect diff" />
             <div className="space-y-2.5 p-3">
               {workspace.candidates.length === 0 ? (
                 <p className="border border-rule bg-inset/40 p-4 text-xs text-neutral-600">
@@ -221,9 +220,8 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
           {selectedPlan ? (
             <Blueprint>
               <BoardHeader
-                index={`BRANCH ${selectedPlan.branchCode} · EXACT DIFF & VERIFICATION`}
                 title={selectedPlan.title}
-                meta={`${selectedPlan.target?.kind}/${selectedPlan.target?.name}`}
+                meta={`Branch ${selectedPlan.branchCode} · ${selectedPlan.target?.kind}/${selectedPlan.target?.name}`}
               />
               <div className="grid gap-4 p-4 md:grid-cols-2">
                 <div className="space-y-3 text-xs">
@@ -279,7 +277,7 @@ export function RecoveryRehearsalWorkbench({ namespace, project }: RecoveryRehea
           ) : null}
 
           <Blueprint>
-            <BoardHeader index="REHEARSAL SAFETY CHECKS" title="Rehearsal invariant verification" meta={`${workspace.fixtureScenarioChecks.length} checks`} />
+            <BoardHeader title="Rehearsal invariant verification" meta={`${workspace.fixtureScenarioChecks.length} checks`} />
             <div className="grid gap-2 p-3 sm:grid-cols-2">
               {workspace.fixtureScenarioChecks.map((sc) => (
                 <div key={sc.scenarioId} className="border border-rule bg-card p-2.5 text-xs">

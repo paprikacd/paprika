@@ -1,11 +1,11 @@
 "use client"
 
-import Link from "next/link"
 
 import { healthLabelOf, healthToneOf, syncLabelOf, syncToneOf } from "@/components/fleet/fleet-rows"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { FleetApplicationSummary, FleetConnectionStatus } from "@/lib/fleet-client"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 const CONNECTION_LABELS: Record<FleetConnectionStatus, string> = {
   healthy: "Connected",
@@ -52,23 +52,24 @@ export function ApplicationPlacements({ application }: { application: FleetAppli
 export function ObservedApplicationDetail({ application, refreshError }: { application: FleetApplicationSummary; refreshError?: boolean }) {
   const identity = application.identity
   return (
-    <div className="bg-background">
-      <div className="border-b border-rule bg-card px-5 py-4">
-        <nav aria-label="Breadcrumb" className="font-mono text-meta text-muted-foreground">
-          <Link href="/dashboard/applications/" className="text-steel-700">Applications</Link>
-          <span aria-hidden> / </span>{identity?.namespace}/{identity?.name}
-        </nav>
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="font-cond text-title font-semibold">{identity?.name}</h1>
-          <StatusPill tone={healthToneOf(application.health)} label={healthLabelOf(application.health)} />
-          <StatusPill tone={syncToneOf(application.sync)} label={syncLabelOf(application.sync)} />
-          <span className="font-mono text-meta text-muted-foreground">Read-only observation</span>
-        </div>
-        <p className="mt-2 text-note text-muted-foreground">Satellites report this application&apos;s state across its clusters.</p>
-        {refreshError ? <p role="alert" className="mt-2 text-note text-status-degraded-text">Could not refresh cluster observations. Showing the last available report.</p> : null}
-        {application.attentionDetail ? <p role="status" className="mt-2 text-note text-muted-foreground">{application.attentionDetail}</p> : null}
-      </div>
-      <div className="space-y-4 p-5">
+    <div>
+      <PageHead
+        title={identity?.name}
+        crumbs={[{ label: identity?.name ?? "" }]}
+        say={
+          <>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <StatusPill tone={healthToneOf(application.health)} label={healthLabelOf(application.health)} />
+              <StatusPill tone={syncToneOf(application.sync)} label={syncLabelOf(application.sync)} />
+              <span>Read-only observation in {identity?.namespace}</span>
+            </span>
+            <p className="mt-1">Satellites report this application&apos;s state across its clusters.</p>
+          </>
+        }
+      />
+      <PageBody>
+        {refreshError ? <p role="alert" className="text-note text-status-degraded-text">Could not refresh cluster observations. Showing the last available report.</p> : null}
+        {application.attentionDetail ? <p role="status" className="text-note text-muted-foreground">{application.attentionDetail}</p> : null}
         <Blueprint aria-label="Application observation">
           <BoardHeader title="Observed state" />
           <dl className="grid gap-4 p-3.5 text-note sm:grid-cols-3">
@@ -78,7 +79,7 @@ export function ObservedApplicationDetail({ application, refreshError }: { appli
           </dl>
         </Blueprint>
         <ApplicationPlacements application={application} />
-      </div>
+      </PageBody>
     </div>
   )
 }

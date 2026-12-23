@@ -477,7 +477,6 @@ export function ActionWorkbench({
       {/* 01 · Honest Adapter Capability Discovery */}
       <Blueprint>
         <BoardHeader
-          index="01"
           title="Execution adapter discovery"
           meta={`${adapters.filter((a) => a.status === "supported").length} supported · ${adapters.filter((a) => a.status !== "supported").length} unavailable`}
         />
@@ -516,7 +515,7 @@ export function ActionWorkbench({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         {/* Action Catalogue Rail */}
         <Blueprint className="w-full lg:w-72 lg:shrink-0">
-          <BoardHeader index="02" title="Action catalogue" meta={`${actions.length} actions`} />
+          <BoardHeader title="Action catalogue" meta={`${actions.length} actions`} />
           <ul className="divide-y divide-rule-soft" aria-label="Reusable workflow actions">
             {actions.map((item) => {
               const selected = item.actionId === selectedActionId

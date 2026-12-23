@@ -13,6 +13,8 @@ import type { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import { DataState } from "@/gen/paprika/v1/api_pb"
 import { getFleetClient } from "@/lib/fleet-client"
 import type { StatusTone } from "@/lib/status-tone"
+import { PageBody, PageHead } from "@/components/line/page-head"
+import { consoleButtonClass } from "@/components/ui/console-button"
 
 /**
  * Observability, as three independent surfaces.
@@ -85,27 +87,25 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
   const items = providers.data?.items ?? []
 
   return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Observability
-        </h1>
-        {items.some((item) => item.namespace === "tautau" && item.name === "tautau-podcast-prometheus") && (
-          <Link href="/dashboard/observability/tautau/" className="mt-3 inline-flex min-h-10 items-center rounded-md border border-rule px-3 text-note font-semibold hover:bg-muted">
-            tautau usage and health
-          </Link>
-        )}
-      </header>
+    <div>
+      <PageHead
+        title="Observability"
+        say="Where Paprika reads its signals from."
+        actions={
+          items.some((item) => item.namespace === "tautau" && item.name === "tautau-podcast-prometheus") ? (
+            <Link href="/dashboard/observability/tautau/" className={consoleButtonClass()}>
+              tautau usage and health
+            </Link>
+          ) : undefined
+        }
+      />
+      <PageBody>
 
       <ProviderLibrary client={resolved} />
 
-      <div className="mt-4">
+      <div>
         <Blueprint>
           <BoardHeader
-            index="01"
             title="Observability providers"
             meta={
               providers.data
@@ -218,10 +218,9 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
         </Blueprint>
       </div>
 
-      <div className="mt-4">
+      <div>
         <Blueprint>
           <BoardHeader
-            index="02"
             title="Tool usage"
             meta={
               usage.data?.state === DataState.OK
@@ -319,6 +318,7 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
           ) : null}
         </Blueprint>
       </div>
+      </PageBody>
     </div>
   )
 }

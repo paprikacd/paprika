@@ -5,21 +5,20 @@ import Link from "next/link";
 import { createPromiseClient } from "@connectrpc/connect";
 import { createTransport } from "@/lib/transport";
 import {
-  ArrowLeft,
   ArrowRight,
-  ChevronRight,
   FolderTree,
   RefreshCw,
   Rocket,
 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { isRollingSyncActive } from "@/components/dashboard/applicationset-rolling-sync";
 
 import { PaprikaService } from "@/gen/paprika/v1/api_connect";
 import type { ApplicationSet } from "@/gen/paprika/v1/api_pb";
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
+import { ConsoleButton } from "@/components/ui/console-button"
 
 const transport = createTransport();
 const client = createPromiseClient(PaprikaService, transport);
@@ -65,31 +64,18 @@ function ApplicationSetList() {
   }, [fetchData]);
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-6 py-8">
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-1 hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Dashboard
-        </Link>
-        <ChevronRight className="h-4 w-4" />
-        <span className="text-foreground">Application Sets</span>
-      </div>
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Application Sets</h1>
-          <p className="text-muted-foreground">
-            Templated application generators
-          </p>
-        </div>
-        <Button variant="outline" onClick={fetchData} disabled={loading}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
-      </div>
+    <div>
+      <PageHead
+        title="Application sets"
+        say="One definition makes many applications and keeps them the same."
+        actions={
+          <ConsoleButton onClick={fetchData} disabled={loading}>
+            <RefreshCw aria-hidden className={`size-3.5 ${loading ? "motion-safe:animate-spin" : ""}`} />
+            Refresh
+          </ConsoleButton>
+        }
+      />
+      <PageBody>
 
       {error && (
         <div className="rounded-[2px] border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
@@ -176,6 +162,7 @@ function ApplicationSetList() {
           })}
         </div>
       )}
+      </PageBody>
     </div>
   );
 }
@@ -183,11 +170,7 @@ function ApplicationSetList() {
 export default function ApplicationSetsPage() {
   return (
     <Suspense
-      fallback={
-        <div className="mx-auto max-w-7xl space-y-8 px-6 py-8">
-          <SkeletonCard />
-        </div>
-      }
+      fallback={<PageLoading title="Application sets">Reading application sets</PageLoading>}
     >
       <ApplicationSetList />
     </Suspense>

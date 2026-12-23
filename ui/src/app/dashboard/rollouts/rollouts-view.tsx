@@ -7,7 +7,6 @@ import { useId, useMemo, useState } from "react"
 
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { ActionMenu } from "@/components/ui/action-menu"
-import { BreadcrumbTrail } from "@/components/ui/breadcrumb-trail"
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -24,8 +23,6 @@ import {
   useRolloutAction,
 } from "./rollout-actions"
 import {
-  PageBand,
-  PageBody,
   useNow,
 } from "./rollout-chrome"
 import { RolloutHistoryBoard } from "./rollout-history-board"
@@ -44,6 +41,7 @@ import {
   type RolloutConsoleClient,
 } from "./rollout-queries"
 import { RolloutBoardSkeleton } from "./rollout-skeleton"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 type Tab = "inflight" | "recent"
 
@@ -73,6 +71,11 @@ export function RolloutsView({
     () => list.data?.rollouts ?? [],
     [list.data],
   )
+
+  // The control plane lists every rollout it keeps, finished ones included.
+  const moving = rollouts.filter(
+    (rollout) => rollout.phase === "Progressing" || rollout.phase === "Paused",
+  ).length
 
   /**
    * The `ROLLOUT_HISTORY` probe decides whether the tab exists at all. When it
@@ -115,17 +118,12 @@ export function RolloutsView({
 
   return (
     <>
-      <PageBand
-        breadcrumb={
-          <BreadcrumbTrail
-            items={[{ label: "Delivery" }, { label: "Rollouts" }]}
-          />
-        }
+      <PageHead
         title="Rollouts"
-        subline={
-          namespace
-            ? `namespace ${namespace}`
-            : "every rollout the control plane is reconciling"
+        say={
+          list.data
+            ? `${moving === 0 ? "Nothing is" : moving === 1 ? "One release is" : `${moving} releases are`} moving${namespace ? ` in ${namespace}` : ""}.`
+            : undefined
         }
         actions={
           options.length > 1 ? (
@@ -134,7 +132,6 @@ export function RolloutsView({
               value={activeTab}
               onValueChange={setTab}
               label="Rollout view"
-              className="h-[30px]"
             />
           ) : undefined
         }

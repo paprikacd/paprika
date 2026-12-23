@@ -2,83 +2,19 @@
 
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import {
-  Activity,
-  Bot,
-  Boxes,
-  ChartNoAxesCombined,
-  Cpu,
-  GitBranch,
-  GitCompareArrows,
-  LayoutGrid,
-  Layers,
-  ListChecks,
-  LogOut,
-  Map,
-  Menu,
-  Radio,
-  Rocket,
-  Server,
-  Workflow,
-  X,
-  type LucideIcon,
-} from "lucide-react"
+import { LogOut, Menu, X } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 
+import { BrandMark } from "@/components/layout/brand"
+import {
+  NAVIGATION,
+  navigationPosition,
+  normalizePathname,
+  type NavigationItem,
+  type NavigationPosition,
+} from "@/components/layout/navigation"
 import { useAuth } from "@/lib/auth-context"
 import { cn } from "@/lib/utils"
-
-interface NavigationItem {
-  label: string
-  icon: LucideIcon
-  href: string
-  /** Fleet-wide count shown at the trailing edge. Omitted when unknown. */
-  badge?: string
-}
-
-interface NavigationSection {
-  label: string
-  items: NavigationItem[]
-}
-
-const navigationSections: NavigationSection[] = [
-  {
-    label: "Fleet",
-    items: [
-      { label: "Overview", href: "/dashboard/", icon: LayoutGrid },
-      { label: "Applications", href: "/dashboard/applications/", icon: Boxes },
-      { label: "Workloads", href: "/dashboard/workloads/", icon: Cpu },
-      { label: "Compute", href: "/dashboard/compute/", icon: Server },
-      { label: "Fleet map", href: "/dashboard/map/", icon: Map },
-      { label: "Stream", href: "/dashboard/stream/", icon: Radio },
-      { label: "Insights", href: "/dashboard/insights/", icon: ChartNoAxesCombined },
-    ],
-  },
-  {
-    label: "Delivery",
-    items: [
-      { label: "Pipelines", href: "/dashboard/pipelines/", icon: Workflow },
-      { label: "Rollouts", href: "/dashboard/rollouts/", icon: Rocket },
-      { label: "Release trains", href: "/dashboard/release-trains/", icon: ListChecks },
-      { label: "Sync & diff", href: "/dashboard/diff/", icon: GitCompareArrows },
-    ],
-  },
-  {
-    label: "Sources",
-    items: [
-      { label: "Repositories", href: "/dashboard/repositories/", icon: GitBranch },
-      { label: "Templates", href: "/dashboard/templates/", icon: Layers },
-      { label: "Clusters", href: "/dashboard/clusters/", icon: Server },
-      { label: "Observability", href: "/dashboard/observability/", icon: Activity },
-    ],
-  },
-  {
-    label: "Access",
-    items: [
-      { label: "Connected agents", href: "/dashboard/agents/", icon: Bot },
-    ],
-  },
-]
 
 const focusableSelector = [
   "a[href]",
@@ -86,8 +22,9 @@ const focusableSelector = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",")
 
-export function Sidebar({ counts }: { counts?: Record<string, string> }) {
-  const pathname = normalizeDashboardPathname(usePathname())
+export function Sidebar() {
+  const pathname = normalizePathname(usePathname())
+  const position = navigationPosition(pathname)
   const router = useRouter()
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [hash, setHash] = useState("")
@@ -189,13 +126,13 @@ export function Sidebar({ counts }: { counts?: Record<string, string> }) {
       <header
         ref={mobileHeaderRef}
         data-dashboard-mobile-header
-        className="sticky top-0 z-50 flex h-14 items-center justify-between border-b border-ink-rule bg-ink-surface px-3 lg:hidden"
+        className="sticky top-0 z-50 flex h-14 items-center justify-between bg-background px-4 lg:hidden"
       >
-        <MobileBrand />
+        <BrandLink />
         <button
           ref={triggerRef}
           type="button"
-          className="inline-flex size-11 items-center justify-center text-ink-on transition-colors duration-150 hover:bg-steel-800 active:bg-steel-700"
+          className="-mr-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-[4px] text-foreground hover:bg-inset"
           aria-label="Open navigation"
           aria-controls="paprika-mobile-navigation"
           aria-expanded={drawerOpen}
@@ -208,12 +145,13 @@ export function Sidebar({ counts }: { counts?: Record<string, string> }) {
       <aside
         ref={desktopSidebarRef}
         data-dashboard-desktop-sidebar
-        className="fixed inset-y-0 left-0 z-40 hidden w-nav flex-col bg-ink-surface text-ink-on lg:flex"
+        className="fixed inset-y-0 left-0 z-10 hidden w-nav flex-col bg-background lg:flex"
       >
-        <SidebarBrand />
+        <div className="flex h-header flex-none items-center pl-6">
+          <BrandLink />
+        </div>
         <SidebarNavigation
-          pathname={pathname}
-          counts={counts}
+          position={position}
           onNavigate={() => setDrawerOpen(false)}
         />
         <SidebarFootnote />
@@ -235,14 +173,14 @@ export function Sidebar({ counts }: { counts?: Record<string, string> }) {
             role="dialog"
             aria-modal="true"
             aria-label="Fleet navigation"
-            className="relative flex h-dvh w-[min(20rem,calc(100vw-3rem))] flex-col bg-ink-surface text-ink-on animate-in slide-in-from-left duration-300"
+            className="relative flex h-dvh w-[min(20rem,calc(100vw-3rem))] flex-col bg-background animate-in slide-in-from-left duration-300"
           >
-            <div className="flex h-14 items-center justify-between border-b border-ink-rule px-3">
-              <MobileBrand />
+            <div className="flex h-14 flex-none items-center justify-between px-4">
+              <BrandLink />
               <button
                 ref={closeRef}
                 type="button"
-                className="inline-flex size-11 items-center justify-center text-ink-on transition-colors duration-150 hover:bg-steel-800 active:bg-steel-700"
+                className="-mr-2.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-[4px] text-foreground hover:bg-inset"
                 aria-label="Close navigation"
                 onClick={() => setDrawerOpen(false)}
               >
@@ -252,8 +190,7 @@ export function Sidebar({ counts }: { counts?: Record<string, string> }) {
             {/* The drawer is a touch surface, so its rows keep the 44px
                 target the dense desktop rail does not need. */}
             <SidebarNavigation
-              pathname={pathname}
-              counts={counts}
+              position={position}
               roomy
               onNavigate={() => setDrawerOpen(false)}
             />
@@ -263,11 +200,6 @@ export function Sidebar({ counts }: { counts?: Record<string, string> }) {
       ) : null}
     </>
   )
-}
-
-function normalizeDashboardPathname(pathname: string) {
-  if (pathname === "/") return pathname
-  return pathname.replace(/\/+$/, "")
 }
 
 function makeElementsInert(elements: Array<HTMLElement | null>) {
@@ -291,173 +223,187 @@ function makeElementsInert(elements: Array<HTMLElement | null>) {
   }
 }
 
+/**
+ * The menu is a line with a stop for each page. The stop you are at is the
+ * red one, and the page's own drawing starts from it (see `LineProvider`).
+ */
 function SidebarNavigation({
-  pathname,
-  counts,
+  position,
   roomy,
   onNavigate,
 }: {
-  pathname: string
-  counts?: Record<string, string>
+  position: NavigationPosition
   roomy?: boolean
   onNavigate: () => void
 }) {
   return (
-    <nav aria-label="Fleet sections" className="flex-1 overflow-y-auto py-3">
-      {navigationSections.map((section) => (
-        <section
-          key={section.label}
-          aria-labelledby={`nav-${section.label.toLowerCase()}`}
-          className="mb-3.5"
-        >
-          <h2
-            id={`nav-${section.label.toLowerCase()}`}
-            className="px-4 pb-1.5 font-mono text-kicker tracking-[0.18em] text-ink-kicker uppercase"
+    <nav
+      aria-label="Fleet sections"
+      className="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none]"
+    >
+      <div className="relative before:absolute before:top-4 before:right-[22px] before:bottom-4 before:w-0.5 before:bg-ahead">
+        {NAVIGATION.map((section) => (
+          <section
+            key={section.label}
+            aria-labelledby={`nav-${section.label.toLowerCase()}`}
           >
-            {section.label}
-          </h2>
-          {section.items.map((item) => (
-            <SidebarItem
-              key={item.label}
-              item={item}
-              badge={counts?.[item.label] ?? item.badge}
-              active={isNavigationItemActive(item, pathname)}
-              roomy={roomy}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </section>
-      ))}
+            <h2
+              id={`nav-${section.label.toLowerCase()}`}
+              className="h-7 pt-2.5 pl-6 font-sans text-meta leading-4 font-medium text-muted-foreground"
+            >
+              {section.label}
+            </h2>
+            {section.items.map((item) => (
+              <SidebarItem
+                key={item.label}
+                item={item}
+                position={position}
+                roomy={roomy}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
     </nav>
   )
 }
 
 function SidebarItem({
   item,
-  badge,
-  active,
+  position,
   roomy,
   onNavigate,
 }: {
   item: NavigationItem
-  badge?: string
-  active: boolean
+  position: NavigationPosition
   roomy?: boolean
   onNavigate: () => void
 }) {
-  const Icon = item.icon
+  const inside = position.item?.href === item.href
+  const here = inside && !position.stop
   return (
-    <Link
-      href={item.href}
-      prefetch={false}
-      aria-current={active ? "page" : undefined}
-      onClick={onNavigate}
-      className={cn(
-        "flex w-full items-center gap-[9px] px-4 text-left font-cond text-label font-medium tracking-[0.05em] uppercase transition-colors duration-150",
-        roomy ? "min-h-11" : "h-[29px]",
-        active
-          ? "bg-primary text-primary-foreground"
-          : "text-ink-muted hover:bg-steel-800 hover:text-ink-on"
-      )}
-    >
-      <Icon
-        className="size-3.5 shrink-0 opacity-85"
-        strokeWidth={1.5}
-        aria-hidden="true"
-      />
-      <span className="flex-1">{item.label}</span>
-      {badge ? (
-        <span className="font-mono text-kicker opacity-55">{badge}</span>
-      ) : null}
-    </Link>
-  )
-}
-
-function isNavigationItemActive(item: NavigationItem, pathname: string) {
-  const href = normalizeDashboardPathname(item.href)
-  if (href === "/dashboard") return pathname === "/dashboard"
-  // `/dashboard/applications` also owns the single-application detail route.
-  if (href === "/dashboard/applications") {
-    return pathname.startsWith("/dashboard/application")
-  }
-  return pathname === href || pathname.startsWith(`${href}/`)
-}
-
-function SidebarBrand() {
-  return (
-    <div className="border-b border-ink-rule px-4 pt-3.5 pb-[13px]">
+    <>
       <Link
-        href="/dashboard/"
-        className="flex items-center gap-3"
-        aria-label="Paprika operations overview"
+        href={item.href}
+        prefetch={false}
+        aria-current={here ? "page" : inside ? "true" : undefined}
+        onClick={onNavigate}
+        className={cn(
+          "group relative flex items-center pr-[42px] pl-6 text-[15px] leading-5 hover:text-foreground hover:no-underline",
+          roomy ? "min-h-11" : "h-7",
+          inside
+            ? "font-semibold text-foreground"
+            : "font-medium text-(--text-secondary)",
+        )}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brand/paprika-mark.png`} alt="" className="size-9 shrink-0 rounded-sm" />
-        <span>
-          <span className="block font-cond text-count leading-none font-bold tracking-[0.14em] text-ink-on">
-            PAPRIKA
-          </span>
-          <span className="mt-[5px] block font-mono text-kicker tracking-[0.12em] text-ink-accent">
-            CONTROL PLANE
-          </span>
-        </span>
+        {item.label}
+        {here ? (
+          <CurrentStop desktop={!roomy} />
+        ) : (
+          <i
+            aria-hidden="true"
+            className={cn(
+              "absolute right-[19px] size-2 rounded-full border-2",
+              inside
+                ? "border-line bg-line"
+                : "border-ahead bg-background group-hover:border-line",
+            )}
+          />
+        )}
       </Link>
-    </div>
+      {inside && item.stops ? (
+        <div className="pb-1">
+          {item.stops.map((stop) => {
+            const current = position.stop?.href === stop.href
+            return (
+              <Link
+                key={stop.href}
+                href={stop.href}
+                prefetch={false}
+                aria-current={current ? "page" : undefined}
+                onClick={onNavigate}
+                className={cn(
+                  "relative flex items-center pr-[42px] pl-[38px] text-[13.5px] leading-[18px] hover:text-foreground hover:no-underline",
+                  roomy ? "min-h-11" : "h-5",
+                  current
+                    ? "font-semibold text-foreground"
+                    : "font-medium text-muted-foreground",
+                )}
+              >
+                {stop.label}
+                {current ? (
+                  <CurrentStop desktop={!roomy} />
+                ) : (
+                  <i
+                    aria-hidden="true"
+                    className="absolute right-5 size-1.5 rounded-full bg-ahead"
+                  />
+                )}
+              </Link>
+            )
+          })}
+        </div>
+      ) : null}
+    </>
   )
 }
 
-function MobileBrand() {
+/** Only the desktop menu's stop joins the page; the drawer covers the page. */
+function CurrentStop({ desktop }: { desktop: boolean }) {
+  return (
+    <i
+      aria-hidden="true"
+      data-line-stop={desktop ? "" : undefined}
+      className="absolute right-[14px] z-10 size-[18px] rounded-full bg-live shadow-[0_0_0_4px_var(--background)] motion-safe:animate-[station-live_2.8s_ease-in-out_infinite]"
+    />
+  )
+}
+
+function BrandLink() {
   return (
     <Link
       href="/dashboard/"
-      className="flex min-h-11 items-center"
+      className="flex min-h-11 items-center hover:no-underline"
       aria-label="Paprika operations overview"
     >
-      <span className="font-cond text-card leading-none font-bold tracking-[0.14em] text-ink-on">
-        PAPRIKA
-      </span>
+      <BrandMark />
     </Link>
   )
 }
 
 function SidebarFootnote({ roomy }: { roomy?: boolean }) {
   const { user, isLoading, logout } = useAuth()
+  if (isLoading || !user) return null
 
-  if (isLoading || !user) {
-    return (
-      <div className="border-t border-ink-rule px-4 py-2.5">
-        <p className="font-mono text-kicker tracking-[0.1em] text-ink-faint uppercase">
-          Operations console
-        </p>
-      </div>
-    )
-  }
-
-  const displayName = user.email || user.name || "Signed in"
+  const name = user.name || user.email || "Signed in"
   return (
-    <div className="flex items-center gap-2 border-t border-ink-rule px-4 py-2.5">
+    <div className="flex flex-none items-center gap-2.5 px-6 pt-3 pb-5">
+      <span
+        aria-hidden="true"
+        className="flex size-[30px] flex-none items-center justify-center rounded-full bg-line text-label font-semibold text-background"
+      >
+        {name.slice(0, 1).toUpperCase()}
+      </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate font-cond text-console tracking-[0.04em]">
-          {displayName}
-        </p>
-        <p className="font-mono text-kicker tracking-[0.1em] text-ink-faint uppercase">
-          Platform · On-call
-        </p>
+        <p className="truncate text-label leading-[18px] font-semibold">{name}</p>
+        {user.email && user.email !== name ? (
+          <p className="truncate text-meta text-muted-foreground" title={user.email}>
+            {user.email}
+          </p>
+        ) : null}
       </div>
-      {/* The source design drops sign-out entirely. Removing the only way to
-          end a session is a functional regression rather than a style, so it
-          stays — quieter, but reachable. */}
       <button
         type="button"
         className={cn(
-          "inline-flex shrink-0 items-center justify-center text-ink-faint transition-colors hover:bg-steel-800 hover:text-ink-on",
-          roomy ? "size-11" : "size-7"
+          "inline-flex flex-none cursor-pointer items-center justify-center rounded-[4px] text-foreground hover:bg-inset",
+          roomy ? "size-11" : "size-[30px]",
         )}
         aria-label="Sign out"
         title="Sign out"
         onClick={logout}
       >
-        <LogOut className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+        <LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" />
       </button>
     </div>
   )

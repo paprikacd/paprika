@@ -3,13 +3,13 @@
 import { Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 
-import { IntelligenceWorkspaceHeader } from "@/components/dashboard/intelligence-subnav"
 import { RecoveryRehearsalWorkbench } from "@/components/dashboard/recovery-rehearsal-workbench"
 import { parseFleetQuery } from "@/lib/fleet-query"
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
 
 export default function IntelligenceRecoveryPage() {
   return (
-    <Suspense fallback={<div className="px-[22px] py-[18px]"><div className="h-64 animate-pulse bg-inset" /></div>}>
+    <Suspense fallback={<PageLoading title="Recovery">Loading</PageLoading>}>
       <IntelligenceRecoveryContent />
     </Suspense>
   )
@@ -21,10 +21,13 @@ function IntelligenceRecoveryContent() {
   const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
-      <IntelligenceWorkspaceHeader title="Recovery rehearsal" activeTab="recovery" />
-      <div className="px-[22px] pt-[18px] pb-8">
+      <PageHead
+        title="Recovery"
+        say="Ways out of an incident, tried before you use one."
+      />
+      <PageBody>
         <RecoveryRehearsalWorkbench namespace={namespace} project={project} />
-      </div>
+      </PageBody>
     </div>
   )
 }

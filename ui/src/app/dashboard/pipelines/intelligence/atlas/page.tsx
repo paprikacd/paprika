@@ -3,13 +3,13 @@
 import { Suspense } from "react"
 import { useSearchParams } from "next/navigation"
 
-import { IntelligenceWorkspaceHeader } from "@/components/dashboard/intelligence-subnav"
 import { LivingSystemAtlasWorkbench } from "@/components/dashboard/living-system-atlas-workbench"
 import { parseFleetQuery } from "@/lib/fleet-query"
+import { PageBody, PageHead, PageLoading } from "@/components/line/page-head"
 
 export default function IntelligenceAtlasPage() {
   return (
-    <Suspense fallback={<div className="px-[22px] py-[18px]"><div className="h-64 animate-pulse bg-inset" /></div>}>
+    <Suspense fallback={<PageLoading title="Atlas">Loading</PageLoading>}>
       <IntelligenceAtlasContent />
     </Suspense>
   )
@@ -21,10 +21,13 @@ function IntelligenceAtlasContent() {
   const project = query.projects.length === 1 ? query.projects[0].name : ""
   return (
     <div>
-      <IntelligenceWorkspaceHeader title="Living system atlas" activeTab="atlas" />
-      <div className="px-[22px] pt-[18px] pb-8">
+      <PageHead
+        title="Atlas"
+        say="What talks to what, and what each part last told Paprika."
+      />
+      <PageBody>
         <LivingSystemAtlasWorkbench namespace={namespace} project={project} />
-      </div>
+      </PageBody>
     </div>
   )
 }

@@ -19,6 +19,12 @@
   --background: #14191e;
   --foreground: #edf0f3;
   --card: #1c232b;
+  --surface-inset: #222d36;
+  --text-secondary: #c5cfd8;
+  --route-line: #edf0f3;
+  --action: #f0603f;
+  --action-hover: #f26d4d;
+  --on-action: #0f1115;
   --card-foreground: #edf0f3;
   --primary: #42678a;
   --primary-foreground: #ffffff;
@@ -42,6 +48,12 @@
     --background: #14191e;
     --foreground: #edf0f3;
     --card: #1c232b;
+  --surface-inset: #222d36;
+  --text-secondary: #c5cfd8;
+  --route-line: #edf0f3;
+  --action: #f0603f;
+  --action-hover: #f26d4d;
+  --on-action: #0f1115;
     --card-foreground: #edf0f3;
     --primary: #42678a;
     --primary-foreground: #ffffff;

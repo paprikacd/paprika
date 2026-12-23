@@ -1,16 +1,13 @@
 "use client"
 
-import { Activity, Boxes, ShieldCheck, TriangleAlert } from "lucide-react"
-
 import { FleetHealth, type GetSystemStatusResponse } from "@/gen/paprika/v1/api_pb"
-import styles from "./fleet-signal-strip.module.css"
+import { cn } from "@/lib/utils"
 
 type Signal = {
   id: "index" | "healthy" | "progressing" | "attention"
   label: string
   meaning: string
   value: bigint | null
-  Icon: typeof Activity
 }
 
 function countFor(status: GetSystemStatusResponse | undefined, health: FleetHealth): bigint | null {
@@ -25,32 +22,32 @@ function countFor(status: GetSystemStatusResponse | undefined, health: FleetHeal
  */
 export function FleetSignalStrip({ status }: { status: GetSystemStatusResponse | undefined }) {
   const signals: readonly Signal[] = [
-    { id: "index", label: "Indexed applications", meaning: "Whole-fleet inventory", value: status?.total ?? null, Icon: Boxes },
-    { id: "healthy", label: "Healthy", meaning: "Reported healthy", value: countFor(status, FleetHealth.HEALTHY), Icon: ShieldCheck },
-    { id: "progressing", label: "Progressing", meaning: "Still converging", value: countFor(status, FleetHealth.PROGRESSING), Icon: Activity },
-    { id: "attention", label: "Needs attention", meaning: "Ranked by blast radius", value: status?.attentionTotal ?? null, Icon: TriangleAlert },
+    { id: "index", label: "Indexed applications", meaning: "Whole fleet, not narrowed by filters", value: status?.total ?? null },
+    { id: "healthy", label: "Healthy", meaning: "Reported healthy", value: countFor(status, FleetHealth.HEALTHY) },
+    { id: "progressing", label: "Progressing", meaning: "Still converging", value: countFor(status, FleetHealth.PROGRESSING) },
+    { id: "attention", label: "Needs attention", meaning: "Ranked by blast radius", value: status?.attentionTotal ?? null },
   ]
 
   return (
-    <section aria-label="Fleet signals" data-fleet-signal-strip className={styles.surface} aria-busy={!status}>
-      <div className={styles.heading}>
-        <h2 className={styles.title}>Fleet signals</h2>
-        <span className={styles.scope}>Whole-fleet index · counts are not narrowed by view filters</span>
-      </div>
-      <div className={styles.metrics}>
-        {signals.map(({ id, label, meaning, value, Icon }) => (
-          <div key={id} data-fleet-signal={id} className={styles.metric}>
-            <div className={styles.label}>
-              <Icon size={16} strokeWidth={1.7} aria-hidden="true" className={styles.icon} />
-              <span>{label}</span>
-            </div>
-            <div className={styles.number} aria-label={value === null ? label + ": unavailable" : label + ": " + value.toLocaleString("en-AU")}>
+    <section aria-label="Fleet signals" data-fleet-signal-strip aria-busy={!status}>
+      <h2 className="sr-only">Fleet signals</h2>
+      <dl className="grid grid-cols-2 gap-x-10 gap-y-6 lg:grid-cols-4">
+        {signals.map(({ id, label, meaning, value }) => (
+          <div key={id} data-fleet-signal={id} className="min-w-0">
+            <dt className="text-chip text-muted-foreground">{label}</dt>
+            <dd
+              aria-label={value === null ? label + ": unavailable" : label + ": " + value.toLocaleString("en-AU")}
+              className={cn(
+                "mt-1 font-cond text-figure leading-[42px] font-semibold tracking-[-0.6px] tabular-nums",
+                id === "attention" && value ? "text-status-failed-text" : value ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
               {value === null ? "—" : value.toLocaleString("en-AU")}
-            </div>
-            <div className={styles.meaning}>{value === null ? "Awaiting fleet index" : meaning}</div>
+            </dd>
+            <dd className="mt-1 text-note text-muted-foreground">{value === null ? "Awaiting fleet index" : meaning}</dd>
           </div>
         ))}
-      </div>
+      </dl>
     </section>
   )
 }

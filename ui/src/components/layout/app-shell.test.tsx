@@ -101,11 +101,22 @@ describe("AppShell navigation", () => {
     }
   })
 
+  it("opens the smaller stops of the section you are in, and only that one", () => {
+    navigation.pathname = "/dashboard/pipelines/runs/"
+    render(<AppShell>Fleet content</AppShell>)
+
+    // The section holds the stop; the stop is the page.
+    const menu = within(screen.getByRole("navigation", { name: "Fleet sections" }))
+    expect(menu.getByRole("link", { name: "Pipelines" })).toHaveAttribute("aria-current", "true")
+    expect(menu.getByRole("link", { name: "Runs" })).toHaveAttribute("aria-current", "page")
+    expect(menu.queryByRole("link", { name: "Application sets" })).not.toBeInTheDocument()
+  })
+
   it("keeps the dense desktop rail but gives the touch drawer 44px rows", async () => {
     const user = userEvent.setup()
     render(<AppShell>Fleet content</AppShell>)
 
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveClass("h-[29px]")
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveClass("h-7")
 
     await user.click(screen.getByRole("button", { name: "Open navigation" }))
     const drawer = screen.getByRole("dialog", { name: "Fleet navigation" })
@@ -256,7 +267,7 @@ describe("AppShell navigation", () => {
 
   it.each([
     { label: "Overview", pathname: "/dashboard/" },
-    { label: "Pipelines", pathname: "/dashboard/pipelines/" },
+    { label: "All pipelines", pathname: "/dashboard/pipelines/" },
     { label: "Workloads", pathname: "/dashboard/workloads/" },
     { label: "Compute", pathname: "/dashboard/compute/" },
     { label: "Rollouts", pathname: "/dashboard/rollouts/" },
@@ -270,20 +281,24 @@ describe("AppShell navigation", () => {
     await waitFor(() => {
       expect(screen.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page")
     })
-    for (const other of ["Overview", "Pipelines", "Rollouts"].filter((item) => item !== label)) {
-      expect(screen.getByRole("link", { name: other })).not.toHaveAttribute("aria-current")
-    }
+    const menu = screen.getByRole("navigation", { name: "Fleet sections" })
+    expect(menu.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
   })
 
   it("marks deep application routes as part of the Applications section", () => {
     navigation.pathname = "/dashboard/application"
     render(<AppShell>Application detail</AppShell>)
 
-    expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute(
+    const menu = within(screen.getByRole("navigation", { name: "Fleet sections" }))
+    expect(menu.getByRole("link", { name: "All applications" })).toHaveAttribute(
       "aria-current",
       "page",
     )
-    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
+    expect(menu.getByRole("link", { name: "Applications" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    )
+    expect(menu.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
   })
 })
 
@@ -296,8 +311,10 @@ describe("console header", () => {
     authState.isLoading = false
   })
 
-  it("offers the three fleet scopes and a search field", () => {
+  it("offers the three fleet scopes and a search field", async () => {
+    const user = userEvent.setup()
     render(<AppShell>Fleet content</AppShell>)
+    await user.click(screen.getByRole("button", { name: /^Fleet scope/ }))
 
     for (const scope of ["Project", "Cluster", "Stage"]) {
       expect(screen.getByText(scope)).toBeInTheDocument()
@@ -321,6 +338,7 @@ describe("console header", () => {
     vi.useFakeTimers()
     try {
       render(<AppShell>Fleet content</AppShell>)
+      fireEvent.click(screen.getByRole("button", { name: /^Fleet scope/ }))
 
       const search = screen.getByRole("searchbox", {
         name: "Search applications, resources, revisions and runs",
@@ -345,8 +363,11 @@ describe("console header", () => {
     }
   })
 
-  it("offers a clear affordance only once a scope is engaged", () => {
+  it("says when a scope is engaged and offers one way to clear it", async () => {
+    const user = userEvent.setup()
     const { rerender } = render(<AppShell>Fleet content</AppShell>)
+    const scope = screen.getByRole("button", { name: "Fleet scope, all projects" })
+    await user.click(scope)
     expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument()
 
     navigation.search = "cluster=prod%2Fprod-eu-1"

@@ -98,7 +98,7 @@ describe("FleetMapView", () => {
     render(<FleetMapView />)
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Cluster & fleet map" }),
+      screen.getByRole("heading", { level: 1, name: "Fleet map" }),
     ).toBeInTheDocument()
     const grid = screen.getByRole("table", { name: "Stages by cluster" })
     expect(within(grid).getByText("prod-eu-1")).toBeInTheDocument()

@@ -26,6 +26,7 @@ import {
   type AgentList,
   type ConnectedAgent,
 } from "./agent-access"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 const DOCS = "https://paprikacd.github.io/paprika/docs"
 
@@ -58,18 +59,12 @@ export function AgentsView() {
   }
 
   return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">Access</p>
-          <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-            Connected agents
-          </h1>
-          <p className="mt-2 max-w-prose text-reason text-muted-foreground">
-            Agents that can use Paprika as {whose === "everyone" ? "the person who let them in" : "you"}.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5">
+    <div>
+      <PageHead
+        title="Connected agents"
+        say={`Agents that can use Paprika as ${whose === "everyone" ? "the person who let them in" : "you"}.`}
+        actions={
+          <>
           {list?.canManageEveryone ? (
             <Seg<Whose>
               label="Whose agents"
@@ -89,8 +84,10 @@ export function AgentsView() {
             <RefreshCw aria-hidden className="size-3.5" />
             Refresh
           </ConsoleButton>
-        </div>
-      </header>
+        </>
+        }
+      />
+      <PageBody>
 
       {query.isPending ? (
         <p role="status" className="text-reason text-muted-foreground">Loading agents.</p>
@@ -110,6 +107,7 @@ export function AgentsView() {
           onEnded={(agent, until) => setEnded((all) => ({ ...all, [agentKey(agent)]: { until } }))}
         />
       )}
+      </PageBody>
     </div>
   )
 }

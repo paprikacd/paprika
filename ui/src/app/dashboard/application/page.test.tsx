@@ -142,6 +142,12 @@ function observedResponse() {
   })]})
 }
 
+/** The page names itself while it loads, so wait for what loading brings. */
+async function findApplication() {
+  await screen.findByRole("tab", { name: "Overview" })
+  return screen.getByRole("heading", { level: 1, name: "checkout-api" })
+}
+
 describe("ApplicationDetailPage", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -166,7 +172,7 @@ describe("ApplicationDetailPage", () => {
   it("names the application, its health and its drift in words", async () => {
     render(<ApplicationDetailPage />)
     expect(
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
     ).toBeInTheDocument()
     expect(screen.getByText("Degraded")).toBeInTheDocument()
     expect(screen.getByText("3 out of sync")).toBeInTheDocument()
@@ -206,7 +212,7 @@ describe("ApplicationDetailPage", () => {
       },
     })
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     const pending = screen.getByRole("button", { name: /manual-approval/ })
     const settled = screen.getByRole("button", { name: /policy-scan/ })
@@ -233,8 +239,8 @@ describe("ApplicationDetailPage", () => {
     mockClient.getApplication.mockRejectedValue({code: 5})
     mockClient.queryApplications.mockResolvedValue(observedResponse())
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", {level: 1, name: "checkout-api"})
-    expect(screen.getByText("Read-only observation")).toBeInTheDocument()
+    expect(await screen.findByText(/Read-only observation/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", {level: 1, name: "checkout-api"})).toBeInTheDocument()
     expect(screen.getByText("edge-eu")).toBeInTheDocument()
     expect(screen.getByText("Disconnected")).toBeInTheDocument()
     expect(screen.getByText("abcdef1234")).toBeInTheDocument()
@@ -250,7 +256,7 @@ describe("ApplicationDetailPage", () => {
     mockClient.queryApplications.mockResolvedValue(observedResponse())
     render(<ApplicationDetailPage />)
     await screen.findByRole("heading", {name: "Application unavailable"})
-    expect(screen.queryByText("Read-only observation")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Read-only observation/)).not.toBeInTheDocument()
   })
 
   it("shows merged cluster placements alongside a central application's controls", async () => {
@@ -258,14 +264,14 @@ describe("ApplicationDetailPage", () => {
     render(<ApplicationDetailPage />)
     await screen.findByRole("heading", {name: "Cluster placements"})
     expect(screen.getByText("edge-eu")).toBeInTheDocument()
-    expect(screen.queryByText("Read-only observation")).not.toBeInTheDocument()
+    expect(screen.queryByText(/Read-only observation/)).not.toBeInTheDocument()
     expect(mockClient.getResourceTreeDetailed).toHaveBeenCalled()
   })
 
   describe("OWNERSHIP is NOT_CONFIGURED", () => {
     it("omits the drilldown rail and the owner tags entirely", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
 
       expect(screen.queryByRole("heading", { name: /Drilldowns/i })).not.toBeInTheDocument()
       expect(screen.queryByText(/owner:/i)).not.toBeInTheDocument()
@@ -275,7 +281,7 @@ describe("ApplicationDetailPage", () => {
 
     it("does not even ask the server for ownership", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
       expect(mockClient.getApplicationOwnership).not.toHaveBeenCalled()
     })
   })
@@ -316,7 +322,7 @@ describe("ApplicationDetailPage", () => {
 
     it("tags the header with owner, on-call and tier", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
       expect(await screen.findByText("owner: payments-core")).toBeInTheDocument()
       expect(screen.getByText("on-call: @rmoreau")).toBeInTheDocument()
       expect(screen.getByText("tier: 1")).toBeInTheDocument()
@@ -326,7 +332,7 @@ describe("ApplicationDetailPage", () => {
   describe("LIFECYCLE gating", () => {
     it("omits the delivery timeline when the class is NOT_CONFIGURED", async () => {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
       expect(
         screen.queryByRole("heading", { name: /Delivery timeline/i })
       ).not.toBeInTheDocument()
@@ -376,7 +382,7 @@ describe("ApplicationDetailPage", () => {
     mockClient.getDataSources.mockRejectedValue(new Error("unimplemented"))
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     expect(
       screen.queryByRole("heading", { name: /Delivery timeline/i })
@@ -404,7 +410,7 @@ describe("ApplicationDetailPage", () => {
   it("moves between sub-tabs and shows the release history behind Releases", async () => {
     const user = userEvent.setup()
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
       "aria-selected",
@@ -442,7 +448,7 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     await user.click(screen.getByRole("button", { name: "Tree" }))
     expect(await screen.findByRole("treegrid", { name: "Resource tree" })).toBeInTheDocument()
@@ -480,7 +486,7 @@ describe("ApplicationDetailPage", () => {
     mockClient.getResourceTreeDetailed.mockResolvedValue({ nodes: [] })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
   })
@@ -488,7 +494,7 @@ describe("ApplicationDetailPage", () => {
   it("asks the server to sync and reports the outcome", async () => {
     const user = userEvent.setup()
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     await user.click(screen.getByRole("button", { name: "Sync now" }))
 
@@ -506,7 +512,7 @@ describe("ApplicationDetailPage", () => {
     globalThis.EventSource = vi.fn() as unknown as typeof globalThis.EventSource
     try {
       render(<ApplicationDetailPage />)
-      await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+      await findApplication()
       expect(mockClient.getApplication).toHaveBeenCalledTimes(1)
 
       window.dispatchEvent(new Event("focus"))
@@ -577,7 +583,7 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     const badge = screen.getByRole("button", { name: "Window blocked" })
     await user.click(badge)
@@ -667,7 +673,7 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     await user.click(screen.getByRole("tab", { name: "Releases" }))
     await user.click(await screen.findByRole("button", { name: /Review rollback for rel-281/i }))
@@ -773,7 +779,7 @@ describe("ApplicationDetailPage", () => {
     })
 
     render(<ApplicationDetailPage />)
-    await screen.findByRole("heading", { level: 1, name: "checkout-api" })
+    await findApplication()
 
     await user.click(screen.getByRole("button", { name: "Approval required" }))
     expect(mockClient.getApplicationPromotion).toHaveBeenCalledWith({

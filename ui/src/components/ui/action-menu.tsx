@@ -27,7 +27,7 @@ export interface ActionMenuGroup {
 }
 
 /**
- * Gamma Action menu, adapted to the console's paper/steel vocabulary.
+ * The console's action menu.
  *
  * A menu button for a compact set of row or object actions: the trigger stays
  * visible, the panel names what each action does, and a shortcut makes the
@@ -113,8 +113,8 @@ export function ActionMenu({
         onClick={() => (open ? closeMenu(false) : openMenu(true))}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "inline-flex h-[26px] min-w-[26px] cursor-pointer items-center justify-center gap-1 border border-rule bg-card px-1.5",
-          "text-muted-foreground hover:bg-inset hover:text-foreground",
+          "inline-flex h-9 min-w-9 cursor-pointer items-center justify-center gap-2 rounded-[4px] border border-rule-strong bg-card px-2",
+          "text-foreground hover:bg-inset",
           "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           "pointer-coarse:size-11 pointer-coarse:justify-center pointer-coarse:px-0",
           "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-card",
@@ -122,7 +122,7 @@ export function ActionMenu({
         )}
       >
         {trigger ?? (
-          <MoreHorizontal className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
+          <MoreHorizontal className="size-[18px]" strokeWidth={2} aria-hidden="true" />
         )}
       </button>
 
@@ -133,7 +133,7 @@ export function ActionMenu({
           role="menu"
           aria-labelledby={triggerId}
           className={cn(
-            "absolute top-[calc(100%+4px)] z-50 min-w-[224px] border border-rule-strong bg-card shadow-dropdown",
+            "absolute top-[calc(100%+4px)] z-50 min-w-[224px] rounded-[6px] border border-rule bg-popover p-2 shadow-popover",
             "motion-safe:animate-[menu-panel-in_120ms_var(--ease-out-quart)]",
             align === "end" ? "right-0" : "left-0"
           )}
@@ -143,10 +143,10 @@ export function ActionMenu({
               key={group.id}
               role="group"
               aria-label={group.label}
-              className="border-b border-rule-faint last:border-b-0"
+              className="not-last:mb-1.5 not-last:border-b not-last:border-rule not-last:pb-1.5"
             >
               {group.label ? (
-                <p className="px-2.5 pt-2 pb-1 font-mono text-kicker tracking-[0.14em] text-neutral-600 uppercase">
+                <p className="px-2.5 pt-1.5 pb-0.5 text-meta font-medium text-muted-foreground">
                   {group.label}
                 </p>
               ) : null}
@@ -172,7 +172,7 @@ export function ActionMenu({
                       handleEntryKeyDown(event, position)
                     }}
                     className={cn(
-                      "flex w-full items-start gap-3 px-2.5 py-1.5 text-left text-chip",
+                      "flex w-full items-start gap-3 cursor-pointer rounded-[4px] px-2.5 py-[7px] text-left",
                       "focus-visible:bg-inset focus-visible:outline-none",
                       "hover:bg-inset",
                       item.danger ? "text-status-failed-text" : "text-foreground",
@@ -190,7 +190,7 @@ export function ActionMenu({
                     {item.shortcut ? (
                       <span
                         aria-hidden="true"
-                        className="mt-px flex-none font-mono text-meta text-neutral-600"
+                        className="mt-px flex-none font-mono text-meta text-muted-foreground"
                       >
                         {item.shortcut}
                       </span>

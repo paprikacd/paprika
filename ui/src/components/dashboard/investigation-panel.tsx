@@ -119,7 +119,7 @@ export function InvestigationPanel({
           <div>
             <div className="flex items-center gap-2">
               <Sparkles className="size-4 text-muted-foreground" aria-hidden />
-              <h2 className="font-cond text-card font-semibold tracking-[0.05em] uppercase">
+              <h2 className="font-cond text-count font-semibold tracking-[0.05em] uppercase">
                 Investigation
               </h2>
             </div>

@@ -157,8 +157,9 @@ describe("PipelineDetailPage", () => {
 
   it("polls rather than opening an event stream, and refetches on focus", async () => {
     render(<PipelineDetailPage />)
+    await screen.findByText("Elapsed")
     expect(
-      await screen.findByRole("heading", { name: "checkout-api-build", level: 1 })
+      screen.getByRole("heading", { name: "checkout-api-build", level: 1 })
     ).toBeInTheDocument()
     expect(mockClient.getPipeline).toHaveBeenCalledTimes(1)
     expect(globalThis.EventSource).not.toHaveBeenCalled()

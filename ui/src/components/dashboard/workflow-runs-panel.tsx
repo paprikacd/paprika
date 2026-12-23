@@ -314,7 +314,7 @@ export function WorkflowRunsPanel({
 
       {runs.length === 0 ? (
         <Blueprint>
-          <BoardHeader index="01" title="Durable workflow runs" meta="0 runs in scope" />
+          <BoardHeader title="Durable workflow runs" meta="0 runs in scope" />
           <EmptyState
             compact
             icon={Layers}
@@ -326,7 +326,7 @@ export function WorkflowRunsPanel({
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           {/* 01 · Durable Run Catalogue */}
           <Blueprint className="w-full lg:w-72 lg:shrink-0">
-            <BoardHeader index="01" title="Durable runs" meta={`${runs.length} runs`} />
+            <BoardHeader title="Durable runs" meta={`${runs.length} runs`} />
             <ul className="divide-y divide-rule-soft" aria-label="Durable workflow runs">
               {runs.map((r) => {
                 const selected = r.runId === selectedRunId

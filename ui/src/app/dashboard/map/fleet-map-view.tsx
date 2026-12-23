@@ -19,6 +19,7 @@ import {
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { STATUS_TONES, toneRank, type StatusTone } from "@/lib/status-tone"
 import { useFleetData } from "@/lib/use-fleet-data"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 /**
  * The fleet map: stages or projects down the side, clusters across the top,
@@ -119,17 +120,12 @@ export function FleetMapView() {
   const legend = useMemo(() => legendTones(result?.cells ?? []), [result])
 
   return (
-    <div className="px-5 pt-4 pb-8">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-5 gap-y-3">
-        <div>
-          <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-            Topology
-          </p>
-          <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-            Cluster &amp; fleet map
-          </h1>
-        </div>
-        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+    <div>
+      <PageHead
+        title="Fleet map"
+        say="Every target, by where it runs and how it is."
+        actions={
+          <>
           {legend.length > 0 ? (
             <ul aria-label="Health legend" className="flex items-center gap-2.5">
               {legend.map((tone) => (
@@ -150,9 +146,10 @@ export function FleetMapView() {
             onValueChange={setRows}
             className="h-7"
           />
-        </div>
-      </div>
-
+        </>
+        }
+      />
+      <PageBody>
       <FleetStateNotice status={fleet.status} />
 
       {result ? (
@@ -171,6 +168,7 @@ export function FleetMapView() {
         regions are not part of the fleet index; the Clusters page reports
         whatever the inventory source provides.
       </p>
+      </PageBody>
     </div>
   )
 }

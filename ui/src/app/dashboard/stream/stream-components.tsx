@@ -323,7 +323,7 @@ export const FocusTargetStrip = memo(function FocusTargetStrip({
                     className={cn(
                       "inline-flex h-6 cursor-pointer items-center gap-1 border px-2 font-cond text-meta font-medium",
                       target.pinned || target.tier === FocusTier.PINNED
-                        ? "border-steel-700 bg-steel-700 text-ink-on hover:bg-steel-800"
+                        ? "border-primary bg-primary text-primary-foreground"
                         : "border-rule bg-card text-foreground hover:bg-inset",
                       "disabled:opacity-45",
                     )}
@@ -978,7 +978,7 @@ export const AnomalyEventCard = memo(function AnomalyEventCard({
                 type="button"
                 onClick={() => onResolve(anomaly.id)}
                 disabled={busy}
-                className="inline-flex h-6 cursor-pointer items-center gap-1 border border-steel-700 bg-steel-700 px-2 font-cond text-meta font-medium text-ink-on hover:bg-steel-800 disabled:opacity-45"
+                className="inline-flex h-6 cursor-pointer items-center gap-1 border border-primary bg-primary px-2 font-cond text-meta font-medium text-primary-foreground disabled:opacity-45"
               >
                 <CheckCircle2 className="size-3" />
                 Resolve

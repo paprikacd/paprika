@@ -157,7 +157,7 @@ describe("ObservabilityView", () => {
     }
     for (const [name, , tone] of states) {
       const row = within(table).getByRole("row", { name: new RegExp(name) })
-      expect(within(row).getByText(labels[name])).toHaveAttribute(
+      expect(within(row).getByText(labels[name]).parentElement).toHaveAttribute(
         "data-tone",
         tone,
       )

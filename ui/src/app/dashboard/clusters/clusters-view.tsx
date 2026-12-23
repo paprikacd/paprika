@@ -39,6 +39,7 @@ import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { useConnection } from "@/lib/connection-context"
 import { STATUS_TONES, type StatusTone } from "@/lib/status-tone"
 import { useFleetData } from "@/lib/use-fleet-data"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 /**
  * Clusters, as this server can actually describe them.
@@ -119,22 +120,18 @@ export function ClustersView({ client }: ClustersViewProps) {
   })
 
   return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Clusters
-        </h1>
-      </header>
+    <div>
+      <PageHead
+        title="Clusters"
+        say="Where your applications run."
+      />
+      <PageBody>
 
       <FleetStateNotice status={fleet.status} />
 
       {result ? (
         <Blueprint>
           <BoardHeader
-            index="01"
             title="Clusters in the fleet index"
             meta={`${counter.format(referenced.length)} referenced · gen ${result.indexGeneration.toString()}`}
           />
@@ -209,7 +206,7 @@ export function ClustersView({ client }: ClustersViewProps) {
         </Blueprint>
       ) : null}
 
-      <div className="mt-4">
+      <div>
         <RegistrationsBoard
           reading={inventory}
           isProbing={probe.isLoading}
@@ -218,6 +215,7 @@ export function ClustersView({ client }: ClustersViewProps) {
           failed={clusters.isError}
         />
       </div>
+      </PageBody>
     </div>
   )
 }
@@ -287,7 +285,7 @@ function RegistrationsBoard({
   if (failed) {
     return (
       <Blueprint>
-        <BoardHeader index="02" title="Registered clusters" />
+        <BoardHeader title="Registered clusters" />
         <p role="alert" className="px-3.5 py-5 text-reason text-muted-foreground">
           Paprika could not read its cluster registrations, so this board is not
           shown. Nothing here is missing; it is unknown.
@@ -300,7 +298,7 @@ function RegistrationsBoard({
   if (rows.length === 0) {
     return (
       <Blueprint>
-        <BoardHeader index="02" title="Registered clusters" />
+        <BoardHeader title="Registered clusters" />
         <p role="status" className="px-3.5 py-5 text-reason text-muted-foreground">
           {includesUnreferenced
             ? "No cluster is registered on this control plane."
@@ -314,7 +312,6 @@ function RegistrationsBoard({
   return (
     <Blueprint>
       <BoardHeader
-        index="02"
         title="Registered clusters"
         meta={`${counter.format(rows.length)} registered`}
         actions={
@@ -364,7 +361,7 @@ function ClusterCard({
         <div>
           <Link
             href={clusterDetailHref(cluster)}
-            className="font-cond text-card font-semibold tracking-[0.03em] text-foreground"
+            className="font-cond text-count font-semibold tracking-[0.03em] text-foreground"
           >
             {name}
           </Link>

@@ -210,7 +210,6 @@ export function RunInspectorDrawer({
   return (
     <Blueprint>
       <BoardHeader
-        index="INSPECTOR"
         title={
           inspector
             ? `Run Inspector · ${inspector.pinnedWorkflowTitle || inspector.pinnedWorkflowId} v${inspector.pinnedWorkflowVersion}`

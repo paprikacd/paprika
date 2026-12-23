@@ -190,7 +190,7 @@ export function AttentionBoard({
                 <span className="flex items-baseline gap-1.5">
                   <Link
                     href={applicationHref(identity)}
-                    className="truncate font-cond text-card font-semibold tracking-[0.02em] text-foreground"
+                    className="truncate font-cond text-count font-semibold tracking-[0.02em] text-foreground"
                   >
                     {name}
                   </Link>

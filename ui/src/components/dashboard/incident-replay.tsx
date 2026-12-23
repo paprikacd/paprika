@@ -807,7 +807,6 @@ export function IncidentReplay({
   return (
     <Blueprint>
       <BoardHeader
-        index="RP"
         title="Incident replay"
         meta={`${namespace}/${application} · paused-first`}
       />

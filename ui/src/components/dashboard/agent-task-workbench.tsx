@@ -273,7 +273,6 @@ export function AgentTaskWorkbench({
       {/* 01 · Stubbed Safety & Evidence Fixture Evaluations */}
       <Blueprint>
         <BoardHeader
-          index="01"
           title="Bounded agent safety fixtures"
           meta="Stubbed · no production calls"
         />
@@ -325,7 +324,7 @@ export function AgentTaskWorkbench({
       {/* 02 · Task List + Bounded Agent Task Inspector */}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
         <Blueprint className="w-full lg:w-72 lg:shrink-0">
-          <BoardHeader index="02" title="Agent tasks" meta={`${tasks.length} persisted`} />
+          <BoardHeader title="Agent tasks" meta={`${tasks.length} persisted`} />
           {tasks.length === 0 ? (
             <div className="p-3.5 text-note text-neutral-600">
               No persisted agent tasks in this scope yet. Inspect any stubbed safety fixture above or create a task via <code className="font-mono text-meta">paprika agents</code>.

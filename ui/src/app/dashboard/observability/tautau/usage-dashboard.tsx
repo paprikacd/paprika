@@ -1,12 +1,13 @@
 "use client"
 
 import { useQuery } from "@tanstack/react-query"
-import Link from "next/link"
 import { RefreshCw } from "lucide-react"
 
 import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
 import { StatusPill } from "@/components/ui/status-chip"
 import { useAuth } from "@/lib/auth-context"
+import { PageBody, PageHead } from "@/components/line/page-head"
+import { ConsoleButton } from "@/components/ui/console-button"
 
 type Series = [number, number][]
 type Check = { name: string; state: "healthy" | "failing"; ms?: number }
@@ -152,21 +153,21 @@ export function UsageDashboard() {
   })
   const snapshot = usage.data
   const stale = !!snapshot && (usage.isError || usage.dataUpdatedAt / 1000 - snapshot.observedAt > 180)
-  return <main className="mx-auto max-w-screen-2xl space-y-4 px-5 pb-8 pt-4">
-    <header className="flex flex-wrap items-end justify-between gap-3 border-b border-rule pb-4">
-      <div>
-        <Link href="/dashboard/observability/" className="text-note text-muted-foreground underline underline-offset-4">Observability</Link>
-        <h1 className="mt-1 font-cond text-title font-semibold leading-none">tautau</h1>
-        <p className="mt-2 text-note text-muted-foreground">Production usage and health</p>
-      </div>
-      <div className="flex items-center gap-3">
+  return <div>
+    <PageHead
+      title="tautau"
+      say="Production usage and health."
+      crumbs={[{ label: "tautau" }]}
+      actions={
+        <>
         {snapshot && <span role="status" className="text-meta text-muted-foreground">{stale ? "Last known data · " : "Checked "}{date(new Date(snapshot.observedAt * 1000).toISOString())}</span>}
-        <button type="button" disabled={usage.isFetching || !idToken} onClick={() => void usage.refetch()}
-          className="inline-flex h-10 items-center gap-2 rounded-md border border-rule bg-background px-3 text-note hover:bg-muted disabled:opacity-50">
+        <ConsoleButton disabled={usage.isFetching || !idToken} onClick={() => void usage.refetch()}>
           <RefreshCw size={15} aria-hidden="true" className={usage.isFetching ? "motion-safe:animate-spin" : undefined} /> Refresh
-        </button>
-      </div>
-    </header>
+        </ConsoleButton>
+      </>
+      }
+    />
+    <PageBody>
     {snapshot ? <>
       <dl className="grid grid-cols-2 divide-x divide-rule rounded-lg border border-rule bg-card lg:grid-cols-4">
         <Metric label="API latency" value={last(snapshot.backend.latency) == null ? "—" : amount(last(snapshot.backend.latency)! * 1000) + " ms"} description="95th percentile · five-minute window" />
@@ -189,5 +190,6 @@ export function UsageDashboard() {
     </> : <div className="rounded-lg border border-rule bg-card p-6 text-note text-muted-foreground" role={usage.isError ? "alert" : "status"}>
       {usage.isError ? usage.error.message : isLoading || idToken ? "Loading production signals…" : "Sign in to view production signals."}
     </div>}
-  </main>
+    </PageBody>
+  </div>
 }

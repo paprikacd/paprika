@@ -124,7 +124,7 @@ Follow the Observe skill for rate limits and authoring. Read the saved dashboard
 
 ## Fleet console
 
-The core console uses the light Tailwind/Blueprint shell. Insights owns its scoped Gamma themes. Reuse the existing status, data, navigation and auth components. Show trends only for real time series. Keep demo data out of production.
+The core console is drawn as one line: see `.impeccable.md` for its look and `ui/src/components/line/` for the parts every page uses. Insights owns its scoped Gamma themes. Reuse the existing status, data, navigation and auth components. Show trends only for real time series. Keep demo data out of production.
 
 `GetSystemStatus` returns whole-fleet totals regardless of URL filters. `QueryApplications` respects the filters. Label scope and leave missing data unavailable. Inspect Playwright screenshots at 1440px and 390px for overflow, legibility and selection.
 

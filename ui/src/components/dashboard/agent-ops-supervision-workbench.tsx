@@ -136,7 +136,6 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
     <div className="space-y-4">
       <Blueprint>
         <BoardHeader
-          index="STUDY 12 · AGENT OPERATIONS"
           title="Agents at work — incident supervision"
           meta={`${board.incidentCaseId || "Live fleet"} · Query budget ${board.queryBudgetUsed}/${board.queryBudgetLimit}`}
         />
@@ -190,7 +189,6 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         {/* Specialist Work Ledger (stable ordering & coordinates) */}
         <Blueprint>
           <BoardHeader
-            index="ORDERED WORK LEDGER"
             title="Specialist investigation streams"
             meta={`Graph positions locked · ${board.streams.length} streams`}
           />
@@ -251,7 +249,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         {/* Right: Findings & Explicit Disagreement / Sampling Comparison */}
         <div className="min-w-0 space-y-4">
           <Blueprint>
-            <BoardHeader index="SHARED CASE FINDINGS" title={board.leadingHypothesisSummary} meta={board.incidentCaseId || namespace || "fleet"} />
+            <BoardHeader title={board.leadingHypothesisSummary} meta={board.incidentCaseId || namespace || "fleet"} />
             <div className="space-y-2 p-3 text-xs">
               <div className="grid grid-cols-2 gap-2 font-mono text-[11px]">
                 <div className="border border-rule bg-inset/40 p-2">
@@ -281,7 +279,6 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           {selectedConflict ? (
             <Blueprint>
               <BoardHeader
-                index="SURFACED DISAGREEMENT"
                 title={selectedConflict.title}
                 meta={`Receipt: ${selectedConflict.sourceReceiptStatus}`}
               />

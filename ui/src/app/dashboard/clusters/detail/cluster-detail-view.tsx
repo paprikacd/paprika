@@ -25,6 +25,8 @@ import {
 import { getFleetClient } from "@/lib/fleet-client"
 import { serializeFleetQuery, mergeFleetQuery, parseFleetQuery } from "@/lib/fleet-query"
 import { STATUS_TONES, type StatusTone } from "@/lib/status-tone"
+import { PageBody, PageHead } from "@/components/line/page-head"
+import { LineState } from "@/components/line/line-state"
 
 /**
  * One cluster registration, in full.
@@ -67,6 +69,7 @@ export function ClusterDetailView({ client }: ClusterDetailViewProps) {
   if (namespace === "" || name === "") {
     return (
       <Notice
+        kind="empty"
         title="No cluster named"
         body="Open a cluster from the clusters page, or add ?namespace= and ?name= to the URL."
       />
@@ -76,6 +79,7 @@ export function ClusterDetailView({ client }: ClusterDetailViewProps) {
   if (cluster.isError) {
     return (
       <Notice
+        kind="error"
         title="Cluster unavailable"
         body="Paprika could not read this cluster registration. Nothing here is missing; it is unknown."
       />
@@ -84,7 +88,7 @@ export function ClusterDetailView({ client }: ClusterDetailViewProps) {
 
   const record = cluster.data?.cluster
   if (!record) {
-    return <Notice title="Loading cluster" body={`Reading ${namespace}/${name}.`} />
+    return <Notice kind="loading" title="Loading cluster" body={`Reading ${namespace}/${name}.`} />
   }
 
   return <ClusterDetail cluster={record} client={resolved} />
@@ -101,32 +105,32 @@ function ClusterDetail({
   const displayName = cluster.displayName || identity?.name || "unknown"
 
   return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 flex items-center gap-2.5 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          {displayName}
-          <StatusPill
-            tone={connectionTone(cluster.connection, cluster.phase)}
-            label={connectionLabel(cluster.connection)}
-          />
-        </h1>
-        {identity ? (
-          <p className="mt-1 font-mono text-meta text-neutral-600">
-            {identity.namespace}/{identity.name} · {modeLabel(cluster.mode)}
-            {cluster.kubernetesVersion
-              ? ` · ${cluster.kubernetesVersion}`
-              : " · version not reported"}
-          </p>
-        ) : null}
-      </header>
+    <div>
+      <PageHead
+        title={displayName}
+        say={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <StatusPill
+              tone={connectionTone(cluster.connection, cluster.phase)}
+              label={connectionLabel(cluster.connection)}
+            />
+            {identity ? (
+              <span>
+                {identity.namespace}/{identity.name}, {modeLabel(cluster.mode)}
+                {cluster.kubernetesVersion
+                  ? `, Kubernetes ${cluster.kubernetesVersion}`
+                  : ", version not reported"}
+              </span>
+            ) : null}
+          </span>
+        }
+        crumbs={[{ label: displayName }]}
+      />
+      <PageBody>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Blueprint>
           <BoardHeader
-            index="01"
             title="Management policies"
             meta={`${cluster.managementPolicies.length} granted`}
           />
@@ -154,7 +158,7 @@ function ClusterDetail({
 
         {cluster.satellite ? (
           <Blueprint>
-            <BoardHeader index="02" title="Satellite" />
+            <BoardHeader title="Satellite" />
             <dl className="grid grid-cols-2 gap-x-3.5 gap-y-1.5 px-3.5 py-3 text-note">
               <Field label="Autonomy" value={cluster.satellite.autonomy || "not reported"} />
               <Field
@@ -185,7 +189,6 @@ function ClusterDetail({
 
         <Blueprint>
           <BoardHeader
-            index="03"
             title="Capacity"
             meta={cluster.capacity?.usageProvider || undefined}
           />
@@ -207,7 +210,6 @@ function ClusterDetail({
 
         <Blueprint>
           <BoardHeader
-            index="04"
             title="Inventory"
             meta={inventoryStateLabel(cluster.inventory?.state)}
           />
@@ -248,7 +250,6 @@ function ClusterDetail({
         <div className="mt-4">
           <Blueprint>
             <BoardHeader
-              index="05"
               title={cluster.provider.type ? `${cluster.provider.type} node pools` : "Node pools"}
               meta={cluster.provider.region || undefined}
             />
@@ -294,7 +295,6 @@ function ClusterDetail({
           <CapacityScenarioPlanner
             namespace={identity.namespace}
             clusterName={identity.name}
-            boardIndex="06"
             client={client}
           />
         </div>
@@ -302,7 +302,7 @@ function ClusterDetail({
 
       <div className="mt-4">
         <Blueprint>
-          <BoardHeader index="07" title="Applications on this cluster" />
+          <BoardHeader title="Applications on this cluster" />
           <p className="px-3.5 py-3 text-reason text-muted-foreground">
             <Link href={applicationsHref(cluster)} className="underline">
               Open the applications targeting this cluster
@@ -310,6 +310,7 @@ function ClusterDetail({
           </p>
         </Blueprint>
       </div>
+      </PageBody>
     </div>
   )
 }
@@ -337,16 +338,22 @@ function Field({ label, value }: { label: string; value: string }) {
   )
 }
 
-function Notice({ title, body }: { title: string; body: string }) {
+function Notice({
+  kind,
+  title,
+  body,
+}: {
+  kind: "loading" | "empty" | "error"
+  title: string
+  body: string
+}) {
   return (
-    <div className="px-5 pt-4 pb-8">
-      <Blueprint>
-        <BoardHeader index="01" title={title} />
-        <p role="status" className="px-3.5 py-4 text-reason text-muted-foreground">
-          {body}
-        </p>
-      </Blueprint>
-    </div>
+    <>
+      <PageHead title="Cluster" line={false} />
+      <LineState kind={kind} title={title} className="mt-6">
+        {body}
+      </LineState>
+    </>
   )
 }
 

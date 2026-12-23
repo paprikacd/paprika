@@ -1,6 +1,6 @@
 "use client"
 
-import { Command } from "lucide-react"
+import { Search } from "lucide-react"
 import {
   useCallback,
   useEffect,
@@ -34,6 +34,8 @@ export interface QuickCommandProps {
   defaultOpen?: boolean
   onOpenChange?: (open: boolean) => void
   label?: string
+  /** The word on the trigger, when `label` is too long for it. */
+  triggerText?: string
   placeholder?: string
   emptyState?: ReactNode
   /**
@@ -58,7 +60,7 @@ function matches(item: QuickCommandItem, query: string): boolean {
 }
 
 /**
- * Gamma Quick command, adapted to the console's paper/steel vocabulary.
+ * The console's quick command.
  *
  * A keyboard-first action launcher: one search field, grouped results, a
  * roving selection, and a shortcut that opens the same dialog from anywhere.
@@ -74,6 +76,7 @@ export function QuickCommand({
   defaultOpen = false,
   onOpenChange,
   label = "Search commands",
+  triggerText = label,
   placeholder = "Search commands…",
   emptyState = "Nothing matches that search.",
   filterItems = true,
@@ -193,16 +196,14 @@ export function QuickCommand({
         aria-expanded={open}
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex h-[26px] cursor-pointer items-center gap-1.5 border border-rule bg-card px-2",
-          "font-mono text-meta text-muted-foreground hover:bg-inset hover:text-foreground",
-          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "inline-flex h-9 cursor-pointer items-center gap-2 rounded-[4px] px-3 font-medium hover:bg-inset",
           "pointer-coarse:h-11"
         )}
       >
-        <Command className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
-        <span className="hidden sm:inline">{label}</span>
+        <Search className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
+        <span className="hidden sm:inline">{triggerText}</span>
         {shortcut ? (
-          <kbd className="hidden rounded-[2px] border border-rule px-1 font-mono text-meta text-neutral-600 sm:inline">
+          <kbd className="hidden rounded-[3px] border border-rule px-[5px] py-px font-mono text-[11px] leading-[14px] text-muted-foreground sm:inline">
             {SHORTCUT_LABEL}
           </kbd>
         ) : null}
@@ -210,7 +211,7 @@ export function QuickCommand({
 
       {open ? (
         <div
-          className="fixed inset-0 z-100 flex items-start justify-center bg-foreground/20 px-4 pt-[12vh] pb-8"
+          className="fixed inset-0 z-100 flex items-start justify-center bg-[rgba(15,17,21,0.44)] px-4 pt-[12vh] pb-8"
           onPointerDown={(event) => {
             if (event.target === event.currentTarget) setOpen(false)
           }}
@@ -219,10 +220,10 @@ export function QuickCommand({
             role="dialog"
             aria-modal="true"
             aria-label={label}
-            className="flex max-h-[70vh] w-full max-w-[520px] flex-col border border-rule-strong bg-card shadow-dropdown"
+            className="flex max-h-[70vh] w-full max-w-[520px] flex-col overflow-hidden rounded-[6px] border border-rule bg-popover shadow-popover"
           >
-            <div className="flex items-center gap-2 border-b border-rule px-3 py-2">
-              <Command className="size-3.5 shrink-0 text-neutral-600" strokeWidth={1.5} aria-hidden="true" />
+            <div className="flex items-center gap-2.5 border-b border-rule px-4 py-3">
+              <Search className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
               <input
                 ref={inputRef}
                 type="text"
@@ -240,11 +241,11 @@ export function QuickCommand({
                 }}
                 onKeyDown={handleInputKeyDown}
                 className={cn(
-                  "min-w-0 flex-1 border-0 bg-transparent text-console outline-none",
+                  "min-w-0 flex-1 border-0 bg-transparent text-name outline-none",
                   "placeholder:text-neutral-500"
                 )}
               />
-              <kbd className="flex-none rounded-[2px] border border-rule px-1 font-mono text-meta text-neutral-600">
+              <kbd className="flex-none rounded-[3px] border border-rule px-[5px] py-px font-mono text-[11px] leading-[14px] text-muted-foreground">
                 Esc
               </kbd>
             </div>
@@ -253,14 +254,14 @@ export function QuickCommand({
               id={`${baseId}-listbox`}
               role="listbox"
               aria-label={label}
-              className="min-h-0 flex-1 overflow-y-auto py-1"
+              className="min-h-0 flex-1 overflow-y-auto p-2"
             >
               {groups.length === 0 ? (
                 <p className="px-3 py-3 text-note text-muted-foreground">{emptyState}</p>
               ) : (
                 groups.map((group) => (
                   <div key={group.group} role="group" aria-label={group.group}>
-                    <p className="px-3 pt-1.5 pb-1 font-mono text-kicker tracking-[0.14em] text-neutral-600 uppercase">
+                    <p className="px-2.5 pt-2 pb-1 text-meta font-medium text-muted-foreground">
                       {group.group}
                     </p>
                     {group.items.map((item) => {
@@ -278,12 +279,12 @@ export function QuickCommand({
                           }}
                           onPointerEnter={() => setActiveIndex(optionIndex)}
                           className={cn(
-                            "flex cursor-pointer items-center gap-3 px-3 py-1.5",
+                            "flex cursor-pointer items-center gap-3 rounded-[4px] px-2.5 py-1.5",
                             active ? "bg-inset" : "hover:bg-inset"
                           )}
                         >
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-chip">{item.label}</span>
+                            <span className="block truncate font-medium">{item.label}</span>
                             {item.description ? (
                               <span className="block truncate text-note text-muted-foreground">
                                 {item.description}

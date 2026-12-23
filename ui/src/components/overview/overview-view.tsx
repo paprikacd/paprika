@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { Seg } from "@/components/ui/seg"
-import { DataClass } from "@/gen/paprika/v1/api_pb"
+import { DataClass, FleetHealth, type GetSystemStatusResponse } from "@/gen/paprika/v1/api_pb"
 import { fromQueryApplicationsResponse } from "@/lib/fleet-client"
 import { useConnection } from "@/lib/connection-context"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
@@ -39,6 +39,8 @@ import {
   useOverviewData,
   type OverviewClient,
 } from "./use-overview-data"
+import { PageBody, PageHead } from "@/components/line/page-head"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 
 const POSTURE_FORMATS = [
   { value: "bars" as const, label: "Bars" },
@@ -46,9 +48,9 @@ const POSTURE_FORMATS = [
 ]
 
 /**
- * The operations overview: six numbered boards over one fleet index.
+ * The operations overview: six boards over one fleet index.
  *
- * Boards 02 and 03 are exact — `GetSystemStatus` buckets the whole index
+ * Posture and attention are exact — `GetSystemStatus` buckets the whole index
  * server-side and ranks the attention window there. Everything else is gated on
  * `GetDataSources`, so a board whose data class is not configured is absent
  * from the page rather than present and empty.
@@ -138,48 +140,34 @@ export function OverviewView({
     BOARD_DEFINITIONS.find((board) => board.id === id)!
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-5 pb-8">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-            Fleet · all projects
-          </p>
-          <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-            Operations overview
-          </h1>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setCustomising((current) => !current)}
-            aria-pressed={customising}
-            className={cn(
-              "inline-flex h-8 cursor-pointer items-center border px-3 font-cond text-label font-semibold",
-              customising
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-rule text-foreground hover:bg-foreground/[0.07]"
-            )}
-          >
-            {customising ? "Done" : "Customise"}
-          </button>
-          <Link
-            href={inventoryHref(state)}
-            className="inline-flex h-8 items-center border border-primary bg-primary px-3 font-cond text-label font-semibold text-primary-foreground no-underline hover:no-underline"
-          >
-            Open inventory
-          </Link>
-        </div>
-      </div>
+    <div>
+      <PageHead
+        title={status ? headline(status.attentionTotal) : "Overview"}
+        say={status ? standing(status) : undefined}
+        actions={
+          <>
+            <ConsoleButton
+              tone={customising ? "primary" : "quiet"}
+              aria-pressed={customising}
+              onClick={() => setCustomising((current) => !current)}
+            >
+              {customising ? "Done" : "Arrange"}
+            </ConsoleButton>
+            <Link href={inventoryHref(state)} className={consoleButtonClass()}>
+              Open all applications
+            </Link>
+          </>
+        }
+      />
+      <PageBody>
 
       {customising ? (
         <div
           role="group"
           aria-label="Boards"
-          className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border border-dashed border-primary bg-scope-active px-3.5 py-2.5"
+          className="flex flex-wrap items-center gap-x-4 gap-y-2.5 bg-inset px-3.5 py-2.5"
         >
-          <span className="font-mono text-kicker tracking-[0.16em] text-steel-800 uppercase">
-            Boards
-          </span>
+          <span className="text-note font-medium">Boards</span>
           <div className="flex flex-wrap gap-1.5">
             {BOARD_DEFINITIONS.map((board) => {
               const shown = !layout.isHidden(board.id)
@@ -196,15 +184,12 @@ export function OverviewView({
                       : "border-rule bg-card text-muted-foreground line-through"
                   )}
                 >
-                  <span aria-hidden="true" className="font-mono text-kicker opacity-70">
-                    {board.index}
-                  </span>
                   {board.chip}
                 </button>
               )
             })}
           </div>
-          <p className="flex-1 text-note text-steel-800">
+          <p className="flex-1 text-note text-muted-foreground">
             Click a board to show or hide it. Hidden boards keep their settings.
             Layout is saved in this browser.
           </p>
@@ -223,7 +208,6 @@ export function OverviewView({
       {showLifecycle ? (
         <OverviewBoard
           {...boardProps("lifecycle")}
-          index={definition("lifecycle").index}
           title={definition("lifecycle").title}
           meta={
             isStale(lifecycleSource?.state) ? (
@@ -255,7 +239,7 @@ export function OverviewView({
       {showPosture || showAttention ? (
         <div
           className={cn(
-            "grid gap-4",
+            "grid gap-x-10 gap-y-8",
             showPosture && showAttention
               ? "lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.25fr)]"
               : "grid-cols-1"
@@ -264,7 +248,6 @@ export function OverviewView({
           {showPosture ? (
             <OverviewBoard
               {...boardProps("posture")}
-              index={definition("posture").index}
               title={definition("posture").title}
               controls={
                 <Seg
@@ -296,7 +279,6 @@ export function OverviewView({
           {showAttention ? (
             <OverviewBoard
               {...boardProps("attention")}
-              index={definition("attention").index}
               title={definition("attention").title}
               meta="ranked by blast radius"
             >
@@ -319,7 +301,7 @@ export function OverviewView({
       {showInflight || showTriggers ? (
         <div
           className={cn(
-            "grid gap-4",
+            "grid gap-x-10 gap-y-8",
             showInflight && showTriggers
               ? "lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
               : "grid-cols-1"
@@ -328,7 +310,6 @@ export function OverviewView({
           {showInflight ? (
             <OverviewBoard
               {...boardProps("inflight")}
-              index={definition("inflight").index}
               title={definition("inflight").title}
               controls={
                 historyAvailable ? (
@@ -372,7 +353,6 @@ export function OverviewView({
           {showTriggers ? (
             <OverviewBoard
               {...boardProps("triggers")}
-              index={definition("triggers").index}
               title={definition("triggers").title}
               meta="last 24h"
             >
@@ -393,7 +373,6 @@ export function OverviewView({
       {showClusters ? (
         <OverviewBoard
           {...boardProps("clusters")}
-          index={definition("clusters").index}
           title={definition("clusters").title}
           meta={
             capacitySource?.provider
@@ -420,6 +399,30 @@ export function OverviewView({
       <p className="sr-only">
         {total.toString()} {plural(Number(total), "application")} indexed.
       </p>
+      </PageBody>
     </div>
   )
+}
+
+const COUNT_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]
+
+/** The first thing to know: whether anything here is yours to deal with. */
+function headline(attention: bigint): string {
+  const count = Number(attention)
+  if (count === 0) return "Nothing needs you."
+  return `${COUNT_WORDS[count] ?? count.toLocaleString()} ${count === 1 ? "thing needs" : "things need"} you.`
+}
+
+function standing(status: GetSystemStatusResponse): string {
+  if (status.total === BigInt(0)) return "Paprika knows no applications yet."
+  const healthy = countOf(status, FleetHealth.HEALTHY)
+  const moving = countOf(status, FleetHealth.PROGRESSING)
+  const sentence = `${healthy.toLocaleString()} of ${status.total.toLocaleString()} applications are healthy`
+  return moving > BigInt(0)
+    ? `${sentence}, and ${moving.toLocaleString()} ${moving === BigInt(1) ? "is" : "are"} moving.`
+    : `${sentence}.`
+}
+
+function countOf(status: GetSystemStatusResponse, health: FleetHealth): bigint {
+  return status.health.find((bucket) => bucket.health === health)?.count ?? BigInt(0)
 }

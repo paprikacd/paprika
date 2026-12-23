@@ -18,7 +18,7 @@ describe("FleetSignalStrip", () => {
     render(<FleetSignalStrip status={status} />)
     const strip = screen.getByRole("region", { name: "Fleet signals" })
     expect(strip).toHaveAttribute("aria-busy", "false")
-    expect(strip).toHaveTextContent("Whole-fleet index · counts are not narrowed by view filters")
+    expect(strip).toHaveTextContent("Whole fleet, not narrowed by filters")
     expect(within(strip.querySelector('[data-fleet-signal="index"]') as HTMLElement).getByText("57")).toBeInTheDocument()
     expect(within(strip.querySelector('[data-fleet-signal="healthy"]') as HTMLElement).getByText("41")).toBeInTheDocument()
     expect(within(strip.querySelector('[data-fleet-signal="progressing"]') as HTMLElement).getByText("6")).toBeInTheDocument()

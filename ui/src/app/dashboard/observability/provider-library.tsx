@@ -66,7 +66,6 @@ export function ProviderLibrary({ client }: { client: ObservabilityClient }) {
   return (
     <Blueprint>
       <BoardHeader
-        index="00"
         title="Provider library"
         meta={
           types.data && types.data.state === DataState.OK

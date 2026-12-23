@@ -152,7 +152,7 @@ function ClusterCell({ cluster }: { cluster: Cluster }) {
       <div className="flex items-center justify-between gap-2.5">
         <Link
           href="/dashboard/map/"
-          className="font-cond text-card font-semibold tracking-[0.03em] text-foreground"
+          className="font-cond text-count font-semibold tracking-[0.03em] text-foreground"
         >
           {name}
         </Link>

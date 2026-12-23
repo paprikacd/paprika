@@ -22,7 +22,7 @@ export interface SplitButtonItem {
 }
 
 /**
- * Gamma Split button, adapted to the console's paper/steel vocabulary.
+ * The console's split button.
  *
  * The primary action stays one click away and the related actions live behind
  * the fused toggle: two separate controls inside one labelled group, so
@@ -115,11 +115,11 @@ export function SplitButton({
         aria-describedby={describedBy}
         onClick={onPrimary}
         className={cn(
-          "inline-flex h-[30px] cursor-pointer items-center justify-center border border-primary bg-primary px-3.5",
-          "font-cond text-label leading-[1.2] font-medium whitespace-nowrap text-primary-foreground",
-          "hover:bg-steel-700 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "inline-flex h-9 cursor-pointer items-center justify-center rounded-l-[4px] border border-action bg-action px-3.5",
+          "text-label leading-[18px] font-medium whitespace-nowrap text-on-action",
+          "hover:bg-action-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           "pointer-coarse:h-11 pointer-coarse:px-4",
-          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-primary"
+          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-action"
         )}
       >
         {label}
@@ -137,15 +137,15 @@ export function SplitButton({
         onClick={() => (open ? closeMenu(false) : openMenu(true))}
         onKeyDown={handleTriggerKeyDown}
         className={cn(
-          "inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center border border-l-0 border-primary bg-primary",
-          "text-primary-foreground hover:bg-steel-700",
+          "inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-r-[4px] border border-l-on-action/40 border-action bg-action",
+          "text-on-action hover:bg-action-hover",
           "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           "pointer-coarse:h-11 pointer-coarse:w-11",
-          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-primary",
+          "disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-action",
           open && "bg-steel-700"
         )}
       >
-        <ChevronDown className="size-3" strokeWidth={1.75} aria-hidden="true" />
+        <ChevronDown className="size-4" strokeWidth={1.75} aria-hidden="true" />
       </button>
 
       {open ? (
@@ -155,7 +155,7 @@ export function SplitButton({
           role="menu"
           aria-labelledby={toggleId}
           className={cn(
-            "absolute top-[calc(100%+4px)] z-50 min-w-[224px] border border-rule-strong bg-card shadow-dropdown",
+            "absolute top-[calc(100%+4px)] z-50 min-w-[224px] rounded-[6px] border border-rule bg-popover p-2 shadow-popover",
             "motion-safe:animate-[menu-panel-in_120ms_var(--ease-out-quart)]",
             align === "end" ? "right-0" : "left-0"
           )}
@@ -180,7 +180,7 @@ export function SplitButton({
                 handleEntryKeyDown(event, position)
               }}
               className={cn(
-                "flex w-full items-start gap-3 border-b border-rule-faint px-2.5 py-1.5 text-left text-chip last:border-b-0",
+                "flex w-full items-start gap-3 cursor-pointer rounded-[4px] px-2.5 py-[7px] text-left",
                 "hover:bg-inset focus-visible:bg-inset focus-visible:outline-none",
                 item.danger ? "text-status-failed-text" : "text-foreground",
                 item.disabled && "cursor-not-allowed opacity-45"
@@ -197,7 +197,7 @@ export function SplitButton({
               {item.shortcut ? (
                 <span
                   aria-hidden="true"
-                  className="mt-px flex-none font-mono text-meta text-neutral-600"
+                  className="mt-px flex-none font-mono text-meta text-muted-foreground"
                 >
                   {item.shortcut}
                 </span>

@@ -48,11 +48,15 @@ test("serves the compiled shell with exact links that all resolve", async ({ pag
   const expectedLinks = [
     ["Overview", "/dashboard/"],
     ["Applications", "/dashboard/applications/"],
+    // The section you are in opens its smaller stops; the others stay shut.
+    ["All applications", "/dashboard/applications/"],
+    ["Application sets", "/dashboard/applicationsets/"],
     ["Workloads", "/dashboard/workloads/"],
     ["Compute", "/dashboard/compute/"],
     ["Fleet map", "/dashboard/map/"],
     ["Stream", "/dashboard/stream/"],
     ["Insights", "/dashboard/insights/"],
+    ["Intelligence", "/dashboard/pipelines/intelligence/"],
     ["Pipelines", "/dashboard/pipelines/"],
     ["Rollouts", "/dashboard/rollouts/"],
     ["Release trains", "/dashboard/release-trains/"],
@@ -108,6 +112,8 @@ test("applies a namespaced project facet and typo-tolerant application search", 
   const sentinel = page.getByTestId("fleet-load-more-sentinel")
   await expect(sentinel).toContainText("21 loaded / 21 indexed")
 
+  // The three scopes sit behind one control in the top bar.
+  await activate(page, page.getByRole("button", { name: /^Fleet scope/ }), testInfo)
   const projectScope = page.getByRole("combobox").filter({ hasText: "Project" })
   await expect(projectScope).toHaveCount(1)
   await activate(page, projectScope, testInfo)
@@ -117,6 +123,8 @@ test("applies a namespaced project facet and typo-tolerant application search", 
 
   await expect.poll(() => queryValues(page, "project")).toEqual([projectKey])
   await expect(sentinel).toContainText("9 loaded / 9 indexed")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog", { name: "Fleet scope" })).toHaveCount(0)
 
   // The chip toolbar replaced the checkbox fieldsets. A chip's count is what
   // selecting it yields — facets are self-excluding — so the count printed on
@@ -239,7 +247,7 @@ test("keeps the fleet-wide instrument summary truthful and readable on desktop a
   await expect(strip).toBeVisible()
   await expect(strip).toHaveAttribute("aria-busy", "false")
   await expect(strip.locator("[data-fleet-signal]")).toHaveCount(4)
-  await expect(strip).toContainText("Whole-fleet index")
+  await expect(strip).toContainText("Whole fleet, not narrowed by filters")
   await expect(strip.getByText("Indexed applications")).toBeVisible()
   await expect(strip.getByText("Healthy", { exact: true })).toBeVisible()
   await expect(strip.getByText("Progressing", { exact: true })).toBeVisible()
@@ -277,9 +285,9 @@ test("opens a real Application deep link from highest-impact attention", async (
 }, testInfo) => {
   await page.goto("/dashboard")
 
-  // "Highest impact attention" is now board 03, "Needs attention": the same
+  // "Highest impact attention" is now the "Needs attention" board: the same
   // server-ranked (`sort=impact`) window, worst first.
-  const attention = page.getByRole("region", { name: "03 Needs attention" })
+  const attention = page.getByRole("region", { name: "Needs attention" })
   const applicationLink = attention.getByRole("listitem").first().getByRole("link").first()
   await expect(applicationLink).toBeVisible()
   const href = await applicationLink.getAttribute("href")

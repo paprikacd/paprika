@@ -16,6 +16,7 @@ import { parseFleetQuery } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { useConnection } from "@/lib/connection-context"
 import type { StatusTone } from "@/lib/status-tone"
+import { PageBody, PageHead } from "@/components/line/page-head"
 
 /**
  * Templates — the design's name for ApplicationSets, the generators that fan
@@ -83,23 +84,20 @@ export function TemplatesView({ client }: TemplatesViewProps) {
   const generated = rows.reduce((total, set) => total + set.applications, 0)
 
   return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Templates
-        </h1>
-        <p className="mt-1.5 max-w-prose text-reason text-muted-foreground">
-          ApplicationSets generate applications from one definition.
-          {namespace ? ` Scoped to namespace ${namespace}.` : ""}
-        </p>
-      </header>
+    <div>
+      <PageHead
+        title="Templates"
+        say={
+          <>
+            One definition, many applications.
+            {namespace ? ` Showing the ${namespace} namespace.` : ""}
+          </>
+        }
+      />
+      <PageBody>
 
       <Blueprint>
         <BoardHeader
-          index="01"
           title="ApplicationSets"
           meta={
             sets.isSuccess
@@ -188,6 +186,7 @@ export function TemplatesView({ client }: TemplatesViewProps) {
           </>
         )}
       </Blueprint>
+      </PageBody>
     </div>
   )
 }

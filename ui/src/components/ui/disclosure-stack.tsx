@@ -80,11 +80,11 @@ export function DisclosureStack({
                   aria-hidden="true"
                   strokeWidth={1.75}
                   className={cn(
-                    "size-3 shrink-0 text-neutral-600 motion-safe:transition-transform motion-safe:duration-150",
+                    "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150",
                     isOpen && "rotate-90"
                   )}
                 />
-                <span className="min-w-0 flex-1 truncate font-cond text-label font-semibold tracking-[0.02em]">
+                <span className="min-w-0 flex-1 truncate font-cond text-count font-semibold">
                   {item.title}
                 </span>
                 {item.meta ? <span className="flex-none">{item.meta}</span> : null}
