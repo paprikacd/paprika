@@ -133,7 +133,7 @@ export function ApplicationReleaseHistory({
 
   return (
     <>
-      <section aria-label="Releases on this page, oldest first" className="overflow-x-auto pt-5 lg:-ml-2">
+      <section aria-label="Releases on this page, oldest first" className="relative overflow-x-auto pt-5 lg:-ml-2">
         <ol className="flex list-none" style={{ minWidth: visibleReleases.length * 112 }}>
           {[...visibleReleases].reverse().map((release, index) => {
             const tone = releasePhaseTone(release.phase)

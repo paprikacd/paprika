@@ -477,7 +477,7 @@ function Road({
         Now, {formatTime(nowMs, timeZone)}
         {current ? `. ${current.allowed ? "Open" : "Closed"}` : ""}
       </p>
-      <div className="flex items-center overflow-x-auto pt-2 lg:-ml-2">
+      <div className="relative flex items-center overflow-x-auto pt-2 lg:-ml-2">
         <LineEntry className="flex h-[116px] flex-none items-center">
           <Track className="w-9" />
           <Station state="live" className="size-6" />
