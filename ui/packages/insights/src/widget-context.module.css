@@ -2,7 +2,7 @@
 .selection {
   padding: 0 17px 7px;
   color: var(--widget-text, var(--gamma-muted));
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;

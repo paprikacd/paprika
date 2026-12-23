@@ -3,7 +3,7 @@
 .sqlEditor > .editor[data-language="sql"] { --query-editor-min-height: 72px; --query-editor-max-height: 120px; }
 .sqlTools { min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px; }
 .sqlTools > div { min-width: 0; }
-.bindingLabel { display: block; margin-bottom: 5px; color: var(--gamma-muted); font-size: 11px; }
+.bindingLabel { display: block; margin-bottom: 5px; color: var(--gamma-muted); font-size: 12px; }
 .bindingEditor { --query-editor-min-height: 52px; --query-editor-max-height: 96px; }
 .bindingEditor .shortcut { display: none; }
 .surface { min-width: 0; overflow: hidden; border: 1px solid var(--gamma-border); border-radius: var(--gamma-radius-control, 6px); background: var(--gamma-surface); }
@@ -14,7 +14,7 @@
 .surface :global(.cm-content) { min-width: 0; padding: 10px 0; caret-color: var(--gamma-ink); }
 /* !important overrides inline color styles Chromium contenteditable can copy from deleted syntax tokens across theme switches. */
 .surface :global(.cm-line) { color: var(--gamma-ink) !important; padding: 0 12px 0 10px; }
-.surface :global(.cm-gutters) { background: var(--gamma-surface); border-right: 1px solid var(--gamma-border); color: var(--gamma-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.surface :global(.cm-gutters) { background: var(--gamma-surface); border-right: 1px solid var(--gamma-border); color: var(--gamma-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .surface :global(.cm-gutterElement) { padding-inline: 8px; }
 .surface :global(.cm-activeLine), .surface :global(.cm-activeLineGutter) { background: color-mix(in srgb, var(--gamma-accent) 6%, var(--gamma-surface)); }
 .surface :global(.cm-cursor) { border-left-color: var(--gamma-ink); }
@@ -23,19 +23,33 @@
 .surface :global(.cm-content[aria-disabled="true"]) { opacity: .6; cursor: not-allowed; }
 .surface :global(.cm-panels) { background: var(--gamma-surface-2); color: var(--gamma-ink); border-color: var(--gamma-border); }
 .surface :global(.cm-textfield), .surface :global(.cm-button) { background: var(--gamma-bg); border: 1px solid var(--gamma-border); color: var(--gamma-ink); border-radius: 4px; }
-.footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-top: 7px; font: 11px/1.4 var(--gamma-font-ui, inherit); color: var(--gamma-muted); }
+.footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-top: 7px; font: 12px/1.4 var(--gamma-font-ui, inherit); color: var(--gamma-muted); }
 .footer > :first-child { min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere; }
 .shortcut { white-space: nowrap; }
 .syntaxIssue { color: var(--gamma-warning, #886827); }
-.notice { margin: 6px 0 0; color: var(--gamma-muted); font-size: 11px; line-height: 1.5; }
+.notice { margin: 6px 0 0; color: var(--gamma-muted); font-size: 12px; line-height: 1.5; }
 .portal { position: fixed; inset: 0; z-index: 1000; pointer-events: none; color: var(--gamma-ink); font: 12px/1.6 var(--gamma-font-code); }
 .portal :global(.cm-tooltip) { pointer-events: auto; max-width: min(520px, calc(100vw - 24px)); background: var(--gamma-bg); border: 1px solid var(--gamma-border); border-radius: var(--gamma-radius-panel, 6px); color: var(--gamma-ink); box-shadow: var(--gamma-shadow-mid); overflow: hidden; }
 .portal :global(.cm-tooltip-autocomplete > ul) { font-family: var(--gamma-font-code); max-height: min(260px, 40vh); }
 .portal :global(.cm-tooltip-autocomplete > ul > li) { padding: 5px 10px; min-height: 27px; }
 .portal :global(.cm-tooltip-autocomplete > ul > li[aria-selected]) { background: var(--gamma-accent-soft); color: var(--gamma-ink); }
-.portal :global(.cm-completionDetail) { color: var(--gamma-muted); font-size: 10px; margin-left: 12px; }
+.portal :global(.cm-completionDetail) { color: var(--gamma-muted); font-size: 12px; margin-left: 12px; }
 .portal :global(.cm-completionIcon) { color: var(--gamma-muted); }
 .portal :global(.cm-completionMatchedText) { color: var(--gamma-accent); text-decoration: none; font-weight: 600; }
-.portal :global(.cm-completionInfo) { padding: 10px 12px; font: 11px/1.6 var(--gamma-font-ui, sans-serif); white-space: normal; overflow-wrap: anywhere; }
-.portal :global(.cm-diagnostic) { padding: 6px 10px; font-size: 11px; }
+.portal :global(.cm-completionInfo) { padding: 10px 12px; font: 12px/1.6 var(--gamma-font-ui, sans-serif); white-space: normal; overflow-wrap: anywhere; }
+.portal :global(.cm-diagnostic) { padding: 6px 10px; font-size: 12px; }
 @media (max-width: 600px) { .surface :global(.cm-scroller) { max-height: 180px; } .shortcut { white-space: normal; } }
+
+/* On Explore's line the question is the text itself: no box, and line numbers only where lines matter. */
+.editor[data-on-line] .surface { border: 0; border-radius: 0; background: none; }
+.editor[data-on-line] .surface:focus-within { box-shadow: none; }
+.editor[data-on-line] .surface :global(.cm-editor) { font-size: var(--query-editor-font-size, 14px); }
+.editor[data-on-line] .surface :global(.cm-scroller) { line-height: 1.4; }
+.editor[data-on-line] .surface :global(.cm-content) { padding: 0; }
+.editor[data-on-line] .surface :global(.cm-line) { padding: 0; }
+.editor[data-on-line] .surface :global(.cm-gutters),
+.editor[data-on-line] .surface :global(.cm-activeLine),
+.editor[data-on-line] .surface :global(.cm-activeLineGutter) { background: none; }
+.editor[data-on-line]:not([data-language="sql"], [data-language="json"]) .surface :global(.cm-gutters) { display: none; }
+.editor[data-on-line]:is([data-language="sql"], [data-language="json"]) .surface :global(.cm-line) { padding-left: 10px; }
+.editor[data-on-line] .footer { margin-top: 4px; font-size: 13px; }

@@ -32,7 +32,6 @@
 }
 .cell {
   border: 0;
-  border-radius: var(--gamma-radius-small, 4px);
   padding: 7px 9px;
   min-height: 50px;
   min-width: 0;
@@ -80,10 +79,14 @@
   box-shadow: var(--status-inset), inset 0 0 0 5px var(--gamma-bg, #f7f7f5);
 }
 .cellName {
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.3;
   overflow-wrap: anywhere;
-  opacity: 1;
 }
 .cell strong {
   /* A value stays on one line and scales with its cell. The 10px floor keeps it readable; ellipsis is the last resort,
@@ -97,9 +100,10 @@
      --value-glyphs reserves half a pixel per glyph before dividing. The measured fit in heatmap-value-width.ts corrects
      whatever the estimate still gets wrong. */
   flex-shrink: 0;
-  font-size: clamp(10px, calc((100cqi - var(--value-glyphs, 0) * 0.5px) / var(--value-em, 4)), var(--heatmap-value-size, 21px));
+  font-size: clamp(10px, calc((100cqi - var(--value-glyphs, 0) * 0.5px) / var(--value-em, 4)), var(--heatmap-value-size, 26px));
   line-height: 1.1;
-  font-weight: 570;
+  font-family: var(--gamma-font-name);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
@@ -110,7 +114,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 17px;
-  font-size: 11px;
+  font-size: 12px;
   color: inherit;
   max-height: 58px;
   overflow: auto;
@@ -126,12 +130,11 @@
   display: block;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
   flex-shrink: 0;
 }
 .thresholdLegend small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 1;
   margin-top: 2px;
 }
@@ -193,28 +196,20 @@
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  background: var(--gamma-bg, #f7f7f5);
-  border: 1px solid color-mix(in srgb, var(--gamma-ink, #0f1115) 14%, var(--gamma-border, #d2d2d1));
-  border-radius: 8px;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent),
-    0 1px 2px rgb(15 23 30 / 8%),
-    0 10px 26px -4px rgb(15 23 30 / 16%),
-    0 2px 6px -1px rgb(15 23 30 / 6%);
+  /* A white panel with square corners and a hairline: it floats, so it takes the one shadow a chart has. */
+  background: var(--gamma-panel, #ffffff);
+  border: 1px solid var(--gamma-border, #d2d2d1);
+  box-shadow: var(--gamma-shadow-mid);
   animation: tooltipEnter var(--gamma-duration-fast, 130ms) var(--gamma-ease-emphasized, cubic-bezier(0.16, 1, 0.3, 1));
   font:
-    11px/1.45 var(--font-sans),
+    12px/1.45 var(--font-sans),
     sans-serif;
   color: var(--gamma-ink, #0f1115);
   overflow-wrap: anywhere;
   text-align: left;
 }
 .heatmapTooltip[data-tooltip-pinned] {
-  border-color: color-mix(in srgb, var(--gamma-accent, #0f1115) 44%, var(--gamma-border, #d2d2d1));
-  box-shadow:
-    inset 0 2px 0 var(--gamma-accent, #0f1115),
-    0 2px 4px rgb(15 23 30 / 10%),
-    0 14px 34px -4px rgb(15 23 30 / 22%);
+  border-color: var(--gamma-ink, #0f1115);
 }
 .tooltipCompactControls {
   display: flex;
@@ -230,7 +225,7 @@
   gap: 12px;
   padding: 8px var(--tooltip-gutter, 14px) 0;
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .tooltipToolbar button { flex-shrink: 0; }
 @media (pointer: coarse) {
@@ -242,7 +237,6 @@
   flex-direction: column;
   gap: 2px;
   padding: 8px var(--tooltip-gutter, 14px) 5px;
-  background: var(--gamma-surface, #f3f2ef);
 }
 .tooltipHeader[data-tooltip-compact] .tooltipTitle {
   overflow: hidden;
@@ -264,22 +258,20 @@
 }
 .tooltipEyebrow {
   color: var(--gamma-muted, #5f636b);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.01em;
 }
 .tooltipTitle {
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.35;
-  font-weight: 650;
-  letter-spacing: -0.01em;
+  font-weight: 600;
   color: var(--gamma-ink, #0f1115);
 }
 .tooltipSeries {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
 }
 .tooltipReading {
@@ -289,33 +281,32 @@
   gap: 4px;
 }
 .tooltipReading > strong {
-  font-size: 22px;
-  line-height: 1.15;
-  font-weight: 650;
+  font-family: var(--gamma-font-name);
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.025em;
   color: var(--gamma-ink, #0f1115);
 }
 .tooltipStatus {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-weight: 550;
+  font-weight: 500;
 }
 .tooltipStatus i {
   width: 7px;
   height: 7px;
-  border-radius: 2px;
   flex-shrink: 0;
 }
 .tooltipRange {
   color: var(--gamma-muted, #5f636b);
-  font-size: 11px;
+  font-size: 12px;
 }
 .tooltipLabels {
   margin: 0;
   padding: 6px var(--tooltip-gutter, 14px);
-  border-top: 1px solid color-mix(in srgb, var(--gamma-border, #d2d2d1) 80%, transparent);
+  border-top: 1px solid var(--gamma-border, #d2d2d1);
 }
 .tooltipLabels dl {
   margin: 0;
@@ -328,13 +319,13 @@
 }
 .tooltipLabels dt {
   color: var(--gamma-muted, #5f636b);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 .tooltipLabels dd {
   margin: 0;
   color: var(--gamma-ink, #0f1115);
   font-family: var(--gamma-font-code, ui-monospace), monospace;
-  font-size: 10.5px;
+  font-size: 12px;
   user-select: text;
 }
 .plotTooltipTime {
@@ -344,10 +335,9 @@
   justify-content: space-between;
   gap: 3px 10px;
   padding: 0 var(--tooltip-gutter, 14px) 7px;
-  background: var(--gamma-surface, #f3f2ef);
   border-bottom: 1px solid var(--gamma-border, #d2d2d1);
   color: var(--gamma-muted, #5f636b);
-  font-size: 10.5px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .plotTooltipSeriesMeta {
@@ -356,33 +346,30 @@
   gap: 6px;
   min-width: 0;
   color: var(--gamma-ink, #0f1115);
-  font-weight: 550;
+  font-weight: 500;
 }
 .tooltipSwatch {
   display: inline-block;
   width: 8px;
   height: 8px;
-  border-radius: 2px;
   flex-shrink: 0;
 }
 .plotTooltipTime time {
   color: var(--gamma-muted, #5f636b);
-  font-size: 10.5px;
-  font-weight: 550;
+  font-size: 12px;
+  font-weight: 500;
 }
 .plotTooltipValues {
   padding: 6px calc(var(--tooltip-gutter, 14px) - 5px) 6px;
-  border-top: 1px solid color-mix(in srgb, var(--gamma-border, #d2d2d1) 80%, transparent);
+  border-top: 1px solid var(--gamma-border, #d2d2d1);
   font-variant-numeric: tabular-nums;
 }
 .plotTooltipCaption {
   display: block;
   margin: 0 5px 3px;
   color: var(--gamma-muted, #5f636b);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .plotTooltipExpand {
   margin: 3px 5px 0;
@@ -390,8 +377,8 @@
   border: 0;
   background: transparent;
   color: var(--gamma-accent-text, #2f5e8a);
-  font-size: 10.5px;
-  font-weight: 550;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -415,7 +402,6 @@
   gap: 2px 8px;
   min-height: 20px;
   padding: 2.5px 5px;
-  border-radius: 5px;
   transition: background-color var(--gamma-duration-fast, 130ms) ease-out;
 }
 .plotTooltipValues li:hover {
@@ -424,7 +410,6 @@
 .plotTooltipValues li i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
   background: var(--gamma-accent, #0f1115);
 }
 .plotTooltipValues li span {
@@ -434,7 +419,7 @@
 }
 .plotTooltipValues li strong {
   font-weight: 600;
-  font-size: 11px;
+  font-size: 12px;
   text-align: right;
   min-width: 0;
   color: var(--gamma-ink, #0f1115);
@@ -460,14 +445,12 @@
   grid-column: 2 / -1;
   display: block;
   height: 2.5px;
-  border-radius: 2px;
   background: color-mix(in srgb, var(--gamma-surface-2, #efeeea) 90%, transparent);
   overflow: hidden;
 }
 .peerShareTrack > span {
   display: block;
   height: 100%;
-  border-radius: 2px;
   opacity: 0.72;
 }
 .tooltipContextRow {
@@ -478,31 +461,26 @@
   margin-top: 1px;
 }
 .tooltipContextStat {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--gamma-muted, #5f636b);
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--gamma-surface-2, #efeeea) 75%, transparent);
 }
 .tooltipContextStat[data-delta-sign="up"] {
-  color: var(--gamma-accent-text, #2f5e8a);
-  background: var(--gamma-accent-soft, #e4eef8);
+  color: var(--gamma-ink, #0f1115);
 }
 .tooltipContextStat[data-delta-sign="down"] {
-  color: var(--gamma-status-ok-text, #2f6b3f);
-  background: var(--gamma-status-ok-soft, #e5f2e8);
+  color: var(--gamma-ink, #0f1115);
 }
 .tooltipActionPreview {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 6px var(--tooltip-gutter, 14px);
-  border-top: 1px solid color-mix(in srgb, var(--gamma-border, #d2d2d1) 80%, transparent);
+  border-top: 1px solid var(--gamma-border, #d2d2d1);
   color: var(--gamma-accent-text, #2f5e8a);
-  font-size: 10.5px;
-  font-weight: 550;
+  font-size: 12px;
+  font-weight: 500;
   line-height: 1.35;
 }
 .tooltipActionPreview svg {
@@ -512,9 +490,8 @@
 .tooltipHint {
   padding: 6px var(--tooltip-gutter, 14px);
   border-top: 1px solid var(--gamma-border, #d2d2d1);
-  background: var(--gamma-surface, #f3f2ef);
   color: var(--gamma-muted, #5f636b);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
 }
 .tooltipDrilldownList {
@@ -536,7 +513,6 @@
   height: 24px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 4px;
   background: transparent;
   color: var(--gamma-muted, #5f636b);
   cursor: pointer;
@@ -559,9 +535,9 @@
   display: grid;
   gap: 5px;
   padding: 6px var(--tooltip-gutter, 14px) 7px;
-  border-top: 1px solid color-mix(in srgb, var(--gamma-border, #d2d2d1) 80%, transparent);
+  border-top: 1px solid var(--gamma-border, #d2d2d1);
 }
-.tooltipActionReason { margin: 4px 0 0; color: var(--gamma-muted); font-size: 11px; line-height: 1.4; }
+.tooltipActionReason { margin: 4px 0 0; color: var(--gamma-muted); font-size: 12px; line-height: 1.4; }
 .tooltipActions button[data-gamma-button] {
   min-height: 28px;
   width: 100%;
@@ -583,7 +559,7 @@
   bottom: 0;
   z-index: 1;
   flex-shrink: 0;
-  background: var(--gamma-surface, #f3f2ef);
+  background: var(--gamma-panel, #ffffff);
 }
 .heatmapTooltip[data-tooltip-pinned] .tooltipFooter:has([data-tooltip-instructions]) > span:not([data-tooltip-instructions]) {
   color: var(--gamma-accent-text, #2f5e8a);
@@ -591,23 +567,23 @@
 }
 .tooltipFooter > span {
   color: var(--gamma-muted, #5f636b);
-  font-size: 10.5px;
-  font-weight: 550;
+  font-size: 12px;
+  font-weight: 500;
 }
 .tooltipFooter > span[data-tooltip-instructions] {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   opacity: 0.82;
 }
 .tooltipFooter time {
   color: var(--gamma-ink, #0f1115);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.35;
 }
 .tooltipFooter small {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.35;
   color: var(--gamma-muted, #5f636b);
   opacity: 0.85;
@@ -632,8 +608,7 @@
   gap: 7px;
   font-size: clamp(24px, 11cqw, 40px);
   line-height: 1;
-  letter-spacing: -0.035em;
-  font-weight: 550;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 @container insight-widget (max-height: 110px) {
@@ -683,7 +658,7 @@
 .gaugeBounds {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--widget-text, var(--gamma-muted, #5f636b));
 }
 :is([data-motion="reduced"]) .cell {
@@ -864,7 +839,6 @@
   font-size: 21px;
   line-height: 1.3;
   font-weight: 600;
-  letter-spacing: -0.025em;
   color: var(--gamma-ink);
 }
 .dataDialog > p {
@@ -979,25 +953,25 @@
   color: var(--widget-text, var(--gamma-muted));
 }
 
-.tooltipSource { font-size: 11px; line-height: 1.45; }
+.tooltipSource { font-size: 12px; line-height: 1.45; }
 .tooltipSource summary { cursor: pointer; color: var(--gamma-muted); padding-block: 2px; font-weight: 500; }
 .tooltipSource summary:hover { color: var(--gamma-ink); }
 .tooltipSource summary:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 2px; }
-.tooltipSourceIdentity { font-family: var(--gamma-font-code, monospace); font-size: 10.5px; overflow-wrap: anywhere; padding-block: 4px; color: var(--gamma-muted); }
+.tooltipSourceIdentity { font-family: var(--gamma-font-code, monospace); font-size: 12px; overflow-wrap: anywhere; padding-block: 4px; color: var(--gamma-muted); }
 /* The selected node/pod identity remains visible in a pinned compact inspector,
    without opening the full source disclosure and displacing its exact reading. */
 
 .tooltipDetail { min-width: 0; white-space: normal; }
-.tooltipDetailBody { padding: 10px var(--tooltip-gutter, 14px) 12px; display: flex; flex-direction: column; gap: 8px; font-size: 11.5px; line-height: 1.45; }
-.tooltipDetailBody small { color: var(--gamma-muted); font-size: 10.5px; line-height: 1.45; }
+.tooltipDetailBody { padding: 10px var(--tooltip-gutter, 14px) 12px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.45; }
+.tooltipDetailBody small { color: var(--gamma-muted); font-size: 12px; line-height: 1.45; }
 .tooltipFact { margin: 0; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: baseline; gap: 16px; }
 .tooltipFact > dt { color: var(--gamma-muted); }
-.tooltipFact > dd { margin: 0; min-width: 0; text-align: right; font-weight: 550; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.tooltipSection { padding: 7px var(--tooltip-gutter, 14px); border-top: 1px solid color-mix(in srgb, var(--gamma-border, #d2d2d1) 80%, transparent); min-width: 0; }
+.tooltipFact > dd { margin: 0; min-width: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tooltipSection { padding: 7px var(--tooltip-gutter, 14px); border-top: 1px solid var(--gamma-border, #d2d2d1); min-width: 0; }
 
 .tooltipHint, .tooltipHint > span {
   color: var(--gamma-muted, #5f636b);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -1012,10 +986,8 @@
   padding: 0 2px;
 }
 .heatmapAxisLabel {
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
   color: var(--widget-text, var(--gamma-muted, #5f636b));
 }
 .cells[data-cell-size="compact"] {
@@ -1027,7 +999,7 @@
   gap: 2px;
 }
 .cells[data-cell-size="compact"] .cell strong {
-  --heatmap-value-size: 15px;
+  --heatmap-value-size: 18px;
 }
 .cells[data-cell-size="spacious"] {
   gap: 8px;
@@ -1038,7 +1010,7 @@
   gap: 8px;
 }
 .cells[data-cell-size="spacious"] .cell strong {
-  --heatmap-value-size: 26px;
+  --heatmap-value-size: 34px;
 }
 
 /* MetricTable inline Grafana-style Basic, Gradient, and Retro LCD bar gauges */
@@ -1055,7 +1027,6 @@
   flex: 1 1 108px;
   min-width: 78px;
   height: 18px;
-  border-radius: 3px;
   background: color-mix(in srgb, var(--gamma-ink, #0f1115) 9%, var(--gamma-surface-2, #efeeea));
   border: 1px solid color-mix(in srgb, var(--gamma-ink, #0f1115) 8%, transparent);
   overflow: hidden;
@@ -1072,18 +1043,15 @@
   height: 100%;
   border-right: 3px solid transparent;
   box-sizing: border-box;
-  border-radius: 2px 0 0 2px;
   transition: width 180ms ease-out;
 }
 .tableGradientFill {
   position: absolute;
   inset: 0;
-  border-radius: 2px;
   transition: clip-path 180ms ease-out;
 }
 .tableGaugeFill {
   height: 100%;
-  border-radius: 2px;
   transition: width 180ms ease-out;
 }
 .tableGaugeTick {
@@ -1103,25 +1071,22 @@
   min-width: 78px;
   height: 18px;
   padding: 2px;
-  border-radius: 3px;
   background: color-mix(in srgb, var(--gamma-ink, #0f1115) 8%, var(--gamma-surface-2, #efeeea));
   align-items: stretch;
 }
 .tableLcdSegment {
-  border-radius: 1.5px;
   background: var(--gamma-muted, #5f636b);
 }
 .tableGaugeValue {
   flex: 0 0 auto;
   min-width: 5.2ch;
   text-align: right;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .tableColorBadge {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 4px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1.3;

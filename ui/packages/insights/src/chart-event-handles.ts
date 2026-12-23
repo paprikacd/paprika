@@ -41,7 +41,7 @@ export function layoutEventHandles(
   const { eventStart, eventEnd, plotLeft, plotWidth, chartWidth, xAt } = bounds
   if (eventEnd <= eventStart || plotWidth <= 0 || events.length === 0) return []
 
-  const maxLabelRight = plotLeft + plotWidth - 88
+  const maxLabelRight = plotLeft + plotWidth
   let lastLabelRight = -Infinity
   let lastRow0PointX = -Infinity
   let lastRow1PointX = -Infinity
@@ -64,7 +64,7 @@ export function layoutEventHandles(
     const widthPx = isRange ? Math.max(4, rightPx - leftPx) : undefined
     const centerPx = isRange ? leftPx + (widthPx ?? 4) / 2 : leftPx
     const shortLabel = item.event.label.length > 26 ? `${item.event.label.slice(0, 25)}…` : item.event.label
-    const estimatedLabelW = Math.min(168, shortLabel.length * 6.2 + 22)
+    const estimatedLabelW = Math.min(184, shortLabel.length * 6.6 + 14)
 
     let railRow: 0 | 1 = 0
     if (!isRange) {

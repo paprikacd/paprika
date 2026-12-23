@@ -39,7 +39,7 @@ try {
   await dashboardEditButton(page).click();
   await page.getByRole("button", { name: "Edit Current monitor observations", exact: true }).click();
   const editor = page.getByRole("region", { name: "Widget editor" });
-  await editor.getByRole("tab", { name: "Style" }).click();
+  await editor.getByRole("tab", { name: "Look" }).click();
   await editor.getByLabel("Threshold 1 label", { exact: true }).fill("Unavailable locally");
   await editor.getByRole("button", { name: "Apply changes" }).click();
   assert.equal((await environment.api(`dashboards/${board.id}`)).etag, original.etag, "draft is not persisted before Save");

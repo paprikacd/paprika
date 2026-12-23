@@ -33,7 +33,7 @@
 }
 .meta {
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .plus {
   color: var(--gamma-accent);

@@ -4,6 +4,8 @@
   --gamma-bg: #f7f7f5;
   --gamma-surface: #f3f2ef;
   --gamma-surface-2: #efeeea;
+  /* What floats over the page: a chart's reading, an event's details. */
+  --gamma-panel: #ffffff;
   --gamma-ink: #0f1115;
   --gamma-muted: #5f636b;
   --gamma-border: #d2d2d1;
@@ -41,6 +43,13 @@
   --gamma-status-unknown-soft: #efeeea;
   --gamma-status-unknown-text: #454a54;
   --gamma-status-unknown-on: #ffffff;
+  /* A status as the fill of a whole cell: healthy is quiet, and what needs a person is not. */
+  --gamma-cell-ok: #d3e4d8;
+  --gamma-cell-ok-on: #0f1115;
+  --gamma-cell-warning: #e0ad66;
+  --gamma-cell-warning-on: #0f1115;
+  --gamma-cell-critical: #9c2f3a;
+  --gamma-cell-critical-on: #f7f7f5;
   --gamma-page: #f7f7f5;
   --gamma-sidebar: #f7f7f5;
   --gamma-sage: #517e66;
@@ -70,13 +79,13 @@
   --gamma-syntax-number: #7a5210;
   /* Semantic series roles name a slot, so a rule can say "server errors" without a hex value. They are aliases:
      the colour follows the active block's slot on this same element. Roles never carry status meaning. */
-  --gamma-series-traffic: var(--gamma-series-1);
+  --gamma-series-traffic: var(--gamma-series-6);
   --gamma-series-success: var(--gamma-series-5);
   --gamma-series-client-error: var(--gamma-series-4);
   --gamma-series-server-error: var(--gamma-series-7);
   --gamma-series-p50: var(--gamma-series-3);
-  --gamma-series-p95: var(--gamma-series-2);
-  --gamma-series-p99: var(--gamma-series-6);
+  --gamma-series-p95: var(--gamma-series-1);
+  --gamma-series-p99: var(--gamma-series-2);
   --gamma-chart-grid: #e2e1de;
   --gamma-chart-axis: #5f636b;
   --gamma-chart-empty: #f1f0ed;
@@ -140,6 +149,7 @@
   --gamma-bg: #0f1115;
   --gamma-surface: #15181e;
   --gamma-surface-2: #1f232b;
+  --gamma-panel: #1f232b;
   --gamma-ink: #f2f1ee;
   --gamma-muted: #a3a7af;
   --gamma-border: #33363c;
@@ -177,6 +187,12 @@
   --gamma-status-unknown-soft: #1f232b;
   --gamma-status-unknown-text: #b9bcc2;
   --gamma-status-unknown-on: #000000;
+  --gamma-cell-ok: #1f3a29;
+  --gamma-cell-ok-on: #f2f1ee;
+  --gamma-cell-warning: #8a6328;
+  --gamma-cell-warning-on: #f2f1ee;
+  --gamma-cell-critical: #9c3a45;
+  --gamma-cell-critical-on: #f2f1ee;
   --gamma-page: #0f1115;
   --gamma-sidebar: #0f1115;
   --gamma-sage: #83b69b;

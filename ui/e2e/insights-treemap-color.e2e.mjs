@@ -36,7 +36,7 @@ try {
         await dashboardEditButton(page).click();
         await tile.getByRole("button", { name: "Edit Company composition by market cap", exact: true }).click();
         const editor = page.getByRole("region", { name: "Widget editor", exact: true });
-        await editor.getByRole("tab", { name: "Options", exact: true }).click();
+        await editor.getByRole("tab", { name: "Reading", exact: true }).click();
         assert.equal(await editor.getByLabel("Area field").inputValue(), "market_cap");
         assert.equal(await editor.getByLabel("Color field").inputValue(), "short_interest");
         await editor.getByLabel("Color minimum").fill("0");

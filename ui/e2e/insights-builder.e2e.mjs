@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, dashboardSaveButton, dashboardEditButton } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, dashboardSaveButton, dashboardEditButton, openInsightsPlace } from "./gamma-controls.mjs"
 import { routeAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { queryEditorGeometry, queryEditorValue } from "./query-editor.mjs"
 // Builder surface review. Deterministic normalized API fixtures isolate authored
@@ -65,10 +65,11 @@ async function capture(page, name, locator, fullPage = true) {
   else await page.screenshot({ path, fullPage, scale: "css", animations: "disabled" })
   screenshots.push(path)
 }
+// Only a boxed button has padding to lose: a source is a row on the line, with its words at the edge.
 async function metrics(locator) {
   return locator.evaluateAll(elements => elements.filter(element => element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0).map(element => {
     const style = getComputedStyle(element), box = element.getBoundingClientRect()
-    return { text: (element.getAttribute("aria-label") || element.textContent).trim().slice(0, 100), tag: element.tagName, role: element.getAttribute("role"), width: box.width, height: box.height, padding: style.padding, paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight), gap: style.gap, minWidth: style.minWidth, minHeight: style.minHeight, fontSize: style.fontSize, lineHeight: style.lineHeight, color: style.color, background: style.backgroundColor, outline: style.outline, boxShadow: style.boxShadow, disabled: element.matches(":disabled"), opacity: style.opacity, iconWithText: !!element.querySelector("svg") && !!element.textContent.trim() && style.flexDirection !== "column" }
+    return { text: (element.getAttribute("aria-label") || element.textContent).trim().slice(0, 100), tag: element.tagName, role: element.getAttribute("role"), width: box.width, height: box.height, padding: style.padding, paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight), gap: style.gap, minWidth: style.minWidth, minHeight: style.minHeight, fontSize: style.fontSize, lineHeight: style.lineHeight, color: style.color, background: style.backgroundColor, outline: style.outline, boxShadow: style.boxShadow, disabled: element.matches(":disabled"), opacity: style.opacity, iconWithText: element.hasAttribute("data-gamma-button") && !!element.querySelector("svg") && !!element.textContent.trim() && style.flexDirection !== "column" }
   }))
 }
 async function switches(panel) {
@@ -116,6 +117,8 @@ async function surfaceAudit(width) {
     await openDashboardEditor(page)
     await page.getByRole("button", { name: "Edit Request traffic", exact: true }).click()
     const editor = page.getByRole("region", { name: "Widget editor", exact: true })
+    // The placeholder has the same name until the editor's own code has loaded.
+    await editor.getByRole("button", { name: "Apply changes", exact: true }).waitFor()
     await capture(page, `query-editor-${width}`, editor)
     record.measurements.queryControls = await metrics(editor.locator("button,input,textarea,[contenteditable=true]"))
     record.contrast.query = await textContrast(editor)
@@ -134,7 +137,7 @@ async function surfaceAudit(width) {
     assert.ok(gap <= 12, `Metric popup is detached from its field by ${gap}px`)
     await capture(page, `query-metric-open-${width}`)
     await page.keyboard.press("Escape")
-    await editor.getByRole("tab", { name: "Style", exact: true }).click()
+    await editor.getByRole("tab", { name: "Look", exact: true }).click()
     await capture(page, `style-editor-${width}`, editor)
     record.measurements.switchesChecked = await switches(editor)
     const toggle = editor.getByRole("switch", { name: "Show legend", exact: true })
@@ -166,9 +169,7 @@ async function surfaceAudit(width) {
       if (!baseline && name === "code") assert.ok(parseFloat(await panel.getByRole("textbox", { name: "Dashboard source", exact: true }).evaluate(element => getComputedStyle(element).fontSize)) >= 12)
       await panel.getByRole("button", { name: close, exact: true }).click()
     }
-    const sources = page.getByRole("button", { name: /^Data sources/ })
-    if (!(await sources.isVisible())) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-    await sources.click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     await capture(page, `providers-${width}`, panel)
     await panel.getByRole("button", { name: "Add data source", exact: true }).click()
@@ -275,9 +276,7 @@ async function queryAudit(width) {
 }
 async function providerAudit(width) {
   await check("provider validation, busy/disabled states, connection failure and CRUD", width, async ({ page, gates, faults, calls }) => {
-    const trigger = page.getByRole("button", { name: /^Data sources/ })
-    if (!(await trigger.isVisible())) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-    await trigger.click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     await panel.getByRole("button", { name: "Add data source", exact: true }).click()
     await panel.getByLabel("Provider ID", { exact: true }).fill("browser-managed")
@@ -289,7 +288,7 @@ async function providerAudit(width) {
     await panel.getByLabel("Endpoint URL", { exact: true }).fill("https://metrics.example.internal")
     await panel.getByLabel("Bearer token environment variable", { exact: true }).fill("PAPRIKA_PROVIDER_AUDIT_TOKEN")
     await panel.getByRole("button", { name: "Save data source", exact: true }).click()
-    const row = panel.getByRole("article").filter({ has: page.getByText("Browser managed metrics", { exact: true }) })
+    const row = panel.getByRole("article", { name: "Browser managed metrics", exact: true })
     await row.waitFor()
     let release
     gates.test = new Promise(resolve => { release = resolve })
@@ -323,7 +322,7 @@ function toOpenUI(document) {
 async function tooltipAuthoring(width) {
   await check("heatmap tooltip options survive visual authoring, JSON, YAML, OpenUI and reload", width, async ({ page, documents, queries }) => {
     const panel = await widgetEditor(page, "Service health")
-    await panel.getByRole("tab", { name: "Tooltips", exact: true }).click()
+    await panel.getByRole("tab", { name: "When you point", exact: true }).click()
     await panel.getByRole("button", { name: "Add tooltip widget", exact: true }).click()
     await selectGammaOption(page, panel.getByRole("combobox", { name: "Tooltip chart height", exact: true }), /Expanded/)
     await panel.getByRole("switch", { name: "Show tooltip chart grid", exact: true }).uncheck()
@@ -610,7 +609,7 @@ async function previewFootprint(width) {
       return { width: box.width, height: box.height }
     })
     // The fixture stages Request traffic at 8 columns by 5 rows.
-    await panel.getByRole("tab", { name: "Layout", exact: true }).click()
+    await panel.getByRole("tab", { name: "Size and place", exact: true }).click()
     let box = await sized()
     assert.ok(box, "Dashboard size renders the tile in a footprint box")
     assert.ok(Math.abs(box.width - footprintWidth(8)) <= 1, `width ${box.width} is the 8-column footprint ${footprintWidth(8)}`)

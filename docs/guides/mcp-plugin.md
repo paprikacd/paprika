@@ -308,7 +308,7 @@ limitations and empty results remain visible. `validate_provider` is an offline
 configuration check; only a real bounded provider query validates connectivity.
 
 Paprika Insights can also consume this same Observe MCP endpoint as its data
-source. With the gateway configured for Insights, open **Data sources** to see
+source. With the gateway configured for Insights, open **Insights → Sources** to see
 the **Paprika Observe MCP** connection and discovered Prometheus/Tempo providers,
 then choose **Explore**. PromQL and TraceQL requests run through `query_metrics`
 and `query_traces`; dashboard variables, saved-query parameters and tooltip

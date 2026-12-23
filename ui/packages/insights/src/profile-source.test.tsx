@@ -56,27 +56,27 @@ describe("ProfileSourceWorkbench (#224 F07 live)", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Fetch live comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fetch the live profiles" }));
 
     await waitFor(() => {
-      expect(screen.getByTestId("profile-source-badge")).toHaveTextContent("Authorized live source");
+      expect(screen.getByTestId("profile-source-badge")).toHaveTextContent("Read from the live source");
     });
     expect(screen.getByTestId("exclusive-totals-row")).toHaveTextContent("500 samples");
     expect(screen.getByTestId("exclusive-totals-row")).toHaveTextContent("600 samples");
 
     // Second live fetch fails -> prior scoped result stays visible AND explicitly flagged stale_error
-    fireEvent.click(screen.getByRole("button", { name: "Fetch live comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fetch the live profiles" }));
     await waitFor(() => {
       expect(screen.getByTestId("live-source-status-banner")).toHaveTextContent(
-        /profile backend refused credentials.*stale/i,
+        /profile backend refused credentials.*last result that could/i,
       );
     });
     expect(screen.getByTestId("exclusive-totals-row")).toHaveTextContent("600 samples");
 
     // Switching to Imported captures explicitly separates imported fixtures from live source
-    fireEvent.click(screen.getByRole("button", { name: "Imported captures" }));
+    fireEvent.click(screen.getByRole("button", { name: "Brought in" }));
     expect(screen.getByTestId("profile-source-badge")).toHaveTextContent(
-      "Imported captures (not live)",
+      "Brought in, not live",
     );
   });
 
@@ -97,7 +97,7 @@ describe("ProfileSourceWorkbench (#224 F07 live)", () => {
     );
 
     // Fire first request (canary Decode = 240 -> total 600)
-    fireEvent.click(screen.getByRole("button", { name: "Fetch live comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fetch the live profiles" }));
     expect(signals).toHaveLength(1);
     expect(signals[0]!.aborted).toBe(false);
 
@@ -109,7 +109,7 @@ describe("ProfileSourceWorkbench (#224 F07 live)", () => {
         initialMode="live"
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Fetch live comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fetch the live profiles" }));
 
     // First signal MUST be aborted immediately
     expect(signals[0]!.aborted).toBe(true);

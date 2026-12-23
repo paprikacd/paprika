@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, waitForDashboardView, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, waitForDashboardView, dashboardSaveButton, openFromLibrary } from "./gamma-controls.mjs";
 import { serveAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { queryEditorGeometry } from "./query-editor.mjs"
 import { proxyWebSocketUpgrades } from "./gateway-websocket.mjs"
@@ -201,7 +201,7 @@ async function check(name, action) {
 async function editTooltip() {
   await openDashboardEditor(page)
   await page.getByRole("button", { name: "Edit Live signal health", exact: true }).click()
-  await panel().getByRole("tab", { name: "Tooltips", exact: true }).click()
+  await panel().getByRole("tab", { name: "When you point", exact: true }).click()
 }
 async function applySave() {
   await panel().getByRole("button", { name: "Apply changes", exact: true }).click()
@@ -217,7 +217,7 @@ function expectedObservationQuery(value, offset, service = quotedService, signal
 }
 async function firstPlottedPoint(seriesIndex = 0, fraction = 0) {
   await tile().scrollIntoViewIfNeeded()
-  const line = hostChart().locator('path[stroke-width="1.8"]').nth(seriesIndex)
+  const line = hostChart().locator('path[stroke-width="2.5"], path[stroke-width="1.75"]').nth(seriesIndex)
   await line.waitFor()
   return line.evaluate((element, fraction) => {
     const point = element.getPointAtLength(element.getTotalLength() * fraction), transform = element.getScreenCTM()
@@ -366,11 +366,11 @@ async function typedAuthoring(width) {
   await page.getByRole("region", { name: "Widget library", exact: true }).getByRole("button", { name: /^Status grid/ }).click()
   await panel().getByLabel("Title", { exact: true }).fill("Discoverable tooltip host")
   await panel().getByRole("textbox", { name: /^PromQL query/ }).fill("parent_health")
-  await panel().getByRole("tab", { name: "Style", exact: true }).click()
+  await panel().getByRole("tab", { name: "Look", exact: true }).click()
   await panel().getByRole("button", { name: "Configure tooltips", exact: true }).click()
-  assert.equal(await panel().getByRole("tab", { name: "Tooltips", exact: true }).getAttribute("aria-selected"), "true")
+  assert.equal(await panel().getByRole("tab", { name: "When you point", exact: true }).getAttribute("aria-selected"), "true")
   const tabs = await panel().getByRole("tab").evaluateAll(elements => elements.map(element => { const box = element.getBoundingClientRect(); return { label: element.textContent, x: box.x, width: box.width, height: box.height } }))
-  assert.ok(["Query", "Style", "Tooltips", "Layout", "Links", "Source"].every(label => tabs.some(tab => tab.label.trim() === label)), "Tooltip settings and source inspection must remain discoverable peers of the other editor tabs")
+  assert.ok(["Question", "Look", "When you point", "Size and place", "Links", "Source"].every(label => tabs.some(tab => tab.label.trim() === label)), "Tooltip settings and source inspection must remain discoverable peers of the other editor tabs")
   if (width < 600) assert.ok(tabs.every(tab => tab.height >= 44), "Editor tabs must retain phone-sized targets")
   const add = panel().getByRole("button", { name: "Add tooltip widget", exact: true })
   await add.scrollIntoViewIfNeeded(); await contained(add)
@@ -714,7 +714,7 @@ try {
     await selectGammaOption(page, connection, "Query traces")
     await manager.getByRole("button", { name: "Import 1 as new", exact: true }).click()
     await manager.getByText(/^1 dashboard decisions? completed\./).waitFor()
-    await page.getByRole("navigation", { name: "Dashboard library", exact: true }).getByRole("button", { name: "Imported tooltip trace", exact: true }).click()
+    await openFromLibrary(page, "Imported tooltip trace")
     await page.getByRole("heading", { name: "Imported tooltip trace", exact: true }).waitFor()
     const id = new URL(page.url()).searchParams.get("dashboard")
     const response = await fetch(`${serviceURL}/api/dashboards/${id}`), document = await response.json()

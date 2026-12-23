@@ -1,0 +1,157 @@
+.tracks {
+  margin-top: 34px;
+}
+.line {
+  position: relative;
+  height: 5px;
+  background: var(--gamma-ink);
+}
+.point {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  border: 4px solid var(--gamma-bg);
+  border-radius: 50%;
+  outline: 3px solid var(--gamma-action);
+  background: var(--gamma-action);
+  transform: translate(-50%, -50%);
+}
+.line b {
+  position: absolute;
+  bottom: 21px;
+  color: var(--gamma-action);
+  font-family: var(--gamma-font-name);
+  font-size: 20px;
+  font-weight: 600;
+  width: 60px;
+  margin-left: -30px;
+  line-height: 20px;
+  text-align: center;
+}
+.plot {
+  position: relative;
+}
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.plot svg:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 2px;
+}
+.reading {
+  fill: none;
+  stroke: var(--gamma-ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.reading[data-line="p95"] {
+  stroke-width: 3;
+}
+.reading[data-line="p99"] {
+  stroke: var(--gamma-series-2);
+}
+.reading[data-line="p50"] {
+  stroke: var(--gamma-series-3);
+}
+.rule {
+  stroke: var(--gamma-border);
+}
+.hatch,
+.event,
+.hover {
+  stroke: var(--gamma-chart-hatch);
+}
+.hatch {
+  stroke-width: 1;
+  opacity: 0.5;
+}
+.hover {
+  stroke-dasharray: 3 4;
+}
+.cut {
+  stroke: var(--gamma-action);
+  stroke-width: 3;
+}
+.words {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.words p {
+  position: absolute;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin: 0;
+}
+.words p b {
+  background: var(--gamma-bg);
+  font-family: var(--gamma-font-name);
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 42px;
+}
+.words p[data-small] b {
+  font-size: 25px;
+  line-height: 26px;
+}
+.words p span {
+  background: var(--gamma-bg);
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.note {
+  position: absolute;
+  top: 190px;
+  max-width: 45%;
+  padding: 0 7px;
+  overflow: hidden;
+  background: var(--gamma-bg);
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.note[data-left] {
+  transform: translate(-100%, 0);
+}
+.names span {
+  position: absolute;
+  right: 0;
+  padding-left: 6px;
+  color: var(--gamma-muted);
+  font-size: 12px;
+  line-height: 14px;
+  pointer-events: none;
+  transform: translate(0, calc(-100% - 4px));
+}
+.names span:last-child {
+  transform: translate(0, 4px);
+}
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .words p:not([data-small]) span {
+    display: none;
+  }
+  .note {
+    top: 46px;
+  }
+}

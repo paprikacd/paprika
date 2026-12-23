@@ -26,8 +26,8 @@
   color: var(--gamma-ink);
 }
 .rangePopover p {
-  font-size: 11px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--gamma-muted);
   margin: 8px 0;
 }
@@ -35,7 +35,7 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
-  font-size: 11px;
+  font-size: 13px;
   margin: 14px 0;
 }
 .rangePopover label > input {
@@ -69,7 +69,7 @@
   gap: 7px;
   border-radius: var(--gamma-radius-small);
   padding: 9px 7px;
-  font-size: 11px;
+  font-size: 13px;
   text-align: left;
   color: var(--gamma-muted);
 }
@@ -90,7 +90,7 @@
   margin-left: auto;
   flex-shrink: 0;
   color: var(--gamma-muted);
-  font-size: 10px;
+  font-size: 13px;
 }
 .tree button[data-drop="true"] {
   outline: 2px solid var(--gamma-focus);
@@ -100,7 +100,7 @@
   padding: 8px;
   margin: 0 0 5px;
   color: var(--gamma-muted);
-  font-size: 10px;
+  font-size: 13px;
   border: 1px dashed var(--gamma-border);
   border-radius: var(--gamma-radius-small);
 }
@@ -118,16 +118,16 @@
   flex-wrap: wrap;
 }
 .categoryTabs button {
-  font-size: 11px;
+  font-size: 13px;
   border: 1px solid var(--gamma-border);
   border-radius: var(--gamma-radius-control);
   padding: 5px 8px;
   color: var(--gamma-muted);
 }
 .categoryTabs button[aria-pressed="true"] {
-  background: var(--gamma-accent-soft);
-  color: var(--gamma-accent-text);
-  border-color: var(--gamma-border);
+  background: var(--gamma-accent);
+  color: var(--gamma-accent-ink);
+  border-color: var(--gamma-accent);
 }
 @media (max-width: 700px) {
   .rangePopover {

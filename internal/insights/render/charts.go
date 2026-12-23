@@ -9,7 +9,6 @@ import (
 )
 
 const (
-	cardRadius    = 8.0
 	cardPadX      = 16.0
 	cardHeaderH   = 36.0
 	cardBottomPad = 12.0
@@ -19,34 +18,24 @@ func drawWidgetCard(c *Canvas, t Theme, w Widget, r Rect) (state string, fidelit
 	// Resolve card surface, border, and ink tokens honoring options.background,
 	// options.textColor, options.statTone, and status washes.
 	cardTheme := t
-	bg := t.Surface
+	bg := t.Bg
 	border := t.Border
 	isAccentCard := false
-	leftAccentCol := color.NRGBA{}
 
 	if w.Type == "stat" {
 		switch w.Options.StatTone {
 		case "subtle-fill":
-			bg = t.Surface2
+			bg = LerpColor(t.Bg, widgetAccentColor(t, w, 0), 0.10)
 		case "accent":
 			isAccentCard = true
 			accentBase := widgetAccentColor(t, w, 0)
-			accentDark := LerpColor(accentBase, color.NRGBA{R: 8, G: 24, B: 32, A: 255}, 0.36)
-			c.FillHorizontalGradientRoundedRect(r.X, r.Y, r.W, r.H, cardRadius, accentBase, accentDark)
-			border = WithAlpha(accentBase, 0.75)
+			c.FillRect(r.X, r.Y, r.W, r.H, accentBase)
+			border = accentBase
 			ink := ContrastInk(accentBase)
 			cardTheme.Ink = ink
 			cardTheme.Muted = WithAlpha(ink, 0.80)
 			cardTheme.Surface = accentBase
 			cardTheme.Surface2 = WithAlpha(ink, 0.16)
-		default:
-			// Subtle warm/critical surface tint on stat cards matching warning/critical threshold,
-			// mirroring Insights' Gamma stat card styling.
-			if w.Data.Threshold != nil && (w.Data.Threshold.Status == "warning" || w.Data.Threshold.Status == "critical") {
-				mark, soft, _ := t.StatusColors(w.Data.Threshold.Status)
-				bg = LerpColor(t.Surface, soft, 0.48)
-				border = WithAlpha(mark, 0.42)
-			}
 		}
 	}
 	if !isAccentCard {
@@ -58,24 +47,19 @@ func drawWidgetCard(c *Canvas, t Theme, w Widget, r Rect) (state string, fidelit
 			cardTheme.Muted = WithAlpha(ink, 0.72)
 		}
 		if w.Data.Attention == "critical" || w.Data.Attention == "failed" {
-			border = WithAlpha(t.StatusCritical, 0.52)
-			leftAccentCol = t.StatusCritical
+			border = t.StatusCritical
 		} else if w.Data.Attention == "warning" {
-			border = WithAlpha(t.StatusWarning, 0.46)
+			border = t.StatusWarning
 		} else if w.Data.SLO != nil && w.Data.SLO.State == "breaching" {
-			border = WithAlpha(t.StatusCritical, 0.52)
-			leftAccentCol = t.StatusCritical
+			border = t.StatusCritical
 		}
-		c.FillRoundedRect(r.X, r.Y, r.W, r.H, cardRadius, bg)
+		c.FillRect(r.X, r.Y, r.W, r.H, bg)
 	}
 	if customText, ok := ParseHexColor(w.Options.TextColor); ok {
 		cardTheme.Ink = customText
 		cardTheme.Muted = WithAlpha(customText, 0.74)
 	}
-	c.StrokeRoundedRect(r.X, r.Y, r.W, r.H, cardRadius, 1.0, border)
-	if leftAccentCol.A > 0 {
-		c.FillRoundedRect(r.X, r.Y+1, 3.5, r.H-2, 2, leftAccentCol)
-	}
+	c.StrokeRoundedRect(r.X, r.Y, r.W, r.H, markRadius, 1.0, border)
 
 	c.PushClip(r.X+1, r.Y+1, r.W-2, r.H-2)
 	defer c.PopClip()
@@ -85,18 +69,15 @@ func drawWidgetCard(c *Canvas, t Theme, w Widget, r Rect) (state string, fidelit
 	rightEdge := r.X + r.W - cardPadX
 
 	if w.Options.StatIcon != "" {
-		iconBg := cardTheme.Surface2
 		iconFg := cardTheme.Muted
 		if w.Data.Threshold != nil && w.Data.Threshold.Status != "" && !isAccentCard {
-			mark, soft, _ := t.StatusColors(w.Data.Threshold.Status)
-			iconBg = soft
+			mark, _, _ := t.StatusColors(w.Data.Threshold.Status)
 			iconFg = mark
 		} else if isAccentCard {
 			iconFg = cardTheme.Ink
 		}
-		c.FillRoundedRect(leftEdge, r.Y+11, 20, 20, 5, iconBg)
-		DrawVectorIcon(c, w.Options.StatIcon, leftEdge+10, r.Y+21, 11, iconFg)
-		leftEdge += 27
+		DrawVectorIcon(c, w.Options.StatIcon, leftEdge+7, r.Y+19, 12, iconFg)
+		leftEdge += 21
 	}
 
 	if !isAccentCard {
@@ -109,7 +90,7 @@ func drawWidgetCard(c *Canvas, t Theme, w Widget, r Rect) (state string, fidelit
 				rightEdge -= pillW + 8
 			}
 		} else if w.Unit != "" && w.Type != "stat" && w.Kind() != "slo-summary" && w.Kind() != "threshold-gauge" && w.Options.AxisUnit != "ticks" {
-			unitStyle := TextStyle{Family: FontMono, Size: 10.5, Color: cardTheme.Muted, Align: AlignRight}
+			unitStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: cardTheme.Muted, Align: AlignRight}
 			uw := c.MeasureText(w.Unit, unitStyle)
 			if uw < r.W*0.3 {
 				c.DrawText(w.Unit, rightEdge, r.Y+23, unitStyle)
@@ -134,7 +115,7 @@ func drawWidgetCard(c *Canvas, t Theme, w Widget, r Rect) (state string, fidelit
 
 	headerH := cardHeaderH
 	if desc := strings.TrimSpace(w.Description); desc != "" && r.H >= 165 {
-		descStyle := TextStyle{Family: FontRegular, Size: 10.5, Color: cardTheme.Muted, Align: AlignLeft}
+		descStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: cardTheme.Muted, Align: AlignLeft}
 		c.DrawText(c.TruncateText(desc, r.W-2*cardPadX, descStyle), r.X+cardPadX, r.Y+37.5, descStyle)
 		headerH = 48.0
 	}
@@ -188,48 +169,44 @@ func drawWidgetCard(c *Canvas, t Theme, w Widget, r Rect) (state string, fidelit
 func widgetHeaderBadge(w Widget) (label, status string) {
 	switch w.Data.Attention {
 	case "critical":
-		return "CRITICAL", "critical"
+		return "Critical", "critical"
 	case "warning":
-		return "WARNING", "warning"
+		return "Warning", "warning"
 	case "failed":
-		return "ERROR", "critical"
+		return "Error", "critical"
 	case "stale":
-		return "STALE", "warning"
+		return "Stale", "warning"
 	}
 	if w.Data.Threshold != nil && w.Data.Threshold.Status != "" && w.Data.Threshold.Status != "ok" {
 		lbl := w.Data.Threshold.Label
 		if lbl == "" {
-			lbl = strings.ToUpper(w.Data.Threshold.Status)
+			lbl = sentenceCase(w.Data.Threshold.Status)
 		}
 		return lbl, w.Data.Threshold.Status
 	}
 	if w.Data.SLO != nil && w.Data.SLO.State != "" {
 		switch w.Data.SLO.State {
 		case "meeting":
-			return "MEETING", "ok"
+			return "Meeting", "ok"
 		case "at_risk":
-			return "AT RISK", "warning"
+			return "At risk", "warning"
 		case "breaching":
-			return "BREACHING", "critical"
+			return "Breaching", "critical"
 		}
 	}
 	return "", ""
 }
 
 func drawStatusPill(c *Canvas, t Theme, x, y float64, label, status string, alignRight bool) float64 {
-	mark, soft, txt := t.StatusColors(status)
-	style := TextStyle{Family: FontBold, Size: 9.5, Color: txt, Align: AlignLeft}
-	tw := c.MeasureText(label, style)
-	pillW := tw + 20
-	pillH := 18.0
+	_, _, txt := t.StatusColors(status)
+	style := TextStyle{Family: FontMedium, Size: axisTextSize, Color: txt, Align: AlignLeft}
+	pillW := c.MeasureText(label, style) + 14
 	px := x
 	if alignRight {
 		px = x - pillW
 	}
-	c.FillRoundedRect(px, y, pillW, pillH, 9, soft)
-	c.StrokeRoundedRect(px, y, pillW, pillH, 9, 0.8, WithAlpha(mark, 0.4))
-	c.FillCircle(px+7.5, y+pillH/2, 2.8, mark)
-	c.DrawText(label, px+13.5, y+12.3, style)
+	drawStatusMark(c, t, px+4.5, y+9, status)
+	c.DrawText(label, px+14, y+13, style)
 	return pillW
 }
 
@@ -275,7 +252,7 @@ func drawStatWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			W: body.W + 8,
 			H: body.H*0.64 + 4,
 		}
-		drawMiniSparklineStyled(c, t, spark, bgSpark, sparkCol, 0.18, 1.6, false)
+		drawMiniSparklineStyled(c, t, spark, bgSpark, sparkCol, 0.10, smallLineWidth, false)
 	}
 
 	// Reserve space for side sparkline if requested and width permits.
@@ -285,32 +262,23 @@ func drawStatWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		availTextW = body.W * 0.56
 	}
 
-	valColor := t.Ink
-	if !isAccent && w.Data.Threshold != nil {
-		if col, ok := ParseHexColor(w.Data.Threshold.Color); ok {
-			valColor = col
-		} else if w.Data.Threshold.Status != "" && w.Data.Threshold.Status != "ok" {
-			_, _, valColor = t.StatusColors(w.Data.Threshold.Status)
-		}
-	}
-
-	fontSize := min(34.0, max(20.0, body.H*0.36))
-	valStyle := TextStyle{Family: FontBold, Size: fontSize, Color: valColor, Align: AlignLeft}
-	for fontSize > 16 && c.MeasureText(formatted, valStyle) > availTextW {
+	fontSize := min(48.0, max(26.0, body.H*0.44))
+	valStyle := TextStyle{Family: FontName, Size: fontSize, Color: t.Ink, Align: AlignLeft}
+	for fontSize > 20 && measureReading(c, formatted, valStyle) > availTextW {
 		fontSize -= 2
 		valStyle.Size = fontSize
 	}
 
-	valY := body.Y + fontSize + 2
-	c.DrawText(formatted, body.X, valY, valStyle)
+	valY := body.Y + fontSize*0.86 + 2
+	drawReading(c, formatted, body.X, valY, valStyle, t.Muted)
 
 	// Inline status pill beside the big value when threshold matched and room permits.
-	valEndX := body.X + c.MeasureText(formatted, valStyle) + 10
+	valEndX := body.X + measureReading(c, formatted, valStyle) + 10
 	drewInlineThreshold := false
 	if w.Data.Threshold != nil && w.Data.Threshold.Status != "" && !isAccent {
 		lbl := w.Data.Threshold.Label
 		if lbl == "" {
-			lbl = strings.Title(w.Data.Threshold.Status) //nolint:staticcheck // Simple ASCII status tag.
+			lbl = sentenceCase(w.Data.Threshold.Status)
 		}
 		if valEndX+74 <= body.X+availTextW {
 			drawStatusPill(c, t, valEndX, valY-17, lbl, w.Data.Threshold.Status, false)
@@ -346,34 +314,36 @@ func drawStatWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		if comp.Window != "" {
 			deltaTxt += " vs " + comp.Window
 		}
-		bg := t.Surface2
 		fg := t.Muted
 		if isAccent {
 			fg = t.Ink
 		} else {
 			switch comp.Assessment {
 			case "better":
-				_, bg, fg = t.StatusColors("ok")
+				_, _, fg = t.StatusColors("ok")
 			case "worse":
-				_, bg, fg = t.StatusColors("critical")
+				_, _, fg = t.StatusColors("critical")
 			}
 		}
-		chipStyle := TextStyle{Family: FontMedium, Size: 10.2, Color: fg, Align: AlignLeft}
-		cw := c.MeasureText(deltaTxt, chipStyle) + 12
+		chipStyle := TextStyle{Family: FontRegular, Size: axisTextSize, Color: fg, Align: AlignLeft}
+		cw := c.MeasureText(deltaTxt, chipStyle)
 		if curX+cw <= body.X+availTextW+12 {
-			c.FillRoundedRect(curX, subY-12, cw, 17, 4, bg)
-			c.DrawText(deltaTxt, curX+6, subY, chipStyle)
-			curX += cw + 8
+			c.DrawText(deltaTxt, curX, subY, chipStyle)
+			curX += cw + 12
 		}
 	}
 	if !drewInlineThreshold && w.Data.Threshold != nil && w.Data.Threshold.Label != "" {
-		mark, _, txt := t.StatusColors(w.Data.Threshold.Status)
+		_, _, txt := t.StatusColors(w.Data.Threshold.Status)
 		if isAccent {
-			mark, txt = t.Ink, t.Ink
+			txt = t.Ink
 		}
-		lblStyle := TextStyle{Family: FontMedium, Size: 10.5, Color: txt, Align: AlignLeft}
+		lblStyle := TextStyle{Family: FontMedium, Size: smallTextSize, Color: txt, Align: AlignLeft}
 		if curX+20 < body.X+availTextW {
-			c.FillCircle(curX+4, subY-3.5, 3, mark)
+			if isAccent {
+				c.FillCircle(curX+4, subY-3.5, 3, t.Ink)
+			} else {
+				drawStatusMark(c, t, curX+4, subY-4, w.Data.Threshold.Status)
+			}
 			lbl := c.TruncateText(w.Data.Threshold.Label, body.X+availTextW-(curX+11), lblStyle)
 			c.DrawText(lbl, curX+11, subY, lblStyle)
 		}
@@ -385,9 +355,9 @@ func drawStatWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		barY := subY + 10
 		if barY+10 <= body.Y+body.H {
 			ratio := clamp01((val - *w.Options.Min) / (*w.Options.Max - *w.Options.Min))
-			c.FillRoundedRect(body.X, barY, availTextW, 7, 3.5, t.Surface2)
+			c.FillRect(body.X, barY, availTextW, 4, t.Border)
 			if fillW := availTextW * ratio; fillW > 1 {
-				c.FillRoundedRect(body.X, barY, fillW, 7, 3.5, sparkCol)
+				c.FillRect(body.X, barY, fillW, 4, sparkCol)
 			}
 			barBottom = barY + 14
 		}
@@ -399,7 +369,7 @@ func drawStatWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			sideX := body.X + availTextW + 10
 			sideW := body.X + body.W - sideX
 			if sideW >= 46 {
-				drawMiniSparklineStyled(c, t, spark, Rect{X: sideX, Y: body.Y + 4, W: sideW, H: max(24, body.H-8)}, sparkCol, 0.28, 1.8, true)
+				drawMiniSparklineStyled(c, t, spark, Rect{X: sideX, Y: body.Y + 4, W: sideW, H: max(24, body.H-8)}, sparkCol, 0.08, smallLineWidth, true)
 				return "ready"
 			}
 		}
@@ -407,7 +377,7 @@ func drawStatWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		if sparkH >= 20 {
 			drawMiniSparklineStyled(c, t, spark, Rect{
 				X: body.X, Y: barBottom + 4, W: body.W, H: sparkH - 6,
-			}, sparkCol, 0.24, 1.8, true)
+			}, sparkCol, 0.08, smallLineWidth, true)
 		}
 	}
 	return "ready"
@@ -439,7 +409,7 @@ func extractStatValue(w Widget) (float64, bool, []Sample) {
 }
 
 func drawMiniSparkline(c *Canvas, t Theme, pts []Sample, area Rect, col color.NRGBA) {
-	drawMiniSparklineStyled(c, t, pts, area, col, 0.24, 1.8, true)
+	drawMiniSparklineStyled(c, t, pts, area, col, 0.08, smallLineWidth, true)
 }
 
 func drawMiniSparklineStyled(c *Canvas, t Theme, pts []Sample, area Rect, col color.NRGBA, topAlpha, strokeW float64, showEndDot bool) {
@@ -469,7 +439,7 @@ func drawMiniSparklineStyled(c *Canvas, t Theme, pts []Sample, area Rect, col co
 		poly := make([]Pt, 0, len(smooth)+2)
 		poly = append(poly, smooth...)
 		poly = append(poly, Pt{X: drawPts[len(drawPts)-1].X, Y: area.Y + area.H}, Pt{X: drawPts[0].X, Y: area.Y + area.H})
-		c.FillAreaGradient(poly, area.Y, area.Y+area.H, WithAlpha(col, topAlpha), WithAlpha(col, 0.01))
+		c.FillPolygon(poly, WithAlpha(col, topAlpha))
 	}
 	c.DrawPolyline(smooth, strokeW, col, "solid", false)
 	if showEndDot {
@@ -501,11 +471,12 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	}
 	smoothCurve := curveMode == "monotone"
 	stepCurve := curveMode == "step"
-	strokeW := 2.0
+	strokeW, leadW := lineWidth, leadLineWidth
 	if w.Options.LineWidth != nil && *w.Options.LineWidth >= 0.5 && *w.Options.LineWidth <= 8 {
-		strokeW = *w.Options.LineWidth
+		strokeW, leadW = *w.Options.LineWidth, *w.Options.LineWidth
 	}
 	seriesCols := AssignSeriesColors(t, w, series)
+	lead := leadSeries(t, w, seriesCols)
 
 	// Collect timestamps and value bounds.
 	minT, maxT := math.Inf(1), math.Inf(-1)
@@ -624,7 +595,7 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	if w.Options.AxisUnit == "caption" {
 		tickUnit = ""
 	}
-	axisFont := TextStyle{Family: FontMono, Size: 10.0, Color: t.Axis, Align: AlignRight}
+	axisFont := TextStyle{Family: FontRegular, Size: axisTextSize, Color: t.Axis, Align: AlignRight}
 	maxLabelW := 28.0
 	if !isStream {
 		for _, tv := range yTicks {
@@ -654,7 +625,7 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		if capTxt == "" {
 			capTxt = w.Unit
 		}
-		c.DrawText(capTxt, plot.X, body.Y+12, TextStyle{Family: FontMedium, Size: 9.5, Color: t.Muted, Align: AlignLeft})
+		c.DrawText(capTxt, plot.X, body.Y+12, TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Muted, Align: AlignLeft})
 	}
 
 	// Gridlines & Y-axis ticks.
@@ -683,7 +654,7 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 
 	// X-axis ticks + optional vertical gridX lines.
 	tSpan := maxT - minT
-	xTickStyle := TextStyle{Family: FontMono, Size: 9.8, Color: t.Axis, Align: AlignCenter}
+	xTickStyle := TextStyle{Family: FontRegular, Size: axisTextSize, Color: t.Axis, Align: AlignCenter}
 	xTickCount := min(5, max(2, int(plot.W/110)))
 	if tSpan > 0 {
 		for i := 0; i < xTickCount; i++ {
@@ -705,7 +676,7 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	}
 	if w.Options.XAxisLabel != "" {
 		c.DrawText(w.Options.XAxisLabel, plot.X+plot.W/2, plot.Y+plot.H+27,
-			TextStyle{Family: FontMedium, Size: 9.5, Color: t.Muted, Align: AlignCenter})
+			TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Muted, Align: AlignCenter})
 	}
 
 	// Plot series inside clipped plot rect (padded slightly for end-point dots).
@@ -743,10 +714,7 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 				base[i] = -tot / 2
 			}
 		}
-		areaAlpha := 0.42
-		if isStream {
-			areaAlpha = 0.78
-		}
+		areaAlpha := 1.0
 		if w.Options.FillOpacity != nil {
 			areaAlpha = clamp01(*w.Options.FillOpacity)
 		}
@@ -779,11 +747,12 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			}
 			c.FillPolygon(poly, WithAlpha(col, areaAlpha))
 			if !isStream {
-				c.DrawPolyline(smoothTop, max(1.4, strokeW*0.85), col, "solid", false)
+				// A thread of the ground keeps neighbouring layers apart.
+				c.DrawPolyline(smoothTop, 1.0, t.Bg, "solid", false)
 			}
 		}
 	} else {
-		fillArea := w.Options.Display == "area" || (w.Options.Display == "" && len(series) <= 2)
+		fillArea := w.Options.Display == "area" || (w.Options.Display == "" && len(series) == 1)
 		if w.Options.Display == "line" {
 			fillArea = false
 		}
@@ -809,9 +778,11 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 					curve = smoothPolyline(pts, 5)
 				}
 				if fillArea {
-					topAlpha := 0.22
-					if len(series) > 1 {
-						topAlpha = 0.14
+					topAlpha := areaOpacity
+					if w.Options.Display != "area" {
+						topAlpha = washOpacity
+					} else if len(series) > 2 {
+						topAlpha = manyWashOpacity
 					}
 					if w.Options.FillOpacity != nil {
 						topAlpha = clamp01(*w.Options.FillOpacity)
@@ -819,9 +790,13 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 					poly := make([]Pt, 0, len(curve)+2)
 					poly = append(poly, curve...)
 					poly = append(poly, Pt{X: curve[len(curve)-1].X, Y: plot.Y + plot.H}, Pt{X: curve[0].X, Y: plot.Y + plot.H})
-					c.FillAreaGradient(poly, plot.Y, plot.Y+plot.H, WithAlpha(col, topAlpha), WithAlpha(col, 0.01))
+					c.FillPolygon(poly, WithAlpha(col, topAlpha))
 				}
-				c.DrawPolyline(curve, strokeW, col, "solid", false)
+				width := strokeW
+				if si == lead {
+					width = leadW
+				}
+				c.DrawPolyline(curve, width, col, "solid", false)
 				if w.Options.ShowPoints || len(pts) <= 5 {
 					for _, pt := range pts {
 						c.FillCircle(pt.X, pt.Y, 3.2, t.Surface)
@@ -836,43 +811,43 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 					last := pts[len(pts)-1]
 					vLbl := FormatAxisTick(run[len(run)-1].Value, w.Unit)
 					c.DrawText(vLbl, last.X-4, max(plot.Y+10, last.Y-7),
-						TextStyle{Family: FontMono, Size: 9.2, Color: col, Align: AlignRight})
+						TextStyle{Family: FontRegular, Size: smallTextSize, Color: col, Align: AlignRight})
 				}
 			}
 		}
 	}
 
 	// Threshold & reference lines.
-	drawRefLine := func(val float64, lbl string, col color.NRGBA) {
+	drawRefLine := func(val float64, lbl string, col, text color.NRGBA, dash string) {
 		if val < yMin || val > yMax {
 			return
 		}
 		ty := toY(val)
-		c.DrawLine(plot.X, ty, plot.X+plot.W, ty, 1.2, WithAlpha(col, 0.85), "dashed")
+		c.DrawLine(plot.X, ty, plot.X+plot.W, ty, 1.25, col, dash)
 		if lbl == "" {
 			lbl = FormatAxisTick(val, w.Unit)
 		}
-		lblStyle := TextStyle{Family: FontMedium, Size: 9.5, Color: col, Align: AlignRight}
+		lblStyle := TextStyle{Family: FontMedium, Size: axisTextSize, Color: text, Align: AlignRight}
 		lw := c.MeasureText(lbl, lblStyle)
 		ly := max(plot.Y+12, ty-5)
-		c.FillRoundedRect(plot.X+plot.W-lw-10, ly-10, lw+8, 13, 3, WithAlpha(t.Surface, 0.88))
+		c.FillRect(plot.X+plot.W-lw-10, ly-11, lw+8, 14, t.Bg)
 		c.DrawText(lbl, plot.X+plot.W-6, ly, lblStyle)
 	}
 	for _, th := range w.Options.Thresholds {
-		col := t.StatusWarning
+		col, _, text := t.StatusColors("warning")
 		if parsed, ok := ParseHexColor(th.Color); ok {
-			col = parsed
+			col, text = parsed, parsed
 		} else if th.Status != "" {
-			col, _, _ = t.StatusColors(th.Status)
+			col, _, text = t.StatusColors(th.Status)
 		}
-		drawRefLine(th.Value, th.Label, col)
+		drawRefLine(th.Value, th.Label, col, text, "dashed")
 	}
 	for _, rl := range w.Options.ReferenceLines {
-		col := t.Accent
+		col := t.Ink
 		if parsed, ok := ParseHexColor(rl.Color); ok {
 			col = parsed
 		}
-		drawRefLine(rl.Value, rl.Label, col)
+		drawRefLine(rl.Value, rl.Label, col, col, "dotted")
 	}
 	c.PopClip()
 
@@ -903,8 +878,8 @@ func drawTimeseriesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 }
 
 func drawSeriesLegend(c *Canvas, t Theme, w Widget, series []Series, cols []color.NRGBA, area Rect) {
-	labelStyle := TextStyle{Family: FontRegular, Size: 10.5, Color: t.Muted, Align: AlignLeft}
-	valStyle := TextStyle{Family: FontMono, Size: 10.2, Color: t.Ink, Align: AlignLeft}
+	labelStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
+	valStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
 	curX := area.X
 	curY := area.Y + 11
 	maxLines := 1
@@ -927,13 +902,13 @@ func drawSeriesLegend(c *Canvas, t Theme, w Widget, series []Series, cols []colo
 			line++
 			if line >= maxLines {
 				rem := fmt.Sprintf("+%d more", len(series)-i)
-				c.DrawText(rem, area.X+area.W, curY, TextStyle{Family: FontRegular, Size: 10, Color: t.Muted, Align: AlignRight})
+				c.DrawText(rem, area.X+area.W, curY, TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight})
 				break
 			}
 			curX = area.X
 			curY += 15
 		}
-		c.FillRoundedRect(curX, curY-5.5, 11, 3.5, 1.7, cols[i])
+		c.FillRect(curX, curY-8, 9, 9, cols[i])
 		c.DrawText(name, curX+14, curY, labelStyle)
 		nx := curX + 14 + c.MeasureText(name, labelStyle)
 		if valTxt != "" {
@@ -946,11 +921,11 @@ func drawSeriesLegend(c *Canvas, t Theme, w Widget, series []Series, cols []colo
 func drawSeriesLegendRight(c *Canvas, t Theme, w Widget, series []Series, cols []color.NRGBA, area Rect) {
 	rowH := 20.0
 	maxRows := min(len(series), max(1, int(area.H/rowH)))
-	lblStyle := TextStyle{Family: FontRegular, Size: 10.2, Color: t.Muted, Align: AlignLeft}
-	valStyle := TextStyle{Family: FontMono, Size: 10.0, Color: t.Ink, Align: AlignRight}
+	lblStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
+	valStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignRight}
 	for i := 0; i < maxRows; i++ {
 		ry := area.Y + float64(i)*rowH + 12
-		c.FillRoundedRect(area.X, ry-5.5, 9, 3.5, 1.6, cols[i])
+		c.FillRect(area.X, ry-8, 9, 9, cols[i])
 		valTxt := "—"
 		if series[i].Last != nil && !series[i].Last.Missing {
 			valTxt = FormatValue(series[i].Last.Value, w.Unit, w.Decimals)
@@ -964,25 +939,25 @@ func drawSeriesLegendRight(c *Canvas, t Theme, w Widget, series []Series, cols [
 
 func drawSeriesLegendTable(c *Canvas, t Theme, w Widget, series []Series, cols []color.NRGBA, area Rect) {
 	c.DrawLine(area.X, area.Y, area.X+area.W, area.Y, 0.8, t.Border, "solid")
-	hdrSt := TextStyle{Family: FontBold, Size: 9.0, Color: t.Muted, Align: AlignRight}
+	hdrSt := TextStyle{Family: FontBold, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 	colLast := area.X + area.W - 130
 	colMean := area.X + area.W - 65
 	colMax := area.X + area.W
-	c.DrawText("SERIES", area.X, area.Y+12, TextStyle{Family: FontBold, Size: 9.0, Color: t.Muted, Align: AlignLeft})
-	c.DrawText("LAST", colLast, area.Y+12, hdrSt)
-	c.DrawText("MEAN", colMean, area.Y+12, hdrSt)
-	c.DrawText("MAX", colMax, area.Y+12, hdrSt)
+	c.DrawText("Series", area.X, area.Y+12, TextStyle{Family: FontBold, Size: smallTextSize, Color: t.Muted, Align: AlignLeft})
+	c.DrawText("Last", colLast, area.Y+12, hdrSt)
+	c.DrawText("Mean", colMean, area.Y+12, hdrSt)
+	c.DrawText("Max", colMax, area.Y+12, hdrSt)
 
 	rowH := 16.5
 	maxRows := min(len(series), max(1, int((area.H-15)/rowH)))
-	nameSt := TextStyle{Family: FontRegular, Size: 10.0, Color: t.Ink, Align: AlignLeft}
-	numSt := TextStyle{Family: FontMono, Size: 9.8, Color: t.Muted, Align: AlignRight}
-	lastSt := TextStyle{Family: FontMono, Size: 9.8, Color: t.Ink, Align: AlignRight}
+	nameSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
+	numSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
+	lastSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignRight}
 
 	for i := 0; i < maxRows; i++ {
 		s := series[i]
 		ry := area.Y + 26 + float64(i)*rowH
-		c.FillRoundedRect(area.X, ry-5.5, 9, 3.5, 1.5, cols[i])
+		c.FillRect(area.X, ry-8, 9, 9, cols[i])
 		c.DrawText(c.TruncateText(seriesDisplayName(s, i), max(40, colLast-area.X-78), nameSt), area.X+13, ry, nameSt)
 		if s.Last != nil && !s.Last.Missing {
 			c.DrawText(FormatAxisTick(s.Last.Value, w.Unit), colLast, ry, lastSt)
@@ -1002,7 +977,7 @@ type barItem struct {
 	color color.NRGBA
 }
 
-// drawBarWidget draws horizontal or vertical rounded bars honoring barRadius, barGap,
+// drawBarWidget draws horizontal or vertical bars honoring barRadius, barGap,
 // showValues, thresholds, resourceLabelTheme, and kubernetes-resource-bars limits.
 func drawBarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	if w.Kind() == "kubernetes-resource-bars" && cfgString(w.Config, "displayMode") == "memory-request-ledger" {
@@ -1013,7 +988,7 @@ func drawBarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		drawEmptyOrError(c, t, body, "No bar data", false)
 		return "empty"
 	}
-	radius := 4.0
+	radius := markRadius
 	if w.Options.BarRadius != nil {
 		radius = *w.Options.BarRadius
 	}
@@ -1195,23 +1170,23 @@ func memoryLedgerRowBefore(a, b memoryLedgerRow) bool {
 
 func drawMemoryLedgerRatioBar(c *Canvas, t *Theme, ratio *float64, trackX, trackW, refX, cy, rowH, scaleMax, pctColW float64, barColor color.NRGBA) {
 	if ratio == nil {
-		c.DrawText("—", trackX+trackW+pctColW, cy+3, TextStyle{Family: FontMono, Size: 9.5, Color: t.Muted, Align: AlignRight})
+		c.DrawText("—", trackX+trackW+pctColW, cy+3, TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight})
 		return
 	}
 	barH := min(11.0, rowH*0.55)
-	c.FillRoundedRect(trackX, cy-barH/2, trackW, barH, 2, t.Surface2)
+	c.FillRect(trackX, cy-barH/2, trackW, barH, t.Surface2)
 	if *ratio == 0 {
-		c.FillRoundedRect(trackX, cy-barH/2, 2, barH, 1, t.Ink)
+		c.FillRect(trackX, cy-barH/2, 2, barH, t.Ink)
 	} else {
 		fw := max(2.0, trackW*clamp01(*ratio/scaleMax))
 		fill := barColor
 		if *ratio <= 100 {
 			fill = t.StatusOK
 		}
-		c.FillRoundedRect(trackX, cy-barH/2, fw, barH, 2, fill)
+		c.FillRect(trackX, cy-barH/2, fw, barH, fill)
 	}
 	c.DrawLine(refX, cy-barH/2-2, refX, cy+barH/2+2, 1.0, WithAlpha(t.Ink, 0.65), "dashed")
-	c.DrawText(fmt.Sprintf("%.1f%%", *ratio), trackX+trackW+pctColW, cy+3, TextStyle{Family: FontMono, Size: 9.5, Color: t.Ink, Align: AlignRight})
+	c.DrawText(fmt.Sprintf("%.1f%%", *ratio), trackX+trackW+pctColW, cy+3, TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignRight})
 }
 
 func memoryLedgerStateColor(t *Theme, label string) color.NRGBA {
@@ -1239,8 +1214,8 @@ func drawMemoryRequestLedgerWidget(c *Canvas, t Theme, w Widget, body Rect) stri
 	rows, scaleMax := buildMemoryLedgerRows(byPod, scaleMax)
 
 	hdrY := body.Y + 11
-	c.DrawText("Pod", body.X, hdrY, TextStyle{Family: FontBold, Size: 9.2, Color: t.Muted, Align: AlignLeft})
-	c.DrawText("Request is not a memory limit", body.X+body.W, hdrY, TextStyle{Family: FontRegular, Size: 9.0, Color: t.Muted, Align: AlignRight})
+	c.DrawText("Pod", body.X, hdrY, TextStyle{Family: FontBold, Size: smallTextSize, Color: t.Muted, Align: AlignLeft})
+	c.DrawText("Request is not a memory limit", body.X+body.W, hdrY, TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight})
 
 	podColW := min(175.0, body.W*0.36)
 	stateColW := 96.0
@@ -1253,7 +1228,7 @@ func drawMemoryRequestLedgerWidget(c *Canvas, t Theme, w Widget, body Rect) stri
 	c.DrawLine(body.X, listTop, body.X+body.W, listTop, 0.8, t.Border, "solid")
 	rowH := min(24.0, max(16.0, (body.H-24)/float64(max(1, len(rows)))))
 	maxRows := min(len(rows), max(1, int((body.H-24)/rowH)))
-	podStyle := TextStyle{Family: FontMono, Size: 9.5, Color: t.Ink, Align: AlignLeft}
+	podStyle := TextStyle{Family: FontMono, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
 	barColor := t.AccentText
 	if len(t.Series) > 0 {
 		barColor = t.Series[0]
@@ -1264,7 +1239,7 @@ func drawMemoryRequestLedgerWidget(c *Canvas, t Theme, w Widget, body Rect) stri
 		cy := listTop + 4 + float64(i)*rowH + rowH/2
 		c.DrawText(c.TruncateText(r.pod, podColW-4, podStyle), body.X, cy+3, podStyle)
 		drawMemoryLedgerRatioBar(c, &t, r.ratioPercent, trackX, trackW, refX, cy, rowH, scaleMax, pctColW, barColor)
-		c.DrawText(r.stateLabel, body.X+body.W-stateColW+4, cy+3, TextStyle{Family: FontRegular, Size: 9.2, Color: memoryLedgerStateColor(&t, r.stateLabel), Align: AlignLeft})
+		c.DrawText(r.stateLabel, body.X+body.W-stateColW+4, cy+3, TextStyle{Family: FontRegular, Size: smallTextSize, Color: memoryLedgerStateColor(&t, r.stateLabel), Align: AlignLeft})
 	}
 	return "ready"
 }
@@ -1283,7 +1258,7 @@ func drawHorizontalBars(c *Canvas, t Theme, w Widget, body Rect, items []barItem
 	barH := min(20.0, max(7.0, rowH*(1-gapFrac)))
 
 	lblStyle := resourceLabelStyle(t, w.Options.ResourceLabelTheme)
-	valStyle := TextStyle{Family: FontMono, Size: 10.5, Color: t.Muted, Align: AlignRight}
+	valStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 	showValues := w.Options.ShowValues == nil || *w.Options.ShowValues
 
 	lblColW := min(160.0, body.W*0.34)
@@ -1305,7 +1280,6 @@ func drawHorizontalBars(c *Canvas, t Theme, w Widget, body Rect, items []barItem
 		} else {
 			c.DrawText(lbl, body.X, cy+4, lblStyle)
 		}
-		c.FillRoundedRect(barX, cy-barH/2, barW, barH, radius, t.Surface2)
 		ratio := clamp01(math.Abs(it.value) / maxVal)
 		if fw := max(3.0, barW*ratio); fw > 0 {
 			c.FillRoundedRect(barX, cy-barH/2, fw, barH, radius, it.color)
@@ -1323,15 +1297,15 @@ func drawHorizontalBars(c *Canvas, t Theme, w Widget, body Rect, items []barItem
 func resourceLabelStyle(t Theme, themeName string) TextStyle {
 	switch themeName {
 	case "mono-terminal":
-		return TextStyle{Family: FontMono, Size: 10.2, Color: t.Ink, Align: AlignLeft}
+		return TextStyle{Family: FontMono, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
 	case "badge-pills":
-		return TextStyle{Family: FontMedium, Size: 9.8, Color: t.Ink, Align: AlignLeft}
+		return TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
 	case "high-contrast":
 		return TextStyle{Family: FontBold, Size: 11.0, Color: t.Ink, Align: AlignLeft}
 	case "accent-ink":
-		return TextStyle{Family: FontMedium, Size: 10.8, Color: t.AccentText, Align: AlignLeft}
+		return TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.AccentText, Align: AlignLeft}
 	case "compact-muted":
-		return TextStyle{Family: FontRegular, Size: 10.0, Color: t.Muted, Align: AlignLeft}
+		return TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
 	default:
 		return TextStyle{Family: FontRegular, Size: 11.0, Color: t.Ink, Align: AlignLeft}
 	}
@@ -1342,7 +1316,7 @@ func drawVerticalBars(c *Canvas, t Theme, w Widget, body Rect, items []barItem, 
 	if yMax <= 0 {
 		yMax = 1
 	}
-	axisStyle := TextStyle{Family: FontMono, Size: 10.0, Color: t.Axis, Align: AlignRight}
+	axisStyle := TextStyle{Family: FontRegular, Size: axisTextSize, Color: t.Axis, Align: AlignRight}
 	leftM := 36.0
 	for _, tv := range yTicks {
 		leftM = max(leftM, c.MeasureText(FormatAxisTick(tv, w.Unit), axisStyle)+8)
@@ -1368,13 +1342,13 @@ func drawVerticalBars(c *Canvas, t Theme, w Widget, body Rect, items []barItem, 
 
 	n := len(items)
 	slotW := plot.W / float64(n)
-	fillFrac := 0.64
+	fillFrac := 1 - barGapShare
 	if w.Options.BarGap != nil {
 		fillFrac = max(0.2, 1.0-*w.Options.BarGap)
 	}
 	barW := min(54.0, max(8.0, slotW*fillFrac))
-	xStyle := TextStyle{Family: FontRegular, Size: 10.2, Color: t.Axis, Align: AlignCenter}
-	topValStyle := TextStyle{Family: FontMono, Size: 9.5, Color: t.Muted, Align: AlignCenter}
+	xStyle := TextStyle{Family: FontRegular, Size: axisTextSize, Color: t.Axis, Align: AlignCenter}
+	topValStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignCenter}
 	showValues := (w.Options.ShowValues != nil && *w.Options.ShowValues) || (w.Options.ShowValues == nil && slotW >= 44)
 
 	for i, it := range items {
@@ -1548,7 +1522,7 @@ func drawPieWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			c.DrawPolyline([]Pt{p1, p2, p3}, 1.0, WithAlpha(it.color, 0.78), "solid", false)
 			c.FillCircle(p1.X, p1.Y, 2.0, it.color)
 			txt := fmt.Sprintf("%s %.0f%%", it.label, (it.value/total)*100)
-			st := TextStyle{Family: FontMedium, Size: 9.8, Color: t.Ink, Align: align}
+			st := TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Ink, Align: align}
 			maxW := max(28.0, body.W/2-rOuter-32)
 			c.DrawText(c.TruncateText(txt, maxW, st), lblX, p3.Y+3.5, st)
 		}
@@ -1557,10 +1531,10 @@ func drawPieWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 
 	if donut && rInner >= 22 {
 		totStr := FormatValue(total, w.Unit, w.Decimals)
-		numStyle := TextStyle{Family: FontBold, Size: min(17.0, rInner*0.44), Color: t.Ink, Align: AlignCenter}
+		numStyle := TextStyle{Family: FontName, Size: min(26.0, rInner*0.44), Color: t.Ink, Align: AlignCenter}
 		totStr = c.TruncateText(totStr, rInner*1.75, numStyle)
 		c.DrawText(totStr, cx, cy+4, numStyle)
-		c.DrawText("TOTAL", cx, cy+16, TextStyle{Family: FontMedium, Size: 8.5, Color: t.Muted, Align: AlignCenter})
+		c.DrawText("Total", cx, cy+16, TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Muted, Align: AlignCenter})
 	}
 
 	if showLegend {
@@ -1568,7 +1542,7 @@ func drawPieWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		maxRows := min(len(filtered), max(1, int(legendRect.H/rowH)))
 		startY := legendRect.Y + max(0, (legendRect.H-float64(maxRows)*rowH)/2)
 		nameStyle := TextStyle{Family: FontRegular, Size: 11.0, Color: t.Ink, Align: AlignLeft}
-		pctStyle := TextStyle{Family: FontMono, Size: 10.5, Color: t.Muted, Align: AlignRight}
+		pctStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 		for i := 0; i < maxRows; i++ {
 			it := filtered[i]
 			ry := startY + float64(i)*rowH + 13

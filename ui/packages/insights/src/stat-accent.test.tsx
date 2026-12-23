@@ -28,38 +28,30 @@ function hex(color: string) {
   return `#${match.slice(1).map((channel) => Number(channel).toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** `color-mix(in srgb, paint 86%, shade)`, the far end of the accent tile's gradient. */
-function mix(paint: string, shade: string, share: number) {
-  const channels = (value: string) => [1, 3, 5].map((offset) => Number.parseInt(value.slice(offset, offset + 2), 16));
-  const [a, b] = [channels(paint), channels(shade)];
-  return `#${a.map((channel, index) => Math.round(channel * share + b[index] * (1 - share)).toString(16).padStart(2, "0")).join("")}`;
-}
 
 const THEMES = ["light", "dark"] as const;
 const LEVELS = ["ok", "warning", "critical"] as const;
 
 describe("accent stat ink", () => {
-  it.each(THEMES)("reaches 4.5:1 on every status mark across the whole %s tile gradient", (theme) => {
+  it.each(THEMES)("reaches 4.5:1 on every status mark in the %s theme", (theme) => {
     for (const level of statusLevels) {
       const accent = statAccent({ status: level }, undefined, theme);
       expect(accent.surface).toBe(statusHex(theme, level));
       expect(contrastRatio(accent.ink, accent.surface)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(accent.ink, mix(accent.surface, accent.shade, 0.86))).toBeGreaterThanOrEqual(4.5);
-      expect(accent.background).toContain(`${accent.shade}) 100%`);
+      expect(accent.background).toBe(accent.paint);
     }
   });
 
-  it("measures a hue override, a widget colour and the default teal by their own hex", () => {
+  it("measures a hue override, a widget colour and the default steel by their own hex", () => {
     for (const color of ["#fff59d", "#808080", "#1f3a5f", "#d98219"]) {
       const band = statAccent({ status: "warning", color }, undefined, "dark");
       expect(band.surface).toBe(color);
       expect(contrastRatio(band.ink, color)).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(band.ink, mix(color, band.shade, 0.86))).toBeGreaterThanOrEqual(4.5);
       const widget = statAccent(undefined, color, "light");
       expect(widget.surface).toBe(color);
       expect(contrastRatio(widget.ink, color)).toBeGreaterThanOrEqual(4.5);
     }
-    expect(statAccent(undefined, undefined, "light").surface).toBe("#0e7490");
+    expect(statAccent(undefined, undefined, "light").surface).toBe("#2f5e8a");
   });
 });
 

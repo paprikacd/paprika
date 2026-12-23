@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useLayoutEffect } from "react"
 import { OVERLAY_SELECTOR } from "../shortcuts"
 import { builderPanelPlan } from "../responsive-layout"
+import { useHostBridge } from "../platform/host-bridge"
+import { isFullView } from "./navigation"
 import { UNAPPLIED_CHART_NOTICE } from "./constants"
 import type { AfterDashboardData } from "./types"
 
@@ -36,6 +38,8 @@ export function usePanels(
   widgetDraftDirty: AfterDashboardData["widgetDraftDirty"],
   widgetOpener: AfterDashboardData["widgetOpener"],
 ) {
+  // A host's menu is not ours to fold away, so the plan has only the panel's width to choose.
+  const ownSidebar = !useHostBridge().hostMenu
   const close = useCallback(() => {
     if (bundleImportActive.current) return
     setPanel(null)
@@ -60,7 +64,7 @@ export function usePanels(
     enterEdit()
   }, [panelOpener, enterEdit, setMessage, setMobileSidebar, setPanel, setSelected, setWidgetDraftDirty, setWidgetPreview, widgetOpener, bundleImportActive])
   const askToDiscardChart = confirmation.ask
-  const navigateFromChart = useCallback((navigate: () => void) => {
+  const navigateFromChart = useCallback((navigate: () => void, refused?: () => void) => {
     if (!widgetDraftDirty) {
       navigate()
       return
@@ -69,7 +73,7 @@ export function usePanels(
       title: "Discard chart changes?",
       description: "These chart settings have not been applied to the dashboard.",
       action: "Discard changes",
-    }).then(accepted => { if (accepted) navigate() })
+    }).then(accepted => { if (accepted) navigate(); else refused?.() })
   }, [widgetDraftDirty, askToDiscardChart])
   const leaveWidget = useCallback(() => navigateFromChart(close), [navigateFromChart, close])
   // Opens a builder panel. The width and sidebar are planned by the layout effect below, before paint.
@@ -96,7 +100,7 @@ export function usePanels(
   // while Explore or a focused widget hides it.
   useLayoutEffect(() => {
     // The plan is a function of the DOM as it is laid out, so it is written here, before paint, rather than during render.
-    if (!panel || panel === "widget" || panel === "alerts" || panel === "events" || panel === "logs" || panel === "workbenches") { setPanelHidesSidebar(false); return }
+    if (!panel || panel === "widget" || isFullView(panel)) { setPanelHidesSidebar(false); return }
     const wide = panel === "source" || panel === "examples"
     if (isMobile) { setPanelHidesSidebar(false); setWidePanel(wide); return }
     const root = layoutRoot.current
@@ -109,10 +113,10 @@ export function usePanels(
       panelWidth: root?.querySelector<HTMLElement>('[aria-label="Builder panel"]')?.offsetWidth ?? 0,
       sidebarWidth,
       openSidebarWidth: sidebarOpenWidth.current,
-    }, { wide, sidebarCollapsible: !sidebarOverride, sidebarPreferred: compactShell || sidebar })
+    }, { wide, sidebarCollapsible: ownSidebar && !sidebarOverride, sidebarPreferred: ownSidebar && (compactShell || sidebar) })
     setPanelHidesSidebar(plan.collapsed)
     setWidePanel(plan.widePanel)
-  }, [panel, exploring, isMobile, compactShell, editing, sidebar, sidebarOverride, planRevision, layoutRoot, navigation, setPanelHidesSidebar, setWidePanel, sidebarOpenWidth])
+  }, [panel, exploring, isMobile, compactShell, editing, sidebar, sidebarOverride, ownSidebar, planRevision, layoutRoot, navigation, setPanelHidesSidebar, setWidePanel, sidebarOpenWidth])
   useEffect(() => {
     if (!focusedWidget) return
     const keydown = (event: KeyboardEvent) => {

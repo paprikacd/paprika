@@ -176,8 +176,8 @@ try {
             return list.scrollWidth > list.clientWidth + 1;
           });
         }
-        const query = tabs.getByRole('tab', { name: 'Style', exact: true });
-        const source = tabs.getByRole('tab', { name: 'Layout', exact: true });
+        const query = tabs.getByRole('tab', { name: 'Look', exact: true });
+        const source = tabs.getByRole('tab', { name: 'Size and place', exact: true });
         const count = environment.queryCalls.length;
         const assertSelectedVisible = async () => {
           await page.waitForFunction(() => {
@@ -198,7 +198,7 @@ try {
         await query.focus(); await query.press('End'); await assertSelectedVisible();
         assert.equal(await source.getAttribute('aria-selected'), 'true');
         assert.equal(await source.evaluate(el => document.activeElement === el), true);
-        assert.equal(await editor.getByRole('tabpanel', { name: 'Layout', exact: true }).isVisible(), true);
+        assert.equal(await editor.getByRole('tabpanel', { name: 'Size and place', exact: true }).isVisible(), true);
         await source.press('ArrowRight'); await assertSelectedVisible();
         assert.equal(await query.getAttribute('aria-selected'), 'true');
         await query.press('ArrowLeft'); await assertSelectedVisible();
@@ -230,7 +230,7 @@ try {
         }
         await editor.getByRole('button', { name: 'Configure tooltips', exact: true }).click();
         await assertSelectedVisible();
-        assert.equal(await tabs.getByRole('tab', { name: 'Tooltips', exact: true }).evaluate(el => el === document.activeElement), true);
+        assert.equal(await tabs.getByRole('tab', { name: 'When you point', exact: true }).evaluate(el => el === document.activeElement), true);
         if (width === 390) {
           await page.setViewportSize({ width, height: 980 });
           await page.waitForFunction(() => {
@@ -246,7 +246,7 @@ try {
       await check(`${label}: appearance previews, undo, validation and durable save`, async () => {
         const before = await environment.api(`dashboards/${boards[0].id}`);
         const editor = page.getByRole('region', { name: 'Widget editor', exact: true });
-        await editor.getByRole('tab', { name: 'Style', exact: true }).click();
+        await editor.getByRole('tab', { name: 'Look', exact: true }).click();
         const count = environment.queryCalls.length;
         await editor.getByRole('button', { name: 'Clean line', exact: true }).focus();
         await page.keyboard.press('Enter');

@@ -26,9 +26,11 @@
 
 .reading {
   margin: 0;
-  font-size: 1.75rem;
+  font-family: var(--gamma-font-name);
+  font-weight: 500;
+  font-size: 2.5rem;
   font-variant-numeric: tabular-nums;
-  line-height: 1.1;
+  line-height: 1;
   overflow-wrap: anywhere;
 }
 
@@ -43,16 +45,15 @@
   position: relative;
   flex: 1 1 auto;
   min-width: 48px;
-  height: 8px;
-  border-radius: 4px;
-  background: var(--slo-track, var(--gamma-surface-2));
+  height: 4px;
+  background: var(--slo-track, var(--gamma-border));
   overflow: hidden;
 }
 
 .fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--slo-ok, var(--gamma-status-ok));
+  background: var(--slo-ok, var(--gamma-chart-2));
 }
 
 .fill[data-slo-tone="warning"] {
@@ -76,7 +77,7 @@
 .burn {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 4px 18px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -88,19 +89,16 @@
   display: inline-flex;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  border: 1px solid var(--gamma-border);
+  padding: 2px 0;
+  border-bottom: 2px solid transparent;
 }
 
 .burnChip[data-slo-firing][data-slo-severity="critical"] {
   border-color: var(--slo-critical, var(--gamma-status-critical));
-  background: color-mix(in srgb, var(--slo-critical, var(--gamma-status-critical)) 12%, transparent);
 }
 
 .burnChip[data-slo-firing][data-slo-severity="warning"] {
   border-color: var(--slo-warning, var(--gamma-status-warning));
-  background: color-mix(in srgb, var(--slo-warning, var(--gamma-status-warning)) 12%, transparent);
 }
 
 .burnTrigger {
@@ -159,23 +157,15 @@
 .sliBadge {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--gamma-border);
-  background: var(--gamma-surface-2);
   color: var(--gamma-muted);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: 0.75rem;
 }
 
 .burnInspect {
   display: inline-flex;
   align-items: center;
   border: 0;
-  border-left: 1px solid var(--gamma-border);
-  margin-left: 2px;
-  padding: 0 0 0 6px;
+  padding: 0;
   background: none;
   color: var(--gamma-muted);
   font: inherit;
@@ -190,17 +180,15 @@
 
 .burnChip[data-slo-selected="true"] {
   border-color: var(--gamma-accent);
-  background: var(--gamma-accent-soft);
 }
 
 .windowInspector {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--gamma-border);
-  background: var(--gamma-surface-2);
+  padding: 8px 0;
+  border-top: 1px solid var(--gamma-border);
+  border-bottom: 1px solid var(--gamma-border);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
@@ -230,7 +218,7 @@
 
 .windowInspectorFacts dt {
   color: var(--gamma-muted);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .windowInspectorFacts dd {
@@ -250,7 +238,6 @@
   display: inline-flex;
   align-items: center;
   padding: 3px 8px;
-  border-radius: 4px;
   border: 1px solid var(--gamma-border);
   background: var(--gamma-surface);
   color: var(--gamma-ink);
@@ -302,14 +289,14 @@
     gap: 6px;
   }
   .reading {
-    font-size: 1.5rem;
+    font-size: 2rem;
   }
   .burn {
-    gap: 4px;
+    gap: 2px 14px;
     font-size: 0.75rem;
   }
   .burnChip {
-    padding: 1px 6px;
+    padding: 1px 0;
   }
   .denominator {
     font-size: 0.75rem;

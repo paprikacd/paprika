@@ -478,8 +478,8 @@ Agents connected to `/observe/mcp` can run the same dashboards-as-code workflow 
 
 ## In the chart browser
 
-**Insights → Chart types** shows every chart type with live examples. Beside
-each example is its widget in four forms, chosen with a switch: JSON, YAML, TS
+**Insights → Chart types** shows every chart type, and a page for each with
+live examples. Under the example is its widget in four forms, chosen with a switch: JSON, YAML, TS
 (a TypeScript program) and TF (a Terraform `widget { ... }` block for the
 `paprika` provider, `paprikacd/paprika`). A Copy button copies the form on screen, ready to
 paste into a source file. A form that has no text for an example says so in

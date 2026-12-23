@@ -1,0 +1,112 @@
+/* The track starts 8px into the margin, where the link from the host's menu arrives. The marks are measured from the
+   content's edge, so 0 is the window's start. */
+.line {
+  position: relative;
+  height: 5px;
+  margin-top: 20px;
+}
+.line[data-marked] {
+  margin-top: 40px;
+}
+.track {
+  height: 5px;
+  margin-left: -8px;
+  background: var(--gamma-ink);
+}
+.now {
+  position: absolute;
+  top: -6px;
+  right: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--gamma-action);
+  box-shadow: 0 0 0 4px var(--gamma-page);
+}
+.marks {
+  position: absolute;
+  inset: 0 26px 0 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.marks li {
+  position: absolute;
+  top: 0;
+}
+.marks i {
+  position: absolute;
+  top: -5px;
+  left: -7.5px;
+  width: 15px;
+  height: 15px;
+  border: 4px solid var(--gamma-ink);
+  border-radius: 50%;
+  background: var(--gamma-page);
+}
+.marks [data-tone="critical"] i {
+  border-color: var(--gamma-status-critical-text);
+  border-radius: 1px;
+  background: var(--gamma-status-critical-text);
+  transform: rotate(45deg) scale(0.82);
+}
+.marks [data-tone="warning"] i {
+  border-color: var(--gamma-status-warning-text);
+}
+.marks span {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  overflow: hidden;
+  max-width: 260px;
+  color: var(--gamma-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.marks [data-tone="critical"] span {
+  color: var(--gamma-status-critical-text);
+}
+.marks [data-side="start"] span {
+  transform: translateX(-8px);
+}
+.marks [data-side="end"] span {
+  right: -8px;
+  left: auto;
+  transform: none;
+}
+/* An unnamed mark keeps its words for its title and for assistive technology. */
+.marks li:not([data-named]) span {
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+@media (max-width: 1023px) {
+  .track {
+    margin-left: 0;
+  }
+}
+@media (max-width: 700px) {
+  .line,
+  .line[data-marked] {
+    margin-top: 16px;
+  }
+  .marks span {
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .now {
+    animation: dashboard-line-now 2.8s ease-in-out infinite;
+  }
+  @keyframes dashboard-line-now {
+    50% {
+      opacity: 0.72;
+    }
+  }
+}

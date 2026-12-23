@@ -56,10 +56,10 @@ export function interpolateGradientColor(fraction: number, thresholds?: readonly
   return toHex(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
 }
 
-/** Resolves a Grafana Basic bar gauge fill (translucent body) + bright solid leading edge color. */
+/** A basic bar is one flat colour, its end included. */
 export function basicBarColors(baseColor: string): { fill: string; edge: string } {
   return {
-    fill: `color-mix(in srgb, ${baseColor} 36%, transparent)`,
+    fill: baseColor,
     edge: baseColor,
   };
 }

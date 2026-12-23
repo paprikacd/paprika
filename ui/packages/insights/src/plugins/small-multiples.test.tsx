@@ -96,7 +96,7 @@ describe("small multiples", () => {
     expect(() => definition.parseConfig!({ maxSeries: 13 })).toThrow();
     expect(() => definition.parseConfig!({ columns: 2, other: true })).toThrow();
   });
-  it("computes area paths, summary statistics, gradient fills, and hover crosshairs", () => {
+  it("computes area paths, summary statistics, flat fills, and hover crosshairs", () => {
     const pts = [
       { timestamp: 1000, value: 10 },
       { timestamp: 2000, value: 25 },
@@ -115,7 +115,7 @@ describe("small multiples", () => {
         result={{ series: [{ name: "sessions", labels: { table: "sessions" }, points: pts }] }}
       />
     );
-    expect(container.querySelector("linearGradient")).toBeInTheDocument();
+    expect(container.querySelector("[data-multiple-area]")).toHaveAttribute("fill-opacity", "0.2");
     const plot = screen.getByRole("group", { name: /sessions trend/ });
     fireEvent.focus(plot);
     expect(container.querySelector('[data-multiple-crosshair="true"]')).toBeInTheDocument();

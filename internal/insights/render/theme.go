@@ -43,6 +43,11 @@ type Theme struct {
 	StatusUnknownSoft  color.NRGBA
 	StatusUnknownText  color.NRGBA
 
+	// Filled status cells: calmer than the marks, so a wall of healthy cells stays quiet.
+	CellOK, CellOKOn             color.NRGBA
+	CellWarning, CellWarningOn   color.NRGBA
+	CellCritical, CellCriticalOn color.NRGBA
+
 	Series [8]color.NRGBA
 }
 
@@ -85,6 +90,12 @@ var lightTheme = Theme{
 	StatusUnknown:      mustHex("#5f636b"),
 	StatusUnknownSoft:  mustHex("#efeeea"),
 	StatusUnknownText:  mustHex("#454a54"),
+	CellOK:             mustHex("#d3e4d8"),
+	CellOKOn:           mustHex("#0f1115"),
+	CellWarning:        mustHex("#e0ad66"),
+	CellWarningOn:      mustHex("#0f1115"),
+	CellCritical:       mustHex("#9c2f3a"),
+	CellCriticalOn:     mustHex("#f7f7f5"),
 	Series: [8]color.NRGBA{
 		mustHex("#0f1115"), mustHex("#1d5583"), mustHex("#508dc8"), mustHex("#d86a04"),
 		mustHex("#21918f"), mustHex("#8d3f85"), mustHex("#fb4124"), mustHex("#8a8a10"),
@@ -122,6 +133,12 @@ var darkTheme = Theme{
 	StatusUnknown:      mustHex("#757a83"),
 	StatusUnknownSoft:  mustHex("#1f232b"),
 	StatusUnknownText:  mustHex("#b9bcc2"),
+	CellOK:             mustHex("#1f3a29"),
+	CellOKOn:           mustHex("#f2f1ee"),
+	CellWarning:        mustHex("#8a6328"),
+	CellWarningOn:      mustHex("#f2f1ee"),
+	CellCritical:       mustHex("#9c3a45"),
+	CellCriticalOn:     mustHex("#f2f1ee"),
 	Series: [8]color.NRGBA{
 		mustHex("#a1a6b4"), mustHex("#4f8ac2"), mustHex("#9dc1e4"), mustHex("#ea7615"),
 		mustHex("#06a19e"), mustHex("#b968b0"), mustHex("#f1593b"), mustHex("#a2a215"),

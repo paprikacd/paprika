@@ -11,13 +11,13 @@ import (
 
 // seriesRoleSlot mirrors SERIES_ROLE_SLOT in ui/packages/insights/src/series-palette.ts (0-based).
 var seriesRoleSlot = map[string]int{
-	"traffic":      1,
+	"traffic":      5,
 	"success":      4,
-	"client-error": 2,
+	"client-error": 3,
 	"server-error": 6,
-	"p50":          0,
-	"p95":          5,
-	"p99":          3,
+	"p50":          2,
+	"p95":          0,
+	"p99":          1,
 }
 
 var (
@@ -33,7 +33,7 @@ var (
 //   - "index" mode: authored rule -> widget color (slot 0) -> palette[index%8]
 //   - "name" mode (default): identity-ordered FNV-1a + fmix32 hashing with collision stepping,
 //     preceded by authored seriesColors rules, well-known status/percentile label roles,
-//     single-series widget color, and generic series at slot 0.
+//     single-series widget color, a lone series and generic series at slot 0.
 func AssignSeriesColors(t Theme, w Widget, series []Series) []color.NRGBA {
 	if len(series) == 0 {
 		return nil
@@ -123,7 +123,13 @@ func AssignSeriesColors(t Theme, w Widget, series []Series) []color.NRGBA {
 		assigned[0] = true
 	}
 
-	// 3. Generic/unlabelled series take slot 0.
+	// 3. A lone series is the lead one, so it takes the ink slot whatever its name.
+	if len(series) == 1 && !assigned[0] {
+		choices[0] = t.SeriesColor(0, palette)
+		assigned[0] = true
+	}
+
+	// 4. Generic/unlabelled series take slot 0.
 	for _, it := range order {
 		if assigned[it.index] || !isGenericSeries(series[it.index]) {
 			continue
@@ -133,7 +139,7 @@ func AssignSeriesColors(t Theme, w Widget, series []Series) []color.NRGBA {
 		taken[0] = true
 	}
 
-	// 4. Deterministic FNV-1a + fmix32 hash with free-slot stepping.
+	// 5. Deterministic FNV-1a + fmix32 hash with free-slot stepping.
 	for _, it := range order {
 		if assigned[it.index] {
 			continue
