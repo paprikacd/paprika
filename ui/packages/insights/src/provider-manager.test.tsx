@@ -48,7 +48,7 @@ describe("provider management", () => {
     render(<ProviderManager client={client} providers={[shared]} onChange={vi.fn()} onExplore={onExplore} />)
     const card = screen.getByRole("article")
     expect(await within(screen.getByRole("region", { name: "Paprika Observe MCP" })).findByText("Connected")).toBeInTheDocument()
-    expect(within(card).getByText(/Paprika Observe MCP/)).toBeInTheDocument()
+    expect(within(card).getByText("Through Paprika Observe MCP")).toBeInTheDocument()
     fireEvent.click(within(card).getByRole("button", { name: "Explore Production" }))
     expect(onExplore).toHaveBeenCalledWith(shared)
     expect(within(card).queryByRole("button", { name: "Edit" })).not.toBeInTheDocument()
@@ -222,7 +222,7 @@ describe("provider management", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Administrator access",
     )
-    expect(screen.getByText("Production")).toBeInTheDocument()
+    expect(screen.getByRole("article", { name: "Production" })).toBeInTheDocument()
     expect(
       screen.queryByRole("button", { name: "Add data source" }),
     ).not.toBeInTheDocument()
@@ -277,10 +277,14 @@ describe("provider management states and support", () => {
       { id: "mock-a", name: "Mock A", type: "mock", capabilities: ["metrics", "traces"], source: "observability" },
     ]
     render(<ProviderManager client={makeClient([])} providers={providers} onChange={vi.fn()} />)
-    const cards = screen.getAllByRole("article")
-    expect(within(cards[0]).getByText(/^MySQL · metrics, records ·/)).toBeInTheDocument()
-    expect(within(cards[1]).getByText(/^PostgreSQL · metrics, records ·/)).toBeInTheDocument()
-    expect(within(cards[2]).getByText(/^Synthetic · metrics, traces ·/)).toBeInTheDocument()
+    for (const [name, type, carries] of [["MySQL A", "MySQL", "metrics, records"], ["Postgres A", "PostgreSQL", "metrics, records"], ["Mock A", "Synthetic", "metrics, traces"]]) {
+      const line = screen.getByRole("button", { name: new RegExp(`^${name}`) })
+      expect(line).toHaveTextContent(type)
+      fireEvent.click(line)
+      const card = screen.getByRole("article", { name })
+      expect(within(card).getByText(type)).toBeInTheDocument()
+      expect(within(card).getByText(carries)).toBeInTheDocument()
+    }
   })
 
   it("shows the fixed state wording for a shared provider with a known state", () => {
@@ -300,16 +304,24 @@ describe("provider management states and support", () => {
       message: "Vultr metrics are not yet in a shape Insights can query.",
     }]
     render(<ProviderManager client={makeClient([])} providers={[]} onChange={vi.fn()} unsupportedProviders={unsupported} />)
-    const section = screen.getByRole("region", { name: "Not queryable from Insights" })
-    expect(within(section).getByText("observability/vultr-bandwidth")).toBeInTheDocument()
-    expect(within(section).getByText("Vultr Monitoring")).toBeInTheDocument()
-    expect(within(section).queryByText("vultr-monitoring")).not.toBeInTheDocument()
-    expect(within(section).getByText("Vultr metrics are not yet in a shape Insights can query.")).toBeInTheDocument()
+    const line = screen.getByRole("listitem")
+    expect(within(line).getByText("Cannot be asked")).toBeInTheDocument()
+    const card = screen.getByRole("article", { name: "observability/vultr-bandwidth" })
+    expect(within(card).getByText("Vultr Monitoring")).toBeInTheDocument()
+    expect(screen.queryByText("vultr-monitoring")).not.toBeInTheDocument()
+    expect(within(card).getByText("Vultr metrics are not yet in a shape Insights can query.")).toBeInTheDocument()
+    expect(within(card).queryByRole("button")).not.toBeInTheDocument()
     expect(screen.queryByText(/metrics_format_not_supported/)).not.toBeInTheDocument()
   })
 
-  it("omits the unsupported section when every listed provider is queryable", () => {
-    render(<ProviderManager client={makeClient([])} providers={[]} onChange={vi.fn()} />)
-    expect(screen.queryByRole("region", { name: "Not queryable from Insights" })).not.toBeInTheDocument()
+  it("says when nothing is connected, and when a filter leaves nothing", () => {
+    const { rerender } = render(<ProviderManager client={makeClient([])} providers={[]} onChange={vi.fn()} />)
+    expect(screen.getByRole("heading", { name: "Nothing feeds Insights yet" })).toBeInTheDocument()
+    expect(screen.queryByText("Cannot be asked")).not.toBeInTheDocument()
+    rerender(<ProviderManager client={makeClient([])} providers={[...publicProviders, { ...publicProviders[0], id: "b", name: "Second" }]} onChange={vi.fn()} />)
+    fireEvent.change(screen.getByRole("searchbox", { name: "Filter data sources" }), { target: { value: "loki" } })
+    expect(screen.getByRole("heading", { name: "No data source fits" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Show every source" }))
+    expect(screen.getAllByRole("listitem")).toHaveLength(2)
   })
 })

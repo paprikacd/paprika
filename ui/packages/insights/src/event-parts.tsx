@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import type { WorkspaceEventCategory, WorkspaceEventSeverity } from "./workspace-events"
 import "./lazy-style-boundary.css?event-parts"
 import styles from "./event-parts.module.css"
@@ -41,14 +40,4 @@ export function eventWhen(event: { timestamp: string; endTimestamp?: string }): 
 export function eventBegan(event: { timestamp: string }): string {
   const start = new Date(event.timestamp)
   return start.toDateString() === new Date().toDateString() ? TIME.format(start) : eventWhen({ timestamp: event.timestamp })
-}
-
-/** A labelled control in a form; children is one control that carries its own accessible name. */
-export function FormField({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
-  return (
-    <div className={styles.field} data-wide={wide || undefined}>
-      <span aria-hidden="true">{label}</span>
-      {children}
-    </div>
-  )
 }

@@ -224,6 +224,7 @@ try {
       await setDashboardTheme(page, theme)
       await page.screenshot({ path: join(output, `mcp-connection-${theme.toLowerCase()}.png`), fullPage: false })
     }
+    await panel.getByRole("list", { name: "Sources", exact: true }).getByText(metricProvider.name, { exact: true }).first().click()
     const card = panel.getByRole("article").filter({ hasText: metricProvider.providerRef })
     await card.getByRole("button", { name: `Explore ${metricProvider.name}`, exact: true }).click()
     const editor = page.getByRole("region", { name: "Data source explorer", exact: true }).last()

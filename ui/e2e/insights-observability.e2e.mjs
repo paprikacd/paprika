@@ -185,6 +185,7 @@ try {
   await check("The MCP connection exposes discovered tools and opens a shared provider in Explore", async () => {
     await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
+    await panel.getByRole("list", { name: "Sources", exact: true }).getByText(metricProvider.name, { exact: true }).first().click()
     const card = panel.getByRole("article").filter({ hasText: fixture.providerRef })
     const connection = panel.getByRole("region", { name: "Paprika Observe MCP", exact: true })
     await connection.getByRole("status").filter({ hasText: /^Connected\b/ }).waitFor()

@@ -3,8 +3,8 @@ import { GammaButton } from "./gamma/button"
 import { GammaInput, GammaTextarea } from "./gamma/input"
 import { GammaSelect } from "./gamma/select"
 import { formatApplicationRef, parseApplicationRef, type ApplicationRef } from "./application-unification"
-import { EVENT_KINDS, EventShape, FormField, toLocalDatetimeInput } from "./event-parts"
-import { Seg } from "./page/controls"
+import { EVENT_KINDS, EventShape, toLocalDatetimeInput } from "./event-parts"
+import { FormField, Seg } from "./page/controls"
 import type { Dashboard } from "./schema"
 import {
   EVENT_CATEGORY_META,

@@ -285,7 +285,7 @@ async function providerAudit(width) {
     await panel.getByLabel("Endpoint URL", { exact: true }).fill("https://metrics.example.internal")
     await panel.getByLabel("Bearer token environment variable", { exact: true }).fill("PAPRIKA_PROVIDER_AUDIT_TOKEN")
     await panel.getByRole("button", { name: "Save data source", exact: true }).click()
-    const row = panel.getByRole("article").filter({ has: page.getByText("Browser managed metrics", { exact: true }) })
+    const row = panel.getByRole("article", { name: "Browser managed metrics", exact: true })
     await row.waitFor()
     let release
     gates.test = new Promise(resolve => { release = resolve })

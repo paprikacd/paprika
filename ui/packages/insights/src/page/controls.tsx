@@ -64,9 +64,19 @@ export function SearchField({
   ...input
 }: Omit<ComponentProps<"input">, "className"> & { label: string; className?: string }) {
   return (
-    <label className={`${styles.field} ${className}`}>
+    <label className={`${styles.search} ${className}`}>
       <Search size={16} aria-hidden="true" />
       <input type="search" spellCheck={false} aria-label={label} {...input} />
     </label>
+  )
+}
+
+/** A labelled control in a form; children is one control that carries its own accessible name. */
+export function FormField({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
+  return (
+    <div className={styles.field} data-wide={wide || undefined}>
+      <span aria-hidden="true">{label}</span>
+      {children}
+    </div>
   )
 }

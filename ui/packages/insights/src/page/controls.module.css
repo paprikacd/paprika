@@ -87,7 +87,7 @@
   background: var(--gamma-status-critical-text);
   transform: rotate(45deg);
 }
-.field {
+.search {
   display: flex;
   flex: 1 1 14rem;
   align-items: center;
@@ -100,14 +100,14 @@
   background: var(--gamma-surface);
   color: var(--gamma-muted);
 }
-.field:focus-within {
+.search:focus-within {
   outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
-.field svg {
+.search svg {
   flex: none;
 }
-.field input {
+.search input {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 34px;
@@ -118,9 +118,24 @@
   color: var(--gamma-ink);
   font-size: 14px;
 }
-.field input::placeholder {
+.search input::placeholder {
   color: var(--gamma-muted);
   opacity: 1;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 6px;
+}
+.field > span[aria-hidden]:first-child {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.field > :is(input, textarea, button) {
+  width: 100%;
 }
 @media (forced-colors: active) {
   .mark i {
@@ -129,8 +144,8 @@
 }
 @media (pointer: coarse) {
   .seg button,
-  .field,
-  .field input {
+  .search,
+  .search input {
     min-height: 44px;
   }
 }
