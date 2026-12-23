@@ -1,6 +1,5 @@
 "use client"
 
-import { useRouter } from "next/navigation"
 import {
   createContext,
   useCallback,
@@ -10,6 +9,8 @@ import {
   useRef,
   type ReactNode,
 } from "react"
+
+import { opensHere, useRouter } from "@/lib/console-router"
 
 /** What a page asks before the console leaves it. */
 export interface LeaveGuard {
@@ -28,20 +29,6 @@ const LeaveContext = createContext<LeaveContextValue>({
   register: () => () => {},
   leave: (_href, go) => go(),
 })
-
-/** A press that would open the link here, rather than in a new tab or as a download. */
-function opensHere(event: MouseEvent, link: HTMLAnchorElement): boolean {
-  return (
-    event.button === 0 &&
-    !event.defaultPrevented &&
-    !event.metaKey &&
-    !event.ctrlKey &&
-    !event.shiftKey &&
-    !event.altKey &&
-    (!link.target || link.target === "_self") &&
-    !link.hasAttribute("download")
-  )
-}
 
 /**
  * Lets one page ask before the console leaves it. Every link of the console is covered at once, by listening for the
@@ -77,8 +64,9 @@ export function LeaveGuardProvider({ children }: { children: ReactNode }) {
       const path = base && url.pathname.startsWith(`${base}/`) ? url.pathname.slice(base.length) : url.pathname
       leave(url.href, () => router.push(`${path}${url.search}${url.hash}`))
     }
-    document.addEventListener("click", onClick, { capture: true })
-    return () => document.removeEventListener("click", onClick, { capture: true })
+    // On the window, so it asks before `useSamePageLinks` moves inside the page.
+    window.addEventListener("click", onClick, { capture: true })
+    return () => window.removeEventListener("click", onClick, { capture: true })
   }, [leave, router])
 
   const register = useCallback((next: LeaveGuard) => {
