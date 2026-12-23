@@ -151,7 +151,7 @@ export function UsageDashboard() {
     },
   })
   const snapshot = usage.data
-  const stale = !!snapshot && (usage.isError || Date.now() / 1000 - snapshot.observedAt > 180)
+  const stale = !!snapshot && (usage.isError || usage.dataUpdatedAt / 1000 - snapshot.observedAt > 180)
   return <main className="mx-auto max-w-screen-2xl space-y-4 px-5 pb-8 pt-4">
     <header className="flex flex-wrap items-end justify-between gap-3 border-b border-rule pb-4">
       <div>
