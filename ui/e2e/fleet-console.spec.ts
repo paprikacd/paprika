@@ -213,16 +213,17 @@ test("preserves URL state through Treemap, Matrix, and Table with keyboard selec
   await expect(page).toHaveURL(/\/dashboard\/application\/?\?namespace=team-00&name=checkout-service/)
   await expect(page.getByRole("heading", {name: "checkout-service", exact: true})).toBeVisible()
   if (testInfo.project.name === keyboardProject) {
-    // Tabs use the standard roving tabindex pattern: Tab enters the active tab,
-    // then arrows move through the tablist without extra page tab stops.
+    // Sections stand in groups. Tab enters the one that is open, then the arrows
+    // walk all of them in order, whether their group is open or not.
     await tabTo(page, page.getByRole("tab", {name: "Overview", exact: true}))
     await page.keyboard.press("ArrowRight")
     await page.keyboard.press("ArrowRight")
   } else {
+    await activate(page, page.getByRole("button", {name: /^Runtime, /}), testInfo)
     await activate(page, page.getByRole("tab", {name: "Health", exact: true}), testInfo)
   }
   await expect(page.getByRole("tab", {name: "Health", exact: true})).toHaveAttribute("aria-selected", "true")
-  await expect(page.getByRole("heading", {name: "Service health", exact: true})).toBeVisible()
+  await expect(page.getByRole("heading", {name: "Right now", exact: true})).toBeVisible()
 })
 
 test("loads the next cursor page without replacing existing applications", async ({
@@ -305,10 +306,10 @@ test("opens a real Application deep link from highest-impact attention", async (
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
     applicationName!,
   )
-  // The "Current Phase" card became the delivery timeline: the same lifecycle
+  // The "Current Phase" card became the journey on the line: the same lifecycle
   // phase read, so the deep link still has to land on a rendered detail rather
   // than an empty shell.
-  await expect(page.getByRole("heading", { name: /^Delivery timeline/ })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /^The way to / })).toBeVisible()
   await expect(
     page.getByRole("heading", { name: "Application not found", exact: true }),
   ).toHaveCount(0)
@@ -402,6 +403,7 @@ async function expectQueryState(page: Page, expected: Record<string, string | nu
 test("inspects retained dependency failures after recovery", async ({ page }) => {
   await page.goto("/dashboard/application/?namespace=team-00&name=checkout-service")
   await expect(page.getByRole("link", { name: "Grafana (opens in a new tab)", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: /^Runtime, / }).click()
   await page.getByRole("tab", { name: "Health", exact: true }).click()
   await page.getByText("Unexpected HTTP status", { exact: true }).click()
   await expect(page.getByText("Expected HTTP 200, received HTTP 503", { exact: true })).toBeVisible()

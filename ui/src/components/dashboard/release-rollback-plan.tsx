@@ -1,27 +1,19 @@
 "use client"
 
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Info,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  ShieldAlert,
-  X,
-} from "lucide-react"
+import { useState } from "react"
 
+import { Fold, Nothing, Row, TextTabs, counted } from "@/components/dashboard/application-parts"
+import { Facts, Section } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
+import { StatusPill } from "@/components/ui/status-chip"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type {
   GetReleaseRollbackPlanResponse,
+  RollbackReleaseIdentity,
   RollbackReleaseResponse,
   RollbackResourceDelta,
 } from "@/gen/paprika/v1/api_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { Button } from "@/components/ui/button"
-import { StatusPill } from "@/components/ui/status-chip"
 import type { StatusTone } from "@/lib/status-tone"
-import { cn } from "@/lib/utils"
 
 interface ReleaseRollbackPlanPanelProps {
   sourceReleaseName: string
@@ -39,47 +31,30 @@ interface ReleaseRollbackPlanPanelProps {
   className?: string
 }
 
+type View = "changes" | "ends" | "covers"
+
 function shortDigest(digest?: string): string {
-  if (!digest) return "—"
+  if (!digest) return "not reported"
   const stripped = digest.replace(/^sha256:/, "")
-  if (stripped.length <= 12) return digest
-  return `sha256:${stripped.slice(0, 12)}`
+  return stripped.length <= 12 ? digest : `sha256:${stripped.slice(0, 12)}`
 }
 
-function formatObservedTime(unixMs?: bigint): string {
+function observedTime(unixMs?: bigint): string {
   if (!unixMs || unixMs === BigInt(0)) return ""
-  return new Date(Number(unixMs)).toLocaleTimeString([], {
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  })
+  return new Date(Number(unixMs)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
 }
 
-function changeKindBadge(kind: string): { label: string; className: string } {
-  switch (kind) {
+/** What happens to an object on the way back. */
+function changeWords(change: RollbackResourceDelta): string {
+  switch (change.changeKind) {
     case "modify":
-      return {
-        label: "Changes",
-        className:
-          "border-status-progressing-line bg-status-progressing-fill text-status-progressing-text",
-      }
+      return change.fieldSummary ? `${change.fieldSummary} changes` : "changes"
     case "add":
-      return {
-        label: "Re-apply",
-        className:
-          "border-status-healthy-line bg-status-healthy-fill text-status-healthy-text",
-      }
+      return "is put back"
     case "not-in-restore":
-      return {
-        label: "Current only",
-        className:
-          "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text",
-      }
+      return "is only in the current one"
     default:
-      return {
-        label: "Unchanged",
-        className: "border-rule bg-inset text-neutral-700",
-      }
+      return "stays the same"
   }
 }
 
@@ -100,21 +75,10 @@ function releasePhaseTone(phase: string): StatusTone {
   }
 }
 
-function selectionModeLabel(mode?: string): string {
-  return mode === "explicit" ? "Selected snapshot" : "Controller-selected"
-}
+const changeKey = (change: RollbackResourceDelta) =>
+  `${change.apiVersion}/${change.kind}/${change.namespace}/${change.name}`
 
-function ResourceChangeSummary({ change }: { change: RollbackResourceDelta }) {
-  if (change.beforeSummary || change.afterSummary) {
-    return (
-      <span className="font-mono text-meta text-neutral-700 break-all">
-        {change.beforeSummary || "—"} → {change.afterSummary || "—"}
-      </span>
-    )
-  }
-  return <span className="text-meta text-neutral-600">{change.summary}</span>
-}
-
+/** What going back to an earlier release would do, worked out before anything happens. */
 export function ReleaseRollbackPlanPanel({
   sourceReleaseName,
   plan,
@@ -130,585 +94,275 @@ export function ReleaseRollbackPlanPanel({
   onClose,
   className,
 }: ReleaseRollbackPlanPanelProps) {
-  const canExecute =
-    Boolean(plan?.eligible) &&
-    !loading &&
-    !submitting &&
-    !loadError &&
-    !receipt
-  const targetLabel = plan?.target
-    ? `${plan.target.clusterName || "in-cluster"} / ${plan.target.stageName || "—"}`
-    : "Resolving target…"
-  const observed = formatObservedTime(plan?.observedAtUnixMs)
+  const [view, setView] = useState<View>("changes")
+  const canExecute = Boolean(plan?.eligible) && !loading && !submitting && !loadError && !receipt
+  const observed = observedTime(plan?.observedAtUnixMs)
+  const back = plan?.restoreSnapshot?.name
+  const changing = plan?.changes.filter((change) => change.changeKind !== "unchanged") ?? []
+  const same = plan?.changes.filter((change) => change.changeKind === "unchanged") ?? []
 
   return (
-    <Blueprint className={cn("overflow-hidden", className)}>
-      <BoardHeader
-        title={`Review rollback · ${plan?.applicationName || sourceReleaseName}`}
-        meta={targetLabel}
-        actions={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label="Close rollback review"
-            className="h-7 px-1.5 text-neutral-600"
-            onClick={onClose}
-          >
-            <X aria-hidden className="size-3.5" />
-          </Button>
-        }
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset/40 px-3.5 py-2 sm:px-4">
-        <div className="flex flex-wrap items-center gap-2 font-mono text-meta text-neutral-600">
-          <span>Plan {plan?.planVersion || "—"}</span>
-          {observed ? <span>· observed {observed}</span> : null}
-          {plan ? (
-            <StatusPill
-              tone={plan.eligible ? "degraded" : "failed"}
-              label={receipt ? "Requested" : plan.eligible ? "Awaiting review" : "Blocked"}
-            />
-          ) : null}
+    <Section
+      title={back ? `Going back to ${back}` : `Going back from ${sourceReleaseName}`}
+      className={className}
+      actions={
+        plan ? (
+          <TextTabs
+            label="What to see of the way back"
+            value={view}
+            onValueChange={setView}
+            options={[
+              { value: "changes", label: "Changes", count: changing.length },
+              { value: "ends", label: "From and to" },
+              { value: "covers", label: "What it covers" },
+            ]}
+          />
+        ) : null
+      }
+    >
+      {receipt ? (
+        <div role="status" aria-live="polite" className="border-b border-rule py-3">
+          <p className="font-medium">Paprika is going back (plan {receipt.planVersion || plan?.planVersion}).</p>
+          <p className="text-note break-all text-(--text-secondary)">
+            Current release: {receipt.currentReleaseName || sourceReleaseName}
+            {receipt.currentReleaseUid ? ` (${receipt.currentReleaseUid})` : ""}
+          </p>
+          <p className="text-note break-all text-(--text-secondary)">
+            Goes back to: {receipt.restoreReleaseName || plan?.restoreSnapshot?.name} /{" "}
+            {receipt.snapshotName || plan?.restoreSnapshot?.snapshotName} (
+            {shortDigest(receipt.snapshotHash || plan?.restoreSnapshot?.snapshotHash)})
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-7 gap-1 px-2 text-note"
-            disabled={loading || submitting}
-            onClick={onRefresh}
-          >
-            <RefreshCw
-              aria-hidden
-              className={cn("size-3", loading && "animate-spin")}
-            />
-            Refresh plan
-          </Button>
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            className="gap-1.5 text-primary-foreground"
-            disabled={!canExecute}
-            onClick={onExecute}
-          >
-            {submitting ? (
-              <Loader2 aria-hidden className="size-3 animate-spin" />
-            ) : (
-              <RotateCcw aria-hidden className="size-3" />
-            )}
-            {submitting
-              ? "Requesting rollback…"
-              : receipt
-                ? "Rollback requested"
-                : plan?.eligible
-                  ? "Execute rollback"
-                  : "Rollback blocked"}
-          </Button>
+      ) : null}
+      {actionError ? (
+        <div role="alert" className="border-b border-rule py-3">
+          <StatusPill tone="failed" label="It did not start" />
+          <p className="pt-1 break-words">{actionError}</p>
         </div>
-      </div>
+      ) : null}
+      {loadError ? (
+        <div role="alert" className="py-3">
+          <StatusPill tone="failed" label="The way back could not be worked out" />
+          <p className="pt-1 break-words">{loadError}</p>
+        </div>
+      ) : null}
+      {plan && !plan.eligible && plan.blockers.length > 0 ? (
+        <div role="alert" className="border-b border-rule py-3">
+          <StatusPill tone="degraded" label="Going back is blocked" />
+          <ul className="list-none pt-1">
+            {plan.blockers.map((blocker, index) => (
+              <li key={`${blocker.code}-${index}`} className="break-words">
+                {blocker.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {loading && !plan ? (
+        <p role="status" className="py-3 text-(--text-secondary)">
+          Working out the way back from {sourceReleaseName}
+        </p>
+      ) : null}
 
-      <div className="space-y-4 p-3.5 sm:p-4">
-        {receipt ? (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-start gap-2.5 border border-status-healthy-line bg-status-healthy-fill px-3 py-2.5 text-note text-status-healthy-text"
-          >
-            <CheckCircle2 aria-hidden className="mt-0.5 size-4 flex-none" />
-            <div className="min-w-0 space-y-0.5">
-              <p className="font-semibold">
-                Bound rollback requested (plan {receipt.planVersion || plan?.planVersion})
-              </p>
-              <p className="font-mono text-meta break-all">
-                Current release: {receipt.currentReleaseName || sourceReleaseName}
-                {receipt.currentReleaseUid ? ` (${receipt.currentReleaseUid})` : ""}
-              </p>
-              <p className="font-mono text-meta break-all">
-                Restore snapshot: {receipt.restoreReleaseName || plan?.restoreSnapshot?.name} /{" "}
-                {receipt.snapshotName || plan?.restoreSnapshot?.snapshotName} (
-                {shortDigest(receipt.snapshotHash || plan?.restoreSnapshot?.snapshotHash)})
-              </p>
-            </div>
-          </div>
-        ) : null}
-
-        {actionError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-start justify-between gap-2 border border-status-failed-line bg-status-failed-fill px-3 py-2.5 text-note text-status-failed-text"
-          >
-            <div className="flex min-w-0 items-start gap-2">
-              <AlertTriangle aria-hidden className="mt-0.5 size-4 flex-none" />
-              <div className="min-w-0">
-                <p className="font-semibold">Rollback not started</p>
-                <p className="mt-0.5 break-words">{actionError}</p>
-              </div>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 flex-none border-status-failed-line bg-card text-note text-status-failed-text hover:bg-card/80"
-              disabled={loading || submitting}
-              onClick={onRefresh}
-            >
-              Refresh plan
-            </Button>
-          </div>
-        ) : null}
-
-        {loadError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-center justify-between gap-2 border border-status-failed-line bg-status-failed-fill px-3 py-2.5 text-note text-status-failed-text"
-          >
-            <span className="min-w-0 break-words">
-              Failed to load rollback plan: {loadError}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 flex-none text-note"
-              onClick={onRefresh}
-            >
-              Try again
-            </Button>
-          </div>
-        ) : null}
-
-        {loading && !plan ? (
-          <div className="space-y-2.5" role="status">
-            <p className="sr-only">
-              Loading rollback plan for {sourceReleaseName}
-            </p>
-            <div className="h-24 animate-pulse bg-inset" />
-            <div className="h-36 animate-pulse bg-inset" />
-          </div>
-        ) : plan ? (
-          <>
-            <div className="flex items-start gap-2 border border-rule bg-inset/50 px-3 py-2 text-meta text-neutral-700">
-              <Info aria-hidden className="mt-0.5 size-3.5 flex-none text-primary" />
-              <div className="min-w-0 space-y-1">
-                <p>{plan.scopeNotice}</p>
-                {plan.syncBehaviorNotice ? (
-                  <p className="text-neutral-600">{plan.syncBehaviorNotice}</p>
-                ) : null}
-              </div>
-            </div>
-
-            {!plan.eligible && plan.blockers.length > 0 ? (
-              <div
-                role="alert"
-                className="border border-status-degraded-line bg-status-degraded-fill px-3 py-2.5 text-note text-status-degraded-text"
-              >
-                <div className="flex items-start gap-2">
-                  <ShieldAlert aria-hidden className="mt-0.5 size-4 flex-none" />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <p className="font-semibold">Rollback is currently blocked</p>
-                    <ul className="space-y-1">
-                      {plan.blockers.map((b, idx) => (
-                        <li key={`${b.code}-${idx}`} className="break-words">
-                          {b.message}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
+      {plan && view === "changes" ? <Changes plan={plan} changing={changing} same={same} /> : null}
+      {plan && view === "ends" ? (
+        <div className="grid gap-x-10 gap-y-6 pt-3 sm:grid-cols-2">
+          <End label="Now" release={plan.currentRelease} fallback={sourceReleaseName} />
+          <div>
+            <End
+              label="Then"
+              release={plan.restoreSnapshot}
+              fallback="nothing to go back to"
+              how={plan.selectionMode === "explicit" ? "You picked it" : "Paprika suggests it"}
+            />
+            {plan.candidates.length > 1 ? (
+              <div className="pt-4">
+                <label htmlFor="rollback-candidate-select" className="block text-note text-muted-foreground">
+                  Go back to another
+                </label>
+                <select
+                  id="rollback-candidate-select"
+                  value={selectedRestoreRelease}
+                  disabled={loading || submitting || Boolean(receipt)}
+                  onChange={(event) => onSelectRestoreRelease(event.target.value)}
+                  className="mt-1 h-9 w-full rounded-[4px] border border-input bg-card px-2 pointer-coarse:h-11"
+                >
+                  <option value="">
+                    The one Paprika suggests ({plan.candidates.find((c) => c.controllerSelected)?.name ?? plan.candidates[0]?.name})
+                  </option>
+                  {plan.candidates.map((candidate) => (
+                    <option key={candidate.name} value={candidate.name}>
+                      {candidate.name}
+                      {candidate.revision ? ` (${candidate.revision})` : ""}, {candidate.phase}
+                      {candidate.controllerSelected ? ", suggested" : ""}
+                    </option>
+                  ))}
+                </select>
               </div>
             ) : null}
+          </div>
+        </div>
+      ) : null}
+      {plan && view === "covers" ? (
+        <div>
+          {[plan.scopeNotice, plan.syncBehaviorNotice].filter(Boolean).map((notice) => (
+            <p key={notice} className="border-b border-rule py-2.5">
+              {notice}
+            </p>
+          ))}
+          <Facts
+            className="pt-3"
+            items={[
+              {
+                label: "Goes to",
+                value: plan.target
+                  ? `${plan.target.stageName || "a stage without a name"} on ${plan.target.clusterName || "this cluster"}`
+                  : "not worked out",
+              },
+              { label: "Setup", value: <Mono title={plan.target?.targetConfigHash}>{shortDigest(plan.target?.targetConfigHash)}</Mono> },
+              { label: "Plan", value: <Mono>{plan.planVersion || "not reported"}</Mono> },
+            ]}
+          />
+        </div>
+      ) : null}
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-              <div className="min-w-0 space-y-4">
-                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:items-stretch">
-                  <section
-                    aria-labelledby="current-release-heading"
-                    className="min-w-0 border border-rule bg-card"
-                  >
-                    <div className="flex items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
-                      <h3
-                        id="current-release-heading"
-                        className="font-cond text-meta font-semibold text-neutral-700"
-                      >
-                        Current release
-                      </h3>
-                      {plan.currentRelease ? (
-                        <StatusPill
-                          tone={releasePhaseTone(plan.currentRelease.phase)}
-                          label={plan.currentRelease.phase || "Unknown"}
-                        />
-                      ) : null}
-                    </div>
-                    <div className="space-y-2 px-3 py-2.5">
-                      <p className="truncate font-mono text-note font-semibold text-neutral-900">
-                        {plan.currentRelease?.revision
-                          ? `${plan.currentRelease.revision} · `
-                          : ""}
-                        {plan.currentRelease?.name || sourceReleaseName}
-                      </p>
-                      <dl className="space-y-1 text-meta">
-                        <div className="flex justify-between gap-2">
-                          <dt className="text-neutral-500">Role</dt>
-                          <dd className="font-medium text-neutral-800">
-                            Source release
-                          </dd>
-                        </div>
-                        <div className="flex justify-between gap-2">
-                          <dt className="text-neutral-500">UID</dt>
-                          <dd className="truncate font-mono text-neutral-700">
-                            {plan.currentRelease?.uid || "—"}
-                          </dd>
-                        </div>
-                        <div className="flex justify-between gap-2">
-                          <dt className="text-neutral-500">Snapshot</dt>
-                          <dd className="truncate font-mono text-neutral-700">
-                            {plan.currentRelease?.snapshotName || "—"}
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                  </section>
-
-                  <div
-                    aria-hidden
-                    className="hidden items-center justify-center text-neutral-400 sm:flex"
-                  >
-                    <ArrowRight className="size-4" />
-                  </div>
-
-                  <section
-                    aria-labelledby="restore-snapshot-heading"
-                    className="min-w-0 border border-primary/70 bg-status-progressing-fill/35"
-                  >
-                    <div className="flex items-center justify-between gap-2 border-b border-primary/40 bg-status-progressing-fill/70 px-3 py-1.5">
-                      <h3
-                        id="restore-snapshot-heading"
-                        className="font-cond text-meta font-semibold text-status-progressing-text"
-                      >
-                        Restore snapshot
-                      </h3>
-                      {plan.restoreSnapshot ? (
-                        <StatusPill
-                          tone={
-                            plan.restoreSnapshot.snapshotRetained
-                              ? "healthy"
-                              : "failed"
-                          }
-                          label={
-                            plan.restoreSnapshot.snapshotRetained
-                              ? "Retained"
-                              : "Missing"
-                          }
-                        />
-                      ) : null}
-                    </div>
-                    <div className="space-y-2 px-3 py-2.5">
-                      {plan.restoreSnapshot ? (
-                        <>
-                          <p className="truncate font-mono text-note font-semibold text-neutral-900">
-                            {plan.restoreSnapshot.revision
-                              ? `${plan.restoreSnapshot.revision} · `
-                              : ""}
-                            {plan.restoreSnapshot.name} ·{" "}
-                            {plan.restoreSnapshot.snapshotName || "no snapshot"}
-                          </p>
-                          <dl className="space-y-1 text-meta">
-                            <div className="flex justify-between gap-2">
-                              <dt className="text-neutral-500">Selection</dt>
-                              <dd className="font-medium text-neutral-900">
-                                {selectionModeLabel(plan.selectionMode)}
-                              </dd>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <dt className="text-neutral-500">UID</dt>
-                              <dd className="truncate font-mono text-neutral-700">
-                                {plan.restoreSnapshot.uid || "—"}
-                              </dd>
-                            </div>
-                            <div className="flex justify-between gap-2">
-                              <dt className="text-neutral-500">Digest</dt>
-                              <dd
-                                className="truncate font-mono text-neutral-700"
-                                title={plan.restoreSnapshot.snapshotHash}
-                              >
-                                {shortDigest(plan.restoreSnapshot.snapshotHash)}
-                              </dd>
-                            </div>
-                          </dl>
-                        </>
-                      ) : (
-                        <p className="text-note text-neutral-600">
-                          No eligible restore snapshot available.
-                        </p>
-                      )}
-
-                      {plan.candidates.length > 1 ? (
-                        <div className="border-t border-primary/25 pt-2">
-                          <label
-                            htmlFor="rollback-candidate-select"
-                            className="block text-meta font-medium text-neutral-600"
-                          >
-                            Restore target
-                          </label>
-                          <select
-                            id="rollback-candidate-select"
-                            value={selectedRestoreRelease}
-                            disabled={loading || submitting || Boolean(receipt)}
-                            onChange={(e) => onSelectRestoreRelease(e.target.value)}
-                            className="mt-1 w-full rounded-[4px] border border-rule bg-card px-2 py-1 font-mono text-meta text-neutral-900"
-                          >
-                            <option value="">
-                              Controller-selected default (
-                              {plan.candidates.find((c) => c.controllerSelected)
-                                ?.name ?? plan.candidates[0]?.name}
-                              )
-                            </option>
-                            {plan.candidates.map((c) => (
-                              <option key={c.name} value={c.name}>
-                                {c.name}
-                                {c.revision ? ` (${c.revision})` : ""} · {c.phase}
-                                {c.controllerSelected ? " · default" : ""}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      ) : null}
-                    </div>
-                  </section>
-                </div>
-
-                <section
-                  aria-labelledby="resource-change-ledger-heading"
-                  className="border border-rule bg-card"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule bg-inset/60 px-3 py-1.5">
-                    <h3
-                      id="resource-change-ledger-heading"
-                      className="font-cond text-meta font-semibold text-neutral-700"
-                    >
-                      Resource change ledger ({plan.changes.length})
-                    </h3>
-                    <span className="font-mono text-meta text-neutral-600">
-                      {
-                        plan.changes.filter((c) => c.changeKind !== "unchanged")
-                          .length
-                      }{" "}
-                      changing ·{" "}
-                      {
-                        plan.changes.filter((c) => c.changeKind === "unchanged")
-                          .length
-                      }{" "}
-                      unchanged
-                    </span>
-                  </div>
-
-                  {plan.changes.length === 0 ? (
-                    <p className="px-3 py-4 text-note text-neutral-600">
-                      No resource manifest comparison is available until a retained restore snapshot is resolved.
-                    </p>
-                  ) : (
-                    <>
-                      <div className="hidden overflow-x-auto sm:block">
-                        <table className="w-full border-collapse text-left text-note">
-                          <thead>
-                            <tr className="border-b border-rule bg-inset/30 text-meta font-medium text-neutral-600">
-                              <th scope="col" className="px-3 py-1.5">
-                                Resource
-                              </th>
-                              <th scope="col" className="px-3 py-1.5">
-                                Change
-                              </th>
-                              <th scope="col" className="px-3 py-1.5">
-                                Current ({plan.currentRelease?.revision || plan.currentRelease?.name || "source"})
-                              </th>
-                              <th scope="col" className="px-3 py-1.5">
-                                Restore ({plan.restoreSnapshot?.revision || plan.restoreSnapshot?.name || "target"})
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-rule/70">
-                            {plan.changes.map((ch) => {
-                              const badge = changeKindBadge(ch.changeKind)
-                              return (
-                                <tr
-                                  key={`${ch.apiVersion}/${ch.kind}/${ch.namespace}/${ch.name}`}
-                                >
-                                  <td className="px-3 py-2">
-                                    <p className="font-medium text-neutral-900">
-                                      {ch.name}
-                                    </p>
-                                    <p className="font-mono text-meta text-neutral-500">
-                                      {ch.kind}
-                                      {ch.namespace ? ` · ${ch.namespace}` : ""}
-                                    </p>
-                                  </td>
-                                  <td className="px-3 py-2 whitespace-nowrap">
-                                    <span
-                                      className={cn(
-                                        "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
-                                        badge.className
-                                      )}
-                                    >
-                                      {ch.fieldSummary && ch.changeKind === "modify"
-                                        ? `${ch.fieldSummary} changes`
-                                        : badge.label}
-                                    </span>
-                                  </td>
-                                  <td className="px-3 py-2 font-mono text-meta text-neutral-700 break-all">
-                                    {ch.beforeSummary || (ch.changeKind === "unchanged" ? "—" : ch.summary)}
-                                  </td>
-                                  <td className="px-3 py-2 font-mono text-meta text-neutral-900 break-all">
-                                    {ch.afterSummary || "—"}
-                                  </td>
-                                </tr>
-                              )
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-
-                      <ul className="divide-y divide-rule/70 sm:hidden">
-                        {plan.changes.map((ch) => {
-                          const badge = changeKindBadge(ch.changeKind)
-                          return (
-                            <li
-                              key={`${ch.apiVersion}/${ch.kind}/${ch.namespace}/${ch.name}`}
-                              className="space-y-1 px-3 py-2.5"
-                            >
-                              <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="text-note font-semibold text-neutral-900">
-                                  {ch.kind} {ch.name}
-                                </span>
-                                <span
-                                  className={cn(
-                                    "inline-flex items-center rounded-[4px] border px-1.5 py-px font-mono text-meta font-semibold",
-                                    badge.className
-                                  )}
-                                >
-                                  {ch.fieldSummary && ch.changeKind === "modify"
-                                    ? `${ch.fieldSummary} changes`
-                                    : badge.label}
-                                </span>
-                              </div>
-                              <ResourceChangeSummary change={ch} />
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    </>
-                  )}
-                </section>
-              </div>
-
-              <div className="min-w-0 space-y-4">
-                <section
-                  aria-labelledby="snapshot-binding-heading"
-                  className="border border-rule bg-card"
-                >
-                  <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
-                    <h3
-                      id="snapshot-binding-heading"
-                      className="font-cond text-meta font-semibold text-neutral-700"
-                    >
-                      Target binding
-                    </h3>
-                  </div>
-                  <dl className="divide-y divide-rule/70 text-note">
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Type</dt>
-                      <dd className="font-mono text-meta text-neutral-900">
-                        Snapshot
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Selection</dt>
-                      <dd className="font-mono text-meta text-neutral-900">
-                        {selectionModeLabel(plan.selectionMode)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Retention</dt>
-                      <dd className="font-mono text-meta font-medium text-neutral-900">
-                        {plan.restoreSnapshot?.snapshotRetained
-                          ? "Retained"
-                          : "Unavailable"}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Target</dt>
-                      <dd className="truncate font-mono text-meta text-neutral-900">
-                        {targetLabel}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Config hash</dt>
-                      <dd
-                        className="truncate font-mono text-meta text-neutral-700"
-                        title={plan.target?.targetConfigHash}
-                      >
-                        {shortDigest(plan.target?.targetConfigHash)}
-                      </dd>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 px-3 py-2">
-                      <dt className="text-neutral-600">Scope</dt>
-                      <dd className="text-right text-meta font-medium text-neutral-900">
-                        Resource rollback only
-                      </dd>
-                    </div>
-                  </dl>
-                </section>
-
-                {plan.changes.length > 0 ? (
-                  <section
-                    aria-labelledby="release-schematic-heading"
-                    className="border border-rule bg-card"
-                  >
-                    <div className="border-b border-rule bg-inset/60 px-3 py-1.5">
-                      <h3
-                        id="release-schematic-heading"
-                        className="font-cond text-meta font-semibold text-neutral-700"
-                      >
-                        Release schematic
-                      </h3>
-                    </div>
-                    <div className="space-y-2.5 p-3">
-                      <div className="border border-primary/50 bg-status-progressing-fill/40 px-2.5 py-1.5 text-center font-mono text-meta font-semibold text-neutral-900">
-                        {plan.applicationName || "release"}{" "}
-                        {plan.restoreSnapshot?.revision ||
-                          plan.restoreSnapshot?.name ||
-                          ""}
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5">
-                        {plan.changes.slice(0, 6).map((ch) => (
-                          <div
-                            key={`${ch.kind}/${ch.name}`}
-                            className={cn(
-                              "border px-2 py-1.5 text-center",
-                              ch.changeKind === "unchanged"
-                                ? "border-rule bg-inset/40"
-                                : "border-primary/40 bg-card"
-                            )}
-                          >
-                            <p className="truncate font-mono text-meta font-medium text-neutral-900">
-                              {ch.name}
-                            </p>
-                            <p className="truncate text-meta text-neutral-500">
-                              {ch.kind}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </section>
-                ) : null}
-              </div>
-            </div>
-          </>
-        ) : null}
+      <div className="flex flex-wrap items-center gap-2.5 pt-4">
+        <ConsoleButton tone="primary" disabled={!canExecute} onClick={onExecute}>
+          {submitting ? "Asking" : receipt ? "Asked to go back" : plan && !plan.eligible ? "Cannot go back" : `Go back${back ? ` to ${back}` : ""}`}
+        </ConsoleButton>
+        <ConsoleButton disabled={loading || submitting} onClick={onRefresh}>
+          {loading ? "Working it out" : "Work it out again"}
+        </ConsoleButton>
+        <ConsoleButton tone="quiet" onClick={onClose}>
+          Close
+        </ConsoleButton>
+        <span className="text-note text-muted-foreground">
+          {observed ? `Worked out at ${observed}. ` : ""}
+          {receipt ? "" : "Nothing has changed yet."}
+        </span>
       </div>
-    </Blueprint>
+    </Section>
+  )
+}
+
+function Mono(props: React.ComponentProps<"span">) {
+  return <span className="font-mono text-note break-all" {...props} />
+}
+
+function End({
+  label,
+  release,
+  fallback,
+  how,
+}: {
+  label: string
+  release: RollbackReleaseIdentity | undefined
+  fallback: string
+  how?: string
+}) {
+  return (
+    <div>
+      <h3 className="text-note font-medium text-muted-foreground">{label}</h3>
+      <p className="font-cond text-[32px] leading-9 font-semibold break-words">{release?.name || fallback}</p>
+      {release ? (
+        <Facts
+          className="pt-3"
+          items={[
+            { label: "Version", value: <Mono>{release.revision || "not reported"}</Mono> },
+            { label: "Is", value: <StatusPill tone={releasePhaseTone(release.phase)} label={release.phase || "Unknown"} /> },
+            ...(how ? [{ label: "Picked", value: how }] : []),
+            {
+              label: "Kept copy",
+              value: (
+                <>
+                  <Mono>{release.snapshotName || "none"}</Mono>
+                  {release.snapshotName && !release.snapshotRetained ? ", no longer kept" : ""}
+                </>
+              ),
+            },
+            ...(release.snapshotHash ? [{ label: "Hash", value: <Mono title={release.snapshotHash}>{shortDigest(release.snapshotHash)}</Mono> }] : []),
+            { label: "Id", value: <Mono>{release.uid || "not reported"}</Mono> },
+          ]}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+function Changes({
+  plan,
+  changing,
+  same,
+}: {
+  plan: GetReleaseRollbackPlanResponse
+  changing: readonly RollbackResourceDelta[]
+  same: readonly RollbackResourceDelta[]
+}) {
+  if (!plan.changes.length) {
+    return <Nothing>There is nothing to compare until a release with a kept copy is found.</Nothing>
+  }
+  const now = plan.currentRelease?.revision || plan.currentRelease?.name
+  const then = plan.restoreSnapshot?.revision || plan.restoreSnapshot?.name
+  return (
+    <>
+      {changing.length ? (
+        <Table className="text-console max-sm:hidden">
+          <caption className="sr-only">What going back changes</caption>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              {["Object", "Kind", `Now${now ? `, ${now}` : ""}`, `Then${then ? `, ${then}` : ""}`].map((label) => (
+                <TableHead key={label} scope="col" className="pr-4 pl-0">
+                  {label}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {changing.map((change) => (
+              <TableRow key={changeKey(change)}>
+                <TableCell className="pr-4 pl-0 font-cond text-[17px] font-semibold whitespace-normal">{change.name}</TableCell>
+                <TableCell className="pr-4 pl-0 whitespace-normal text-(--text-secondary)" title={change.changedPaths.join("\n") || undefined}>
+                  {change.kind}
+                  {change.namespace ? ` in ${change.namespace}` : ""}, {changeWords(change)}
+                </TableCell>
+                <TableCell className="pr-4 pl-0 font-mono text-note break-all whitespace-normal">
+                  {change.beforeSummary || change.summary}
+                </TableCell>
+                <TableCell className="px-0 font-mono text-note break-all whitespace-normal">{change.afterSummary || "not there"}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : null}
+      <div className="sm:hidden">
+        {changing.map((change) => (
+          <Row
+            key={changeKey(change)}
+            title={change.name}
+            detail={
+              <>
+                {change.kind}, {changeWords(change)}
+                <span className="block font-mono break-all">
+                  {change.beforeSummary || change.afterSummary
+                    ? `${change.beforeSummary || "nothing"} to ${change.afterSummary || "nothing"}`
+                    : change.summary}
+                </span>
+              </>
+            }
+          />
+        ))}
+      </div>
+      {same.length ? (
+        <Fold title={`${counted(same.length, "object stays", "objects stay")} the same`}>
+          <ul className="list-none text-note text-(--text-secondary)">
+            {same.map((change) => (
+              <li key={changeKey(change)}>
+                {change.name}, {change.kind}
+              </li>
+            ))}
+          </ul>
+        </Fold>
+      ) : null}
+    </>
   )
 }
