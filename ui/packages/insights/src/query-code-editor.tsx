@@ -23,13 +23,13 @@ const externalUpdate = Annotation.define<boolean>()
 const noParameters: readonly QueryEditorParameter[] = []
 // Syntax tokens are the editor's own (gamma-theme.module.css), not series or status colours.
 const syntaxColors = HighlightStyle.define([
-  { tag: tags.keyword, color: "var(--gamma-syntax-keyword, #a24628)" },
-  { tag: [tags.function(tags.variableName), tags.operatorKeyword], color: "var(--gamma-syntax-function, #245a94)" },
+  { tag: tags.keyword, color: "var(--gamma-syntax-keyword, #a8371c)" },
+  { tag: [tags.function(tags.variableName), tags.operatorKeyword], color: "var(--gamma-syntax-function, #2f5e8a)" },
   { tag: [tags.string, tags.regexp], color: "var(--gamma-syntax-string, #2a6a43)" },
   { tag: [tags.number, tags.bool], color: "var(--gamma-syntax-number, #7a5210)" },
-  { tag: [tags.propertyName, tags.attributeName], color: "var(--gamma-syntax-function, #245a94)" },
+  { tag: [tags.propertyName, tags.attributeName], color: "var(--gamma-syntax-function, #2f5e8a)" },
   { tag: tags.comment, color: "var(--gamma-muted)", fontStyle: "italic" },
-  { tag: tags.special(tags.variableName), color: "var(--gamma-syntax-keyword, #a24628)" },
+  { tag: tags.special(tags.variableName), color: "var(--gamma-syntax-keyword, #a8371c)" },
 ])
 
 function inheritedDisabled(element: HTMLElement): boolean {

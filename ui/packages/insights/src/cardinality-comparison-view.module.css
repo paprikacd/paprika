@@ -140,7 +140,7 @@
 }
 
 .metricBtn:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
 

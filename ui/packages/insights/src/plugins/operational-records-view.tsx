@@ -261,9 +261,9 @@ export function PipelineTopology(props: WidgetRendererProps) {
   const nodeById = new Map(data.nodes.map(node => [node.id, node]))
   const maxEdgeVal = Math.max(1, ...data.edges.map(edge => Math.abs(edge.value ?? edge.observations)))
   const toneColor = (tone: ReturnType<typeof statusTone>) => {
-    if (tone === "critical") return "var(--gamma-status-critical, var(--gamma-danger, #c43d2d))"
-    if (tone === "warning") return "var(--gamma-status-warning, var(--gamma-warning, #c27c1c))"
-    if (tone === "positive") return "var(--gamma-status-ok, var(--gamma-success, #238651))"
+    if (tone === "critical") return "var(--gamma-status-critical, var(--gamma-danger, #b4473d))"
+    if (tone === "warning") return "var(--gamma-status-warning, var(--gamma-warning, #886827))"
+    if (tone === "positive") return "var(--gamma-status-ok, var(--gamma-success, #327959))"
     return undefined
   }
   const edgeColorFor = (edge: typeof data.edges[number], idx: number) => {

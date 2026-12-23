@@ -430,9 +430,9 @@ export function TraceWaterfall({
   const from = Math.min(...spans.map(span => span.startTime)), to = Math.max(...spans.map(span => span.startTime + span.durationMs)), observedExtent = Math.max(to - from, 0), extent = Math.max(observedExtent, 0.001)
   const spanColor = (span: Span): string => {
     if (colorMode === "status") {
-      if (span.status === "error") return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)"
-      if (span.durationMs / extent >= 0.45) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)"
-      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)"
+      if (span.status === "error") return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #7f0a12)"
+      if (span.durationMs / extent >= 0.45) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #986111)"
+      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #4b9864)"
     }
     if (colorMode === "duration") {
       if (thresholds?.length) {
@@ -441,9 +441,9 @@ export function TraceWaterfall({
         if (paint) return paint
       }
       const ratio = span.durationMs / extent
-      if (ratio >= 0.5) return "var(--gamma-status-critical, #b83b32)"
-      if (ratio >= 0.25) return "var(--gamma-status-warning, #b57b1c)"
-      return "var(--gamma-status-ok, #2e7d52)"
+      if (ratio >= 0.5) return "var(--gamma-status-critical, #7f0a12)"
+      if (ratio >= 0.25) return "var(--gamma-status-warning, #986111)"
+      return "var(--gamma-status-ok, #4b9864)"
     }
     return serviceColors.get(span.service) ?? seriesSlot(0, palette)
   }

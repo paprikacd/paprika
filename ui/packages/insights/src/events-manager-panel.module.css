@@ -500,7 +500,7 @@
 }
 
 .simResponse[data-status="ok"] {
-  border-color: color-mix(in srgb, var(--gamma-status-ok, #1b7f5a) 38%, var(--gamma-border));
+  border-color: color-mix(in srgb, var(--gamma-status-ok, #4b9864) 38%, var(--gamma-border));
 }
 
 .simResponse[data-status="error"] {
@@ -523,7 +523,7 @@
 }
 
 .simResponse[data-status="ok"] .simResponseStatus {
-  color: var(--gamma-status-ok, #1b7f5a);
+  color: var(--gamma-status-ok, #4b9864);
 }
 
 .simResponse[data-status="error"] .simResponseStatus {

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
+import { useLeave } from "@/components/layout/leave-guard"
 import { NAVIGATION, type NavigationStop } from "@/components/layout/navigation"
 import { QuickCommand, type QuickCommandItem } from "@/components/ui/quick-command"
 import { applicationURL } from "@/lib/application-url"
@@ -67,6 +68,7 @@ function asCommand(destination: Destination): QuickCommandItem {
  */
 export function ConsoleCommand({ className }: { className?: string }) {
   const router = useRouter()
+  const leave = useLeave()
   const [query, setQuery] = useState("")
   const [applications, setApplications] = useState<
     (QuickCommandItem & { identity: NamespacedKey })[]
@@ -123,12 +125,13 @@ export function ConsoleCommand({ className }: { className?: string }) {
     if (item.id.startsWith("application:")) {
       const identity = applications.find((entry) => entry.id === item.id)?.identity
       if (identity) {
-        router.push(applicationURL(identity))
+        const href = applicationURL(identity)
+        leave(href, () => router.push(href))
       }
       return
     }
     const destination = DESTINATIONS.find((entry) => entry.id === item.id)
-    if (destination) router.push(destination.href)
+    if (destination) leave(destination.href, () => router.push(destination.href))
   }
 
   return (

@@ -70,7 +70,7 @@ const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
     ids: ["record-table", "slo-summary", "status-grid", "status-history", "threshold-gauge"],
     reason: "Attention facts mirror internal/insights/dashboard_facts.go, which cannot read the UI registry; conformance/attention.json pins both.",
   },
-  "widget-editor.tsx": {
+  "widget-editor-look.tsx": {
     ids: ["pie"],
     reason: "The stat icon select offers the \"pie\" icon. It is not the pie plugin.",
   },

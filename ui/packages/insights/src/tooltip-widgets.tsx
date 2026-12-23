@@ -589,7 +589,7 @@ function MiniTimeSeries({ context }: TooltipRendererProps) {
             nice: false,
             grid: showGrid
               ? {
-                  stroke: "var(--gamma-border,#dfe4db)",
+                  stroke: "var(--gamma-border,#d2d2d1)",
                   strokeDasharray: "3 4",
                 }
               : false,
@@ -614,9 +614,9 @@ function MiniTimeSeries({ context }: TooltipRendererProps) {
           ? { top: 8, right: 12, bottom: 26, left: 48 }
           : { top: 8, right: 8, bottom: 8, left: 8 },
         theme: {
-          foreground: "var(--gamma-ink,#27332e)",
-          muted: "var(--gamma-muted,#626e65)",
-          grid: "var(--gamma-border,#dfe4db)",
+          foreground: "var(--gamma-ink,#0f1115)",
+          muted: "var(--gamma-muted,#5f636b)",
+          grid: "var(--gamma-border,#d2d2d1)",
           background: "transparent",
         },
         focus: false,

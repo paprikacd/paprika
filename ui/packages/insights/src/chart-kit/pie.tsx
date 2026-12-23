@@ -42,7 +42,7 @@ export function PieSlice({ slice, path, fill, active, dimmed, lift = 10, shadowI
       <path
         d={path}
         fill={fill}
-        stroke={stroke ?? "var(--widget-background, var(--gamma-bg, #ffffff))"}
+        stroke={stroke ?? "var(--widget-background, var(--gamma-bg, #f7f7f5))"}
         strokeWidth={active ? 2 : 1.2}
         filter={offset && shadowId ? `url(#${shadowId})` : undefined}
         opacity={dimmed ? .78 : 1}

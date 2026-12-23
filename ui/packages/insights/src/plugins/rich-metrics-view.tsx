@@ -684,7 +684,7 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
       key: `ref-${i}`,
       value: refLine.value,
       label: refLine.label ?? formatMetric(refLine.value, widget.unit, false, widget.options?.decimals),
-      color: refLine.color ?? "var(--gamma-status-warning, #b57b1c)",
+      color: refLine.color ?? "var(--gamma-status-warning, #986111)",
       dashed: true,
     })),
     ...(widget.options?.thresholds ?? [])
@@ -693,7 +693,7 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
         key: `thr-${i}`,
         value: t.value,
         label: t.label ?? formatMetric(t.value, widget.unit, false, widget.options?.decimals),
-        color: thresholdPaint(t) ?? "var(--gamma-status-warning, #b57b1c)",
+        color: thresholdPaint(t) ?? "var(--gamma-status-warning, #986111)",
         dashed: true,
       })),
   ], [widget.options?.referenceLines, widget.options?.thresholds, widget.unit, widget.options?.decimals]);

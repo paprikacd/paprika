@@ -26,7 +26,7 @@ export type StatTrendSize = { width: number; height: number };
 
 // Classes of the trend, by where the card places it. The background trend sits cleanly behind the reading in the
 // lower zone of the card; the side trend sits in its own lane beside the reading; inline fills a table cell.
-const PLOT = "block min-w-0 overflow-hidden rounded-[4px] text-[var(--widget-text,var(--gamma-ink,#27332e))] data-[stat-interactive]:pointer-events-auto data-[stat-interactive]:cursor-crosshair data-[stat-interactive]:touch-pan-y data-[stat-interactive]:overflow-visible focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-gamma-accent data-[stat-selected-time]:[mask-image:none]";
+const PLOT = "block min-w-0 overflow-hidden rounded-[4px] text-[var(--widget-text,var(--gamma-ink,#0f1115))] data-[stat-interactive]:pointer-events-auto data-[stat-interactive]:cursor-crosshair data-[stat-interactive]:touch-pan-y data-[stat-interactive]:overflow-visible focus:outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-gamma-accent data-[stat-selected-time]:[mask-image:none]";
 const PLOT_BACKGROUND = "absolute inset-0 z-0 h-full w-full rounded-none pointer-events-none";
 const PLOT_SIDE = "static mr-2 max-w-full self-center justify-self-start [mask-image:none] [&_[data-stat-trend]]:[stroke-opacity:1] [&_[data-stat-point]]:[stroke-opacity:1]";
 const PLOT_INLINE = "static h-full w-full rounded-none [mask-image:none] [&_[data-stat-trend]]:[stroke-opacity:1] [&_[data-stat-point]]:[stroke-opacity:1]";
@@ -223,7 +223,7 @@ export function StatSparkline({
         {/* A ring at the sample: a currentColor band around a core in the card colour, both at fixed screen size. */}
         {selected.value !== null && <>
           <path d={`M${history.x(selected)},${history.y(selected)}h0`} stroke="currentColor" strokeWidth="9" strokeLinecap="round" vectorEffect="non-scaling-stroke" data-stat-ring="" />
-          <path d={`M${history.x(selected)},${history.y(selected)}h0`} strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--gamma-bg, #ffffff)" }} data-stat-ring-core="" />
+          <path d={`M${history.x(selected)},${history.y(selected)}h0`} strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" style={{ stroke: "var(--gamma-bg, #f7f7f5)" }} data-stat-ring-core="" />
         </>}
       </g>}
     </svg>

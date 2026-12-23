@@ -1,11 +1,12 @@
 // The chart browser in a real browser: a list beside the chart names every chart type (a row above it on a narrow
 // screen), the chosen one draws its examples from the example library in the space kept for them, each type has an
-// address of its own, and the sidebar link goes there and comes back to the dashboard it left.
+// address of its own, and the console's menu goes there from a dashboard and back to the list of dashboards.
 import assert from "node:assert/strict"
 import { mkdir, readFile } from "node:fs/promises"
 import { fileURLToPath } from "node:url"
 import { resolve, join } from "node:path"
 import { chromium } from "playwright"
+import { dashboardLibrary, openInsightsPlace } from "./gamma-controls.mjs"
 
 const root = resolve(fileURLToPath(new URL("../../", import.meta.url)))
 const base = process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:3015"
@@ -225,15 +226,15 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 })
   })
 
-  await check("the sidebar opens the chart browser, which returns to the dashboard it left", async () => {
+  await check("the menu opens the chart browser, which returns to the sample dashboards", async () => {
     await page.goto(`${base}/dashboard/insights/?example=1&dashboard=example-paprika-storefront-edge`)
     await page.getByRole("heading", { name: "Edge and traffic · Sample", exact: true }).waitFor()
-    await page.getByRole("button", { name: new RegExp(`^Chart types ${chartTypes}$`) }).click()
+    await openInsightsPlace(page, "Chart types")
     await page.getByRole("heading", { level: 1, name: "Chart types" }).waitFor()
-    const back = page.getByRole("link", { name: "Dashboards" })
-    assert.match(await back.getAttribute("href"), /\?example=1&dashboard=example-paprika-storefront-edge$/)
+    const back = page.locator("[data-chart-browser]").getByRole("link", { name: "Dashboards", exact: true })
+    assert.match(await back.getAttribute("href"), /\?panel=dashboards&example=1$/)
     await back.click()
-    await page.getByRole("heading", { name: "Edge and traffic · Sample", exact: true }).waitFor()
+    await dashboardLibrary(page).getByRole("button", { name: "Edge and traffic · Sample", exact: true }).waitFor()
   })
 
   await check("a widget's source offers Terraform as the fourth form, and Copy copies the block", async () => {

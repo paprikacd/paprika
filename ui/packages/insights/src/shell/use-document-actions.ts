@@ -8,7 +8,8 @@ import { checksFromError, InsightsManagedError } from "../client"
 import { describeIgnoredLink, resolveDashboardVariables, resolveApplicationLink, resolveLinkView, resolveSelectionBindings, type DashboardNavigation, type DrilldownContext } from "../drilldown"
 import { resolveContextualDrilldown } from "../embed-drilldown"
 import { readDashboardLink, serialiseDashboardView } from "../dashboard-view"
-import { useHostBridge } from "../platform/host-bridge"
+import { bridgeBasePath, useHostBridge } from "../platform/host-bridge"
+import { namesDashboardView } from "../places"
 import { UNAPPLIED_CHART_NOTICE } from "./constants"
 import { copyOfDashboard } from "./use-view-actions"
 import type { AfterPanels } from "./types"
@@ -349,6 +350,8 @@ export function useDocumentActions(
   const popHandler = useRef<() => void>(() => {})
   useLayoutEffect(() => {
     popHandler.current = () => {
+      // Another place, or another page of the host: the host follows it, and the open dashboard waits as it is.
+      if (!namesDashboardView(location, bridgeBasePath(bridge))) return
       const restore = () => reflectView(currentRoute ?? { dashboardId: dashboard.id }, "recover")
       try {
         const link = readDashboardLink(bridge)

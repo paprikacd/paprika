@@ -38,7 +38,7 @@
 .label { border-bottom: 1px solid var(--gamma-border); }
 .label summary { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 2px; cursor: pointer; list-style: none; }
 .label summary::-webkit-details-marker { display: none; }
-.label summary:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: -2px; border-radius: var(--gamma-radius-small); }
+.label summary:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: -2px; border-radius: var(--gamma-radius-small); }
 .label summary > svg { color: var(--gamma-muted); transform: rotate(-90deg); flex: none; }
 .label[open] summary > svg { transform: none; }
 .label code { min-width: 0; overflow-wrap: anywhere; font: 11px/1.5 var(--gamma-font-code); }

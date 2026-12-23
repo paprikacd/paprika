@@ -18,23 +18,23 @@
 .metricShell { container: rich-metric / inline-size; }
 .metricContent { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .svg { display: block; width: 100%; height: 100%; overflow: hidden; }
-.svg:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: -2px; border-radius: 4px; }
+.svg:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: -2px; border-radius: 4px; }
 .tick { fill: var(--widget-text, var(--gamma-chart-axis, var(--gamma-muted))); font: 10px var(--font-sans, system-ui), sans-serif; }
 .gridLine { stroke: var(--gamma-chart-grid, var(--gamma-border)); stroke-width: 1; }
 .baseline { stroke: var(--gamma-muted); stroke-width: 1; opacity: .5; }
 .crosshair { stroke: var(--gamma-ink); stroke-width: 1; stroke-dasharray: 4 4; pointer-events: none; }
-.annotationLine { stroke: var(--gamma-status-info, #3f72b4); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .8; }
-.annotationRange { fill: var(--gamma-muted, #697c73); opacity: .16; }
-.annotationRange[data-severity="info"] { fill: var(--gamma-status-info, #3f72b4); }
+.annotationLine { stroke: var(--gamma-status-info, #6a63b0); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .8; }
+.annotationRange { fill: var(--gamma-muted, #5f636b); opacity: .16; }
+.annotationRange[data-severity="info"] { fill: var(--gamma-status-info, #6a63b0); }
 .annotationRange[data-severity="warning"] { fill: var(--gamma-status-warning, #986111); }
 .annotationRange[data-severity="critical"] { fill: var(--gamma-status-critical, #7f0a12); }
-.annotationMarker { fill: var(--gamma-status-info, #3f72b4); }
+.annotationMarker { fill: var(--gamma-status-info, #6a63b0); }
 .annotationLine[data-severity="warning"] { stroke: var(--gamma-status-warning, #986111); }
 .annotationMarker[data-severity="warning"] { fill: var(--gamma-status-warning, #986111); }
 .annotationLine[data-severity="critical"] { stroke: var(--gamma-status-critical, #7f0a12); }
 .annotationMarker[data-severity="critical"] { fill: var(--gamma-status-critical, #7f0a12); }
-.annotationLine[data-severity="unclassified"] { stroke: var(--gamma-muted, #697c73); }
-.annotationMarker[data-severity="unclassified"] { fill: var(--gamma-muted, #697c73); }
+.annotationLine[data-severity="unclassified"] { stroke: var(--gamma-muted, #5f636b); }
+.annotationMarker[data-severity="unclassified"] { fill: var(--gamma-muted, #5f636b); }
 .priorLegend { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 4px 12px; max-height: 48px; min-width: 0; overflow: auto; color: var(--widget-text, var(--gamma-muted)); font-size: 10px; }
 .priorLegend span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .priorLegend i { width: 12px; flex: none; border-top: 2px dashed; }
@@ -45,7 +45,7 @@
 .chartFooter > p { flex-basis: 100%; margin: 3px 0; font-size: 11px; }
 .legendContainer { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: min(128px, 42%); }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; min-height: 0; max-height: 104px; flex: 0 1 auto; overflow: auto; padding: 9px 3px 3px; border-top: 1px solid var(--gamma-chart-grid, var(--gamma-border)); scrollbar-width: thin; }
-.legend:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: -2px; border-radius: 3px; }
+.legend:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: -2px; border-radius: 3px; }
 .legendHint { flex-shrink: 0; display: flex; justify-content: space-between; gap: 8px; margin: 4px 3px 0; color: var(--widget-text, var(--gamma-muted)); font-size: 10px; line-height: 1.4; }
 .legendItem { display: flex; align-items: center; min-width: 0; flex: 1 1 160px; gap: 7px; font-size: 11px; line-height: 1.5; }
 .legendItem i { width: 12px; height: 3px; flex-shrink: 0; border-radius: 1px; }
@@ -80,7 +80,7 @@
 .notices { flex-shrink: 0; display: flex; gap: 4px 12px; flex-wrap: wrap; color: var(--widget-text, var(--gamma-muted)); font-size: 10px; line-height: 1.4; }
 .notices:not(:empty) { padding: 4px 3px 0; }
 .inspector.inspector { font-size: 12px; line-height: 1.5; }
-.inspector:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: -2px; }
+.inspector:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: -2px; }
 /* MetricDetails puts the full series title before the reading in its semantic
    order. Present the reading first so long labels cannot push it out of a
    short chart, while keeping the complete title and labels available below. */

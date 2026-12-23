@@ -2,7 +2,7 @@
 // Uses a real PostgreSQL provider and removes the one test query by ETag.
 import assert from "node:assert/strict"
 import { chromium } from "playwright"
-import { selectGammaOption } from "./gamma-controls.mjs"
+import { selectGammaOption, openInsightsPlace } from "./gamma-controls.mjs"
 
 const app = new URL(process.env.INSIGHTS_E2E_URL || "http://127.0.0.1:1")
 const api = new URL(process.env.PAPRIKA_GALLERY_BASE_URL || "http://127.0.0.1:1")
@@ -38,9 +38,7 @@ try {
     try {
       page.setDefaultTimeout(30000)
       await page.goto(new URL("/dashboard/insights/?dashboard=local-gallery-stress-lab", app).href, { waitUntil: "networkidle" })
-      const nav = page.locator("#insights-navigation")
-      if (!await nav.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-      await nav.getByRole("button", { name: /^Explore\b/ }).click()
+      await openInsightsPlace(page, "Explore")
       const explorer = page.getByRole("region", { name: "Data source explorer", exact: true }).last()
       await selectGammaOption(page, explorer.getByRole("combobox", { name: "Explore data source", exact: true }), "observability/gallery-postgresql")
       await explorer.getByRole("combobox", { name: "Open saved query", exact: true }).click()

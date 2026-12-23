@@ -49,11 +49,6 @@ describe("accent stat ink", () => {
     }
   });
 
-  it("keeps the dark ink readable on the compact dark marks too", () => {
-    for (const level of statusLevels)
-      expect(contrastRatio(statAccent({ status: level }, undefined, "dark").ink, statusHex("compact", level))).toBeGreaterThanOrEqual(4.5);
-  });
-
   it("measures a hue override, a widget colour and the default teal by their own hex", () => {
     for (const color of ["#fff59d", "#808080", "#1f3a5f", "#d98219"]) {
       const band = statAccent({ status: "warning", color }, undefined, "dark");

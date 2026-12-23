@@ -26,9 +26,9 @@ export const themedPortal: typeof portal = {
 };
 
 const chartTheme = {
-  foreground: "var(--gamma-ink, #223139)",
-  muted: "var(--gamma-chart-axis, var(--gamma-muted, #52636f))",
-  grid: "var(--gamma-chart-grid, var(--gamma-border, #d9e2e5))",
+  foreground: "var(--gamma-ink, #0f1115)",
+  muted: "var(--gamma-chart-axis, var(--gamma-muted, #5f636b))",
+  grid: "var(--gamma-chart-grid, var(--gamma-border, #d2d2d1))",
   background: "transparent",
   palette: PALETTE,
 };

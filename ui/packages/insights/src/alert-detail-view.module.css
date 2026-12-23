@@ -102,7 +102,7 @@
 
 .stateIndicator[data-state="firing"] { color: var(--gamma-status-critical); }
 .stateIndicator[data-state="pending"] { color: var(--gamma-status-warning); }
-.stateIndicator[data-state="normal"] { color: var(--gamma-status-ok, #1b7f5a); }
+.stateIndicator[data-state="normal"] { color: var(--gamma-status-ok, #4b9864); }
 .stateIndicator[data-state="silenced"] { color: var(--gamma-muted); }
 
 .heroSubline {
@@ -171,7 +171,7 @@
 
 .summaryValue[data-tone="critical"] { color: var(--gamma-status-critical); }
 .summaryValue[data-tone="warning"] { color: var(--gamma-status-warning); }
-.summaryValue[data-tone="healthy"] { color: var(--gamma-status-ok, #1b7f5a); }
+.summaryValue[data-tone="healthy"] { color: var(--gamma-status-ok, #4b9864); }
 
 .summarySub {
   font-size: 11px;
@@ -328,7 +328,7 @@
 
 .sparklineLine {
   fill: none;
-  stroke: var(--gamma-chart-1, #2b6cb0);
+  stroke: var(--gamma-chart-1, #0f1115);
   stroke-width: 1.8;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -432,7 +432,7 @@
 
 .historyDot[data-state="firing"] { background: var(--gamma-status-critical); }
 .historyDot[data-state="pending"] { background: var(--gamma-status-warning); }
-.historyDot[data-state="normal"] { background: var(--gamma-status-ok, #1b7f5a); }
+.historyDot[data-state="normal"] { background: var(--gamma-status-ok, #4b9864); }
 .historyDot[data-state="silenced"] { background: var(--gamma-muted); }
 
 .historyBody {
@@ -610,7 +610,7 @@
 
 .lifecycleState[data-tone="critical"] { color: var(--gamma-status-critical); font-weight: 600; }
 .lifecycleState[data-tone="warning"] { color: var(--gamma-status-warning); font-weight: 600; }
-.lifecycleState[data-tone="healthy"] { color: var(--gamma-status-ok, #1b7f5a); }
+.lifecycleState[data-tone="healthy"] { color: var(--gamma-status-ok, #4b9864); }
 
 .appEventList {
   list-style: none;

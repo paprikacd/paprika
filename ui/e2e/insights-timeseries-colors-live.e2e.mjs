@@ -54,7 +54,7 @@ try {
       await openDashboardEditor(page);
       await tile.getByRole("button", { name: "Edit Availability burn rate · request errors", exact: true }).click();
       const editor = page.getByRole("region", { name: "Widget editor" });
-      await editor.getByRole("tab", { name: "Style" }).click();
+      await editor.getByRole("tab", { name: "Look" }).click();
       await editor.getByRole("textbox", { name: "Color rule 1 color" }).fill("#297ac0");
       await editor.getByRole("button", { name: "Apply changes" }).click();
       await applyWidgetChanges(page);

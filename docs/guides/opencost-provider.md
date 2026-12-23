@@ -47,7 +47,7 @@ spec:
 ```
 </Step>
 <Step title="Verify readiness and run a bounded test query">
-Confirm the gateway prober reports `OK` (runs a bounded `1h` `/allocation/compute` probe), then test the connection under **Insights → Data sources**:
+Confirm the gateway prober reports `OK` (runs a bounded `1h` `/allocation/compute` probe), then test the connection under **Insights → Sources**:
 
 ```sh
 kubectl get observabilityproviders -n observability

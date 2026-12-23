@@ -232,7 +232,7 @@ export function LogExplorerView({ client, onClose: _onClose }: LogExplorerViewPr
           </button>
         ))}
         {recordedNotice && (
-          <span role="status" style={{ marginLeft: "auto", fontSize: 12, color: "var(--gamma-status-ok, #1b7f5a)" }}>
+          <span role="status" style={{ marginLeft: "auto", fontSize: 12, color: "var(--gamma-status-ok, #4b9864)" }}>
             {recordedNotice}
           </span>
         )}

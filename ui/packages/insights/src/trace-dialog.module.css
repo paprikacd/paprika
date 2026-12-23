@@ -32,5 +32,5 @@
   font-size: 12px;
 }
 .visuals summary { width: fit-content; cursor: pointer; font-weight: 600; }
-.visuals summary:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: 3px; }
+.visuals summary:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 3px; }
 .visualsNote { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--gamma-muted); }

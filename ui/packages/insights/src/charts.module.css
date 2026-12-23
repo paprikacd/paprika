@@ -4,7 +4,7 @@
   height: 100%;
   min-height: 0;
   width: 100%;
-  color: var(--widget-text, var(--gamma-ink, #223139));
+  color: var(--widget-text, var(--gamma-ink, #0f1115));
   min-width: 0;
   container: insight-widget / size;
 }
@@ -14,8 +14,8 @@
   min-width: 0;
   width: 100%;
 }
-.traceExpand { display: block; margin-top: 4px; padding: 0; color: var(--gamma-accent, #53876a); background: transparent; border: 0; font: inherit; font-size: 10px; cursor: pointer; text-align: left; }
-.traceExpand:focus-visible { outline: 2px solid var(--gamma-accent, #53876a); outline-offset: 2px; }
+.traceExpand { display: block; margin-top: 4px; padding: 0; color: var(--gamma-accent, #0f1115); background: transparent; border: 0; font: inherit; font-size: 10px; cursor: pointer; text-align: left; }
+.traceExpand:focus-visible { outline: 2px solid var(--gamma-accent, #0f1115); outline-offset: 2px; }
 .chart {
   display: flex;
   flex-direction: column;
@@ -37,7 +37,7 @@
 .eventLine {
   position: absolute;
   width: 0;
-  border-left: 1.5px dashed var(--gamma-muted, #52636f);
+  border-left: 1.5px dashed var(--gamma-muted, #5f636b);
   opacity: 0.78;
   pointer-events: none;
   z-index: 2;
@@ -53,7 +53,7 @@
   border-left-width: 2px;
   z-index: 5;
 }
-.thresholdGuide { position: absolute; border-top: 1.25px dashed; pointer-events: none; z-index: 1; color: var(--widget-text, var(--gamma-ink, #223139)); --threshold-halo: var(--widget-background, var(--gamma-bg, #ffffff)); }
+.thresholdGuide { position: absolute; border-top: 1.25px dashed; pointer-events: none; z-index: 1; color: var(--widget-text, var(--gamma-ink, #0f1115)); --threshold-halo: var(--widget-background, var(--gamma-bg, #f7f7f5)); }
 /* The label sits at the left end of its line. A 1px halo in the widget background keeps it legible over data, with no box. */
 .thresholdGuide > span { position: absolute; left: 4px; bottom: 3px; font-size: 12px; font-weight: 500; line-height: 1.3; white-space: nowrap; text-shadow: 1px 0 0 var(--threshold-halo), -1px 0 0 var(--threshold-halo), 0 1px 0 var(--threshold-halo), 0 -1px 0 var(--threshold-halo); }
 .thresholdGuide[data-label-placement="below"] > span { bottom: auto; top: 3px; }
@@ -61,12 +61,12 @@
 .noSampleBand { position: absolute; z-index: -1; pointer-events: none; }
 /* Only the family is inherited: the label is measured in 400 12px of the plot's family (chart-renderers.tsx), so its weight,
    style and letter spacing are pinned here to the same values. */
-.noSampleLabel { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: 2px; background: var(--widget-background, var(--gamma-bg, #ffffff)); color: var(--widget-text, var(--gamma-muted, #52636f)); font-size: 12px; font-style: normal; font-weight: 400; letter-spacing: 0; line-height: 1.3; white-space: nowrap; }
+.noSampleLabel { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); padding: 0 4px; border-radius: 2px; background: var(--widget-background, var(--gamma-bg, #f7f7f5)); color: var(--widget-text, var(--gamma-muted, #5f636b)); font-size: 12px; font-style: normal; font-weight: 400; letter-spacing: 0; line-height: 1.3; white-space: nowrap; }
 .eventRange {
   position: absolute;
-  background: color-mix(in srgb, var(--gamma-muted, #52636f) 14%, transparent);
-  border-inline: 1px dashed color-mix(in srgb, var(--gamma-muted, #52636f) 55%, transparent);
-  border-top: 3px solid var(--gamma-muted, #52636f);
+  background: color-mix(in srgb, var(--gamma-muted, #5f636b) 14%, transparent);
+  border-inline: 1px dashed color-mix(in srgb, var(--gamma-muted, #5f636b) 55%, transparent);
+  border-top: 3px solid var(--gamma-muted, #5f636b);
   box-sizing: border-box;
   pointer-events: none;
   z-index: 2;
@@ -77,12 +77,12 @@
   border-inline-style: solid;
 }
 .eventRange[data-severity="info"] {
-  background: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 14%, transparent);
-  border-inline-color: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 55%, transparent);
-  border-top-color: var(--gamma-status-info, #3f72b4);
+  background: color-mix(in srgb, var(--gamma-status-info, #6a63b0) 14%, transparent);
+  border-inline-color: color-mix(in srgb, var(--gamma-status-info, #6a63b0) 55%, transparent);
+  border-top-color: var(--gamma-status-info, #6a63b0);
 }
 .eventRange[data-severity="info"][data-active="true"] {
-  background: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 22%, transparent);
+  background: color-mix(in srgb, var(--gamma-status-info, #6a63b0) 22%, transparent);
 }
 .eventRange[data-severity="warning"] {
   background: color-mix(in srgb, var(--gamma-status-warning, #986111) 16%, transparent);
@@ -100,7 +100,7 @@
 .eventRange[data-severity="critical"][data-active="true"] {
   background: color-mix(in srgb, var(--gamma-status-critical, #7f0a12) 23%, transparent);
 }
-.eventLine[data-severity="info"] { border-color: var(--gamma-status-info, #3f72b4); }
+.eventLine[data-severity="info"] { border-color: var(--gamma-status-info, #6a63b0); }
 .eventLine[data-severity="warning"] { border-color: var(--gamma-status-warning, #986111); }
 .eventLine[data-severity="critical"] { border-color: var(--gamma-status-critical, #7f0a12); }
 
@@ -131,8 +131,8 @@
   height: 8px;
   border-radius: 2px;
   transform: rotate(45deg);
-  background: var(--gamma-muted, #52636f);
-  box-shadow: 0 0 0 1.5px var(--widget-background, var(--gamma-bg, #ffffff));
+  background: var(--gamma-muted, #5f636b);
+  box-shadow: 0 0 0 1.5px var(--widget-background, var(--gamma-bg, #f7f7f5));
   transition: transform 120ms ease, box-shadow 120ms ease;
 }
 .eventHandle:hover .eventHandleGem,
@@ -140,10 +140,10 @@
 .eventHandle[data-nearby="true"] .eventHandleGem,
 .eventHandle[data-active="true"] .eventHandleGem {
   transform: rotate(45deg) scale(1.38);
-  box-shadow: 0 0 0 2px var(--widget-background, var(--gamma-bg, #ffffff)), 0 0 0 4px color-mix(in srgb, currentColor 38%, transparent);
+  box-shadow: 0 0 0 2px var(--widget-background, var(--gamma-bg, #f7f7f5)), 0 0 0 4px color-mix(in srgb, currentColor 38%, transparent);
 }
-.eventHandle[data-severity="info"] { color: var(--gamma-status-info, #3f72b4); }
-.eventHandle[data-severity="info"] .eventHandleGem { background: var(--gamma-status-info, #3f72b4); }
+.eventHandle[data-severity="info"] { color: var(--gamma-status-info, #6a63b0); }
+.eventHandle[data-severity="info"] .eventHandleGem { background: var(--gamma-status-info, #6a63b0); }
 .eventHandle[data-severity="warning"] { color: var(--gamma-status-warning, #986111); }
 .eventHandle[data-severity="warning"] .eventHandleGem { background: var(--gamma-status-warning, #986111); }
 .eventHandle[data-severity="critical"] { color: var(--gamma-status-critical, #7f0a12); }
@@ -165,7 +165,7 @@
   outline: none;
 }
 .eventRangeHandle:focus-visible {
-  outline: 2px solid var(--gamma-focus, #3f72b4);
+  outline: 2px solid var(--gamma-focus, #3e6e99);
   outline-offset: 1px;
   border-radius: 3px;
 }
@@ -184,9 +184,9 @@
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: -0.01em;
-  color: var(--gamma-ink, #223139);
-  background: color-mix(in srgb, var(--widget-background, var(--gamma-bg, #ffffff)) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gamma-muted, #52636f) 42%, transparent);
+  color: var(--gamma-ink, #0f1115);
+  background: color-mix(in srgb, var(--widget-background, var(--gamma-bg, #f7f7f5)) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gamma-muted, #5f636b) 42%, transparent);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
   pointer-events: auto;
   cursor: pointer;
@@ -198,8 +198,8 @@
   transform: translateY(-0.5px);
 }
 .eventFlag[data-severity="info"] {
-  border-color: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 55%, transparent);
-  color: var(--gamma-status-info, #3f72b4);
+  border-color: color-mix(in srgb, var(--gamma-status-info, #6a63b0) 55%, transparent);
+  color: var(--gamma-status-info, #6a63b0);
 }
 .eventFlag[data-severity="warning"] {
   border-color: color-mix(in srgb, var(--gamma-status-warning, #986111) 55%, transparent);
@@ -217,17 +217,17 @@
   max-width: calc(100vw - 24px);
   padding: 9px 11px;
   border-radius: 7px;
-  background: var(--gamma-surface, #ffffff);
-  color: var(--gamma-ink, #223139);
-  border: 1px solid var(--gamma-border, #d6dfe4);
-  border-left: 3px solid var(--gamma-muted, #52636f);
+  background: var(--gamma-surface, #f3f2ef);
+  color: var(--gamma-ink, #0f1115);
+  border: 1px solid var(--gamma-border, #d2d2d1);
+  border-left: 3px solid var(--gamma-muted, #5f636b);
   box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.08);
   pointer-events: auto;
   font-size: 12px;
   line-height: 1.4;
   box-sizing: border-box;
 }
-.eventTooltip[data-severity="info"] { border-left-color: var(--gamma-status-info, #3f72b4); }
+.eventTooltip[data-severity="info"] { border-left-color: var(--gamma-status-info, #6a63b0); }
 .eventTooltip[data-severity="warning"] { border-left-color: var(--gamma-status-warning, #986111); }
 .eventTooltip[data-severity="critical"] { border-left-color: var(--gamma-status-critical, #7f0a12); }
 
@@ -253,12 +253,12 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  background: color-mix(in srgb, var(--gamma-muted, #52636f) 14%, transparent);
-  color: var(--gamma-muted, #52636f);
+  background: color-mix(in srgb, var(--gamma-muted, #5f636b) 14%, transparent);
+  color: var(--gamma-muted, #5f636b);
 }
 .eventTooltipBadge[data-severity="info"] {
-  background: color-mix(in srgb, var(--gamma-status-info, #3f72b4) 15%, transparent);
-  color: var(--gamma-status-info, #3f72b4);
+  background: color-mix(in srgb, var(--gamma-status-info, #6a63b0) 15%, transparent);
+  color: var(--gamma-status-info, #6a63b0);
 }
 .eventTooltipBadge[data-severity="warning"] {
   background: color-mix(in srgb, var(--gamma-status-warning, #986111) 16%, transparent);
@@ -271,12 +271,12 @@
 .eventTooltipPin {
   font-size: 10px;
   font-weight: 600;
-  color: var(--gamma-muted, #52636f);
+  color: var(--gamma-muted, #5f636b);
 }
 .eventTooltipClose {
   border: 0;
   background: transparent;
-  color: var(--gamma-muted, #52636f);
+  color: var(--gamma-muted, #5f636b);
   cursor: pointer;
   font-size: 13px;
   line-height: 1;
@@ -284,14 +284,14 @@
   border-radius: 4px;
 }
 .eventTooltipClose:hover {
-  background: color-mix(in srgb, var(--gamma-ink, #223139) 8%, transparent);
-  color: var(--gamma-ink, #223139);
+  background: color-mix(in srgb, var(--gamma-ink, #0f1115) 8%, transparent);
+  color: var(--gamma-ink, #0f1115);
 }
 .eventTooltipTitle {
   margin: 0;
   font-size: 12.5px;
   font-weight: 650;
-  color: var(--gamma-ink, #223139);
+  color: var(--gamma-ink, #0f1115);
   line-height: 1.3;
   word-break: break-word;
 }
@@ -303,12 +303,12 @@
   gap: 5px;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: var(--gamma-muted, #52636f);
+  color: var(--gamma-muted, #5f636b);
 }
 .eventTooltipDesc {
   margin: 6px 0 0;
   font-size: 11.5px;
-  color: var(--gamma-ink, #223139);
+  color: var(--gamma-ink, #0f1115);
   opacity: 0.88;
   line-height: 1.4;
 }
@@ -322,13 +322,13 @@
   font-size: 10px;
   padding: 1px 5px;
   border-radius: 3px;
-  border: 1px solid var(--gamma-border, #d6dfe4);
-  color: var(--gamma-muted, #52636f);
+  border: 1px solid var(--gamma-border, #d2d2d1);
+  color: var(--gamma-muted, #5f636b);
 }
 .eventTooltipNearby {
   margin-top: 8px;
   padding-top: 6px;
-  border-top: 1px solid var(--gamma-border, #d6dfe4);
+  border-top: 1px solid var(--gamma-border, #d2d2d1);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -338,7 +338,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--gamma-muted, #52636f);
+  color: var(--gamma-muted, #5f636b);
 }
 .eventTooltipNearbyList {
   display: flex;
@@ -346,9 +346,9 @@
   gap: 4px;
 }
 .eventTooltipNearbyBtn {
-  border: 1px solid var(--gamma-border, #d6dfe4);
-  background: var(--gamma-bg, #f7f9fa);
-  color: var(--gamma-ink, #223139);
+  border: 1px solid var(--gamma-border, #d2d2d1);
+  background: var(--gamma-bg, #f7f7f5);
+  color: var(--gamma-ink, #0f1115);
   border-radius: 4px;
   padding: 2px 6px;
   font-size: 10.5px;
@@ -360,7 +360,7 @@
   white-space: nowrap;
 }
 .eventTooltipNearbyBtn:hover {
-  border-color: var(--gamma-accent, #c75b39);
+  border-color: var(--gamma-accent, #0f1115);
 }
 
 :global([data-insights-theme="dark"]) .eventRange[data-severity="critical"] {
@@ -419,7 +419,7 @@
   border-top: 1px solid var(--gamma-chart-grid, var(--gamma-border));
   font-size: 11px;
   line-height: 1.3;
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
 }
 .chartFooter {
   display: flex;
@@ -444,7 +444,7 @@
 .barLegend:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 2px; }
 /* The hatched key matches the 8px colour keys; "No data" is quieter than a latest value. */
 .barLegend .noDataKey { width: 8px; height: 8px; border-radius: 1px; }
-.barLegend .noDataValue { color: var(--widget-text, var(--gamma-muted, #52636f)); font-weight: 400; }
+.barLegend .noDataValue { color: var(--widget-text, var(--gamma-muted, #5f636b)); font-weight: 400; }
 
 .chartFooter > :only-child { margin-left: auto; }
 @container insight-widget (max-width: 360px) {
@@ -481,7 +481,7 @@
   white-space: nowrap;
   font-size: 10px;
   font-variant-numeric: tabular-nums;
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
 }
 .legendStat {
   white-space: nowrap;
@@ -516,13 +516,13 @@
 }
 .notice {
   font-size: 11px;
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
   margin-left: auto;
 }
 /* The interval list keeps every no-sample time reachable from the keyboard and by touch. It is an absolutely positioned
    panel above the footer, so opening it leaves the footer's height, and therefore the plot's, unchanged. It scrolls
    inside a capped height. Escape closes it (see the disclosure's onKeyDown in chart-renderers.tsx). */
-.gapDetails { margin-left: auto; font-size: 11px; line-height: 1.4; color: var(--widget-text, var(--gamma-muted, #52636f)); }
+.gapDetails { margin-left: auto; font-size: 11px; line-height: 1.4; color: var(--widget-text, var(--gamma-muted, #5f636b)); }
 .gapDetails > summary { cursor: pointer; }
 .gapDetails > summary:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 2px; }
 .gapDetails > ul {
@@ -536,9 +536,9 @@
   overflow: auto;
   margin: 0;
   padding: 6px 8px 6px 22px;
-  border: 1px solid var(--gamma-border, #d9e2e5);
+  border: 1px solid var(--gamma-border, #d2d2d1);
   border-radius: 4px;
-  background: var(--gamma-surface, #f5f7f7);
+  background: var(--gamma-surface, #f3f2ef);
   box-shadow: var(--gamma-shadow-mid);
 }
 .gapDetails > ul:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 2px; }
@@ -547,7 +547,7 @@
   flex: none;
   font-size: 11px;
   line-height: 1.4;
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
   margin: 0 6px 5px;
 }
 .limitNotice {
@@ -558,10 +558,10 @@
   margin: 0 6px 5px;
 }
 .tooltip {
-  border: 1px solid var(--gamma-border, #dfe4db) !important;
+  border: 1px solid var(--gamma-border, #d2d2d1) !important;
   box-shadow: var(--gamma-shadow-mid, 0 8px 28px rgb(39 51 46 / 8%)) !important;
-  background: var(--widget-background, var(--gamma-bg, #ffffff)) !important;
-  color: var(--widget-text, var(--gamma-ink, #223139)) !important;
+  background: var(--widget-background, var(--gamma-bg, #f7f7f5)) !important;
+  color: var(--widget-text, var(--gamma-ink, #0f1115)) !important;
   border-radius: var(--gamma-radius-control, 9px) !important;
   font:
     12px/1.6 var(--font-sans),
@@ -585,10 +585,10 @@
   padding: 18px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
 }
 .state strong {
-  color: var(--widget-text, var(--gamma-ink, #223139));
+  color: var(--widget-text, var(--gamma-ink, #0f1115));
   font-weight: 500;
 }
 .state p {
@@ -601,7 +601,7 @@
 .loading {
   width: 34px;
   height: 3px;
-  background: var(--gamma-surface-2, #f1f2ed);
+  background: var(--gamma-surface-2, #efeeea);
   overflow: hidden;
   border-radius: 10px;
 }
@@ -610,7 +610,7 @@
   display: block;
   width: 18px;
   height: 3px;
-  background: var(--gamma-accent, #bd512d);
+  background: var(--gamma-accent, #0f1115);
   animation: travel 1.1s ease-in-out infinite alternate;
 }
 @keyframes travel {
@@ -627,7 +627,7 @@
   min-height: 0;
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--gamma-muted, #52636f) transparent;
+  scrollbar-color: var(--gamma-muted, #5f636b) transparent;
 }
 .traceListContainer {
   display: flex;
@@ -644,12 +644,12 @@
   flex: none;
   margin: 0;
   padding: 5px 8px;
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
   font-size: 11px;
   line-height: 1.4;
 }
 .table td:first-child {
-  color: var(--widget-text, var(--gamma-ink, #223139));
+  color: var(--widget-text, var(--gamma-ink, #0f1115));
   max-width: 220px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -663,7 +663,7 @@
 .operation {
   display: block;
   font-size: 11px;
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -680,7 +680,7 @@
   left: 0;
   bottom: -4px;
   height: 2px;
-  background: var(--gamma-muted, #52636f);
+  background: var(--gamma-muted, #5f636b);
   border-radius: 2px;
 }
 .traceSuccess {
@@ -694,7 +694,7 @@
   white-space: nowrap;
 }
 .statusNeutral {
-  color: var(--widget-text, var(--gamma-muted, #52636f));
+  color: var(--widget-text, var(--gamma-muted, #5f636b));
 }
 .statusSuccess {
   color: var(--widget-text, var(--gamma-success, #327959));
@@ -794,7 +794,7 @@
   position: absolute;
   inset: 14px 14px 38px;
   pointer-events: none;
-  color: var(--gamma-chart-axis, #a3b1b8);
+  color: var(--gamma-chart-axis, #5f636b);
   opacity: .55;
   overflow: hidden;
   border-radius: var(--gamma-radius-small, 4px);
@@ -806,7 +806,7 @@
   background: linear-gradient(
     105deg,
     transparent 24%,
-    color-mix(in srgb, var(--widget-background, var(--gamma-bg, #ffffff)) 62%, transparent) 48%,
+    color-mix(in srgb, var(--widget-background, var(--gamma-bg, #f7f7f5)) 62%, transparent) 48%,
     transparent 72%
   );
   transform: translateX(-100%);
@@ -837,7 +837,7 @@
 .loadingLine path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .loadingLine .loadingArea { fill: currentColor; fill-opacity: .14; stroke: none; }
 .loadingTopology path { fill: none; stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.loadingTopology rect { fill: var(--widget-background, var(--gamma-bg, #ffffff)); stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.loadingTopology rect { fill: var(--widget-background, var(--gamma-bg, #f7f7f5)); stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .loadingTable { display: grid; align-content: start; gap: 10px; height: 100%; }
 .loadingTable > div { display: grid; grid-template-columns: 1.6fr 1fr 1fr .8fr; gap: 10px; }
 .loadingTable i { height: 10px; }
@@ -966,8 +966,8 @@
 .legendButton[aria-disabled="true"] { cursor: not-allowed; opacity: .55; }
 /* The applied filter: the entry whose selection the dashboard's variables already hold. */
 .legendButton[data-filter-active] {
-  background: var(--gamma-accent-soft, #f9ede6);
-  box-shadow: inset 2px 0 var(--gamma-accent, #bd512d);
+  background: var(--gamma-accent-soft, #e4eef8);
+  box-shadow: inset 2px 0 var(--gamma-accent, #0f1115);
 }
 @media (forced-colors: active) {
   .legendButton[data-filter-active] { outline: 1px solid Highlight; outline-offset: -1px; }

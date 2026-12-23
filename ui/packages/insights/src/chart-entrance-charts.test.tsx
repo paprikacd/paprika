@@ -161,7 +161,7 @@ describe("focus styling", () => {
       expect(ring).toHaveAttribute("fill", "var(--widget-background, var(--gamma-bg))");
     }
     const guide = chart.querySelector(".ts-chart__crosshair-rule--x")!;
-    expect(guide).toHaveAttribute("stroke", "var(--gamma-chart-axis, var(--gamma-muted, #52636f))");
+    expect(guide).toHaveAttribute("stroke", "var(--gamma-chart-axis, var(--gamma-muted, #5f636b))");
     expect(guide).toHaveAttribute("stroke-dasharray", "3 3");
     expect(guide).toHaveAttribute("stroke-width", "1");
     expect(chart.querySelectorAll(".ts-chart__crosshair-rule--y")).toHaveLength(0);

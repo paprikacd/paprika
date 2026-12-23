@@ -44,6 +44,18 @@ function subscribeSystem(listener: () => void) {
   media?.addEventListener("change", listener);
   return () => media?.removeEventListener("change", listener);
 }
+/** A host with a menu of its own may set the page's theme on <html>; the workspace then follows it. */
+function hostTheme(): "light" | "dark" | null {
+  const value = document.documentElement.dataset.theme;
+  return value === "light" || value === "dark" ? value : null;
+}
+const noHostTheme = () => null;
+function subscribeHostTheme(listener: () => void) {
+  const observer = new MutationObserver(listener);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
+const subscribeNothing = () => () => {};
 const systemDark = () => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
 const serverDark = () => false;
 
@@ -62,12 +74,15 @@ const keepLockedTheme = () => {};
 /** Appearance is a browser preference, never part of a saved dashboard. */
 export function useInsightsTheme() {
   const locked = useContext(ThemeLockContext);
-  const demo = isPublicDemo(useHostBridge());
+  const bridge = useHostBridge();
+  const demo = isPublicDemo(bridge);
   const stored = useCallback(() => storedTheme(demo), [demo]);
   const server = useCallback(() => defaultTheme(demo), [demo]);
   const theme = useSyncExternalStore(subscribeTheme, stored, server);
   const dark = useSyncExternalStore(subscribeSystem, systemDark, serverDark);
+  const host = useSyncExternalStore(bridge.hostMenu ? subscribeHostTheme : subscribeNothing, bridge.hostMenu ? hostTheme : noHostTheme, noHostTheme);
   if (locked) return { theme: locked as InsightsTheme, resolvedTheme: locked, setTheme: keepLockedTheme, locked: true };
+  if (host) return { theme: host as InsightsTheme, resolvedTheme: host, setTheme, locked: false };
   return { theme, resolvedTheme: theme === "system" ? (dark ? "dark" : "light") : theme, setTheme, locked: false };
 }
 
@@ -83,8 +98,9 @@ export function InsightsThemeControl({ value, onChange, className }: { value: In
 /** One click between light and dark, for a place where the three-way choice is more than a visitor needs. */
 export function InsightsThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme, locked } = useInsightsTheme();
-  // The host owns a locked theme, so there is nothing for a visitor to switch.
-  if (locked) return null;
+  const { hostMenu } = useHostBridge();
+  // The host owns a locked theme, and a host with its own menu has its own switch, so there is nothing to switch here.
+  if (locked || hostMenu) return null;
   const next = resolvedTheme === "dark" ? "light" : "dark";
   return <GammaButton iconOnly size="sm" variant="quiet" className={className} data-theme-toggle="" aria-label={`Switch to ${next} appearance`} title={`Switch to ${next} appearance`}
     onClick={() => setTheme(next)}>{resolvedTheme === "dark" ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}</GammaButton>;

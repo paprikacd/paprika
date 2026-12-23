@@ -41,8 +41,8 @@
 }
 
 .testTrafficBadge {
-  border-color: var(--gamma-status-warning, #b45309);
-  color: var(--gamma-status-warning, #b45309);
+  border-color: var(--gamma-status-warning, #986111);
+  color: var(--gamma-status-warning, #986111);
 }
 
 .layoutGrid {
@@ -135,7 +135,7 @@
 }
 
 .selectBtn:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
 
@@ -183,11 +183,11 @@
 }
 
 .waterfallBar[data-status="passed"] {
-  background: var(--gamma-status-ok, #15803d);
+  background: var(--gamma-status-ok, #4b9864);
 }
 
 .waterfallBar[data-status="failed"] {
-  background: var(--gamma-status-critical, #b91c1c);
+  background: var(--gamma-status-critical, #7f0a12);
 }
 
 .notRunBar {

@@ -132,12 +132,12 @@
 
 .cellBtn[aria-pressed="true"] {
   background: var(--gamma-accent-soft, color-mix(in srgb, var(--gamma-accent) 16%, transparent));
-  border-color: var(--gamma-accent, #2563eb);
+  border-color: var(--gamma-accent, #0f1115);
   font-weight: 700;
 }
 
 .cellBtn:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
 
@@ -184,7 +184,7 @@
 
 .unitBoxActive {
   background: var(--gamma-accent-soft, color-mix(in srgb, var(--gamma-accent) 12%, transparent));
-  border-color: var(--gamma-accent, #2563eb);
+  border-color: var(--gamma-accent, #0f1115);
 }
 
 .notice {

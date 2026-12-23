@@ -11,22 +11,21 @@ export type SeriesRole = (typeof SERIES_ROLES)[number];
 
 /** The 1-based slot each role aliases in gamma-theme.module.css. Two roles never share a slot. */
 export const SERIES_ROLE_SLOT: Readonly<Record<SeriesRole, number>> = {
-  traffic: 2,
+  traffic: 1,
   success: 5,
-  "client-error": 3,
+  "client-error": 4,
   "server-error": 7,
-  p50: 1,
-  p95: 6,
-  p99: 4,
+  p50: 3,
+  p95: 2,
+  p99: 6,
 };
 
-export type SeriesTheme = "light" | "dark" | "compact";
+export type SeriesTheme = "light" | "dark";
 
 /** Each block's --gamma-series-1..8 values, in slot order. */
 export const SERIES_HEX: Readonly<Record<SeriesTheme, readonly string[]>> = {
-  light: ["#0c8d9e", "#451bcd", "#d95f19", "#900b69", "#476e04", "#9457ce", "#de5f79", "#89890d"],
-  dark: ["#09b2c7", "#796ce0", "#e86518", "#cd4b92", "#689b1a", "#ad8ed1", "#e3406a", "#a2a203"],
-  compact: ["#09b2c7", "#796ce0", "#e86518", "#cd4b92", "#689b1a", "#ad8ed1", "#e3406a", "#a2a203"],
+  light: ["#0f1115", "#1d5583", "#508dc8", "#d86a04", "#21918f", "#8d3f85", "#fb4124", "#8a8a10"],
+  dark: ["#a1a6b4", "#4f8ac2", "#9dc1e4", "#ea7615", "#06a19e", "#b968b0", "#f1593b", "#a2a215"],
 };
 
 /** Curated multi-series styling palettes selectable per widget and in the Chart Explorer. */

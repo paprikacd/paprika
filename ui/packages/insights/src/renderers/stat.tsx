@@ -31,7 +31,7 @@ const CHIP_BASE = "inline-flex min-w-0 max-w-full flex-[0_1_auto] items-center g
 const CHIP_TEXT = "min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-[550]";
 /** The widest card body, in pixels, that takes the tiny reading. */
 const TINY_STAT_WIDTH = 100;
-const CHIP_DOT = "size-2 flex-none rounded-full bg-[var(--gamma-muted,#52636f)]";
+const CHIP_DOT = "size-2 flex-none rounded-full bg-[var(--gamma-muted,#5f636b)]";
 
 export function Stat({
   widget,
@@ -295,10 +295,10 @@ export function Stat({
                 ref={valueRef}
                 className={[
                   // The reading never shrinks: the status chip beside it gives way first.
-                  "flex-none tabular-nums whitespace-normal [overflow-wrap:anywhere] text-[var(--widget-text,var(--gamma-ink,#223139))]",
+                  "flex-none tabular-nums whitespace-normal [overflow-wrap:anywhere] text-[var(--widget-text,var(--gamma-ink,#0f1115))]",
                   readingSize,
                   showTrend && !intrinsic ? "self-start whitespace-nowrap pointer-events-auto" : "",
-                  showTrend && !sideTrend && statTone !== "accent" ? "[text-shadow:0_1px_10px_var(--widget-background,var(--gamma-bg,#ffffff)),0_0_2px_var(--widget-background,var(--gamma-bg,#ffffff))]" : "",
+                  showTrend && !sideTrend && statTone !== "accent" ? "[text-shadow:0_1px_10px_var(--widget-background,var(--gamma-bg,#f7f7f5)),0_0_2px_var(--widget-background,var(--gamma-bg,#f7f7f5))]" : "",
                 ].join(" ")}
                 data-metric-value={String(first.point.value)}
                 data-exact-title={`Exact value ${exactMetric(first.point.value, widget.unit)}`}
@@ -307,7 +307,7 @@ export function Stat({
                 style={{ color: accentInk, ...(oneRow && fit.readingPx ? { fontSize: `min(${fit.readingPx}px, clamp(16px, 8cqw, 21px))` } : {}) }}
               >
                 {statReading.value}
-                <span className={`${unitSize} font-[450] tracking-normal text-[var(--widget-text,var(--gamma-muted,#52636f))]`} >{statReading.unit}</span>
+                <span className={`${unitSize} font-[450] tracking-normal text-[var(--widget-text,var(--gamma-muted,#5f636b))]`} >{statReading.unit}</span>
               </span>
               {chip}
             </span>
@@ -315,7 +315,7 @@ export function Stat({
           </div>
           <div
             className={[
-              "overflow-hidden text-ellipsis whitespace-nowrap text-[var(--widget-text,var(--gamma-muted,#52636f))]",
+              "overflow-hidden text-ellipsis whitespace-nowrap text-[var(--widget-text,var(--gamma-muted,#5f636b))]",
               metaSize,
               // In a phone's lane the caption wraps inside the reading column, so it does not widen the column past its reading.
               // A phone's visible caption takes flow classes; a hidden one (merged, or shared) keeps the sr-only box, so the flow
@@ -332,7 +332,7 @@ export function Stat({
         </div>
         {showTrend && widget.options?.showSparkline && (steady ? (
           <span
-            className={["whitespace-nowrap justify-self-start self-center text-[11px] leading-[1.3] text-[var(--widget-text,var(--gamma-muted,#52636f))]", sideTrend ? "" : "absolute right-4 top-1/2 -translate-y-1/2"].join(" ")}
+            className={["whitespace-nowrap justify-self-start self-center text-[11px] leading-[1.3] text-[var(--widget-text,var(--gamma-muted,#5f636b))]", sideTrend ? "" : "absolute right-4 top-1/2 -translate-y-1/2"].join(" ")}
             data-stat-steady=""
             title="Every valid sample in this range has the same value."
           >Steady</span>
@@ -354,7 +354,7 @@ export function Stat({
           />
         ))}
       </div>
-      {fit.bar && <div className={["h-[7px] min-w-0 mx-[var(--stat-reading-inset,0px)] overflow-hidden rounded-[3px] bg-[var(--gamma-surface-2,#eaf0f1)]", oneRow ? "mx-0 mr-2" : ""].join(" ")} role="meter" aria-label={`${widget.title} value on configured scale`}
+      {fit.bar && <div className={["h-[7px] min-w-0 mx-[var(--stat-reading-inset,0px)] overflow-hidden rounded-[3px] bg-[var(--gamma-surface-2,#efeeea)]", oneRow ? "mx-0 mr-2" : ""].join(" ")} role="meter" aria-label={`${widget.title} value on configured scale`}
         aria-valuemin={minimum} aria-valuemax={maximum} aria-valuenow={boundedValue}
         aria-valuetext={`${formatMetricDetails(first.point.value, widget.unit, widget.options?.decimals)}${first.point.value !== boundedValue ? " (outside configured scale)" : ""}`}
         data-stat-bar="" data-stat-bar-value={first.point.value} data-stat-bar-fraction={fraction}>
@@ -364,15 +364,15 @@ export function Stat({
         // The extra rows, and the note that counts the series they leave out when the card has room for it.
         <div className={["flex min-w-0 flex-col", intrinsic ? "gap-1" : "gap-0.5"].join(" ")} data-stat-extras="">
           {entries.slice(1, extraRows + 1).map((entry) => (
-            <div className={["flex min-w-0 items-center justify-between gap-4 text-[11px] text-[var(--widget-text,var(--gamma-muted,#52636f))]", widget.options?.showSparkline ? "px-[var(--stat-reading-inset,0px)]" : ""].join(" ")} key={`${entry.name}-${entry.index}`}>
+            <div className={["flex min-w-0 items-center justify-between gap-4 text-[11px] text-[var(--widget-text,var(--gamma-muted,#5f636b))]", widget.options?.showSparkline ? "px-[var(--stat-reading-inset,0px)]" : ""].join(" ")} key={`${entry.name}-${entry.index}`}>
               <span className="overflow-hidden text-ellipsis whitespace-nowrap">{entry.name}</span>
-              <strong className="whitespace-nowrap font-medium tabular-nums text-[var(--widget-text,var(--gamma-ink,#223139))]">
+              <strong className="whitespace-nowrap font-medium tabular-nums text-[var(--widget-text,var(--gamma-ink,#0f1115))]">
                 {joinReading(formatReading(entry.point!.value, widget.unit, { decimals: widget.options?.decimals, keepSides: (thresholds ?? []).map(threshold => threshold.value) }))}
               </strong>
             </div>
           ))}
           {!compact && fit.note && (
-            <span className="self-end text-right text-[11px] text-[var(--widget-text,var(--gamma-muted,#52636f))]" role="status">
+            <span className="self-end text-right text-[11px] text-[var(--widget-text,var(--gamma-muted,#5f636b))]" role="status">
               +{entries.length - shownSeries} more series. Switch to table to inspect.
             </span>
           )}
@@ -381,7 +381,7 @@ export function Stat({
       {/* In short cards the rows above are hidden and this one-line note stands in for them. It counts every extra series. */}
       {/* A note that does not fit is kept for assistive technology only, so it is never drawn cut. */}
       {compact && extraSeries > extraRows && (
-        <span className={["block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] leading-[1.3] text-[var(--widget-text,var(--gamma-muted,#52636f))]", fit.note ? "" : "sr-only"].join(" ")} data-stat-compact-note="">
+        <span className={["block min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[11px] leading-[1.3] text-[var(--widget-text,var(--gamma-muted,#5f636b))]", fit.note ? "" : "sr-only"].join(" ")} data-stat-compact-note="">
           {extraSeries - extraRows} more series · Switch to table to inspect
         </span>
       )}
@@ -411,7 +411,7 @@ export function StatBandChip({ color, text, name }: { color: string; text: strin
  */
 export function StatNoticeChip({ visible, full, dataAttribute }: { visible: string; full: string; dataAttribute: string }) {
   return (
-    <span className={`${CHIP_BASE} text-[var(--widget-text,var(--gamma-muted,#52636f))]`} role="status" {...{ [dataAttribute]: "" }}>
+    <span className={`${CHIP_BASE} text-[var(--widget-text,var(--gamma-muted,#5f636b))]`} role="status" {...{ [dataAttribute]: "" }}>
       <span className={CHIP_DOT} aria-hidden="true" />
       <span className={CHIP_TEXT}>{visible}</span>
       <span className="sr-only">{full}</span>

@@ -49,7 +49,7 @@ describe("gridlines on the time axis", () => {
     expect(vertical.length).toBeGreaterThan(1);
     for (const line of vertical) {
       expect(line.getAttribute("x1")).toBe(line.getAttribute("x2"));
-      expect(line).toHaveAttribute("stroke", "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))");
+      expect(line).toHaveAttribute("stroke", "var(--gamma-chart-grid, var(--gamma-border, #d2d2d1))");
     }
   });
 

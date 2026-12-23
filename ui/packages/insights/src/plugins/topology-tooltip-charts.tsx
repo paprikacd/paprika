@@ -78,7 +78,7 @@ function MiniSparkline({
         <line x1={padX} y1={h - padBottom} x2={w - padX} y2={h - padBottom} className={styles.subChartGuide} />
         <path d={areaD} fill={`url(#${gradId})`} />
         <path d={lineD} fill="none" stroke={accent} strokeWidth={1.85} strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx={lastX} cy={lastY} r={3.2} fill={accent} stroke="var(--gamma-surface, #fff)" strokeWidth={1.4} />
+        <circle cx={lastX} cy={lastY} r={3.2} fill={accent} stroke="var(--gamma-surface, #f3f2ef)" strokeWidth={1.4} />
       </svg>
       <div className={styles.subChartAxis}>
         <span>Min {formatValue(minVal)}</span>

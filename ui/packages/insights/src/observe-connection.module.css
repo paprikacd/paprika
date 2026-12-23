@@ -22,7 +22,7 @@
 .error { margin: 0; color: var(--gamma-danger); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .manage { color: var(--gamma-accent-text); font-size: 12px; text-underline-offset: 3px; }
-.manage:focus-visible { border-radius: var(--gamma-radius-small); outline: 2px solid var(--gamma-accent); outline-offset: 3px; }
+.manage:focus-visible { border-radius: var(--gamma-radius-small); outline: 2px solid var(--gamma-focus); outline-offset: 3px; }
 .binding { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border: 1px solid var(--gamma-border); border-radius: var(--gamma-radius-control); background: var(--gamma-surface); color: var(--gamma-muted); font-size: 11px; line-height: 1.5; }
 .binding > svg { flex: none; margin-top: 2px; color: var(--gamma-accent-text); }
 .bindingTitle { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--gamma-ink); }

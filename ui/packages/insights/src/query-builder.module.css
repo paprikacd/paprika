@@ -28,7 +28,7 @@
 
 .builder > summary::-webkit-details-marker { display: none; }
 .builder > summary:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 3px;
   border-radius: var(--gamma-radius-panel);
 }

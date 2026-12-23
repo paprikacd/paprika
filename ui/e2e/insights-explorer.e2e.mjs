@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation, waitForDashboardView, openDashboardVariables, closeDashboardVariables, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, selectGammaOption, respondToGammaConfirmation, waitForDashboardView, openDashboardVariables, closeDashboardVariables, setDashboardTheme, dashboardSaveButton, openInsightsPlace } from "./gamma-controls.mjs";
 import { serveAnonymousAuthConfiguration } from "./anonymous-auth-fixture.mjs"
 import { proxyWebSocketUpgrades } from "./gateway-websocket.mjs"
 import { queryEditorGeometry, queryEditorValue } from "./query-editor.mjs"
@@ -145,9 +145,7 @@ async function openScenario(document = board(), width = 1512, height = width < 6
   await page.getByRole("heading", { name: document.title, exact: true }).waitFor()
 }
 async function openExplorer() {
-  const nav = page.locator("#insights-navigation")
-  if (!await nav.isVisible()) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-  await nav.getByRole("button", { name: /^Explore\b/ }).click()
+  await openInsightsPlace(page, "Explore")
   await explorer().getByRole("heading", { name: "Explore", exact: true }).waitFor()
 }
 async function queryMode(name) {
@@ -207,7 +205,7 @@ async function showCell(index = 0) {
 async function editHost() {
   await openDashboardEditor(page)
   await page.getByRole("button", { name: "Edit Parent health", exact: true }).click()
-  await panel().getByRole("tab", { name: "Tooltips", exact: true }).click()
+  await panel().getByRole("tab", { name: "When you point", exact: true }).click()
 }
 
 async function centerTooltipChild(child) {
@@ -320,7 +318,7 @@ async function freshSavedTooltip(width) {
   assert.equal(queryRequests().length, beforeCreate, "Creating a tooltip saved query must not run it")
   await explorer().getByRole("button", { name: "Dashboard", exact: true }).click()
   await panel().waitFor()
-  assert.equal(await panel().getByRole("tab", { name: "Tooltips", exact: true }).getAttribute("aria-selected"), "true", "Explore return must preserve the original Tooltips draft")
+  assert.equal(await panel().getByRole("tab", { name: "When you point", exact: true }).getAttribute("aria-selected"), "true", "Explore return must preserve the original Tooltips draft")
   assert.equal(await panel().getByRole("combobox", { name: "Tooltip data source", exact: true }).innerText(), "Saved query")
   const picker = panel().getByRole("combobox", { name: "Tooltip saved query", exact: true })
   await picker.click()
@@ -413,7 +411,7 @@ async function reusedStatSparkline(width) {
   await editHost(); await panel().getByRole("switch", { name: "Show sparkline", exact: true }).click(); await applySave()
   await openDashboardEditor(page)
   await page.getByRole("button", { name: "Edit Current response", exact: true }).click()
-  await panel().getByRole("tab", { name: "Style", exact: true }).click()
+  await panel().getByRole("tab", { name: "Look", exact: true }).click()
   await panel().getByRole("switch", { name: "Show sparkline", exact: true }).click(); await applySave()
   const mainHistory = await assertSparkline(main, "side")
   await page.mouse.move(0, 0); await page.keyboard.press("Escape")
@@ -503,19 +501,6 @@ async function visiblePlot(locator) {
   assert.ok(geometry.visibleWidth >= geometry.plot.width * .8, `The plotted series must remain horizontally visible: ${JSON.stringify(geometry)}`)
   return geometry
 }
-async function selectedControl(locator) {
-  const read = () => locator.evaluate(element => {
-    const style = getComputedStyle(element)
-    return { current: element.getAttribute("aria-current"), background: style.backgroundColor, color: style.color, marker: style.boxShadow }
-  })
-  const resting = await read()
-  assert.ok(["page", "true"].includes(resting.current), "The selected control must expose its current state")
-  assert.doesNotMatch(resting.background, /rgba\([^)]*,\s*0\)|transparent/, "Selected navigation needs a persistent filled background")
-  await locator.hover()
-  const hovered = await read()
-  assert.doesNotMatch(hovered.background, /rgba\([^)]*,\s*0\)|transparent/, "Selected navigation keeps its visible selection on hover")
-  return { resting, hovered }
-}
 async function compactWorkspace(width, height, theme) {
   await openScenario(board(), width, height)
   await setDashboardTheme(page, theme)
@@ -582,7 +567,7 @@ async function compactWorkspace(width, height, theme) {
   const geometry = {}
   const selection = {}
   if (width >= 1000) {
-    selection.navigation = await selectedControl(page.locator("#insights-navigation").getByRole("button", { name: /^Explore\b/ }))
+    assert.equal(await page.getByRole("navigation", { name: "Fleet sections", exact: true }).getByRole("link", { name: "Explore", exact: true }).getAttribute("aria-current"), "page", "The menu's stop must expose that Explore is open")
     selection.savedQuery = await fullyVisible(explorer().getByRole("combobox", { name: "Open saved query", exact: true }), "Selected saved query")
     await page.mouse.move(0, 0)
     assert.ok(documentGeometry.scrollHeight <= height + 1, `Desktop workspace must fit one screen: ${JSON.stringify(documentGeometry)}`)
@@ -1143,7 +1128,7 @@ try {
           return { label: tab.textContent, top: box.top, complete: box.width > 0 && tab.scrollWidth <= tab.clientWidth }
         })
       })
-      assert.deepEqual(tabGeometry.map(tab => tab.label), ["Style", "Tooltips", "Links", "Layout"])
+      assert.deepEqual(tabGeometry.map(tab => tab.label), ["Look", "When you point", "Links", "Size and place"])
       assert.ok(tabGeometry.every(tab => tab.top === tabGeometry[0].top && tab.complete), `Settings tabs stay in one row with full labels: ${JSON.stringify(tabGeometry)}`)
       await settingsTabs.getByRole("tab").first().focus()
       for (const tab of await settingsTabs.getByRole("tab").all()) {

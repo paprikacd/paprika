@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption, setDashboardTheme, dashboardSaveButton } from "./gamma-controls.mjs"
+import { applyWidgetChanges, openDashboardEditor, selectDashboardVariable, selectGammaOption, setDashboardTheme, dashboardSaveButton, openInsightsPlace, readConnectedWorkspace, dashboardLibrary } from "./gamma-controls.mjs"
 // Live MCP authoring acceptance. Configuration and tokens stay outside the repo.
 // Creates unique demonstration documents and retains them; never overwrites a
 // pre-existing dashboard/query. Set INSIGHTS_OMEGA_AUTHORING_CONFIG to private JSON.
@@ -137,15 +137,7 @@ async function open(width = 1512, id) {
     if (new URL(response.url()).pathname === `/api/insights/dashboards/${dashboardId}`) versions.push({ client: "browser", method: response.request().method(), status: response.status(), httpETag: response.headers().etag, documentETag: response.headers()["x-paprika-document-etag"], encoding: response.headers()["content-encoding"], ifMatch: response.request().headers()["if-match"] })
   })
   await page.goto(`${baseURL}/dashboard/insights/${id ? `?dashboard=${id}` : ""}`, { waitUntil: "networkidle" })
-  // paprika-charts removed the topbar's Live providers / Sample data badge; the sidebar names the connected workspace.
-  // The phone shell keeps the sidebar in a drawer, so a narrow page opens the drawer to read it and closes it again.
-  const navigation = page.locator("#insights-navigation")
-  if (width < 600) await page.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-  await navigation.getByText("Connected workspace", { exact: true }).waitFor()
-  if (width < 600) {
-    await navigation.getByRole("button", { name: "Close navigation", exact: true }).click()
-    await navigation.waitFor({ state: "hidden" })
-  }
+  await readConnectedWorkspace(page)
   await page.getByRole("region", { name: "Dashboard workspace", exact: true }).getByRole("heading", { level: 1 }).waitFor()
   await page.bringToFront()
 }
@@ -192,7 +184,8 @@ try {
       { id: "service-traces", title: "Recent service traces", type: "traces", providerId: traceProvider.id, query: "saved_query_reference_required", queryRef: { id: traceId, bindings: [] }, unit: "ms", options: { decimals: 2 }, layout: { x: 6, y: 0, w: 6, h: 4 } },
     ] }
     dashboardEntry = persisted(await tool("create_dashboard", { document }), document); documents.push({ kind: "dashboard", id: dashboardId })
-    const entry = page.locator("#insights-navigation").getByRole("button", { name: title, exact: true })
+    await openInsightsPlace(page, "Dashboards")
+    const entry = dashboardLibrary(page).getByRole("button", { name: title, exact: true })
     await entry.waitFor(); await entry.click()
     await page.getByRole("heading", { name: title, exact: true }).waitFor()
     const summary = await reading(services[0])
@@ -221,7 +214,7 @@ try {
     return { before, after, refreshedWithoutReload: true, staleWritesRejected: true }
   })
   await check("The query editor shows metadata written through MCP", async () => {
-    await page.locator("#insights-navigation").getByRole("button", { name: /^Data sources\b/ }).click()
+    await openInsightsPlace(page, "Sources")
     const panel = page.getByRole("region", { name: "Data sources", exact: true })
     const connection = panel.getByRole("region", { name: "Paprika Observe MCP", exact: true })
     await connection.getByRole("status").filter({ hasText: /^Connected\b/ }).waitFor()

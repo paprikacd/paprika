@@ -4,6 +4,7 @@ import { useMobileNavigation, usePhoneShell } from "../use-mobile-navigation"
 import { useCanvasDensity } from "../canvas-density"
 import { type CanvasMode } from "../responsive-layout"
 import { useConfirmation } from "../gamma/confirmation"
+import { useHostBridge } from "../platform/host-bridge"
 import { subscribeCompactDesktop, compactDesktopSnapshot, compactDesktopServerSnapshot, subscribeFinePointer, finePointerSnapshot } from "./media-stores"
 import type { AfterDashboardSession } from "./types"
 
@@ -36,12 +37,14 @@ export function useShellLayout(
   const [mobileSidebar, setMobileSidebar] = useState(false)
   const isMobile = useMobileNavigation()
   const phoneViewport = usePhoneShell()
-  const drawerOpen = isMobile && mobileSidebar
+  // A host with a menu of its own carries the workspace's places in it, so there is no sidebar and no drawer here.
+  const ownSidebar = !useHostBridge().hostMenu
+  const drawerOpen = ownSidebar && isMobile && mobileSidebar
   const navigation = useRef<HTMLElement>(null)
   // A panel lives in the workspace section, which Explore hides. The sidebar carries Explore and Dashboards, so it
   // is never hidden by a panel that is not on screen.
   const panelHidden = panelHidesSidebar && !!panel && !exploring
-  const sidebarShown = (compactShell || sidebar) && !panelHidden
+  const sidebarShown = ownSidebar && (compactShell || sidebar) && !panelHidden
   useLayoutEffect(() => {
     if (navigation.current) sidebarOpenWidth.current = navigation.current.offsetWidth
   }, [sidebarShown, isMobile, compactShell])

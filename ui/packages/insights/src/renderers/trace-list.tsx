@@ -142,14 +142,14 @@ export function TraceList({
         if (paint) return paint;
       }
       const ratio = Number.isFinite(trace.durationMs) ? trace.durationMs / maximum : 0;
-      if (ratio >= 0.72) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)";
-      if (ratio >= 0.38) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)";
-      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)";
+      if (ratio >= 0.72) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #7f0a12)";
+      if (ratio >= 0.38) return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #986111)";
+      return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #4b9864)";
     }
     if (colorMode === "status") {
-      if (failed) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #b83b32)";
-      if (successful) return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #2e7d52)";
-      return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #b57b1c)";
+      if (failed) return thresholdPaint(thresholds?.find(t => t.status === "critical")) ?? "var(--gamma-status-critical, #7f0a12)";
+      if (successful) return thresholdPaint(thresholds?.find(t => t.status === "ok")) ?? "var(--gamma-status-ok, #4b9864)";
+      return thresholdPaint(thresholds?.find(t => t.status === "warning")) ?? "var(--gamma-status-warning, #986111)";
     }
     return servicePalette.get(trace.service || "Unknown service") ?? seriesSlot(0, palette);
   };

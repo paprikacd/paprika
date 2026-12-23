@@ -117,6 +117,9 @@ export function ConsoleHeader() {
   const searchParams = useSearchParams()
   const { signals } = useContext(ScopeSignalsContext)
   const crumbs = usePublishedCrumbs()
+  // Insights asks its own sources at its own pace, by dashboard: neither the fleet's scope nor its polling is about it,
+  // and both would write over names its address uses.
+  const fleetPage = navigationPosition(pathname).item?.label !== "Insights"
   const workloadSearchInInventory = pathname.replace(/\/$/, "") === "/dashboard/workloads"
 
   const raw = searchParams.toString()
@@ -149,10 +152,11 @@ export function ConsoleHeader() {
   return (
     <header className="sticky top-14 z-30 flex min-h-12 items-center gap-1 bg-background px-4 lg:top-0 lg:h-header lg:pr-8 lg:pl-10">
       <BreadcrumbTrail
-        items={trail(pathname, crumbs)}
+        items={trail(pathname, raw, crumbs)}
         className="mr-auto min-w-0"
       />
-      <FreshnessIndicator signals={signals} />
+      {fleetPage ? <FreshnessIndicator signals={signals} /> : null}
+      {fleetPage ? (
       <Popover.Root>
         <Popover.Trigger
           aria-label={`Fleet scope, ${anyScope ? scopeSummary(selection) : "all projects"}`}
@@ -203,6 +207,7 @@ export function ConsoleHeader() {
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
+      ) : null}
       <ConsoleCommand />
       <ThemeToggle />
     </header>
@@ -212,9 +217,10 @@ export function ConsoleHeader() {
 /** Overview, then the menu's stop, then whatever the page adds. */
 function trail(
   pathname: string,
+  search: string,
   crumbs: readonly BreadcrumbTrailItem[],
 ): BreadcrumbTrailItem[] {
-  const { item, stop } = navigationPosition(pathname)
+  const { item, stop } = navigationPosition(pathname, search)
   const items: BreadcrumbTrailItem[] = [{ label: "Overview", href: "/dashboard/" }]
   if (item && item.href !== "/dashboard/") {
     items.push({ label: item.label, href: item.href })

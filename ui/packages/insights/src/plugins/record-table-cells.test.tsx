@@ -93,7 +93,7 @@ describe("table visual cells", () => {
     expect(contrastRatio(reading.style.color, "#182127")).toBeGreaterThanOrEqual(4.5)
     expect(reading).toHaveAttribute("aria-label", "Usage: 72.12% · Warning")
     view.rerender(<RecordTable widget={{ ...styledWidget, options: { ...styledWidget.options, background: "#ffffff" } }} result={result} />)
-    expect(reading.style.color).toBe(light)
+    expect(reading.style.color).toBe(tableTextColor("#f2cc0c", "#ffffff"))
     expect(contrastRatio(reading.style.color, "#ffffff")).toBeGreaterThanOrEqual(4.5)
     expect(styledWidget.options?.thresholds).toEqual(thresholds)
     expect(screen.getByRole("img", { name: "Usage: No data" }).style.color).toBe("")
@@ -247,7 +247,7 @@ describe("table visual cells", () => {
       expect(value.style.background).toBe("#bd593e")
       expect(contrastRatio("#ffffff", "#bd593e")).toBeGreaterThanOrEqual(4.5)
       expect(value.style.color).toBe("#ffffff")
-    } else expect(value.style.color).toBe("#bd593e")
+    } else expect(value.style.color).toBe(tableTextColor("#bd593e", "#f7f7f5"))
   })
 
   it.each(["host", "absent"])("reports invalid numeric column mapping %s without coercing strings", column => {
@@ -369,7 +369,7 @@ describe("solid status badges", () => {
     )
     const badge = container.querySelector("[data-status-style='solid']") as HTMLElement
     expect(badge.getAttribute("style")).toContain(`color: var(--gamma-status-${level}-on)`)
-    for (const theme of ["light", "dark", "compact"] as const)
+    for (const theme of ["light", "dark"] as const)
       expect(contrastRatio(statusHex(theme, level, "-on"), statusHex(theme, level))).toBeGreaterThanOrEqual(4.5)
   })
   it("measures a solid badge's hue override and keeps it at 4.5:1", () => {

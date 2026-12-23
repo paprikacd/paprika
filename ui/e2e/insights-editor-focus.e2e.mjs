@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 import { installChartSystemFixture } from './fixtures/chart-system.mjs';
 import { polishDashboards, polishQuery } from './fixtures/dashboard-polish.mjs';
-import { activateDashboardAction, openDashboardEditor, selectGammaOption, dashboardSaveButton } from './gamma-controls.mjs';
+import { activateDashboardAction, openDashboardEditor, selectGammaOption, dashboardSaveButton, openInsightsPlace } from './gamma-controls.mjs';
 
 const base = process.env.INSIGHTS_E2E_URL || 'http://127.0.0.1:3015';
 const output = resolve('../artifacts/insights/editor-focus');
@@ -50,9 +50,8 @@ try {
       const editor = page.getByRole('region', { name: 'Widget editor', exact: true });
       // Undo and redo are visible buttons at every width; the Chart actions menu no longer repeats them.
       const history = async name => editor.getByRole('button', { name, exact: true }).click();
-      await editor.getByRole('heading', { name: 'Request latency', exact: true, level: 2 }).waitFor();
+      await editor.getByRole('heading', { name: 'Request latency', exact: true, level: 1 }).waitFor();
       assert.equal(await page.locator('[data-widget-id]').count(), 1, 'Only the selected chart is mounted');
-      assert.equal(await page.getByRole('complementary', { name: 'Insights navigation' }).count(), 0);
       // The header's Save is hidden in focus; the workbench offers its own Save dashboard above 520px.
       const visibleSaves = await page.getByRole('button', { name: /^Save(?: dashboard)?$/ }).evaluateAll(buttons => buttons.filter(button => button.offsetParent !== null).length);
       assert.equal(visibleSaves, width > 520 ? 1 : 0, 'Only the workbench Save dashboard is shown in focus');
@@ -61,7 +60,7 @@ try {
       await page.screenshot({ path: resolve(output, `${theme}-${width}-focused.png`) });
       if (width <= 950) {
         const sections = editor.getByRole('navigation', { name: 'Chart editor sections', exact: true });
-        assert.deepEqual(await sections.getByRole('button').allInnerTexts(), ['Preview', 'Query', 'Settings'], 'Section navigation follows the stacked order');
+        assert.deepEqual(await sections.getByRole('button').allInnerTexts(), ['Preview', 'Question', 'Settings'], 'Section navigation follows the stacked order');
         const tops = await editor.evaluate(root => ['Chart data', 'Chart settings'].map(name => root.querySelector(`[aria-label="${name}"]`).getBoundingClientRect().top));
         assert.ok(tops[0] < tops[1], `Chart data stacks above Chart settings (${tops.join(' < ')})`);
         if (width <= 520) {
@@ -76,7 +75,7 @@ try {
           const header = await editor.evaluate(() => [...document.querySelectorAll('[aria-label="Widget editor"] > header button')].map(button => button.getBoundingClientRect()).filter(box => box.width > 0).map(box => ({ left: box.left, right: box.right })));
           assert.ok(header.every(box => box.left >= 0 && box.right <= width), `The header action row fits ${width}px`);
         }
-        await sections.getByRole('button', { name: 'Query', exact: true }).click();
+        await sections.getByRole('button', { name: 'Question', exact: true }).click();
         assert.equal(await editor.getByRole('region', { name: 'Chart data', exact: true }).evaluate(element => element === document.activeElement), true);
         const bounds = await editor.getByRole('tablist', { name: 'Chart data', exact: true }).boundingBox();
         assert.ok(bounds.y > 0 && bounds.y + bounds.height < 1050, 'Query navigation reveals its controls below the sticky header');
@@ -133,14 +132,14 @@ try {
       await page.reload();
       await chart.getByRole('heading', { name: 'Latency applied', exact: true }).waitFor();
       await edit('Latency applied');
-      await editor.getByRole('tab', { name: 'Tooltips', exact: true }).click();
+      await editor.getByRole('tab', { name: 'When you point', exact: true }).click();
       await editor.getByRole('button', { name: 'Apply changes', exact: true }).scrollIntoViewIfNeeded();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
       const settings = await editor.getByRole('tablist', { name: 'Widget settings', exact: true }).evaluate(list => [...list.children].map(item => item.getBoundingClientRect().top));
       assert.ok(Math.max(...settings) - Math.min(...settings) < 2, 'Settings remain a single scrollable row');
       await page.screenshot({ path: resolve(output, `${theme}-${width}-tooltips.png`) });
       if (width <= 950) {
-        await editor.getByRole('navigation', { name: 'Chart editor sections' }).getByRole('button', { name: 'Query', exact: true }).click();
+        await editor.getByRole('navigation', { name: 'Chart editor sections' }).getByRole('button', { name: 'Question', exact: true }).click();
         const request = page.waitForRequest(request => request.url().endsWith('/api/insights/query') && request.postDataJSON()?.query === 'fixture_p95{service="checkout-api"}');
         await editor.getByRole('textbox', { name: 'PromQL query', exact: true }).fill('fixture_p95{service="checkout-api"}');
         await request;
@@ -149,14 +148,13 @@ try {
       if (theme === 'light' && width === 1512) {
         await edit('Latency applied');
         await editor.getByRole('textbox', { name: 'Title', exact: true }).fill('Keep this chart draft');
-        await editor.getByRole('tab', { name: 'Tooltips', exact: true }).click();
+        await editor.getByRole('tab', { name: 'When you point', exact: true }).click();
         await editor.getByRole('button', { name: 'Use saved query', exact: true }).click();
         await editor.getByRole('button', { name: 'Manage saved queries', exact: true }).click();
         const explorer = page.getByRole('region', { name: 'Data source explorer', exact: true }).first();
         await explorer.waitFor();
-        const navigation = page.getByRole('complementary', { name: 'Insights navigation' });
-        for (const destination of [/^Examples\b/, /^Data sources\b/, /^Dashboard as code$/, /^New dashboard$/]) {
-          await navigation.getByRole('button', { name: destination }).click();
+        for (const destination of ['Dashboards', 'Sources', 'Alerts']) {
+          await openInsightsPlace(page, destination);
           const confirmation = page.getByRole('alertdialog', { name: /Discard (?:chart|unsaved) changes\?/ });
           await confirmation.waitFor();
           await confirmation.getByRole('button', { name: 'Cancel', exact: true }).click();
@@ -169,11 +167,11 @@ try {
         await editor.getByRole('button', { name: 'Discard', exact: true }).click();
         await edit('Latency applied');
         await editor.getByRole('textbox', { name: 'Title', exact: true }).fill('Copy draft');
-        await editor.getByRole('tab', { name: 'Layout', exact: true }).click();
+        await editor.getByRole('tab', { name: 'Size and place', exact: true }).click();
         await selectGammaOption(page, editor.getByRole('combobox', { name: 'Width', exact: true }), '8 columns');
         await editor.getByRole('button', { name: 'Chart actions', exact: true }).click();
         await page.getByRole('menuitem', { name: 'Duplicate chart', exact: true }).click();
-        await editor.getByRole('heading', { name: 'Copy draft (copy)', exact: true, level: 2 }).waitFor();
+        await editor.getByRole('heading', { name: 'Copy draft (copy)', exact: true, level: 1 }).waitFor();
         await editor.getByRole('tab', { name: 'Source', exact: true }).click();
         const copy = JSON.parse(await editor.getByRole('textbox', { name: 'Widget JSON', exact: true }).inputValue());
         assert.equal(copy.layout.w, 8, 'Duplicate uses the valid staged dimensions');
@@ -191,10 +189,10 @@ try {
         await page.getByRole('button', { name: 'Redo', exact: true }).click();
         await edit('Latency applied');
         await selectGammaOption(page, editor.getByRole('combobox', { name: 'Visualization', exact: true }), /^Threshold gauge/);
-        await editor.getByRole('tab', { name: 'Options', exact: true }).click();
+        await editor.getByRole('tab', { name: 'Reading', exact: true }).click();
         await history('Undo chart change');
         await editor.getByRole('button', { name: 'Clean line', exact: true }).waitFor();
-        assert.equal(await editor.getByRole('tab', { name: 'Style', exact: true }).getAttribute('aria-selected'), 'true');
+        assert.equal(await editor.getByRole('tab', { name: 'Look', exact: true }).getAttribute('aria-selected'), 'true');
         await history('Redo chart change');
         await editor.getByLabel('Meter label', { exact: true }).waitFor();
         await editor.getByRole('button', { name: 'Discard', exact: true }).click();
@@ -208,7 +206,7 @@ try {
         await edit(widget.title);
         const preview = page.locator(`[data-widget-id="${id}"]`);
         await preview.locator('[data-geo-cell],table').first().waitFor();
-        await editor.getByRole('tab', { name: 'Options', exact: true }).click();
+        await editor.getByRole('tab', { name: 'Reading', exact: true }).click();
         assert.equal(await page.locator('[data-widget-id]').count(), 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false);
         await page.screenshot({ path: resolve(output, `${theme}-${width}-${id}.png`) });

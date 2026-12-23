@@ -26,7 +26,7 @@
 .footer { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-top: 7px; font: 11px/1.4 var(--gamma-font-ui, inherit); color: var(--gamma-muted); }
 .footer > :first-child { min-width: 0; flex: 1 1 180px; overflow-wrap: anywhere; }
 .shortcut { white-space: nowrap; }
-.syntaxIssue { color: var(--gamma-warning, #956124); }
+.syntaxIssue { color: var(--gamma-warning, #886827); }
 .notice { margin: 6px 0 0; color: var(--gamma-muted); font-size: 11px; line-height: 1.5; }
 .portal { position: fixed; inset: 0; z-index: 1000; pointer-events: none; color: var(--gamma-ink); font: 12px/1.6 var(--gamma-font-code); }
 .portal :global(.cm-tooltip) { pointer-events: auto; max-width: min(520px, calc(100vw - 24px)); background: var(--gamma-bg); border: 1px solid var(--gamma-border); border-radius: var(--gamma-radius-panel, 6px); color: var(--gamma-ink); box-shadow: var(--gamma-shadow-mid); overflow: hidden; }
