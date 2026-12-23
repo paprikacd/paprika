@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { useState } from "react"
 import { QueryBuilder, buildPromQL, type GuidedQuery } from "./query-builder"
@@ -87,7 +87,7 @@ describe("query editor", () => {
     const query = vi.fn().mockResolvedValue({ records: { columns: [{ key: "name", type: "string" }], rows: [["Example"]] } })
     const metadata = vi.fn()
     const provider = { id: "app", name: "Uptime", type: "uptime" as const, capabilities: ["records" as const, "metrics" as const], transport: "mcp" as const }
-    render(<QueryBuilder widget={{ ...widget, type: "plugin", pluginId: "record-table", dataKind: "records", providerId: "app", query: '{"operation":"overview"}' }} client={{ query, metadata } as unknown as InsightsClient} provider={provider} onChange={vi.fn()} compact defaultExpanded />)
+    render(<QueryBuilder widget={{ ...widget, type: "plugin", pluginId: "record-table", dataKind: "records", providerId: "app", query: '{"operation":"overview"}' }} client={{ query, metadata } as unknown as InsightsClient} provider={provider} onChange={vi.fn()} defaultExpanded />)
     expect(screen.getByRole("textbox", { name: "JSON query" })).toBeInTheDocument()
     expect(screen.getByText("POST /observe/api/query")).toBeInTheDocument()
     expect(screen.queryByRole("tab", { name: "Builder" })).not.toBeInTheDocument()
@@ -101,7 +101,7 @@ describe("query editor", () => {
     const query = vi.fn().mockResolvedValue({ series: [] }), metadata = vi.fn()
     function SQLPreview() {
       const [source, setSource] = useState("SELECT {{service}}")
-      return <QueryBuilder widget={{ ...widget, providerId: "pg", query: source }} provider={{ id: "pg", name: "SQL", type: "postgresql", capabilities: ["metrics"] }} client={{ query, metadata } as unknown as InsightsClient} onChange={setSource} compact defaultExpanded />
+      return <QueryBuilder widget={{ ...widget, providerId: "pg", query: source }} provider={{ id: "pg", name: "SQL", type: "postgresql", capabilities: ["metrics"] }} client={{ query, metadata } as unknown as InsightsClient} onChange={setSource} defaultExpanded />
     }
     render(<SQLPreview />)
     expect(screen.getByRole("button", { name: "Run query" })).toBeDisabled()
@@ -228,6 +228,29 @@ describe("query editor", () => {
     expect(onChange).toHaveBeenCalledWith('{ resource.service.name = "sandbox-agent" && span.http.response.status_code >= 500 && span.http.response.status_code <= 599 && trace:duration >= 500ms }')
     fireEvent.change(screen.getByLabelText("Max trace duration (ms)"), { target: { value: "200" } })
     expect(screen.getByRole("button", { name: "Use generated TraceQL" })).toBeDisabled()
+  })
+  it("asks for requests as a sentence in Explore, and writes it only when told to", () => {
+    const onChange = vi.fn()
+    render(<QueryBuilder widget={{ ...widget, type: "traces", query: "{ status = error }" }} compact
+      provider={{ id: "tempo", name: "Tempo", type: "tempo", capabilities: ["traces"] }} onChange={onChange} />)
+    const sentence = within(screen.getByRole("group", { name: "Build a trace search" }))
+    fireEvent.change(sentence.getByLabelText("Service name"), { target: { value: "sandbox-agent" } })
+    fireEvent.change(sentence.getByLabelText("Span status"), { target: { value: "error" } })
+    expect(onChange).not.toHaveBeenCalled()
+    fireEvent.click(sentence.getByRole("button", { name: "Use generated TraceQL" }))
+    expect(onChange).toHaveBeenCalledWith('{ resource.service.name = "sandbox-agent" && status = error }')
+  })
+  it("offers a chosen metric's labels and keeps only the value picked", async () => {
+    const metadata = vi.fn((_: string, options: Parameters<InsightsClient["metadata"]>[1]) => Promise.resolve({
+      values: options.kind === "metrics" ? ["up", "requests_total"] : options.kind === "labels" ? ["__name__", "job"] : ["api", "worker"],
+    }))
+    render(<QueryBuilder widget={{ ...widget, query: "" }} compact defaultExpanded showRunControl={false} client={{ metadata } as unknown as InsightsClient} onChange={vi.fn()} />)
+    fireEvent.click(within(await screen.findByRole("list", { name: "Some metrics" })).getByRole("button", { name: "up" }))
+    const labels = await screen.findByRole("group", { name: "Labels of the metric" })
+    expect(within(labels).queryByRole("button", { name: "__name__" })).not.toBeInTheDocument()
+    fireEvent.click(await within(labels).findByRole("button", { name: "job" }))
+    fireEvent.click(await screen.findByRole("button", { name: "Keep only job worker" }))
+    expect(screen.getByLabelText("Generated query")).toHaveTextContent('up{job="worker"}')
   })
   it("keeps compact TraceQL editing available without a PromQL builder tab", () => {
     render(<QueryBuilder widget={{ ...widget, type: "traces", query: "{}" }} compact defaultExpanded onChange={vi.fn()} />)

@@ -65,10 +65,11 @@ async function capture(page, name, locator, fullPage = true) {
   else await page.screenshot({ path, fullPage, scale: "css", animations: "disabled" })
   screenshots.push(path)
 }
+// Only a boxed button has padding to lose: a source is a row on the line, with its words at the edge.
 async function metrics(locator) {
   return locator.evaluateAll(elements => elements.filter(element => element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().height > 0).map(element => {
     const style = getComputedStyle(element), box = element.getBoundingClientRect()
-    return { text: (element.getAttribute("aria-label") || element.textContent).trim().slice(0, 100), tag: element.tagName, role: element.getAttribute("role"), width: box.width, height: box.height, padding: style.padding, paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight), gap: style.gap, minWidth: style.minWidth, minHeight: style.minHeight, fontSize: style.fontSize, lineHeight: style.lineHeight, color: style.color, background: style.backgroundColor, outline: style.outline, boxShadow: style.boxShadow, disabled: element.matches(":disabled"), opacity: style.opacity, iconWithText: !!element.querySelector("svg") && !!element.textContent.trim() && style.flexDirection !== "column" }
+    return { text: (element.getAttribute("aria-label") || element.textContent).trim().slice(0, 100), tag: element.tagName, role: element.getAttribute("role"), width: box.width, height: box.height, padding: style.padding, paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight), gap: style.gap, minWidth: style.minWidth, minHeight: style.minHeight, fontSize: style.fontSize, lineHeight: style.lineHeight, color: style.color, background: style.backgroundColor, outline: style.outline, boxShadow: style.boxShadow, disabled: element.matches(":disabled"), opacity: style.opacity, iconWithText: element.hasAttribute("data-gamma-button") && !!element.querySelector("svg") && !!element.textContent.trim() && style.flexDirection !== "column" }
   }))
 }
 async function switches(panel) {
@@ -287,7 +288,7 @@ async function providerAudit(width) {
     await panel.getByLabel("Endpoint URL", { exact: true }).fill("https://metrics.example.internal")
     await panel.getByLabel("Bearer token environment variable", { exact: true }).fill("PAPRIKA_PROVIDER_AUDIT_TOKEN")
     await panel.getByRole("button", { name: "Save data source", exact: true }).click()
-    const row = panel.getByRole("article").filter({ has: page.getByText("Browser managed metrics", { exact: true }) })
+    const row = panel.getByRole("article", { name: "Browser managed metrics", exact: true })
     await row.waitFor()
     let release
     gates.test = new Promise(resolve => { release = resolve })

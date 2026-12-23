@@ -48,7 +48,7 @@ try {
       assert.doesNotMatch(await option.innerText(), /PromQL|TraceQL/)
       await option.click()
       const results = explorer.getByRole("region", { name: "Explore query results" })
-      await results.getByRole("button", { name: "Run query", exact: true }).click()
+      await explorer.getByRole("button", { name: "Run query", exact: true }).click()
       await results.getByLabel("Result summary").getByText(/1,000 rows · 5 columns/).waitFor()
       assert.deepEqual(errors, [])
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))

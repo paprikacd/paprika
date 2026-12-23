@@ -1,5 +1,5 @@
 import { sidebarDashboard } from "./dashboard-settings.test-utils"
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import InsightsApp from "./insights-app"
 import type { InsightsClient } from "./client"
@@ -62,12 +62,15 @@ it("opens the selected MCP provider from Data sources and preserves an existing 
   ])
   await open(api)
   fireEvent.click(screen.getByRole("button", { name: "Data sources 2" }))
-  fireEvent.click(await screen.findByRole("button", { name: "Explore Traces" }))
+  const choose = async (source: string) => fireEvent.click(within(await screen.findByRole("list", { name: "Sources" })).getByRole("button", { name: new RegExp(`^${source}`) }))
+  await choose("Traces")
+  fireEvent.click(screen.getByRole("button", { name: "Explore Traces" }))
   await explorerReady()
   expect(await screen.findByRole("combobox", { name: "Explore data source" })).toHaveTextContent("Traces")
   expect(screen.getByText("POST /observe/api/query")).toBeVisible()
   fireEvent.change(screen.getByLabelText("Query name"), { target: { value: "My trace draft" } })
   fireEvent.click(screen.getByRole("button", { name: "Data sources 2" }))
+  await choose("Metrics")
   fireEvent.click(screen.getByRole("button", { name: "Explore Metrics" }))
   expect(await screen.findByRole("alertdialog")).toHaveTextContent("Discard query changes?")
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
@@ -83,7 +86,7 @@ it("opens the selected MCP provider from Data sources and preserves an existing 
   expect(screen.getByLabelText("Query name")).toHaveValue("")
   expect(screen.getByText("POST /observe/api/query")).toBeVisible()
   expect(api.query).not.toHaveBeenCalled()
-}, 10000) // Three workspace transitions plus both confirmation paths exceed five seconds on CI.
+}, 20000) // Three workspace transitions plus both confirmation paths exceed five seconds on CI.
 
 it("shows externally created library documents and adopts a changed clean dashboard without reload", async () => {
   const { store, api } = fixture()

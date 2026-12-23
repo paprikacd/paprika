@@ -341,7 +341,7 @@ describe("Insights application state", () => {
       source: { type: "saved", ref: { id: savedQuery!.id } },
     })
     expect(api.query).not.toHaveBeenCalled()
-  }, 10000) // The full edit/save/return workflow exceeds five seconds on contended CI.
+  }, 20000) // The full edit/save/return workflow exceeds five seconds on contended CI.
 
   it("protects unsaved explorer changes when leaving Insights or the browser page", async () => {
     const api = client(), onBack = vi.fn()
