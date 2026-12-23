@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ArrowLeft, Plus, Square } from "lucide-react";
 import type { SavedQuery } from "./schema";
 import { ExplorerAnswer } from "./explorer-answer";
@@ -28,6 +28,13 @@ export function Explorer(props: ExplorerProps) {
   const explorer = useExplorer(props);
   const { draft, provider, library, persisted, dirty, busy, running, executed } = explorer;
   const save = useRef<HTMLElement>(null);
+  const workbench = useRef<HTMLElement>(null);
+  const picking = useRef<string>(undefined);
+  // Another source or kind starts a new builder, and its picker with it: the keyboard stays on the picker just used.
+  useLayoutEffect(() => {
+    if (picking.current) workbench.current?.querySelector<HTMLElement>(`[aria-label="${picking.current}"]`)?.focus({ preventScroll: true });
+    picking.current = undefined;
+  }, [draft.query.id, draft.query.kind, draft.query.providerId]);
   const saved = !persisted ? "Not saved yet." : `Saved as ${persisted.name}${dirty ? ", with unsaved changes" : ""}.`;
   return (
     <section className={styles.explorer} aria-label="Data source explorer">
@@ -58,7 +65,7 @@ export function Explorer(props: ExplorerProps) {
           </>
         }
       />
-      <section className={styles.workbench} aria-label="Query workbench">
+      <section ref={workbench} className={styles.workbench} aria-label="Query workbench">
         <QueryBuilder
           key={`${draft.query.id}:${draft.query.kind}`}
           widget={resultWidget(draft.query, "timeseries")}
@@ -83,7 +90,7 @@ export function Explorer(props: ExplorerProps) {
                       value={draft.query.kind}
                       disabled={busy || !!persisted}
                       options={provider.capabilities.map((value) => ({ value, label: KIND_LABELS[value] }))}
-                      onValueChange={(kind) => explorer.updateQuery({ kind: kind as SavedQuery["kind"], query: "" })}
+                      onValueChange={(kind) => { picking.current = "Explore query kind"; explorer.updateQuery({ kind: kind as SavedQuery["kind"], query: "" }); }}
                     />
                   </div>
                 ) : null}
@@ -95,7 +102,7 @@ export function Explorer(props: ExplorerProps) {
                     disabled={busy}
                     searchable
                     options={providers.map(providerOption)}
-                    onValueChange={(id) => void explorer.chooseProvider(id)}
+                    onValueChange={(id) => { picking.current = "Explore data source"; void explorer.chooseProvider(id); }}
                   />
                 </div>
               </>
