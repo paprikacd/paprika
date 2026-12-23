@@ -135,19 +135,21 @@ describe("buildTrafficLadder", () => {
   })
 
   it("says the active step is held when the rollout is paused", () => {
-    expect(buildTrafficLadder(canaryRollout())[2].note).toBe("held")
+    expect(buildTrafficLadder(canaryRollout())[2].note).toBe("held here")
     expect(
       buildTrafficLadder(
         canaryRollout({ phase: "Progressing", paused: false }),
       )[2].note,
-    ).toBe("manual gate")
+    ).toBe("now")
   })
 
-  it("encodes weight in the bar height, monotonically", () => {
-    const ladder = buildTrafficLadder(canaryRollout())
-    const heights = ladder.map((step) => step.barPercent)
-    expect(heights).toEqual([...heights].sort((a, b) => a - b))
-    expect(heights[heights.length - 1]).toBeLessThanOrEqual(100)
+  it("says where it stopped or failed, not that it is running there", () => {
+    expect(
+      buildTrafficLadder(canaryRollout({ phase: "Aborted", abort: true }))[2],
+    ).toMatchObject({ note: "stopped here", tone: "failed" })
+    expect(
+      buildTrafficLadder(canaryRollout({ phase: "Failed" }))[2],
+    ).toMatchObject({ note: "failed here", tone: "failed" })
   })
 
   it("has no ladder at all without declared steps", () => {

@@ -133,6 +133,34 @@ describe("RolloutsView", () => {
     expect(screen.getByRole("table")).toBeInTheDocument()
   })
 
+  it("puts what is moving first and narrows by tab and by search", async () => {
+    const client = makeClient({
+      listRollouts: vi.fn(
+        async () =>
+          new ListRolloutsResponse({
+            rollouts: [
+              new Rollout({ name: "web", namespace: "shop", phase: "Healthy" }),
+              new Rollout({ name: "cart", namespace: "shop", phase: "Degraded" }),
+              ...rollouts().rollouts,
+            ],
+          }),
+      ),
+    })
+    render(<RolloutsView client={client} />, { wrapper })
+
+    await screen.findByRole("link", { name: "checkout-api" })
+    const names = () =>
+      screen.getAllByRole("rowheader").map((cell) => within(cell).getByRole("link").textContent)
+    expect(names()).toEqual(["checkout-api", "cart", "web"])
+
+    await userEvent.click(screen.getByRole("tab", { name: "Needs a look 1" }))
+    expect(names()).toEqual(["cart"])
+
+    await userEvent.click(screen.getByRole("tab", { name: "All 3" }))
+    await userEvent.type(screen.getByRole("searchbox", { name: "Find a rollout" }), "WEB")
+    expect(names()).toEqual(["web"])
+  })
+
   it("says what an empty flight is and offers the recent window instead", async () => {
     const client = makeClient({
       listRollouts: vi.fn(async () => new ListRolloutsResponse({ rollouts: [] })),
@@ -181,9 +209,9 @@ describe("RolloutsView", () => {
     await screen.findByRole("link", { name: "checkout-api" })
 
     expect(
-      screen.queryByRole("button", { name: /recent/i }),
+      screen.queryByRole("tab", { name: /last 7 days/i }),
     ).not.toBeInTheDocument()
-    expect(screen.queryByText(/recent rollouts/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/show recent/i)).not.toBeInTheDocument()
     expect(client.listRolloutHistory).not.toHaveBeenCalled()
   })
 
@@ -207,7 +235,7 @@ describe("RolloutsView", () => {
     render(<RolloutsView client={makeClient()} />, { wrapper })
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Recent · 7d" }),
+      await screen.findByRole("tab", { name: "Last 7 days" }),
     )
 
     expect(
@@ -217,7 +245,7 @@ describe("RolloutsView", () => {
     ).toBeInTheDocument()
     expect(within(screen.getByRole("table")).getByText("Succeeded")).toBeInTheDocument()
     expect(
-      screen.getByText(/aggregate over 200 retained records/i),
+      screen.getByText(/worked out over 200 kept records/i),
     ).toBeInTheDocument()
   })
 
@@ -236,7 +264,7 @@ describe("RolloutsView", () => {
     render(<RolloutsView client={client} />, { wrapper })
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "Recent · 7d" }),
+      await screen.findByRole("tab", { name: "Last 7 days" }),
     )
 
     await waitFor(() =>
@@ -244,6 +272,6 @@ describe("RolloutsView", () => {
         screen.getByText(/rollout history is temporarily unavailable/i),
       ).toBeInTheDocument(),
     )
-    expect(screen.queryByText("COMPLETED")).not.toBeInTheDocument()
+    expect(screen.queryByText("Completed")).not.toBeInTheDocument()
   })
 })

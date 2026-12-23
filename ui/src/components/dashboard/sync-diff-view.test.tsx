@@ -106,7 +106,7 @@ describe("SyncDiffView", () => {
     render(<SyncDiffView diff="" />)
 
     expect(screen.getByText("No differences")).toBeInTheDocument()
-    expect(screen.getByText(/live manifest matches desired/i)).toBeInTheDocument()
+    expect(screen.getByText("The cluster has what Git says for this object.")).toBeInTheDocument()
   })
 })
 
@@ -154,8 +154,8 @@ describe("SplitDiffPane", () => {
   it("labels the desired and live sides", () => {
     render(<SplitDiffPane diff={sampleDiff} />)
 
-    expect(screen.getByText("Desired")).toBeInTheDocument()
-    expect(screen.getByText("Live")).toBeInTheDocument()
+    expect(screen.getByText("Git says")).toBeInTheDocument()
+    expect(screen.getByText("The cluster has")).toBeInTheDocument()
     expect(screen.getByText(/replicas: 1/)).toBeInTheDocument()
     expect(screen.getByText(/replicas: 2/)).toBeInTheDocument()
   })

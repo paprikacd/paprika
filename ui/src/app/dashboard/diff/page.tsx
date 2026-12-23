@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function DiffPage() {
   return (
-    <Suspense fallback={<PageLoading title="What differs from Git">Reading the drift queue</PageLoading>}>
+    <Suspense fallback={<PageLoading title="What differs from Git">Reading what differs from Git</PageLoading>}>
       <SyncDiffWorkbench />
     </Suspense>
   )
