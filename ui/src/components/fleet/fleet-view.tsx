@@ -1,7 +1,7 @@
 "use client"
 
 import { X } from "lucide-react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { ApplicationTable } from "@/components/fleet/application-table"
@@ -15,6 +15,7 @@ import type { GroupDimension } from "@/components/fleet/fleet-rows"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { Seg } from "@/components/ui/seg"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import { applicationURL } from "@/lib/application-url"
 import type { FleetFacetBucket } from "@/lib/fleet-client"
 import {
