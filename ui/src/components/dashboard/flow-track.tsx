@@ -16,9 +16,30 @@ export interface FlowStop extends FlowNode {
   note?: string
 }
 
+/** "deploy, Failed, 9m 48s", without saying the state twice. */
+function stopName({ label, stateLabel, note = "" }: FlowStop): string {
+  const said = note.toLowerCase().includes(stateLabel.toLowerCase())
+  return [label, said ? "" : stateLabel, note].filter(Boolean).join(", ")
+}
+
 /** The line has been there. */
 function reached(state: StationState): boolean {
   return state !== "next"
+}
+
+/** The first piece of track, where the line from the menu arrives. */
+function Entry({ y }: { y: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLineEntry(ref)
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      data-line-entry
+      className="absolute left-0 h-[5px] w-2 bg-line max-sm:hidden"
+      style={{ top: y - 2.5 }}
+    />
+  )
 }
 
 /**
@@ -32,6 +53,7 @@ export function FlowTrack({
   selected,
   onSelect,
   label,
+  entry = true,
   className,
   ...props
 }: {
@@ -39,11 +61,10 @@ export function FlowTrack({
   selected: string | null
   onSelect: (id: string) => void
   label: string
+  /** Off for a flow further down, which does not take the line from the menu. */
+  entry?: boolean
   className?: string
 } & Omit<React.ComponentProps<"div">, "onSelect">) {
-  const entryRef = useRef<HTMLDivElement>(null)
-  useLineEntry(entryRef)
-
   // Only the shape of the flow moves the drawing; time and state do not.
   const shape = JSON.stringify(stops.map((stop) => [stop.id, stop.label, stop.after]))
   const placed = useMemo(
@@ -60,7 +81,10 @@ export function FlowTrack({
 
   const byId = new Map(stops.map((stop) => [stop.id, stop]))
   const lines = [
-    ...placed.entries.map((entry) => ({ key: `>${entry.to}`, ...entry })),
+    ...(entry || placed.entries.length > 1 ? placed.entries : []).map((way) => ({
+      key: `>${way.to}`,
+      ...way,
+    })),
     ...placed.links.map((link) => ({ key: `${link.from}>${link.to}`, ...link })),
   ].map((line) => ({
     ...line,
@@ -78,13 +102,7 @@ export function FlowTrack({
         className="relative max-sm:h-auto! max-sm:min-w-0!"
         style={{ minWidth: placed.width, height: placed.height }}
       >
-        <div
-          ref={entryRef}
-          aria-hidden="true"
-          data-line-entry
-          className="absolute left-0 h-[5px] w-2 bg-line max-sm:hidden"
-          style={{ top: placed.entryY - 2.5 }}
-        />
+        {entry ? <Entry y={placed.entryY} /> : null}
         <svg
           aria-hidden="true"
           className="absolute inset-0 size-full max-sm:hidden"
@@ -129,9 +147,7 @@ export function FlowTrack({
               key={stop.id}
               type="button"
               title={stop.label}
-              aria-label={[stop.label, stop.stateLabel, stop.note]
-                .filter((part, at, all) => part && all.indexOf(part) === at)
-                .join(", ")}
+              aria-label={stopName(stop)}
               aria-pressed={on}
               onClick={() => onSelect(stop.id)}
               style={{
@@ -148,7 +164,7 @@ export function FlowTrack({
             >
               <span
                 className={cn(
-                  "absolute top-0.5 left-0 block max-w-full truncate font-cond text-[22px] leading-[26px] font-semibold group-hover:underline max-sm:static max-sm:text-[20px]",
+                  "absolute top-0.5 left-0 block max-w-full truncate pb-2 font-cond text-[22px] leading-[26px] font-semibold group-hover:underline max-sm:static max-sm:pb-0 max-sm:text-[20px]",
                   stop.state === "next" ? "text-muted-foreground" : "text-foreground",
                   on && "underline decoration-[3px] underline-offset-4",
                 )}

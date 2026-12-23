@@ -117,7 +117,7 @@ function sampleRunDetail(): WorkflowRunDetail {
 }
 
 describe("WorkflowRunsPanel", () => {
-  it("renders pinned versions, 3-valued unknown branches, fan-in, resumable waits, pause and cancel controls", async () => {
+  it("shows pinned versions, an unknown choice, joins and waits, and pauses, goes on and cancels", async () => {
     const detail = sampleRunDetail()
     const client: WorkflowRunClient = {
       listWorkflowRuns: vi.fn().mockResolvedValue({
@@ -173,18 +173,28 @@ describe("WorkflowRunsPanel", () => {
     const user = userEvent.setup()
     render(<WorkflowRunsPanel namespace="commerce" project="payments" client={client} />)
 
-    expect(await screen.findByText("Workflow v7")).toBeInTheDocument()
+    expect(await screen.findByText("One run. One is waiting.")).toBeInTheDocument()
+    expect(await screen.findByText(/Calls made again so far: 0/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Review change, wait, waiting" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+
+    await user.click(screen.getByRole("button", { name: "Setup" }))
+    expect(screen.getByText("Version 7")).toBeInTheDocument()
     expect(screen.getByText("kubernetes.patch-env v2")).toBeInTheDocument()
-    expect(screen.getByText("Reissued calls: 0")).toBeInTheDocument()
-    expect(screen.getByText("Optional failed (non-blocking): collect_traces")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: /^Choices and joins\s*2$/ }))
+    expect(screen.getByText("Can't tell")).toBeInTheDocument()
+    expect(screen.getByText("Went on without: collect_traces")).toBeInTheDocument()
     expect(screen.getByText("Missing: trace_waits")).toBeInTheDocument()
 
-    // Pause scheduling
-    await user.click(screen.getByRole("button", { name: /pause scheduling/i }))
+    // Pause
+    await user.click(screen.getByRole("button", { name: "Pause" }))
     await waitFor(() => expect(client.holdWorkflowRun).toHaveBeenCalledTimes(1))
 
     // Consume single-use resume token
-    await user.click(screen.getByRole("button", { name: /approve & consume resume token/i }))
+    await user.click(screen.getByRole("button", { name: "Approve and go on" }))
     await waitFor(() => expect(client.resumeWorkflowWait).toHaveBeenCalledWith(expect.objectContaining({
       waitId: "wait-review_change-1",
       resumeToken: "rtok-single-use",
@@ -192,8 +202,8 @@ describe("WorkflowRunsPanel", () => {
     })))
 
     // Cancel run separates rollback/compensation
-    await user.click(screen.getByRole("button", { name: /cancel run/i }))
+    await user.click(screen.getByRole("button", { name: "Cancel run" }))
     await waitFor(() => expect(client.cancelWorkflowRun).toHaveBeenCalledTimes(1))
-    expect(await screen.findByText(/rollback\/compensation: not_started/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Undoing it: not started/)).toBeInTheDocument()
   })
 })
