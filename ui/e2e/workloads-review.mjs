@@ -110,9 +110,10 @@ try {
     await commands.getByRole("option", { name: /Workloads/ }).waitFor()
     await page.keyboard.press("Escape")
     if (mobile) {
-      await button("Fleet scope").click()
+      await page.getByRole("button", { name: /^Fleet scope/ }).click()
       await page.getByText("Stage", { exact: true }).first().waitFor()
-      await button("Fleet scope").click()
+      await page.keyboard.press("Escape")
+      await page.getByRole("dialog", { name: "Fleet scope" }).waitFor({ state: "detached" })
       const target = await link("image-review").boundingBox()
       assert.ok(target.height >= 44, "Touch row must be at least 44 CSS pixels tall")
     } else {
