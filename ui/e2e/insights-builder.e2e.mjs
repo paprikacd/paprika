@@ -186,6 +186,7 @@ async function surfaceAudit(width) {
       assert.ok(record.pageOverflow <= 1)
       assert.match(record.measurements.toolbarFocus[0].outline, /solid 2px/)
       for (const [surface, samples] of Object.entries(record.contrast)) for (const sample of samples) assert.ok(sample.ratio >= sample.minimum, `${surface} low text contrast: ${JSON.stringify(sample)}`)
+      if (width < 600) console.log("PROBE small: " + JSON.stringify(Object.entries(record.measurements).filter(([state]) => !state.startsWith("switch")).flatMap(([state, samples]) => samples.filter(sample => sample.tag === "BUTTON" && (sample.width < 44 || sample.height < 44)).map(sample => `${state} ${sample.text} ${sample.width}x${sample.height}`))))
       for (const [state, samples] of Object.entries(record.measurements)) {
         if (state.startsWith("switch")) {
           for (const { label, row, track, thumb } of samples) {

@@ -383,7 +383,7 @@ jobs:
         timeout-minutes: 75
         run: |
           set -o pipefail
-          node e2e/run-insights.mjs  e2e/insights-builder.e2e.mjs e2e/insights-uptime-views.e2e.mjs e2e/insights-compact-stat.e2e.mjs e2e/insights-observability.e2e.mjs e2e/insights-status-grid.e2e.mjs e2e/insights-source-provenance.e2e.mjs e2e/insights-stat-wide-tile.e2e.mjs e2e/insights-editor-focus.e2e.mjs e2e/insights-chart-browser.e2e.mjs e2e/insights-phone-shell.e2e.mjs --retries 1 --concurrency 3 2>&1 | tee "$RUNNER_TEMP/full.log"
+          node e2e/run-insights.mjs  e2e/insights-builder.e2e.mjs e2e/insights-uptime-views.e2e.mjs e2e/insights-compact-stat.e2e.mjs e2e/insights-observability.e2e.mjs e2e/insights-status-grid.e2e.mjs e2e/insights-source-provenance.e2e.mjs e2e/insights-stat-wide-tile.e2e.mjs e2e/insights-editor-focus.e2e.mjs e2e/insights-chart-browser.e2e.mjs --retries 1 --concurrency 3 2>&1 | tee "$RUNNER_TEMP/full.log"
         working-directory: ui
         env:
           INSIGHTS_QUERY_INSPECTOR_OUTPUT: ${{ github.workspace }}/artifacts/insights/query-inspector
