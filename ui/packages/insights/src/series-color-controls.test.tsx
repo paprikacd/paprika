@@ -90,12 +90,10 @@ describe("series colour controls", () => {
     expect(applied(onApply).color).toBe("#123456");
   });
 
-  it("shows the compact-dark hex when the compact dark appearance is active", () => {
+  it("shows the dark hex when the dark appearance is active", () => {
     window.localStorage.setItem(INSIGHTS_THEME_KEY, "dark");
-    window.localStorage.setItem(CANVAS_DENSITY_KEY, "true");
-    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
     openStyle(base, { series: [sample("checkout")] });
-    expect(screen.getByLabelText("Series color")).toHaveValue(seriesHex(checkoutSlot, "compact"));
+    expect(screen.getByLabelText("Series color")).toHaveValue(seriesHex(checkoutSlot, "dark"));
   });
 
   it("uses the rich-metrics rule in its plugin configuration for the swatch", () => {

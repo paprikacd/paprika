@@ -6,11 +6,11 @@
   box-sizing: border-box;
   background: linear-gradient(
     180deg,
-    color-mix(in srgb, var(--gamma-accent, var(--gamma-series-1, #0c8d9e)) 22%, transparent) 0%,
-    color-mix(in srgb, var(--gamma-accent, var(--gamma-series-1, #0c8d9e)) 12%, transparent) 100%
+    color-mix(in srgb, var(--gamma-accent, var(--gamma-series-1, #0f1115)) 22%, transparent) 0%,
+    color-mix(in srgb, var(--gamma-accent, var(--gamma-series-1, #0f1115)) 12%, transparent) 100%
   );
-  border-inline: 2px solid var(--gamma-accent, var(--gamma-series-1, #0c8d9e));
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gamma-accent, #0c8d9e) 22%, transparent);
+  border-inline: 2px solid var(--gamma-accent, var(--gamma-series-1, #0f1115));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--gamma-accent, #0f1115) 22%, transparent);
 }
 .brush::before,
 .brush::after {
@@ -21,7 +21,7 @@
   height: 22px;
   border-radius: 3px;
   transform: translateY(-50%);
-  background: var(--gamma-accent, var(--gamma-series-1, #0c8d9e));
+  background: var(--gamma-accent, var(--gamma-series-1, #0f1115));
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
 }
 .brush::before {
@@ -37,8 +37,8 @@
   transform: translateX(-50%);
   padding: 3px 8px;
   border-radius: 999px;
-  background: var(--gamma-ink, #172126);
-  color: var(--gamma-bg, #ffffff);
+  background: var(--gamma-ink, #0f1115);
+  color: var(--gamma-bg, #f7f7f5);
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -51,7 +51,7 @@
   position: absolute;
   z-index: 1;
   pointer-events: none;
-  border-top: 1px solid var(--gamma-chart-axis, var(--gamma-muted, #52636f));
+  border-top: 1px solid var(--gamma-chart-axis, var(--gamma-muted, #5f636b));
   opacity: 0.65;
 }
 .brushablePlot {
@@ -68,9 +68,9 @@
   font-size: 10px;
   font-weight: 550;
   letter-spacing: 0.02em;
-  color: var(--gamma-muted, #52636f);
-  background: color-mix(in srgb, var(--gamma-surface, #ffffff) 88%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gamma-border, #d5e0e4) 80%, transparent);
+  color: var(--gamma-muted, #5f636b);
+  background: color-mix(in srgb, var(--gamma-surface, #f3f2ef) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--gamma-border, #d2d2d1) 80%, transparent);
   opacity: 0;
   transition: opacity 150ms ease;
 }
@@ -96,12 +96,12 @@
   font-size: 10px;
   font-weight: 600;
   cursor: pointer;
-  color: var(--gamma-accent, #0c8d9e);
-  background: var(--gamma-surface, #ffffff);
-  border: 1px solid color-mix(in srgb, var(--gamma-accent, #0c8d9e) 45%, transparent);
+  color: var(--gamma-accent, #0f1115);
+  background: var(--gamma-surface, #f3f2ef);
+  border: 1px solid color-mix(in srgb, var(--gamma-accent, #0f1115) 45%, transparent);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
 }
 .resetZoomChip:hover {
-  background: color-mix(in srgb, var(--gamma-accent, #0c8d9e) 12%, var(--gamma-surface, #ffffff));
+  background: color-mix(in srgb, var(--gamma-accent, #0f1115) 12%, var(--gamma-surface, #f3f2ef));
 }
 

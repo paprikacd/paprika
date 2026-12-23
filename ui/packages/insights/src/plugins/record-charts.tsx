@@ -128,7 +128,7 @@ function RecordChart({widget,result,onContextChange,embedded,bar=false}:WidgetRe
       key: `ref-${i}`,
       value: refLine.value,
       label: refLine.label ?? formatMetric(refLine.value, widget.unit, false, widget.options?.decimals),
-      color: refLine.color ?? "var(--gamma-status-warning, #b57b1c)",
+      color: refLine.color ?? "var(--gamma-status-warning, #986111)",
       dashed: true,
     })),
     ...(widget.options?.thresholds ?? [])
@@ -137,7 +137,7 @@ function RecordChart({widget,result,onContextChange,embedded,bar=false}:WidgetRe
         key: `thr-${i}`,
         value: t.value,
         label: t.label ?? `${formatMetric(t.value, widget.unit, false, widget.options?.decimals)}`,
-        color: t.color ?? (t.status === "critical" ? "var(--gamma-status-critical, #b83b32)" : t.status === "warning" ? "var(--gamma-status-warning, #b57b1c)" : "var(--gamma-status-ok, #2e7d52)"),
+        color: t.color ?? (t.status === "critical" ? "var(--gamma-status-critical, #7f0a12)" : t.status === "warning" ? "var(--gamma-status-warning, #986111)" : "var(--gamma-status-ok, #4b9864)"),
         dashed: true,
       })),
   ]

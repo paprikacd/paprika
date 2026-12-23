@@ -87,15 +87,15 @@
 }
 
 .kpiValue[data-tone="critical"] {
-  color: var(--gamma-status-critical, #b42318);
+  color: var(--gamma-status-critical, #7f0a12);
 }
 
 .kpiValue[data-tone="warning"] {
-  color: var(--gamma-status-warning, #b54708);
+  color: var(--gamma-status-warning, #986111);
 }
 
 .kpiValue[data-tone="healthy"] {
-  color: var(--gamma-status-ok, #1b7f5a);
+  color: var(--gamma-status-ok, #4b9864);
 }
 
 .kpiSub {
@@ -229,15 +229,15 @@
 }
 
 .eventNode[data-severity="critical"] {
-  border-left: 3px solid var(--gamma-status-critical, #b42318);
+  border-left: 3px solid var(--gamma-status-critical, #7f0a12);
 }
 
 .eventNode[data-severity="warning"] {
-  border-left: 3px solid var(--gamma-status-warning, #b54708);
+  border-left: 3px solid var(--gamma-status-warning, #986111);
 }
 
 .eventNode[data-severity="info"] {
-  border-left: 3px solid var(--gamma-accent, #2c455d);
+  border-left: 3px solid var(--gamma-accent, #0f1115);
 }
 
 .eventRow {
@@ -327,13 +327,13 @@
 .severityBadge[data-severity="critical"] {
   background: rgba(180, 35, 24, 0.1);
   border-color: rgba(180, 35, 24, 0.28);
-  color: var(--gamma-status-critical, #b42318);
+  color: var(--gamma-status-critical, #7f0a12);
 }
 
 .severityBadge[data-severity="warning"] {
   background: rgba(181, 71, 8, 0.1);
   border-color: rgba(181, 71, 8, 0.28);
-  color: var(--gamma-status-warning, #b54708);
+  color: var(--gamma-status-warning, #986111);
 }
 
 .chainPill {
@@ -350,7 +350,7 @@
 }
 
 .chainPill[data-firing="true"] {
-  color: var(--gamma-status-critical, #b42318);
+  color: var(--gamma-status-critical, #7f0a12);
   border-color: rgba(180, 35, 24, 0.28);
   background: rgba(180, 35, 24, 0.06);
 }
@@ -565,19 +565,19 @@
 .statePill[data-state="firing"] {
   background: rgba(180, 35, 24, 0.12);
   border-color: rgba(180, 35, 24, 0.3);
-  color: var(--gamma-status-critical, #b42318);
+  color: var(--gamma-status-critical, #7f0a12);
 }
 
 .statePill[data-state="pending"] {
   background: rgba(181, 71, 8, 0.12);
   border-color: rgba(181, 71, 8, 0.3);
-  color: var(--gamma-status-warning, #b54708);
+  color: var(--gamma-status-warning, #986111);
 }
 
 .statePill[data-state="normal"] {
   background: rgba(27, 127, 90, 0.1);
   border-color: rgba(27, 127, 90, 0.25);
-  color: var(--gamma-status-ok, #1b7f5a);
+  color: var(--gamma-status-ok, #4b9864);
 }
 
 .statePill[data-state="silenced"] {
@@ -675,7 +675,7 @@
   padding: 1px 5px;
   border-radius: 3px;
   background: rgba(196, 81, 45, 0.12);
-  color: var(--gamma-accent, #b54524);
+  color: var(--gamma-accent, #0f1115);
 }
 
 .autoBadge {
@@ -756,7 +756,7 @@
 .formError {
   margin: 0;
   font-size: 12px;
-  color: var(--gamma-status-critical, #b42318);
+  color: var(--gamma-status-critical, #7f0a12);
 }
 
 /* Dashboard Mapping Matrix Tab */

@@ -1,5 +1,5 @@
 .explorer {
-  color: var(--gamma-ink, #27332e);
+  color: var(--gamma-ink, #0f1115);
   min-width: 0;
   padding: 16px clamp(16px, 2vw, 24px) 24px;
 }
@@ -111,7 +111,7 @@
 .emptyIcon { width: 36px; height: 36px; display: grid; place-items: center; color: var(--gamma-success); background: var(--gamma-surface-2); border: 1px solid var(--gamma-border); border-radius: 6px; margin-bottom: 10px; }
 .executedQuery { border-top: 1px solid var(--gamma-border); padding-top: 6px; margin-top: 8px; font-size: 11px; }
 .executedQuery summary { cursor: pointer; color: var(--gamma-muted); min-height: 26px; display: list-item; }
-.executedQuery summary:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: 3px; }
+.executedQuery summary:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 3px; }
 .executedQuery pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.7; margin: 0; }
 
 /* Details uses the entire workbench height instead of sharing the short editor row. */

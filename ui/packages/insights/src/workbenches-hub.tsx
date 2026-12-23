@@ -791,7 +791,7 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 {recordedMsg && (
-                  <span role="status" style={{ fontSize: 12, color: "var(--gamma-status-ok, #1b7f5a)" }}>
+                  <span role="status" style={{ fontSize: 12, color: "var(--gamma-status-ok, #4b9864)" }}>
                     {recordedMsg}
                   </span>
                 )}
@@ -967,7 +967,7 @@ export function WorkbenchesHub({ client, providers, onClose: _onClose }: Workben
                   <path
                     d={chartSvgPath.pathD}
                     fill="none"
-                    stroke="var(--gamma-accent, #0c8d9e)"
+                    stroke="var(--gamma-accent, #0f1115)"
                     strokeWidth="2.2"
                     strokeLinejoin="round"
                   />

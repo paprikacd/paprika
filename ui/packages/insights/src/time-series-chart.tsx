@@ -161,7 +161,7 @@ function measureBandLabel(text: string, family: string): number | undefined {
 }
 
 /** The vertical gridlines' stroke: the chart grid token, with the light theme's value as its fallback. */
-const GRIDLINE_STROKE = "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))";
+const GRIDLINE_STROKE = "var(--gamma-chart-grid, var(--gamma-border, #d2d2d1))";
 
 /** The brush's placeholder window when a chart has no time extent. The brush is disabled then, so this only keeps its staleness check defined. */
 const NO_WINDOW: ObservationWindow = { start: 0, end: 0 };
@@ -754,7 +754,7 @@ export function TimeSeriesChart({
             curve: CURVES[options.curve ?? "linear"],
           }))] : []),
           // The focus guide: a dashed rule at the focused x. It reads focus state only, so it adds no scale input.
-          ...(embedded ? [] : [crosshair({ x: { stroke: "var(--gamma-chart-axis, var(--gamma-muted, #52636f))", strokeOpacity: .7, strokeWidth: 1, strokeDasharray: "3 3" }, y: false })]),
+          ...(embedded ? [] : [crosshair({ x: { stroke: "var(--gamma-chart-axis, var(--gamma-muted, #5f636b))", strokeOpacity: .7, strokeWidth: 1, strokeDasharray: "3 3" }, y: false })]),
         ],
         scales: {
           x: {
@@ -789,7 +789,7 @@ export function TimeSeriesChart({
                 : {
                     // The grid token is already the quiet colour the line should have. The chart library's default
                     // opacity (0.11) on top of it left the lines invisible, so the opacity is stated.
-                    stroke: "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))",
+                    stroke: "var(--gamma-chart-grid, var(--gamma-border, #e2e1de))",
                     strokeOpacity: 1,
                     strokeDasharray: gridDashArray(options.gridStyle),
                   },

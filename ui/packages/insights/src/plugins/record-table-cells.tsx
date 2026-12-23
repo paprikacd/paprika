@@ -80,8 +80,8 @@ export function resolveColumnThresholds(style: Pick<TableCellStyle, "thresholds"
 
 // Match the scoped Gamma panel and series tokens (guarded by the palette test). Series slot 3 is the default record colour.
 const tableThemes = {
-  light: { background: "#ffffff", color: seriesHex(5, "light") },
-  dark: { background: "#131a21", color: seriesHex(5, "dark") },
+  light: { background: "#f7f7f5", color: seriesHex(5, "light") },
+  dark: { background: "#0f1115", color: seriesHex(5, "dark") },
 }
 
 /** Retain an authored hue, changing only its rendered text tone when needed. */

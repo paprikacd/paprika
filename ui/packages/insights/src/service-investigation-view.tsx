@@ -492,21 +492,21 @@ export function ServiceInvestigationView({
               <span className={styles.legendItem}>
                 <span
                   className={styles.legendSwatch}
-                  style={{ borderTopStyle: "solid", borderTopColor: "var(--gamma-chart-1, #2563eb)" }}
+                  style={{ borderTopStyle: "solid", borderTopColor: "var(--gamma-chart-1, #0f1115)" }}
                 />
                 <span>p50</span>
               </span>
               <span className={styles.legendItem}>
                 <span
                   className={styles.legendSwatch}
-                  style={{ borderTopStyle: "dashed", borderTopColor: "var(--gamma-chart-4, #7c3aed)" }}
+                  style={{ borderTopStyle: "dashed", borderTopColor: "var(--gamma-chart-4, #d86a04)" }}
                 />
                 <span>p95</span>
               </span>
               <span className={styles.legendItem}>
                 <span
                   className={styles.legendSwatch}
-                  style={{ borderTopStyle: "dotted", borderTopColor: "var(--gamma-chart-2, #ea580c)" }}
+                  style={{ borderTopStyle: "dotted", borderTopColor: "var(--gamma-chart-2, #1d5583)" }}
                 />
                 <span>p99</span>
               </span>
@@ -612,7 +612,7 @@ export function ServiceInvestigationView({
                   data-series="p50"
                   d={d}
                   fill="none"
-                  stroke="var(--gamma-chart-1, #2563eb)"
+                  stroke="var(--gamma-chart-1, #0f1115)"
                   strokeWidth="2"
                 />
               ))}
@@ -622,7 +622,7 @@ export function ServiceInvestigationView({
                   data-series="p95"
                   d={d}
                   fill="none"
-                  stroke="var(--gamma-chart-4, #7c3aed)"
+                  stroke="var(--gamma-chart-4, #d86a04)"
                   strokeWidth="2"
                   strokeDasharray="6 4"
                 />
@@ -633,7 +633,7 @@ export function ServiceInvestigationView({
                   data-series="p99"
                   d={d}
                   fill="none"
-                  stroke="var(--gamma-chart-2, #ea580c)"
+                  stroke="var(--gamma-chart-2, #1d5583)"
                   strokeWidth="2"
                   strokeDasharray="3 3"
                 />
@@ -655,7 +655,7 @@ export function ServiceInvestigationView({
                       cx={crosshairX}
                       cy={mapY(activeReading.p50Ms, model.domains.latencyMaxMs, PRIMARY_TOP, PRIMARY_BOTTOM)}
                       r="4"
-                      fill="var(--gamma-chart-1, #2563eb)"
+                      fill="var(--gamma-chart-1, #0f1115)"
                     />
                   )}
                   {activeReading?.p95Ms !== null && activeReading?.p95Ms !== undefined && (
@@ -663,7 +663,7 @@ export function ServiceInvestigationView({
                       cx={crosshairX}
                       cy={mapY(activeReading.p95Ms, model.domains.latencyMaxMs, PRIMARY_TOP, PRIMARY_BOTTOM)}
                       r="4"
-                      fill="var(--gamma-chart-4, #7c3aed)"
+                      fill="var(--gamma-chart-4, #d86a04)"
                     />
                   )}
                   {activeReading?.p99Ms !== null && activeReading?.p99Ms !== undefined && (
@@ -671,7 +671,7 @@ export function ServiceInvestigationView({
                       cx={crosshairX}
                       cy={mapY(activeReading.p99Ms, model.domains.latencyMaxMs, PRIMARY_TOP, PRIMARY_BOTTOM)}
                       r="4"
-                      fill="var(--gamma-chart-2, #ea580c)"
+                      fill="var(--gamma-chart-2, #1d5583)"
                     />
                   )}
                 </g>
@@ -911,7 +911,7 @@ export function ServiceInvestigationView({
                   data-series="requests"
                   d={d}
                   fill="none"
-                  stroke="var(--gamma-chart-1, #2563eb)"
+                  stroke="var(--gamma-chart-1, #0f1115)"
                   strokeWidth="1.75"
                 />
               ))}
@@ -937,7 +937,7 @@ export function ServiceInvestigationView({
                           TRACK_BOTTOM,
                         )}
                         r="3.5"
-                        fill="var(--gamma-chart-1, #2563eb)"
+                        fill="var(--gamma-chart-1, #0f1115)"
                       />
                     )}
                 </g>
@@ -1003,7 +1003,7 @@ export function ServiceInvestigationView({
                   data-series="error-ratio"
                   d={d}
                   fill="none"
-                  stroke="var(--gamma-status-ok, #0f766e)"
+                  stroke="var(--gamma-status-ok, #4b9864)"
                   strokeWidth="1.75"
                 />
               ))}
@@ -1029,7 +1029,7 @@ export function ServiceInvestigationView({
                           TRACK_BOTTOM,
                         )}
                         r="3.5"
-                        fill="var(--gamma-status-ok, #0f766e)"
+                        fill="var(--gamma-status-ok, #4b9864)"
                       />
                     )}
                 </g>

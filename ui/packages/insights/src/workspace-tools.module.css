@@ -93,7 +93,7 @@
   font-size: 10px;
 }
 .tree button[data-drop="true"] {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   background: var(--gamma-accent-soft);
 }
 .rootDrop {
@@ -106,7 +106,7 @@
 }
 .rootDrop[data-drop="true"] {
   background: var(--gamma-accent-soft);
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
 }
 .librarySearch {
   margin-top: 18px;

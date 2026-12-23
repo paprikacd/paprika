@@ -317,7 +317,7 @@
 }
 .editor button:focus-visible,
 .query summary:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 3px;
 }
 .error,
@@ -608,7 +608,7 @@
   text-underline-offset: 3px;
 }
 .providerManageLink:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 3px;
   border-radius: 2px;
 }
@@ -713,7 +713,7 @@
 }
 
 .ledgerHealthy {
-  color: var(--gamma-status-ok, #1b7f5a);
+  color: var(--gamma-status-ok, #4b9864);
   font-weight: 600;
 }
 
@@ -734,7 +734,7 @@
 }
 
 .providerDiagnostic[data-status="ok"] {
-  border-color: color-mix(in srgb, var(--gamma-status-ok, #1b7f5a) 35%, var(--gamma-border));
+  border-color: color-mix(in srgb, var(--gamma-status-ok, #4b9864) 35%, var(--gamma-border));
 }
 
 .providerDiagnostic[data-status="error"] {
@@ -757,7 +757,7 @@
 }
 
 .providerDiagnostic[data-status="ok"] .providerDiagStatus {
-  color: var(--gamma-status-ok, #1b7f5a);
+  color: var(--gamma-status-ok, #4b9864);
 }
 
 .providerDiagnostic[data-status="error"] .providerDiagStatus {

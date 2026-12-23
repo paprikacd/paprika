@@ -70,7 +70,7 @@ import { widgetColorSeriesIndex, widgetSeriesColors, type SeriesColorRule } from
 import { useCanvasDensity } from "./canvas-density";
 import { MAP_REGION_OPTIONS, type MapRegionId } from "./map-regions";
 
-const THEME_BLOCKS: readonly StatusTheme[] = ["light", "dark", "compact"];
+const THEME_BLOCKS: readonly StatusTheme[] = ["light", "dark"];
 
 import { TooltipEditor } from "./tooltip-editor";
 import { useSourceStatus } from "./source-status";
@@ -228,13 +228,6 @@ function pluginSeriesRules(widget: Widget): SeriesColorRule[] | undefined {
   return widget.type === "plugin" && Array.isArray(config?.seriesColors) ? (config.seriesColors as SeriesColorRule[]) : undefined;
 }
 
-/** The compact-dark appearance is dark, dense, and at least 1024px wide, as the Insights theme stylesheet decides. */
-function seriesTheme(resolvedTheme: string, dense: boolean): SeriesTheme {
-  if (resolvedTheme !== "dark") return "light";
-  const wide = typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(min-width: 1024px)").matches;
-  return dense && wide ? "compact" : "dark";
-}
-
 /**
  * The colour the widget draws without an authored colour, in one appearance, or undefined when no palette slot applies.
  * Series charts show the series the widget colour would replace; stat sparklines and series plugins use the same rule.
@@ -366,7 +359,7 @@ function StyleEditor({
     );
   // The swatch shows the colour the chart actually draws, in this appearance, unless the author chose a colour.
   const palette = paletteDrawing(widget);
-  const paletteColor = paletteSwatch(widget, result, seriesTheme(resolvedTheme, dense));
+  const paletteColor = paletteSwatch(widget, result, resolvedTheme === "dark" ? "dark" : "light");
   const seriesCount = result?.series?.length ?? 0;
   // A chosen colour draws only on a single-series widget, or on any widget in index mode (where it applies to position 0).
   const colourApplies = widget.options?.seriesColorMode === "index" || palette !== "series" || seriesCount <= 1;

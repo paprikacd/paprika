@@ -965,7 +965,7 @@ export function EventsManagerPanel({
                           border: 0,
                           background: "transparent",
                           padding: 0,
-                          color: "var(--gamma-accent, #2c455d)",
+                          color: "var(--gamma-accent, #0f1115)",
                           font: "inherit",
                           fontWeight: 600,
                           cursor: "pointer",

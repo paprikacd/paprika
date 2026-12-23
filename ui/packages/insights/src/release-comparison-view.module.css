@@ -86,19 +86,19 @@
 }
 
 .eligibilityBadge[data-state="eligible"] {
-  border-color: var(--gamma-status-ok, #15803d);
-  color: var(--gamma-status-ok, #15803d);
+  border-color: var(--gamma-status-ok, #4b9864);
+  color: var(--gamma-status-ok, #4b9864);
 }
 
 .eligibilityBadge[data-state="review_required"],
 .eligibilityBadge[data-state="partial"] {
-  border-color: var(--gamma-status-warning, #b45309);
-  color: var(--gamma-status-warning, #b45309);
+  border-color: var(--gamma-status-warning, #986111);
+  color: var(--gamma-status-warning, #986111);
 }
 
 .eligibilityBadge[data-state="ineligible"] {
-  border-color: var(--gamma-status-critical, #b91c1c);
-  color: var(--gamma-status-critical, #b91c1c);
+  border-color: var(--gamma-status-critical, #7f0a12);
+  color: var(--gamma-status-critical, #7f0a12);
 }
 
 .layoutGrid {
@@ -194,7 +194,7 @@
 }
 
 .cohortSelectBtn:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
 
@@ -308,15 +308,15 @@
 }
 
 .checkStatus[data-status="pass"] {
-  color: var(--gamma-status-ok, #15803d);
+  color: var(--gamma-status-ok, #4b9864);
 }
 
 .checkStatus[data-status="review"] {
-  color: var(--gamma-status-warning, #b45309);
+  color: var(--gamma-status-warning, #986111);
 }
 
 .checkStatus[data-status="fail"] {
-  color: var(--gamma-status-critical, #b91c1c);
+  color: var(--gamma-status-critical, #7f0a12);
 }
 
 .checkValue {

@@ -233,7 +233,7 @@ export function BarChart({ widget, series, onContextChange, onActivate }: {
                 ? false
                 : {
                     // Stated opacity: the grid token is already quiet, and the chart library's default (0.11) hid it.
-                    stroke: "var(--gamma-chart-grid, var(--gamma-border, #e4ebed))",
+                    stroke: "var(--gamma-chart-grid, var(--gamma-border, #e2e1de))",
                     strokeOpacity: 1,
                     strokeDasharray: gridDashArray(options.gridStyle),
                   },

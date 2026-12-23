@@ -18,15 +18,15 @@ import type { BuiltinTraceIconId, ResolvedTraceIcon } from "./trace-icons"
 
 const CATEGORY_TINT: Record<ResolvedTraceIcon["category"], string> = {
   infra: "#326ce5",
-  external: "var(--gamma-accent-text, #a24628)",
+  external: "var(--gamma-accent-text, #2f5e8a)",
   data: "#0f766e",
   auth: "#7c3aed",
-  service: "var(--gamma-muted, #52636f)",
+  service: "var(--gamma-muted, #5f636b)",
 }
 
 const BRAND_TINT: Partial<Record<BuiltinTraceIconId, string>> = {
   kubernetes: "#326ce5",
-  github: "var(--gamma-ink, #24292f)",
+  github: "var(--gamma-ink, #0f1115)",
   gitlab: "#e24329",
   stripe: "#635bff",
   aws: "#d97706",
@@ -177,8 +177,8 @@ export function TraceSpanIcon({
           height: boxSize,
           flexShrink: 0,
           borderRadius: 4,
-          background: "var(--gamma-surface, #ffffff)",
-          border: "1px solid color-mix(in srgb, var(--gamma-border, #d6dfdc) 80%, transparent)",
+          background: "var(--gamma-surface, #f3f2ef)",
+          border: "1px solid color-mix(in srgb, var(--gamma-border, #d2d2d1) 80%, transparent)",
           overflow: "hidden",
         }}
       >
@@ -217,8 +217,8 @@ export function TraceSpanIcon({
         flexShrink: 0,
         borderRadius: 4,
         color: tint,
-        background: `color-mix(in srgb, ${tint} 11%, var(--gamma-surface, #ffffff))`,
-        border: `1px solid color-mix(in srgb, ${tint} 22%, var(--gamma-border, #d6dfdc))`,
+        background: `color-mix(in srgb, ${tint} 11%, var(--gamma-surface, #f3f2ef))`,
+        border: `1px solid color-mix(in srgb, ${tint} 22%, var(--gamma-border, #d2d2d1))`,
         fontSize: 9.5,
         fontWeight: 700,
         lineHeight: 1,

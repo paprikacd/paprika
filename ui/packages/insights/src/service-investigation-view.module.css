@@ -245,7 +245,7 @@
 }
 
 .plotSvg:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 2px;
   border-radius: var(--gamma-radius-control, 4px);
 }
@@ -404,7 +404,7 @@
 }
 
 .rowSelectBtn:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
 
@@ -440,11 +440,11 @@
 }
 
 .coverageComplete {
-  background: var(--gamma-status-ok, #15803d);
+  background: var(--gamma-status-ok, #4b9864);
 }
 
 .coveragePartial {
-  background: var(--gamma-status-warning, #b45309);
+  background: var(--gamma-status-warning, #986111);
 }
 
 .statusBanner {
@@ -457,7 +457,7 @@
 }
 
 .statusBannerError {
-  border-color: var(--gamma-status-critical, #b91c1c);
+  border-color: var(--gamma-status-critical, #7f0a12);
 }
 
 /* Tablet & narrow 390px deliberate priority ordering (Study 08):

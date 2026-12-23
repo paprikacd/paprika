@@ -13,19 +13,19 @@
   cursor: pointer;
 }
 .interactiveRow:focus {
-  outline: 2px solid var(--gamma-accent, #bd512d);
+  outline: 2px solid var(--gamma-accent, #0f1115);
   outline-offset: -2px;
-  background: var(--gamma-accent-soft, #f9ede6);
+  background: var(--gamma-accent-soft, #e4eef8);
 }
 .interactiveRow:hover {
-  background: var(--gamma-surface-2, #f1f2ed);
+  background: var(--gamma-surface-2, #efeeea);
 }
 
 .interactiveRow[data-filter-active] {
-  background: var(--gamma-accent-soft, #f9ede6);
+  background: var(--gamma-accent-soft, #e4eef8);
 }
 .interactiveRow[data-filter-active] td:first-child {
-  box-shadow: inset 2px 0 var(--gamma-accent, #bd512d);
+  box-shadow: inset 2px 0 var(--gamma-accent, #0f1115);
 }
 @media (forced-colors: active) {
   .interactiveRow:focus {
@@ -40,5 +40,5 @@
 .interactiveRow:hover,
 .interactiveRow:focus,
 .interactiveRow[data-filter-active] {
-  --widget-text: var(--gamma-ink, #27332e);
+  --widget-text: var(--gamma-ink, #0f1115);
 }

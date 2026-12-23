@@ -42,7 +42,7 @@
 }
 .back:focus-visible,
 .source a:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 2px;
 }
 .heading {
@@ -113,7 +113,7 @@
   color: var(--gamma-muted);
 }
 .search:focus-within {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 2px;
 }
 .search input {
@@ -215,7 +215,7 @@
   color: var(--gamma-ink);
 }
 .railItem:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: -2px;
 }
 .railItem[aria-selected="true"] {
@@ -357,7 +357,7 @@
   padding: 10px 4px 12px;
 }
 .views [role="tabpanel"]:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: -2px;
 }
 
@@ -429,7 +429,7 @@
   border: 1px solid var(--gamma-accent);
   border-radius: 6px;
   background: var(--gamma-accent);
-  color: var(--gamma-accent-ink, #fff);
+  color: var(--gamma-accent-ink, #f7f7f5);
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -447,7 +447,7 @@
 .resetStyleButton:focus-visible,
 .styleLookButton:focus-visible,
 .styleToggle:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 2px;
 }
 .randomiseTooltipButton {
@@ -638,7 +638,7 @@
   font-size: 11px;
 }
 .styleTextInput:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
 .styleSummary {
@@ -776,7 +776,7 @@
   font-weight: 600;
 }
 .sourceHead .formSwitch button:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: -2px;
 }
 .sourceFormIcon {
@@ -833,7 +833,7 @@
   scrollbar-width: thin;
 }
 .source pre:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: -2px;
 }
 .tableScroll {

@@ -157,7 +157,7 @@
 }
 
 .frameBtn:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 1px;
 }
 
@@ -211,12 +211,12 @@
 .issueBanner {
   padding: 9px 12px;
   border-radius: var(--gamma-radius-control, 4px);
-  border: 1px solid var(--gamma-status-warning, #b45309);
+  border: 1px solid var(--gamma-status-warning, #986111);
   font-size: 11.5px;
 }
 
 .issueBannerBlocking {
-  border-color: var(--gamma-status-critical, #b91c1c);
+  border-color: var(--gamma-status-critical, #7f0a12);
 }
 
 .notice {

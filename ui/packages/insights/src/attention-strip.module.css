@@ -46,7 +46,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.resumeButton:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: 1px; }
+.resumeButton:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 1px; }
 /* The separators are text in the DOM (aria-hidden), so copy and innerText read as one sentence. */
 .separator { color: var(--gamma-muted); }
 .chips {
@@ -101,7 +101,7 @@
 .chip:hover { border-color: var(--gamma-accent); }
 .chip { flex: none; }
 /* The focus ring sits inside the chip: the chip row clips its overflow, so an outside ring would be cut off. */
-.chip:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: -2px; }
+.chip:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: -2px; }
 .chipArrow { flex: none; color: var(--gamma-muted); }
 
 /*
@@ -180,7 +180,7 @@
 /* A chip's widget is outlined briefly after the chip reveals it. Set by attention-strip.tsx. */
 /* cssmodules-pure-ignore */
 :global([data-attention-target]) {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: -2px;
   transition: outline-color 300ms ease-out;
 }

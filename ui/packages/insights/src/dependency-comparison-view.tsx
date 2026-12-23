@@ -94,9 +94,9 @@ function WindowGraph({
           const isSelected = edge.canonicalKey === selectedEdgeKey;
           const stroke =
             edge.status === "newly_observed"
-              ? "var(--gamma-status-warning, #b45309)"
+              ? "var(--gamma-status-warning, #986111)"
               : edge.status === "no_longer_observed"
-                ? "var(--gamma-status-critical, #b91c1c)"
+                ? "var(--gamma-status-critical, #7f0a12)"
                 : "var(--gamma-muted)";
           return (
             <line
@@ -135,7 +135,7 @@ function WindowGraph({
                     ? "var(--gamma-accent-soft, color-mix(in srgb, var(--gamma-accent) 16%, var(--gamma-surface)))"
                     : "var(--gamma-surface)"
                 }
-                stroke={highlighted ? "var(--gamma-accent, #2563eb)" : "var(--gamma-border)"}
+                stroke={highlighted ? "var(--gamma-accent, #0f1115)" : "var(--gamma-border)"}
                 strokeWidth={highlighted ? 1.5 : 1}
               />
               <text

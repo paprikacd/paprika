@@ -8,7 +8,7 @@
   color: var(--widget-text, var(--gamma-ink));
   font-size: 12px;
   /* Pale tints of shared series slots 1-6 for pie and treemap tiles (they index modulo six). The share of colour is per theme. */
-  --record-tint: 45%;
+  --record-tint: 43%;
   --record-color-0: color-mix(in srgb, var(--gamma-series-1) var(--record-tint), #ffffff);
   --record-color-1: color-mix(in srgb, var(--gamma-series-2) var(--record-tint), #ffffff);
   --record-color-2: color-mix(in srgb, var(--gamma-series-3) var(--record-tint), #ffffff);
@@ -167,8 +167,8 @@
 .recordRowContext { display: flex; flex-direction: column; gap: 3px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--gamma-border); }
 .recordTooltip { width: min(360px, calc(100vw - 24px)); }
 .wrapper[data-record-table] tbody tr { transition: background-color 120ms ease; }
-.wrapper[data-record-table] tbody tr:hover { background: color-mix(in srgb, var(--gamma-accent, #53876a) 5%, transparent); }
-.wrapper[data-record-table] td[data-record-cell-row]:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-accent, #53876a) 35%, transparent); border-radius: 2px; }
+.wrapper[data-record-table] tbody tr:hover { background: color-mix(in srgb, var(--gamma-accent, #0f1115) 5%, transparent); }
+.wrapper[data-record-table] td[data-record-cell-row]:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gamma-accent, #0f1115) 35%, transparent); border-radius: 2px; }
 .wrapper td[data-record-cell-row] svg { pointer-events: none; }
 .cellOverflow { color: var(--gamma-muted); font-size: 10px; }
 .visualCell[data-cell-missing] { color: var(--gamma-muted); }
@@ -431,7 +431,7 @@
   min-height: 0;
   flex: 1;
   /* Pale tints of shared series slots 1-6 for pie and treemap tiles (they index modulo six). The share of colour is per theme. */
-  --record-tint: 45%;
+  --record-tint: 43%;
   --record-color-0: color-mix(in srgb, var(--gamma-series-1) var(--record-tint), #ffffff);
   --record-color-1: color-mix(in srgb, var(--gamma-series-2) var(--record-tint), #ffffff);
   --record-color-2: color-mix(in srgb, var(--gamma-series-3) var(--record-tint), #ffffff);
@@ -454,7 +454,7 @@
 }
 .treemap g[data-treemap-active="true"] rect,
 .treemap g[data-treemap-filtered="true"] rect {
-  stroke: var(--gamma-ink, #1d2c25);
+  stroke: var(--gamma-ink, #0f1115);
   stroke-width: 2;
   filter: brightness(1.04);
 }
@@ -481,8 +481,8 @@
   height: 11px;
   border-radius: 2px;
   transform: translateX(-50%);
-  background: var(--gamma-ink, #1d2c25);
-  box-shadow: 0 0 0 1.5px var(--gamma-surface, #fff);
+  background: var(--gamma-ink, #0f1115);
+  box-shadow: 0 0 0 1.5px var(--gamma-surface, #f3f2ef);
 }
 .tooltipMeterLabel {
   flex-shrink: 0;
@@ -511,7 +511,7 @@
   transition: background-color 120ms ease, color 120ms ease;
 }
 .matrix th[data-matrix-crosshair="true"] {
-  background: color-mix(in srgb, var(--gamma-accent, #53876a) 13%, transparent);
+  background: color-mix(in srgb, var(--gamma-accent, #0f1115) 13%, transparent);
   color: var(--gamma-ink);
   font-weight: 650;
 }
@@ -525,7 +525,7 @@
 .matrix td[data-matrix-active="true"] {
   position: relative;
   z-index: 1;
-  box-shadow: inset 0 0 0 2px var(--gamma-ink, #1d2c25);
+  box-shadow: inset 0 0 0 2px var(--gamma-ink, #0f1115);
   filter: brightness(1.06);
 }
 .matrix tbody[data-matrix-has-filter="true"] tr:not([data-matrix-row-filtered="true"]) {
@@ -536,7 +536,7 @@
   opacity: 0.92;
 }
 .matrix tbody tr[data-matrix-row-filtered="true"] th {
-  box-shadow: inset 2px 0 0 0 var(--gamma-accent, #b65332);
+  box-shadow: inset 2px 0 0 0 var(--gamma-accent, #0f1115);
   font-weight: 700;
 }
 [data-cell-size="compact"] .matrix td {
@@ -684,7 +684,7 @@
   opacity: 0.32;
 }
 .recordChart[data-record-has-filter="true"] [data-record-mark][data-record-filtered="true"] {
-  stroke: var(--gamma-ink, #1d2c25);
+  stroke: var(--gamma-ink, #0f1115);
   stroke-width: 1.5;
 }
 @media (forced-colors: active) {
@@ -710,7 +710,7 @@
 .compactRecordTitle h3 { flex: 1; }
 .compactRecordDescription { flex: 0 0 auto; font-size: 11px; color: var(--widget-text, var(--gamma-muted)); }
 .compactRecordDescription summary { min-height: 24px; cursor: pointer; line-height: 24px; }
-.compactRecordDescription summary:focus-visible { outline: 2px solid var(--gamma-accent); outline-offset: 2px; }
+.compactRecordDescription summary:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 2px; }
 .compactRecordDescription[open] { flex-basis: 100%; }
 .compactRecordDescription > span { display: block; line-height: 1.4; padding-bottom: 4px; overflow-wrap: anywhere; }
 

@@ -1243,7 +1243,7 @@ export function RecordMatrix({
       }
     }
     return {
-      background: `color-mix(in srgb, var(--gamma-accent, #53876a) ${Math.round(10 + progress * 52)}%, var(--gamma-bg, white))`,
+      background: `color-mix(in srgb, var(--gamma-accent, #0f1115) ${Math.round(10 + progress * 52)}%, var(--gamma-bg, white))`,
     }
   }
 
@@ -1251,7 +1251,7 @@ export function RecordMatrix({
     ? densityRampGradient(colorRamp, resolvedTheme)
     : paletteAccent
       ? `linear-gradient(90deg, color-mix(in srgb, ${paletteAccent} 14%, var(--gamma-bg, white)), ${paletteAccent})`
-      : "linear-gradient(90deg, color-mix(in srgb, var(--gamma-accent, #53876a) 12%, var(--gamma-bg, white)), color-mix(in srgb, var(--gamma-accent, #53876a) 62%, var(--gamma-bg, white)))"
+      : "linear-gradient(90deg, color-mix(in srgb, var(--gamma-accent, #0f1115) 12%, var(--gamma-bg, white)), color-mix(in srgb, var(--gamma-accent, #0f1115) 62%, var(--gamma-bg, white)))"
 
   const rowFiltered = ys.map((_, yIndex) =>
     xs.some((__, xIndex) => {
