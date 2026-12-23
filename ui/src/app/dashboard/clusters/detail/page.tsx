@@ -1,5 +1,7 @@
 import { Suspense } from "react"
 
+import { PageLoading } from "@/components/line/page-head"
+
 import { ClusterDetailView } from "./cluster-detail-view"
 
 export const metadata = {
@@ -13,15 +15,7 @@ export const metadata = {
  */
 export default function ClusterDetailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="px-5 pt-4 pb-8">
-          <p role="status" className="text-reason text-muted-foreground">
-            Loading cluster
-          </p>
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoading title="Cluster">Reading the cluster</PageLoading>}>
       <ClusterDetailView />
     </Suspense>
   )

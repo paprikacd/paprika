@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { ClustersClient } from "@/app/dashboard/clusters/clusters-view"
@@ -153,7 +153,7 @@ describe("ClustersView", () => {
 
     expect(
       await screen.findByText(
-        "No cluster in this scope has an application targeting it.",
+        "No application in this scope targets a cluster.",
       ),
     ).toBeInTheDocument()
   })
@@ -171,9 +171,10 @@ describe("ClustersView", () => {
     // Registrations are their own read, so the board draws them; only the
     // node and pod counts are withheld, with the server's sentence explaining
     // why rather than a pair of zeros.
-    expect(await screen.findByText("Registered clusters")).toBeInTheDocument()
-    expect(screen.getByText(/Node and pod counts are unavailable/)).toBeInTheDocument()
-    expect(screen.queryByText(/nodes ready/)).not.toBeInTheDocument()
+    const table = await screen.findByRole("table", { name: "Registered clusters" })
+    expect(within(table).getAllByText("Not known").length).toBeGreaterThan(0)
+    expect(screen.getByText(/Nodes and pods cannot be counted: cluster inventory collection is not configured/)).toBeInTheDocument()
+    expect(screen.queryByText(/^nodes/)).not.toBeInTheDocument()
     expect(fake.listClusters).toHaveBeenCalledTimes(1)
   })
 
@@ -193,10 +194,12 @@ describe("ClustersView", () => {
       ]),
     )
 
-    expect(await screen.findByText("1/2")).toBeInTheDocument()
-    expect(screen.getByText("7/9")).toBeInTheDocument()
-    expect(screen.getByText("Connected")).toBeInTheDocument()
-    expect(screen.getByText(/v1.31.4/)).toBeInTheDocument()
+    expect(await screen.findByText("nodes, 1 ready")).toBeInTheDocument()
+    expect(screen.getByText("1 of 2")).toBeInTheDocument()
+    expect(screen.getByText("of 9 pods run").nextElementSibling).toHaveTextContent("7")
+    expect(screen.getAllByText("Connected")).toHaveLength(2)
+    expect(screen.getByText(/Kubernetes v1.31.4/)).toBeInTheDocument()
+    expect(screen.getByText("One cluster is connected, and 24 applications target it.")).toBeInTheDocument()
   })
 
   it("badges stale inventory with its age instead of presenting it as current", async () => {
@@ -218,7 +221,7 @@ describe("ClustersView", () => {
     )
 
     expect(
-      await screen.findByText("inventory stale · 2m old"),
+      await screen.findByText("The machine counts are 2 min old"),
     ).toBeInTheDocument()
     // An unreported version is empty on the wire, which is unambiguous; the
     // console says so rather than printing a fabricated one.
@@ -230,9 +233,9 @@ describe("ClustersView", () => {
   it("keeps the registration visible when inventory is forbidden", async () => {
     renderView(client({ state: DataState.FORBIDDEN }, [registration()]))
 
-    expect(await screen.findByText("Registered clusters")).toBeInTheDocument()
-    expect(screen.getByText("Connected")).toBeInTheDocument()
-    expect(screen.queryByText(/nodes ready/)).not.toBeInTheDocument()
+    expect(await screen.findByRole("table", { name: "Registered clusters" })).toBeInTheDocument()
+    expect(screen.getAllByText("Connected")).toHaveLength(2)
+    expect(screen.queryByText(/^nodes/)).not.toBeInTheDocument()
   })
 
   it("renders management policies so the ceiling is visible", async () => {
@@ -246,6 +249,7 @@ describe("ClustersView", () => {
       name: "Management policies",
     })
     expect(within(policies).getByText("Observe")).toBeInTheDocument()
+    expect(within(policies).getAllByText("Not allowed")).toHaveLength(5)
   })
 
   it("says a policy-free cluster will not be touched rather than showing nothing", async () => {
@@ -255,7 +259,7 @@ describe("ClustersView", () => {
 
     expect(
       await screen.findByText(
-        "policies: none — Paprika will not read or write this cluster",
+        "Paprika may do nothing here. It will not read or write this cluster.",
       ),
     ).toBeInTheDocument()
   })
@@ -295,9 +299,9 @@ describe("ClustersView", () => {
       ]),
     )
 
-    expect(await screen.findByText("CPU")).toBeInTheDocument()
-    expect(screen.getByText("Memory")).toBeInTheDocument()
-    expect(screen.getByText(/satellite · autonomy Failover/)).toBeInTheDocument()
+    expect(await screen.findByText("1.5 in use, 2.0 reserved, of 4.0 cores")).toBeInTheDocument()
+    expect(screen.getByText("no metrics API")).toBeInTheDocument()
+    expect(screen.getByText(/Its agent: autonomy Failover, Connected, seen 30 s ago/)).toBeInTheDocument()
     expect(screen.queryByText(/state not reported/)).not.toBeInTheDocument()
   })
 
@@ -312,7 +316,23 @@ describe("ClustersView", () => {
     )
 
     expect(
-      await screen.findByText(/satellite · autonomy Delegated · state not reported/),
+      await screen.findByText(/Its agent: autonomy Delegated, state not reported, never seen/),
     ).toBeInTheDocument()
+  })
+
+  it("puts a cluster that cannot be reached first and draws the one you pick", async () => {
+    renderView(
+      client({ state: DataState.OK }, [
+        registration(),
+        registration({ identity: { namespace: "clusters", name: "edge" }, displayName: "edge", connection: FleetConnectionState.UNHEALTHY }),
+      ]),
+    )
+
+    const table = await screen.findByRole("table", { name: "Registered clusters" })
+    expect(within(table).getAllByRole("rowheader").map((cell) => within(cell).getByRole("link").textContent)).toEqual(["edge", "prod-eu-1"])
+    expect(screen.getByText("1 of 2 clusters is connected, and 48 applications target them.")).toBeInTheDocument()
+    expect(screen.getByRole("region", { name: /^edge, and what Paprika may do/ })).toBeInTheDocument()
+    fireEvent.click(within(table).getByRole("button", { name: "Show prod-eu-1 above" }))
+    expect(screen.getByRole("region", { name: /^prod-eu-1, and what Paprika may do/ })).toBeInTheDocument()
   })
 })
