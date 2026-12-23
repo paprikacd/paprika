@@ -1,0 +1,90 @@
+.frame {
+  --track: 5px;
+  position: relative;
+  margin-top: 20px;
+}
+.entry {
+  position: absolute;
+  top: 12px;
+  left: -8px;
+  width: 24px;
+  height: var(--track);
+  background: var(--gamma-ink);
+}
+.line {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stop.stop {
+  position: relative;
+  flex: 1 0 auto;
+  min-width: 112px;
+  padding: 36px 20px 6px 0;
+  border: 0;
+  background: none;
+  color: var(--gamma-muted);
+  font-family: var(--gamma-font-name);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: left;
+  white-space: nowrap;
+}
+.stop:only-child {
+  flex-grow: 1;
+}
+.stop::before {
+  content: "";
+  position: absolute;
+  top: 12px;
+  right: 0;
+  left: 0;
+  height: var(--track);
+  background: var(--gamma-ink);
+}
+.stop::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 4px;
+  box-sizing: border-box;
+  width: 15px;
+  height: 15px;
+  border: 3px solid var(--gamma-ink);
+  border-radius: 50%;
+  background: var(--gamma-bg);
+}
+.stop:hover,
+.stop[aria-selected="true"] {
+  color: var(--gamma-ink);
+}
+.stop.stop[aria-selected="true"] {
+  font-size: 21px;
+}
+/* Where the line has stopped: the one red mark on the page. */
+.stop[aria-selected="true"]::after {
+  top: 1px;
+  left: 0;
+  width: 27px;
+  height: 27px;
+  border: 3px solid var(--gamma-bg);
+  background: var(--gamma-action);
+  box-shadow: inset 0 0 0 2px var(--gamma-bg), 0 0 0 2px var(--gamma-action);
+  scale: .84;
+}
+.stop:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: -2px;
+}
+@media (max-width: 1023px) {
+  .entry {
+    left: 0;
+  }
+}
+@media (pointer: coarse) {
+  .stop {
+    min-height: 68px;
+  }
+}

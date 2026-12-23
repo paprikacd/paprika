@@ -1,0 +1,221 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+  padding-top: 18px;
+  container-type: inline-size;
+}
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px;
+  gap: 32px 44px;
+}
+.chart {
+  min-width: 0;
+}
+.from {
+  margin: 0 0 8px;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.from a {
+  color: var(--gamma-accent-text);
+}
+.example {
+  margin: 0;
+}
+.preview {
+  height: var(--example-height);
+  min-width: 0;
+  transition: height 180ms ease-out;
+}
+.example[data-kind="stat"] .preview {
+  max-width: 420px;
+}
+.preview :global([data-testid="dashboard-canvas"]) {
+  height: 100%;
+}
+.loading {
+  margin: 0;
+  padding-top: 24px;
+  color: var(--gamma-muted);
+  font-size: 14px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px 44px;
+}
+.advice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.advice p {
+  max-width: 60ch;
+  margin: 0;
+  padding-right: 24px;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  line-height: 21px;
+}
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 4px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.examples button {
+  display: block;
+  width: 100%;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--gamma-ink);
+  text-align: left;
+}
+.examples strong {
+  display: inline;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+  font-family: var(--gamma-font-name);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.examples button[aria-pressed="true"] strong {
+  border-bottom-color: var(--gamma-ink);
+}
+.examples button[aria-pressed="false"] strong {
+  color: var(--gamma-muted);
+}
+.examples button:hover strong {
+  color: var(--gamma-ink);
+}
+.examples small {
+  display: block;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.quiet.quiet {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gamma-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+.quiet:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.formSwitch {
+  display: flex;
+  gap: 16px;
+  margin: 0 12px;
+}
+.formSwitch.formSwitch button {
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gamma-muted);
+  font-size: 14px;
+}
+.formSwitch button:hover,
+.formSwitch button[aria-checked="true"] {
+  color: var(--gamma-ink);
+}
+.formSwitch button[aria-checked="true"] {
+  text-decoration: underline 2px;
+  text-underline-offset: 6px;
+}
+.unavailable {
+  margin: 0 0 8px;
+  color: var(--gamma-muted);
+  font-size: 14px;
+}
+.source pre {
+  max-height: 420px;
+  margin: 6px 0 0;
+  padding: 12px 0;
+  overflow: auto;
+  border-top: 1px solid var(--gamma-border);
+  color: var(--gamma-ink);
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  font-size: 12.5px;
+  line-height: 19px;
+  scrollbar-width: thin;
+}
+.source pre:focus-visible,
+.tableScroll:focus-visible,
+.examples button:focus-visible,
+.from a:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: 2px;
+}
+.tableScroll {
+  overflow-x: auto;
+}
+.settings {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+.settings th,
+.settings td {
+  padding: 8px 20px 8px 0;
+  border-bottom: 1px solid var(--gamma-border);
+  text-align: left;
+  vertical-align: top;
+}
+.settings thead th {
+  color: var(--gamma-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.settings tbody th {
+  font-weight: 500;
+  white-space: nowrap;
+}
+.settings code {
+  margin-left: 10px;
+  color: var(--gamma-muted);
+  font-family: var(--gamma-font-code, ui-monospace, monospace);
+  font-size: 12px;
+  font-weight: 400;
+}
+.settings td:last-child {
+  max-width: 60ch;
+  color: var(--gamma-muted);
+}
+@container (max-width: 860px) {
+  .top,
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (max-width: 520px) {
+  .advice {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .settings code {
+    display: block;
+    margin-left: 0;
+  }
+}
+@media (pointer: coarse) {
+  .examples button,
+  .formSwitch button,
+  .quiet {
+    min-height: 44px;
+  }
+}
