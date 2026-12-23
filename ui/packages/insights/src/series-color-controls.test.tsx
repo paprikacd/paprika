@@ -27,7 +27,7 @@ const checkoutSlot = identitySlot("service=checkout");
 function openStyle(widget: Widget, result?: QueryResult) {
   const onApply = vi.fn();
   render(<WidgetEditor {...editorProps({ widget, providers, result, onApply })} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   return onApply;
 }
 const applied = (onApply: ReturnType<typeof vi.fn>) => onApply.mock.lastCall![0] as Widget;

@@ -847,8 +847,11 @@ function InsightsWorkspace({
   const fullView = isFullView(panel)
   // Where a full view's "Dashboards" goes: the list of them in a host with a menu, the open dashboard beside our own.
   const leaveView = hosted ? () => openBuilderPanel("dashboards") : close
-  // A chart being edited waits under Explore, so leaving Explore goes back to it.
-  const leaveExplorer = hosted && panel !== "widget" ? leaveView : () => setExploring(false)
+  // Explore lies over what was open: the dashboard with its panel or the chart being edited, or the list of dashboards.
+  const leaveExplorer = () => {
+    setExploring(false)
+    if (fullView && panel !== "dashboards") close()
+  }
   const openWithPanel = async (item: Dashboard, next: "history" | "source" | "manage") => {
     if (await openDashboard(item)) openBuilderPanel(next)
   }

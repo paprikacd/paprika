@@ -1458,24 +1458,13 @@
 .lazyFailure h3:focus-visible { outline: 2px solid var(--gamma-focus); outline-offset: 3px; }
 
 /* Footprint of the focused widget editor (editor.module.css: 100dvh, 76px header, preview and settings columns) while its chunk loads. */
-.editorSkeleton { display: flex; flex-direction: column; min-height: 100dvh; min-width: 0; background: var(--gamma-page); }
-.editorSkeletonHeader {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  min-height: 76px;
-  padding: 12px 24px;
-  border-bottom: 1px solid var(--gamma-border);
-  background: var(--gamma-surface);
-}
-.editorSkeletonHeader p { margin: 0; color: var(--gamma-muted); font-size: 12px; }
-.editorSkeletonBody { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 31vw, 460px); flex: 1; min-height: 0; }
-.editorSkeletonMain { display: grid; grid-template-rows: minmax(280px, 1fr) minmax(220px, .8fr); min-width: 0; }
-.editorSkeletonPreview { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; padding: 20px 24px 24px; }
-.editorSkeletonPreviewHeading { display: flex; align-items: center; height: 1.45em; font-size: 12px; }
+.editorSkeleton { display: flex; flex-direction: column; height: max(740px, calc(var(--insights-viewport-height, 100dvh) - 32px)); min-width: 0; }
+.editorSkeletonHeader { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 148px; }
+.editorSkeletonHeader p { margin: 0; color: var(--gamma-muted); font-size: 16px; }
+.editorSkeletonBody { display: grid; flex: 1; grid-template: minmax(240px, 1.15fr) minmax(220px, 1fr) / minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px; min-height: 0; }
+.editorSkeletonPreview { grid-column: 1 / -1; display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 50px 0 16px; }
 .editorSkeletonPreviewCanvas { flex: 1; min-height: 0; min-width: 0; }
-.editorSkeletonQuery { min-width: 0; padding: 16px 24px; border-top: 1px solid var(--gamma-border); }
-.editorSkeletonSettings { display: grid; align-content: start; gap: 12px; padding: 16px; border-left: 1px solid var(--gamma-border); min-width: 0; }
+.editorSkeletonColumn { display: grid; align-content: start; gap: 12px; min-width: 0; padding: 20px 4px; border-top: 2px solid var(--gamma-ink); }
 .skeletonBar { display: block; height: 10px; width: 160px; border-radius: 4px; background: var(--gamma-surface-2); }
 .skeletonBlock { display: block; height: 180px; border-radius: 6px; background: var(--gamma-surface-2); }
 
