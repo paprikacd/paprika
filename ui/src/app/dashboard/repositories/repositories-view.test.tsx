@@ -80,11 +80,9 @@ describe("RepositoriesView", () => {
     render(<RepositoriesView />)
 
     expect(
-      screen.getByRole("heading", { name: "Repository inventory" }),
+      screen.getByRole("heading", { name: "There is no list of repositories" }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(/no repository inventory/i),
-    ).toBeInTheDocument()
+    expect(screen.getByText("57 applications from 3 kinds of source. 41 come from Git.")).toBeInTheDocument()
     // Nothing pretends to be a repository count.
     expect(screen.queryByText("41 repositories")).not.toBeInTheDocument()
   })
@@ -104,7 +102,7 @@ describe("RepositoriesView", () => {
     render(<RepositoriesView />)
 
     expect(
-      screen.getByText("No application in this scope reports a source type."),
+      screen.getByText("No application in this scope says where it comes from"),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole("table", { name: "Applications by source type" }),

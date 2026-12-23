@@ -69,6 +69,8 @@ describe("VirtualStreamRecordList", () => {
         jumpToken={0}
         workerActive
         gzipActive
+        encodedBytes={1_000}
+        decodedBytes={4_000}
         onRequestViewport={onRequestViewport}
         onFilterEntity={vi.fn()}
         onPinEntity={vi.fn()}
@@ -80,7 +82,7 @@ describe("VirtualStreamRecordList", () => {
     const mountedRows = container.querySelectorAll("button[aria-expanded]")
     expect(mountedRows.length).toBeGreaterThan(10)
     expect(mountedRows.length).toBeLessThanOrEqual(25)
-    expect(screen.getByText(/Virtualized · .* DOM rows mounted · 5,000 of 10,000 buffered · worker \+ gzip/)).toBeInTheDocument()
+    expect(screen.getByText(/5,000 of 10,000 signals kept here, sent 4\.0 times smaller/)).toBeInTheDocument()
 
     // Scroll deep into the 5,000-row virtual space -> triggers Worker sliding window fetch
     const scroller = container.querySelector('[data-virtual-list="stream-records"]') as HTMLDivElement

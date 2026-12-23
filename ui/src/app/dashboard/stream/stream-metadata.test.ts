@@ -41,9 +41,9 @@ describe("extractRecordMetadata", () => {
     expect(badgeLabels).toContain("canary · v2.15.0-rc2")
 
     const groupTitles = meta.groups.map((g) => g.title)
-    expect(groupTitles).toContain("HTTP & Network")
-    expect(groupTitles).toContain("Kubernetes & Rollout")
-    expect(groupTitles).toContain("Runtime & Pools")
-    expect(groupTitles).toContain("Tracing & Correlation")
+    expect(groupTitles).toContain("Request")
+    expect(groupTitles).toContain("Kubernetes and rollout")
+    expect(groupTitles).toContain("Database and runtime")
+    expect(groupTitles).toContain("Trace")
   })
 })

@@ -2,31 +2,36 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Plus, RefreshCw } from "lucide-react"
+import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useMemo, useState } from "react"
 
 import { usePublishConsoleScope } from "@/components/layout/console-header"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { ConsoleButton } from "@/components/ui/console-button"
-import { EmptyState } from "@/components/ui/empty-state"
+import { LineRule } from "@/components/line/line-link"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { PickTabs, RosterTools } from "@/components/line/roster"
+import { useReturnFocus } from "@/components/line/use-return-focus"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { SearchField } from "@/components/ui/search-field"
-import { StatusPill } from "@/components/ui/status-chip"
 import type { Workload } from "@/gen/paprika/v1/workloads_pb"
 import { getFleetClient } from "@/lib/fleet-client"
 import { parseFleetQuery } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, FOCUSED_REFRESH_INTERVAL_MS } from "@/lib/fleet-refresh"
-import { useMediaQuery } from "@/lib/use-media-query"
-import { cn } from "@/lib/utils"
-import { workloadInventoryInterval, type WorkloadObservation } from "./workload-observation"
+import { providerName } from "../compute/compute-model"
+import { ageText } from "../compute/machine-model"
+import { inTrouble, phaseWord, workloadsSay } from "./life"
 import { WorkloadDetail } from "./workload-detail"
 import { WorkloadForm, type WorkloadAction } from "./workload-form"
-import { placement, projectFacets, tone, type WorkloadClient } from "./workload-model"
-import { PageBody, PageHead } from "@/components/line/page-head"
+import { projectFacets, type WorkloadClient } from "./workload-model"
+import { workloadInventoryInterval, type WorkloadObservation } from "./workload-observation"
+import { WorkloadTable } from "./workload-table"
 
 const empty: Workload[] = []
 const phases = ["Pending", "Provisioning", "Ready", "Degraded", "Failed", "Terminating"]
-const selectStyle = "h-[34px] min-w-0 max-w-full border border-rule bg-card px-2 text-sm pointer-coarse:h-11"
-const needsAttention = (w: Workload) => w.phase === "Failed" || w.phase === "Degraded"
+const selectStyle = "h-[34px] min-w-0 max-w-full rounded-[4px] border border-rule-strong bg-card px-2 text-console pointer-coarse:h-11"
+// Trouble first, then what is on its way, then what is well.
+const order = ["Failed", "Degraded", "Provisioning", "Pending", "Ready", "Terminating"]
 
 function inventoryInterval(workloads: Workload[] = empty) {
   return workloads.some(w => !w.phase || ["Pending", "Provisioning", "Terminating"].includes(w.phase))
@@ -59,140 +64,102 @@ export function WorkloadsView({ client = getFleetClient() }: { client?: Workload
   usePublishConsoleScope({ facets, refreshedAt: list.dataUpdatedAt || undefined, isRefreshing: list.isFetching, intervalMs: listInterval(items, list.isError) })
   const [phase, setPhase] = useState("")
   const [provider, setProvider] = useState("")
-  const [selectedUid, setSelectedUid] = useState("")
-  const [inspecting, setInspecting] = useState(false)
   const [action, setAction] = useState<WorkloadAction | null>(null)
-  const [notice, setNotice] = useState("")
-  const narrow = useMediaQuery("(max-width: 1279px)")
-  const selection = useRef<HTMLButtonElement>(null)
-  const inventory = useRef<HTMLDivElement>(null)
-  const inspector = useRef<HTMLDivElement>(null)
-  const focusAfterChange = useRef<"inventory" | "inspector" | null>(null)
-  const listScroll = useRef(0)
+  // What the last action did, and the workload it was about.
+  const [notice, setNotice] = useState({ text: "", uid: "" })
+  const opened = params.get("workload") ?? ""
+  useReturnFocus(opened)
+
+  function hrefFor(uid: string) {
+    const next = new URLSearchParams(params.toString())
+    if (uid) next.set("workload", uid)
+    else next.delete("workload")
+    const query = next.toString()
+    return "/dashboard/workloads/" + (query ? "?" + query : "")
+  }
+  const refresh = () => void qc.invalidateQueries({ queryKey: ["workloads"] })
+  const form = action && <WorkloadForm action={action} client={client} onClose={() => setAction(null)} onSuccess={(message, uid, runName) => {
+    if (uid) {
+      const until = Date.now() + FOCUSED_REFRESH_INTERVAL_MS
+      setObservation(runName ? { kind: "run", uid, name: runName, until } : { kind: "create", uid, until })
+    }
+    setNotice({ text: message, uid: uid ?? (action.kind === "create" ? "" : action.target.uid) })
+    setAction(null)
+    refresh()
+  }}/>
+
+  const target = items.find(item => item.uid === opened)
+  const said = notice.text && (!opened || notice.uid === opened) ? <p role="status" className="pt-3 font-medium">{notice.text}</p> : null
+  if (opened && list.isSuccess) {
+    return <>
+      {target
+        ? <WorkloadDetail key={target.uid} target={target} client={client} observation={target.uid === observation?.uid ? observation : undefined} notice={said} back={hrefFor("")} onAction={setAction}/>
+        : <>
+          <PageHead title="Workload" crumbs={[{ label: "Workload" }]} line={false} actions={<Link href={hrefFor("")} className={consoleButtonClass()}>All workloads</Link>}/>
+          {said}
+          <LineState kind="empty" title="This workload is not here any more" className="mt-6">It has ended, or it is in a namespace you are not looking at.</LineState>
+        </>}
+      {form}
+    </>
+  }
 
   const unsupportedScope = scope.clusters.length > 0 || scope.stages.length > 0
   const scoped = unsupportedScope ? empty : items.filter(w => !scope.projects.length || scope.projects.some(p => p.namespace === w.namespace && p.name === w.project))
   const term = scope.q.trim().toLowerCase()
   const filtered = scoped.filter(w =>
-    (!phase || (phase === "attention" ? needsAttention(w) : w.phase === phase)) &&
+    (!phase || (phase === "attention" ? inTrouble(w) : w.phase === phase)) &&
     (!provider || w.adapter === provider) &&
     (!term || [w.name, w.namespace, w.project, w.adapter, w.image, w.region].some(x => x.toLowerCase().includes(term)))
-  )
+  ).sort((a, b) => order.indexOf(a.phase) - order.indexOf(b.phase) || a.name.localeCompare(b.name))
   const providers = [...new Set(scoped.map(w => w.adapter).filter(Boolean))].sort()
-  const selected = filtered.find(w => w.uid === selectedUid) ?? filtered[0]
-  const detailOnly = narrow && inspecting && !!selected && selected.uid === selectedUid
-
-  useLayoutEffect(() => {
-    if (detailOnly && focusAfterChange.current === "inspector") {
-      inspector.current?.focus({ preventScroll: true })
-      window.scrollTo(0, 0)
-      focusAfterChange.current = null
-    } else if (!detailOnly && focusAfterChange.current === "inventory") {
-      window.scrollTo(0, listScroll.current)
-      const target = selection.current ?? inventory.current
-      target?.focus({ preventScroll: true })
-      focusAfterChange.current = null
-    }
-  }, [detailOnly])
-
-  function openWorkload(w: Workload) {
-    if (narrow) {
-      listScroll.current = window.scrollY
-      focusAfterChange.current = "inspector"
-    }
-    setSelectedUid(w.uid)
-    setInspecting(true)
-  }
-  function backToInventory() {
-    focusAfterChange.current = "inventory"
-    setInspecting(false)
-  }
+  const measured = scoped.filter(w => w.usage)
+  const oldest = Math.min(...measured.map(w => Date.parse(w.usage?.observedAt ?? "")).filter(Number.isFinite))
   function clearFilters() {
     setPhase("")
     setProvider("")
     setSearch("")
   }
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["workloads"] })
-  const count = (value: number) => list.isSuccess ? value : "—"
-  const counts = [
-    ["Workloads", count(scoped.length)], ["Ready", count(scoped.filter(w => w.phase === "Ready").length)],
-    ["Needs attention", count(scoped.filter(needsAttention).length)], ["With usage samples", count(scoped.filter(w => w.usage).length)],
-  ] as const
 
   return <div className="min-w-0">
-    {!detailOnly && <PageHead
+    <PageHead
       title="Workloads"
-      say={<dl aria-label="Workload counts" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        {counts.map(([label, value]) => <div key={label} className="inline-flex flex-row-reverse items-baseline gap-1">
-          <dt>{label === "Needs attention" && list.isSuccess ? <button
-            className="text-steel-700 underline decoration-dotted underline-offset-4 hover:decoration-solid"
-            aria-pressed={phase === "attention"} onClick={() => setPhase(phase === "attention" ? "" : "attention")}>{label}</button> : label}</dt>
-          <dd className="font-semibold text-foreground tabular-nums">{value}</dd>
-        </div>)}
-      </dl>}
+      line={false}
+      say={list.isSuccess && !unsupportedScope ? workloadsSay(scoped) : undefined}
       actions={<>
-        <ConsoleButton aria-label="Refresh workloads" onClick={refresh}><RefreshCw size={14} aria-hidden/></ConsoleButton>
+        <Link href={`/dashboard/compute/${namespace && `?namespace=${encodeURIComponent(namespace)}`}`} className={consoleButtonClass("quiet")}>The machines under them</Link>
+        <ConsoleButton aria-label="Refresh workloads" className="w-9 px-0 pointer-coarse:w-11 pointer-coarse:px-0" onClick={refresh}><RefreshCw size={15} aria-hidden/></ConsoleButton>
         <ConsoleButton tone="primary" onClick={() => setAction({ kind: "create", namespace: scope.projects[0]?.namespace || namespace, project: scope.projects[0]?.name ?? "" })}><Plus size={15} aria-hidden/>Create workload</ConsoleButton>
       </>}
-    />}
-    <PageBody>
-      {notice && <p role="status" className="border-l-2 border-status-healthy-line bg-card px-3 py-2 text-sm">{notice}</p>}
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.15fr)_minmax(21rem,1fr)]">
-        {!detailOnly && <div ref={inventory} tabIndex={-1} className="min-w-0">
-          <Blueprint>
-            <BoardHeader title="Workload inventory" meta={list.isSuccess ? `${filtered.length} of ${scoped.length}` : undefined}/>
-            <div className="grid grid-cols-2 gap-2 border-b border-rule p-3 sm:flex sm:flex-wrap sm:items-center">
-              <SearchField label="Filter workloads" hideLabel placeholder="Filter workloads…" value={params.get("q") ?? ""} onChange={setSearch}
-                className="col-span-2 sm:min-w-36 sm:flex-1 pointer-coarse:[&_[data-slot=search-field]]:h-11"/>
-              <select aria-label="Filter by phase" className={selectStyle} value={phase} onChange={e => setPhase(e.target.value)}>
-                <option value="">All phases</option><option value="attention">Needs attention</option>{phases.map(x => <option key={x}>{x}</option>)}
-              </select>
-              <select aria-label="Filter by provider" className={selectStyle} value={provider} onChange={e => setProvider(e.target.value)}>
-                <option value="">All providers</option>{providers.map(x => <option key={x}>{x}</option>)}
-              </select>
-            </div>
-            {list.isError ? <div role="alert" className="p-4"><strong>Inventory unavailable</strong><p className="mt-1 break-words text-sm">{list.error.message}</p><ConsoleButton className="mt-3" onClick={refresh}>Retry inventory</ConsoleButton></div>
-              : list.isPending ? <p role="status" className="min-h-24 p-4 text-sm">Loading workload inventory…</p>
-              : !filtered.length ? <EmptyState compact title={unsupportedScope ? "Clear cluster or stage scope to see compute workloads." : scoped.length ? "No workloads match these filters." : "No workloads in this scope."}
-                action={scoped.length > 0 ? <ConsoleButton onClick={clearFilters}>Clear inventory filters</ConsoleButton> : undefined}/>
-              : <table aria-label="Workload inventory" className="w-full table-fixed text-left">
-                <thead className="border-b border-rule bg-inset text-note text-muted-foreground"><tr>
-                  <th scope="col" className="w-[65%] px-3 py-2 font-medium sm:w-[46%]">Workload / project</th>
-                  <th scope="col" className="hidden px-2 py-2 font-medium sm:table-cell">Provider</th>
-                  <th scope="col" className="px-3 py-2 text-right font-medium">Phase</th>
-                </tr></thead>
-                <tbody className="divide-y divide-rule">{filtered.map(w => {
-                  const active = narrow ? w.uid === selectedUid : w.uid === selected?.uid
-                  return <tr key={w.uid} className={cn("relative hover:bg-scope-active focus-within:bg-scope-active", active ? "bg-selected" : "even:bg-zebra")}>
-                    <td className={cn("border-l-2 px-3", active ? "border-l-steel-600" : "border-l-transparent")}>
-                      <button ref={w.uid === selectedUid ? selection : undefined} aria-label={w.name} aria-pressed={active} onClick={() => openWorkload(w)}
-                        className="flex min-h-11 w-full flex-col items-start justify-center gap-0.5 py-2.5 text-left [overflow-wrap:anywhere] after:absolute after:inset-0 hover:cursor-pointer focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring">
-                        <span className="text-sm font-semibold text-steel-800">{w.name}</span>
-                        <span className="font-mono text-note text-muted-foreground">{namespace === w.namespace ? w.project : `${w.namespace}/${w.project}`}</span>
-                        <span className="text-note text-muted-foreground sm:hidden">{placement(w)}</span>
-                      </button>
-                    </td>
-                    <td className="hidden px-2 text-sm [overflow-wrap:anywhere] sm:table-cell">{placement(w)}{w.region && <p className="font-mono text-note text-muted-foreground">{w.region}</p>}</td>
-                    <td className="px-3 text-right"><StatusPill tone={tone(w.phase)} label={w.phase}/></td>
-                  </tr>
-                })}</tbody>
-              </table>}
-          </Blueprint>
-        </div>}
-        {selected && (!narrow || detailOnly) && <div ref={inspector} tabIndex={-1} role="region" aria-label={`Inspect ${selected.name}`} className="min-w-0 outline-none">
-          <Blueprint><WorkloadDetail key={selected.uid} target={selected} client={client} observation={selected.uid === observation?.uid ? observation : undefined} onAction={setAction} onBack={backToInventory}/></Blueprint>
-        </div>}
-      </div>
-    </PageBody>
-    {action && <WorkloadForm action={action} client={client} onClose={() => setAction(null)} onSuccess={(message, uid, runName) => {
-      if (uid) {
-        setSelectedUid(uid)
-        const until = Date.now() + FOCUSED_REFRESH_INTERVAL_MS
-        setObservation(runName ? { kind: "run", uid, name: runName, until } : { kind: "create", uid, until })
-      }
-      setNotice(message)
-      setAction(null)
-      refresh()
-    }}/>}
+    />
+    {said}
+    {list.isError ? <LineState kind="error" title="The workloads could not be read" className="mt-6" action={<ConsoleButton onClick={refresh}>Try again</ConsoleButton>}>{list.error.message}</LineState>
+      : list.isPending ? <LineState kind="loading" title="Reading workloads" className="mt-6"/>
+      : <>
+        <RosterTools>
+          <PickTabs label="Workloads by state" className="mr-auto" value={phase} onValueChange={setPhase} options={[
+            { value: "", label: "All", count: scoped.length },
+            { value: "attention", label: "In trouble", count: scoped.filter(inTrouble).length },
+            { value: "Ready", label: "Ready", count: scoped.filter(w => w.phase === "Ready").length },
+          ]}/>
+          <select aria-label="Filter by phase" className={selectStyle} value={phase} onChange={e => setPhase(e.target.value)}>
+            <option value="">Any state</option><option value="attention">In trouble</option>{phases.map(x => <option key={x} value={x}>{phaseWord(x)}</option>)}
+          </select>
+          <select aria-label="Filter by provider" className={selectStyle} value={provider} onChange={e => setProvider(e.target.value)}>
+            <option value="">Any provider</option>{providers.map(x => <option key={x} value={x}>{providerName(x)}</option>)}
+          </select>
+          <SearchField label="Filter workloads" hideLabel placeholder="Name, project or image" value={params.get("q") ?? ""} onChange={setSearch} className="w-full sm:w-[220px]"/>
+        </RosterTools>
+        {!filtered.length ? <LineState kind="empty" title={unsupportedScope ? "Workloads have no cluster or stage" : scoped.length ? "No workloads match these filters" : "No workloads in this scope"} className="mt-1"
+          action={scoped.length > 0 ? <ConsoleButton onClick={clearFilters}>Clear the filters</ConsoleButton> : undefined}>
+          {unsupportedScope ? "Clear the cluster or stage at the top of the page to see them." : scoped.length ? undefined : "Create one to run commands in a sandbox."}
+        </LineState> : <>
+          <LineRule/>
+          <WorkloadTable items={filtered} now={list.dataUpdatedAt} namespace={namespace} hrefFor={hrefFor}/>
+          <p className="pt-5 text-note text-muted-foreground">
+            {filtered.length} of {scoped.length}. {measured.length === 0 ? "None has a reading." : `${measured.length} ${measured.length === 1 ? "has" : "have"} a reading${Number.isFinite(oldest) ? `, up to ${ageText(Math.max(0, list.dataUpdatedAt - oldest))} old` : ""}.`} Use is a share of what each one asked for.
+          </p>
+        </>}
+      </>}
+    {form}
   </div>
 }
