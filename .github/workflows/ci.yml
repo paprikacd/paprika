@@ -336,7 +336,7 @@ jobs:
         working-directory: ui
 
       - name: Insights package checks (shard 1/2)
-        run: npm run test -- --shard=1/2 --maxWorkers=4 && npm run typecheck && npm run boundary && npm run test:scripts
+        run: npm run test -- --shard=1/2 && npm run typecheck && npm run boundary && npm run test:scripts
         working-directory: ui/packages/insights
 
       - name: Build Insights embed bundle
@@ -370,7 +370,7 @@ jobs:
         working-directory: ui
 
       - name: Insights package checks (shard 2/2)
-        run: npm run test -- --shard=2/2 --maxWorkers=4 && npm run lint
+        run: npm run test -- --shard=2/2 && npm run lint
         working-directory: ui/packages/insights
 
   generated:

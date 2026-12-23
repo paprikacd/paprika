@@ -15,6 +15,7 @@ const shared = {
 
 export default defineConfig({
   test: {
+    maxWorkers: process.env.CI ? 4 : undefined,
     projects: [
       {
         extends: true,
