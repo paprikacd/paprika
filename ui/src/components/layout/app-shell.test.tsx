@@ -380,13 +380,14 @@ describe("console header", () => {
           vi.advanceTimersByTime(100)
         })
       }
-      expect(navigation.replace).not.toHaveBeenCalled()
+      expect(window.location.search).toBe("")
 
       act(() => {
         vi.advanceTimersByTime(250)
       })
-      expect(navigation.replace).toHaveBeenCalledTimes(1)
-      expect(navigation.replace.mock.calls[0][0]).toContain("q=checkout")
+      // The page is the open one, so the address is written without asking the router.
+      expect(window.location.search).toBe("?q=checkout")
+      expect(navigation.replace).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }
