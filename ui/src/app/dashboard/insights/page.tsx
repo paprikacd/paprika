@@ -3,12 +3,13 @@
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useLeave, useRegisterLeaveGuard } from "@/components/layout/leave-guard"
 import { normalizePathname } from "@/components/layout/navigation"
 import { usePageCrumbs, useStopNotes } from "@/components/layout/page-crumbs"
 import { useLineRegistration } from "@/components/line/line-link"
 import { applicationURL } from "@/lib/application-url"
+import { useRouter } from "@/lib/console-router"
 import { consoleInsightsClient as client } from "@/lib/insights-console-client"
 import { getServerSessionSnapshot, getSessionSnapshot, subscribeSession } from "@/lib/browser-session"
 import { sessionFetch } from "@/lib/session-request"
@@ -256,6 +257,8 @@ function InsightsAtAddress() {
   // The workspace says where it is; the address follows, so the menu does too. No state is passed: Next takes a write
   // that carries its own state for its own, and would not pass it on to the menu.
   const handleRouteSync = useCallback<NonNullable<InsightsAppProps["onRouteSync"]>>((route) => {
+    // The chart types are a page beside the workspace. Once the address is theirs, a last word from the workspace is late.
+    if (readAddress(window.location.search).view) return
     if (route.panel !== readInsightsPanel(window.location.search)) {
       window.history.pushState(null, "", route.address)
       return
