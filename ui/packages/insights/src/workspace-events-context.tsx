@@ -16,7 +16,7 @@ import { alertRulesToChartEvents } from "./alert-events-bridge"
 import type { AlertRule, AlertRuleDraft } from "./alerting"
 import type { AlertRuleTestReport } from "./alert-testing"
 import { DEFAULT_TARGET_POINTS, queryStep } from "./query-step"
-import type { Dashboard } from "./schema"
+import type { Dashboard, QueryResult } from "./schema"
 import type { ObservationWindow } from "./time-window"
 import type { ApplicationRef } from "./application-matching"
 
@@ -34,6 +34,9 @@ export interface WorkspaceOperationsContextValue {
   saveEvent: (draft: StoredEventDraft) => Promise<StoredEvent>
   deleteEvent: (id: string) => Promise<void>
   alertRules: AlertRule[]
+  /** Whether the rules could be read. After a failure `alertRules` is empty, which says nothing about how things stand. */
+  alertRulesStatus: "loading" | "ready" | "failed"
+  reloadAlertRules: () => void
   firingAlertCount: number
   saveAlertRule: (rule: AlertRule) => Promise<AlertRule>
   deleteAlertRule: (id: string) => Promise<void>
@@ -41,6 +44,8 @@ export interface WorkspaceOperationsContextValue {
   evaluateAlertRule: (rule: AlertRule) => Promise<AlertRule>
   testAlertRule: (ruleOrDraft: AlertRule | AlertRuleDraft) => Promise<AlertRuleTestReport>
   evaluateAllAlertRules: () => Promise<void>
+  /** What a rule's query read over the last `hours`, from its source. Rejects when the source does. */
+  readAlertRulePast: (rule: AlertRule, hours: number, signal?: AbortSignal) => Promise<QueryResult>
   /** Optional dashboard & application metadata plus focus/navigation handlers for chart tooltips & incident cards. */
   dashboards: readonly Dashboard[]
   applications: readonly ApplicationRef[]
@@ -60,6 +65,8 @@ const NOOP_CONTEXT: WorkspaceOperationsContextValue = {
   saveEvent: async (draft) => normalizeStoredEvent(draft),
   deleteEvent: async () => {},
   alertRules: [],
+  alertRulesStatus: "ready",
+  reloadAlertRules: () => {},
   firingAlertCount: 0,
   saveAlertRule: async (rule) => rule,
   deleteAlertRule: async () => {},
@@ -70,6 +77,7 @@ const NOOP_CONTEXT: WorkspaceOperationsContextValue = {
     return evaluateAlertRuleDetailed(ruleOrDraft, {}, 1)
   },
   evaluateAllAlertRules: async () => {},
+  readAlertRulePast: async () => ({}),
   dashboards: [],
   applications: [],
 }
@@ -224,6 +232,7 @@ function RootWorkspaceOperationsProvider({
 }: WorkspaceOperationsProviderProps) {
   const [events, setEvents] = useState<StoredEvent[]>([])
   const [alertRules, setAlertRules] = useState<AlertRule[]>([])
+  const [alertRulesStatus, setAlertRulesStatus] = useState<"loading" | "ready" | "failed">("loading")
   const [showChartEvents, setShowChartEvents] = useState(true)
   const [hiddenCategories, setHiddenCategories] = useState<Set<WorkspaceEventCategory>>(() => new Set())
 
@@ -237,16 +246,29 @@ function RootWorkspaceOperationsProvider({
       ? client.listEvents(controller.signal).catch(() => [])
       : readLocalFallbackAsync(LOCAL_EVENTS_FALLBACK_KEY, loadDefaultEvents)
     const loadAlerts = client.listAlertRules
-      ? client.listAlertRules(controller.signal).catch(() => [])
+      ? client.listAlertRules(controller.signal).catch(() => null)
       : readLocalFallbackAsync(LOCAL_ALERTS_FALLBACK_KEY, loadDefaultAlerts)
 
     void Promise.all([loadEvents, loadAlerts]).then(([loadedEvents, loadedRules]) => {
       if (controller.signal.aborted) return
       setEvents(sortStoredEvents(loadedEvents))
-      setAlertRules(loadedRules)
+      setAlertRules(loadedRules ?? [])
+      setAlertRulesStatus(loadedRules ? "ready" : "failed")
     })
 
     return () => controller.abort()
+  }, [client])
+
+  const reloadAlertRules = useCallback(() => {
+    if (!client.listAlertRules) return
+    setAlertRulesStatus("loading")
+    client.listAlertRules().then(
+      (rules) => {
+        setAlertRules(rules)
+        setAlertRulesStatus("ready")
+      },
+      () => setAlertRulesStatus("failed"),
+    )
   }, [client])
 
   const saveEvent = useCallback(
@@ -290,14 +312,8 @@ function RootWorkspaceOperationsProvider({
 
   const saveAlertRule = useCallback(
     async (rule: AlertRule): Promise<AlertRule> => {
-      let persisted = rule
-      if (client.saveAlertRule) {
-        try {
-          persisted = await client.saveAlertRule(rule)
-        } catch {
-          // Fall back to local state
-        }
-      }
+      // A refused save rejects: a rule that only this page knows would never be checked.
+      const persisted = client.saveAlertRule ? await client.saveAlertRule(rule) : rule
       setAlertRules((current) => {
         const idx = current.findIndex((item) => item.id === persisted.id)
         const next =
@@ -314,13 +330,7 @@ function RootWorkspaceOperationsProvider({
 
   const deleteAlertRule = useCallback(
     async (id: string): Promise<void> => {
-      if (client.deleteAlertRule) {
-        try {
-          await client.deleteAlertRule(id)
-        } catch {
-          // Ignore fallback errors
-        }
-      }
+      if (client.deleteAlertRule) await client.deleteAlertRule(id)
       setAlertRules((current) => {
         const next = current.filter((item) => item.id !== id)
         if (!client.deleteAlertRule) writeLocalFallback(LOCAL_ALERTS_FALLBACK_KEY, next)
@@ -467,6 +477,18 @@ function RootWorkspaceOperationsProvider({
     [client],
   )
 
+  const readAlertRulePast = useCallback(
+    (rule: AlertRule, hours: number, signal?: AbortSignal) => {
+      const end = Math.floor(Date.now() / 1000)
+      const start = end - hours * 3600
+      return client.query(
+        { providerId: rule.providerId, query: rule.query, kind: rule.kind, start, end, step: queryStep(end - start, DEFAULT_TARGET_POINTS) },
+        signal ?? new AbortController().signal,
+      )
+    },
+    [client],
+  )
+
   const evaluateAllAlertRules = useCallback(async () => {
     await Promise.all(alertRules.filter((rule) => rule.enabled).map((rule) => evaluateAlertRule(rule)))
   }, [alertRules, evaluateAlertRule])
@@ -509,6 +531,8 @@ function RootWorkspaceOperationsProvider({
       saveEvent,
       deleteEvent,
       alertRules,
+      alertRulesStatus,
+      reloadAlertRules,
       firingAlertCount,
       saveAlertRule,
       deleteAlertRule,
@@ -516,6 +540,7 @@ function RootWorkspaceOperationsProvider({
       evaluateAlertRule,
       testAlertRule,
       evaluateAllAlertRules,
+      readAlertRulePast,
       dashboards,
       applications,
       onFocusTimeWindow,
@@ -532,6 +557,8 @@ function RootWorkspaceOperationsProvider({
       saveEvent,
       deleteEvent,
       alertRules,
+      alertRulesStatus,
+      reloadAlertRules,
       firingAlertCount,
       saveAlertRule,
       deleteAlertRule,
@@ -539,6 +566,7 @@ function RootWorkspaceOperationsProvider({
       evaluateAlertRule,
       testAlertRule,
       evaluateAllAlertRules,
+      readAlertRulePast,
       dashboards,
       applications,
       onFocusTimeWindow,
@@ -571,4 +599,30 @@ export function WorkspaceOperationsProvider(props: WorkspaceOperationsProviderPr
     )
   }
   return <RootWorkspaceOperationsProvider {...props} />
+}
+
+/** The sample workspace has no server behind it: its events and rules live in this browser and its queries are samples. */
+const sampleClient = {
+  query: async (request, signal) => (await import("./repository-workspace")).repositoryWorkspaceQuery(request, signal),
+} as InsightsClient
+
+/**
+ * Gives a view of the sample workspace sample rules and events in place of the ones the surrounding provider asks a real
+ * server for.
+ */
+export function SampleOperationsProvider({ children }: { children: ReactNode }) {
+  const { dashboards, applications, onFocusTimeWindow, onOpenEventDashboard, onOpenApplication, onOpenAlert } = useWorkspaceOperations()
+  return (
+    <RootWorkspaceOperationsProvider
+      client={sampleClient}
+      dashboards={dashboards}
+      applications={applications}
+      onFocusTimeWindow={onFocusTimeWindow}
+      onOpenEventDashboard={onOpenEventDashboard}
+      onOpenApplication={onOpenApplication}
+      onOpenAlert={onOpenAlert}
+    >
+      {children}
+    </RootWorkspaceOperationsProvider>
+  )
 }

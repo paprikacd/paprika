@@ -10,7 +10,7 @@
   flex: 1 1 20rem;
   min-width: 0;
 }
-.name h1 {
+.name.name h1 {
   margin: 0;
   font-family: var(--gamma-font-name);
   font-size: 56px;
@@ -71,7 +71,7 @@
   gap: 6px 12px;
   min-height: 36px;
 }
-.sectionHead h2 {
+.sectionHead.sectionHead h2 {
   margin: 0 auto 0 0;
   font-family: var(--gamma-font-name);
   font-size: 24px;
@@ -107,7 +107,7 @@
   margin-left: -8px;
   background: var(--gamma-ink);
 }
-.state h2 {
+.state.state h2 {
   margin: 20px 0 0;
   font-family: var(--gamma-font-name);
   font-size: 24px;
@@ -141,7 +141,7 @@
   background: linear-gradient(var(--gamma-ink), var(--gamma-ink)) 0 / 104px 100% no-repeat,
     radial-gradient(circle, var(--gamma-chart-hatch) 1.5px, transparent 2px) 112px 50% / 8px 5px repeat-x;
 }
-.state[data-kind="failed"] h2 {
+.state.state[data-kind="failed"] h2 {
   color: var(--gamma-danger);
 }
 .state[data-kind="loading"] .stateTrack {
@@ -153,7 +153,7 @@
   flex-wrap: wrap;
   gap: 4px 24px;
 }
-.tabs button {
+.tabs.tabs button {
   min-height: 32px;
   padding: 0;
   border: 0;
@@ -163,23 +163,23 @@
   font-size: 15px;
   font-weight: 500;
 }
-.tabs button:hover,
-.tabs button[aria-pressed="true"],
-.tabs button[aria-selected="true"] {
+.tabs.tabs button:hover,
+.tabs.tabs button[aria-pressed="true"],
+.tabs.tabs button[aria-selected="true"] {
   color: var(--gamma-ink);
 }
-.tabs button[aria-pressed="true"],
-.tabs button[aria-selected="true"] {
+.tabs.tabs button[aria-pressed="true"],
+.tabs.tabs button[aria-selected="true"] {
   border-bottom-color: var(--gamma-ink);
 }
-.tabs button span {
+.tabs.tabs button span {
   margin-left: 6px;
   color: var(--gamma-muted);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 640px) {
-  .name h1 {
+  .name.name h1 {
     font-size: 44px;
     line-height: 42px;
   }
@@ -191,7 +191,7 @@
   }
 }
 @media (pointer: coarse) {
-  .tabs button {
+  .tabs.tabs button {
     min-height: 44px;
   }
 }
