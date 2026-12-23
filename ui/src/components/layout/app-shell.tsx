@@ -11,9 +11,11 @@ import { PageCrumbsProvider } from "@/components/layout/page-crumbs"
 import { Sidebar } from "@/components/layout/sidebar"
 import { LineProvider } from "@/components/line/line-link"
 import { SessionNotice } from "@/components/auth/session-notice"
+import { useSamePageLinks } from "@/lib/console-router"
 
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname()
+  useSamePageLinks()
   // Insights owns its navigation and viewport-sized query workspace. Keeping
   // the fleet shell around it would duplicate navigation and shrink editors.
   if (pathname === "/dashboard/insights" || pathname.startsWith("/dashboard/insights/"))
