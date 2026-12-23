@@ -1,35 +1,35 @@
 # Inspect compute providers in Paprika
 
-Open **Fleet → Compute** to see the namespaces you can access, or enter a namespace to filter. The inventory groups Pods first by runtime (**Sandbox**, **Kubernetes**, or **Instance**), then by provider. A sandbox on Agent37 appears under **Sandbox → Agent37** with **Micropod** shown as the worker agent. An unscheduled Pod appears under **Unassigned**.
+Open **Fleet → Compute** to see every machine in the namespaces you can access, or enter a namespace to filter. The tabs above the list narrow it to machines that need a look, or to one runtime: **Sandboxes**, **Kubernetes**, **Instances** or **Unassigned**. A tab shows only when something reports that runtime. Switch from **Machines** to **Pods** to list Pods by the machine that runs them. A Pod that no machine runs yet is listed on its own.
 
-Each worker shows its Ready condition, last heartbeat, allocatable CPU, memory and Pod capacity, and resource samples when available. Select a Pod to inspect its containers, recent logs, and provisioning trace. Native Kubernetes samples come from Metrics Server. The worker bridge reports Micropod samples and serves the latest 100 log lines, up to 64 KiB. A configured Insights trace source provides the waterfall for a recorded trace ID.
+Each machine shows its Ready condition, last heartbeat, Pod capacity and price, and resource samples when available. Select a machine to open its own page, which adds what it can allocate, its worker agent and its Pods. Select a Pod to inspect its containers, recent logs, and provisioning trace. Native Kubernetes samples come from Metrics Server. The worker bridge reports Micropod samples and serves the latest 100 log lines, up to 64 KiB. A configured Insights trace source provides the waterfall for a recorded trace ID.
 
 ## Compare providers
 
-**Fleet → Compute** groups visible Pods and workers by provider and runtime. Choose a provider row to inspect its workers or use the trace count to open the most recently created Pod with a recorded trace ID. The trace source must still have the spans and allow access. The runtime and attention filters scope the comparison. The provider controls below it filter the Sandbox inventory.
+Open **Fleet → Compute → Compare providers**. Each provider is a lane, and each Pod it started is a line as long as it took. Choose what to race on and which runtime to race among. Choose a line to see that Pod's stages and open it.
 
-| View | Population and units |
+| Reading | Population and units |
 | --- | --- |
-| Startup | Current Pods with a first start time for every app container. Time from Pod creation to the latest of those starts. Excludes restarts, missing starts and negative intervals. The tick and bar end show nearest-rank p50 and p95. One sample gives identical ranks. Kubernetes can round to whole seconds. |
+| Startup | Current Pods with a first start time for every app container. Time from Pod creation to the latest of those starts. Excludes restarts, missing starts and negative intervals. The text beside each provider gives nearest-rank p50 and p95. One sample gives identical ranks. Kubernetes can round to whole seconds. |
 | CPU and memory | Latest whole-worker usage in millicores and bytes. Shared nodes include other tenants. Samples older than 60 seconds on native nodes or 20 seconds on guest VMs are omitted. Only complete sums get bars. |
 | Rate per hour | Sum of operator-supplied prices for the visible workers with rates, grouped by currency. Applies once per worker regardless of Pod count or uptime. |
 | Accrued charges | Cumulative provider charges per visible Sandbox, grouped by adapter and currency. Shown only in the all-runtime view because a Sandbox and a Pod cannot be joined by name. |
 
 Set both Node annotations through the worker registration system to display prices. For example, `compute.paprika.io/hourly-rate-currency: "USD"` and `compute.paprika.io/hourly-rate-micros: "125000"` represent USD 0.125 per worker hour. Use a three-letter uppercase code and a nonnegative integer in millionths. A missing or invalid rate stays unknown. Explicit zero is a valid reading. Paprika applies no exchange rates or uptime extrapolation.
 
-Expand **Startup by controller** to compare Jobs, ReplicaSets and other controlling resources separately. Paprika measures creation to the true PodScheduled transition and that transition to the last app container's first start. The second interval can include pulls, init work and other delays. It cannot isolate any one cause. Stage statistics require both timestamps in order. Percentiles are calculated per stage and cannot be added together. Select the slowest observed Pod to inspect its individual intervals, logs and trace.
+**By what started them** compares Jobs, ReplicaSets and other controlling resources separately. Paprika measures creation to the true PodScheduled transition and that transition to the last app container's first start. The second interval can include pulls, init work and other delays. It cannot isolate any one cause. Stage statistics require both timestamps in order. Percentiles are calculated per stage and cannot be added together. Select the slowest observed Pod to inspect its individual intervals, logs and trace.
 
-Download the comparison as JSON to keep a point-in-time report with namespace, filters, observation times, sample counts and amounts. Integers for bytes, CPU and micros are decimal strings. Deleted Pods and Sandboxes require history from a telemetry or billing source. Use the provisioning waterfall to separate API calls, scheduling, runtime work and readiness.
+Choose **Get it as JSON** to keep a point-in-time report with namespace, filters, observation times, sample counts and amounts. Integers for bytes, CPU and micros are decimal strings. Deleted Pods and Sandboxes require history from a telemetry or billing source. Use the provisioning waterfall to separate API calls, scheduling, runtime work and readiness.
 
 For a repeatable UI check, build the console, serve its exported files on loopback and run `PAPRIKA_COMPUTE_URL=http://127.0.0.1:3000/dashboard/compute/ node ui/e2e/compute-providers.e2e.mjs`. This exercises fixtures. Use `ui/e2e/compute-console.e2e.mjs` with the isolated compute demo to check real container logs and spans.
 
 ## Inspect sandbox VM health
 
-Select **Sandbox** for the provider-grouped VM inventory. The resource bars use guest CPU, memory and disk capacity. Memory shows guest total minus available memory, and disk shows capacity minus available space on the filesystem that backs workload volumes. Reserved scratch space can therefore increase disk usage before a build writes its files.
+Open **Fleet → Compute → Sandbox machines** for the machines of each sandbox provider and the places taken on them. The resource bars use guest CPU, memory and disk capacity. Memory shows guest total minus available memory, and disk shows capacity minus available space on the filesystem that backs workload volumes. Reserved scratch space can therefore increase disk usage before a build writes its files.
 
-Select a VM to see its instance ID, guest boot time, worker heartbeat, sample times and assigned Pods. Click an assigned Pod to open its containers, logs and trace. **VMs needing attention** surfaces workers with an expired heartbeat, workers that report a readiness problem, and VMs whose fresh provider status reports a problem. The provider can report a VM as running while Paprika marks its worker heartbeat overdue. The details panel keeps these observations separate from the CPU, memory and Pod slots available for scheduling.
+Select a machine to see its instance ID, guest boot time, worker heartbeat, sample times and assigned Pods. Click an assigned Pod to open its containers, logs and trace. **Needs a look** on the machine list shows workers with an expired heartbeat, workers that report a readiness problem, and machines whose fresh provider status reports a problem. The provider can report a VM as running while Paprika marks its worker heartbeat overdue. The machine page keeps these observations separate from the CPU, memory and Pod slots available for scheduling.
 
-The Sandbox provider filters show Agent37, Sail and Boat with their logos and registered worker counts. A count of zero means Paprika sees no registered workers for that provider in the current view. **All providers** includes local and other registered workers. Boat also reports a provider health verdict when available. A stale provider observation and a missing guest sample have separate indicators.
+The provider choices show Agent37, Sail and Boat with their registered worker counts. A count of zero means Paprika sees no registered workers for that provider in the current view. **All** includes local and other registered workers. Boat also reports a provider health verdict when available. A stale provider observation and a missing guest sample have separate indicators.
 
 ## Deploy the demo with kubectl
 

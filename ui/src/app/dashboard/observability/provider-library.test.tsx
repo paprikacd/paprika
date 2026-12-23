@@ -313,10 +313,15 @@ function renderView(fake: FakeClient) {
   )
 }
 
+function openLibrary() {
+  fireEvent.click(screen.getByRole("button", { name: "Add a source" }))
+}
+
 async function openWizard(user: ReturnType<typeof userEvent.setup>) {
+  openLibrary()
   const list = await screen.findByRole("list", { name: "Provider library" })
   const card = cardOf(list, "Amazon CloudWatch Logs")
-  await user.click(within(card).getByRole("button", { name: "Set up" }))
+  await user.click(within(card).getByRole("button", { name: /^Set up/ }))
   return card
 }
 
@@ -334,24 +339,21 @@ describe("ProviderLibrary", () => {
     vi.clearAllMocks()
   })
 
-  it("renders one card per provider type the gateway reports", async () => {
+  it("renders one entry per provider type the gateway reports", async () => {
     renderView(client())
+    openLibrary()
 
     const list = await screen.findByRole("list", { name: "Provider library" })
     expect(within(list).getAllByRole("listitem")).toHaveLength(11)
-    expect(screen.getByText("11 types")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "11 kinds" })).toHaveAttribute("aria-pressed", "true")
 
     const card = cardOf(list, "Amazon CloudWatch Logs")
-    expect(within(card).getByText("AWS · logs")).toBeInTheDocument()
-    expect(within(card).getByText("logs").parentElement).toHaveAttribute(
-      "data-tone",
-      "unknown",
-    )
+    expect(within(card).getByText("AWS, logs. Reads logs.")).toBeInTheDocument()
     expect(
       within(card).getByText(/Read Amazon CloudWatch Logs streams/),
     ).toBeInTheDocument()
     expect(
-      within(list).getAllByRole("button", { name: "Set up" }),
+      within(list).getAllByRole("button", { name: /^Set up/ }),
     ).toHaveLength(11)
   })
 
@@ -362,16 +364,18 @@ describe("ProviderLibrary", () => {
         typesUnavailableReason: LIBRARY_NOT_CONFIGURED,
       }),
     )
+    openLibrary()
 
     expect(await screen.findByText(LIBRARY_NOT_CONFIGURED)).toBeInTheDocument()
     expect(
       screen.queryByRole("list", { name: "Provider library" }),
     ).not.toBeInTheDocument()
-    expect(screen.queryByText("11 types")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "11 kinds" })).not.toBeInTheDocument()
 
-    // The providers board does not depend on the gateway and still renders.
+    // The sources do not depend on the gateway and are still there.
+    fireEvent.click(screen.getByRole("button", { name: "Yours" }))
     expect(
-      screen.getByText(/No observability providers\./),
+      screen.getByText(/No source yet\./),
     ).toBeInTheDocument()
   })
 
@@ -482,12 +486,10 @@ describe("ProviderLibrary", () => {
     expect(req.credentialDocument).toBe(CREDENTIAL_DOC)
     expect(req.credentialSecretName).toBe("aws-cloudwatch-logs-credentials")
 
-    // "View providers" returns to the library and refreshes the providers
-    // board so the new CR shows up.
+    // "View providers" returns to the sources and reads them again, so the
+    // new one shows up.
     await user.click(screen.getByRole("button", { name: "View providers" }))
-    expect(
-      await screen.findByRole("list", { name: "Provider library" }),
-    ).toBeInTheDocument()
+    expect(await screen.findByText(/No source yet\./)).toBeInTheDocument()
     expect(fake.listObservabilityProviders.mock.calls.length).toBeGreaterThanOrEqual(2)
   })
 
@@ -495,10 +497,11 @@ describe("ProviderLibrary", () => {
     const user = userEvent.setup()
     const fake = client({ details: { loki: lokiDetail() } })
     renderView(fake)
+    openLibrary()
 
     const list = await screen.findByRole("list", { name: "Provider library" })
     const card = cardOf(list, "Grafana Loki")
-    await user.click(within(card).getByRole("button", { name: "Set up" }))
+    await user.click(within(card).getByRole("button", { name: /^Set up/ }))
 
     await user.type(
       await screen.findByLabelText("Endpoint"),
@@ -539,7 +542,7 @@ describe("ProviderLibrary", () => {
       screen.queryByRole("list", { name: "Provider library" }),
     ).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: "Back to library" }))
+    await user.click(screen.getByRole("button", { name: "Back to all kinds" }))
 
     expect(
       await screen.findByRole("list", { name: "Provider library" }),

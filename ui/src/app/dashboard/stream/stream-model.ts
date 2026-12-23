@@ -162,12 +162,12 @@ export const QUICK_QUERY_CHIPS: readonly {
   label: string
   title: string
 }[] = [
-  { token: "-ns:kube-system", label: "-kube-system", title: "Exclude kube-system namespace in Query Horizon" },
-  { token: "wire:proto", label: "wire:proto", title: "Only built-in Kubernetes Protobuf resources & events" },
-  { token: "wire:crd-meta", label: "wire:crd-meta", title: "Only Tier-1 CRD PartialObjectMetadata protobuf watches" },
-  { token: "wire:crd-full", label: "wire:crd-full", title: "Only Tier-2 hot CRD full JSON promotions" },
-  { token: "kind:Pod", label: "kind:Pod", title: "Only Pod events and resource transitions" },
-  { token: "reason:OOMKilled", label: "OOMKilled", title: "Only OOMKilled events and anomalies" },
+  { token: "-ns:kube-system", label: "Not kube-system", title: "Leave out the kube-system namespace" },
+  { token: "wire:proto", label: "Built-in kinds", title: "Only Kubernetes' own resources and events" },
+  { token: "wire:crd-meta", label: "Custom kinds, names only", title: "Only custom resources that are read by name and labels" },
+  { token: "wire:crd-full", label: "Custom kinds, in full", title: "Only custom resources that are busy enough to be read in full" },
+  { token: "kind:Pod", label: "Pods", title: "Only what happens to pods" },
+  { token: "reason:OOMKilled", label: "Out of memory", title: "Only containers killed for using too much memory" },
 ]
 
 export function signalFilterToProtoSignals(signal: SignalFilterKey): StreamSignalKind[] {
@@ -220,58 +220,41 @@ export const SIGNAL_FILTER_OPTIONS: readonly {
   label: string
 }[] = [
   { key: "all", label: "All" },
-  { key: "anomaly", label: "Anomalies" },
-  { key: "k8s", label: "K8s" },
+  { key: "anomaly", label: "Unusual" },
+  { key: "rollout", label: "Rollouts" },
+  { key: "k8s", label: "Cluster" },
   { key: "log", label: "Logs" },
   { key: "metric", label: "Metrics" },
   { key: "trace", label: "Traces" },
   { key: "alert", label: "Alerts" },
-  { key: "rollout", label: "Rollouts" },
 ]
 
 export const HORIZON_WINDOW_PRESETS: readonly {
   seconds: number
   label: string
 }[] = [
-  { seconds: 300, label: "5m" },
-  { seconds: 900, label: "15m" },
-  { seconds: 1800, label: "30m" },
+  { seconds: 300, label: "5 min" },
+  { seconds: 900, label: "15 min" },
+  { seconds: 1800, label: "30 min" },
 ]
 
-export function connectionTone(status: StreamStatus): StatusTone {
-  switch (status) {
-    case "live":
-      return "healthy"
-    case "connecting":
-    case "reconnecting":
-      return "progressing"
-    case "paused":
-      return "degraded"
-    case "failed":
-    case "unsupported":
-      return "failed"
-    default:
-      return "pending"
-  }
-}
-
 export function connectionLabel(status: StreamStatus, userPaused: boolean): string {
-  if (userPaused) return "PAUSED"
+  if (userPaused) return "Paused"
   switch (status) {
     case "live":
-      return "LIVE"
+      return "Live"
     case "connecting":
-      return "CONNECTING"
+      return "Connecting"
     case "reconnecting":
-      return "RECONNECTING"
+      return "Connecting again"
     case "paused":
-      return "PAUSED"
+      return "Paused"
     case "failed":
-      return "DISCONNECTED"
+      return "Not connected"
     case "unsupported":
-      return "UNAVAILABLE"
+      return "Not available here"
     default:
-      return "IDLE"
+      return "Not started"
   }
 }
 
@@ -304,47 +287,20 @@ export function severityLabel(severity: StreamSeverity): string {
   }
 }
 
-export function anomalyStatusTone(status: AnomalyStatus, severity: StreamSeverity): StatusTone {
-  switch (status) {
-    case AnomalyStatus.RESOLVED:
-      return "healthy"
-    case AnomalyStatus.ACKNOWLEDGED:
-      return "pending"
-    case AnomalyStatus.MITIGATING:
-      return "progressing"
-    case AnomalyStatus.ESCALATING:
-      return "failed"
-    default:
-      return severityTone(severity)
-  }
-}
-
 export function anomalyStatusLabel(status: AnomalyStatus): string {
   switch (status) {
     case AnomalyStatus.ACTIVE:
-      return "Active"
+      return "Open"
     case AnomalyStatus.ESCALATING:
-      return "Escalating"
+      return "Getting worse"
     case AnomalyStatus.MITIGATING:
-      return "Mitigating"
+      return "Being fixed"
     case AnomalyStatus.ACKNOWLEDGED:
-      return "Ack"
+      return "Seen"
     case AnomalyStatus.RESOLVED:
       return "Resolved"
     default:
-      return "Active"
-  }
-}
-
-export function focusTierTone(tier: FocusTier): StatusTone {
-  switch (tier) {
-    case FocusTier.PINNED:
-    case FocusTier.HOT:
-      return "failed"
-    case FocusTier.WARM:
-      return "degraded"
-    default:
-      return "pending"
+      return "Open"
   }
 }
 
@@ -364,23 +320,23 @@ export function focusTierLabel(tier: FocusTier): string {
 export function signalShortLabel(signal: StreamSignalKind): string {
   switch (signal) {
     case StreamSignalKind.K8S_EVENT:
-      return "K8S EVT"
+      return "Cluster"
     case StreamSignalKind.K8S_RESOURCE:
-      return "K8S RES"
+      return "Cluster"
     case StreamSignalKind.LOG:
-      return "LOG"
+      return "Log"
     case StreamSignalKind.METRIC:
-      return "METRIC"
+      return "Metric"
     case StreamSignalKind.TRACE:
-      return "TRACE"
+      return "Trace"
     case StreamSignalKind.ALERT:
-      return "ALERT"
+      return "Alert"
     case StreamSignalKind.ROLLOUT:
-      return "ROLLOUT"
+      return "Rollout"
     case StreamSignalKind.ANOMALY:
-      return "ANOMALY"
+      return "Unusual"
     default:
-      return "SIGNAL"
+      return "Signal"
   }
 }
 
@@ -646,11 +602,11 @@ export function formatBytes(bytes: bigint | number): string {
 }
 
 export function formatWindowSeconds(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "—"
-  if (seconds < 60) return `${seconds}s`
+  if (!Number.isFinite(seconds) || seconds <= 0) return "not set"
+  if (seconds < 60) return `${seconds} s`
   const m = Math.floor(seconds / 60)
   const s = seconds % 60
-  return s === 0 ? `${m}m` : `${m}m ${s}s`
+  return s === 0 ? `${m} min` : `${m} min ${s} s`
 }
 
 export function horizonPressurePct(horizon?: HorizonStats): number {
@@ -662,12 +618,6 @@ export function horizonPressurePct(horizon?: HorizonStats): number {
   const used = Number(horizon.usedBytes)
   if (max <= 0 || used <= 0) return 0
   return Math.min(100, Math.max(0, Math.round((used / max) * 100)))
-}
-
-export function pressureTone(pct: number): StatusTone {
-  if (pct >= 85) return "failed"
-  if (pct >= 65) return "degraded"
-  return "healthy"
 }
 
 export interface RecordingTriggerDraft {

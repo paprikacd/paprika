@@ -29,7 +29,7 @@ Open `http://localhost:3000/dashboard`. When `--auth-enabled=true`, the console 
 | `/dashboard#releases` | Recent release list and release drill-down entry points. |
 | `/dashboard/rollouts` | Rollout inventory and rollout actions. |
 | `/dashboard/insights` | Paprika Insights dashboard builder, chart browser (`?view=charts`), saved queries, and offline sample workspace (`?example=1`). |
-| `/dashboard/observability` | Observability provider library, `ObservabilityProvider` health board, onboarding wizard, and gateway tool usage. |
+| `/dashboard/observability` | Every `ObservabilityProvider` with its state, the kinds that can be added, their set-up form, and what agents asked the gateway. |
 
 Old `/dashboard#applications` links are redirected to `/dashboard/applications`. Activity and Admin appear as disabled, non-link placeholders labelled “Available in a later plan”; they are not partially implemented management pages.
 

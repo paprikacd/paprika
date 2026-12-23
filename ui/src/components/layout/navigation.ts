@@ -50,6 +50,23 @@ export const NAVIGATION: readonly NavigationSection[] = [
         label: "Compute",
         href: "/dashboard/compute/",
         description: "Machines, pods and container health",
+        stops: [
+          {
+            label: "Machines",
+            href: "/dashboard/compute/",
+            description: "Machines, pods and container health",
+          },
+          {
+            label: "Compare providers",
+            href: "/dashboard/compute/providers/",
+            description: "Start times, use and price, side by side",
+          },
+          {
+            label: "Sandbox machines",
+            href: "/dashboard/compute/sandboxes/",
+            description: "Which places are taken, and what they cost",
+          },
+        ],
       },
       {
         label: "Fleet map",
