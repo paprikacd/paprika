@@ -137,7 +137,7 @@ export function FleetMatrix({
         </p>
       )}
       {line ? <LineStart top={line.markHeight ?? 0} /> : null}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table aria-label={label} className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-rule-strong align-bottom">
