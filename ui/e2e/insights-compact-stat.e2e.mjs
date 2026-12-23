@@ -248,7 +248,7 @@ try {
       assert.ok(measurements.plot.left >= measurements.value.right - 1, `sparkline must sit beside the value: ${JSON.stringify(measurements)}`);
       assert.ok(measurements.plot.top >= measurements.card.top && measurements.plot.bottom <= measurements.card.bottom + 1 && measurements.value.top >= measurements.card.top && measurements.value.bottom <= measurements.card.bottom + 1, `reading and trend must fit vertically: ${JSON.stringify(measurements)}`);
       assert.ok(measurements.plot.right <= measurements.card.right + 1 && measurements.value.left >= measurements.card.left - 1, `reading and trend must fit card: ${JSON.stringify(measurements)}`);
-      assert.ok(!measurements.headingFont.includes("Barlow Condensed"), `normal UI face expected: ${measurements.headingFont}`);
+      assert.ok(measurements.headingFont.includes("Barlow Condensed"), `a chart's name is set in the name face: ${measurements.headingFont}`);
       assert.equal(await side.getAttribute("data-stat-icon"), "true");
       assert.equal(await page.locator('[data-widget-id="background"] [data-stat-summary]').getAttribute("data-sparkline-placement"), "background");
       const backdrop = await page.locator('[data-widget-id="background"]').evaluate(card => { const c = card.getBoundingClientRect(), v = card.querySelector('[data-metric-value]').getBoundingClientRect(); const chain = []; for (let p = card.querySelector('[data-metric-value]'); p && p !== card; p = p.parentElement) { const r = p.getBoundingClientRect(), st = getComputedStyle(p); chain.push({ class: p.className, top: r.top, bottom: r.bottom, flex: st.flex, padding:st.padding, minHeight:st.minHeight }); } return { c: { top: c.top, bottom: c.bottom }, v: { top: v.top, bottom: v.bottom }, chain }; });
