@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
 import { ReleaseRollbackPlanPanel } from "@/components/dashboard/release-rollback-plan"
@@ -129,20 +129,34 @@ describe("ReleaseRollbackPlanPanel", () => {
       />
     )
 
-    expect(screen.getByRole("heading", { name: "Current release" })).toBeInTheDocument()
-    expect(screen.getByRole("heading", { name: "Restore snapshot" })).toBeInTheDocument()
-    expect(screen.getByText(/v2\.8\.1 · rel-281/)).toBeInTheDocument()
-    expect(screen.getByText(/v2\.8\.0 · rel-280 · snap-280/)).toBeInTheDocument()
-    expect(screen.getAllByText(/mel-prod \/ production/).length).toBeGreaterThan(0)
+    // What changes comes first, and what does not is named too.
+    const changes = screen.getByRole("table", { name: "What going back changes" })
+    expect(within(changes).getByText("checkout-api")).toBeInTheDocument()
+    expect(within(changes).getByText("ghcr.io/acme/checkout@sha256:45b2d120")).toBeInTheDocument()
+    expect(within(changes).queryByText("checkout")).not.toBeInTheDocument()
+    expect(screen.getByText("1 object stays the same")).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole("button", { name: "What it covers" }))
+    expect(screen.getByText("production on mel-prod")).toBeInTheDocument()
     expect(screen.getByText(/Resource rollback only:/)).toBeInTheDocument()
     expect(screen.getByText(/Auto sync is enabled:/)).toBeInTheDocument()
 
+    await userEvent.click(screen.getByRole("button", { name: "From and to" }))
+    const now = screen.getByRole("heading", { name: "Now" }).parentElement!
+    expect(now).toHaveTextContent("rel-281")
+    expect(now).toHaveTextContent("v2.8.1")
+    expect(now).toHaveTextContent("uid-rel-281")
+    const then = screen.getByRole("heading", { name: "Then" }).parentElement!
+    expect(then).toHaveTextContent("rel-280")
+    expect(then).toHaveTextContent("v2.8.0")
+    expect(then).toHaveTextContent("snap-280")
+
     // Alternate snapshot selection calls back cleanly without executing
-    await userEvent.selectOptions(screen.getByLabelText("Restore target"), "rel-279")
+    await userEvent.selectOptions(screen.getByLabelText("Go back to another"), "rel-279")
     expect(onSelectRestoreRelease).toHaveBeenCalledWith("rel-279")
     expect(onExecute).not.toHaveBeenCalled()
 
-    await userEvent.click(screen.getByRole("button", { name: "Execute rollback" }))
+    await userEvent.click(screen.getByRole("button", { name: "Go back to rel-280" }))
     expect(onExecute).toHaveBeenCalledTimes(1)
   })
 
@@ -174,7 +188,7 @@ describe("ReleaseRollbackPlanPanel", () => {
       />
     )
 
-    expect(screen.getByRole("button", { name: "Rollback blocked" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Cannot go back" })).toBeDisabled()
     expect(screen.getByRole("alert")).toHaveTextContent("garbage-collected")
   })
 
@@ -198,7 +212,7 @@ describe("ReleaseRollbackPlanPanel", () => {
     )
 
     expect(screen.getByRole("alert")).toHaveTextContent("target Stage/Cluster routing changed")
-    await userEvent.click(screen.getAllByRole("button", { name: "Refresh plan" })[1])
+    await userEvent.click(screen.getByRole("button", { name: "Work it out again" }))
     expect(onRefresh).toHaveBeenCalledTimes(1)
 
     rerender(
@@ -230,7 +244,7 @@ describe("ReleaseRollbackPlanPanel", () => {
 
     const status = screen.getByRole("status")
     expect(status).toHaveTextContent("Current release: rel-281 (uid-rel-281)")
-    expect(status).toHaveTextContent("Restore snapshot: rel-280 / snap-280")
-    expect(screen.getByRole("button", { name: "Rollback requested" })).toBeDisabled()
+    expect(status).toHaveTextContent("Goes back to: rel-280 / snap-280")
+    expect(screen.getByRole("button", { name: "Asked to go back" })).toBeDisabled()
   })
 })

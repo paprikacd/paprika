@@ -3,29 +3,12 @@
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useState } from "react"
-import {
-  AlertTriangle,
-  ArrowRight,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Fingerprint,
-  FlaskConical,
-  GitCommitHorizontal,
-  Info,
-  Layers,
-  Loader2,
-  RefreshCw,
-  RotateCw,
-  Settings2,
-  ShieldAlert,
-  ShieldCheck,
-  Tag,
-  XCircle,
-} from "lucide-react"
 
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { Button } from "@/components/ui/button"
+import { SMALL_BUTTON, TEXT_LINK, useApplicationSay } from "@/components/dashboard/application-parts"
+import { PromotionGates, checkStatusLabel, checkStatusTone } from "@/components/dashboard/promotion-gates"
+import { LineState } from "@/components/line/line-state"
+import { Facts, Section } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
 import { CopyField } from "@/components/ui/copy-field"
 import { StatusPill } from "@/components/ui/status-chip"
 import {
@@ -54,8 +37,11 @@ type PromotionReceipt =
   | { kind: "approve"; data: ApproveApplicationPromotionResponse }
   | { kind: "retry"; data: RetryApplicationPromotionVerificationResponse }
 
+/** A full commit is cut to what people say aloud. A tag stays whole. */
+const shortCommit = (value: string) => (/^[0-9a-f]{40}$/.test(value) ? value.slice(0, 7) : value)
+
 function shortHash(value?: string, length = 12): string {
-  if (!value) return "—"
+  if (!value) return "not reported"
   const stripped = value.replace(/^sha256:/, "")
   if (stripped.length <= length) return value
   return value.startsWith("sha256:")
@@ -64,7 +50,7 @@ function shortHash(value?: string, length = 12): string {
 }
 
 function shortComponentDigest(value?: string): string {
-  if (!value) return "—"
+  if (!value) return "not reported"
   const entries = value.split(",").map((part) => part.trim()).filter(Boolean)
   const formatted = entries.map((entry) => {
     const eqIdx = entry.indexOf("=")
@@ -72,7 +58,7 @@ function shortComponentDigest(value?: string): string {
     if (eqIdx > 0 && atIdx > eqIdx) {
       const comp = entry.slice(0, eqIdx)
       const sha = entry.slice(atIdx + 1)
-      return `${comp} · ${shortHash(sha, 12)}`
+      return `${comp} ${shortHash(sha, 12)}`
     }
     return shortHash(entry, 16)
   })
@@ -80,13 +66,13 @@ function shortComponentDigest(value?: string): string {
 }
 
 function shortUid(value?: string): string {
-  if (!value) return "—"
+  if (!value) return "not reported"
   if (value.length <= 14) return value
   return `${value.slice(0, 14)}…`
 }
 
 function formatObservedTimestamp(unixMs?: bigint): string {
-  if (!unixMs || unixMs === BigInt(0)) return "—"
+  if (!unixMs || unixMs === BigInt(0)) return "not reported"
   return new Date(Number(unixMs)).toLocaleString([], {
     month: "short",
     day: "2-digit",
@@ -122,72 +108,23 @@ function reviewStateTone(state: PromotionReviewState): StatusTone {
 function verificationSummaryBadge(
   candidate: PromotionCandidateDetail | undefined
 ): { tone: StatusTone; label: string } {
-  if (!candidate) return { tone: "pending", label: "No candidate" }
+  if (!candidate) return { tone: "pending", label: "Nothing to check" }
   switch (candidate.phase) {
     case "AwaitingApproval":
     case "Ready":
     case "Promoting":
     case "Complete":
-      return { tone: "healthy", label: "Verification Passed" }
+      return { tone: "healthy", label: "Passed" }
     case "Failed":
-      return { tone: "failed", label: "Verification Failed" }
+      return { tone: "failed", label: "Failed" }
     default:
-      return { tone: "progressing", label: "Verification Running" }
-  }
-}
-
-function checkStatusTone(status: string): StatusTone {
-  switch (status.trim().toLowerCase()) {
-    case "passed":
-      return "healthy"
-    case "failed":
-    case "missing":
-      return "failed"
-    case "blocked":
-      return "degraded"
-    case "pending":
-      return "progressing"
-    default:
-      return "unknown"
-  }
-}
-
-function checkStatusLabel(status: string): string {
-  switch (status.trim().toLowerCase()) {
-    case "passed":
-      return "Passed"
-    case "failed":
-      return "Failed"
-    case "blocked":
-      return "Blocked"
-    case "missing":
-      return "Missing"
-    case "pending":
-      return "Pending"
-    default:
-      return status || "Unknown"
-  }
-}
-
-function CheckIcon({ code }: { code: string }) {
-  switch (code) {
-    case "PROMOTION_VERIFICATION":
-      return <CheckCircle2 className="size-3.5 shrink-0 text-neutral-600" />
-    case "EVIDENCE_COMPLETENESS":
-      return <FlaskConical className="size-3.5 shrink-0 text-neutral-600" />
-    case "CONFIGURATION_BINDING":
-      return <Layers className="size-3.5 shrink-0 text-neutral-600" />
-    case "CANDIDATE_APPROVAL":
-      return <ShieldCheck className="size-3.5 shrink-0 text-neutral-600" />
-    default:
-      return <Info className="size-3.5 shrink-0 text-neutral-600" />
+      return { tone: "progressing", label: "Running" }
   }
 }
 
 interface ComparisonRow {
   key: string
   label: string
-  icon: React.ReactNode
   acceptedDisplay: string
   acceptedTitle?: string
   acceptedSub?: string
@@ -204,18 +141,18 @@ function buildComparisonRows(
 ): ComparisonRow[] {
   const targetLabel = [data.targetCluster, data.targetStage]
     .filter(Boolean)
-    .join(" / ") || "—"
+    .join(", ") || "not named"
 
-  const acceptedRevision = accepted?.revision || (accepted?.deployed ? "—" : "Not deployed")
-  const candidateRevision = candidate?.revision || "None"
+  const acceptedRevision = accepted?.revision || (accepted?.deployed ? "not reported" : "nothing")
+  const candidateRevision = candidate?.revision || "none yet"
   const revisionResult: ComparisonRow["result"] = !candidate
     ? "pending"
     : accepted?.deployed && accepted.revision === candidate.revision
       ? "match"
       : "changed"
 
-  const acceptedRel = accepted?.releaseName || "Not deployed"
-  const candidateRel = candidate?.sourceReleaseName || "None"
+  const acceptedRel = accepted?.releaseName || "nothing"
+  const candidateRel = candidate?.sourceReleaseName || "none yet"
   const releaseResult: ComparisonRow["result"] = !candidate
     ? "pending"
     : accepted?.deployed &&
@@ -239,46 +176,42 @@ function buildComparisonRows(
   const rows: ComparisonRow[] = [
     {
       key: "revision",
-      label: "Revision",
-      icon: <GitCommitHorizontal className="size-3.5 shrink-0 text-neutral-600" />,
-      acceptedDisplay: acceptedRevision,
+      label: "Commit",
+      acceptedDisplay: shortCommit(acceptedRevision),
       acceptedTitle: accepted?.revision || undefined,
-      candidateDisplay: candidateRevision,
+      candidateDisplay: shortCommit(candidateRevision),
       candidateTitle: candidate?.revision || undefined,
       result: revisionResult,
     },
     {
       key: "release",
       label: "Release",
-      icon: <Tag className="size-3.5 shrink-0 text-neutral-600" />,
       acceptedDisplay: acceptedRel,
       acceptedTitle: accepted?.releaseUid || accepted?.releaseName || undefined,
-      acceptedSub: accepted?.releaseUid ? `uid ${shortUid(accepted.releaseUid)}` : undefined,
+      acceptedSub: accepted?.releaseUid ? `id ${shortUid(accepted.releaseUid)}` : undefined,
       candidateDisplay: candidateRel,
       candidateTitle: candidate?.sourceReleaseUid || candidate?.sourceReleaseName || undefined,
       candidateSub: candidate?.sourceReleaseUid
-        ? `uid ${shortUid(candidate.sourceReleaseUid)}`
+        ? `id ${shortUid(candidate.sourceReleaseUid)}`
         : undefined,
       result: releaseResult,
     },
     {
       key: "configuration",
-      label: "Configuration",
-      icon: <Settings2 className="size-3.5 shrink-0 text-neutral-600" />,
+      label: "Setup",
       acceptedDisplay: acceptedCfg,
       acceptedTitle: accepted?.configHash || undefined,
       candidateDisplay: desiredCfg,
       candidateTitle: data.desiredTargetConfigHash || undefined,
       candidateSub:
         candidate && !candidate.configMatchesDesired && candidate.verificationConfigHash
-          ? `verified ${shortHash(candidate.verificationConfigHash)}`
+          ? `checked ${shortHash(candidate.verificationConfigHash)}`
           : undefined,
       result: configResult,
     },
     {
       key: "target",
-      label: "Target",
-      icon: <Layers className="size-3.5 shrink-0 text-neutral-600" />,
+      label: "Runs in",
       acceptedDisplay: targetLabel,
       candidateDisplay: targetLabel,
       result: "match",
@@ -291,8 +224,7 @@ function buildComparisonRows(
       accepted?.componentDigest === candidate?.componentDigest
     rows.push({
       key: "digest",
-      label: "Component digest",
-      icon: <Fingerprint className="size-3.5 shrink-0 text-neutral-600" />,
+      label: "Images",
       acceptedDisplay: shortComponentDigest(accepted?.componentDigest),
       acceptedTitle: accepted?.componentDigest || undefined,
       candidateDisplay: shortComponentDigest(candidate?.componentDigest),
@@ -304,98 +236,45 @@ function buildComparisonRows(
   return rows
 }
 
-function ComparisonResultBadge({ result }: { result: ComparisonRow["result"] }) {
-  switch (result) {
-    case "match":
-      return (
-        <span className="inline-flex items-center gap-1 font-mono text-meta font-semibold text-status-healthy-text">
-          <CheckCircle2 className="size-3.5" />
-          Match
-        </span>
-      )
-    case "reverify":
-      return (
-        <span className="inline-flex items-center gap-1 font-mono text-meta font-semibold text-status-degraded-text">
-          <AlertTriangle className="size-3.5" />
-          Re-verify
-        </span>
-      )
-    case "pending":
-      return (
-        <span className="inline-flex items-center gap-1 font-mono text-meta text-neutral-600">
-          <Clock className="size-3.5" />
-          Pending
-        </span>
-      )
-    default:
-      return (
-        <span className="inline-flex items-center gap-1 font-mono text-meta font-semibold text-neutral-700">
-          <ArrowRight className="size-3.5" />
-          Changed
-        </span>
-      )
-  }
+const RESULT: Record<ComparisonRow["result"], string> = {
+  match: "The same",
+  changed: "Changes",
+  reverify: "Has to be checked again",
+  pending: "Nothing to compare yet",
 }
 
-function PromotionSchematic({
-  appName,
-  targetStage,
-  accepted,
-  candidate,
-  desiredHash,
-}: {
-  appName: string
-  targetStage: string
-  accepted: PromotionDeploymentSnapshot | undefined
-  candidate: PromotionCandidateDetail | undefined
-  desiredHash: string
-}) {
-  const upstreamName = candidate?.sourceApplicationName || "upstream"
-  const candidateHeader = candidate?.revision
-    ? `${appName} ${candidate.revision}`
-    : `${appName} (no candidate)`
-  const upstreamSub = candidate
-    ? `${candidate.sourceReleaseName || "—"} / ${shortHash(candidate.verificationConfigHash || desiredHash, 8)}`
-    : "waiting for upstream release"
-  const targetSub = accepted?.deployed
-    ? `${accepted.releaseName || accepted.revision} / ${shortHash(accepted.configHash, 8)}`
-    : "no accepted release"
-
-  return (
-    <div className="rounded-[4px] border border-rule-faint bg-inset p-3">
-      <p className="text-kicker text-neutral-600">
-        Schematic
-      </p>
-      <div className="mt-2 flex flex-col items-center">
-        <div className="max-w-full rounded-[4px] border border-rule bg-card px-3 py-1.5 text-center font-mono text-meta font-semibold text-foreground">
-          <span className="break-all">{candidateHeader}</span>
-        </div>
-        <div className="h-3 w-px bg-rule" aria-hidden="true" />
-        <div className="relative grid w-full grid-cols-2 gap-2 pt-2">
-          <div
-            className="pointer-events-none absolute top-0 right-1/4 left-1/4 h-px bg-rule"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 rounded-[4px] border border-rule bg-card px-2 py-1.5 text-center">
-            <p className="truncate font-mono text-kicker font-semibold text-neutral-700">
-              {upstreamName}
-            </p>
-            <p className="mt-0.5 truncate font-mono text-meta text-neutral-600" title={upstreamSub}>
-              {upstreamSub}
-            </p>
-          </div>
-          <div className="min-w-0 rounded-[4px] border border-rule bg-card px-2 py-1.5 text-center">
-            <p className="truncate font-mono text-kicker font-semibold text-neutral-700">
-              {targetStage || "target"}
-            </p>
-            <p className="mt-0.5 truncate font-mono text-meta text-neutral-600" title={targetSub}>
-              {targetSub}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
+/** Where the next release stands, in one sentence. */
+export function promotionSay(data: GetApplicationPromotionResponse): string {
+  const stage = data.targetStage || "its stage"
+  if (!data.configured || data.state === PromotionReviewState.NOT_CONFIGURED) {
+    return "Releases do not come here from another application, so nothing waits at a gate."
+  }
+  const next = data.candidate?.sourceReleaseName
+  if (!next) return `No release waits to go into ${stage}.`
+  switch (data.state) {
+    case PromotionReviewState.APPROVAL_REQUIRED:
+      return `${next} is at the gate to ${stage}. It waits for your yes.`
+    case PromotionReviewState.APPROVAL_EXPIRED:
+      return `The yes for ${next} has run out. ${stage} needs a new one.`
+    case PromotionReviewState.VERIFICATION_RUNNING:
+      return `${next} is being checked before it goes into ${stage}.`
+    case PromotionReviewState.CONFIG_REVERIFICATION:
+      return `The setup of ${stage} changed, so ${next} has to be checked again.`
+    case PromotionReviewState.HEALTH_HOLD:
+      return `${next} is held before ${stage} until things look healthy.`
+    case PromotionReviewState.FAILED:
+      return `${next} did not pass its checks, so it stays out of ${stage}.`
+    case PromotionReviewState.UNSUPPORTED_OR_MISSING_EVIDENCE:
+      return `${next} cannot go into ${stage}: there is not enough evidence.`
+    case PromotionReviewState.READY:
+      return `${next} may go into ${stage}.`
+    case PromotionReviewState.PROMOTING:
+      return `${next} is going into ${stage} now.`
+    case PromotionReviewState.COMPLETE:
+      return `${next} is in ${stage}.`
+    default:
+      return `${next} is on its way to ${stage}. ${data.stateLabel}`
+  }
 }
 
 export function ApplicationPromotionWorkbench({
@@ -418,12 +297,16 @@ export function ApplicationPromotionWorkbench({
   })
 
   const data = query.data
+  useApplicationSay(data ? promotionSay(data) : null)
   const accepted = data?.acceptedDeployment
   const candidate = data?.candidate
   const checks = data?.checks ?? []
 
   const activeCheck: PromotionCheckItem | undefined =
-    checks.find((c) => c.code === selectedCheckCode) ?? checks[0]
+    checks.find((c) => c.code === selectedCheckCode) ??
+    // The first gate that has not opened is the one to read.
+    checks.find((c) => checkStatusTone(c.status) !== "healthy") ??
+    checks[0]
 
   const handleRefresh = async () => {
     setActionError(null)
@@ -487,40 +370,19 @@ export function ApplicationPromotionWorkbench({
   }
 
   if (query.isPending && !data) {
-    return (
-      <Blueprint className={className}>
-        <BoardHeader title={`Review promotion · ${name}`} />
-        <p role="status" aria-busy="true" className="px-4 py-8 text-note text-muted-foreground">
-          Loading promotion candidate identity and verification state…
-        </p>
-      </Blueprint>
-    )
+    return <LineState kind="loading" title="Reading what waits to be promoted" className="mt-6" />
   }
 
   if (query.isError && !data) {
     return (
-      <Blueprint className={className}>
-        <BoardHeader
-          title={`Review promotion · ${name}`}
-          actions={
-            <Button variant="outline" size="sm" onClick={() => void handleRefresh()}>
-              <RefreshCw className="size-3.5" />
-              Retry
-            </Button>
-          }
-        />
-        <div
-          role="alert"
-          className="flex items-start gap-2.5 bg-status-failed-fill px-4 py-3 text-note text-status-failed-text"
-        >
-          <XCircle className="mt-0.5 size-4 shrink-0" />
-          <p>
-            {query.error instanceof Error
-              ? query.error.message
-              : "Could not load promotion status for this application."}
-          </p>
-        </div>
-      </Blueprint>
+      <LineState
+        kind="error"
+        title="Promotion could not be read"
+        className="mt-6"
+        action={<ConsoleButton onClick={() => void handleRefresh()}>Try again</ConsoleButton>}
+      >
+        {query.error instanceof Error ? query.error.message : "Nothing is known about this application's promotion."}
+      </LineState>
     )
   }
 
@@ -528,738 +390,305 @@ export function ApplicationPromotionWorkbench({
 
   if (!data.configured || data.state === PromotionReviewState.NOT_CONFIGURED) {
     return (
-      <Blueprint className={className}>
-        <BoardHeader
-          title={`Promotion · ${data.name}`}
-          meta={data.syncPolicy ? `${data.syncPolicy} sync` : undefined}
-        />
-        <div className="space-y-3 p-4 text-note">
-          <div className="flex items-start gap-2.5 rounded-[4px] border border-rule bg-inset px-3.5 py-3 text-neutral-700">
-            <Info className="mt-0.5 size-4 shrink-0 text-neutral-600" />
-            <div>
-              <p className="font-semibold text-foreground">
-                No Promotion trigger configured
-              </p>
-              <p className="mt-0.5 text-muted-foreground">
-                Configure <code className="font-mono text-meta">spec.trigger.type: Promotion</code> with an upstream{" "}
-                <code className="font-mono text-meta">spec.trigger.from</code> Application to review candidate promotions here.
-              </p>
-            </div>
-          </div>
-          {data.productionStatusNotice ? (
-            <p className="text-meta text-muted-foreground">{data.productionStatusNotice}</p>
-          ) : null}
-        </div>
-      </Blueprint>
+      <LineState kind="empty" title="No release is promoted into this application" className="mt-6">
+        <p>
+          To bring releases here from another application, set <Mono>spec.trigger.type: Promotion</Mono> and name that application in{" "}
+          <Mono>spec.trigger.from</Mono>.
+        </p>
+        <p className="pt-2 text-console text-muted-foreground">
+          {data.syncPolicy ? `It syncs by ${data.syncPolicy}. ` : ""}
+          {data.productionStatusNotice}
+        </p>
+      </LineState>
     )
   }
 
-  const targetDisplay = [data.targetCluster, data.targetStage].filter(Boolean).join(" / ") || "—"
+  const stage = data.targetStage || "its stage"
   const verificationPill = verificationSummaryBadge(candidate)
   const reviewTone = reviewStateTone(data.state)
   const comparisonRows = buildComparisonRows(data, accepted, candidate)
-  const showBlockedBanner =
+  const showBlocked =
     Boolean(data.blockedReason || data.blockedMessage) &&
     data.state !== PromotionReviewState.COMPLETE &&
     data.state !== PromotionReviewState.READY
-  const showRetryButton =
-    data.canRetryVerification || data.state === PromotionReviewState.FAILED
-
-  const acceptedContextSummary = accepted?.deployed
-    ? [
-        accepted.revision || "—",
-        accepted.releaseName || "—",
-        shortHash(accepted.configHash, 10),
-      ].join(" / ")
-    : "Not deployed"
-
-  const candidateContextSummary = candidate
-    ? [
-        candidate.revision || "—",
-        candidate.sourceReleaseName || "—",
-        shortHash(data.desiredTargetConfigHash, 10),
-      ].join(" / ")
-    : "None pending"
+  const showRetryButton = data.canRetryVerification || data.state === PromotionReviewState.FAILED
 
   return (
-    <div className={cn("space-y-4", className)}>
-      {/* ── Top promotion review bar ─────────────────────────────────── */}
-      <Blueprint>
-        <BoardHeader
-          title={`Review promotion · ${data.name}`}
-          meta={`Target: ${targetDisplay}${data.routeLabel ? ` · ${data.routeLabel}` : ""}`}
-        />
+    <div className={className}>
+      <PromotionGates data={data} selected={activeCheck?.code ?? ""} onSelect={setSelectedCheckCode} />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusPill
-              tone={verificationPill.tone}
-              label={verificationPill.label}
-              className="gap-1.5 text-note"
-            />
-            <StatusPill
-              tone={reviewTone}
-              label={data.stateLabel || "Review state"}
-              className="gap-1.5 text-note"
-            />
-            {data.syncPolicy ? (
-              <span className="rounded-[4px] border border-rule bg-inset px-2 py-0.5 font-mono text-kicker text-neutral-700">
-                syncPolicy: {data.syncPolicy}
-              </span>
-            ) : null}
-          </div>
+      <div className="mt-10 grid gap-x-10 gap-y-8 lg:grid-cols-2 xl:grid-cols-3">
+        <Section
+          title={data.canApprove ? "Waiting for you" : activeCheck?.label || "What stands in the way"}
+          meta={<StatusPill tone={reviewTone} label={data.stateLabel || "Unknown"} />}
+        >
+          {activeCheck?.detail ? <p className="py-1 text-name leading-6">{activeCheck.detail}</p> : null}
+          {showBlocked ? (
+            <p className={cn("py-1", reviewTone === "failed" ? "text-status-failed-text" : "text-status-degraded-text")}>
+              {data.blockedMessage || data.blockedReason}
+              {data.blockedReason && data.blockedMessage ? <span className="text-muted-foreground"> ({data.blockedReason})</span> : null}
+            </p>
+          ) : null}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="default"
-              size="sm"
-              disabled={!data.canApprove || submitting}
-              title={
-                data.canApprove
-                  ? "Open candidate-bound approval review"
-                  : data.approveDisabledReason || "Candidate approval is not available"
-              }
-              onClick={() => {
-                setActionError(null)
-                setConfirmMode(confirmMode === "approve" ? null : "approve")
-              }}
-              className="gap-1.5 text-primary-foreground"
-            >
-              <ShieldCheck className="size-3.5" />
-              Review approval
-            </Button>
-
-            {showRetryButton ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={!data.canRetryVerification || submitting}
-                title={
-                  data.canRetryVerification
-                    ? "Request a fresh bounded verification attempt"
-                    : data.retryDisabledReason || "Verification retry is not available"
-                }
-                onClick={() => {
-                  setActionError(null)
-                  setConfirmMode(confirmMode === "retry" ? null : "retry")
-                }}
-                className="gap-1.5"
-              >
-                <RotateCw className="size-3.5" />
-                Retry verification
-              </Button>
-            ) : null}
-
-            <Link
-              href={`/dashboard/diff/?namespace=${encodeURIComponent(data.namespace)}&name=${encodeURIComponent(data.name)}`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-rule bg-card px-2.5 text-note font-medium text-foreground no-underline hover:bg-inset"
-            >
-              <ExternalLink className="size-3.5" />
-              Inspect changes
-            </Link>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={query.isFetching || submitting}
-              onClick={() => void handleRefresh()}
-              className="gap-1.5"
-            >
-              <RefreshCw className={cn("size-3.5", query.isFetching && "animate-spin")} />
-              Refresh
-            </Button>
-          </div>
-        </div>
-
-        {/* ── Deliberate candidate-bound confirmation drawer ────────── */}
-        {confirmMode === "approve" && candidate ? (
-          <div
-            role="region"
-            aria-label="Confirm candidate promotion approval"
-            className="space-y-3 border-b border-primary/30 bg-primary/5 px-4 py-3.5"
-          >
-            <div className="flex items-start gap-2.5">
-              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-cond text-label font-semibold text-foreground">
-                  Authorize exact promotion candidate
-                </p>
-                <p className="text-note text-neutral-700">
-                  Records <code className="font-mono text-meta">paprika.io/promote</code> bound strictly to this upstream release UID and desired target configuration. If the candidate or Application spec changes before admission, the server rejects this approval.
-                </p>
-              </div>
-            </div>
-
-            <dl className="grid grid-cols-1 gap-2 rounded-[4px] border border-rule bg-card p-3 sm:grid-cols-2">
-              <div className="min-w-0">
-                <dt className="text-kicker text-neutral-600">
-                  Candidate release & UID
-                </dt>
-                <dd className="mt-0.5 font-mono text-meta font-semibold break-all text-foreground">
-                  {candidate.sourceReleaseName} · {candidate.sourceReleaseUid}
-                </dd>
-              </div>
-              <div className="min-w-0">
-                <dt className="text-kicker text-neutral-600">
-                  Bound target config hash
-                </dt>
-                <dd className="mt-0.5 font-mono text-meta font-semibold break-all text-foreground">
-                  {data.desiredTargetConfigHash}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                disabled={submitting}
-                onClick={() => void handleApproveCandidate()}
-                className="gap-1.5 text-primary-foreground"
-              >
-                {submitting ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="size-3.5" />
-                )}
-                {submitting ? "Approving candidate…" : `Approve ${candidate.sourceReleaseName}`}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={submitting}
-                onClick={() => setConfirmMode(null)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        {confirmMode === "retry" && candidate ? (
-          <div
-            role="region"
-            aria-label="Confirm promotion verification retry"
-            className="space-y-3 border-b border-status-degraded-line bg-status-degraded-fill/40 px-4 py-3.5"
-          >
-            <div className="flex items-start gap-2.5">
-              <RotateCw className="mt-0.5 size-4 shrink-0 text-status-degraded-text" />
-              <div className="min-w-0 flex-1 space-y-1">
-                <p className="font-cond text-label font-semibold text-foreground">
-                  Request bounded verification retry ({candidate.attemptsUsed + 1} of {candidate.attemptsLimit})
-                </p>
-                <p className="text-note text-neutral-700">
-                  Allocates a fresh one-time retry token on <code className="font-mono text-meta">paprika.io/promotion-retry</code> bound to this candidate UID and target configuration. Requires all prior verification jobs to have stopped.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                disabled={submitting}
-                onClick={() => void handleRetryVerification()}
-                className="gap-1.5 text-primary-foreground"
-              >
-                {submitting ? (
-                  <Loader2 className="size-3.5 animate-spin" />
-                ) : (
-                  <RotateCw className="size-3.5" />
-                )}
-                {submitting ? "Requesting retry…" : "Confirm verification retry"}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={submitting}
-                onClick={() => setConfirmMode(null)}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : null}
-
-        {/* ── Action error banner with refresh CTA ──────────────────── */}
-        {actionError ? (
-          <div
-            role="alert"
-            className="flex flex-wrap items-start justify-between gap-3 border-b border-status-failed-line bg-status-failed-fill px-4 py-3 text-note text-status-failed-text"
-          >
-            <div className="flex min-w-0 flex-1 items-start gap-2">
-              <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-              <p className="min-w-0 break-words">{actionError}</p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setConfirmMode(null)
-                void handleRefresh()
-              }}
-              className="gap-1.5 border-status-failed-line bg-card text-foreground hover:bg-inset"
-            >
-              <RefreshCw className="size-3.5" />
-              Refresh promotion plan
-            </Button>
-          </div>
-        ) : null}
-
-        {/* ── Post-action confirmation receipt ──────────────────────── */}
-        {receipt ? (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 border-b border-status-healthy-line bg-status-healthy-fill px-4 py-3 text-note text-status-healthy-text"
-          >
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-            <div className="min-w-0 space-y-0.5">
+          {receipt ? (
+            <div role="status" className="py-2">
               {receipt.kind === "approve" ? (
                 <>
-                  <p className="font-semibold">
-                    Candidate approval recorded for {receipt.data.sourceReleaseName}
-                  </p>
-                  <p className="font-mono text-meta break-all">
-                    UID {receipt.data.sourceReleaseUid} · config {shortHash(receipt.data.targetConfigHash)}
+                  <p className="font-medium">Your yes for {receipt.data.sourceReleaseName} is recorded.</p>
+                  <p className="text-note break-all text-(--text-secondary)">
+                    Release {receipt.data.sourceReleaseUid}, setup {shortHash(receipt.data.targetConfigHash)}
                   </p>
                 </>
               ) : (
                 <>
-                  <p className="font-semibold">
-                    Verification retry requested ({receipt.data.attemptsUsed}/{receipt.data.attemptsLimit})
+                  <p className="font-medium">
+                    It is being checked again, try {receipt.data.attemptsUsed} of {receipt.data.attemptsLimit}.
                   </p>
-                  <p className="font-mono text-meta break-all">
-                    Token {receipt.data.verificationAttemptToken} · UID {receipt.data.sourceReleaseUid}
+                  <p className="text-note break-all text-(--text-secondary)">
+                    Token {receipt.data.verificationAttemptToken}, release {receipt.data.sourceReleaseUid}
                   </p>
                 </>
               )}
             </div>
-          </div>
-        ) : null}
+          ) : null}
+          {actionError ? (
+            <div role="alert" className="py-2">
+              <p className="break-words text-status-failed-text">{actionError}</p>
+              <ConsoleButton
+                className={cn(SMALL_BUTTON, "mt-2")}
+                onClick={() => {
+                  setConfirmMode(null)
+                  void handleRefresh()
+                }}
+              >
+                Read it again
+              </ConsoleButton>
+            </div>
+          ) : null}
 
-        {/* ── Blocked / hold / re-verification banner ───────────────── */}
-        {showBlockedBanner ? (
-          <div
-            className={cn(
-              "flex items-start gap-2.5 px-4 py-3 text-note",
-              reviewTone === "failed"
-                ? "bg-status-failed-fill/70 text-status-failed-text"
-                : "bg-status-degraded-fill/70 text-status-degraded-text"
-            )}
-          >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-            <div className="min-w-0">
-              {data.blockedReason ? (
-                <span className="font-mono text-meta font-semibold">
-                  {data.blockedReason}
-                  {data.blockedMessage ? ": " : ""}
-                </span>
+          {confirmMode === "approve" && candidate ? (
+            <Confirm
+              label="Confirm candidate promotion approval"
+              title={`Say yes to exactly this ${candidate.sourceReleaseName}`}
+              busy={submitting}
+              busyLabel="Recording"
+              confirm={`Approve ${candidate.sourceReleaseName}`}
+              onConfirm={() => void handleApproveCandidate()}
+              onCancel={() => setConfirmMode(null)}
+            >
+              It counts only for release <Mono>{candidate.sourceReleaseUid}</Mono> with setup <Mono>{shortHash(data.desiredTargetConfigHash)}</Mono>. If
+              either changes first, Paprika turns it down.
+            </Confirm>
+          ) : confirmMode === "retry" && candidate ? (
+            <Confirm
+              label="Confirm promotion verification retry"
+              title={`Check it again, try ${candidate.attemptsUsed + 1} of ${candidate.attemptsLimit}`}
+              busy={submitting}
+              busyLabel="Asking"
+              confirm="Check it again"
+              onConfirm={() => void handleRetryVerification()}
+              onCancel={() => setConfirmMode(null)}
+            >
+              The new try is for this release and this setup only. Earlier checks have to have stopped.
+            </Confirm>
+          ) : (
+            <div className="flex flex-wrap gap-2.5 pt-3">
+              <ConsoleButton
+                tone="primary"
+                disabled={!data.canApprove || submitting}
+                title={data.canApprove ? undefined : data.approveDisabledReason || "There is nothing to approve"}
+                onClick={() => {
+                  setActionError(null)
+                  setConfirmMode("approve")
+                }}
+              >
+                Review approval
+              </ConsoleButton>
+              {showRetryButton ? (
+                <ConsoleButton
+                  disabled={!data.canRetryVerification || submitting}
+                  title={data.canRetryVerification ? undefined : data.retryDisabledReason || "It cannot be checked again now"}
+                  onClick={() => {
+                    setActionError(null)
+                    setConfirmMode("retry")
+                  }}
+                >
+                  Retry the checks
+                </ConsoleButton>
               ) : null}
-              <span>{data.blockedMessage}</span>
             </div>
-          </div>
-        ) : null}
-      </Blueprint>
+          )}
+          {!data.canApprove && data.approveDisabledReason && !confirmMode ? (
+            <p className="pt-2 text-note text-muted-foreground">{data.approveDisabledReason}</p>
+          ) : null}
 
-      {/* ── Main two-column workbench grid ──────────────────────────── */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_350px]">
-        {/* Left column: Context, Comparison table, Verification checks */}
-        <div className="min-w-0 space-y-4">
-          {/* Promotion Context */}
-          <Blueprint>
-            <BoardHeader title="Promotion context" />
-            <dl className="grid grid-cols-1 gap-px bg-rule sm:grid-cols-2 lg:grid-cols-4">
-              <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="text-kicker text-neutral-600">
-                  Application
-                </dt>
-                <dd className="mt-1 truncate font-mono text-note font-semibold text-foreground" title={data.name}>
-                  {data.name}
-                </dd>
-                <dd className="mt-0.5 truncate font-mono text-kicker text-muted-foreground">
-                  ns/{data.namespace}
-                </dd>
-              </div>
-              <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="text-kicker text-neutral-600">
-                  Route
-                </dt>
-                <dd className="mt-1 truncate font-mono text-note font-semibold text-foreground" title={data.routeLabel}>
-                  {data.routeLabel || "—"}
-                </dd>
-                <dd className="mt-0.5 truncate font-mono text-kicker text-muted-foreground" title={targetDisplay}>
-                  {targetDisplay}
-                </dd>
-              </div>
-              <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="text-kicker text-neutral-600">
-                  From (Accepted)
-                </dt>
-                <dd
-                  className="mt-1 truncate font-mono text-note font-semibold text-foreground"
-                  title={acceptedContextSummary}
-                >
-                  {acceptedContextSummary}
-                </dd>
-                <dd className="mt-0.5 font-mono text-kicker text-muted-foreground">
-                  {accepted?.deployed ? "Currently deployed" : "No accepted release"}
-                </dd>
-              </div>
-              <div className="min-w-0 bg-card px-3.5 py-2.5">
-                <dt className="text-kicker text-neutral-600">
-                  To (Candidate)
-                </dt>
-                <dd
-                  className="mt-1 truncate font-mono text-note font-semibold text-foreground"
-                  title={candidateContextSummary}
-                >
-                  {candidateContextSummary}
-                </dd>
-                <dd className="mt-0.5 font-mono text-kicker text-muted-foreground">
-                  {candidate ? `Phase: ${candidate.phase || "Pending"}` : "Waiting on upstream"}
-                </dd>
-              </div>
-            </dl>
-          </Blueprint>
+          <Facts
+            className="pt-4"
+            items={[
+              ...(activeCheck
+                ? [
+                    { label: "Gate", value: `${activeCheck.label}, ${checkStatusLabel(activeCheck.status).toLowerCase()}` },
+                    ...(activeCheck.scope ? [{ label: "Looks at", value: activeCheck.scope.replace(/\s*→\s*/g, " to ") }] : []),
+                    { label: "Rule", value: <Mono>{activeCheck.code}</Mono> },
+                  ]
+                : []),
+              { label: "Checks", value: <StatusPill tone={verificationPill.tone} label={verificationPill.label} /> },
+              ...(candidate
+                ? [
+                    {
+                      label: "Tries",
+                      value: `${candidate.attemptsUsed} of ${candidate.attemptsLimit}${candidate.verificationAttempt ? `, now ${candidate.verificationAttempt}` : ""}`,
+                    },
+                  ]
+                : []),
+              ...(candidate?.verificationPipelineRef
+                ? [
+                    {
+                      label: "Checked by",
+                      value: (
+                        <Link
+                          href={`/dashboard/pipelines/detail/?${new URLSearchParams({ namespace: data.namespace, name: candidate.verificationPipelineRef })}`}
+                        >
+                          {candidate.verificationPipelineRef}
+                        </Link>
+                      ),
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <p className="pt-3 text-note text-muted-foreground">{data.productionStatusNotice}</p>
+          {data.governanceNotice ? <p className="pt-2 text-note text-muted-foreground">{data.governanceNotice}</p> : null}
+        </Section>
 
-          {/* Accepted / Candidate Comparison */}
-          <Blueprint>
-            <BoardHeader
-              title="Accepted / candidate comparison"
-              meta={accepted?.deployed ? "Accepted deployment vs pending candidate" : "Pending candidate intent"}
-            />
-
-            {/* Desktop table */}
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full border-collapse text-left">
-                <thead>
-                  <tr className="border-b border-rule bg-inset text-kicker text-neutral-600">
-                    <th className="px-3.5 py-2 font-semibold">Facet</th>
-                    <th className="px-3.5 py-2 font-semibold">
-                      Accepted ({data.targetStage || "target"})
-                    </th>
-                    <th className="px-3.5 py-2 font-semibold">Candidate</th>
-                    <th className="px-3.5 py-2 font-semibold">Result</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-rule-faint text-note">
-                  {comparisonRows.map((row) => (
-                    <tr key={row.key} className="bg-card">
-                      <td className="px-3.5 py-2.5 font-medium text-foreground">
-                        <span className="inline-flex items-center gap-2">
-                          {row.icon}
-                          {row.label}
-                        </span>
-                      </td>
-                      <td className="px-3.5 py-2.5 font-mono text-meta text-foreground">
-                        <div className="break-all" title={row.acceptedTitle}>
-                          {row.acceptedDisplay}
-                        </div>
-                        {row.acceptedSub ? (
-                          <div className="mt-0.5 text-kicker text-muted-foreground" title={row.acceptedTitle}>
-                            {row.acceptedSub}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="px-3.5 py-2.5 font-mono text-meta text-foreground">
-                        <div className="break-all" title={row.candidateTitle}>
-                          {row.candidateDisplay}
-                        </div>
-                        {row.candidateSub ? (
-                          <div className="mt-0.5 text-kicker text-muted-foreground" title={row.candidateTitle}>
-                            {row.candidateSub}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="px-3.5 py-2.5 whitespace-nowrap">
-                        <ComparisonResultBadge result={row.result} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile stacked cards (0 horizontal overflow at 390px) */}
-            <ul className="divide-y divide-rule-faint md:hidden">
+        <Section
+          title={`What changes in ${stage}`}
+          actions={
+            <Link
+              href={`/dashboard/diff/?${new URLSearchParams({ namespace: data.namespace, name: data.name })}`}
+              className={cn(TEXT_LINK, "text-note")}
+            >
+              Inspect changes
+            </Link>
+          }
+        >
+          <table className="w-full table-fixed text-left">
+            <caption className="sr-only">What runs now against what comes next</caption>
+            <thead>
+              <tr className="text-note text-muted-foreground">
+                <th scope="col" className="h-9 w-[27%] border-b border-rule-strong">
+                  <span className="sr-only">What</span>
+                </th>
+                <th scope="col" className="border-b border-rule-strong pr-3 font-medium">
+                  Now
+                </th>
+                <th scope="col" className="border-b border-rule-strong font-medium">
+                  Next
+                </th>
+              </tr>
+            </thead>
+            <tbody>
               {comparisonRows.map((row) => (
-                <li key={row.key} className="space-y-2 bg-card px-3.5 py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-note font-semibold text-foreground">
-                      {row.icon}
-                      {row.label}
+                <tr key={row.key} className="border-b border-rule align-top last:border-b-0">
+                  <th scope="row" className="py-2 pr-3 font-normal text-(--text-secondary)">
+                    {row.label}
+                  </th>
+                  <td
+                    className={cn("py-2 pr-3 text-note text-(--text-secondary)", row.key !== "target" && "font-mono break-all")}
+                    title={row.acceptedTitle}
+                  >
+                    {row.acceptedDisplay}
+                    {row.acceptedSub ? <span className="block text-muted-foreground">{row.acceptedSub}</span> : null}
+                  </td>
+                  <td className={cn("py-2 text-note", row.key !== "target" && "break-all")} title={row.candidateTitle}>
+                    <span className={cn(row.key !== "target" && "font-mono", row.result === "changed" && "font-semibold")}>{row.candidateDisplay}</span>
+                    {row.candidateSub ? <span className="block font-mono text-note text-muted-foreground">{row.candidateSub}</span> : null}
+                    <span className={cn("block text-note break-normal", row.result === "reverify" ? "text-status-degraded-text" : "text-muted-foreground")}>
+                      {RESULT[row.result]}
                     </span>
-                    <ComparisonResultBadge result={row.result} />
-                  </div>
-                  <div className="grid grid-cols-1 gap-1.5 rounded-[4px] bg-inset p-2.5 font-mono text-meta">
-                    <div className="min-w-0">
-                      <span className="text-kicker text-neutral-600">
-                        Accepted:{" "}
-                      </span>
-                      <span className="break-all text-foreground" title={row.acceptedTitle}>
-                        {row.acceptedDisplay}
-                      </span>
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-kicker text-neutral-600">
-                        Candidate:{" "}
-                      </span>
-                      <span className="break-all text-foreground" title={row.candidateTitle}>
-                        {row.candidateDisplay}
-                      </span>
-                    </div>
-                  </div>
-                </li>
+                  </td>
+                </tr>
               ))}
-            </ul>
-          </Blueprint>
+            </tbody>
+          </table>
+        </Section>
 
-          {/* Verification Summary */}
-          <Blueprint>
-            <BoardHeader
-              title="Verification summary"
-              meta={`${checks.length} checks · select a row to inspect`}
-            />
-            {checks.length === 0 ? (
-              <p className="px-4 py-6 text-note text-muted-foreground">
-                No promotion verification checks recorded yet.
-              </p>
-            ) : (
-              <ul className="divide-y divide-rule-faint">
-                {checks.map((check) => {
-                  const isSelected = activeCheck?.code === check.code
-                  return (
-                    <li key={check.code}>
-                      <button
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => setSelectedCheckCode(check.code)}
-                        className={cn(
-                          "flex w-full flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-ring",
-                          isSelected
-                            ? "bg-primary/10"
-                            : "bg-card hover:bg-inset"
-                        )}
-                      >
-                        <div className="flex min-w-0 flex-1 items-center gap-2">
-                          <CheckIcon code={check.code} />
-                          <div className="min-w-0">
-                            <p className="truncate text-note font-semibold text-foreground">
-                              {check.label}
-                            </p>
-                            <p className="truncate font-mono text-kicker text-muted-foreground">
-                              {check.scope}
-                            </p>
-                          </div>
-                        </div>
-                        <StatusPill
-                          tone={checkStatusTone(check.status)}
-                          label={checkStatusLabel(check.status)}
-                          className="shrink-0 text-kicker"
-                        />
-                      </button>
-                    </li>
-                  )
-                })}
-              </ul>
+        <Section title="What the yes is tied to" className="lg:col-span-2 xl:col-span-1">
+          <dl>
+            {[
+              { label: "Next release", value: candidate?.sourceReleaseUid },
+              { label: "Its application", value: candidate?.sourceApplicationUid },
+              { label: "Release now", value: accepted?.releaseUid },
+              { label: "Setup wanted", value: data.desiredTargetConfigHash },
+              { label: "Setup checked", value: candidate?.verificationConfigHash },
+              { label: "Images", value: candidate?.componentDigest },
+            ].map((row) =>
+              row.value ? (
+                <div key={row.label} className="flex items-center gap-4 border-b border-rule py-1.5">
+                  <dt className="w-28 flex-none text-muted-foreground">{row.label}</dt>
+                  <dd className="min-w-0 flex-1">
+                    <CopyField value={row.value} label={row.label.toLowerCase()} className="flex w-full justify-between" />
+                  </dd>
+                </div>
+              ) : null,
             )}
-
-            {candidate?.verificationPipelineRef ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rule bg-inset px-3.5 py-2 text-meta">
-                <span className="font-mono text-neutral-700">
-                  Verification pipeline:{" "}
-                  <strong className="font-semibold text-foreground">
-                    {candidate.verificationPipelineRef}
-                  </strong>
-                </span>
-                <Link
-                  href={`/dashboard/pipelines/detail/?namespace=${encodeURIComponent(data.namespace)}&name=${encodeURIComponent(candidate.verificationPipelineRef)}`}
-                  className="inline-flex items-center gap-1 font-mono text-meta font-semibold text-steel-700 no-underline hover:underline"
-                >
-                  Open pipeline
-                  <ExternalLink className="size-3" />
-                </Link>
-              </div>
-            ) : null}
-          </Blueprint>
-        </div>
-
-        {/* Right rail: Evidence, Schematic, Full Identity & Binding, Production Status */}
-        <div className="min-w-0 space-y-4">
-          <Blueprint>
-            <BoardHeader
-              title="Evidence & identity"
-              meta={activeCheck ? `Selected: ${activeCheck.label}` : undefined}
-            />
-            <div className="space-y-4 p-3.5">
-              {/* Selected check detail */}
-              {activeCheck ? (
-                <dl className="space-y-1.5 text-meta">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-neutral-600">Check</dt>
-                    <dd className="text-right font-semibold text-foreground">
-                      {activeCheck.label}
-                    </dd>
-                  </div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt className="text-neutral-600">Scope</dt>
-                    <dd className="truncate text-right font-mono text-foreground" title={activeCheck.scope}>
-                      {activeCheck.scope}
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-neutral-600">Result</dt>
-                    <dd>
-                      <StatusPill
-                        tone={checkStatusTone(activeCheck.status)}
-                        label={checkStatusLabel(activeCheck.status)}
-                        className="text-kicker"
-                      />
-                    </dd>
-                  </div>
-                  {activeCheck.detail ? (
-                    <p className="rounded-[4px] border border-rule-faint bg-inset px-2.5 py-2 text-meta leading-relaxed text-neutral-700">
-                      {activeCheck.detail}
-                    </p>
-                  ) : null}
-                </dl>
-              ) : null}
-
-              {/* Schematic */}
-              <PromotionSchematic
-                appName={data.name}
-                targetStage={data.targetStage}
-                accepted={accepted}
-                candidate={candidate}
-                desiredHash={data.desiredTargetConfigHash}
-              />
-
-              {/* Full Exact Identity & Binding */}
-              <div className="space-y-2 border-t border-rule-faint pt-3">
-                <p className="text-kicker font-semibold text-neutral-600">
-                  Identity & binding
-                </p>
-                <dl className="space-y-2 text-meta">
-                  {candidate?.sourceReleaseUid ? (
-                    <div className="flex items-center justify-between gap-2 overflow-hidden">
-                      <dt className="shrink-0 text-neutral-600">Source release UID</dt>
-                      <dd className="min-w-0 flex-1 overflow-hidden">
-                        <CopyField
-                          value={candidate.sourceReleaseUid}
-                          label="source release UID"
-                          className="w-full max-w-full"
-                        />
-                      </dd>
-                    </div>
-                  ) : null}
-                  {candidate?.sourceApplicationUid ? (
-                    <div className="flex items-center justify-between gap-2 overflow-hidden">
-                      <dt className="shrink-0 text-neutral-600">Source app UID</dt>
-                      <dd className="min-w-0 flex-1 overflow-hidden">
-                        <CopyField
-                          value={candidate.sourceApplicationUid}
-                          label="source application UID"
-                          className="w-full max-w-full"
-                        />
-                      </dd>
-                    </div>
-                  ) : null}
-                  {accepted?.releaseUid ? (
-                    <div className="flex items-center justify-between gap-2 overflow-hidden">
-                      <dt className="shrink-0 text-neutral-600">Accepted release UID</dt>
-                      <dd className="min-w-0 flex-1 overflow-hidden">
-                        <CopyField
-                          value={accepted.releaseUid}
-                          label="accepted release UID"
-                          className="w-full max-w-full"
-                        />
-                      </dd>
-                    </div>
-                  ) : null}
-                  {data.desiredTargetConfigHash ? (
-                    <div className="flex items-center justify-between gap-2 overflow-hidden">
-                      <dt className="shrink-0 text-neutral-600">Desired config hash</dt>
-                      <dd className="min-w-0 flex-1 overflow-hidden">
-                        <CopyField
-                          value={data.desiredTargetConfigHash}
-                          label="desired target config hash"
-                          className="w-full max-w-full"
-                        />
-                      </dd>
-                    </div>
-                  ) : null}
-                  {candidate?.verificationConfigHash ? (
-                    <div className="flex items-center justify-between gap-2 overflow-hidden">
-                      <dt className="shrink-0 text-neutral-600">Verified config hash</dt>
-                      <dd className="min-w-0 flex-1 overflow-hidden">
-                        <CopyField
-                          value={candidate.verificationConfigHash}
-                          label="verified config hash"
-                          className="w-full max-w-full"
-                        />
-                      </dd>
-                    </div>
-                  ) : null}
-                  {candidate?.componentDigest ? (
-                    <div className="flex items-center justify-between gap-2 overflow-hidden">
-                      <dt className="shrink-0 text-neutral-600">Component digest</dt>
-                      <dd className="min-w-0 flex-1 overflow-hidden">
-                        <CopyField
-                          value={candidate.componentDigest}
-                          label="component digest"
-                          className="w-full max-w-full"
-                        />
-                      </dd>
-                    </div>
-                  ) : null}
-                  {candidate ? (
-                    <div className="flex items-baseline justify-between gap-2">
-                      <dt className="shrink-0 text-neutral-600">Verification retries</dt>
-                      <dd className="font-mono text-foreground tabular-nums">
-                        {candidate.attemptsUsed} / {candidate.attemptsLimit}
-                        {candidate.verificationAttempt
-                          ? ` (${candidate.verificationAttempt})`
-                          : ""}
-                      </dd>
-                    </div>
-                  ) : null}
-                  <div className="flex items-baseline justify-between gap-2">
-                    <dt className="shrink-0 text-neutral-600">Evidence observed</dt>
-                    <dd className="font-mono text-foreground tabular-nums">
-                      {formatObservedTimestamp(data.evidenceObservedAtUnixMs)}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
+            <div className="flex items-center gap-4 py-2">
+              <dt className="w-28 flex-none text-muted-foreground">Goes to</dt>
+              <dd className="min-w-0 break-words">
+                {[data.targetCluster, data.targetStage].filter(Boolean).join(", ") || "not named"}
+                {data.syncPolicy ? `, synced by ${data.syncPolicy}` : ""}
+              </dd>
             </div>
-          </Blueprint>
+          </dl>
+          <p className="flex flex-wrap items-center justify-between gap-3 pt-2 text-note text-muted-foreground">
+            <span>
+              {data.routeLabel ? `${data.routeLabel.replace(/\s*→\s*/g, " to ")}. ` : ""}Seen {formatObservedTimestamp(data.evidenceObservedAtUnixMs)}
+            </span>
+            <button type="button" disabled={query.isFetching || submitting} onClick={() => void handleRefresh()} className={TEXT_LINK}>
+              {query.isFetching ? "Reading" : "Refresh"}
+            </button>
+          </p>
+        </Section>
+      </div>
+    </div>
+  )
+}
 
-          {/* Production Status callout */}
-          {data.productionStatusNotice ? (
-            <Blueprint>
-              <BoardHeader title="Production status" />
-              <div className="flex items-start gap-2.5 bg-card px-3.5 py-3 text-note text-foreground">
-                <Info className="mt-0.5 size-4 shrink-0 text-steel-700" />
-                <p className="min-w-0 leading-relaxed">{data.productionStatusNotice}</p>
-              </div>
-            </Blueprint>
-          ) : null}
+function Mono(props: React.ComponentProps<"span">) {
+  return <span className="font-mono text-note break-all" {...props} />
+}
 
-          {/* Governance boundary note */}
-          {data.governanceNotice ? (
-            <p className="rounded-[4px] border border-rule-faint bg-inset px-3 py-2.5 text-kicker leading-relaxed text-muted-foreground">
-              {data.governanceNotice}
-            </p>
-          ) : null}
-        </div>
+/** The second look before something is recorded: what exactly, then yes or not now. */
+function Confirm({
+  label,
+  title,
+  busy,
+  busyLabel,
+  confirm,
+  onConfirm,
+  onCancel,
+  children,
+}: {
+  label: string
+  title: string
+  busy: boolean
+  busyLabel: string
+  confirm: string
+  onConfirm: () => void
+  onCancel: () => void
+  children: React.ReactNode
+}) {
+  return (
+    <div role="region" aria-label={label} className="mt-3 border-l-[5px] border-line pl-4">
+      <p className="font-cond text-count leading-6 font-semibold">{title}</p>
+      <p className="text-(--text-secondary)">{children}</p>
+      <div className="flex flex-wrap gap-2.5 pt-3">
+        <ConsoleButton tone="primary" disabled={busy} onClick={onConfirm}>
+          {busy ? busyLabel : confirm}
+        </ConsoleButton>
+        <ConsoleButton tone="quiet" disabled={busy} onClick={onCancel}>
+          Not now
+        </ConsoleButton>
       </div>
     </div>
   )

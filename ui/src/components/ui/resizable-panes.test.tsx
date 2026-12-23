@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -17,7 +17,8 @@ beforeEach(() => {
 function renderPanes({
   onRatioChange,
   defaultRatio = 60,
-}: { onRatioChange?: (ratio: number) => void; defaultRatio?: number } = {}) {
+  storageKey,
+}: { onRatioChange?: (ratio: number) => void; defaultRatio?: number; storageKey?: string } = {}) {
   render(
     <ResizablePanes
       label="Resize the detail rail"
@@ -25,6 +26,7 @@ function renderPanes({
       minRatio={40}
       maxRatio={80}
       onRatioChange={onRatioChange}
+      storageKey={storageKey}
       left={<p>Main</p>}
       right={<p>Rail</p>}
     />,
@@ -73,6 +75,15 @@ describe("ResizablePanes", () => {
 
     await userEvent.dblClick(separator)
     expect(onRatioChange).toHaveBeenLastCalledWith(65)
+  })
+
+  it("starts at the initial split when nothing is remembered, and at the remembered one after", () => {
+    window.localStorage.removeItem("rail")
+    expect(renderPanes({ defaultRatio: 65, storageKey: "rail" })).toHaveAttribute("aria-valuenow", "65")
+    cleanup()
+    window.localStorage.setItem("rail", "72")
+    expect(renderPanes({ defaultRatio: 65, storageKey: "rail" })).toHaveAttribute("aria-valuenow", "72")
+    window.localStorage.removeItem("rail")
   })
 
   it("keeps both panes in the document", () => {

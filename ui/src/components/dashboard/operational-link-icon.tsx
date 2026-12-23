@@ -20,7 +20,7 @@ export function OperationalLinkIcon({ url, label, kind }: { url: string; label: 
     {brand ? (
       // Local vector assets need neither an image optimizer nor a third-party favicon service.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brands/${brand}.svg`} alt="" width={18} height={18} draggable={false} />
+      <img src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/brands/${brand}.svg`} alt="" width={18} height={18} draggable={false} className={brand === "github" ? "dark:invert" : undefined} />
     ) : <Icon size={16} strokeWidth={1.7} />}
   </span>
 }

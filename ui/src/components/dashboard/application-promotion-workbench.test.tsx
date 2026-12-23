@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render as rtlRender, screen, waitFor } from "@testing-library/react"
+import { render as rtlRender, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -16,7 +16,7 @@ vi.mock("@/lib/use-application-data", () => ({
 
 import { PromotionReviewState } from "@/gen/paprika/v1/api_pb"
 
-import { ApplicationPromotionWorkbench } from "./application-promotion-workbench"
+import { ApplicationPromotionWorkbench, promotionSay } from "./application-promotion-workbench"
 
 function renderWithQuery(ui: React.ReactElement) {
   const queryClient = new QueryClient({
@@ -148,8 +148,12 @@ describe("ApplicationPromotionWorkbench", () => {
       />
     )
 
-    expect(await screen.findByText("Verification Passed")).toBeInTheDocument()
-    expect(screen.getByText("Review promotion · checkout")).toBeInTheDocument()
+    // The gate that has not opened is the one in front.
+    expect(await screen.findByRole("heading", { name: "Waiting for you" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /Candidate approval\s*Waiting/ })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("Checks").nextSibling).toHaveTextContent("Passed")
+    const changes = screen.getByRole("table", { name: "What runs now against what comes next" })
+    expect(within(changes).getByRole("row", { name: /^Commit/ })).toHaveTextContent(/v2\.8\.0.*v2\.8\.1.*Changes/)
     expect(screen.getByText("Approval required")).toBeInTheDocument()
     expect(screen.getByText(/production remains on v2\.8\.0 \(rel-280\)/i)).toBeInTheDocument()
     expect(screen.getByText("uid-rel-281-full-uuid")).toBeInTheDocument()
@@ -158,7 +162,8 @@ describe("ApplicationPromotionWorkbench", () => {
 
     // Clicking a check row updates the right-hand Evidence inspector
     await user.click(screen.getByRole("button", { name: /Configuration binding/i }))
-    expect(screen.getByText("Selected: Configuration binding")).toBeInTheDocument()
+    expect(screen.getByText("Gate").nextSibling).toHaveTextContent("Configuration binding, passed")
+    expect(screen.getByText("CONFIGURATION_BINDING")).toBeInTheDocument()
 
     // Review approval opens deliberate confirmation without mutating immediately
     await user.click(screen.getByRole("button", { name: /Review approval/i }))
@@ -177,7 +182,7 @@ describe("ApplicationPromotionWorkbench", () => {
       })
     )
     expect(mockClient.approveGate).not.toHaveBeenCalled()
-    expect(await screen.findByText(/Candidate approval recorded for rel-281/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Your yes for rel-281 is recorded/i)).toBeInTheDocument()
     expect(onMutated).toHaveBeenCalledTimes(1)
   })
 
@@ -192,13 +197,12 @@ describe("ApplicationPromotionWorkbench", () => {
       <ApplicationPromotionWorkbench namespace="payments" name="checkout" />
     )
 
-    await screen.findByText("Verification Passed")
-    await user.click(screen.getByRole("button", { name: /Review approval/i }))
+    await user.click(await screen.findByRole("button", { name: /Review approval/i }))
     await user.click(screen.getByRole("button", { name: /Approve rel-281/i }))
 
     const alert = await screen.findByRole("alert")
     expect(alert).toHaveTextContent(/desired target configuration changed/i)
-    await user.click(screen.getByRole("button", { name: /Refresh promotion plan/i }))
+    await user.click(screen.getByRole("button", { name: /Read it again/i }))
     await waitFor(() =>
       expect(mockClient.getApplicationPromotion).toHaveBeenCalledTimes(2)
     )
@@ -240,14 +244,15 @@ describe("ApplicationPromotionWorkbench", () => {
       <ApplicationPromotionWorkbench namespace="payments" name="checkout" />
     )
 
-    expect(await screen.findByText("Verification Failed")).toBeInTheDocument()
+    expect(await screen.findByText("Verification failed")).toBeInTheDocument()
+    expect(screen.getByText("Checks").nextSibling).toHaveTextContent("Failed")
     expect(screen.getByRole("button", { name: /Review approval/i })).toBeDisabled()
     expect(screen.getByText(/production remains on v2\.8\.0/i)).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Retry verification/i }))
-    expect(screen.getByText(/Request bounded verification retry \(2 of 32\)/i)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /Retry the checks/i }))
+    expect(screen.getByText(/Check it again, try 2 of 32/i)).toBeInTheDocument()
 
-    await user.click(screen.getByRole("button", { name: /Confirm verification retry/i }))
+    await user.click(screen.getByRole("button", { name: "Check it again" }))
     await waitFor(() =>
       expect(mockClient.retryApplicationPromotionVerification).toHaveBeenCalledWith({
         namespace: "payments",
@@ -258,7 +263,7 @@ describe("ApplicationPromotionWorkbench", () => {
         expectedTargetConfigHash: "a".repeat(64),
       })
     )
-    expect(await screen.findByText(/Verification retry requested \(2\/32\)/i)).toBeInTheDocument()
+    expect(await screen.findByText(/being checked again, try 2 of 32/i)).toBeInTheDocument()
     expect(screen.getByText(/Token attempt-fresh-99/i)).toBeInTheDocument()
   })
 
@@ -304,6 +309,19 @@ describe("ApplicationPromotionWorkbench", () => {
     renderWithQuery(
       <ApplicationPromotionWorkbench namespace="payments" name="checkout" />
     )
-    expect(await screen.findByText(/No Promotion trigger configured/i)).toBeInTheDocument()
+    expect(await screen.findByText(/No release is promoted into this application/i)).toBeInTheDocument()
+  })
+
+  it("says where the next release stands", () => {
+    const say = (overrides: Parameters<typeof f22AwaitingApprovalResponse>[0]) =>
+      promotionSay(f22AwaitingApprovalResponse(overrides) as unknown as Parameters<typeof promotionSay>[0])
+    expect(say({})).toBe("rel-281 is at the gate to production. It waits for your yes.")
+    expect(say({ state: PromotionReviewState.CONFIG_REVERIFICATION })).toBe(
+      "The setup of production changed, so rel-281 has to be checked again."
+    )
+    expect(say({ state: PromotionReviewState.FAILED })).toContain("did not pass its checks")
+    expect(say({ state: PromotionReviewState.COMPLETE })).toBe("rel-281 is in production.")
+    expect(say({ candidate: undefined })).toBe("No release waits to go into production.")
+    expect(say({ configured: false })).toContain("nothing waits at a gate")
   })
 })

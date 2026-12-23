@@ -18,6 +18,8 @@ import {
   ArtifactPublicationState,
   DataState,
 } from "@/gen/paprika/v1/api_pb"
+import { artifactSay } from "./artifact-draft"
+import { branchHeights } from "./artifact-line"
 import { ArtifactReleaseComposer } from "./artifact-release-composer"
 
 function renderComposer() {
@@ -178,7 +180,7 @@ describe("ArtifactReleaseComposer", () => {
     renderComposer()
 
     await waitFor(() => {
-      expect(screen.getByText(/Compose artifact: checkout v2\.8\.1/)).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: "checkout v2.8.1" })).toBeInTheDocument()
     })
 
     expect(screen.getByTestId("artifact-publication-status-badge")).toHaveTextContent(
@@ -190,20 +192,21 @@ describe("ArtifactReleaseComposer", () => {
     const user = userEvent.setup()
     await user.click(screen.getByTestId("artifact-target-staging"))
     expect(screen.getByTestId("artifact-target-inspector")).toHaveTextContent("cfg-041")
-    expect(screen.getByText(/Compose artifact: checkout v2\.8\.1/)).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "checkout v2.8.1" })).toBeInTheDocument()
 
     // Switch back to Production, review publication, then confirm bound publish.
     await user.click(screen.getByTestId("artifact-target-production"))
-    await user.click(screen.getByRole("button", { name: /review publication/i }))
+    await user.click(screen.getByRole("button", { name: "Review it" }))
 
     await waitFor(() => {
       expect(screen.getByTestId("artifact-publication-review-rail")).toHaveTextContent(
-        "Ready for explicit publication"
+        "Ready to publish"
       )
     })
+    expect(screen.getByRole("heading", { name: "What it changes" }).closest("section")).toHaveTextContent("+replicas: 4")
     expect(mockClient.publishVersionedArtifact).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole("button", { name: /confirm & publish snapshot/i }))
+    await user.click(screen.getByRole("button", { name: "Publish this copy" }))
     await waitFor(() => {
       expect(mockClient.publishVersionedArtifact).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -214,7 +217,7 @@ describe("ArtifactReleaseComposer", () => {
       )
     })
     expect(screen.getByTestId("artifact-publish-receipt")).toHaveTextContent(
-      "Immutable snapshot published"
+      "One copy is kept that nobody can change."
     )
   })
 
@@ -260,7 +263,7 @@ describe("ArtifactReleaseComposer", () => {
 
     renderComposer()
     await waitFor(() => {
-      expect(screen.getByText(/Compose artifact: checkout v2\.8\.1/)).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: "checkout v2.8.1" })).toBeInTheDocument()
     })
 
     const user = userEvent.setup()
@@ -269,7 +272,7 @@ describe("ArtifactReleaseComposer", () => {
     await user.clear(versionInput)
     await user.type(versionInput, "v2.8.2-rc1")
 
-    await user.click(screen.getByRole("button", { name: /review publication/i }))
+    await user.click(screen.getByRole("button", { name: "Review it" }))
     await waitFor(() => {
       expect(screen.getByTestId("artifact-publication-review-rail")).toHaveTextContent(
         "COMPONENT_MISMATCH"
@@ -277,9 +280,27 @@ describe("ArtifactReleaseComposer", () => {
     })
 
     expect(
-      screen.getByRole("button", { name: /confirm & publish snapshot/i })
+      screen.getByRole("button", { name: "Publish this copy" })
     ).toBeDisabled()
     // Draft edit is preserved after failed validation!
     expect(versionInput).toHaveValue("v2.8.2-rc1")
+  })
+
+  it("says what it is made of and where it still has to go", () => {
+    const data = SAMPLE_COMPOSER as unknown as Parameters<typeof artifactSay>[0]
+    const at = (...states: ArtifactPublicationState[]) =>
+      ({ ...data, targets: data.targets.map((target, index) => ({ ...target, publicationState: states[index] })) }) as typeof data
+    const { PUBLISHED, DRIFTED, NOT_PUBLISHED, UNAVAILABLE } = ArtifactPublicationState
+    expect(artifactSay(data, "v2.8.1")).toBe("2 images make v2.8.1, for 2 targets. staging and production are not published yet.")
+    expect(artifactSay(at(PUBLISHED, NOT_PUBLISHED), "v2.8.1")).toContain("production is not published yet.")
+    expect(artifactSay(at(PUBLISHED, DRIFTED), "v2.8.1")).toContain("production changed since it was published.")
+    expect(artifactSay(at(PUBLISHED, PUBLISHED), "v2.8.1")).toContain("All are published.")
+    // One that cannot be read is not called published.
+    expect(artifactSay(at(PUBLISHED, UNAVAILABLE), "v2.8.1")).toBe("2 images make v2.8.1, for 2 targets.")
+  })
+
+  it("spreads branches evenly around the middle", () => {
+    expect(branchHeights(3, 300, 100)).toEqual([50, 150, 250])
+    expect(branchHeights(1, 300, 100)).toEqual([150])
   })
 })

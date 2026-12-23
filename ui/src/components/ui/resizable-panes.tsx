@@ -43,6 +43,8 @@ function useStoredRatio(storageKey: string | undefined, fallback: number): numbe
   const getSnapshot = useCallback(() => {
     if (!storageKey) return fallback
     const stored = window.localStorage.getItem(storageKey)
+    // Number(null) is 0, which would pin a first visit to the smallest split.
+    if (stored === null) return fallback
     const parsed = Number(stored)
     return Number.isFinite(parsed) ? parsed : fallback
   }, [storageKey, fallback])

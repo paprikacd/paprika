@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -18,6 +18,8 @@ import {
   PreflightResourceStatus,
 } from "@/gen/paprika/v1/api_pb"
 import { DeploymentPreflightWorkbench } from "./deployment-preflight-workbench"
+import { stopsOf } from "./preflight-line"
+import { planCounts, preflightSay } from "./preflight-plan"
 
 function renderWorkbench(props?: Partial<Parameters<typeof DeploymentPreflightWorkbench>[0]>) {
   const qc = new QueryClient({
@@ -203,43 +205,51 @@ describe("DeploymentPreflightWorkbench", () => {
     renderWorkbench()
 
     await waitFor(() => {
-      expect(screen.getByText(/Deployment preflight: checkout v2\.8\.1/)).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: /^Dry run of checkout v2\.8\.1:\s*1 new\s*,\s*1 changed\s*,\s*1 removed$/ })).toBeInTheDocument()
     })
 
-    // Strictly read-only: No changes applied badge present and NO Deploy now button.
-    expect(screen.getByTestId("preflight-no-changes-badge")).toHaveTextContent("No changes applied")
-    expect(screen.queryByRole("button", { name: /deploy now/i })).not.toBeInTheDocument()
+    // Strictly read-only: nothing here deploys.
+    expect(screen.queryByRole("button", { name: /^(deploy|sync)( now)?$/i })).not.toBeInTheDocument()
 
     // Mixed evidence: 2 admission checks passed do NOT clear the unsupported required hook blocker.
     expect(screen.getByTestId("preflight-blockers")).toHaveTextContent("db-migrate")
-    expect(screen.getByTestId("capability-admission")).toHaveTextContent("Supported")
+    expect(screen.getByTestId("preflight-blockers")).toHaveTextContent("does not lift this")
+    expect(screen.getByTestId("capability-admission")).toHaveTextContent("2 checks passed")
     expect(screen.getByTestId("capability-hooks")).toHaveTextContent("Unsupported")
     expect(screen.getByTestId("capability-rollout")).toHaveTextContent("Not checked")
 
-    // Default inspector highlights Proposed prune (checkout-legacy) and shows Evidence + Schematic.
+    // What would be removed is the first thing to read.
     const inspector = screen.getByTestId("preflight-inspector")
-    expect(inspector).toHaveTextContent("Service: checkout-legacy")
-    expect(inspector).toHaveTextContent("2 checks passed")
-    expect(inspector).toHaveTextContent("Unsupported")
-    expect(inspector).toHaveTextContent("Not checked")
+    expect(within(inspector).getByRole("heading", { name: "checkout-legacy" })).toBeInTheDocument()
+    expect(inspector).toHaveTextContent("Proposed prune requires review.")
+    expect(inspector).toHaveTextContent("dryRun=All Delete accepted by target API server.")
+    expect(inspector).toHaveTextContent("Blocked")
 
-    // Local policy section stays separate from server admission.
-    expect(screen.getByText("require-team-label")).toBeInTheDocument()
-
-    // Clicking Deployment row switches inspector and displays changed fields, then Inspect prune returns to checkout-legacy.
+    // Our own rules stay apart from what the server said, and hooks from both.
     const user = userEvent.setup()
+    expect(screen.getByText("require-team-label")).toBeInTheDocument()
+    expect(screen.getByText("Warning")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Hooks 1" }))
+    expect(screen.getByText(/Required hook unsupported on target/)).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "This plan" }))
+    expect(screen.getByText("pln-042abc")).toBeInTheDocument()
+    expect(screen.getByText(/no changes were applied/)).toBeInTheDocument()
+
+    // Another stop shows its fields; the removed ones lead back.
     await user.click(screen.getByTestId("preflight-row-checkout-api"))
-    expect(inspector).toHaveTextContent("Deployment: checkout-api")
+    await user.click(within(inspector).getByRole("button", { name: "Fields 1" }))
+    expect(inspector).toHaveTextContent("checkout-api")
     expect(inspector).toHaveTextContent("/spec/replicas")
 
-    await user.click(screen.getByRole("button", { name: /inspect prune/i }))
-    expect(inspector).toHaveTextContent("Service: checkout-legacy")
+    await user.click(screen.getByRole("button", { name: "1 removed" }))
+    expect(within(inspector).getByRole("heading", { name: "checkout-legacy" })).toBeInTheDocument()
   })
 
   it("re-queries when switching target stage or toggling dryRun=All admission", async () => {
     renderWorkbench()
     await waitFor(() => {
-      expect(screen.getByText(/Deployment preflight: checkout v2\.8\.1/)).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: /^Dry run of checkout v2\.8\.1:\s*1 new\s*,\s*1 changed\s*,\s*1 removed$/ })).toBeInTheDocument()
     })
 
     const user = userEvent.setup()
@@ -250,11 +260,28 @@ describe("DeploymentPreflightWorkbench", () => {
       )
     })
 
-    await user.click(screen.getByRole("button", { name: /dryRun=All: On/i }))
+    await user.click(screen.getByRole("button", { name: "Server checks it too" }))
     await waitFor(() => {
       expect(mockClient.getDeploymentPreflight).toHaveBeenCalledWith(
         expect.objectContaining({ stage: "staging", includeAdmission: false })
       )
     })
+  })
+
+  it("puts hooks and objects in the order they would run", () => {
+    const plan = SAMPLE_PREFLIGHT as unknown as Parameters<typeof preflightSay>[0]
+    const after = { ...plan.hooks[0], name: "smoke", phase: "PostSync", capabilityState: PreflightCapabilityState.SUPPORTED } as (typeof plan.hooks)[number]
+    expect(stopsOf(plan.resources, [after, plan.hooks[0]]).map((stop) => [stop.name, stop.words])).toEqual([
+      ["db-migrate", "Cannot run here"],
+      ["checkout-api", "Changes 1 field"],
+      ["checkout-config", "New"],
+      ["checkout-legacy", "Removal blocked"],
+      ["smoke", "Runs last"],
+    ])
+    expect(planCounts(plan.resources)).toEqual({ created: 1, changed: 1, removed: 1, protected: 0 })
+    expect(preflightSay(plan)).toBe("A dry run on production. Nothing has changed, and one thing blocks it.")
+    expect(preflightSay({ ...plan, blockers: [] } as unknown as typeof plan)).toBe(
+      "A dry run on production. Nothing has changed, and nothing stands in the way."
+    )
   })
 })

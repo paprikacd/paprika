@@ -1,7 +1,9 @@
 "use client"
 
 import { useMemo } from "react"
-import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
+import { Track } from "@/components/dashboard/application-parts"
+import { Station, type StationState } from "@/components/line/station"
+import { StatusPill } from "@/components/ui/status-chip"
 import type { HookStatus } from "@/gen/paprika/v1/api_pb"
 import type { StatusTone } from "@/lib/status-tone"
 
@@ -123,125 +125,85 @@ export function groupHooksByPhaseAndWave(hooks: readonly HookStatus[]): HookPhas
   })
 }
 
+const PHASE_NAMES: Record<string, string> = {
+  PreSync: "Before",
+  Sync: "Sync",
+  PostSync: "After",
+  SyncFail: "If it fails",
+}
+
+const PHASE_STATION: Partial<Record<StatusTone, StationState>> = {
+  healthy: "done",
+  progressing: "live",
+  failed: "fail",
+}
+
+/** The jobs around a release, as a short line of their own, then one by one. */
 export function HookTimeline({ hooks }: { hooks: readonly HookStatus[] }) {
   const groups = useMemo(() => groupHooksByPhaseAndWave(hooks), [hooks])
-
   if (groups.length === 0) return null
 
   return (
-    <section aria-label="Hook and sync-wave timeline" className="space-y-3 pt-1">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="font-cond text-label font-semibold">
-          Hook &amp; sync-wave timeline
-        </h4>
-        <ol
-          aria-label="Hook phase progression"
-          className="flex flex-wrap items-center gap-1.5 list-none"
-        >
-          {groups.map((group, index) => (
-            <li key={group.phase} className="inline-flex items-center gap-1.5">
-              {index > 0 ? (
-                <span aria-hidden className="font-mono text-meta text-neutral-500">
-                  →
-                </span>
+    <section aria-label="Hook and sync-wave timeline" className="pt-2">
+      <ol aria-label="Hook phase progression" className="flex list-none">
+        {groups.map((group, index) => (
+          <li key={group.phase} className="min-w-0 flex-1 last:flex-none">
+            <div className="flex items-center">
+              <Station state={PHASE_STATION[group.tone] ?? "next"} />
+              {index < groups.length - 1 ? (
+                <Track kind={group.tone === "healthy" ? "done" : "ahead"} className="flex-1" />
               ) : null}
-              <span className="inline-flex items-center gap-1 rounded-[4px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta">
-                <StatusGlyph tone={group.tone} label={`${group.phase} ${group.tone}`} className="size-3" />
-                <span>{group.phase}</span>
-                <span className="text-neutral-600">
-                  {group.succeededCount}/{group.totalCount}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ol>
-      </div>
+            </div>
+            <span className="block pt-2 font-cond text-[17px] leading-[22px] font-semibold" title={group.phase}>
+              {PHASE_NAMES[group.phase] ?? group.phase}
+            </span>
+            <span className="block text-note text-(--text-secondary)">
+              {group.succeededCount} of {group.totalCount}
+            </span>
+          </li>
+        ))}
+      </ol>
 
-      <ol className="space-y-3 list-none">
+      <ol className="mt-3 list-none">
         {groups.map((group) => {
-          const showWaveHeaders =
-            group.waves.length > 1 || group.waves.some((w) => w.wave !== 0)
-
+          const showWaves = group.waves.length > 1 || group.waves.some((w) => w.wave !== 0)
           return (
-            <li
-              key={group.phase}
-              className="border border-rule bg-card"
-              data-testid={`hook-phase-${group.phase}`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-rule-soft bg-inset px-3 py-1.5">
-                <div className="flex items-center gap-2">
-                  <StatusGlyph
-                    tone={group.tone}
-                    label={`${group.phase} status`}
-                    className="size-3.5"
-                  />
-                  <span className="font-cond text-label font-semibold">{group.phase}</span>
+            <li key={group.phase} className="border-t border-rule pt-2.5 pb-1" data-testid={`hook-phase-${group.phase}`}>
+              <p className="text-note text-muted-foreground">
+                {group.phase}: {group.succeededCount} of {group.totalCount} succeeded
+                {group.failedCount > 0 ? `, ${group.failedCount} failed` : ""}
+                {group.runningCount > 0 ? `, ${group.runningCount} running` : ""}
+              </p>
+              {group.waves.map((waveGroup) => (
+                <div key={waveGroup.wave}>
+                  {showWaves ? <p className="pt-2 text-note font-medium">Wave {waveGroup.wave}</p> : null}
+                  <ul className="list-none">
+                    {waveGroup.hooks.map((hook) => {
+                      const duration = formatHookDuration(hook.startedAt, hook.completedAt, hook.status)
+                      return (
+                        <li key={`${hook.kind}/${hook.namespace}/${hook.name}`} className="py-2">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                            <span className="mr-auto min-w-0 font-cond text-[17px] leading-[22px] font-semibold break-words">
+                              {hook.name}
+                            </span>
+                            <StatusPill
+                              tone={hookTone(hook.status)}
+                              label={[hook.status || "Unknown", duration === "running" ? "" : duration].filter(Boolean).join(", ")}
+                            />
+                          </div>
+                          <p className="text-note text-(--text-secondary)">
+                            {hook.kind}
+                            {hook.namespace ? ` in ${hook.namespace}` : ""}. {hook.message || "It left no message."}
+                          </p>
+                          <p className="text-note text-muted-foreground tabular-nums">
+                            Started {formatUnixSeconds(hook.startedAt)}, finished {formatUnixSeconds(hook.completedAt)}
+                          </p>
+                        </li>
+                      )
+                    })}
+                  </ul>
                 </div>
-                <span className="font-mono text-meta text-muted-foreground">
-                  {group.succeededCount}/{group.totalCount} succeeded
-                  {group.failedCount > 0 ? ` · ${group.failedCount} failed` : ""}
-                  {group.runningCount > 0 ? ` · ${group.runningCount} running` : ""}
-                </span>
-              </div>
-
-              <div className="divide-y divide-rule-soft">
-                {group.waves.map((waveGroup) => (
-                  <div key={`${group.phase}-wave-${waveGroup.wave}`} className="px-3 py-2.5">
-                    {showWaveHeaders ? (
-                      <p className="mb-2 inline-flex items-center rounded-[4px] border border-rule bg-inset px-1.5 py-0.5 font-mono text-meta text-neutral-700">
-                        Wave {waveGroup.wave}
-                      </p>
-                    ) : null}
-                    <ul className="space-y-2 list-none">
-                      {waveGroup.hooks.map((hook) => {
-                        const duration = formatHookDuration(
-                          hook.startedAt,
-                          hook.completedAt,
-                          hook.status,
-                        )
-                        return (
-                          <li
-                            key={`${hook.phase}/${hook.syncWave ?? 0}/${hook.kind}/${hook.namespace}/${hook.name}`}
-                            className="border-l-2 border-rule-strong pl-3"
-                          >
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-meta text-foreground">
-                                {hook.kind}/{hook.name}
-                              </span>
-                              {hook.namespace ? (
-                                <span className="font-mono text-meta text-muted-foreground">
-                                  ns/{hook.namespace}
-                                </span>
-                              ) : null}
-                              {!showWaveHeaders && (hook.syncWave ?? 0) !== 0 ? (
-                                <span className="rounded-[4px] border border-rule bg-inset px-1 py-px font-mono text-meta text-neutral-700">
-                                  Wave {hook.syncWave}
-                                </span>
-                              ) : null}
-                              <StatusPill
-                                tone={hookTone(hook.status)}
-                                label={hook.status || "Unknown"}
-                              />
-                              {duration ? (
-                                <span className="ml-auto font-mono text-meta text-muted-foreground tabular-nums">
-                                  {duration}
-                                </span>
-                              ) : null}
-                            </div>
-                            <p className="mt-1 text-note text-muted-foreground">
-                              {hook.message || "No hook message reported."}
-                            </p>
-                            <p className="mt-1 font-mono text-meta text-muted-foreground">
-                              Started {formatUnixSeconds(hook.startedAt)} · Finished{" "}
-                              {formatUnixSeconds(hook.completedAt)}
-                            </p>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </div>
+              ))}
             </li>
           )
         })}

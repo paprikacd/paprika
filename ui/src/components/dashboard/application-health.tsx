@@ -1,21 +1,22 @@
 "use client"
 
 import { useState } from "react"
-import { CheckCircle2, CircleAlert, Clock3, ChevronRight } from "lucide-react"
-import { durationSeconds } from "./uptime-history"
-import styles from "./application-health.module.css"
-import { ProbeResponse, RecentCheckIssues, failureReason } from "./health-check-evidence"
-import { useHealthClock } from "./use-health-clock"
 
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
-import { StatusPill } from "@/components/ui/status-chip"
-import { ResourceKindIcon } from "@/components/dashboard/resource-kind-icon"
+import { CodeBlock, Fold, Nothing, Row, TextTabs, counted, useApplicationSay } from "@/components/dashboard/application-parts"
 import { ApplicationSLOs } from "@/components/dashboard/application-slos"
 import { HookTimeline } from "@/components/dashboard/hook-timeline"
-import { resourceHealthTone, type FlatTreeNode } from "@/components/dashboard/resource-list-table"
 import type { InspectedResource } from "@/components/dashboard/resource-detail-panel"
+import { resourceHealthTone, type FlatTreeNode } from "@/components/dashboard/resource-list-table"
+import { LineRule } from "@/components/line/line-link"
+import { Section } from "@/components/line/section"
+import { Seg } from "@/components/ui/seg"
+import { StatusPill } from "@/components/ui/status-chip"
 import type { Application, Condition, Release } from "@/gen/paprika/v1/api_pb"
 import type { StatusTone } from "@/lib/status-tone"
+
+import { ProbeResponse, RecentCheckIssues, failureReason } from "./health-check-evidence"
+import { durationSeconds } from "./uptime-history"
+import { useHealthClock } from "./use-health-clock"
 
 function time(value: bigint | string | number | undefined): string {
   if (!value || value === BigInt(0)) return "Not recorded"
@@ -31,23 +32,58 @@ function resultTone(status: string): StatusTone {
   return "unknown"
 }
 
-export function ApplicationHealth({ application, release, resources, observedAt, releaseLoading, onSelectResource }: {
+/** How the checks and the objects stand, in one sentence. */
+export function healthSay({
+  checks,
+  passing,
+  failing,
+  healthy,
+  resources,
+}: {
+  checks: number
+  passing: number
+  failing: number
+  healthy: number
+  resources: number
+}): string {
+  const asked = !checks
+    ? "No checks are set up, so nobody asks whether it answers."
+    : passing === checks
+      ? checks === 1 ? "Its check passes." : `All ${checks} checks pass.`
+      : failing
+        ? `${failing} of ${counted(checks, "check")} ${failing === 1 ? "fails" : "fail"}.`
+        : `${passing} of ${counted(checks, "check")} passed just now. The rest have no fresh answer.`
+  if (!resources) return `${asked} The health of its objects is not reported.`
+  return `${asked} ${healthy === resources ? `All ${counted(resources, "object")} are healthy.` : `${healthy} of ${counted(resources, "object")} are healthy.`}`
+}
+
+type Side = "release" | "analysis" | "conditions"
+
+export function ApplicationHealth({ application, release, resources, observedAt, releaseLoading, onSelectResource, children }: {
   application: Application
   release: Release | null
   resources: FlatTreeNode[]
   observedAt?: number
   releaseLoading: boolean
   onSelectResource: (resource: InspectedResource) => void
+  /** What Insights knows about it: alerts and dashboards. */
+  children?: React.ReactNode
 }) {
-  const [attentionOnly, setAttentionOnly] = useState(false)
+  const [show, setShow] = useState<"look" | "all">("all")
+  const [side, setSide] = useState<Side>("release")
   const now = useHealthClock()
   const checks = application.healthChecks ?? []
   const definitions = application.healthCheckDefinitions ?? []
   const checkNames = [...new Set([...definitions.map((check) => check.name), ...checks.map((check) => check.name)])]
   const health = application.resourceHealth ?? []
   const healthy = health.filter((resource) => resource.health === "Healthy").length
-  const visibleHealth = attentionOnly ? health.filter((resource) => resource.health !== "Healthy") : health
+  const visibleHealth = show === "look" ? health.filter((resource) => resource.health !== "Healthy") : health
   const nodes = new Map(resources.map((node) => [`${node.namespace}/${node.kind}/${node.name}`, node]))
+  const analysis = application.analysisResults ?? []
+  const conditions = [
+    ...(application.conditions ?? []).map((condition) => ({ of: "Application", condition })),
+    ...(release?.conditions ?? []).map((condition) => ({ of: "Release", condition })),
+  ]
 
   const freshChecks = checkNames.filter((name) => {
     const check = checks.find((item) => item.name === name)
@@ -56,98 +92,214 @@ export function ApplicationHealth({ application, release, resources, observedAt,
   })
   const passing = checks.filter((check) => check.status === "Healthy" && freshChecks.includes(check.name)).length
   const allPassing = checkNames.length > 0 && passing === checkNames.length
-  const hasFailures = checks.some((check) => ["Failed", "Unhealthy", "Error", "Degraded"].includes(check.status))
-  const statusTitle = !checkNames.length ? "No application checks configured" : allPassing ? "All checks passing" : hasFailures ? "Checks need attention" : "Waiting for fresh checks"
-  const StatusIcon = allPassing ? CheckCircle2 : hasFailures ? CircleAlert : Clock3
+  const failing = checks.filter((check) => ["Failed", "Unhealthy", "Error", "Degraded"].includes(check.status)).length
+  useApplicationSay(healthSay({ checks: checkNames.length, passing, failing, healthy, resources: health.length }))
 
-  return <div className="flex min-w-0 flex-col gap-5" aria-label="Application health details">
-    <div className="flex flex-wrap items-baseline justify-between gap-2">
-      <div>
-        <h2 className="font-cond text-board font-semibold">Service health</h2>
-        <p className="mt-1 text-note text-muted-foreground">Current checks, rolling availability and the evidence behind them.</p>
-      </div>
-      <p className="font-mono text-meta text-muted-foreground">Fetched {time(observedAt)} · refreshes every 15s while visible</p>
-    </div>
+  return (
+    <div className="min-w-0" aria-label="Application health details">
+      {definitions.some((check) => check.slo) ? <ApplicationSLOs application={application} /> : <LineRule className="mt-1" />}
 
-    <div className={styles.status} data-tone={allPassing ? "healthy" : hasFailures ? "degraded" : "unknown"}>
-      <div className={styles.statusIcon}><StatusIcon size={30} strokeWidth={1.6} aria-hidden="true" /><div><h3 className={styles.statusTitle}>{statusTitle}</h3><p>{checkNames.length ? `${passing} of ${checkNames.length} checks passing with fresh results` : "Configure an HTTP or CEL check to start monitoring availability."}</p></div></div>
-      <span className={styles.statusMeta}>{healthy}/{health.length} resources healthy</span>
-    </div>
-    <ApplicationSLOs application={application} />
-    <RecentCheckIssues application={application} />
-    <div className="flex min-w-0 flex-col gap-4">
-      <Blueprint>
-        <BoardHeader title="Application checks" meta={`${checkNames.length} checks`} />
-        {checkNames.length === 0 ? <Empty>No application-level CEL or HTTP checks are configured or reported. Resource readiness and release verification are shown separately below.</Empty> :
-          <ul className="divide-y divide-rule-soft">
-            {checkNames.map((name) => {
-              const check = checks.find((item) => item.name === name)
-              const definition = definitions.find((item) => item.name === name)
-              const probe = definition?.httpProbe
-              return <li key={name}><details className={styles.diagnostic} style={{ border: 0 }} open={!!check && check.status !== "Healthy"}>
-                <summary><div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3"><div><h3 className="break-all font-mono text-note">{name}</h3><p>{check?.checkedAt ? `Latest probe ${check.durationMillis.toString()}ms${check.httpStatusCode ? ` · HTTP ${check.httpStatusCode}` : ""} · every ${definition?.interval || "30s"}` : "Waiting for the first result"}</p></div><StatusPill tone={check?.status === "Healthy" && !freshChecks.includes(name) ? "unknown" : resultTone(check?.status ?? "")} label={check?.status === "Healthy" && !freshChecks.includes(name) ? "Stale" : check?.status || "Not evaluated"} /></div><ChevronRight size={16} aria-hidden="true" /></summary>
-                <div className="space-y-2 border-t border-rule-soft px-5 py-4">
-                {probe ? <p className="break-all font-mono text-meta">{probe.method || "GET"} {probe.url} · expected HTTP {probe.expectedStatus || 200} · timeout {probe.timeout || 5}s</p> : null}
-                {definition?.expression ? <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded border border-rule bg-inset p-2 text-meta">{definition.expression}</pre> : null}
-                {check?.reason ? <p className="font-medium text-note">{failureReason(check.reason)}</p> : null}
-                <p className="text-note text-muted-foreground">{check?.message || "No result message reported."}</p>
+      <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,4.6fr)_minmax(0,4.2fr)_minmax(0,4.4fr)]">
+        <Section
+          title="Right now"
+          meta={
+            <span title={`Read ${time(observedAt)}`}>
+              {observedAt ? `read at ${new Date(observedAt).toLocaleTimeString()}, ` : ""}every 15 seconds
+            </span>
+          }
+        >
+          {checkNames.length ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-rule py-2">
+              <StatusPill
+                tone={allPassing ? "healthy" : failing ? "degraded" : "unknown"}
+                label={allPassing ? "All checks passing" : failing ? "Checks need attention" : "Waiting for fresh checks"}
+              />
+            </div>
+          ) : (
+            <Nothing>No HTTP or CEL checks are set up for this application. Add one to watch whether it answers.</Nothing>
+          )}
+          {checkNames.map((name) => {
+            const check = checks.find((item) => item.name === name)
+            const definition = definitions.find((item) => item.name === name)
+            const probe = definition?.httpProbe
+            const old = check?.status === "Healthy" && !freshChecks.includes(name)
+            return (
+              <Fold
+                key={name}
+                open={!!check && check.status !== "Healthy"}
+                title={name}
+                detail={
+                  check?.checkedAt
+                    ? `${check.durationMillis} ms${check.httpStatusCode ? `, HTTP ${check.httpStatusCode}` : ""}, every ${definition?.interval || "30s"}`
+                    : "Waiting for the first result"
+                }
+                end={<StatusPill tone={old ? "unknown" : resultTone(check?.status ?? "")} label={old ? "Stale" : check?.status || "Not evaluated"} />}
+              >
+                {check?.reason ? <p className="font-medium">{failureReason(check.reason)}</p> : null}
+                <p className="text-(--text-secondary)">{check?.message || "It left no message."}</p>
+                {probe ? (
+                  <p className="font-mono text-note break-all">
+                    {probe.method || "GET"} {probe.url}, expected HTTP {probe.expectedStatus || 200}, timeout {probe.timeout || 5}s
+                  </p>
+                ) : null}
+                {definition?.expression ? <CodeBlock>{definition.expression}</CodeBlock> : null}
                 {check?.httpBody ? <ProbeResponse body={check.httpBody} truncated={check.bodyTruncated} /> : null}
-                {check?.checkedAt ? <p className="font-mono text-meta text-muted-foreground">Probe duration {(check.durationMillis ?? BigInt(0)).toString()}ms</p> : null}
-                <p className="font-mono text-meta text-muted-foreground">Checked {time(check?.checkedAt)}{check?.httpStatusCode ? ` · HTTP ${check.httpStatusCode}` : ""}{definition ? ` · interval ${definition.interval || "30s"}` : ""}</p>
-                </div></details></li>
-            })}
-          </ul>}
-      </Blueprint>
+                <p className="text-note text-muted-foreground tabular-nums">Checked {time(check?.checkedAt)}</p>
+              </Fold>
+            )
+          })}
+          <RecentCheckIssues application={application} />
+        </Section>
 
-      <details className={styles.diagnostic} open={!!release && !["Complete", "Succeeded"].includes(release.phase)}>
-        <summary><div><h3>Release verification</h3><p>{release?.name || "No current release"} · {release?.phase || "Unknown"}</p></div><ChevronRight size={16} aria-hidden="true" /></summary>
-        {!release ? <Empty>{releaseLoading ? "Loading release verification…" : "No current release evidence is available."}</Empty> : <div className="space-y-3 px-3.5 py-3">
-          <StatusPill tone={resultTone(release.phase)} label={release.phase || "Unknown"} />
-          <p className="text-note text-muted-foreground">{release.phase === "Complete" ? "The release completed its configured verification gates. Individual gate timings and responses are not retained by the controller." : "The release phase is the aggregate outcome. A missing check result is not a pass."}</p>
-          {(release.verificationChecks ?? []).length ? <ul className="divide-y divide-rule-soft border-y border-rule">
-            {release.verificationChecks.map((check, index) => <li key={`${check.type}/${index}`} className="space-y-1 py-2">
-              <p className="font-cond text-label font-semibold">{check.type}</p>
-              {check.endpoint ? <p className="break-all font-mono text-meta">{check.endpoint}</p> : null}
-              <p className="text-meta text-muted-foreground">{check.timeoutSeconds ? `${check.timeoutSeconds}s limit` : "Controller default timeout"}</p>
-            </li>)}
-          </ul> : <p className="text-note text-muted-foreground">No verification gate configuration was reported.</p>}
-          <HookTimeline hooks={release.hookStatuses ?? []} />
-        </div>}
-      </details>
+        <Section
+          title="What it runs"
+          actions={
+            <Seg
+              label="Which objects to list"
+              value={show}
+              onValueChange={setShow}
+              options={[
+                { value: "look", label: "Needs attention" },
+                { value: "all", label: "All" },
+              ]}
+            />
+          }
+        >
+          {health.length === 0 ? (
+            <Nothing>No object has reported its health yet.</Nothing>
+          ) : visibleHealth.length === 0 ? (
+            <Nothing>Every object that reports is healthy.</Nothing>
+          ) : (
+            <div className="max-h-[36rem] overflow-auto">
+              <table className="w-full text-left">
+                <caption className="sr-only">Resource health observations</caption>
+                <thead className="sr-only">
+                  <tr>
+                    <th scope="col">Object and what it says</th>
+                    <th scope="col">Health</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleHealth.map((resource) => {
+                    const key = `${resource.namespace}/${resource.kind}/${resource.name}`
+                    const node = nodes.get(key)
+                    const ready = node && typeof node.total === "number" && node.total > 0 ? `${node.ready ?? 0} of ${node.total}` : ""
+                    return (
+                      <tr key={key} className="border-b border-rule last:border-b-0">
+                        <td className="py-2 pr-3 align-top">
+                          <button
+                            type="button"
+                            aria-label={`${resource.kind} ${resource.name}`}
+                            onClick={() => onSelectResource({ ...resource, syncStatus: node?.syncStatus ?? "", healthMessage: resource.message })}
+                            className="cursor-pointer text-left font-cond text-[17px] leading-[22px] font-semibold break-all hover:underline pointer-coarse:min-h-11"
+                          >
+                            {resource.name}
+                          </button>
+                          <p className="text-note leading-[18px] text-(--text-secondary)">
+                            {resource.kind}. {resource.message || "It says nothing more."}
+                          </p>
+                        </td>
+                        <td className="py-2.5 text-right align-top">
+                          <StatusPill
+                            tone={resourceHealthTone(resource.health)}
+                            label={[resource.health || "Unknown", ready].filter(Boolean).join(", ")}
+                          />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="mt-auto pt-3 text-note text-muted-foreground">
+            {health.length ? `${healthy} of ${health.length} healthy. ` : ""}This is what the controller sees in the cluster, not a test of the address people use.
+          </p>
+        </Section>
+
+        <Section className="lg:col-span-2 xl:col-span-1">
+          <TextTabs
+            label="What the release and the cluster say"
+            value={side}
+            onValueChange={setSide}
+            className="-mt-1"
+            options={[
+              { value: "release", label: "Release" },
+              { value: "analysis", label: "Analysis", count: analysis.length },
+              { value: "conditions", label: "Conditions", count: conditions.length },
+            ]}
+          />
+          {side === "release" ? <ReleaseChecks release={release} loading={releaseLoading} /> : null}
+          {side === "analysis" ? (
+            analysis.length ? (
+              analysis.map((result) => (
+                <Row
+                  key={`${result.name}/${result.phase}`}
+                  title={result.name}
+                  detail={[result.message || result.phase, time(result.checkedAt)].join(", ")}
+                  end={<StatusPill tone={result.passed ? "healthy" : "failed"} label={result.passed ? "Passed" : "Failed"} />}
+                />
+              ))
+            ) : (
+              <Nothing>No analysis has reported for this application.</Nothing>
+            )
+          ) : null}
+          {side === "conditions" ? (
+            conditions.length ? (
+              conditions.map(({ of, condition }) => <ConditionRow key={`${of}/${condition.type}`} of={of} condition={condition} />)
+            ) : (
+              <Nothing>No conditions are reported.</Nothing>
+            )
+          ) : null}
+        </Section>
+      </div>
+
+      {children ? <div className="mt-8 grid items-start gap-x-10 gap-y-8 empty:hidden lg:grid-cols-2">{children}</div> : null}
     </div>
-
-    <details className={styles.diagnostic} open={healthy < health.length}>
-      <summary><div><h3>Resource health</h3><p>{healthy} of {health.length} resources reported healthy</p></div><ChevronRight size={16} aria-hidden="true" /></summary>
-      <BoardHeader title="Kubernetes resources" meta={`${healthy}/${health.length} reported healthy`} actions={<button type="button" aria-pressed={attentionOnly} onClick={() => setAttentionOnly(!attentionOnly)} className="cursor-pointer border border-rule px-2 py-1 text-meta">{attentionOnly ? "Show all resources" : "Needs attention"}</button>} />
-      <p className="border-b border-rule px-3.5 py-2 text-note text-muted-foreground">Controller observations of Kubernetes resources. Open a resource for live manifests and events. These are not synthetic endpoint tests.</p>
-      {health.length === 0 ? <Empty>No resource health observations have been reported yet.</Empty> : <div className="max-h-[30rem] overflow-auto">
-        <table className="w-full text-left text-note"><caption className="sr-only">Resource health observations</caption>
-          <thead className="sticky top-0 bg-muted"><tr><Head>Resource</Head><Head>Health</Head><Head>Ready</Head><Head>Evidence</Head></tr></thead>
-          <tbody>{visibleHealth.map((resource) => {
-            const key = `${resource.namespace}/${resource.kind}/${resource.name}`
-            const node = nodes.get(key)
-            return <tr key={key} className="border-t border-rule-soft">
-              <Cell><button type="button" onClick={() => onSelectResource({ ...resource, syncStatus: node?.syncStatus ?? "", healthMessage: resource.message })} className="flex cursor-pointer items-center gap-2 text-left hover:underline"><ResourceKindIcon kind={resource.kind} className="size-6" /><span><span className="block font-mono text-meta text-muted-foreground">{resource.kind}</span><span className="break-all">{resource.name}</span></span></button></Cell>
-              <Cell><StatusPill tone={resourceHealthTone(resource.health)} label={resource.health || "Unknown"} /></Cell>
-              <Cell>{node && typeof node.total === "number" && node.total > 0 ? `${node.ready ?? 0}/${node.total}` : "—"}</Cell>
-              <Cell>{resource.message || "No additional detail reported."}</Cell>
-            </tr>
-          })}</tbody>
-        </table>
-        {attentionOnly && visibleHealth.length === 0 ? <Empty>All reported resource checks are healthy.</Empty> : null}
-      </div>}
-    </details>
-
-    {(application.analysisResults ?? []).length ? <Blueprint><BoardHeader title="Analysis results" /><ul className="divide-y divide-rule-soft">{application.analysisResults.map((result) => <li key={`${result.name}/${result.phase}`} className="space-y-1 px-3.5 py-3"><div className="flex items-center gap-2"><span>{result.name} · {result.phase}</span><StatusPill tone={result.passed ? "healthy" : "failed"} label={result.passed ? "Passed" : "Failed"} /></div><p className="text-note">{result.message}</p><p className="font-mono text-meta text-muted-foreground">{time(result.checkedAt)}</p></li>)}</ul></Blueprint> : null}
-    <Conditions title="Application conditions" conditions={application.conditions ?? []} />
-    <Conditions title="Release conditions" conditions={release?.conditions ?? []} />
-  </div>
+  )
 }
 
-function Conditions({ title, conditions }: { title: string; conditions: Condition[] }) {
-  if (!conditions.length) return null
-  return <details className={styles.diagnostic}><summary><div><h3>{title}</h3><p>{conditions.length} conditions reported</p></div><ChevronRight size={16} aria-hidden="true" /></summary><ul className="divide-y divide-rule-soft">{conditions.map((condition) => <li key={condition.type} className="space-y-1 px-3.5 py-3"><p className="font-cond text-label font-semibold">{condition.type}: {condition.status} <span className="font-mono text-meta font-normal text-muted-foreground">· {condition.reason}</span></p><p className="text-note">{condition.message || "No message reported."}</p><p className="font-mono text-meta text-muted-foreground">Changed {time(condition.lastTransitionTime)} · observed generation {condition.observedGeneration.toString()}</p></li>)}</ul></details>
+function ReleaseChecks({ release, loading }: { release: Release | null; loading: boolean }) {
+  if (!release) {
+    return <Nothing>{loading ? "Reading the release." : "There is no current release to check."}</Nothing>
+  }
+  const gates = release.verificationChecks ?? []
+  return (
+    <>
+      <Row title={release.name} end={<StatusPill tone={resultTone(release.phase)} label={release.phase || "Unknown"} />} />
+      <HookTimeline hooks={release.hookStatuses ?? []} />
+      {gates.map((check, index) => (
+        <Row
+          key={`${check.type}/${index}`}
+          className="border-t border-b-0"
+          title={check.type}
+          detail={check.endpoint ? <span className="font-mono break-all">{check.endpoint}</span> : null}
+          end={<span className="text-note text-muted-foreground">{check.timeoutSeconds ? `${check.timeoutSeconds}s limit` : "usual time limit"}</span>}
+        />
+      ))}
+      <p className="border-t border-rule pt-2.5 text-note text-muted-foreground">
+        {gates.length ? "" : "No checks are set up for its releases. "}
+        {release.phase === "Complete"
+          ? "It passed the checks it was set up with. How long each took and what it answered are not kept."
+          : "This is the result as a whole. A missing answer is not a pass."}
+      </p>
+    </>
+  )
 }
-function Empty({ children }: { children: React.ReactNode }) { return <p className="px-3.5 py-5 text-note text-muted-foreground">{children}</p> }
-function Head({ children }: { children: React.ReactNode }) { return <th className="px-3.5 py-2 font-medium">{children}</th> }
-function Cell({ children }: { children: React.ReactNode }) { return <td className="px-3.5 py-2 align-top">{children}</td> }
+
+function ConditionRow({ of, condition }: { of: string; condition: Condition }) {
+  return (
+    <Row
+      title={condition.type}
+      detail={
+        <>
+          {[condition.reason, condition.message].filter(Boolean).join(". ") || "It left no message."}
+          <span className="block text-muted-foreground tabular-nums">
+            {of}, changed {time(condition.lastTransitionTime)}, generation {condition.observedGeneration.toString()}
+          </span>
+        </>
+      }
+      end={<StatusPill tone={condition.status === "True" ? "healthy" : condition.status === "False" ? "degraded" : "unknown"} label={condition.status} />}
+    />
+  )
+}
