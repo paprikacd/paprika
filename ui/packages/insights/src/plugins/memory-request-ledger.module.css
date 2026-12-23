@@ -45,7 +45,7 @@
   align-items: center;
   gap: 6px;
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .sortSelect {
@@ -57,7 +57,7 @@
   background: var(--gamma-surface);
   color: var(--gamma-ink);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   cursor: pointer;
 }
 
@@ -67,7 +67,7 @@
 }
 
 .limitBadge {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
   font-weight: 500;
 }
@@ -85,7 +85,7 @@
 
 .table thead th {
   text-align: left;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--gamma-muted);
   padding: 4px 8px 6px 0;
@@ -115,7 +115,7 @@
   position: relative;
   height: 15px;
   width: 100%;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--gamma-muted);
@@ -138,7 +138,7 @@
 
 .groupRow td {
   padding: 8px 0 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--gamma-muted);
   border-bottom: 1px solid var(--gamma-border);
@@ -191,18 +191,18 @@
 
 .podName {
   font-family: var(--gamma-font-code, ui-monospace, monospace);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
 
 .dataRow[data-selected="true"] .podName {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .podNs {
-  font-size: 10px;
+  font-size: 12px;
   color: var(--gamma-muted);
   overflow-wrap: anywhere;
 }
@@ -212,7 +212,7 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   font-family: var(--gamma-font-code, ui-monospace, monospace);
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .mutedValue {
@@ -235,7 +235,6 @@
   position: relative;
   height: 12px;
   width: 100%;
-  border-radius: 2px;
   background: var(--gamma-surface-2);
 }
 
@@ -244,7 +243,6 @@
   top: 1px;
   bottom: 1px;
   left: 0;
-  border-radius: 2px;
   background: var(--gamma-chart-1);
 }
 
@@ -260,7 +258,6 @@
   width: 2px;
   min-width: 2px;
   background: var(--gamma-ink);
-  border-radius: 1px;
 }
 
 .referenceLine {
@@ -277,7 +274,7 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
   font-family: var(--gamma-font-code, ui-monospace, monospace);
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -294,7 +291,7 @@
 
 .stateText {
   display: inline-block;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--gamma-ink);
   user-select: text;
@@ -351,7 +348,7 @@
 }
 
 .cardSubtitle {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -361,7 +358,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
 }
 
@@ -395,7 +392,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: 4px 12px;
   margin: 0;
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .inspectorList dt {
@@ -427,7 +424,7 @@
   background: var(--gamma-surface-2);
   color: var(--gamma-ink);
   font: inherit;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -453,7 +450,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--gamma-muted);
 }
 
@@ -497,7 +494,7 @@
     content: attr(data-col-label);
     color: var(--gamma-muted);
     font-family: var(--gamma-font-ui, inherit);
-    font-size: 11px;
+    font-size: 12px;
   }
 
   .stateCell {

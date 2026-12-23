@@ -61,7 +61,7 @@ describe("series colour controls", () => {
     const onApply = openStyle(base, { series: [sample("checkout")] });
     fireEvent.click(screen.getByRole("button", { name: "Custom" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply changes" }));
-    expect(applied(onApply).color).toBe(seriesHex(checkoutSlot, "light"));
+    expect(applied(onApply).color).toBe(seriesHex(0, "light"));
   });
 
   it("a chosen colour shows Custom pressed on a single-series widget, and Palette removes it", () => {
@@ -92,7 +92,7 @@ describe("series colour controls", () => {
   it("shows the dark hex when the dark appearance is active", () => {
     window.localStorage.setItem(INSIGHTS_THEME_KEY, "dark");
     openStyle(base, { series: [sample("checkout")] });
-    expect(screen.getByLabelText("Series color")).toHaveValue(seriesHex(checkoutSlot, "dark"));
+    expect(screen.getByLabelText("Series color")).toHaveValue(seriesHex(0, "dark"));
   });
 
   it("uses the rich-metrics rule in its plugin configuration for the swatch", () => {

@@ -136,7 +136,7 @@ function PodHistoryChart({ row, rangeStartMs, rangeEndMs, timeZone }: PodHistory
             return (
               <g key={tick}>
                 <line x1={PLOT_LEFT} x2={PLOT_LEFT + plotW} y1={y} y2={y} stroke="var(--gamma-border)" strokeOpacity="0.6" strokeWidth="1" />
-                <text x={PLOT_LEFT - 6} y={y + 3.5} textAnchor="end" fontSize="10" fill="var(--gamma-muted)">
+                <text x={PLOT_LEFT - 6} y={y + 3.5} textAnchor="end" fontSize="12" fill="var(--gamma-muted)">
                   {tick} MiB
                 </text>
               </g>
@@ -149,7 +149,7 @@ function PodHistoryChart({ row, rangeStartMs, rangeEndMs, timeZone }: PodHistory
             return (
               <g key={`${gap.startMs}-${gap.endMs}`} data-history-gap={`${gap.startMs}-${gap.endMs}`}>
                 <rect x={gx0} y={PLOT_TOP} width={gx1 - gx0} height={plotH} fill={`url(#${hatchId})`} stroke="var(--gamma-border)" strokeDasharray="3 3" />
-                <text x={(gx0 + gx1) / 2} y={PLOT_TOP + 16} textAnchor="middle" fontSize="9.5" fill="var(--gamma-muted)">
+                <text x={(gx0 + gx1) / 2} y={PLOT_TOP + 16} textAnchor="middle" fontSize="12" fill="var(--gamma-muted)">
                   No samples
                 </text>
               </g>
@@ -201,7 +201,7 @@ function PodHistoryChart({ row, rangeStartMs, rangeEndMs, timeZone }: PodHistory
               x={xOf(ts)}
               y={HISTORY_HEIGHT - 6}
               textAnchor={idx === 0 ? "start" : idx === xTicks.length - 1 ? "end" : "middle"}
-              fontSize="10"
+              fontSize="12"
               fill="var(--gamma-muted)"
             >
               {formatUtcClock(ts, timeZone)}

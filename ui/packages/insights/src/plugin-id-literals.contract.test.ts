@@ -14,13 +14,17 @@ const pluginIds: string[] = JSON.parse(
 
 // Each entry names the ids the file may spell and why. A file on the list cannot name any other plugin id.
 const allowed: Record<string, { ids: readonly string[]; reason: string }> = {
-  "chart-browser/chart-icons.ts": {
+  "chart-browser/sketch.tsx": {
     ids: ["box-plot", "connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "lock-tree", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "scatter-quadrant", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
-    reason: "The chart selector gives each chart type an icon of its own, keyed by chart type. chart-icons.test.ts checks that every listed type has one and that no two share it.",
+    reason: "The chart browser gives each chart type a small drawing of its own, keyed by chart type. sketch.test.tsx checks that every listed type has one and that no two share it.",
   },
-  "chart-browser/chart-browser.tsx": {
+  "chart-browser/style-studio.tsx": {
     ids: ["box-plot", "connection-map", "directional-traffic", "distribution-heatmap", "geo-heatmap", "histogram", "incident-calendar", "kubernetes-placement", "kubernetes-resource-bars", "kubernetes-resource-trend", "kubernetes-throttle-matrix", "lock-tree", "pie", "pipeline-topology", "record-list", "record-matrix", "record-table", "record-treemap", "records-bar", "records-line", "scatter-quadrant", "slo-summary", "small-multiples", "stacked-timeseries", "status-grid", "status-history", "streamgraph", "threshold-gauge", "uptime-calendar", "uptime-timeline"],
     reason: "paprika-charts' chart browser offers per-chart-type style controls (shape, density, auto height, columns) for the selected chart type, keyed by chart type as chart-types.ts is.",
+  },
+  "chart-browser/example.tsx": {
+    ids: ["kubernetes-resource-bars", "record-list", "slo-summary", "status-grid"],
+    reason: "The chart browser gives an example the height its settings ask for (cards, monitor fields, grouped bars, a reading), keyed by chart type.",
   },
   "chart-browser/specimen.tsx": {
     ids: ["record-list"],

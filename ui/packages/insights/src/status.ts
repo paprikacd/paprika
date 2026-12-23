@@ -90,6 +90,21 @@ export function thresholdPaint(threshold: StatusMark | undefined): string | unde
   return threshold.status === undefined ? undefined : statusToken(threshold.status);
 }
 
+const CELL_LIGHT: Partial<Record<StatusLevel, string>> = { ok: "#d3e4d8", warning: "#e0ad66", critical: "#9c2f3a" };
+const cellLevel = (threshold: StatusMark | undefined) => threshold?.color === undefined && threshold?.status && CELL_LIGHT[threshold.status] ? threshold.status : undefined;
+
+/** A whole cell in a status: healthy is a quiet tint, so the cells that need a person stand out. A hex override fills as it is. */
+export function cellPaint(threshold: StatusMark | undefined): string | undefined {
+  const level = cellLevel(threshold);
+  return level ? `var(--gamma-cell-${level}, ${CELL_LIGHT[level]})` : thresholdPaint(threshold);
+}
+
+/** Text on a cell painted by cellPaint. */
+export function cellInk(threshold: StatusMark | undefined): string | undefined {
+  const level = cellLevel(threshold);
+  return level ? `var(--gamma-cell-${level}-on)` : thresholdInk(threshold);
+}
+
 /** Text in a threshold's colour: its hex override, or the status's text token (which meets 4.5:1 on the surfaces). */
 export function thresholdText(threshold: StatusMark | undefined): string | undefined {
   if (!threshold) return undefined;

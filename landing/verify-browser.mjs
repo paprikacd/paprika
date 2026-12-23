@@ -809,12 +809,13 @@ async function run() {
     await examples.getByText('Identical saved version').first().waitFor();
     assert.doesNotMatch(await examples.innerText(), /Could not check/, 'The demo import review must not wait on a server');
     assertions += 1;
-    // The chart browser: a selector with every chart type, and the chosen one drawn below it with live examples.
+    // The chart browser: one line through every chart type, and a page for each with live examples.
     await demo.page.goto(url('demo/dashboard/insights/?view=charts'), { waitUntil: 'load' });
     await demo.page.locator('[data-chart-browser]').waitFor({ state: 'visible', timeout: 20000 });
-    await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });
-    assert.equal(await demo.page.getByRole('tablist', { name: 'Chart types' }).getByRole('tab').count(), statedChartTypes, 'The chart browser shows the number of chart types the demo page states');
-    await demo.page.getByRole('tab', { name: /^Distribution heatmap/ }).click();
+    const chartTypes = demo.page.locator('[data-chart-browser] a[data-chart-type]');
+    await chartTypes.first().waitFor({ state: 'visible' });
+    assert.equal(await chartTypes.count(), statedChartTypes, 'The chart browser shows the number of chart types the demo page states');
+    await demo.page.locator('[data-chart-browser] a[data-chart-type="distribution-heatmap"]').click();
     await demo.page.getByRole('tabpanel', { name: 'Distribution heatmap' }).waitFor();
     assert.equal(new URL(demo.page.url()).searchParams.get('chart'), 'distribution-heatmap', 'A chart type has its own address');
     await demo.page.locator('figure [data-widget-id]').first().waitFor({ state: 'visible', timeout: 20000 });

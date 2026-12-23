@@ -23,7 +23,7 @@ function line(name: string, samples: [number, number | null][]): Series {
 const plot = (...series: Series[]): QueryResult => ({ series });
 const gapped = plot(line("api", [[1, 5], [2, 6], [3, 7], [7, 8], [8, 9]]));
 const chartNamed = (title = widget.title) => screen.getByRole("img", { name: title });
-const segments = (chart: Element) => [...chart.querySelectorAll('path[stroke-width="1.8"]')];
+const segments = (chart: Element) => [...chart.querySelectorAll('path[stroke-width="2.5"], path[stroke-width="1.75"]')];
 /** Vertex x positions of a rendered line segment, in SVG pixels. */
 const xs = (path: Element) => [...path.getAttribute("d")!.matchAll(/[ML]([\d.e+-]+),/g)].map((match) => Number(match[1]));
 /** The body of the first `prelude { … }` block, matching nested braces. */
@@ -393,7 +393,7 @@ describe("time-series footer layout", () => {
     expect(list).toMatch(/bottom:\s*calc\(100% \+ 4px\);/);
     expect(list).toMatch(/max-height:\s*96px;/);
     expect(list).toMatch(/overflow:\s*auto;/);
-    expect(list).toMatch(/background:\s*var\(--gamma-surface,/);
+    expect(list).toMatch(/background:\s*var\(--gamma-panel,/);
     expect(list).toMatch(/border:\s*1px solid var\(--gamma-border,/);
     expect(list).toMatch(/box-shadow:\s*var\(--gamma-shadow-mid\);/);
     expect(cssRule(css, ".chartFooter")).toMatch(/position:\s*relative;/);

@@ -217,7 +217,7 @@ function expectedObservationQuery(value, offset, service = quotedService, signal
 }
 async function firstPlottedPoint(seriesIndex = 0, fraction = 0) {
   await tile().scrollIntoViewIfNeeded()
-  const line = hostChart().locator('path[stroke-width="1.8"]').nth(seriesIndex)
+  const line = hostChart().locator('path[stroke-width="2.5"], path[stroke-width="1.75"]').nth(seriesIndex)
   await line.waitFor()
   return line.evaluate((element, fraction) => {
     const point = element.getPointAtLength(element.getTotalLength() * fraction), transform = element.getScreenCTM()

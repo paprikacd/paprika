@@ -101,9 +101,9 @@ describe("time-series breach shading", () => {
 
   it("draws the breaching stretch heavier, starting and ending on the threshold crossings of the drawn line", () => {
     const { container } = render(<WidgetVisualization widget={configured()} result={burn} />);
-    const line = container.querySelector('path[stroke-width="1.8"]')!;
+    const line = container.querySelector('path[stroke-width="2.5"], path[stroke-width="1.75"]')!;
     // Two separate stretches are two paths, since a null break separates them.
-    const heavy = [...container.querySelectorAll('path[stroke-width="3.3"]')];
+    const heavy = [...container.querySelectorAll('path[stroke-width="4"]')];
     expect(heavy).toHaveLength(2);
     const plain = xs(line);
     expect(plain).toHaveLength(9);
@@ -128,7 +128,7 @@ describe("time-series breach shading", () => {
       </EmbeddedWidgetProvider>,
     );
     expect(container.querySelectorAll("[data-breach-band]")).toHaveLength(0);
-    expect(container.querySelector('path[stroke-width="3.3"]')).toBeNull();
+    expect(container.querySelector('path[stroke-width="4"]')).toBeNull();
     expect(container.querySelector("[data-breach-summary]")).toBeNull();
   });
 

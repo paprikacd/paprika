@@ -8,7 +8,7 @@ export function pieLayout<T>(items: T[], read: (item: T) => number, outerRadius:
   const largest = items.reduce((largest, item) => Math.max(largest, read(item)), 0)
   const weight = (value: number) => largest > 0 ? value / largest : 0
   const slices = pie<T>().value(item => weight(read(item))).sort(null)(items)
-  const path = arc<PieArcDatum<T>>().innerRadius(innerRadius).outerRadius(outerRadius).padAngle(.024).cornerRadius(3)
+  const path = arc<PieArcDatum<T>>().innerRadius(innerRadius).outerRadius(outerRadius).padAngle(.012)
   const total = slices.reduce((sum, slice) => sum + slice.value, 0)
   return { slices, path, weight, total }
 }

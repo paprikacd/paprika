@@ -592,7 +592,7 @@ describe("visx-charts components and MetricPlot drag-to-zoom", () => {
       </div>,
     )
     fireEvent.mouseEnter(lView.container.querySelector('[data-tree-node="1"]')!)
-    expect(lView.container.textContent).toContain("Root Blocker")
+    expect(lView.container.textContent).toContain("Root blocker")
     cleanup()
 
     // 5. Dev host MFE wrapper keeps vertical scrolling enabled for tall dashboards
