@@ -97,7 +97,7 @@ async function open(width) {
   page.on("response", response => { if (/\/api\/insights\/query$/.test(response.url())) void response.json().then(body => responses.push({ status: response.status(), request: JSON.parse(response.request().postData() || "{}"), body })).catch(() => {}) })
   await page.goto(`${fixture.baseURL}/dashboard/insights/?dashboard=observe-flow`, { waitUntil: "networkidle" })
   await page.getByRole("heading", { name: "Shared observability flow", exact: true }).waitFor()
-  assert.equal(await page.locator("[data-dashboard-shell-content]").count(), 0, "The dedicated workspace must not be nested in a second dashboard shell")
+  assert.equal(await page.locator("[data-dashboard-shell-content]").count(), 1, "Insights stands inside the console, once")
   await showService(services[0])
 }
 async function complete(field, prefix, name) {
