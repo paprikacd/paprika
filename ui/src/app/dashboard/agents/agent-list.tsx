@@ -15,6 +15,7 @@ import {
   inDays,
   ownerLabel,
   parse,
+  partsOf,
   runsOutSoon,
   scopeLabel,
   SURFACE_SCOPES,
@@ -83,14 +84,16 @@ export function AgentList({
 }
 
 function AgentRow({ agent, showOwner, ended, selected, onSelect }: { agent: ConnectedAgent; showOwner: boolean; ended: boolean; selected: boolean; onSelect: () => void }) {
-  const offered = SURFACE_SCOPES[agent.surface.label]
+  const parts = partsOf(agent)
+  const offered = parts.flatMap((part) => SURFACE_SCOPES[part])
+  const end = offered[offered.length - 1]
   const last = offered.findLast((scope) => agent.scopes.includes(scope))
   const soon = runsOutSoon(agent)
   const renewed = ago(parse(agent.lastRenewedAt)?.getTime())
   const back = agent.returnsTo ? returnAddress(agent.returnsTo) : undefined
   const about = [
     showOwner ? ownerLabel(agent) : null,
-    `${showOwner ? "" : "your "}${agent.surface.label === "Fleet" ? "fleet" : "signals"}`,
+    `${showOwner ? "" : "your "}${parts.map((part) => (part === "Fleet" ? "fleet" : "signals")).join(" and ")}`,
     back ? (back.local ? "on a computer" : `from ${back.host}`) : null,
   ].filter(Boolean).join(", ")
   const can = whatItCan(agent, showOwner ? "the" : "your")
@@ -123,11 +126,11 @@ function AgentRow({ agent, showOwner, ended, selected, onSelect }: { agent: Conn
           style={{ width: `calc(${columnLeft(last)} - 28px)` }}
         />
       ) : null}
-      {last !== offered[1] && !ended ? (
+      {last !== end && !ended ? (
         <i
           aria-hidden="true"
           className={cn("absolute top-[69.5px] md:top-[47.5px]", hollowTrack)}
-          style={{ left: last ? columnLeft(last) : 28, width: last ? "calc((100% - 8px) * .155)" : `calc(${columnLeft(offered[1])} - 28px)` }}
+          style={{ left: last ? columnLeft(last) : 28, width: last ? `calc(${columnLeft(end)} - ${columnLeft(last)})` : `calc(${columnLeft(end)} - 28px)` }}
         />
       ) : null}
       {offered.map((scope) => (

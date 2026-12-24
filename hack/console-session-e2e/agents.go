@@ -36,7 +36,7 @@ func (oneApplication) QueryApplications(context.Context, *connect.Request[v1.Que
 // registerAgentSurfaces mounts the production MCP servers of both surfaces,
 // with their sign-in, on this fixture's origin. Only what the tools read is
 // made up: one application, and one mock telemetry provider.
-func registerAgentSurfaces(ctx context.Context, mux *http.ServeMux, config *auth.Config, publicURL string) error {
+func registerAgentSurfaces(ctx context.Context, mux *http.ServeMux, config *auth.Config, publicURL string, oneAddress bool) error {
 	console, err := auth.BuildAuthenticator(ctx, *config)
 	if err != nil {
 		return fmt.Errorf("build fixture console authenticator: %w", err)
@@ -48,6 +48,9 @@ func registerAgentSurfaces(ctx context.Context, mux *http.ServeMux, config *auth
 	fleet, err := fleetSurface(console)
 	if err != nil {
 		return err
+	}
+	if oneAddress {
+		fleet.Signals = &mcp.SignalsConfig{Endpoint: publicURL + "/observe/mcp", Authoring: true}
 	}
 	signals, err := signalSurface(config.TokenSecret, publicURL)
 	if err != nil {

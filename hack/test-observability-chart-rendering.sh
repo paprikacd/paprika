@@ -217,6 +217,16 @@ render --set mcp.oauth.persistSessions=true --show-only templates/observability-
 if grep -q -- '--mcp-session-' "$work/observe-unmodified.yaml"; then
   echo 'Fleet session persistence unexpectedly changed Observe authentication' >&2; exit 1
 fi
+# One address for both surfaces is a choice: off unless asked for, and only with a gateway behind it.
+if grep -q -- '--mcp-include-signals' "$work/fleet-unmodified.yaml"; then
+  echo 'The fleet surface unexpectedly offers signals by default' >&2; exit 1
+fi
+render --set mcp.includeSignals=true --show-only templates/api-server/deployment.yaml > "$work/one-address.yaml"
+grep -Eq -- '--mcp-include-signals=true$' "$work/one-address.yaml"
+grep -q 'name: PAPRIKA_OBSERVABILITY_GATEWAY_ADDR' "$work/one-address.yaml"
+if render --set mcp.includeSignals=true --set observabilityGateway.enabled=false >/dev/null 2>&1; then
+  echo 'mcp.includeSignals unexpectedly rendered without the observability gateway' >&2; exit 1
+fi
 # Either surface persisting its grants needs the sign-ins the API server records.
 for rendered in "$work/session-deployment.yaml" "$work/fleet-unmodified.yaml" "$work/observe-unmodified.yaml"; do
   grep -Eq -- '--mcp-identity-secret=paprika-mcp-identities$' "$rendered"

@@ -367,6 +367,14 @@ Observe asks on the same page. `GET /observe/consent` only redirects to
 `/mcp/consent/?rid=<opaque id>&surface=observe`, and the page maps that one known
 name to Observe's own `/observe/authorize/*` endpoints, scopes and audience.
 
+With `mcp.includeSignals` (off by default), this surface also grants Observe's
+scopes, and the page asks about the fleet and signals separately, each with
+**Nothing** beside the other two answers. This trades one property away: a single
+agent token can then reach both trust domains, as far as its person allowed. The
+audiences stay separate. `internal/api/mcp/signals.go` never forwards the agent's
+token; it mints a 30-second credential in the gateway's audience for each call,
+and the gateway enforces scopes, RBAC and budgets itself.
+
 `POST /mcp/authorize/consent` accepts `{client_id, redirect_uri,
 code_challenge, code_challenge_method, state, scopes, decision}`. Both
 `decision=approve` and `decision=deny` validate `client_id`/`redirect_uri`

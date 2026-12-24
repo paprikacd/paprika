@@ -267,12 +267,15 @@ try {
     }, "Next dev server did not become ready", 120_000)
   }
 
-  const readyFile = path.join(temporary, "ready.json")
-  const fixture = start(binary, ["--ready-file", readyFile, ...(uiURL ? ["--ui-url", uiURL] : ["--ui-dir", path.join(ui, "out")])])
-  ready = await eventually(async () => {
-    if (fixture.exitCode !== null) throw new Error(`Session fixture exited: ${fixture.output}`)
-    return JSON.parse(await readFile(readyFile, "utf8"))
-  }, "Session fixture did not become ready")
+  const startFixture = async (name, ...options) => {
+    const readyFile = path.join(temporary, `${name}.json`)
+    const fixture = start(binary, ["--ready-file", readyFile, ...(uiURL ? ["--ui-url", uiURL] : ["--ui-dir", path.join(ui, "out")]), ...options])
+    return eventually(async () => {
+      if (fixture.exitCode !== null) throw new Error(`Session fixture exited: ${fixture.output}`)
+      return JSON.parse(await readFile(readyFile, "utf8"))
+    }, "Session fixture did not become ready")
+  }
+  ready = await startFixture("ready")
   console.log(`Console session E2E: app ${ready.baseURL}; issuer ${ready.issuerURL}; UI ${uiURL || "static export"}`)
   browser = await chromium.launch({ headless: true })
 
@@ -588,6 +591,33 @@ try {
     await login(page, "/mcp/consent/?rid=not-a-request")
     await expect(page.getByRole("heading", { name: "This link does not work." })).toBeVisible()
     await expect(page.getByRole("button", { name: "Let it look", exact: true })).toHaveCount(0)
+    await ctx.close()
+  })
+
+  // The same console with mcp.includeSignals on.
+  ready = await startFixture("one-address", "--one-address")
+  await check("one connection covers the fleet and signals, as chosen for each", async () => {
+    const ctx = await context()
+    const page = await newPage(ctx)
+    const agent = await agentAsks("fleet")
+    await login(page, agent.destination)
+    const fleet = page.getByRole("region", { name: "Your fleet" })
+    const signals = page.getByRole("region", { name: "Your signals" })
+    for (const area of [fleet, signals]) {
+      await expect(area.getByRole("button", { name: "Look", exact: true })).toHaveAttribute("aria-pressed", "true")
+    }
+    await fleet.getByRole("button", { name: "Nothing", exact: true }).click()
+    await signals.getByRole("button", { name: "Nothing", exact: true }).click()
+    await expect(page.getByRole("button", { name: "Let it look", exact: true })).toBeDisabled()
+    await fleet.getByRole("button", { name: "Look", exact: true }).click()
+    await signals.getByRole("button", { name: "Look and change", exact: true }).click()
+    await page.getByRole("button", { name: "Let it look and change", exact: true }).click()
+    const answer = await eventually(() => agent.answers[0], "the page should go back to the agent by itself")
+    assert.equal((await agent.token(answer.get("code"))).scope, "paprika:read paprika:observe paprika:insights:write")
+
+    await page.goto(`${ready.baseURL}/dashboard/agents/connect/`)
+    await expect(page.getByText("One connection for your fleet and your signals.")).toBeVisible()
+    await expect(page.getByRole("button", { name: "Your signals", exact: true })).toHaveCount(0)
     await ctx.close()
   })
 

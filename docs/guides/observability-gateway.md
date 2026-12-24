@@ -545,6 +545,12 @@ discovery all work exactly like the fleet MCP surface, under `/observe/*`:
   surface uses. It offers **Look** (`paprika:observe`) and, where authoring is
   configured, **Look and change** (adds `paprika:insights:write`). It always
   starts on Look, also when the agent asks for more.
+- One address: with `mcp.includeSignals: true` the API server also offers these
+  tools at `/mcp`. It calls the gateway's `/observe/mcp` for each request with a
+  30-second credential for the same person and groups, in the gateway's own
+  audience, holding only the Observe scopes that agent was given. The gateway
+  authorizes, budgets and rate-limits it like any other caller. An agent's own
+  token is never passed on.
 - Agent access: `GET /observe/agents` lists and `DELETE /observe/agents/{id}`
   ends the access people have given agents here. The console's **Connected
   agents** page uses both. See [Connected agents](connected-agents.md).

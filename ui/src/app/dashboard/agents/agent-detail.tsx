@@ -14,6 +14,7 @@ import {
   hoursLabel,
   momentLabel,
   ownerLabel,
+  partsOf,
   returnPlace,
   scopeLabel,
   SURFACE_SCOPES,
@@ -48,7 +49,7 @@ export function AgentDetail({
   const name = agent.clientName || agent.clientId
   const holdsUntil = momentLabel(agent.accessUntil)
   const limit = holdsUntil ? `${holdsUntil} at the latest` : `up to ${hoursLabel(accessTokenSeconds)} from now`
-  const others = agent.scopes.filter((scope) => !SURFACE_SCOPES[agent.surface.label].includes(scope))
+  const others = agent.scopes.filter((scope) => !partsOf(agent).some((part) => SURFACE_SCOPES[part].includes(scope)))
 
   async function end() {
     setIsEnding(true)

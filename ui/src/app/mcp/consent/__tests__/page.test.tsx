@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -346,6 +346,43 @@ describe("MCP consent page", () => {
     await waitFor(() => consentCall(fetchMock))
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`/observe/authorize/pending?rid=${RID}`, "/observe/authorize/consent"])
     expect(JSON.parse(consentCall(fetchMock)[1].body as string).scopes).toEqual(both.split(" "))
+  })
+
+  describe("where one address covers the fleet and signals", () => {
+    const every = ["paprika:read", "paprika:write", "paprika:observe", "paprika:insights:write"]
+    const area = (name: string) => within(screen.getByRole("region", { name }))
+    const pick = (name: string, level: string) => userEvent.click(area(name).getByRole("button", { name: level }))
+
+    it("asks about each, both start on looking, and sends just what was chosen", async () => {
+      const fetchMock = installFetch({ pendingBody: { ...DEFAULT_PENDING, scope: every.join(" "), scopes_supported: every } })
+      stubLocation()
+      render(<ConsentPage />)
+      await screen.findByRole("region", { name: "Your fleet" })
+      for (const name of ["Your fleet", "Your signals"]) {
+        expect(area(name).getByRole("button", { name: "Look" })).toHaveAttribute("aria-pressed", "true")
+      }
+
+      await pick("Your fleet", "Nothing")
+      expect(screen.getByRole("button", { name: "Let it look" })).toBeEnabled()
+      await pick("Your signals", "Nothing")
+      expect(screen.getByRole("button", { name: "Let it look" })).toBeDisabled()
+      await pick("Your signals", "Look and change")
+      await userEvent.click(screen.getByRole("button", { name: "Let it look and change" }))
+      await waitFor(() => consentCall(fetchMock))
+      expect(consentCall(fetchMock)[0]).toBe("/mcp/authorize/consent")
+      expect(JSON.parse(consentCall(fetchMock)[1].body as string).scopes).toEqual(["paprika:observe", "paprika:insights:write"])
+    })
+
+    it.each<[string, string, string, string]>([
+      ["the fleet alone", "paprika:read paprika:write", "Your fleet", "Your signals"],
+      ["signals alone", "paprika:observe", "Your signals", "Your fleet"],
+    ])("offers an agent that asked for %s nothing more", async (_, scope, shown, hidden) => {
+      installFetch({ pendingBody: { ...DEFAULT_PENDING, scope, scopes_supported: every } })
+      render(<ConsentPage />)
+      await screen.findByRole("region", { name: shown })
+      expect(screen.queryByRole("region", { name: hidden })).toBeNull()
+      expect(screen.queryByRole("button", { name: "Nothing" })).toBeNull()
+    })
   })
 
   it("does not offer what the server can’t grant", async () => {

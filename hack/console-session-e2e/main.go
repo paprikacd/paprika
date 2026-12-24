@@ -65,6 +65,7 @@ func run() error {
 	readyFile := flag.String("ready-file", "", "Private ready JSON file")
 	uiURL := flag.String("ui-url", "", "Optional loopback Next dev server")
 	uiDir := flag.String("ui-dir", "ui/out", "Built static UI")
+	oneAddress := flag.Bool("one-address", false, "Offer the signals tools at /mcp too, as mcp.includeSignals does")
 	flag.Parse()
 	if *readyFile == "" {
 		return errors.New("ready-file is required")
@@ -120,7 +121,7 @@ func run() error {
 			respond(w, map[string]any{})
 		}
 	}))
-	if err = registerAgentSurfaces(ctx, mux, &config, app.URL); err != nil {
+	if err = registerAgentSurfaces(ctx, mux, &config, app.URL, *oneAddress); err != nil {
 		return err
 	}
 	mux.HandleFunc("/events", http.NotFound)

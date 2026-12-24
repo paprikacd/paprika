@@ -26,7 +26,8 @@ go by when you let it in and where it goes back to. End it if you do not
 recognize those. You can always connect a real one again.
 
 The list covers both agent endpoints: `/mcp` for your fleet and `/observe/mcp`
-for your signals. An agent connected to both has two entries.
+for your signals. An agent connected to both has two entries. Where one address
+covers both (`mcp.includeSignals`), one entry shows what it may do with each.
 
 ## End an agent's access
 

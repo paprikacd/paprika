@@ -308,6 +308,7 @@ type cliConfig struct {
 	MCPIdentitySecret          string        `mapstructure:"mcp-identity-secret"`
 	MCPIdentityNamespace       string        `mapstructure:"mcp-identity-namespace"`
 	MCPSignInMaxAge            time.Duration `mapstructure:"mcp-sign-in-max-age"`
+	MCPIncludeSignals          bool          `mapstructure:"mcp-include-signals"`
 
 	// ZapOptions is bound directly by the zap flag set, not through viper.
 	ZapOptions zap.Options `mapstructure:"-"`
@@ -926,6 +927,9 @@ func registerMCPFlags(fs *pflag.FlagSet) {
 	fs.String("mcp-identity-namespace", "", "Namespace of the shared MCP identity Secret.")
 	fs.Duration("mcp-sign-in-max-age", mcp.DefaultSignInMaxAge,
 		"How long an agent can go on renewing its access after its owner last signed in to Paprika.")
+	fs.Bool("mcp-include-signals", false,
+		"Also offer the observability gateway's tools at /mcp, so one agent connection can cover the fleet and its "+
+			"signals. The person still chooses each on the consent page. Requires PAPRIKA_OBSERVABILITY_GATEWAY_ADDR.")
 }
 
 func registerRepoServerFlags(fs *pflag.FlagSet) {
@@ -1749,6 +1753,30 @@ func validateMCPConfig(cfg *cliConfig, authCfg auth.Config, mcpCache *cache.Cach
 	return nil
 }
 
+func mcpAuditor(cfg *cliConfig) audit.Auditor {
+	if cfg.AuditLogEnabled {
+		return audit.NewLogAuditor()
+	}
+	return audit.NoopAuditor{}
+}
+
+// mcpSignals reads where the observability gateway is, for --mcp-include-signals.
+func mcpSignals(cfg *cliConfig) (*mcp.SignalsConfig, error) {
+	if !cfg.MCPIncludeSignals {
+		return nil, nil
+	}
+	addr := strings.TrimRight(strings.TrimSpace(os.Getenv("PAPRIKA_OBSERVABILITY_GATEWAY_ADDR")), "/")
+	if addr == "" {
+		return nil, errors.New("mcp: --mcp-include-signals requires PAPRIKA_OBSERVABILITY_GATEWAY_ADDR")
+	}
+	return &mcp.SignalsConfig{
+		Endpoint:  addr + observabilityGatewayRoutePrefix + "/mcp",
+		Transport: httpx.ConnectTransport(addr),
+		// The gateway offers authoring under the same condition.
+		Authoring: os.Getenv("PAPRIKA_INSIGHTS_URL") != "",
+	}, nil
+}
+
 func buildMCPHandlers(
 	ctx context.Context,
 	cfg *cliConfig,
@@ -1806,17 +1834,18 @@ func buildMCPHandlers(
 		return nil, fmt.Errorf("mcp: register stream tools: %w", regErr)
 	}
 
-	var auditor audit.Auditor = audit.NoopAuditor{}
-	if cfg.AuditLogEnabled {
-		auditor = audit.NewLogAuditor()
+	signals, err := mcpSignals(cfg)
+	if err != nil {
+		return nil, err
 	}
 
 	srv, err := mcp.NewServer(mcp.ServerConfig{
+		Signals:               signals,
 		Registry:              registry,
 		Authenticator:         authenticator,
 		ConsoleAuthenticator:  consoleAuthenticator,
 		Confirmer:             mcp.NewConfirmer(mcpCache, mcpConfirmationTTL),
-		Auditor:               auditor,
+		Auditor:               mcpAuditor(cfg),
 		Cache:                 mcpCache,
 		Secret:                authCfg.TokenSecret,
 		PublicURL:             cfg.MCPPublicURL,
