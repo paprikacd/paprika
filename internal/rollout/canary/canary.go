@@ -62,16 +62,8 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 	}
 
 	stableHash := hashFromRSName(status.StableRS)
-	if status.CanaryRS == "" && hash != stableHash {
-		return &core.SyncResult{
-			Phase:   rolloutsv1alpha1.RolloutPhaseProgressing,
-			Action:  core.ActionStep,
-			Message: "Creating canary ReplicaSet",
-			ReplicaSets: []core.ReplicaSetAction{
-				makeStableRS(ro, stableHash, desiredReplicas),
-				makeCanaryRS(ro, hash, desiredReplicas),
-			},
-		}, nil
+	if res := s.startVersion(ro, status, hash, stableHash, desiredReplicas); res != nil {
+		return res, nil
 	}
 
 	// Advance AT MOST ONE step per reconcile. A no-duration step advances
@@ -79,48 +71,19 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 	// next reconcile moves on). A duration step stamps CurrentStepStartedAt
 	// (once) and waits. The one-step-per-reconcile cadence lets the controller
 	// observe each step's weight in metrics and lets traffic routers settle.
-	if status.CurrentStepIndex < int32(len(s.cfg.Steps)) {
-		step := s.cfg.Steps[status.CurrentStepIndex]
-		switch {
-		case step.Duration == nil || step.Duration.Duration <= 0:
-			// Advance immediately. CurrentStepStartedAt stays nil so the next
-			// step's logic re-enters cleanly.
-			status.CurrentStepIndex++
-			status.CurrentStepStartedAt = nil
-		case status.CurrentStepStartedAt == nil:
-			now := metav1.NewTime(in.Now())
-			status.CurrentStepStartedAt = &now
-		case in.Now().Sub(status.CurrentStepStartedAt.Time) >= step.Duration.Duration:
-			status.CurrentStepIndex++
-			status.CurrentStepStartedAt = nil
-		}
-	}
+	//
+	// An operator's promote skips what is left of the current step's wait.
+	promoted := core.PromoteRequested(ro)
+	s.advance(status, in, promoted)
 
-	// All steps exhausted: promote. If the stable RS already matches the
-	// desired hash (i.e. the controller already applied the previous
-	// ActionPromote), the rollout has converged — return Complete.
 	if status.CurrentStepIndex >= int32(len(s.cfg.Steps)) {
-		if stableHash == hash {
-			return &core.SyncResult{
-				Phase:   rolloutsv1alpha1.RolloutPhaseHealthy,
-				Action:  core.ActionComplete,
-				Message: "Canary promoted; stable ReplicaSet matches desired template",
-				ReplicaSets: []core.ReplicaSetAction{
-					makeStableRS(ro, hash, desiredReplicas),
-				},
-			}, nil
-		}
-		return &core.SyncResult{
-			Phase:   rolloutsv1alpha1.RolloutPhaseProgressing,
-			Action:  core.ActionPromote,
-			Message: "Promoting canary to stable",
-			ReplicaSets: []core.ReplicaSetAction{
-				makeStableRS(ro, hash, desiredReplicas),
-			},
-		}, nil
+		return finish(ro, hash, stableHash, desiredReplicas, in, promoted), nil
 	}
 
 	step := s.cfg.Steps[status.CurrentStepIndex]
+	// The controller routes traffic by this weight right after Sync, so it has
+	// to be the weight of the step the ReplicaSets below are sized for.
+	status.CurrentStepWeight = step.SetWeight
 	stableWeight := 100 - step.SetWeight
 	if stableWeight < 0 {
 		stableWeight = 0
@@ -141,7 +104,104 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 			makeStableRS(ro, stableHash, stableReplicas),
 			makeCanaryRS(ro, hash, canaryReplicas),
 		},
+		PromoteHandled: promoted,
 	}, nil
+}
+
+// startVersion begins the canary for a version that has none yet, or returns
+// nil when the canary on record already runs the desired template. The canary
+// ReplicaSet and the step index outlive a finished rollout, so without this a
+// second version would start past its last step and go straight to everyone.
+func (s *Strategy) startVersion(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.RolloutStatus, hash, stableHash string, desiredReplicas int32) *core.SyncResult {
+	previous := ""
+	if status.CanaryRS != "" && status.CanaryRS != status.StableRS {
+		previous = hashFromRSName(status.CanaryRS)
+	}
+	if previous == hash || (previous == "" && hash == stableHash) {
+		return nil
+	}
+
+	// The template went back to the version everyone already has. There is
+	// nothing to roll out, only a canary to take away.
+	if hash == stableHash {
+		status.CurrentStepIndex = int32(len(s.cfg.Steps))
+		status.CurrentStepStartedAt = nil
+		return &core.SyncResult{
+			Phase:   rolloutsv1alpha1.RolloutPhaseHealthy,
+			Action:  core.ActionComplete,
+			Message: "Stable ReplicaSet matches desired template",
+			ReplicaSets: []core.ReplicaSetAction{
+				makeStableRS(ro, hash, desiredReplicas),
+			},
+			PromoteHandled: true,
+		}
+	}
+
+	status.CurrentStepIndex = 0
+	status.CurrentStepStartedAt = nil
+	// No traffic until the first step sizes and routes the new canary.
+	status.CurrentStepWeight = 0
+	actions := []core.ReplicaSetAction{
+		makeStableRS(ro, stableHash, desiredReplicas),
+	}
+	if previous != "" {
+		actions = append(actions, retiredCanaryRS(ro, status.CanaryRS, previous))
+	}
+	return &core.SyncResult{
+		Phase:       rolloutsv1alpha1.RolloutPhaseProgressing,
+		Action:      core.ActionStep,
+		Message:     "Creating canary ReplicaSet",
+		ReplicaSets: append(actions, makeCanaryRS(ro, hash, desiredReplicas)),
+	}
+}
+
+// advance moves status on by at most one step: at once when promoted or when
+// the step has no wait, otherwise when its wait is over.
+func (s *Strategy) advance(status *rolloutsv1alpha1.RolloutStatus, in core.SyncInputs, promoted bool) {
+	if status.CurrentStepIndex >= int32(len(s.cfg.Steps)) {
+		return
+	}
+	step := s.cfg.Steps[status.CurrentStepIndex]
+	switch {
+	case promoted, step.Duration == nil || step.Duration.Duration <= 0:
+		// CurrentStepStartedAt stays nil so the next step's logic re-enters
+		// cleanly.
+		status.CurrentStepIndex++
+		status.CurrentStepStartedAt = nil
+	case status.CurrentStepStartedAt == nil:
+		now := metav1.NewTime(in.Now())
+		status.CurrentStepStartedAt = &now
+	case in.Now().Sub(status.CurrentStepStartedAt.Time) >= step.Duration.Duration:
+		status.CurrentStepIndex++
+		status.CurrentStepStartedAt = nil
+	}
+}
+
+// finish takes a canary that is past its last step to everyone. The stable
+// ReplicaSet is brought up on the new version first, and the rollout is only
+// complete, with traffic moved and the old pods retired, once it is ready.
+func finish(ro *rolloutsv1alpha1.Rollout, hash, stableHash string, desiredReplicas int32, in core.SyncInputs, promoted bool) *core.SyncResult {
+	result := &core.SyncResult{
+		Phase:   rolloutsv1alpha1.RolloutPhaseProgressing,
+		Action:  core.ActionPromote,
+		Message: "Promoting canary to stable",
+		ReplicaSets: []core.ReplicaSetAction{
+			makeStableRS(ro, hash, desiredReplicas),
+		},
+		PromoteHandled: promoted,
+	}
+	if stableHash != hash {
+		return result
+	}
+	if in.StableReadyReplicas < desiredReplicas {
+		result.Message = fmt.Sprintf("Promoting canary to stable: %d of %d pods ready", in.StableReadyReplicas, desiredReplicas)
+		return result
+	}
+	result.Phase = rolloutsv1alpha1.RolloutPhaseHealthy
+	result.Action = core.ActionComplete
+	result.Message = "Canary promoted; stable ReplicaSet matches desired template"
+	result.PromoteHandled = true
+	return result
 }
 
 func makeStableRS(ro *rolloutsv1alpha1.Rollout, hash string, replicas int32) core.ReplicaSetAction {
@@ -164,6 +224,20 @@ func makeCanaryRS(ro *rolloutsv1alpha1.Rollout, hash string, replicas int32) cor
 		Template: ro.Spec.Template.PodTemplateSpec(),
 		Labels: map[string]string{
 			"rollouts.paprika.io/canary":   "true",
+			"rollouts.paprika.io/revision": hash,
+			"rollouts.paprika.io/rollout":  ro.Name,
+		},
+	}
+}
+
+// retiredCanaryRS scales away the canary of a version that was replaced before
+// it reached everyone. It keeps no canary label, so status moves on to the new one.
+func retiredCanaryRS(ro *rolloutsv1alpha1.Rollout, name, hash string) core.ReplicaSetAction {
+	return core.ReplicaSetAction{
+		Name:     name,
+		Replicas: 0,
+		Template: nil,
+		Labels: map[string]string{
 			"rollouts.paprika.io/revision": hash,
 			"rollouts.paprika.io/rollout":  ro.Name,
 		},

@@ -8,7 +8,7 @@ import { ConsoleButton } from "@/components/ui/console-button"
 import { cn } from "@/lib/utils"
 
 import { SETTLED_PHASES } from "./bluegreen-model"
-import { nextStepWeight } from "./rollout-model"
+import { canPromote, nextStepWeight } from "./rollout-model"
 import type { RolloutConsoleClient } from "./rollout-queries"
 
 export interface ActionReport {
@@ -200,7 +200,7 @@ export function RolloutActions({
               >
                 {holdLabel}
               </ConsoleButton>
-              {canSwitchBack ? null : (
+              {canSwitchBack || !canPromote(rollout) ? null : (
                 <ConsoleButton
                   tone="primary"
                   disabled={busy}

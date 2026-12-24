@@ -8,7 +8,7 @@ import type { Rollout } from "@/gen/paprika/v1/api_pb"
 import { cn } from "@/lib/utils"
 
 import { SETTLED_PHASES } from "./bluegreen-model"
-import { nextStepWeight } from "./rollout-model"
+import { canPromote, nextStepWeight } from "./rollout-model"
 import type { RolloutConsoleClient } from "./rollout-queries"
 import { rolloutStanding, strategyWord } from "./rollout-story"
 import { StepBand } from "./step-band"
@@ -140,20 +140,24 @@ function Row({
               }
             }}
             groups={[
-              {
-                id: "delivery",
-                items: [
-                  {
-                    id: "promote",
-                    label:
-                      nextWeight === undefined
-                        ? "Promote"
-                        : `Promote to ${nextWeight}%`,
-                    description: "Moves it on to what comes next.",
-                    shortcut: "P",
-                  },
-                ],
-              },
+              ...(canPromote(rollout)
+                ? [
+                    {
+                      id: "delivery",
+                      items: [
+                        {
+                          id: "promote",
+                          label:
+                            nextWeight === undefined
+                              ? "Promote"
+                              : `Promote to ${nextWeight}%`,
+                          description: "Moves it on to what comes next.",
+                          shortcut: "P",
+                        },
+                      ],
+                    },
+                  ]
+                : []),
               {
                 id: "danger",
                 items: [

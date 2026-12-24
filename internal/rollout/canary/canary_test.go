@@ -249,3 +249,131 @@ func TestCanaryAbortsBeforeCanaryCreated(t *testing.T) {
 func durationFromSeconds(s int) *metav1.Duration {
 	return &metav1.Duration{Duration: time.Duration(s) * time.Second}
 }
+
+func threeSteps() *Strategy {
+	return NewStrategy(&rolloutsv1alpha1.CanaryStrategy{Steps: []rolloutsv1alpha1.CanaryStep{
+		{SetWeight: 25, Duration: durationFromSeconds(600)},
+		{SetWeight: 50, Duration: durationFromSeconds(600)},
+		{SetWeight: 100, Duration: durationFromSeconds(600)},
+	}})
+}
+
+func TestCanaryPromoteSkipsTheWaitOfOneStep(t *testing.T) {
+	ro := makeRollout("r1", EmptyTemplate("v2"))
+	ro.Annotations = map[string]string{core.PromoteAnnotation: "1"}
+	startedAt := testutil.TimeAt(-10 * time.Second)
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:             "r1-stable-" + hash.Template(EmptyTemplate("v1")),
+		CanaryRS:             "r1-canary-" + hash.Template(EmptyTemplate("v2")),
+		CurrentStepIndex:     0,
+		CurrentStepWeight:    25,
+		CurrentStepStartedAt: &startedAt,
+	}
+
+	res, err := threeSteps().Sync(context.Background(), ro, &status, testutil.Inputs())
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if status.CurrentStepIndex != 1 || status.CurrentStepWeight != 50 {
+		t.Fatalf("promote moved to step %d at %d%%, want step 1 at 50%%", status.CurrentStepIndex, status.CurrentStepWeight)
+	}
+	if !res.PromoteHandled {
+		t.Fatal("promote was acted on but not reported as handled, so it would act again")
+	}
+
+	// The controller takes the annotation off. The next step waits as usual.
+	delete(ro.Annotations, core.PromoteAnnotation)
+	for range 3 {
+		if res, err = threeSteps().Sync(context.Background(), ro, &status, testutil.Inputs()); err != nil {
+			t.Fatalf("sync: %v", err)
+		}
+	}
+	if status.CurrentStepIndex != 1 || res.PromoteHandled {
+		t.Fatalf("one promote moved the rollout on to step %d", status.CurrentStepIndex)
+	}
+}
+
+func TestCanaryPromoteWaitsForTheCanaryToExist(t *testing.T) {
+	ro := makeRollout("r1", EmptyTemplate("v2"))
+	ro.Annotations = map[string]string{core.PromoteAnnotation: "1"}
+	status := rolloutsv1alpha1.RolloutStatus{StableRS: "r1-stable-" + hash.Template(EmptyTemplate("v1"))}
+
+	res, err := threeSteps().Sync(context.Background(), ro, &status, testutil.Inputs())
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if res.PromoteHandled || status.CurrentStepIndex != 0 {
+		t.Fatal("promote was used up before there was a canary to promote")
+	}
+}
+
+// A finished rollout keeps its canary name and its last step index. The next
+// version still has to go through every step.
+func TestCanaryStartsTheNextVersionAtTheFirstStep(t *testing.T) {
+	v2 := hash.Template(EmptyTemplate("v2"))
+	ro := makeRollout("r1", EmptyTemplate("v3"))
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:          "r1-stable-" + v2,
+		CanaryRS:          "r1-canary-" + v2,
+		CurrentStepIndex:  3,
+		CurrentStepWeight: 100,
+	}
+
+	res, err := threeSteps().Sync(context.Background(), ro, &status, testutil.InputsReady(1, 0))
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if res.Action != core.ActionStep || status.CurrentStepIndex != 0 {
+		t.Fatalf("next version got action %s at step %d, want Step at 0", res.Action, status.CurrentStepIndex)
+	}
+	if status.CurrentStepWeight != 0 {
+		t.Fatalf("a canary with no pods yet was given %d%% of traffic", status.CurrentStepWeight)
+	}
+	last := res.ReplicaSets[len(res.ReplicaSets)-1]
+	if want := "r1-canary-" + hash.Template(EmptyTemplate("v3")); last.Name != want {
+		t.Fatalf("canary is %s, want %s", last.Name, want)
+	}
+}
+
+func TestCanaryTemplateRevertedMidwayFinishesOnStable(t *testing.T) {
+	v1 := hash.Template(EmptyTemplate("v1"))
+	ro := makeRollout("r1", EmptyTemplate("v1"))
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:         "r1-stable-" + v1,
+		CanaryRS:         "r1-canary-" + hash.Template(EmptyTemplate("v2")),
+		CurrentStepIndex: 1,
+	}
+
+	res, err := threeSteps().Sync(context.Background(), ro, &status, testutil.InputsReady(1, 1))
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if res.Action != core.ActionComplete || len(res.ReplicaSets) != 1 || res.ReplicaSets[0].Name != "r1-stable-"+v1 {
+		t.Fatalf("got %s with %d ReplicaSets, want Complete on the stable one", res.Action, len(res.ReplicaSets))
+	}
+}
+
+func TestCanaryCompletesOnlyOnceStableIsReady(t *testing.T) {
+	v2 := hash.Template(EmptyTemplate("v2"))
+	ro := makeRollout("r1", EmptyTemplate("v2"))
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:         "r1-stable-" + v2,
+		CanaryRS:         "r1-canary-" + v2,
+		CurrentStepIndex: 3,
+	}
+
+	res, err := threeSteps().Sync(context.Background(), ro, &status, testutil.InputsReady(0, 1))
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if res.Action != core.ActionPromote || res.Phase != rolloutsv1alpha1.RolloutPhaseProgressing {
+		t.Fatalf("got %s/%s with no stable pod ready, want Promote/Progressing", res.Action, res.Phase)
+	}
+	res, err = threeSteps().Sync(context.Background(), ro, &status, testutil.InputsReady(1, 1))
+	if err != nil {
+		t.Fatalf("sync: %v", err)
+	}
+	if res.Action != core.ActionComplete {
+		t.Fatalf("got %s with stable ready, want Complete", res.Action)
+	}
+}

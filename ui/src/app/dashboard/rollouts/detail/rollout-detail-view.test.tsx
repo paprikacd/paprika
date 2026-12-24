@@ -306,6 +306,8 @@ describe("RolloutDetailView", () => {
     render(<RolloutDetailView client={client} />, { wrapper })
 
     expect(await screen.findByText(/It declares no steps/)).toBeInTheDocument()
+    // It moves on as its pods become ready, so there is nothing to promote.
+    expect(screen.queryByRole("button", { name: /^Promote/ })).not.toBeInTheDocument()
     expect(screen.queryByRole("list", { name: "Canary steps" })).not.toBeInTheDocument()
     expect(screen.queryByText(/% of traffic/)).not.toBeInTheDocument()
   })
