@@ -6,7 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import MarkdownIt from 'markdown-it';
 import GithubSlugger from 'github-slugger';
-import { renderBoards, renderTimeline, renderWall } from './line/render.mjs';
+import { renderWall } from './line/render.mjs';
 import { jsonScript, pageStructuredData, repositoryURL, siteURL } from './structured-data.mjs';
 import { renderDashboardDemo, renderGalleryPreview } from './article-demos.js';
 import { registerMdxComponents } from './docs-components.mjs';
@@ -1002,7 +1002,7 @@ export function buildContent(output) {
   writeFileSync(join(destination, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${routes.map((route) => `<url><loc>${publicURL(route)}</loc></url>`).join('')}</urlset>\n`);
   fillPage(join(destination, 'index.html'), '', { 'chart-wall': renderWall, 'featured-posts': () => featuredPosts(manifest) });
   fillPage(join(destination, 'insights.html'), 'insights.html', {
-    'insights-timeline': renderTimeline, 'insights-boards': renderBoards, 'dashboard-articles': () => dashboardArticles(manifest),
+    'dashboard-articles': () => dashboardArticles(manifest),
   });
   const gaConfig = readGAConfig();
   for (const route of [...routes, '404.html']) {

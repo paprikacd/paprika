@@ -7,7 +7,7 @@ Canary deployments are supposed to make production releases boring: shift 10% of
 
 Paprika combines **Istio `VirtualService` and Kubernetes Gateway API `HTTPRoute` traffic shifting**, **fail-closed Prometheus and CEL analysis**, **real-time streaming `RolloutGuardian` comparison**, and **deterministic pinned-SHA rollbacks** inside the same delivery control plane.
 
-<Focus eyebrow="Simulate a canary right now" badge="Client-Side · Zero Cluster Required" title="Test canary traffic weights and fail-closed rollbacks in your browser" href="../../tools/" cta="Launch canary simulator">
+<Focus eyebrow="Simulate a canary right now" badge="Client-Side · Zero Cluster Required" title="Test canary traffic weights and fail-closed rollbacks in your browser" href="/paprika/tools/" cta="Launch canary simulator">
 Run Paprika's strictly client-side canary rollout simulator to see how threshold breaches and zero-traffic intervals halt progression instead of promoting.
 </Focus>
 
@@ -49,7 +49,7 @@ When either Prometheus/CEL analysis fails closed or `RolloutGuardian` breaches i
 | **Rollback execution** | Must coordinate Git revert + rollout abort to avoid auto-sync loops | Restores the prior SHA-pinned `Release` snapshot directly with execution-journal auditability |
 
 <Tip title="Try an Istio canary rollback locally on Kind">
-You can run a complete, reproducible Istio canary and rollback scenario locally using Paprika's verified Kind example repository under [Examples → `02-canary-istio-rollback`](../../examples/).
+You can run a complete, reproducible Istio canary and rollback scenario locally using Paprika's verified Kind example repository under [Examples → `02-canary-istio-rollback`](/paprika/examples/).
 </Tip>
 
 ## Where to go next
@@ -61,7 +61,7 @@ Reference for `VirtualService` and `HTTPRoute` steps, Prometheus queries, and pa
 <Card eyebrow="Blog · Multi-Cluster" title="Multi-cluster ring promotions without contagion" href="multi-cluster-ring-promotions-without-blast-radius-contagion.md" cta="Read article">
 Extend single-cluster canary gates into sequential multi-cluster promotion rings with wave circuit-breakers.
 </Card>
-<Card eyebrow="Compare · Rollouts" title="Paprika vs Argo Rollouts" href="../../compare/argo-rollouts/" cta="Compare tradeoffs">
+<Card eyebrow="Compare · Rollouts" title="Paprika vs Argo Rollouts" href="/paprika/compare/argo-rollouts/" cta="Compare tradeoffs">
 Factual architecture comparison covering CRDs, traffic routers, analysis gates, and maturity.
 </Card>
 </CardGrid>

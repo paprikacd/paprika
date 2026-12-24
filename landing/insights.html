@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Insights demo: six Kubernetes dashboards on one timeline · Paprika</title>
-  <meta name="description" content="Six Paprika Insights dashboards on sample data: a shop, Kubernetes, PostgreSQL, reliability, the edge and inference. Change the range, mark what shipped, compare with last week, or open all 27 in the full demo." />
+  <title>Insights demo: six live dashboards for Kubernetes teams · Paprika</title>
+  <meta name="description" content="Six Paprika Insights dashboards, live in your browser on sample data: a shop, Kubernetes, PostgreSQL, reliability, the edge and inference. Or open all 27 in the full demo." />
   <link rel="canonical" href="https://paprikacd.github.io/paprika/insights.html" />
   <link rel="icon" type="image/png" href="./paprika-mark.png" />
   <meta name="theme-color" content="#F7F7F5" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0F1115" media="(prefers-color-scheme: dark)" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Paprika Insights demo" />
-  <meta property="og:description" content="Six dashboards on sample data, each with what shipped marked on its timeline." />
+  <meta property="og:description" content="Six live dashboards on sample data, drawn by the console itself." />
   <meta property="og:url" content="https://paprikacd.github.io/paprika/insights.html" />
   <meta property="og:image" content="https://paprikacd.github.io/paprika/demo-applications.webp" />
   <meta property="og:image:alt" content="Paprika console application inventory with local synthetic fleet data" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Paprika Insights demo" />
-  <meta name="twitter:description" content="Six dashboards on sample data, each with what shipped marked on its timeline." />
+  <meta name="twitter:description" content="Six live dashboards on sample data, drawn by the console itself." />
   <meta name="twitter:image" content="https://paprikacd.github.io/paprika/demo-applications.webp" />
   <meta name="twitter:image:alt" content="Paprika console application inventory with local synthetic fleet data" />
   <link rel="alternate" type="application/rss+xml" title="Paprika engineering notes" href="./feed.xml" />
@@ -26,14 +26,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <script>(function(d){d.classList.add('js');var t;try{t=localStorage.getItem('pk-theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';d.dataset.theme=t})(document.documentElement)</script>
-  <link rel="stylesheet" href="./line/tokens.css?v=line-1" />
-  <link rel="stylesheet" href="./line/base.css?v=line-1" />
-  <link rel="stylesheet" href="./line/charts.css?v=line-1" />
+  <link rel="stylesheet" href="./line/tokens.css?v=line-2" />
+  <link rel="stylesheet" href="./line/base.css?v=line-2" />
   <link rel="stylesheet" href="./cookie-banner.css?v=consent-1" />
   <script src="./analytics-config.js" defer></script>
   <script src="./google-analytics.js" defer></script>
-  <link rel="stylesheet" href="./line/insights.css?v=line-1" />
-  <script type="module" src="./line/insights.js?v=line-1"></script>
+  <link rel="stylesheet" href="./line/insights.css?v=line-2" />
+  <script type="module" src="./line/insights.js?v=line-2"></script>
 </head>
 <body class="pl-root dm">
 <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -44,29 +43,21 @@
   <a class="pl-navlink dm-hide" href="./#insights">Front page</a>
   <a class="pl-btn pl-btn-secondary" href="./#get-started">Install</a>
 </header>
-<div class="cw-line dm-line js-only" role="group" aria-label="Dashboards" data-boards>
-  <button type="button" class="cw-stop is-on" aria-pressed="true" data-board="0"><i></i><b>Storefront</b></button>
-  <button type="button" class="cw-stop" aria-pressed="false" data-board="1"><i></i><b>Kubernetes</b></button>
-  <button type="button" class="cw-stop" aria-pressed="false" data-board="2"><i></i><b>PostgreSQL</b></button>
-  <button type="button" class="cw-stop" aria-pressed="false" data-board="3"><i></i><b>Reliability</b></button>
-  <button type="button" class="cw-stop" aria-pressed="false" data-board="4"><i></i><b>Edge</b></button>
-  <button type="button" class="cw-stop" aria-pressed="false" data-board="5"><i></i><b>Inference</b></button>
+<div class="dm-line js-only" role="group" aria-label="Dashboards" data-boards>
+  <button type="button" aria-pressed="true" data-board="storefront" data-dashboard="example-paprika-storefront-service" data-say="One service of an invented online shop over a day. Rushes, releases and incidents mark every chart they touch."><i></i>Storefront</button>
+  <button type="button" aria-pressed="false" data-board="kubernetes" data-dashboard="example-paprika-kubernetes-cluster" data-say="An invented cluster of three nodes: where the pods run, and what each node and namespace uses."><i></i>Kubernetes</button>
+  <button type="button" aria-pressed="false" data-board="postgresql" data-dashboard="example-paprika-postgres-analytics" data-say="Query activity, storage, sessions and replication across a primary and its replicas."><i></i>PostgreSQL</button>
+  <button type="button" aria-pressed="false" data-board="reliability" data-dashboard="example-paprika-storefront-reliability" data-say="Thirty days of the same shop: how fast it spends its error budget, its incidents and its releases."><i></i>Reliability</button>
+  <button type="button" aria-pressed="false" data-board="edge" data-dashboard="example-paprika-storefront-edge" data-say="The shop&#x27;s edge network: traffic both ways, how requests end, and where they come from."><i></i>Edge</button>
+  <button type="button" aria-pressed="false" data-board="inference" data-dashboard="example-paprika-studies-inference" data-say="An invented fleet of GPUs serving six language models, from use by rack to the time to first token."><i></i>Inference</button>
 </div>
 <main id="main-content" tabindex="-1">
   <div class="dm-head">
-    <div><h1 class="pl-h2 dm-h1" data-board-name>Storefront</h1><p class="pl-lead" data-board-say>Checkout got slow after release 42 and settled after release 43.</p></div>
-    <div class="dm-ctl js-only">
-      <div class="dm-seg" role="group" aria-label="How far back the timeline goes"><button type="button" aria-pressed="false" data-range="60">1 hour</button><button type="button" aria-pressed="false" data-range="360">6 hours</button><button type="button" aria-pressed="true" data-range="1440">1 day</button><button type="button" aria-pressed="false" data-range="10080">7 days</button></div>
-      <button type="button" class="pl-track-switch" role="switch" aria-checked="true" data-marks><i></i><span>What changed</span></button>
-      <button type="button" class="pl-track-switch" role="switch" aria-checked="false" data-compare><i></i><span>Last week</span></button>
-    </div>
+    <div><h1 class="pl-h2 dm-h1" data-board-name>Storefront</h1><p class="pl-lead" data-board-say>One service of an invented online shop over a day. Rushes, releases and incidents mark every chart they touch.</p></div>
+    <a class="pl-doc" href="./demo/dashboard/insights/?example=1&amp;dashboard=example-paprika-storefront-service" data-board-open>Edit it in the full demo</a>
   </div>
-  <section class="dm-tl" aria-label="Three signals on one timeline" tabindex="0" data-timeline>
-    <!-- insights-timeline:start --><!-- insights-timeline:end -->
-  </section>
-  <!-- insights-boards:start -->
-  <p class="pl-small"><a class="pl-doc" href="./charts/">See every chart type in the catalogue</a></p>
-  <!-- insights-boards:end -->
+  <div class="dm-live js-only" data-live><p class="pl-small" role="status">Loading the dashboard…</p></div>
+  <noscript><p class="pl-lead">The dashboards run in your browser, so this page needs JavaScript. <a class="pl-doc" href="./docs/dashboard-examples/">Read about each one</a></p></noscript>
 
   <section class="dm-end" aria-labelledby="all-dashboards-title">
     <div class="dm-end-head">

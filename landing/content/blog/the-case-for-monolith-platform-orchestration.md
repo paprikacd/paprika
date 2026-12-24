@@ -4,7 +4,7 @@ For the last decade, the default advice in Kubernetes platform engineering has b
 
 **Monolith platform orchestration**—specifically, a *modular monolith* control plane built around one Kubernetes custom resource model, one identity graph, and one authorization boundary—solves a class of operational failures that stitched point tools cannot fix with webhooks alone.
 
-<Focus eyebrow="Compare the landscape" badge="Architecture · Tradeoffs" title="See how Kubernetes CD stacks compare" href="../../compare/kubernetes-cd-tools/" cta="Compare Kubernetes CD tools">
+<Focus eyebrow="Compare the landscape" badge="Architecture · Tradeoffs" title="See how Kubernetes CD stacks compare" href="/paprika/compare/kubernetes-cd-tools/" cta="Compare Kubernetes CD tools">
 Review an evidence-backed breakdown of Argo CD, Flux CD, Tekton, Spinnaker, and Paprika across GitOps sync, pipelines, progressive delivery, and built-in observability.
 </Focus>
 

@@ -4,37 +4,41 @@ Three kinds of page live here, each with its own stylesheets: the front page and
 
 ## One line
 
-The front page is one route through one wheat field. A commit enters on the left, and the black line it travels on runs down the whole page: through each section's stop, round the fork in the pipelines, up to the gate an agent needs opened, and home at the station in the footer. The parts of the picture mean something, so keep their meaning when you change them:
+The front page is one route through one fleet. A commit enters on the left, and the black line it travels on runs down the whole page: through each section's stop, round the fork in the pipelines, up to the gate an agent needs opened, and home in the footer. Around the line stands the fleet: a field of blocks, each one a workload. The parts of the picture mean something, so keep their meaning when you change them:
 
 | In the picture | On the page |
 | --- | --- |
-| The mown line | The release route: solid where it has been, hollow where it is still to go |
+| The line | The release route: solid where it has been, hollow where it is still to go |
 | The red stop | Where the release is now. One per picture |
-| Wheat and poppies | The stable release and the canary, by share of traffic |
-| The nearest hill | The latency curve, with releases marked on it |
-| The gate | `paprika:write`: shut until you open it |
+| A block | One workload. It lights red when it runs the new release |
+| The share of lit blocks | The canary's share of traffic, step by step |
+| The wall and its gate | `paprika:write`: shut until you open it |
 
 - **Colour and type** are the console's Signal Line tokens, in [`line/tokens.css`](line/tokens.css): ink and paper, one paprika red for what is live, Barlow Condensed for display, Barlow to read, JetBrains Mono for things you type. Light and dark are one state, `<html data-theme>`, kept in the browser.
 - **Each fact once.** One heading, one lead and one picture that carries the point. No card grids, badges or repeated calls to action.
-- **Motion is slow and slight**, like wind through grass. The pictures are stills; `breeze.js` lets a slow breeze move them where WebGL is available, and does nothing for readers who ask for less motion. Never make motion carry information.
+- **Motion is slow and slight**: a current of light passes over the blocks, the way wind passes over grass. It stops for readers who ask for less motion. Never make motion carry information.
+- **Charts are the product's own.** The page never draws a look-alike: what hangs on it is a console widget, running on sample data.
 - **Only what Paprika does today.** Check every sentence against the code before you change it, and label examples as sample data. Things in preview say so.
 
 ### How it is put together
 
 | File | What it does |
 | --- | --- |
-| `index.html`, `insights.html` | The pages, written by hand and complete without scripts. Examples stand in their first state; controls that need a script are `.js-only` |
-| `line/base.css`, `charts.css`, `home.css`, `insights.css` | The shared frame, the charts, and one file for each page |
+| `index.html`, `insights.html` | The pages, written by hand. Examples stand in their first state; controls that need a script are `.js-only` |
+| `line/base.css`, `home.css`, `wall.css`, `insights.css` | The shared frame, the front page, the chart wall and the demo |
 | `line/scene.js` | Named states in the markup: `data-scene`, `data-set-scene`, `data-when`, `data-states` |
-| `line/rollout.js`, `agents.js`, `timeline.js` | The examples with logic of their own. Each has a plain function that the tests call and a small part that draws it |
-| `line/charts.js` | Colours, large view, pointer readout and filters for charts that are already in the page |
-| `line/catalogue.mjs`, `boards.js` | Which charts hang where: the wall's 36, and the demo's six dashboards |
-| `line/chart-drawings/` | The drawings, made once with the console's chart library on sample data. They hold no ids and no scripts |
-| `line/render.mjs` | Puts the drawings and the first timeline into the pages when `build-content.mjs` runs |
+| `line/rollout.js`, `agents.js` | The examples with logic of their own. Each has a plain function that the tests call and a small part that draws it |
+| `line/fleet.js` | Every picture: five scenes, one WebGL engine. `<div data-fleet="share">` gets a canvas, and `steer()` sets the canary's share or opens the gate |
+| `line/art/` | The logo, and a still of each scene for browsers without WebGL or scripts |
+| `line/catalogue.mjs`, `render.mjs` | Which charts hang on the wall, in which order and size, and the tiles that `build-content.mjs` puts in the page |
+| `line/wall.js` | The wall: masonry, filters, looks and the large view |
+| `line/insights.js` | The six live dashboards of the demo |
 
-Opened straight from this folder, the front page shows a link where the chart wall goes; the assembled site has the wall. Stylesheet and script addresses carry a version (`?v=line-1`): raise it when the markup and the styles change together.
+The charts come from `ui/packages/insights/lab/src/wall/`: a module that draws the console's widgets, and whole dashboards through its embed viewer, into boxes the page hands it. `hack/build-landing-with-charts.sh` builds it into `line/charts/`. It loads when a reader comes near the wall, never with the page, and `hack/verify-landing-charts.mjs` holds it to a size budget. It brings Tailwind's base styles held to the charts (`reset.css`), so neither side restyles the other.
 
-The chart wall shows each type in the console's chart browser once. When a type is added there, `hack/verify-landing-charts.mjs` fails until it has a drawing and an entry in `catalogue.mjs`.
+The wall shows each type in the console's chart browser once. When a type is added there, `hack/verify-landing-charts.mjs` fails until it has an entry in `catalogue.mjs`. The order matters: `pack()` hangs each tile where it fits highest, and `line.test.mjs` fails when an order leaves holes.
+
+After changing a scene in `fleet.js`, draw its stills again with `hack/render-landing-fleet.py`. Opened straight from this folder, the front page shows a link where the chart wall goes; the assembled site has the wall. Stylesheet and script addresses carry a version (`?v=line-2`): raise it when the markup and the styles change together.
 
 ## Install and agents
 
@@ -44,7 +48,7 @@ The install section shows the Helm command for the operator first, then the comm
 
 The full chart catalogue is built from `ui/packages/insights/lab` and published beneath `/paprika/charts/`. The product's own Insights console, in example mode, is published beneath `/paprika/demo/` (`hack/build-landing-demo.mjs`): only the Insights route, answering every query from fixtures in the bundle, and with no request leaving the site. It opens dark until a visitor picks a side.
 
-`insights.html` is the way in: six dashboards drawn in the page itself, then a link to every example dashboard in the console. `hack/verify-landing-demo.mjs` compares that list, its count and each stated widget count with the example library, and holds the demo to a size budget. Links to both must resolve on the GitHub Pages origin; never assume that the signed-in console is on the same domain.
+`insights.html` is the way in: six dashboards live in the page, in the console's read-only viewer, then a link to every example dashboard in the console. `hack/verify-landing-demo.mjs` compares that list, its count and each stated widget count with the example library, and holds the demo to a size budget. Links to both must resolve on the GitHub Pages origin; never assume that the signed-in console is on the same domain.
 
 ## Captured console tour
 

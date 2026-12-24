@@ -55,7 +55,7 @@ When migrating a namespace between GitOps controllers, never delete an Argo CD `
 ## Where to go next
 
 <CardGrid cols="3">
-<Card eyebrow="Tools · Interactive Diff" title="Preview desired-vs-observed manifest diffs offline" href="../../tools/" cta="Open diff tool">
+<Card eyebrow="Tools · Interactive Diff" title="Preview desired-vs-observed manifest diffs offline" href="/paprika/tools/" cta="Open diff tool">
 Paste desired and observed Kubernetes YAML into Paprika's client-side diff tool to flag image changes and replica drift.
 </Card>
 <Card eyebrow="Blog · Architecture" title="Kubernetes health and drift answer different questions" href="kubernetes-health-vs-drift.md" cta="Read article">

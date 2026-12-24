@@ -53,7 +53,7 @@ Once teams trust the unified observability and streaming surface, consolidate de
 | **Bind dashboards directly to the Application** | Eliminates the gap between delivery state and telemetry | Add `covers` rules on the service's Insights dashboards matching the Application's namespace and name so every `Release` links directly to live RED and SLO signals |
 | **Graduate one pilot to progressive rollouts** | Proves canary gates and deterministic rollback end-to-end | Move one medium-risk service onto a `Stage` with Istio or Gateway API traffic steps, CEL/Prometheus health checks, and Rollout Guardian |
 
-Use Paprika's [interactive Kubernetes tools](../../tools/) and [runnable Kind examples](../../examples/) to validate Helm renders, canary traffic weights, and multi-cluster promotion rings offline before touching a staging or production namespace.
+Use Paprika's [interactive Kubernetes tools](/paprika/tools/) and [runnable Kind examples](/paprika/examples/) to validate Helm renders, canary traffic weights, and multi-cluster promotion rings offline before touching a staging or production namespace.
 
 ## Phase 4: Prove the gains and retire redundant surfaces
 
@@ -71,13 +71,13 @@ If your organization has deep investments in custom Argo Rollouts plugins that l
 ## Where to go next
 
 <CardGrid cols="3">
-<Card eyebrow="Compare · Argo CD" title="Paprika vs Argo CD" href="../../compare/argocd/" cta="Compare tradeoffs">
+<Card eyebrow="Compare · Argo CD" title="Paprika vs Argo CD" href="/paprika/compare/argocd/" cta="Compare tradeoffs">
 Factual comparison across GitOps sync, diffing, pipelines, canaries, observability, and maturity.
 </Card>
 <Card eyebrow="Blog · Incident Response" title="Cutting TTD and TTR by removing the navigation tax" href="reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation.md" cta="Read article">
 How shared entity navigation eliminates copy-paste triage across six disconnected tabs.
 </Card>
-<Card eyebrow="Examples · Kind" title="Runnable Kubernetes GitOps examples" href="../../examples/" cta="Run on Kind">
+<Card eyebrow="Examples · Kind" title="Runnable Kubernetes GitOps examples" href="/paprika/examples/" cta="Run on Kind">
 Test GitOps drift, Istio canary rollback, GitHub Actions promotion, and multi-cluster recovery locally.
 </Card>
 </CardGrid>

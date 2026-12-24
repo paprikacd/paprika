@@ -53,7 +53,7 @@ Combine fail-closed Prometheus analysis with streaming `RolloutGuardian` inside 
 <Card eyebrow="Blog · Topology" title="Multi-cluster Kubernetes topologies & failure isolation" href="multi-cluster-kubernetes-deployments.md" cta="Read architecture">
 Compare hub-and-spoke, direct-access, and satellite agent topologies in depth.
 </Card>
-<Card eyebrow="Examples · Kind" title="Run multi-cluster recovery locally on Kind" href="../../examples/" cta="Try Kind example">
+<Card eyebrow="Examples · Kind" title="Run multi-cluster recovery locally on Kind" href="/paprika/examples/" cta="Try Kind example">
 Test `04-multi-cluster-recovery` and `03-github-actions-promote` reproducibly in a local Kind lab.
 </Card>
 </CardGrid>
