@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -783,4 +785,86 @@ func BenchmarkStreamPipeline_ParseAndIngestJSONLog(b *testing.B) {
 		rec := parseLogLine(raw, &entity, now)
 		eng.ingestOwned(&rec)
 	}
+}
+
+func streamRaceEnabled() bool {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return false
+	}
+	for _, s := range info.Settings {
+		if s.Key == "-race" {
+			return s.Value == "true"
+		}
+	}
+	return false
+}
+
+// TestStreamPipeline_JSONLogIngest_AllocRegression locks in the low-allocation
+// JSON log parsing and ingestOwned pipeline.
+func TestStreamPipeline_JSONLogIngest_AllocRegression(t *testing.T) {
+	if streamRaceEnabled() {
+		t.Skip("allocation counts are not stable under -race instrumentation")
+	}
+
+	eng := NewEngine(&Config{
+		DisableMetrics: true,
+		Governor:       GovernorConfig{Disabled: true},
+	})
+	defer eng.Close()
+
+	raw := `2026-12-23T10:34:14.123456Z {"level":"info","msg":"reconciled application","method":"GET","path":"/api/v1/apps","status":200,"latency_ms":14.2,"component":"controller"}`
+	entity := EntityKey{Cluster: "in-cluster", Namespace: "paprika-e2e", Application: "paprika", Kind: "Pod", Name: "paprika-api-0", Pod: "paprika-api-0", Container: "api-server"}
+	now := time.Unix(1700000000, 0).UTC()
+
+	// Warm up interners and ring buffer state.
+	for range 8 {
+		rec := parseLogLine(raw, &entity, now)
+		eng.ingestOwned(&rec)
+	}
+
+	allocs := testing.AllocsPerRun(50, func() {
+		rec := parseLogLine(raw, &entity, now)
+		eng.ingestOwned(&rec)
+	})
+	if allocs > 45 {
+		t.Errorf("JSON log parse+ingestOwned allocated %.1f allocs/run, want <= 45", allocs)
+	}
+}
+
+// TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth proves that repeated
+// resourceVersion updates on the same CRD overwrite its single cache slot
+// rather than leaking historical snapshots across the ShardedLRU.
+func TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth(t *testing.T) {
+	t.Parallel()
+	eng := NewEngine(&Config{DisableMetrics: true})
+	defer eng.Close()
+	streamer := NewK8sStreamer(eng)
+
+	appGVR := schema.GroupVersionResource{Group: "paprika.io", Version: "v1alpha1", Resource: "applications"}
+	scheme := runtime.NewScheme()
+	obj := &unstructured.Unstructured{
+		Object: map[string]any{
+			"apiVersion": "paprika.io/v1alpha1",
+			"kind":       "Application",
+			"metadata": map[string]any{
+				"name":            "checkout-api",
+				"namespace":       "commerce",
+				"resourceVersion": "1",
+			},
+			"status": map[string]any{"phase": "Healthy"},
+		},
+	}
+	dynClient := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(scheme, map[schema.GroupVersionResource]string{
+		appGVR: "ApplicationList",
+	}, obj)
+	runner := &clusterRunner{source: ClusterSource{Name: "prod-eu", Dynamic: dynClient}}
+	entity := EntityKey{Cluster: "prod-eu", Namespace: "commerce", Application: "checkout-api", Kind: "Application", Name: "checkout-api"}
+
+	for rv := 1; rv <= 50; rv++ {
+		rec, ok := streamer.promoteCRDFullRead(context.Background(), runner, appGVR, &entity, strconv.Itoa(rv))
+		require.True(t, ok)
+		require.Equal(t, WireCRDFullJSON, rec.WireEncoding)
+	}
+	require.Equal(t, int64(1), streamer.CRDCache().Stats().Entries, "50 RV updates on one CRD must occupy exactly 1 cache slot")
 }

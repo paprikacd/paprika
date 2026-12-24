@@ -17,7 +17,7 @@ shopt -s nullglob
 while IFS=' ' read -r import_path dir; do
   [ -n "$import_path" ] || continue
   case "$import_path" in
-    */e2e|*/e2e/*) continue ;;
+    */e2e|*/e2e/*|*/node_modules|*/node_modules/*) continue ;;
   esac
   is_envtest=0
   test_files=("$dir"/*_test.go)

@@ -228,7 +228,7 @@ jobs:
             hack/publish-helm-chart.sh hack/test-publish-helm-chart.sh \
             hack/verify-image-promotion.sh hack/test-verify-image-promotion.sh \
             hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh \
-            hack/test-helm-upgrade-rollback.sh
+            hack/test-helm-upgrade-rollback.sh hack/test-perf-regressions.sh
 
   ui:
     name: UI, widget lab, TS SDK & MCP console
@@ -680,11 +680,14 @@ jobs:
       - name: Install Chromium
         shell: bash
         run: |
-          # --with-deps installs system packages through apt (Linux only).
-          if [[ "${RUNNER_OS}" == "Linux" ]]; then
-            npx playwright install --with-deps chromium
-          else
-            npx playwright install chromium
+          chromium_bin="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          if [[ ! -x "$chromium_bin" ]] || (command -v ldd >/dev/null 2>&1 && ldd "$chromium_bin" 2>/dev/null | grep -q 'not found'); then
+            # --with-deps installs system packages through apt (Linux only).
+            if [[ "${RUNNER_OS}" == "Linux" ]]; then
+              npx playwright install --with-deps chromium
+            else
+              npx playwright install chromium
+            fi
           fi
         working-directory: ui
 
@@ -799,11 +802,14 @@ jobs:
         if: steps.insights-relevance.outputs.relevant != 'false'
         shell: bash
         run: |
-          # --with-deps installs system packages through apt (Linux only).
-          if [[ "${RUNNER_OS}" == "Linux" ]]; then
-            npx playwright install --with-deps chromium
-          else
-            npx playwright install chromium
+          chromium_bin="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          if [[ ! -x "$chromium_bin" ]] || (command -v ldd >/dev/null 2>&1 && ldd "$chromium_bin" 2>/dev/null | grep -q 'not found'); then
+            # --with-deps installs system packages through apt (Linux only).
+            if [[ "${RUNNER_OS}" == "Linux" ]]; then
+              npx playwright install --with-deps chromium
+            else
+              npx playwright install chromium
+            fi
           fi
         working-directory: ui
 
@@ -897,7 +903,17 @@ jobs:
         working-directory: ui
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        shell: bash
+        run: |
+          chromium_bin="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+          if [[ ! -x "$chromium_bin" ]] || (command -v ldd >/dev/null 2>&1 && ldd "$chromium_bin" 2>/dev/null | grep -q 'not found'); then
+            # --with-deps installs system packages through apt (Linux only).
+            if [[ "${RUNNER_OS}" == "Linux" ]]; then
+              npx playwright install --with-deps chromium
+            else
+              npx playwright install chromium
+            fi
+          fi
         working-directory: ui
 
       - name: Verify PostgreSQL reader boundaries against a real database
@@ -989,17 +1005,30 @@ jobs:
               exit 1
               ;;
           esac
+          kind_cache_dir="${HOME}/.cache/paprika-kind/v0.32.0"
+          kind_cached="${kind_cache_dir}/${kind_binary}"
           kind_url="https://kind.sigs.k8s.io/dl/v0.32.0/${kind_binary}"
-          curl --fail --location --retry 5 --retry-all-errors \
-            --output "${kind_binary}" "${kind_url}"
-          if command -v sha256sum >/dev/null 2>&1; then
-            printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | sha256sum --check -
-          else
-            printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | shasum -a 256 --check -
+          check_kind_sha() {
+            if command -v sha256sum >/dev/null 2>&1; then
+              printf '%s  %s\n' "${kind_sha256}" "$1" | sha256sum --check - >/dev/null 2>&1
+            else
+              printf '%s  %s\n' "${kind_sha256}" "$1" | shasum -a 256 --check - >/dev/null 2>&1
+            fi
+          }
+          if [[ ! -x "${kind_cached}" ]] || ! check_kind_sha "${kind_cached}"; then
+            mkdir -p "${kind_cache_dir}"
+            curl --fail --location --retry 5 --retry-all-errors \
+              --output "${kind_binary}" "${kind_url}"
+            if command -v sha256sum >/dev/null 2>&1; then
+              printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | sha256sum --check -
+            else
+              printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | shasum -a 256 --check -
+            fi
+            install -m 0755 "${kind_binary}" "${kind_cached}"
+            rm -f "${kind_binary}"
           fi
           install -d -m 0700 "$RUNNER_TEMP/kind-bin"
-          install -m 0755 "${kind_binary}" "$RUNNER_TEMP/kind-bin/kind"
-          rm -f "${kind_binary}"
+          install -m 0755 "${kind_cached}" "$RUNNER_TEMP/kind-bin/kind"
           if "$RUNNER_TEMP/kind-bin/kind" get clusters 2>/dev/null | grep -qx paprika-ci-integration; then
             "$RUNNER_TEMP/kind-bin/kind" delete cluster --name paprika-ci-integration
           fi

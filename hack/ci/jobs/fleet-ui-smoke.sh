@@ -23,11 +23,17 @@ go build -o bin/fleet-console-fixture ./test/fleetconsole
 
 # ci.yml: Install Chromium
 # ci.yml runs `--with-deps` (system packages through apt) on Linux only. On macOS the browser alone is installed.
-if [ "$(uname -s)" = Linux ]; then
-  (cd ui && npx playwright install --with-deps chromium)
-else
-  (cd ui && npx playwright install chromium)
-fi
+(
+  cd ui
+  chromium_bin="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+  if [[ ! -x "$chromium_bin" ]] || (command -v ldd >/dev/null 2>&1 && ldd "$chromium_bin" 2>/dev/null | grep -q 'not found'); then
+    if [ "$(uname -s)" = Linux ]; then
+      npx playwright install --with-deps chromium
+    else
+      npx playwright install chromium
+    fi
+  fi
+)
 
 # The fixture's port. ci.yml uses the default, 3100, on a runner of its own. A developer machine may have 3100 taken,
 # so the local job asks the system for a free port and gives it to playwright.config.ts and the spec.

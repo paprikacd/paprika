@@ -2,6 +2,7 @@ package health
 
 import (
 	"context"
+	"runtime/debug"
 	"testing"
 	"time"
 
@@ -347,5 +348,60 @@ func BenchmarkCELEvaluator_EvalExpression_AppAndStatus(b *testing.B) {
 		if status != paprikav1.HealthHealthy {
 			b.Fatalf("unexpected status: %s", status)
 		}
+	}
+}
+
+func healthRaceEnabled() bool {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return false
+	}
+	for _, s := range info.Settings {
+		if s.Key == "-race" {
+			return s.Value == "true"
+		}
+	}
+	return false
+}
+
+// TestCELEvaluator_FastPath_AllocRegression guards the lazy CEL activation
+// fast paths so HTTP-only and app/status checks never regress to marshaling
+// full Application structs or HTTP JSON bodies when unused by the expression.
+func TestCELEvaluator_FastPath_AllocRegression(t *testing.T) {
+	if healthRaceEnabled() {
+		t.Skip("allocation counts are not stable under -race instrumentation")
+	}
+
+	eval := NewCELEvaluator()
+	app := benchmarkHealthApp()
+	httpRes := &HTTPResult{
+		StatusCode: 200,
+		Body:       `{"status":"healthy","version":"1.2.3","uptimeSeconds":86400}`,
+		Headers:    map[string]string{"Content-Type": "application/json"},
+	}
+
+	// Warm expression compilation cache.
+	if status, _ := eval.evalExpression("http.statusCode == 200", app, httpRes); status != paprikav1.HealthHealthy {
+		t.Fatalf("unexpected warmup status: %s", status)
+	}
+	jsonExpr := `http.statusCode == 200 && http.bodyJson.status == "healthy"`
+	if status, _ := eval.evalExpression(jsonExpr, app, httpRes); status != paprikav1.HealthHealthy {
+		t.Fatalf("unexpected json warmup status: %s", status)
+	}
+
+	httpAllocs := testing.AllocsPerRun(50, func() {
+		_, _ = eval.evalExpression("http.statusCode == 200", app, httpRes)
+	})
+	if httpAllocs > 12 {
+		t.Errorf("http.statusCode fast path allocated %.1f allocs/run, want <= 12", httpAllocs)
+	}
+
+	// Parsing http.bodyJson must still skip marshaling app.Spec and app.Status
+	// (~340+ allocs when unused).
+	jsonAllocs := testing.AllocsPerRun(50, func() {
+		_, _ = eval.evalExpression(jsonExpr, app, httpRes)
+	})
+	if jsonAllocs > 45 {
+		t.Errorf("http.bodyJson CEL evaluation allocated %.1f allocs/run, want <= 45", jsonAllocs)
 	}
 }

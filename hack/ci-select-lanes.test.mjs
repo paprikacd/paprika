@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ALL_LANES, classifyChanges } from "./ci-select-lanes.mjs";
+import { ALL_LANES, classifyChanges, formatGitHubOutputs } from "./ci-select-lanes.mjs";
 
 test("master push and rollback flag always select all lanes (#312 A7)", () => {
   const masterRes = classifyChanges({ eventName: "push", ref: "refs/heads/master", files: ["README.md"] });
@@ -40,4 +40,13 @@ test("embedded MCP console edit selects UI and Go tests", () => {
   const res = classifyChanges({ eventName: "pull_request", files: ["internal/api/mcp/ui/src/app.ts"] });
   assert.ok(res.selectedLanes.includes("ui"));
   assert.ok(res.selectedLanes.includes("go-test"));
+});
+
+test("formatGitHubOutputs emits deterministic per-lane booleans", () => {
+  const res = classifyChanges({ eventName: "pull_request", files: ["docs/guides/auth.md"] });
+  const out = formatGitHubOutputs(res);
+  assert.match(out, /^all_selected=false$/m);
+  assert.match(out, /^contracts=true$/m);
+  assert.match(out, /^go-test=false$/m);
+  assert.match(out, /^cluster-integration=false$/m);
 });

@@ -30,6 +30,7 @@ func packBytes(t *testing.T, mirror string) int64 {
 // including a moved short tag, which goes through fetchMirror's tag retry,
 // and an annotated one, which go-git never offers as a have.
 func TestGitSourceResolve_ShallowMirrorFetchesOnlyWhatAPushChanged(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name         string
 		revision     string
@@ -45,6 +46,7 @@ func TestGitSourceResolve_ShallowMirrorFetchesOnlyWhatAPushChanged(t *testing.T)
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			src, mirror, _, _ := cacheRecoveryFixture(t)
 			work := filepath.Join(filepath.Dir(filepath.Dir(mirror)), "..", "work")
 			follower := &GitSource{
@@ -122,6 +124,7 @@ func commitLargeAssets(t *testing.T, work string, n int) string {
 // above its measurement: 5,245,924, 5,245,921 and 3,147,598 bytes, against
 // about 1,049,200 for one of rollbackFixture's trees.
 func TestGitSourceResolve_ShallowMirrorFollowsAForcePushOntoUnrelatedHistory(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name         string
 		from         string // the new history's base: "" for an orphan root
@@ -136,6 +139,7 @@ func TestGitSourceResolve_ShallowMirrorFollowsAForcePushOntoUnrelatedHistory(t *
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
 			src, mirror, work, _ := rollbackFixture(t)
 			if tc.from == "" {
 				runGit(t, work, "checkout", "--orphan", "rewrite")

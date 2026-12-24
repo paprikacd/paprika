@@ -63,6 +63,21 @@ tasks:
     cmds:
       - make test-race
 
+  test:fast:
+    desc: Run fast non-envtest Go tests and hot-path allocation regression guards.
+    cmds:
+      - bash hack/test-perf-regressions.sh --quick
+      - |
+        set -euo pipefail
+        pkgs=$(bash hack/list-go-test-packages.sh core; bash hack/list-go-test-packages.sh insights)
+        # shellcheck disable=SC2086
+        go test -short -count=1 $pkgs
+
+  perf:check:
+    desc: Run deterministic hot-path allocation regression guards and compact microbenchmarks (pass -- --quick or -- --fleet-scale).
+    cmds:
+      - bash hack/test-perf-regressions.sh {{.CLI_ARGS}}
+
   test:e2e:
     desc: Run the Kind end-to-end test suite.
     cmds:
