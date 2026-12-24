@@ -1,6 +1,7 @@
 import {test} from "node:test"
 import assert from "node:assert/strict"
 import {request} from "node:http"
+import {readdirSync} from "node:fs"
 import {Window} from "happy-dom"
 import * as worker from "./render-worker.mjs"
 import {parseRenderRequest,buildRenderPath,allowedRequest,createRenderServer,RenderError,supportsCapacityRetry,tileNotReadySelector,tileSourceUnavailableSelector,wantsJSON,checkReport,maxCheckIssues} from "./render-worker.mjs"
@@ -90,6 +91,13 @@ test("sandbox only allows first-party read APIs and static UI",()=>{
   assert.equal(allowedRequest(origin+"/dashboard/insights/?dashboard=board","GET",origin),true)
   assert.equal(allowedRequest(origin+"/api/insights/query","POST",origin),true)
   assert.equal(allowedRequest(origin+"/api/insights/dashboards/board","GET",origin),true)
+  // Every image folder the console ships in ui/public has to load, or a
+  // picture with the menu in it shows broken images.
+  const folders=readdirSync(new URL("./public",import.meta.url),{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name)
+  assert.ok(folders.includes("brand"))
+  for(const folder of folders) assert.equal(allowedRequest(`${origin}/${folder}/mark.png`,"GET",origin),true,folder)
+  assert.equal(allowedRequest(origin+"/brand/mark.png","POST",origin),false)
+  assert.equal(allowedRequest(origin+"/brand/../api/auth/session","GET",origin),false)
   assert.equal(allowedRequest(origin+"/api/insights/dashboards/board","PUT",origin),false)
   assert.equal(allowedRequest(origin+"/api/insights/provider-configs","GET",origin),false)
   assert.equal(allowedRequest("http://169.254.169.254/latest/meta-data","GET",origin),false)
