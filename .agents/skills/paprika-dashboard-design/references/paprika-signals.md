@@ -153,6 +153,12 @@ is in the block below the table.
 | `paprika_rollout_canary_step_total` | `paprika_rollout_canary_step_total` | Counter | `rollout`, `namespace` | Number of canary step transitions for Rollout resources | — | — |
 | `paprika_rollout_canary_weight_current` | `paprika_rollout_canary_weight_current` | Gauge | `rollout`, `namespace` | Current canary traffic weight percentage for a Rollout | — | — |
 | `paprika_rollout_phase_total` | `paprika_rollout_phase_total` | Counter | `rollout`, `namespace`, `phase` | Number of Rollout phase transitions | — | — |
+| `paprika_runtime_gc_cycles` | `paprika.runtime.gc.cycles` | Gauge | — | Cumulative number of completed Go garbage collection cycles | — | — |
+| `paprika_runtime_goroutines` | `paprika.runtime.goroutines` | Gauge | — | Current number of live goroutines | — | — |
+| `paprika_runtime_heap_inuse_bytes` | `paprika.runtime.heap.inuse` | Gauge | — | Heap bytes occupied by live and not-yet-freed objects | — | — |
+| `paprika_runtime_heap_limit_bytes` | `paprika.runtime.heap.limit` | Gauge | — | Configured Go soft memory limit (GOMEMLIMIT) in bytes, or 0 when unset | — | — |
+| `paprika_runtime_heap_live_bytes` | `paprika.runtime.heap.live` | Gauge | — | Live heap bytes retained after the most recent GC cycle | — | — |
+| `paprika_runtime_heap_pressure_ratio` | `paprika.runtime.heap.pressure` | Gauge | — | Ratio of live Go heap bytes to GOMEMLIMIT (0 when GOMEMLIMIT is unset) | `< 0.80` under steady state | `paprika_runtime_heap_pressure_ratio > 0.85` |
 | `paprika_sandbox_cost_micros_total` | `paprika.sandbox.cost.micros` | Counter | `adapter`, `project`, `currency` | Observed sandbox spend increments in currency micro-units | — | — |
 | `paprika_sandbox_exec_duration_seconds` | `paprika.sandbox.exec.duration` | Histogram | `adapter`, `phase` | Duration of sandbox command executions | — | — |
 | `paprika_sandbox_heartbeat_age_seconds` | `paprika.sandbox.heartbeat.age` | Gauge | `adapter`, `project` | Seconds since the last observed provider heartbeat for a sandbox | — | — |

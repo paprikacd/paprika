@@ -258,6 +258,11 @@ func RegisterCollectors(reg prometheus.Registerer) error {
 		}
 	}
 	BuildInfo.WithLabelValues(version.Version, version.Commit, runtime.Version()).Set(1)
+	defaultRuntimeMetricsOnce.Do(func() {
+		if _, err := RegisterRuntimeMetrics(nil); err != nil {
+			errs = append(errs, err)
+		}
+	})
 	return errors.Join(errs...)
 }
 

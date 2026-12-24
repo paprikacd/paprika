@@ -176,9 +176,13 @@ func MergeSatelliteSnapshots(local *Snapshot, satellites []SatelliteSnapshot, ge
 	result := NewSnapshot(generation)
 	result.Projects = cloneMap(local.Projects)
 	result.Repositories = cloneMap(local.Repositories)
-	result.Clusters = cloneMap(local.Clusters)
+	result.Clusters = cloneMapWithCapacity(local.Clusters, len(local.Clusters)+len(satellites))
 	result.Sources = cloneMap(local.Sources)
-	groups := cloneApplications(local.Applications)
+	totalSatApps := 0
+	for i := range satellites {
+		totalSatApps += len(satellites[i].Applications)
+	}
+	groups := cloneApplicationsWithCapacity(local.Applications, len(local.Applications)+totalSatApps)
 	aliases, ambiguousAliases := localSatelliteAliases(local.Applications)
 	ordered := append([]SatelliteSnapshot(nil), satellites...)
 	sort.Slice(ordered, func(i, j int) bool {
@@ -203,6 +207,7 @@ func MergeSatelliteSnapshots(local *Snapshot, satellites []SatelliteSnapshot, ge
 			mergeSatellitePlacement(groups, local, replacedLocal, mergedApps, &observations[j], cluster.Identity)
 		}
 	}
+	result.Applications = make(map[types.NamespacedName]ApplicationSummary, len(groups))
 	for _, id := range sortedMapKeys(groups) {
 		app := groups[id]
 		if _, dirty := mergedApps[id]; dirty {

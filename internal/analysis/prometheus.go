@@ -4,17 +4,101 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/cel-go/cel"
+	"github.com/google/cel-go/interpreter"
 
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 )
+
+const (
+	maxPromResponseBytes    = 4 << 20 // 4 MiB ceiling prevents runaway Prometheus vectors from OOMing the controller
+	promConditionCacheLimit = 512
+)
+
+type compiledPromCondition struct {
+	prg cel.Program
+	err error
+}
+
+var (
+	promCELEnvOnce sync.Once
+	promCELEnvInst *cel.Env
+	promCELEnvErr  error
+
+	promConditionCacheMu sync.RWMutex
+	promConditionCache   = make(map[string]*compiledPromCondition, 32)
+)
+
+func sharedPromCELEnv() (*cel.Env, error) {
+	promCELEnvOnce.Do(func() {
+		env, err := cel.NewEnv(cel.Variable("result", cel.DynType))
+		if err != nil {
+			promCELEnvErr = fmt.Errorf("create prometheus CEL env: %w", err)
+			return
+		}
+		promCELEnvInst = env
+	})
+	return promCELEnvInst, promCELEnvErr
+}
+
+func compilePromCondition(expr string) *compiledPromCondition {
+	promConditionCacheMu.RLock()
+	cached, ok := promConditionCache[expr]
+	promConditionCacheMu.RUnlock()
+	if ok {
+		return cached
+	}
+
+	compiled := buildPromCondition(expr)
+	promConditionCacheMu.Lock()
+	if len(promConditionCache) >= promConditionCacheLimit {
+		promConditionCache = make(map[string]*compiledPromCondition, 32)
+	}
+	promConditionCache[expr] = compiled
+	promConditionCacheMu.Unlock()
+	return compiled
+}
+
+func buildPromCondition(expr string) *compiledPromCondition {
+	env, err := sharedPromCELEnv()
+	if err != nil {
+		return &compiledPromCondition{err: fmt.Errorf("cel env: %w", err)}
+	}
+	ast, iss := env.Compile(expr)
+	if iss.Err() != nil {
+		return &compiledPromCondition{err: fmt.Errorf("compile: %w", iss.Err())}
+	}
+	if ast.OutputType() != cel.BoolType {
+		return &compiledPromCondition{err: fmt.Errorf("expression must evaluate to bool, got %v", ast.OutputType())}
+	}
+	prg, err := env.Program(ast)
+	if err != nil {
+		return &compiledPromCondition{err: fmt.Errorf("program: %w", err)}
+	}
+	return &compiledPromCondition{prg: prg}
+}
+
+type resultActivation struct {
+	result []any
+}
+
+func (a resultActivation) ResolveName(name string) (any, bool) {
+	if name == "result" {
+		return a.result, true
+	}
+	return nil, false
+}
+
+func (a resultActivation) Parent() interpreter.Activation { return nil }
 
 // promQueryResponse is the subset of the Prometheus /api/v1/query response we
 // consume: an instant vector of {metric, value:[timestamp,"value"]} samples.
@@ -273,8 +357,16 @@ func decodePromResponse(resp *http.Response) ([]promSample, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("prometheus returned HTTP %d", resp.StatusCode)
 	}
+	limited := io.LimitReader(resp.Body, maxPromResponseBytes+1)
+	raw, err := io.ReadAll(limited)
+	if err != nil {
+		return nil, fmt.Errorf("read response: %w", err)
+	}
+	if len(raw) > maxPromResponseBytes {
+		return nil, fmt.Errorf("prometheus response exceeded %d bytes", maxPromResponseBytes)
+	}
 	var pr promQueryResponse
-	if err := json.NewDecoder(resp.Body).Decode(&pr); err != nil {
+	if err := json.Unmarshal(raw, &pr); err != nil {
 		return nil, fmt.Errorf("decode response: %w", err)
 	}
 	if pr.Status != "success" {
@@ -310,25 +402,14 @@ func parsePromSamples(pr promQueryResponse) ([]promSample, error) {
 	return samples, nil
 }
 
-// evalCondition compiles and evaluates a CEL boolean expression with `result`
-// bound to the sample list.
+// evalCondition evaluates a cached CEL boolean expression with `result` bound
+// to the sample list via a zero-map activation.
 func evalCondition(expr string, result []any) (bool, error) {
-	env, err := cel.NewEnv(cel.Variable("result", cel.DynType))
-	if err != nil {
-		return false, fmt.Errorf("cel env: %w", err)
+	compiled := compilePromCondition(expr)
+	if compiled.err != nil {
+		return false, compiled.err
 	}
-	ast, iss := env.Compile(expr)
-	if iss.Err() != nil {
-		return false, fmt.Errorf("compile: %w", iss.Err())
-	}
-	if ast.OutputType() != cel.BoolType {
-		return false, fmt.Errorf("expression must evaluate to bool, got %v", ast.OutputType())
-	}
-	prg, err := env.Program(ast)
-	if err != nil {
-		return false, fmt.Errorf("program: %w", err)
-	}
-	out, _, err := prg.Eval(map[string]any{"result": result})
+	out, _, err := compiled.prg.Eval(resultActivation{result: result})
 	if err != nil {
 		return false, fmt.Errorf("eval: %w", err)
 	}

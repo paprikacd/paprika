@@ -30,6 +30,7 @@ import (
 	"net/http/pprof"
 	"os"
 	"reflect"
+	goruntime "runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -188,6 +189,8 @@ type cliConfig struct {
 	WebhookAddr                   string        `mapstructure:"webhook-bind-address"`
 	InlineWebhookAddr             string        `mapstructure:"inline-webhook-bind-address"`
 	PprofAddr                     string        `mapstructure:"pprof-bind-address"`
+	PprofMutexProfileFraction     int           `mapstructure:"pprof-mutex-profile-fraction"`
+	PprofBlockProfileRate         int           `mapstructure:"pprof-block-profile-rate"`
 	OperatorNamespace             string        `mapstructure:"operator-namespace"`
 	APINamespace                  string        `mapstructure:"api-namespace"`
 	Mode                          string        `mapstructure:"mode"`
@@ -399,6 +402,7 @@ func startManager(ctx context.Context, cfg *cliConfig) error {
 	if err := metrics.RegisterCollectors(crmetrics.Registry); err != nil {
 		return fmt.Errorf("register metrics collectors: %w", err)
 	}
+	configureRuntimeProfiling(cfg, setupLog)
 
 	return dispatchMode(ctx, cfg, scheme, setupLog)
 }
@@ -791,10 +795,7 @@ func registerManagerFlags(fs *pflag.FlagSet, zapOpts *zap.Options) {
 	fs.String("metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	fs.String("health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
-	fs.String("pprof-bind-address", "", "The address the pprof debug endpoint binds to "+
-		"(e.g. 127.0.0.1:6060 serves /debug/pprof/* to processes in the pod, and to kubectl port-forward). "+
-		"Empty disables it. Off by default because it "+
-		"exposes heap, goroutine and execution-trace internals; enable only for profiling.")
+	registerPprofFlags(fs)
 	fs.Bool("leader-elect", false,
 		"Enable leader election for controller manager. "+
 			"Enabling this will ensure there is only one active controller manager.")
@@ -2283,21 +2284,75 @@ func startMetricsServer(ctx context.Context, addr string, setupLog logr.Logger) 
 	}()
 }
 
-// startPprofServer serves the net/http/pprof handlers on their own listener,
-// gated by --pprof-bind-address. The handlers expose heap, goroutine, mutex,
-// block and execution-trace internals, so the listener is unauthenticated and
-// must stay off in anything but a deliberate profiling session. Disabled when
-// addr is empty.
-func startPprofServer(ctx context.Context, addr string, setupLog logr.Logger) {
-	if addr == "" {
+// registerPprofFlags registers the opt-in profiling server and contention
+// sampling flags.
+func registerPprofFlags(fs *pflag.FlagSet) {
+	fs.String("pprof-bind-address", "", "The address the pprof debug endpoint binds to "+
+		"(e.g. 127.0.0.1:6060 serves /debug/pprof/* and /debug/runtime to processes in the pod, and to kubectl port-forward). "+
+		"Empty disables it. Off by default because it "+
+		"exposes heap, goroutine and execution-trace internals; enable only for profiling.")
+	fs.Int("pprof-mutex-profile-fraction", 0,
+		"Sampling rate passed to runtime.SetMutexProfileFraction when --pprof-bind-address is enabled "+
+			"(0 disables mutex contention profiling; e.g. 5 samples 1 in 5 contention events).")
+	fs.Int("pprof-block-profile-rate", 0,
+		"Sampling rate in nanoseconds passed to runtime.SetBlockProfileRate when --pprof-bind-address is enabled "+
+			"(0 disables goroutine blocking profiling; e.g. 100000 samples waits >=100µs).")
+}
+
+// configureRuntimeProfiling enables optional Go mutex and block contention
+// sampling when the pprof server is explicitly enabled. Leaving both rates at
+// 0 preserves zero runtime profiling overhead in production.
+func configureRuntimeProfiling(cfg *cliConfig, setupLog logr.Logger) {
+	if cfg == nil || cfg.PprofAddr == "" {
 		return
 	}
+	if cfg.PprofMutexProfileFraction > 0 {
+		goruntime.SetMutexProfileFraction(cfg.PprofMutexProfileFraction)
+		setupLog.Info("Enabled runtime mutex profiling", "fraction", cfg.PprofMutexProfileFraction)
+	}
+	if cfg.PprofBlockProfileRate > 0 {
+		goruntime.SetBlockProfileRate(cfg.PprofBlockProfileRate)
+		setupLog.Info("Enabled runtime block profiling", "rate_ns", cfg.PprofBlockProfileRate)
+	}
+}
+
+func newPprofMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/debug/pprof/", pprof.Index)
 	mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
 	mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
 	mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
 	mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	mux.HandleFunc("/debug/runtime", handleDebugRuntime)
+	return mux
+}
+
+// handleDebugRuntime returns a zero-STW runtime/metrics footprint snapshot as
+// JSON for live profiling and memory-pressure triage without invoking
+// runtime.ReadMemStats.
+func handleDebugRuntime(w http.ResponseWriter, _ *http.Request) {
+	payload, err := json.Marshal(metrics.ReadRuntimeFootprint())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	if _, err := w.Write(payload); err != nil {
+		ctrl.Log.WithName("pprof").Error(err, "failed to write /debug/runtime response")
+	}
+}
+
+// startPprofServer serves the net/http/pprof handlers and /debug/runtime on
+// their own listener, gated by --pprof-bind-address. The handlers expose heap,
+// goroutine, mutex, block and execution-trace internals, so the listener is
+// unauthenticated and must stay off in anything but a deliberate profiling
+// session. Disabled when addr is empty.
+func startPprofServer(ctx context.Context, addr string, setupLog logr.Logger) {
+	if addr == "" {
+		return
+	}
+	mux := newPprofMux()
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           mux,
