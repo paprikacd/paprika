@@ -99,6 +99,22 @@ test('every published article ties its schema image to a visible figure and copi
   } finally { rmSync(destination, { recursive: true, force: true }); }
 });
 
+test('each directory lists its pages to crawlers in the order readers see them', () => {
+  const destination = mkdtempSync(join(tmpdir(), 'paprika-directories-'));
+  try {
+    for (const name of ['index.html', 'insights.html']) writeFileSync(join(destination, name), readFileSync(new URL(name, import.meta.url), 'utf8'));
+    buildContent(destination);
+    for (const [route, entry] of [['docs/', /<a [^>]*class="doc-link" href="([^"]+)"/g],
+      ['compare/', /<a [^>]*class="doc-link" href="([^"]+)"/g], ['blog/', /<h2><a [^>]*href="([^"]+)"/g]]) {
+      const html = readFileSync(join(destination, route, 'index.html'), 'utf8');
+      const graph = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1])['@graph'];
+      const shown = [...html.matchAll(entry)].map(([, href]) => new URL(href, `https://paprikacd.github.io/paprika/${route}`).href);
+      assert.ok(shown.length > 1, `${route} shows its pages`);
+      assert.deepEqual(graph.find((node) => node['@type'] === 'ItemList').itemListElement.map(({ url }) => url), shown, route);
+    }
+  } finally { rmSync(destination, { recursive: true, force: true }); }
+});
+
 test('a rebuild replaces homepage schema, decodes metadata and retains one analytics loader', () => {
   const destination = mkdtempSync(join(tmpdir(), 'paprika-schema-'));
   try {
