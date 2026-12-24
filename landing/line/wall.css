@@ -268,10 +268,10 @@ html:not(.js) .wx-tile h4 button::before, html:not(.js) .wx-tile h4 button::afte
     padding-right: 20px;
   }
   .wx-stops { gap: 22px; }
-  /* A tile is as wide as the phone: the charts need it more than the line does. */
+  /* A tile is as wide as the phone: the charts need it more than the line does, so they cover it and the dot on it. */
   .wx-wall.is-laid {
     margin-left: calc(20px - 13.333vw);
-    z-index: 3;
+    z-index: 5;
     background: var(--surface-page);
   }
   .wx-large {
