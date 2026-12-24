@@ -851,3 +851,53 @@ func TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth(t *testing.T) {
 	}
 	require.Equal(t, int64(1), streamer.CRDCache().Stats().Entries, "50 RV updates on one CRD must occupy exactly 1 cache slot")
 }
+
+// TestSchemaCatalog_CachedSnapshot_AllocRegression verifies that SchemaCatalog
+// reuses static schema slices and caches Horizon runtime snapshots by revision,
+// while invalidating immediately when new records arrive.
+func TestSchemaCatalog_CachedSnapshot_AllocRegression(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	eng := NewEngine(&Config{DisableMetrics: true})
+	defer eng.Close()
+
+	now := time.Now().UTC()
+	eng.Ingest(&Record{
+		Timestamp: now,
+		Signal:    SignalK8sResource,
+		Severity:  SeverityError,
+		Entity:    EntityKey{Cluster: "prod-eu", Namespace: "edge", Application: "edge-gw", Kind: "Certificate", Name: "api-tls", APIVersion: "cert-manager.io/v1"},
+		Summary:   "Certificate edge/api-tls not ready",
+		Object: map[string]any{
+			"status": map[string]any{"conditions": []any{map[string]any{"type": "Ready", "status": "False"}}},
+		},
+	})
+
+	cat := eng.SchemaCatalog()
+	ctx := t.Context()
+	opts := SchemaFilterOptions{OmitFields: true}
+	warm := cat.SnapshotFiltered(ctx, false, opts)
+	require.NotEmpty(t, warm.Types)
+
+	testutil.AssertMaxAllocs(t, 50, 40, "SchemaCatalog.SnapshotFiltered(OmitFields)", func() {
+		snap := cat.SnapshotFiltered(ctx, false, opts)
+		if len(snap.Types) == 0 {
+			t.Fatal("empty schema snapshot")
+		}
+	})
+
+	// Ingesting a new Kind must advance Horizon.Revision() and invalidate the cache.
+	eng.Ingest(&Record{
+		Timestamp: now.Add(time.Second),
+		Signal:    SignalK8sResource,
+		Severity:  SeverityWarning,
+		Entity:    EntityKey{Cluster: "prod-eu", Namespace: "monitoring", Application: "prom", Kind: "Alertmanager", Name: "main", APIVersion: "monitoring.coreos.com/v1"},
+		Summary:   "Alertmanager degraded",
+		Object: map[string]any{
+			"status": map[string]any{"replicas": 1},
+		},
+	})
+	updated := cat.SnapshotFiltered(ctx, false, SchemaFilterOptions{Kind: "Alertmanager"})
+	require.Len(t, updated.Types, 1, "expected newly ingested Kind to invalidate cached runtime snapshot")
+	require.Equal(t, "Alertmanager", updated.Types[0].Kind)
+}

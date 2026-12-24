@@ -132,6 +132,12 @@ type SchemaCatalog struct {
 	hasLiveBuiltins   bool
 	refreshedAt       time.Time
 	gvrKindByKey      sync.Map // gvrCacheKey -> Kind (lock-free hot lookup for crdEntity)
+
+	runtimeMu          sync.RWMutex
+	cachedRuntimeRev   uint64
+	cachedRuntimeValid bool
+	cachedRuntimeVals  TriggerSchemaRuntimeValues
+	cachedObserved     map[string]*observedKindSchema
 }
 
 // NewSchemaCatalog constructs a SchemaCatalog backed by horizon.
@@ -640,14 +646,16 @@ func (sc *SchemaCatalog) SnapshotFiltered(ctx context.Context, refresh bool, opt
 	}
 
 	builtins := disc.Builtins
+	var fallbackClusters []string
 	if !disc.HasLiveBuiltins {
-		builtins = builtinK8sSchemaTypes(runtimeVals.Clusters)
+		builtins = cachedBuiltinK8sSchemaTypes()
+		fallbackClusters = runtimeVals.Clusters
 	}
 	crds := disc.CRDs
 	signals := streamSignalSchemaTypes()
 	synthetic := synthesizeObservedCRDTypes(builtins, crds, observedByKind)
 
-	types := assembleFilteredTypes(signals, builtins, crds, synthetic, observedByKind, opts)
+	types := assembleFilteredTypes(signals, builtins, crds, synthetic, observedByKind, fallbackClusters, opts)
 	return TriggerSchemaSnapshot{
 		Types:         types,
 		RuntimeValues: runtimeVals,
@@ -658,6 +666,7 @@ func (sc *SchemaCatalog) SnapshotFiltered(ctx context.Context, refresh bool, opt
 func assembleFilteredTypes(
 	signals, builtins, crds, synthetic []TriggerSchemaType,
 	observedByKind map[string]*observedKindSchema,
+	fallbackClusters []string,
 	opts SchemaFilterOptions,
 ) []TriggerSchemaType {
 	cleanKind := strings.TrimSpace(opts.Kind)
@@ -666,29 +675,33 @@ func assembleFilteredTypes(
 	cleanFieldQ := strings.ToLower(strings.TrimSpace(opts.FieldSearch))
 
 	out := make([]TriggerSchemaType, 0, min(len(signals)+len(builtins)+len(crds)+len(synthetic), 128))
-	appendGroup := func(group []TriggerSchemaType, allowObserved bool) {
+	appendGroup := func(group []TriggerSchemaType, allowObserved bool, clusters []string) {
 		for i := range group {
 			t := &group[i]
 			if !matchesSchemaTypeFilter(t, cleanKind, cleanCat, cleanSearch) {
 				continue
 			}
-			out = append(out, materializeSchemaType(t, observedByKind, allowObserved, opts.OmitFields, cleanFieldQ))
+			out = append(out, materializeSchemaType(t, observedByKind, clusters, allowObserved, opts.OmitFields, cleanFieldQ))
 		}
 	}
-	appendGroup(signals, false)
-	appendGroup(builtins, true)
-	appendGroup(crds, true)
-	appendGroup(synthetic, false)
+	appendGroup(signals, false, nil)
+	appendGroup(builtins, true, fallbackClusters)
+	appendGroup(crds, true, nil)
+	appendGroup(synthetic, false, nil)
 	return out
 }
 
 func materializeSchemaType(
 	src *TriggerSchemaType,
 	observedByKind map[string]*observedKindSchema,
+	fallbackClusters []string,
 	allowObserved, omitFields bool,
 	fieldQ string,
 ) TriggerSchemaType {
 	cp := *src
+	if len(cp.Clusters) == 0 && len(fallbackClusters) > 0 {
+		cp.Clusters = fallbackClusters
+	}
 	var obs *observedKindSchema
 	if allowObserved && len(observedByKind) > 0 {
 		obs = observedByKind[strings.ToLower(src.Kind)]
@@ -1305,6 +1318,15 @@ func (sc *SchemaCatalog) collectRuntimeSnapshot() (runtimeVals TriggerSchemaRunt
 	if sc.horizon == nil {
 		return TriggerSchemaRuntimeValues{}, nil
 	}
+	rev := sc.horizon.Revision()
+	sc.runtimeMu.RLock()
+	if sc.cachedRuntimeValid && sc.cachedRuntimeRev == rev {
+		vals, obs := sc.cachedRuntimeVals, sc.cachedObserved
+		sc.runtimeMu.RUnlock()
+		return vals, obs
+	}
+	sc.runtimeMu.RUnlock()
+
 	clusters, namespaces, kinds := sc.horizon.Facets()
 
 	apps := make(map[string]struct{}, 16)
@@ -1322,7 +1344,7 @@ func (sc *SchemaCatalog) collectRuntimeSnapshot() (runtimeVals TriggerSchemaRunt
 		collectObservedObjectFields(rec, observed)
 		return true
 	})
-	return TriggerSchemaRuntimeValues{
+	runtimeVals = TriggerSchemaRuntimeValues{
 		Clusters:       clusters,
 		Namespaces:     namespaces,
 		Applications:   sortedMapKeys(apps),
@@ -1332,7 +1354,14 @@ func (sc *SchemaCatalog) collectRuntimeSnapshot() (runtimeVals TriggerSchemaRunt
 		AnnotationKeys: sortedMapKeys(annKeys),
 		Sources:        sortedMapKeys(sources),
 		Kinds:          kinds,
-	}, observed
+	}
+	sc.runtimeMu.Lock()
+	sc.cachedRuntimeRev = rev
+	sc.cachedRuntimeVals = runtimeVals
+	sc.cachedObserved = observed
+	sc.cachedRuntimeValid = true
+	sc.runtimeMu.Unlock()
+	return runtimeVals, observed
 }
 
 func collectRecordRuntimeHints(

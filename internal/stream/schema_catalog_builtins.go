@@ -1,6 +1,8 @@
 package stream
 
-func defaultK8sCommonFields() []TriggerSchemaField {
+import "sync"
+
+var cachedDefaultK8sCommonFields = sync.OnceValue(func() []TriggerSchemaField {
 	return []TriggerSchemaField{
 		{Path: "ns", CELExpr: "ns", ValueType: "string", Description: "Kubernetes namespace (alias for record.namespace)"},
 		{Path: "app", CELExpr: "app", ValueType: "string", Description: "Resolved Paprika application or workload name"},
@@ -15,9 +17,15 @@ func defaultK8sCommonFields() []TriggerSchemaField {
 		{Path: "metadata.labels", CELExpr: "metadata.labels", ValueType: "map", Description: "Kubernetes metadata.labels map", RequiresHasCheck: true, Source: "builtin", PreserveUnknown: true},
 		{Path: "metadata.annotations", CELExpr: "metadata.annotations", ValueType: "map", Description: "Kubernetes metadata.annotations map", RequiresHasCheck: true, Source: "builtin", PreserveUnknown: true},
 	}
+})
+
+// defaultK8sCommonFields returns the shared immutable slice of common K8s CEL
+// fields. Callers must treat the returned slice as read-only.
+func defaultK8sCommonFields() []TriggerSchemaField {
+	return cachedDefaultK8sCommonFields()
 }
 
-func streamSignalSchemaTypes() []TriggerSchemaType {
+var cachedStreamSignalSchemaTypes = sync.OnceValue(func() []TriggerSchemaType {
 	return []TriggerSchemaType{
 		{
 			ID: "signal:any", Kind: "Any Signal", Category: SchemaCategorySignal,
@@ -95,14 +103,20 @@ func streamSignalSchemaTypes() []TriggerSchemaType {
 			},
 		},
 	}
+})
+
+// streamSignalSchemaTypes returns the shared immutable slice of stream signal
+// schema definitions. Callers must treat the returned slice as read-only.
+func streamSignalSchemaTypes() []TriggerSchemaType {
+	return cachedStreamSignalSchemaTypes()
 }
 
-func builtinK8sSchemaTypes(clusters []string) []TriggerSchemaType {
-	cl := append([]string(nil), clusters...)
+var cachedBuiltinK8sSchemaTypes = sync.OnceValue(func() []TriggerSchemaType {
+	common := defaultK8sCommonFields()
 	return []TriggerSchemaType{
 		{
 			ID: "k8s:v1/Pod", Kind: "Pod", APIVersion: "v1", Version: "v1", Resource: "pods",
-			Category: SchemaCategoryK8sBuiltin, Clusters: cl, Namespaced: true, SignalHint: string(SignalK8sResource),
+			Category: SchemaCategoryK8sBuiltin, Namespaced: true, SignalHint: string(SignalK8sResource),
 			Description: "Kubernetes Pod lifecycle, container restarts, waiting/terminated states, and scheduling.",
 			Fields: append([]TriggerSchemaField{
 				{Path: "status.phase", CELExpr: "status.phase", ValueType: "string", Description: "Pod lifecycle phase", EnumValues: []string{"Pending", "Running", "Succeeded", "Failed", "Unknown"}, RequiresHasCheck: true},
@@ -119,11 +133,11 @@ func builtinK8sSchemaTypes(clusters []string) []TriggerSchemaType {
 				{Path: "spec.restartPolicy", CELExpr: "spec.restartPolicy", ValueType: "string", Description: "Pod restart policy", EnumValues: []string{"Always", "OnFailure", "Never"}, RequiresHasCheck: true},
 				{Path: "pod", CELExpr: "pod", ValueType: "string", Description: "Pod name"},
 				{Path: "container", CELExpr: "container", ValueType: "string", Description: "Container name"},
-			}, defaultK8sCommonFields()...),
+			}, common...),
 		},
 		{
 			ID: "k8s:v1/Event", Kind: "Event", APIVersion: "v1", Version: "v1", Resource: "events",
-			Category: SchemaCategoryK8sBuiltin, Clusters: cl, Namespaced: true, SignalHint: string(SignalK8sEvent),
+			Category: SchemaCategoryK8sBuiltin, Namespaced: true, SignalHint: string(SignalK8sEvent),
 			Description: "Kubernetes cluster Events streamed over protobuf (OOMKilled, Unhealthy, FailedScheduling, BackOff).",
 			Fields: append([]TriggerSchemaField{
 				{Path: "reason", CELExpr: "reason", ValueType: "string", Description: "Kubernetes Event reason", EnumValues: []string{"OOMKilled", "CrashLoopBackOff", "BackOff", "Unhealthy", "FailedScheduling", "ImagePullBackOff", "Evicted", "Killing", "FailedMount", "AnalysisFailed"}},
@@ -131,11 +145,11 @@ func builtinK8sSchemaTypes(clusters []string) []TriggerSchemaType {
 				{Path: "object.count", CELExpr: "object.count", ValueType: "int", Description: "Repeated event occurrence count", ExampleValues: []string{"2", "5", "10"}, RequiresHasCheck: true},
 				{Path: "object.involvedObject.kind", CELExpr: "object.involvedObject.kind", ValueType: "string", Description: "Target resource kind", EnumValues: []string{"Pod", "Deployment", "Node", "Rollout", "Application", "ReplicaSet"}, RequiresHasCheck: true},
 				{Path: "object.source.component", CELExpr: "object.source.component", ValueType: "string", Description: "Emitting Kubernetes component", ExampleValues: []string{"kubelet", "default-scheduler", "deployment-controller"}, RequiresHasCheck: true},
-			}, defaultK8sCommonFields()...),
+			}, common...),
 		},
 		{
 			ID: "k8s:apps/v1/Deployment", Kind: "Deployment", APIVersion: "apps/v1", Group: "apps", Version: "v1", Resource: "deployments",
-			Category: SchemaCategoryK8sBuiltin, Clusters: cl, Namespaced: true, SignalHint: string(SignalK8sResource),
+			Category: SchemaCategoryK8sBuiltin, Namespaced: true, SignalHint: string(SignalK8sResource),
 			Description: "Kubernetes Deployment replica availability, scaling, and rollout progress.",
 			Fields: append([]TriggerSchemaField{
 				{Path: "status.unavailableReplicas", CELExpr: "status.unavailableReplicas", ValueType: "int", Description: "Count of unavailable pods in the deployment", ExampleValues: []string{"1", "2"}, RequiresHasCheck: true},
@@ -148,11 +162,11 @@ func builtinK8sSchemaTypes(clusters []string) []TriggerSchemaType {
 				{Path: "status.conditions[].reason", CELExpr: "status.conditions[].reason", ValueType: "string", Description: "Deployment condition reason", EnumValues: []string{"ProgressDeadlineExceeded", "MinimumReplicasUnavailable", "NewReplicaSetAvailable"}, RequiresHasCheck: true, Source: "builtin"},
 				{Path: "spec.replicas", CELExpr: "spec.replicas", ValueType: "int", Description: "Desired replica count", ExampleValues: []string{"1", "2", "3"}, RequiresHasCheck: true},
 				{Path: "spec.paused", CELExpr: "spec.paused", ValueType: "bool", Description: "True when deployment rollout is paused", RequiresHasCheck: true},
-			}, defaultK8sCommonFields()...),
+			}, common...),
 		},
 		{
 			ID: "k8s:v1/Node", Kind: "Node", APIVersion: "v1", Version: "v1", Resource: "nodes",
-			Category: SchemaCategoryK8sBuiltin, Clusters: cl, Namespaced: false, SignalHint: string(SignalK8sResource),
+			Category: SchemaCategoryK8sBuiltin, Namespaced: false, SignalHint: string(SignalK8sResource),
 			Description: "Kubernetes cluster Node readiness and memory/disk/PID pressure conditions.",
 			Fields: append([]TriggerSchemaField{
 				{Path: "status.ready", CELExpr: "status.ready", ValueType: "bool", Description: "True when Node Ready condition is True", RequiresHasCheck: true},
@@ -163,25 +177,42 @@ func builtinK8sSchemaTypes(clusters []string) []TriggerSchemaType {
 				{Path: "status.conditions[].type", CELExpr: "status.conditions[].type", ValueType: "string", Description: "Node condition type", EnumValues: []string{"Ready", "MemoryPressure", "DiskPressure", "PIDPressure", "NetworkUnavailable"}, RequiresHasCheck: true, Source: "builtin"},
 				{Path: "status.conditions[].status", CELExpr: "status.conditions[].status", ValueType: "string", Description: "Node condition status", EnumValues: []string{"True", "False", "Unknown"}, RequiresHasCheck: true, Source: "builtin"},
 				{Path: "spec.unschedulable", CELExpr: "spec.unschedulable", ValueType: "bool", Description: "True when node is cordoned / unschedulable", RequiresHasCheck: true},
-			}, defaultK8sCommonFields()...),
+			}, common...),
 		},
 		{
 			ID: "k8s:apps/v1/StatefulSet", Kind: "StatefulSet", APIVersion: "apps/v1", Group: "apps", Version: "v1", Resource: "statefulsets",
-			Category: SchemaCategoryK8sBuiltin, Clusters: cl, Namespaced: true, SignalHint: string(SignalK8sResource),
+			Category: SchemaCategoryK8sBuiltin, Namespaced: true, SignalHint: string(SignalK8sResource),
 			Description: "Kubernetes StatefulSet ordinal replicas and readiness.",
 			Fields: append([]TriggerSchemaField{
 				{Path: "status.readyReplicas", CELExpr: "status.readyReplicas", ValueType: "int", Description: "Ready stateful replicas", RequiresHasCheck: true},
 				{Path: "status.currentReplicas", CELExpr: "status.currentReplicas", ValueType: "int", Description: "Replicas on current revision", RequiresHasCheck: true},
 				{Path: "spec.replicas", CELExpr: "spec.replicas", ValueType: "int", Description: "Desired replica count", RequiresHasCheck: true},
-			}, defaultK8sCommonFields()...),
+			}, common...),
 		},
 		{
 			ID: "k8s:v1/Service", Kind: "Service", APIVersion: "v1", Version: "v1", Resource: "services",
-			Category: SchemaCategoryK8sBuiltin, Clusters: cl, Namespaced: true, SignalHint: string(SignalK8sResource),
+			Category: SchemaCategoryK8sBuiltin, Namespaced: true, SignalHint: string(SignalK8sResource),
 			Description: "Kubernetes Service routing and telemetry correlation target.",
 			Fields: append([]TriggerSchemaField{
 				{Path: "spec.type", CELExpr: "spec.type", ValueType: "string", Description: "Kubernetes Service type", EnumValues: []string{"ClusterIP", "NodePort", "LoadBalancer", "ExternalName"}, RequiresHasCheck: true},
-			}, defaultK8sCommonFields()...),
+			}, common...),
 		},
 	}
+})
+
+// builtinK8sSchemaTypes returns the cached fallback Kubernetes built-in schema
+// definitions. When clusters is nil, the shared read-only slice is returned
+// with zero allocations.
+func builtinK8sSchemaTypes(clusters []string) []TriggerSchemaType {
+	base := cachedBuiltinK8sSchemaTypes()
+	if len(clusters) == 0 {
+		return base
+	}
+	cl := append([]string(nil), clusters...)
+	out := make([]TriggerSchemaType, len(base))
+	for i := range base {
+		out[i] = base[i]
+		out[i].Clusters = cl
+	}
+	return out
 }

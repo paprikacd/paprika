@@ -68,6 +68,7 @@ type Horizon struct {
 	seenKinds          map[string]struct{}
 	usedBytesAtomic    atomic.Int64
 	pressureBits       atomic.Uint64
+	revisionAtomic     atomic.Uint64
 }
 
 // NewHorizon creates a bounded Query Horizon with the given configuration.
@@ -164,6 +165,7 @@ func (h *Horizon) appendOwnedInPlace(cp *Record) {
 	h.enforceBudgetLocked(now)
 	h.publishAtomicBudgetLocked()
 	h.markFacetStateAfterAppend(h.evictedCount != evictedBefore, facetAdded)
+	h.revisionAtomic.Add(1)
 	h.mu.Unlock()
 }
 
@@ -203,6 +205,16 @@ func (h *Horizon) trackEntityFacetsLocked(e *EntityKey) bool {
 // acquiring h.mu or scanning facets.
 func (h *Horizon) UsedBytes() int64 {
 	return h.usedBytesAtomic.Load()
+}
+
+// Revision returns a monotonically increasing mutation counter lock-free so
+// downstream caches (such as SchemaCatalog's runtime snapshot) can skip
+// re-scanning the horizon when no new records have been ingested.
+func (h *Horizon) Revision() uint64 {
+	if h == nil {
+		return 0
+	}
+	return h.revisionAtomic.Load()
 }
 
 // PressureRatio returns the current horizon memory/record pressure ratio in

@@ -39,7 +39,7 @@ done
 
 echo "==> Running deterministic allocation & cache-slot regression guards"
 go test -v -count=1 \
-  -run 'TestDiffEngine_ZeroAllocRegression|TestCELEvaluator_FastPath_AllocRegression|TestEvalCondition_CachedCEL_AllocRegression|TestStreamPipeline_JSONLogIngest_AllocRegression|TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth|TestDetector_BitmaskSkipZeroOverhead_AllocRegression|TestDashboardSeriesSummary_AllocRegression|TestDecodePrometheus_AllocRegression|TestRenderDashboardPNG_AllocRegression' \
+  -run 'TestDiffEngine_ZeroAllocRegression|TestCELEvaluator_FastPath_AllocRegression|TestEvalCondition_CachedCEL_AllocRegression|TestStreamPipeline_JSONLogIngest_AllocRegression|TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth|TestDetector_BitmaskSkipZeroOverhead_AllocRegression|TestSchemaCatalog_CachedSnapshot_AllocRegression|TestDashboardSeriesSummary_AllocRegression|TestDecodePrometheus_AllocRegression|TestRenderDashboardPNG_AllocRegression' \
   ./internal/engine ./internal/health ./internal/analysis ./internal/stream ./internal/insights ./internal/insights/render
 
 if [ "$run_bench" -eq 1 ]; then
