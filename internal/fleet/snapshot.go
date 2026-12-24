@@ -274,11 +274,20 @@ func cloneSnapshot(source *Snapshot) *Snapshot {
 func cloneApplications(
 	source map[types.NamespacedName]ApplicationSummary,
 ) map[types.NamespacedName]ApplicationSummary {
+	return cloneApplicationsWithCapacity(source, len(source))
+}
+
+func cloneApplicationsWithCapacity(
+	source map[types.NamespacedName]ApplicationSummary,
+	capacity int,
+) map[types.NamespacedName]ApplicationSummary {
 	if source == nil {
 		return nil
 	}
-
-	clone := make(map[types.NamespacedName]ApplicationSummary, len(source))
+	if capacity < len(source) {
+		capacity = len(source)
+	}
+	clone := make(map[types.NamespacedName]ApplicationSummary, capacity)
 	for id := range source {
 		application := source[id]
 		if application.Targets != nil {
@@ -293,11 +302,17 @@ func cloneApplications(
 }
 
 func cloneMap[K comparable, V any](source map[K]V) map[K]V {
+	return cloneMapWithCapacity(source, len(source))
+}
+
+func cloneMapWithCapacity[K comparable, V any](source map[K]V, capacity int) map[K]V {
 	if source == nil {
 		return nil
 	}
-
-	clone := make(map[K]V, len(source))
+	if capacity < len(source) {
+		capacity = len(source)
+	}
+	clone := make(map[K]V, capacity)
 	for key, value := range source {
 		clone[key] = value
 	}
@@ -909,31 +924,41 @@ func addApplicationMutable(snapshot *Snapshot, projected *ApplicationSummary) {
 	if summary.ObservabilityBindings != nil {
 		summary.ObservabilityBindings = append([]types.NamespacedName(nil), summary.ObservabilityBindings...)
 	}
-	snapshot.Applications[summary.Identity] = summary
+	id := summary.Identity
+	snapshot.Applications[id] = summary
 	if len(summary.ObservabilityBindings) > 0 {
-		snapshot.sourceBindings[summary.Identity] = append([]SourceKey(nil), summary.ObservabilityBindings...)
+		snapshot.sourceBindings[id] = append([]SourceKey(nil), summary.ObservabilityBindings...)
 	}
-	keys := indexKeysForApplication(&summary)
-	addMutableIndexKeys(snapshot.ByProject, keys.projects, summary.Identity)
-	addMutableIndexKeys(snapshot.ByNamespace, keys.namespaces, summary.Identity)
-	addMutableIndexKeys(snapshot.ByRepository, keys.repositories, summary.Identity)
-	addMutableIndexKeys(snapshot.ByCluster, keys.clusters, summary.Identity)
-	addMutableIndexKeys(snapshot.BySource, keys.sources, summary.Identity)
-	addMutableIndexKeys(snapshot.ByStage, keys.stages, summary.Identity)
-	addMutableIndexKeys(snapshot.ByHealth, keys.health, summary.Identity)
-	addMutableIndexKeys(snapshot.BySync, keys.sync, summary.Identity)
-	addMutableIndexKeys(snapshot.ByRelease, keys.release, summary.Identity)
-	addMutableIndexKeys(snapshot.ByRollout, keys.rollout, summary.Identity)
-	addMutableIndexKeys(snapshot.BySourceType, keys.sourceTypes, summary.Identity)
+	addMutableIndexKey(snapshot.ByProject, summary.Project, id)
+	addMutableIndexKey(snapshot.ByNamespace, id.Namespace, id)
+	if summary.Repository != (RepositoryKey{}) {
+		addMutableIndexKey(snapshot.ByRepository, summary.Repository, id)
+	}
+	for _, source := range summary.ObservabilityBindings {
+		if source != (SourceKey{}) {
+			addMutableIndexKey(snapshot.BySource, source, id)
+		}
+	}
+	for i := range summary.Targets {
+		if summary.Targets[i].Cluster != (ClusterKey{}) {
+			addMutableIndexKey(snapshot.ByCluster, summary.Targets[i].Cluster, id)
+		}
+		if summary.Targets[i].Stage != "" {
+			addMutableIndexKey(snapshot.ByStage, summary.Targets[i].Stage, id)
+		}
+	}
+	addMutableIndexKey(snapshot.ByHealth, summary.Health, id)
+	addMutableIndexKey(snapshot.BySync, summary.Sync, id)
+	addMutableIndexKey(snapshot.ByRelease, summary.ReleaseState, id)
+	addMutableIndexKey(snapshot.ByRollout, summary.RolloutState, id)
+	addMutableIndexKey(snapshot.BySourceType, summary.SourceType, id)
 }
 
-func addMutableIndexKeys[K comparable](index map[K]IDSet, keys map[K]struct{}, id types.NamespacedName) {
-	for key := range keys {
-		set := index[key]
-		if set == nil {
-			set = make(IDSet)
-			index[key] = set
-		}
-		set[id] = struct{}{}
+func addMutableIndexKey[K comparable](index map[K]IDSet, key K, id types.NamespacedName) {
+	set := index[key]
+	if set == nil {
+		set = make(IDSet)
+		index[key] = set
 	}
+	set[id] = struct{}{}
 }

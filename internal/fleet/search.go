@@ -75,6 +75,9 @@ func NormalizeSearch(raw string) (string, error) {
 }
 
 func normalizeText(raw string) string {
+	if isASCII(raw) {
+		return normalizeASCII(raw)
+	}
 	normalized := norm.NFKC.String(raw)
 	var builder strings.Builder
 	builder.Grow(len(normalized))
@@ -92,6 +95,43 @@ func normalizeText(raw string) string {
 			pendingSeparator = false
 		}
 		builder.WriteRune(unicode.ToLower(r))
+	}
+	return builder.String()
+}
+
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
+func isASCIISeparator(b byte) bool {
+	return b == '-' || b == '_' || b == '.' || b == '/' || b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\v' || b == '\f'
+}
+
+func normalizeASCII(raw string) string {
+	var builder strings.Builder
+	builder.Grow(len(raw))
+	pendingSeparator := false
+	for i := 0; i < len(raw); i++ {
+		b := raw[i]
+		if isASCIISeparator(b) {
+			if builder.Len() > 0 {
+				pendingSeparator = true
+			}
+			continue
+		}
+		if pendingSeparator {
+			builder.WriteByte(' ')
+			pendingSeparator = false
+		}
+		if b >= 'A' && b <= 'Z' {
+			b += 'a' - 'A'
+		}
+		builder.WriteByte(b)
 	}
 	return builder.String()
 }
@@ -208,13 +248,20 @@ func (s *Snapshot) trigramCandidates(queryTrigrams map[string]struct{}, allowed,
 
 func (s *Snapshot) rebuildSearchIndex() {
 	s.searchDocuments = make(map[types.NamespacedName]searchDocument, len(s.Applications))
-	s.Trigrams = make(map[string]IDSet)
+	s.Trigrams = make(map[string]IDSet, len(s.Applications))
+	nsCache := make(map[string]string, len(s.ByNamespace))
 	for id := range s.Applications {
 		normalizedName := normalizeText(id.Name)
+		normalizedNS, ok := nsCache[id.Namespace]
+		if !ok {
+			normalizedNS = normalizeText(id.Namespace)
+			nsCache[id.Namespace] = normalizedNS
+		}
+		normalizedFull := joinNormalizedFull(normalizedNS, normalizedName)
 		trigrams := trigramSet(normalizedName)
 		s.searchDocuments[id] = searchDocument{
 			normalizedName: normalizedName,
-			normalizedFull: normalizeText(id.Namespace + "/" + id.Name),
+			normalizedFull: normalizedFull,
 			trigrams:       trigrams,
 		}
 		for trigram := range trigrams {
@@ -226,6 +273,16 @@ func (s *Snapshot) rebuildSearchIndex() {
 			posting[id] = struct{}{}
 		}
 	}
+}
+
+func joinNormalizedFull(ns, name string) string {
+	if ns == "" {
+		return name
+	}
+	if name == "" {
+		return ns
+	}
+	return ns + " " + name
 }
 
 func directSearchTier(document, query string) (SearchTier, bool) {
@@ -242,16 +299,23 @@ func directSearchTier(document, query string) (SearchTier, bool) {
 }
 
 func trigramSet(value string) map[string]struct{} {
-	runes := []rune(value)
-	trigrams := make(map[string]struct{})
-	if len(runes) == 0 {
+	if isASCII(value) {
+		if len(value) < 3 {
+			return make(map[string]struct{})
+		}
+		trigrams := make(map[string]struct{}, len(value)-2)
+		for i := 0; i <= len(value)-3; i++ {
+			trigrams[value[i:i+3]] = struct{}{}
+		}
 		return trigrams
 	}
+	runes := []rune(value)
 	if len(runes) < 3 {
 		// Short strings participate only in exact, prefix, and substring tiers.
 		// They have no padded or synthetic fuzzy trigrams.
-		return trigrams
+		return make(map[string]struct{})
 	}
+	trigrams := make(map[string]struct{}, len(runes)-2)
 	for i := 0; i <= len(runes)-3; i++ {
 		trigrams[string(runes[i:i+3])] = struct{}{}
 	}

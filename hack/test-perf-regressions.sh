@@ -39,8 +39,8 @@ done
 
 echo "==> Running deterministic allocation & cache-slot regression guards"
 go test -v -count=1 \
-  -run 'TestDiffEngine_ZeroAllocRegression|TestCELEvaluator_FastPath_AllocRegression|TestStreamPipeline_JSONLogIngest_AllocRegression|TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth|TestDetector_BitmaskSkipZeroOverhead_AllocRegression|TestRenderDashboardPNG_AllocRegression' \
-  ./internal/engine ./internal/health ./internal/stream ./internal/insights/render
+  -run 'TestDiffEngine_ZeroAllocRegression|TestCELEvaluator_FastPath_AllocRegression|TestEvalCondition_CachedCEL_AllocRegression|TestStreamPipeline_JSONLogIngest_AllocRegression|TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth|TestDetector_BitmaskSkipZeroOverhead_AllocRegression|TestRenderDashboardPNG_AllocRegression' \
+  ./internal/engine ./internal/health ./internal/analysis ./internal/stream ./internal/insights/render
 
 if [ "$run_bench" -eq 1 ]; then
   echo ""
@@ -49,6 +49,8 @@ if [ "$run_bench" -eq 1 ]; then
     -benchmem -benchtime="$benchtime" ./internal/engine
   go test -run='^$' -bench='^BenchmarkCELEvaluator_EvalExpression_' \
     -benchmem -benchtime="$benchtime" ./internal/health
+  go test -run='^$' -bench='^BenchmarkEvalCondition_Prometheus$' \
+    -benchmem -benchtime="$benchtime" ./internal/analysis
   go test -run='^$' -bench='^Benchmark(ParseLogLine_|StreamPipeline_ParseAndIngestJSONLog|Horizon_Append)' \
     -benchmem -benchtime="$benchtime" ./internal/stream
   go test -run='^$' -bench='^BenchmarkRenderDashboardPNG$' \

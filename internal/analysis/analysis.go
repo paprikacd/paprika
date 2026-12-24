@@ -4,19 +4,25 @@ package analysis
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"golang.org/x/sync/errgroup"
 
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
 )
+
+// CheckRunner evaluates a custom or built-in analysis check type.
+type CheckRunner func(ctx context.Context, namespace string, check *pipelinesv1alpha1.AnalysisCheck) Result
 
 // Result holds the outcome of a single analysis check.
 type Result struct {
@@ -28,13 +34,23 @@ type Result struct {
 	Evidence *TypedEvidence
 }
 
-// CELAnalyzer runs analysis checks against Kubernetes resources and HTTP endpoints.
+type checkRunnerRegistry struct {
+	mu      sync.RWMutex
+	runners map[string]CheckRunner
+}
+
+// CELAnalyzer runs analysis checks against Kubernetes resources, HTTP endpoints,
+// Prometheus, and any registered custom CheckRunner extensions.
+// CELAnalyzer values are safe to shallow-copy when rebinding K8sClient or
+// Namespace for a target cluster; copies share the same CheckRunner registry.
 type CELAnalyzer struct {
 	K8sClient  kubernetes.Interface
 	Namespace  string
 	RESTConfig *rest.Config
 	HTTPClient *http.Client
 	Now        func() time.Time
+
+	registry *checkRunnerRegistry
 }
 
 // NewCELAnalyzer creates a new CELAnalyzer with the given Kubernetes client, config, and HTTP client.
@@ -48,7 +64,35 @@ func NewCELAnalyzer(k8sClient kubernetes.Interface, namespace string, config *re
 		Namespace:  namespace,
 		RESTConfig: config,
 		HTTPClient: httpClient,
+		registry:   &checkRunnerRegistry{},
 	}
+}
+
+// RegisterCheckType installs or replaces a pluggable CheckRunner for checkType.
+// Custom runners take precedence over built-in check types of the same name.
+func (a *CELAnalyzer) RegisterCheckType(checkType string, runner CheckRunner) {
+	if a == nil || strings.TrimSpace(checkType) == "" || runner == nil {
+		return
+	}
+	if a.registry == nil {
+		a.registry = &checkRunnerRegistry{}
+	}
+	a.registry.mu.Lock()
+	defer a.registry.mu.Unlock()
+	if a.registry.runners == nil {
+		a.registry.runners = make(map[string]CheckRunner)
+	}
+	a.registry.runners[checkType] = runner
+}
+
+func (a *CELAnalyzer) customRunner(checkType string) CheckRunner {
+	if a == nil || a.registry == nil {
+		return nil
+	}
+	a.registry.mu.RLock()
+	runner := a.registry.runners[checkType]
+	a.registry.mu.RUnlock()
+	return runner
 }
 
 // RunChecks executes all specified analysis checks concurrently and returns their results.
@@ -63,26 +107,7 @@ func (a *CELAnalyzer) RunChecks(ctx context.Context, namespace string, checks []
 		idx := i
 		c := &checks[i]
 		g.Go(func() error {
-			var r Result
-			switch c.Type {
-			case "http":
-				r = a.runHTTPCheck(gCtx, c)
-			case "podMetrics":
-				r = a.runPodMetricsCheck(gCtx, c, namespace)
-			case "prometheus":
-				r = a.runPrometheusCheck(gCtx, c)
-			default:
-				r = Result{
-					Passed:  false,
-					Message: "unknown check type: " + c.Type,
-					Evidence: &TypedEvidence{
-						Outcome:          OutcomeError,
-						Eligible:         false,
-						IneligibleReason: "unknown check type: " + c.Type,
-						ObservedAt:       a.now(),
-					},
-				}
-			}
+			r := a.dispatchCheck(gCtx, namespace, c)
 			r = applyEligibilityBounds(&r, c, a.now())
 			r.Name = c.Name
 			r.Type = c.Type
@@ -93,6 +118,31 @@ func (a *CELAnalyzer) RunChecks(ctx context.Context, namespace string, checks []
 	//nolint:errcheck // all goroutines return nil; the only possible error is context cancellation
 	_ = g.Wait()
 	return results
+}
+
+func (a *CELAnalyzer) dispatchCheck(ctx context.Context, namespace string, c *pipelinesv1alpha1.AnalysisCheck) Result {
+	if runner := a.customRunner(c.Type); runner != nil {
+		return runner(ctx, namespace, c)
+	}
+	switch c.Type {
+	case "http":
+		return a.runHTTPCheck(ctx, c)
+	case "podMetrics":
+		return a.runPodMetricsCheck(ctx, c, namespace)
+	case "prometheus":
+		return a.runPrometheusCheck(ctx, c)
+	default:
+		return Result{
+			Passed:  false,
+			Message: "unknown check type: " + c.Type,
+			Evidence: &TypedEvidence{
+				Outcome:          OutcomeError,
+				Eligible:         false,
+				IneligibleReason: "unknown check type: " + c.Type,
+				ObservedAt:       a.now(),
+			},
+		}
+	}
 }
 
 func (a *CELAnalyzer) runHTTPCheck(ctx context.Context, check *pipelinesv1alpha1.AnalysisCheck) Result {
@@ -161,7 +211,11 @@ func (a *CELAnalyzer) executeSingleHTTPCheck(ctx context.Context, client *http.C
 	if err != nil {
 		return false
 	}
-	defer func() { _ = resp.Body.Close() }() //nolint:errcheck // best-effort body close
+	defer func() {
+		// Drain bounded response body so HTTP/1.1 keep-alive connections are reused across probes.
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096)) //nolint:errcheck // best-effort keep-alive drain
+		_ = resp.Body.Close()                                       //nolint:errcheck // best-effort body close
+	}()
 	return resp.StatusCode >= 200 && resp.StatusCode < 400
 }
 
@@ -206,137 +260,71 @@ func (a *CELAnalyzer) buildHTTPResult(url string, successes, failures, count int
 
 func (a *CELAnalyzer) runPodMetricsCheck(ctx context.Context, check *pipelinesv1alpha1.AnalysisCheck, namespace string) Result {
 	now := a.now()
+	source := "pods:" + check.PodSelector
 	if check.PodSelector == "" {
-		return Result{
-			Passed:  false,
-			Message: "podMetrics check requires podSelector",
-			Evidence: &TypedEvidence{
-				Metric:           check.Metric,
-				Outcome:          OutcomeError,
-				Eligible:         false,
-				IneligibleReason: "podMetrics check requires podSelector",
-				ObservedAt:       now,
-			},
-		}
+		return podMetricErrorResult(check.Metric, "", "", OutcomeError, "podMetrics check requires podSelector", "podMetrics check requires podSelector", now)
 	}
 	if namespace == "" {
-		return Result{
-			Passed:  false,
-			Message: "podMetrics check requires a namespace",
-			Evidence: &TypedEvidence{
-				Metric:           check.Metric,
-				Source:           "pods:" + check.PodSelector,
-				Outcome:          OutcomeError,
-				Eligible:         false,
-				IneligibleReason: "podMetrics check requires a namespace",
-				ObservedAt:       now,
-			},
-		}
+		return podMetricErrorResult(check.Metric, "", source, OutcomeError, "podMetrics check requires a namespace", "podMetrics check requires a namespace", now)
 	}
 	threshold, err := strconv.ParseFloat(check.Threshold, 64)
 	if err != nil {
-		return Result{
-			Passed:  false,
-			Message: fmt.Sprintf("invalid pod metric threshold %q: %v", check.Threshold, err),
-			Evidence: &TypedEvidence{
-				Metric:           check.Metric,
-				Source:           "pods:" + check.PodSelector,
-				Outcome:          OutcomeError,
-				Eligible:         false,
-				IneligibleReason: fmt.Sprintf("invalid pod metric threshold %q", check.Threshold),
-				ObservedAt:       now,
-			},
-		}
+		msg := fmt.Sprintf("invalid pod metric threshold %q: %v", check.Threshold, err)
+		return podMetricErrorResult(check.Metric, "", source, OutcomeError, msg, fmt.Sprintf("invalid pod metric threshold %q", check.Threshold), now)
 	}
-	// TODO: check.WindowSeconds is parsed but not yet wired into the pod
-	// metric checks below — restartRate/errorRate currently evaluate the
-	// unfiltered pod event history.
 	switch check.Metric {
 	case "restartRate":
-		return a.checkRestartRate(ctx, check.PodSelector, namespace, threshold)
+		return a.checkRestartRate(ctx, check.PodSelector, namespace, threshold, check.WindowSeconds)
 	case "errorRate":
-		return a.checkPodStatusRate(ctx, check.PodSelector, namespace, threshold)
+		return a.checkPodStatusRate(ctx, check.PodSelector, namespace, threshold, check.WindowSeconds)
 	case "latencyP99":
-		return Result{
-			Passed:  false,
-			Message: "latencyP99 requires a metrics backend; none is configured — failing closed",
-			Detail:  "metric=latencyP99 threshold=" + check.Threshold,
-			Evidence: &TypedEvidence{
-				Metric:            "latencyP99",
-				Unit:              "ms",
-				ThresholdOperator: "<=",
-				ThresholdValue:    float64Ptr(threshold),
-				Source:            "pods:" + check.PodSelector,
-				Outcome:           OutcomeMissing,
-				Eligible:          false,
-				IneligibleReason:  "metrics backend is not configured for latencyP99",
-				ObservedAt:        now,
-			},
-		}
+		res := podMetricIneligibleResult("latencyP99", "ms", source, threshold, OutcomeMissing,
+			"latencyP99 requires a metrics backend; none is configured — failing closed",
+			"metrics backend is not configured for latencyP99", now)
+		res.Evidence.CoveragePercent = nil
+		res.Detail = "metric=latencyP99 threshold=" + check.Threshold
+		return res
 	default:
-		return Result{
-			Passed:  false,
-			Message: "unknown pod metric: " + check.Metric,
-			Evidence: &TypedEvidence{
-				Metric:           check.Metric,
-				Source:           "pods:" + check.PodSelector,
-				Outcome:          OutcomeError,
-				Eligible:         false,
-				IneligibleReason: "unknown pod metric: " + check.Metric,
-				ObservedAt:       now,
-			},
-		}
+		return podMetricErrorResult(check.Metric, "", source, OutcomeError, "unknown pod metric: "+check.Metric, "unknown pod metric: "+check.Metric, now)
 	}
 }
 
-func (a *CELAnalyzer) checkRestartRate(ctx context.Context, podSelector, namespace string, threshold float64) Result {
+func podMetricErrorResult(metric, unit, source, outcome, message, reason string, now time.Time) Result {
+	return Result{
+		Passed:  false,
+		Message: message,
+		Evidence: &TypedEvidence{
+			Metric:           metric,
+			Unit:             unit,
+			Source:           source,
+			Outcome:          outcome,
+			Eligible:         false,
+			IneligibleReason: reason,
+			ObservedAt:       now,
+		},
+	}
+}
+
+func (a *CELAnalyzer) checkRestartRate(ctx context.Context, podSelector, namespace string, threshold float64, windowSeconds int) Result {
 	now := a.now()
 	source := "pods:" + podSelector
 	pods, err := a.K8sClient.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{
 		LabelSelector: podSelector,
 	})
 	if err != nil {
-		return Result{
-			Passed:  false,
-			Message: fmt.Sprintf("failed to list pods: %v", err),
-			Evidence: &TypedEvidence{
-				Metric:            "restartRate",
-				Unit:              "restarts/pod",
-				ThresholdOperator: "<=",
-				ThresholdValue:    float64Ptr(threshold),
-				Source:            source,
-				Outcome:           OutcomeError,
-				Eligible:          false,
-				IneligibleReason:  fmt.Sprintf("failed to list pods: %v", err),
-				ObservedAt:        now,
-			},
-		}
+		msg := fmt.Sprintf("failed to list pods: %v", err)
+		return podMetricIneligibleResult("restartRate", "restarts/pod", source, threshold, OutcomeError, msg, msg, now)
 	}
-
 	if len(pods.Items) == 0 {
-		return Result{
-			Passed:  false,
-			Message: fmt.Sprintf("no pods matched selector %q in namespace %q", podSelector, namespace),
-			Evidence: &TypedEvidence{
-				Metric:            "restartRate",
-				Unit:              "restarts/pod",
-				ThresholdOperator: "<=",
-				ThresholdValue:    float64Ptr(threshold),
-				Samples:           0,
-				CoveragePercent:   float64Ptr(0),
-				Source:            source,
-				Outcome:           OutcomeMissing,
-				Eligible:          false,
-				IneligibleReason:  fmt.Sprintf("no pods matched selector %q", podSelector),
-				ObservedAt:        now,
-			},
-		}
+		msg := fmt.Sprintf("no pods matched selector %q in namespace %q", podSelector, namespace)
+		return podMetricIneligibleResult("restartRate", "restarts/pod", source, threshold, OutcomeMissing, msg, fmt.Sprintf("no pods matched selector %q", podSelector), now)
 	}
 
+	cutoff := windowCutoff(now, windowSeconds)
 	var totalRestarts int32
 	for i := range pods.Items {
 		for j := range pods.Items[i].Status.ContainerStatuses {
-			totalRestarts += pods.Items[i].Status.ContainerStatuses[j].RestartCount
+			totalRestarts += containerRestartsInWindow(&pods.Items[i].Status.ContainerStatuses[j], cutoff)
 		}
 	}
 
@@ -346,11 +334,15 @@ func (a *CELAnalyzer) checkRestartRate(ctx context.Context, podSelector, namespa
 	if passed {
 		outcome = OutcomePass
 	}
+	detail := fmt.Sprintf("pods=%d totalRestarts=%d", len(pods.Items), totalRestarts)
+	if windowSeconds > 0 {
+		detail += fmt.Sprintf(" window=%ds", windowSeconds)
+	}
 
 	return Result{
 		Passed:  passed,
 		Message: fmt.Sprintf("restart rate: %.1f restarts/pod (threshold %.1f)", avgRestarts, threshold),
-		Detail:  fmt.Sprintf("pods=%d totalRestarts=%d", len(pods.Items), totalRestarts),
+		Detail:  detail,
 		Evidence: &TypedEvidence{
 			Metric:            "restartRate",
 			Unit:              "restarts/pod",
@@ -366,6 +358,35 @@ func (a *CELAnalyzer) checkRestartRate(ctx context.Context, podSelector, namespa
 			ObservedAt:        now,
 		},
 	}
+}
+
+func windowCutoff(now time.Time, windowSeconds int) time.Time {
+	if windowSeconds <= 0 {
+		return time.Time{}
+	}
+	return now.Add(-time.Duration(windowSeconds) * time.Second)
+}
+
+func containerRestartsInWindow(cs *corev1.ContainerStatus, cutoff time.Time) int32 {
+	if cs.RestartCount <= 0 {
+		return 0
+	}
+	if !cutoff.IsZero() && cs.LastTerminationState.Terminated != nil && !cs.LastTerminationState.Terminated.FinishedAt.IsZero() {
+		if cs.LastTerminationState.Terminated.FinishedAt.Time.Before(cutoff) {
+			return 0
+		}
+	}
+	return cs.RestartCount
+}
+
+func containerFailedInWindow(cs *corev1.ContainerStatus, cutoff time.Time) bool {
+	if cs.State.Terminated == nil || cs.State.Terminated.ExitCode == 0 {
+		return false
+	}
+	if !cutoff.IsZero() && !cs.State.Terminated.FinishedAt.IsZero() && cs.State.Terminated.FinishedAt.Time.Before(cutoff) {
+		return false
+	}
+	return true
 }
 
 func podMetricIneligibleResult(metric, unit, source string, threshold float64, outcome, message, reason string, now time.Time) Result {
@@ -387,7 +408,7 @@ func podMetricIneligibleResult(metric, unit, source string, threshold float64, o
 	}
 }
 
-func (a *CELAnalyzer) checkPodStatusRate(ctx context.Context, podSelector, namespace string, threshold float64) Result {
+func (a *CELAnalyzer) checkPodStatusRate(ctx context.Context, podSelector, namespace string, threshold float64, windowSeconds int) Result {
 	now := a.now()
 	source := "pods:" + podSelector
 	pods, err := a.K8sClient.CoreV1().Pods(namespace).List(ctx, metav1.ListOptions{
@@ -402,12 +423,12 @@ func (a *CELAnalyzer) checkPodStatusRate(ctx context.Context, podSelector, names
 		return podMetricIneligibleResult("errorRate", "ratio", source, threshold, OutcomeMissing, msg, fmt.Sprintf("no pods matched selector %q", podSelector), now)
 	}
 
+	cutoff := windowCutoff(now, windowSeconds)
 	var failed, total int
 	for i := range pods.Items {
 		for j := range pods.Items[i].Status.ContainerStatuses {
 			total++
-			cs := pods.Items[i].Status.ContainerStatuses[j]
-			if cs.State.Terminated != nil && cs.State.Terminated.ExitCode != 0 {
+			if containerFailedInWindow(&pods.Items[i].Status.ContainerStatuses[j], cutoff) {
 				failed++
 			}
 		}
@@ -429,11 +450,15 @@ func (a *CELAnalyzer) checkPodStatusRate(ctx context.Context, podSelector, names
 	if passed {
 		outcome = OutcomePass
 	}
+	detail := fmt.Sprintf("total=%d failed=%d", total, failed)
+	if windowSeconds > 0 {
+		detail += fmt.Sprintf(" window=%ds", windowSeconds)
+	}
 
 	return Result{
 		Passed:  passed,
 		Message: fmt.Sprintf("error rate: %.2f (threshold %.2f)", errorRate, threshold),
-		Detail:  fmt.Sprintf("total=%d failed=%d", total, failed),
+		Detail:  detail,
 		Evidence: &TypedEvidence{
 			Metric:            "errorRate",
 			Unit:              "ratio",
