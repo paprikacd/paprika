@@ -740,6 +740,215 @@
         "alt": "Control-plane CRD backup and cluster failover architecture restoring Paprika CRDs across target Kubernetes clusters.",
         "caption": "Back up Paprika CRDs with Velero while Git, OCI, and S3 sources remain the durable source of truth for workloads."
       }
+    },
+    {
+      "slug": "deploying-an-app",
+      "title": "Deploying an application",
+      "description": "End-to-end guide to declaring a Git, Helm, or Kustomize Application, pinning its first Release SHA, and verifying health, drift, resources, and pod logs.",
+      "section": "Start",
+      "source": "docs/guides/deploying-an-app.md",
+      "image": {
+        "src": "article-images/deployment.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/deployment-mobile.png",
+          "width": 600,
+          "height": 910
+        },
+        "alt": "End-to-end Kubernetes Application deployment flow pinning a Git commit SHA into a Release and reconciling desired state against live pods.",
+        "caption": "Every Release pins its exact commit SHA and reports workload health and desired-state drift independently."
+      }
+    },
+    {
+      "slug": "onboarding-a-new-app",
+      "title": "Onboarding a new app (golden path)",
+      "description": "Production onboarding checklist covering AppProject boundaries, credentials, HTTP/CEL health checks, covers dashboard linking, and Flight Recorder triggers.",
+      "section": "Start",
+      "source": "docs/guides/onboarding-a-new-app.md",
+      "image": {
+        "src": "article-images/unified-control-plane.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/unified-control-plane-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Golden-path application onboarding across AppProject tenancy, immutable Releases, health checks, dashboards, and Stream.",
+        "caption": "Onboard new production services with tenancy boundaries, health guardrails, dashboards, and forensic capture in one workflow."
+      }
+    },
+    {
+      "slug": "migrating-from-argocd",
+      "title": "Migrating from Argo CD & Argo Rollouts",
+      "description": "Zero-downtime migration runbook from Argo CD, Argo Rollouts, and Grafana glue to Paprika using read-path coexistence and non-cascading namespace handovers.",
+      "section": "Deliver",
+      "source": "docs/guides/migrating-from-argocd.md",
+      "image": {
+        "src": "article-images/unified-control-plane.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/unified-control-plane-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Phased handover from Argo CD, Argo Rollouts, and Grafana links onto Paprika's unified control plane while keeping existing telemetry stores.",
+        "caption": "Coexist read-only first, then hand over namespaces non-cascading with prune off until drift reaches zero."
+      }
+    },
+    {
+      "slug": "rollbacks",
+      "title": "Rollbacks & release recovery",
+      "description": "Execute manual, automatic health-threshold, and fail-closed canary rollbacks cleanly without GitOps auto-sync fights or Release deletion hazards.",
+      "section": "Deliver",
+      "source": "docs/guides/rollbacks.md",
+      "image": {
+        "src": "article-images/canary-rollback-gate.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/canary-rollback-gate-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Deterministic Kubernetes rollback flow shifting traffic back to stable and restoring the previous pinned Release SHA.",
+        "caption": "Restore a verified prior pinned Release revision cleanly while holding the rolled-back state without auto-sync oscillation."
+      }
+    },
+    {
+      "slug": "health-checks",
+      "title": "Health checks & CEL probes",
+      "description": "Combine built-in Kubernetes resource health, fast HTTP/CEL spec.healthChecks probes, healthFailureThreshold streaks, and Prometheus AnalysisTemplates.",
+      "section": "Operate",
+      "source": "docs/guides/health-checks.md",
+      "image": {
+        "src": "article-images/evidence.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/evidence-mobile.png",
+          "width": 600,
+          "height": 860
+        },
+        "alt": "Layered Kubernetes health verification combining live object assessment, CEL HTTP probes, and Prometheus analysis.",
+        "caption": "Evaluate resource health, HTTP/CEL contracts, and Prometheus SLIs independently of desired-state drift."
+      }
+    },
+    {
+      "slug": "auth",
+      "title": "Authentication & authorization",
+      "description": "Configure OIDC PKCE browser and CLI login, Secret-backed client credentials, HTTP Basic auth, and Kubernetes RBAC authorization for Paprika.",
+      "section": "Operate",
+      "source": "docs/guides/auth.md",
+      "image": {
+        "src": "article-images/split-audience-mcp.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/split-audience-mcp-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "OIDC authentication, Kubernetes RBAC authorization, and split-audience OAuth 2.1 MCP security boundaries.",
+        "caption": "Enforce caller-delegated Kubernetes RBAC across the console, CLI, and remote MCP endpoints with zero inline client secrets."
+      }
+    },
+    {
+      "slug": "console-sessions",
+      "title": "Console sessions & refresh credentials",
+      "description": "How Paprika manages browser sign-in renewal, AES-GCM HttpOnly refresh cookies, cross-tab Web Locks, and safe logout without exposing refresh tokens to JavaScript.",
+      "section": "Operate",
+      "source": "docs/guides/console-sessions.md",
+      "image": {
+        "src": "article-images/api-access.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/api-access-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Authenticated console session lifecycle showing HttpOnly refresh renewal, Web Locks coordination, and protected API requests.",
+        "caption": "Renew expiring console sessions cleanly across tabs while keeping refresh credentials out of browser JavaScript."
+      }
+    },
+    {
+      "slug": "monitoring-an-app",
+      "title": "Monitoring an application",
+      "description": "Monitor Kubernetes services end-to-end across Fleet health, live Stream and Flight Recorder capsules, covers-bound dashboards, traces, exact-ID logs, and profiles.",
+      "section": "Observe",
+      "source": "docs/guides/monitoring-an-app.md",
+      "image": {
+        "src": "article-images/ttd-ttr-incident-loop.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/ttd-ttr-incident-loop-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Unified application monitoring across Fleet status, live protobuf streaming, release-bound Insights dashboards, and trace/log workbenches.",
+        "caption": "Inspect live health, drift, streaming anomalies, and truthful RED/SLO telemetry on one operational line."
+      }
+    },
+    {
+      "slug": "linking-dashboards",
+      "title": "Linking dashboards to applications (covers)",
+      "description": "Replace hardcoded Argo CD and Grafana deep-link URLs with declarative covers selector rules that automatically bind dashboards and variables to Applications.",
+      "section": "Observe",
+      "source": "docs/guides/linking-dashboards.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Declarative binding from provider discovery and saved queries to release-bound dashboards matched by covers selectors.",
+        "caption": "Bind dashboards declaratively to Applications via namespace/app globs so both humans and MCP agents land on the right board."
+      }
+    },
+    {
+      "slug": "charts-reference",
+      "title": "Charts & visualization reference (36 types)",
+      "description": "Complete guide to all 36 in-tree SVG and pure-Go chart renderers across time series, distributions, traces, topology, Kubernetes, SLOs, and tables.",
+      "section": "Observe",
+      "source": "docs/guides/charts-reference.md",
+      "image": {
+        "src": "article-images/browser-renderer.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/browser-renderer-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "36 in-tree Paprika Insights chart renderers synchronized 1:1 between interactive browser SVG and pure-Go native snapshots.",
+        "caption": "Pick the right visualization from 36 zero-bloat chart types with synchronized crosshairs, Gamma palettes, and 9 coverage states."
+      }
+    },
+    {
+      "slug": "building-dashboards",
+      "title": "Building & authoring dashboards",
+      "description": "Author truthful Insights dashboards via the visual editor, dashboards-as-code, or Observe MCP with provider discovery, exact ETags, and live verification.",
+      "section": "Observe",
+      "source": "docs/guides/building-dashboards.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Closed-loop dashboard building workflow from live metric discovery and saved queries to exact-ETag writes and query/render verification.",
+        "caption": "Discover live series first, bind saved queries with honest empty-vs-zero rules, and verify both live data and rendered output."
+      }
     }
   ],
   "posts": [
@@ -1691,6 +1900,31 @@
         "src": "editorial/single-binary-modular-monolith.svg",
         "alt": "Architecture diagram displaying one immutable Paprika Go binary deployed as six isolated Kubernetes roles with measured steady-state Omega VKE footprints.",
         "caption": "Atomic upgrades and shared CRD identity across six independently scaled Kubernetes Deployments."
+      }
+    },
+    {
+      "slug": "migrating-from-argocd-argo-rollouts-grafana-to-paprika",
+      "title": "Migrating from Argo CD, Argo Rollouts, and Grafana glue to Paprika without downtime",
+      "description": "How to move off Argo CD, Argo Rollouts, and brittle Grafana annotations one namespace at a time with zero pod restarts, no cascade deletes, and no telemetry migration.",
+      "category": "Operations",
+      "date": "2026-12-24T08:00:00Z",
+      "source": "landing/content/blog/migrating-from-argocd-argo-rollouts-grafana-to-paprika.md",
+      "image": {
+        "src": "article-images/unified-control-plane.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/unified-control-plane-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Zero-downtime migration from Argo CD, Argo Rollouts, and Grafana annotations onto Paprika's unified control plane.",
+        "caption": "Unify read-only observability and streaming first, then hand over namespaces non-cascading without touching Prometheus or Loki."
+      },
+      "cover": {
+        "src": "editorial/migrating-argocd-rollouts-grafana.svg",
+        "alt": "Three-step migration playbook showing read-path coexistence beside Argo CD, non-cascading namespace cutover with prune off, and retiring Rollouts CRDs and Grafana deep links.",
+        "caption": "Zero-downtime handover from Argo CD + Argo Rollouts + Grafana glue onto one RBAC and navigation model."
       }
     }
   ],

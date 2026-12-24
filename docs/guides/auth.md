@@ -4,6 +4,10 @@ Paprika can protect the API server and dashboard with HTTP Basic credentials,
 OIDC bearer tokens, and Paprika-signed bearer tokens. Authentication and
 authorization are disabled by default.
 
+![Signal Line security architecture diagram showing a human operator identity passing through a split-channel airlock separating read-only telemetry from explicit-approval cluster mutations](../images/auth-rbac-split-mcp.png)
+
+For browser session renewal and HttpOnly refresh cookies, see [Returning to the Paprika console](console-sessions.md). For connecting AI coding agents via native OAuth 2.1 + PKCE and split-audience MCP (`/mcp` vs. `/observe/mcp`), see [Connect an agent to Paprika](mcp-client-setup.md) and [Connected agents](connected-agents.md).
+
 ## Enabling authentication
 
 Set `--auth-enabled=true` on an operator or API-server process and configure at
