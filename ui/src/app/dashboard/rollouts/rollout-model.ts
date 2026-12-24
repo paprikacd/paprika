@@ -155,6 +155,15 @@ export function nextStepWeight(rollout: Rollout): number | undefined {
   return next?.setWeight
 }
 
+/**
+ * Whether a rollout under way has a step or a wait to promote past. A rolling update has
+ * neither: it moves on as its pods become ready, and the control plane refuses
+ * to promote one.
+ */
+export function canPromote(rollout: Rollout): boolean {
+  return rollout.strategyType !== "Rolling"
+}
+
 /* ── Traffic split ────────────────────────────────────────────────────── */
 
 export interface TrafficSplit {

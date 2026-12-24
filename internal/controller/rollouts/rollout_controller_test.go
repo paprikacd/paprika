@@ -174,8 +174,16 @@ var _ = Describe("RolloutReconciler canary", func() {
 		Expect(ro.Status.Phase).To(Equal(rolloutsv1alpha1.RolloutPhaseProgressing))
 
 		// One more reconcile: the controller applied the new stable RS, so
-		// status.StableRS now points at template v2. stableHash == hash and
-		// the strategy returns ActionComplete / Phase=Healthy.
+		// status.StableRS now points at template v2. None of its pods is ready
+		// yet, so the rollout isn't finished and the old pods stay.
+		_, err = recon.Reconcile(ctx, reqFor(ro))
+		Expect(err).NotTo(HaveOccurred())
+		Expect(k8sClient.Get(ctx, objKey(ro), ro)).To(Succeed())
+		Expect(ro.Status.Phase).To(Equal(rolloutsv1alpha1.RolloutPhaseProgressing))
+
+		// With the new stable pods ready the strategy returns ActionComplete /
+		// Phase=Healthy.
+		setRSReady(ro.Status.StableRS, *ro.Spec.Replicas)
 		_, err = recon.Reconcile(ctx, reqFor(ro))
 		Expect(err).NotTo(HaveOccurred())
 		Expect(k8sClient.Get(ctx, objKey(ro), ro)).To(Succeed())
