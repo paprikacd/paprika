@@ -632,6 +632,7 @@ func TestSubscriptionManager_MultiClusterIsolationLiveUpdateAndBackpressure(t *t
 func TestHorizon_SubscriptionDemandProtectsWatchedScopeUnderPressure(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 17, 6, 0, 0, 0, time.UTC)
+	clock := newTestClock(now)
 	eng := NewEngine(&Config{
 		MaxBytes:           64 << 10,
 		MaxRecords:         30,
@@ -639,7 +640,7 @@ func TestHorizon_SubscriptionDemandProtectsWatchedScopeUnderPressure(t *testing.
 		WarmWindow:         30 * time.Minute,
 		HighWatermarkRatio: 0.75,
 		Governor:           GovernorConfig{Disabled: true}, // exercise Horizon eviction Pass 1 directly
-		Now:                func() time.Time { return now },
+		Now:                clock.Now,
 	})
 	defer eng.Close()
 
@@ -652,7 +653,7 @@ func TestHorizon_SubscriptionDemandProtectsWatchedScopeUnderPressure(t *testing.
 
 	// Ingest 6 records for the actively watched scope first.
 	for i := range 6 {
-		now = now.Add(time.Second)
+		now = clock.Advance(time.Second)
 		eng.Ingest(&Record{
 			Timestamp: now, Signal: SignalLog, Severity: SeverityInfo,
 			Entity:  EntityKey{Cluster: "prod-eu-west", Namespace: "payments", Application: "payments-api"},
@@ -662,7 +663,7 @@ func TestHorizon_SubscriptionDemandProtectsWatchedScopeUnderPressure(t *testing.
 
 	// Flood 50 cold unwatched staging-apac/batch records to force eviction.
 	for i := range 50 {
-		now = now.Add(time.Second)
+		now = clock.Advance(time.Second)
 		eng.Ingest(&Record{
 			Timestamp: now, Signal: SignalLog, Severity: SeverityInfo,
 			Entity:      EntityKey{Cluster: "staging-apac", Namespace: "batch", Application: "batch-job"},
