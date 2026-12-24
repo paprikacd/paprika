@@ -146,7 +146,8 @@ func TestAttentionControllerScoringHysteresisPinsAndBudgets(t *testing.T) {
 func TestDetectorMultiSignalCorrelationMetricsLogsTracesAndDrilldowns(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 17, 4, 0, 0, 0, time.UTC)
-	eng := NewEngine(&Config{Now: func() time.Time { return now }})
+	clock := newTestClock(now)
+	eng := NewEngine(&Config{Now: clock.Now})
 	defer eng.Close()
 	eng.RegisterDashboardHint("checkout-api", "checkout-api-overview")
 
@@ -170,7 +171,7 @@ func TestDetectorMultiSignalCorrelationMetricsLogsTracesAndDrilldowns(t *testing
 		Summary:      "Canary weight advanced to 25% on rev-42",
 		Labels:       map[string]string{"revision": "rev-42"},
 	})
-	now = now.Add(2 * time.Minute)
+	now = clock.Advance(2 * time.Minute)
 
 	for i := range 6 {
 		eng.Ingest(&Record{
@@ -194,7 +195,7 @@ func TestDetectorMultiSignalCorrelationMetricsLogsTracesAndDrilldowns(t *testing
 		Metric:    &MetricReading{MetricName: "http_5xx_ratio", Value: 0.48, Unit: "%"},
 	})
 	require.Nil(t, jitterAnom, "tiny steady-state jitter must not surface a false-positive anomaly")
-	now = now.Add(10 * time.Second)
+	now = clock.Advance(10 * time.Second)
 	_, anom1 := eng.Ingest(&Record{
 		Timestamp: now,
 		Signal:    SignalMetric,

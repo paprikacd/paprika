@@ -217,13 +217,18 @@ func TestForwardLogLinesWithOptions_ParsesKubeTimestampsAndEmitsHeartbeats(t *te
 
 	pr, pw := io.Pipe()
 	var mu sync.Mutex
-	var chunks []*paprikav1.LogChunk
+	var lines []*paprikav1.LogChunk
 	hbSeen := make(chan struct{}, 1)
+	// The heartbeat runs from the start of the stream, so on a busy machine one
+	// may be sent before the first line. The one waited for comes after it.
 	sink := &funcLogSink{fn: func(c *paprikav1.LogChunk) error {
 		mu.Lock()
-		chunks = append(chunks, c)
+		if !c.Heartbeat {
+			lines = append(lines, c)
+		}
+		quietAfterLine := c.Heartbeat && len(lines) > 0
 		mu.Unlock()
-		if c.Heartbeat {
+		if quietAfterLine {
 			select {
 			case hbSeen <- struct{}{}:
 			default:
@@ -254,21 +259,11 @@ func TestForwardLogLinesWithOptions_ParsesKubeTimestampsAndEmitsHeartbeats(t *te
 
 	mu.Lock()
 	defer mu.Unlock()
-	require.GreaterOrEqual(t, len(chunks), 2)
-	require.False(t, chunks[0].Heartbeat)
-	require.Equal(t, "hello world", chunks[0].Line)
-	require.Equal(t, "2026-12-16T01:23:45.500000000Z", chunks[0].TimestampRfc3339)
-	require.Equal(t, uint64(1), chunks[0].Sequence)
-	require.Equal(t, int64(1797384225500), chunks[0].TimestampMs)
-
-	hasHeartbeat := false
-	for _, c := range chunks[1:] {
-		if c.Heartbeat {
-			hasHeartbeat = true
-			break
-		}
-	}
-	require.True(t, hasHeartbeat)
+	require.Len(t, lines, 1)
+	require.Equal(t, "hello world", lines[0].Line)
+	require.Equal(t, "2026-12-16T01:23:45.500000000Z", lines[0].TimestampRfc3339)
+	require.Equal(t, uint64(1), lines[0].Sequence)
+	require.Equal(t, int64(1797384225500), lines[0].TimestampMs)
 }
 
 type funcLogSink struct {
