@@ -104,6 +104,24 @@ const figures = [
       { label: 'Truthful observe', icon: 'dashboard', lines: ['36 in-tree chart types', '9 coverage states', 'Split-audience MCP'] },
       { label: 'Scale & stream', icon: 'cluster', lines: ['100-cluster protobuf', 'Flight Recorder LRU', 'Live pprof hardening'] },
     ], note: ['Every addition stays anchored to Kubernetes CRDs and verified against live clusters.', 'Design decisions are backed by contract tests and measured runtime profiles.'] },
+  { id: 'split-audience-mcp', title: 'Separate agent permissions by audience', subtitle: 'Keep fleet mutations and telemetry reads on distinct OAuth 2.1 surfaces.',
+    cards: [
+      { label: 'Fleet (/mcp)', icon: 'cluster', lines: ['Fleet health & drift', 'Flight Recorder reads', 'Gated release actions'] },
+      { label: 'Observe (/observe)', icon: 'dashboard', lines: ['paprika:observe reads', 'insights:write ETag', 'Render & verify loop'] },
+      { label: 'Caller RBAC', icon: 'shield', lines: ['OAuth 2.1 + PKCE flow', 'Zero pasted tokens', 'Human K8s permissions'] },
+    ], note: ['A read-only observability token cannot mutate clusters or trigger rollouts.', 'Agents never outrun the signed-in human operator\'s Kubernetes RBAC.'] },
+  { id: 'operator-pprof-hardening', title: 'Profile Go operators under live load', subtitle: 'Measure real production allocations before optimizing controller hot paths.',
+    cards: [
+      { label: 'Measure live', icon: 'metric', lines: ['CPU & allocs pprof', 'Steady-state RSS', 'Real VKE workloads'] },
+      { label: 'Cut hot paths', icon: 'routing', lines: ['0-alloc diff & CEL', 'Table & Limit:1 count', 'RawPatch status tick'] },
+      { label: 'Verify gains', icon: 'check', lines: ['70% lower manager RSS', '98% fewer PNG allocs', 'Race & soak CI gates'] },
+    ], note: ['Synthetic microbenchmarks miss status-echo loops and informer pagination bugs.', 'Pair live production pprof captures with deterministic Go benchmarks.'] },
+  { id: 'sandbox-execution-fencing', title: 'Fence untrusted runs safely', subtitle: 'Route untrusted CI or agent steps to provider-backed sandboxes on demand.',
+    cards: [
+      { label: 'Policy & quota', icon: 'shield', lines: ['AppProject namespaces', 'Restricted/deny egress', 'CPU, RAM & spend caps'] },
+      { label: 'Fenced dispatch', icon: 'routing', lines: ['Finalizer before call', 'UID + leaseEpoch lock', 'Block RunUnknown retry'] },
+      { label: 'Clean teardown', icon: 'check', lines: ['Orphan sweeper by UID', 'Same-ns Artifact CRs', 'K8s Jobs stay default'] },
+    ], note: ['Standard Kubernetes Jobs remain the default for trusted pipeline steps.', 'Opt-in annotations route untrusted execution through fenced Sandbox CRDs.'] },
 ];
 
 function renderFigure(figure, mobile) {

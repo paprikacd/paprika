@@ -1265,6 +1265,106 @@
         "alt": "Four-phase consolidation roadmap: audit navigation hops, unify the read path on existing stores, migrate delivery beside Argo CD or Flux, and measure TTD and TTR before retiring legacy UIs.",
         "caption": "Consolidate Kubernetes tool sprawl incrementally without dual-reconciler fights or big-bang migration risk."
       }
+    },
+    {
+      "slug": "kubernetes-mcp-security-split-audience-oauth-rbac",
+      "title": "Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens",
+      "description": "Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification.",
+      "category": "Security",
+      "date": "2026-12-24T04:00:00Z",
+      "source": "landing/content/blog/kubernetes-mcp-security-split-audience-oauth-rbac.md",
+      "image": {
+        "src": "article-images/split-audience-mcp.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/split-audience-mcp-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Split-audience OAuth 2.1 MCP security model separating Fleet /mcp and Observe /observe/mcp under caller-delegated Kubernetes RBAC.",
+        "caption": "Separate telemetry reads from cluster mutations at the OAuth audience layer so AI agents never outrun human RBAC."
+      },
+      "cover": {
+        "src": "editorial/kubernetes-mcp-security.svg",
+        "alt": "Security comparison contrasting a static cluster-admin agent token against Paprika's split-audience OAuth 2.1 PKCE MCP endpoints (/mcp and /observe/mcp) enforcing caller-delegated RBAC.",
+        "caption": "Prompts are not security boundaries: separate OAuth audiences and caller RBAC enforce least privilege by default."
+      }
+    },
+    {
+      "slug": "replacing-argocd-grafana-glue-with-release-bound-dashboards",
+      "title": "Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards",
+      "description": "Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place.",
+      "category": "Observability",
+      "date": "2026-12-24T03:30:00Z",
+      "source": "landing/content/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Declarative chain from live provider discovery to saved queries, release-bound Insights dashboards, and automated freshness and layout verification.",
+        "caption": "Bind truthful dashboards directly to Applications with covers selectors and exact-ETag history without migrating away from Prometheus or Loki."
+      },
+      "cover": {
+        "src": "editorial/release-bound-dashboards.svg",
+        "alt": "Architecture flow linking Kubernetes Application and pinned Release SHA through covers selector rules to truthful Paprika Insights boards with 9 explicit coverage states and exact-ID correlation.",
+        "caption": "Declarative covers rules and explicit data coverage replace hand-maintained Grafana deep links and misleading flat zeroes."
+      }
+    },
+    {
+      "slug": "profiling-a-go-kubernetes-operator-six-pprof-passes",
+      "title": "Profiling a production Go Kubernetes operator: six live pprof passes that cut RSS by 70%",
+      "description": "Real production pprof lessons from hardening Paprika on live VKE: cutting controller RSS from 592-732 MiB to 165 MiB, zero-alloc diffing, >100x faster CEL probes, and fixing the ResourceVersion=0 Limit:1 trap.",
+      "category": "Architecture",
+      "date": "2026-12-24T03:00:00Z",
+      "source": "landing/content/blog/profiling-a-go-kubernetes-operator-six-pprof-passes.md",
+      "image": {
+        "src": "article-images/operator-pprof-hardening.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/operator-pprof-hardening-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Three-stage live pprof workflow for Go Kubernetes operators: measure steady-state allocations on live clusters, eliminate hot-path copies and pagination traps, and lock gains with benchmarks.",
+        "caption": "Live 50-minute pprof captures expose controller allocation traps that isolated synthetic microbenchmarks miss."
+      },
+      "cover": {
+        "src": "editorial/go-operator-pprof-hardening.svg",
+        "alt": "Measured performance scorecard across six live pprof passes showing 70 percent lower controller RSS, 79 percent lower allocation churn, over 100x faster CEL evaluation, zero-alloc diffing, and 98.1 percent fewer PNG render allocations.",
+        "caption": "Six live production pprof passes cut controller RSS by 70% and allocation churn by 79% on Omega VKE."
+      }
+    },
+    {
+      "slug": "isolated-kubernetes-sandboxes-for-ci-and-ai-agents",
+      "title": "Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents",
+      "description": "Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping.",
+      "category": "Operations",
+      "date": "2026-12-24T02:30:00Z",
+      "source": "landing/content/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents.md",
+      "image": {
+        "src": "article-images/sandbox-execution-fencing.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/sandbox-execution-fencing-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Opt-in isolated sandbox execution workflow showing AppProject policy and quotas, lease-fenced SandboxRun dispatch, and UID orphan sweeping while keeping Kubernetes Jobs as default.",
+        "caption": "Route untrusted CI and AI agent workloads into fenced sandboxes with fail-closed capability negotiation and spend caps."
+      },
+      "cover": {
+        "src": "editorial/isolated-kubernetes-sandboxes.svg",
+        "alt": "Architecture diagram of Paprika's opt-in Sandbox Execution Control Plane showing native Kubernetes Jobs as default alongside AppProject-governed, lease-fenced Sandbox and SandboxRun execution.",
+        "caption": "Opt-in annotations fence untrusted execution outside shared cluster nodes without slowing down routine Jobs."
+      }
     }
   ],
   "comparisons": [

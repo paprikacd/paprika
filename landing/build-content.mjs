@@ -627,6 +627,7 @@ function kubernetesHub() {
       links: [
         ['../blog/kubernetes-cicd-github-actions/', 'Kubernetes CI/CD with SHA-pinned GitHub Actions'],
         ['../blog/promoting-pinned-revisions/', 'Promote tested Git revisions across environments'],
+        ['../blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/', 'Isolated Kubernetes sandboxes for untrusted CI & AI agents'],
         ['../docs/pipelines/', 'Configure Job-backed delivery Pipelines'],
         ['../docs/environment-promotion/', 'Environment promotion gates and approvals'],
       ],
@@ -649,6 +650,7 @@ function kubernetesHub() {
       links: [
         ['../blog/kubernetes-release-dashboard/', 'Kubernetes release dashboard signals before & after rollout'],
         ['../blog/reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation/', 'Cut TTD and TTR by eliminating incident navigation tax'],
+        ['../blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/', 'Replacing Argo CD + Grafana glue with release-bound dashboards'],
         ['../blog/health-checks-beyond-readiness-probes/', 'Health checks beyond readiness probes'],
         ['../blog/prometheus-dashboard-query-patterns/', 'Defensible PromQL patterns for rates & histograms'],
         ['../docs/dashboards/', 'Paprika Insights dashboards guide'],
@@ -661,6 +663,8 @@ function kubernetesHub() {
       links: [
         ['../blog/multi-cluster-kubernetes-deployments/', 'Multi-cluster topologies, rings, and failure isolation'],
         ['../blog/our-journey-building-paprika-from-gitops-operator-to-unified-control-plane/', 'Journey from GitOps operator to unified control plane'],
+        ['../blog/kubernetes-mcp-security-split-audience-oauth-rbac/', 'Securing AI agents with split-audience OAuth MCP'],
+        ['../blog/profiling-a-go-kubernetes-operator-six-pprof-passes/', 'Profiling a Go K8s operator: six live pprof passes'],
         ['../docs/multi-cluster/', 'Direct and satellite multi-cluster delivery'],
         ['../docs/sandboxes/', 'Isolated provider-backed Sandbox execution'],
         ['../docs/production-credibility/', 'CI verification gates & version support matrix'],

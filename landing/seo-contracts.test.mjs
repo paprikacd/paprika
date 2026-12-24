@@ -31,6 +31,10 @@ test('SEO pillar hub, comparisons, tools, examples, robots.txt, and sitemap cont
       'reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation',
       'our-journey-building-paprika-from-gitops-operator-to-unified-control-plane',
       'platform-engineering-tool-sprawl-consolidation-playbook',
+      'kubernetes-mcp-security-split-audience-oauth-rbac',
+      'replacing-argocd-grafana-glue-with-release-bound-dashboards',
+      'profiling-a-go-kubernetes-operator-six-pprof-passes',
+      'isolated-kubernetes-sandboxes-for-ci-and-ai-agents',
     ]) {
       assert.ok(manifest.posts.some((p) => p.slug === slug), `Missing blog post: ${slug}`);
       assert.ok(existsSync(join(destination, 'blog', slug, 'index.html')), `Unbuilt blog post: ${slug}`);

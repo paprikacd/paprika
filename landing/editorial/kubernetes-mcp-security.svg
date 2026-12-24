@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Securing AI agents on Kubernetes with split-audience OAuth MCP</title>
+<desc id="art-desc">Architecture diagram contrasting an over-privileged cluster-admin token anti-pattern on the left against Paprika's split-audience OAuth 2.1 PKCE MCP endpoints (/mcp for fleet delivery and /observe/mcp for bounded telemetry) enforcing caller-delegated RBAC on the right.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1a3146"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#c97b63" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">14 / AI AGENT SECURITY</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / SECURITY</text>
+
+ <!-- Left anti-pattern -->
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#f0a891">ANTI-PATTERN: BLANKET AGENT TOKEN</text>
+ <rect x="64" y="176" width="380" height="316" fill="#1b2c3d" stroke="#c97b63" stroke-width="1.8" stroke-dasharray="6 4"/>
+ <text x="88" y="212" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f0a891">SINGLE SHARED CREDENTIAL</text>
+ <text x="88" y="244" font-size="20" font-weight="700" fill="#eef6fc">Cluster-Admin Static Token</text>
+ <path d="M88 264H420" stroke="#7a4c42"/>
+ <text x="88" y="296" font-size="13.5" fill="#c7d6e3">Pasted into chat or local config files</text>
+ <text x="88" y="324" font-size="13.5" fill="#c7d6e3">Same key reads logs and mutates prod</text>
+ <text x="88" y="352" font-size="13.5" fill="#c7d6e3">Bypasses per-engineer K8s RBAC</text>
+ <text x="88" y="380" font-size="13.5" fill="#c7d6e3">No audit trail back to human identity</text>
+ <rect x="88" y="416" width="332" height="44" fill="#2a1d20" stroke="#c97b63"/>
+ <text x="110" y="443" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="#f0a891">PROMPT INJECTION = CLUSTER BLAST</text>
+
+ <!-- Arrow -->
+ <path d="M466 334H532" fill="none" stroke="#91d3bf" stroke-width="2.6"/>
+ <path d="M520 324l13 10-13 10" fill="none" stroke="#91d3bf" stroke-width="2.6"/>
+
+ <!-- Right split-audience architecture -->
+ <text x="556" y="156" font-size="13" letter-spacing="3" fill="#91d3bf">PAPRIKA SPLIT-AUDIENCE OAUTH 2.1 + PKCE</text>
+ <rect x="556" y="176" width="580" height="316" fill="#183044" stroke="#91d3bf" stroke-width="2"/>
+
+ <!-- Top OAuth bar -->
+ <rect x="578" y="198" width="536" height="50" fill="#122434" stroke="#8bb4ce"/>
+ <circle cx="600" cy="223" r="5" fill="#91d3bf"/>
+ <text x="616" y="228" font-size="13" font-weight="700" letter-spacing="1.2" fill="#e9f5fd">NATIVE BROWSER OAUTH · CALLER-DELEGATED K8S RBAC</text>
+
+ <!-- Audience 1: Fleet /mcp -->
+ <rect x="578" y="266" width="258" height="204" fill="#132637" stroke="#8bb4ce" stroke-width="1.6"/>
+ <text x="596" y="294" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">AUDIENCE 01 · /mcp</text>
+ <text x="596" y="322" font-size="18" font-weight="700" fill="#eef6fc">Fleet Delivery Surface</text>
+ <path d="M596 338H818" stroke="#486a84"/>
+ <text x="596" y="366" font-size="13" fill="#c0d7e8">Read fleet health &amp; drift</text>
+ <text x="596" y="392" font-size="13" fill="#c0d7e8">Inspect Flight Recorder</text>
+ <text x="596" y="418" font-size="13" fill="#c0d7e8">Gated release actions</text>
+ <text x="596" y="448" font-size="12" font-weight="700" fill="#9cc4e0">Distinct fleet token audience</text>
+
+ <!-- Audience 2: Observe /observe/mcp -->
+ <rect x="856" y="266" width="258" height="204" fill="#132637" stroke="#e8b86d" stroke-width="1.6"/>
+ <text x="874" y="294" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3d49b">AUDIENCE 02 · /observe/mcp</text>
+ <text x="874" y="322" font-size="18" font-weight="700" fill="#eef6fc">Observe Telemetry</text>
+ <path d="M874 338H1096" stroke="#7d643d"/>
+ <text x="874" y="366" font-size="13" fill="#c0d7e8">paprika:observe (reads)</text>
+ <text x="874" y="392" font-size="13" fill="#c0d7e8">paprika:insights:write</text>
+ <text x="874" y="418" font-size="13" fill="#c0d7e8">Exact-ETag + render check</text>
+ <text x="874" y="448" font-size="12" font-weight="700" fill="#f3d49b">Cannot mutate K8s workloads</text>
+
+ <!-- Bottom strip -->
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">SPLIT OAUTH AUDIENCES</text>
+  <text x="364" y="556">ZERO PASTED SECRETS</text>
+  <text x="656" y="556">HUMAN RBAC BOUNDARY</text>
+  <text x="940" y="556">EXACT-ETAG WRITES</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">SECURITY / SPLIT-AUDIENCE MCP / OAUTH 2.1 + PKCE / KUBERNETES RBAC</text>
+ <path d="M990 628H1136" stroke="#c97b63" stroke-opacity=".8" stroke-width="2"/>
+</g>
+</svg>
