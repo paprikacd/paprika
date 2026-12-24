@@ -543,8 +543,8 @@ discovery all work exactly like the fleet MCP surface, under `/observe/*`:
 - Consent: browsers are redirected through `/observe/consent` to the console's
   own consent page, `/mcp/consent/?surface=observe`, the same one the fleet
   surface uses. It offers **Look** (`paprika:observe`) and, where authoring is
-  configured, **Look and change** (adds `paprika:insights:write`). It always
-  starts on Look, also when the agent asks for more.
+  configured and the agent asks for it, **Look and change** (adds
+  `paprika:insights:write`). It always starts on Look.
 - Agent access: `GET /observe/agents` lists and `DELETE /observe/agents/{id}`
   ends the access people have given agents here. The console's **Connected
   agents** page uses both. See [Connected agents](connected-agents.md).

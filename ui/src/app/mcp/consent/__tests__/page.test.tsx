@@ -348,9 +348,17 @@ describe("MCP consent page", () => {
     expect(JSON.parse(consentCall(fetchMock)[1].body as string).scopes).toEqual(both.split(" "))
   })
 
+  it("keeps an Observe agent that asked for nothing in particular read-only", async () => {
+    navigation.search = `surface=observe&rid=${RID}`
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, scopes_supported: ["paprika:observe", "paprika:insights:write"] } })
+    render(<ConsentPage />)
+    await screen.findByRole("heading", { name: "Your signals" })
+    noChoice()
+  })
+
   it("does not offer what the server can’t grant", async () => {
     navigation.search = `surface=observe&rid=${RID}`
-    installFetch({ pendingBody: { ...DEFAULT_PENDING, scopes_supported: ["paprika:observe"] } })
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, scope: "paprika:observe paprika:insights:write", scopes_supported: ["paprika:observe"] } })
     render(<ConsentPage />)
     await screen.findByRole("heading", { name: "Your signals" })
     noChoice()
