@@ -28,6 +28,9 @@ vi.mock("@/lib/auth-context", () => ({
   useAuth: () => authState,
 }))
 
+// It reads Insights and has tests of its own.
+vi.mock("@/components/layout/alerts-bell", () => ({ AlertsBell: () => null }))
+
 import { AppShell } from "@/components/layout/app-shell"
 import { Nav } from "@/components/layout/nav"
 
