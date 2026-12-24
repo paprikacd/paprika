@@ -17,8 +17,7 @@ const client = () => ({
 }) as unknown as InsightsClient
 
 /** A host that writes the address it is told and hands the place in it back, as the console does. */
-function host(first: InsightsAppProps["initialPanel"] = null, bridge: Partial<InsightsHostBridge> = {}) {
-  const api = client()
+function host(first: InsightsAppProps["initialPanel"] = null, bridge: Partial<InsightsHostBridge> = {}, api = client()) {
   const written: string[] = []
   const places: { panel: unknown; trail: readonly string[] }[] = []
   let panel = first
@@ -103,5 +102,21 @@ describe("a workspace inside a host's menu", () => {
     expect(await screen.findByText("Discard unsaved changes?")).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Discard changes", hidden: true }))
     await expect(answer).resolves.toBe(true)
+  })
+
+  it("opens an objective on its own page from its card, names it, and goes back to the dashboard", async () => {
+    const api = client()
+    const goal = { ...dashboard("a", "Dashboard A"), widgets: [{ id: "goal", title: "Shop availability", type: "plugin", pluginId: "slo-summary", dataKind: "metrics", providerId: "metrics", query: "", unit: "", config: { objective: 99.9, period: "7d", total: "requests_total", bad: 'requests_total{code=~"5.."}' }, layout: { x: 0, y: 0, w: 6, h: 5 } }] } as Dashboard
+    vi.mocked(api.list).mockResolvedValue([goal])
+    vi.mocked(api.get).mockResolvedValue({ dashboard: goal, etag: '"v1"' } as Awaited<ReturnType<InsightsClient["get"]>>)
+    const { places } = host(null, {}, api)
+    fireEvent.click(await screen.findByRole("button", { name: "Open Shop availability" }))
+    expect(await screen.findByRole("heading", { level: 1, name: "Shop availability" })).toBeInTheDocument()
+    await waitFor(() => expect(places.at(-1)).toEqual({ panel: null, trail: ["Services", "Edge", "Dashboard A", "Shop availability"] }))
+    fireEvent.click(screen.getByRole("button", { name: "Open the dashboard" }))
+    expect(await screen.findByRole("heading", { level: 1, name: "Dashboard A" })).toBeInTheDocument()
+    // The card offers its page only while the dashboard is read.
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }))
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Open Shop availability" })).toBeNull())
   })
 })

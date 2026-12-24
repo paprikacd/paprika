@@ -153,6 +153,11 @@ export function isSloGroupLabel(value: string): boolean {
   return LABEL_NAME.test(value) && !SLO_RESERVED_LABELS.includes(value);
 }
 
+/** The length of a period in seconds. */
+export function sloPeriodSeconds(period: SloPeriod): number {
+  return PERIOD_SECONDS[period];
+}
+
 /** Whether an objective is a finite percent in range with at most four decimal places. */
 export function isSloObjective(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= MIN_OBJECTIVE && value <= MAX_OBJECTIVE &&
@@ -231,13 +236,18 @@ function windowsOf(config: SloConfig): string[] {
  * Throws SloConfigError("query_too_long") when the text exceeds 8192 characters before expansion.
  */
 export function compileSloQuery(config: SloConfig): string {
+  return compileSloWindows(config, windowsOf(config));
+}
+
+/** The same total and bad series for chosen windows, so a reading over time counts exactly what the objective counts. */
+export function compileSloWindows(config: SloConfig, windows: readonly string[]): string {
   const groupBy = config.groupBy;
   const aggregate = (inner: string) => (groupBy ? `sum by (${groupBy})(${inner})` : `sum(${inner})`);
   const relabel = (expression: string, part: "total" | "bad", window: string) =>
     `label_replace(label_replace(${expression}, "slo_part", "${part}", "", ""), "slo_window", "${window}", "", "")`;
 
   const parts: string[] = [];
-  for (const window of windowsOf(config)) {
+  for (const window of windows) {
     const total = aggregate(`increase(${config.total}[${window}])`);
     parts.push(relabel(total, "total", window));
     const bad = config.bad !== undefined
@@ -277,8 +287,15 @@ function valueAt(points: { timestamp: number; value: number | null }[], at: numb
   return undefined;
 }
 
+/** The labels that name a group: every label but the SLO ones. */
+export function sloGroupLabels(labels: Record<string, string>): Record<string, string> {
+  const group: Record<string, string> = {};
+  for (const key of Object.keys(labels).sort()) if (!SLO_RESERVED_LABELS.includes(key)) group[key] = labels[key];
+  return group;
+}
+
 /** A stable key for a label set: sorted name and value pairs, each followed by NUL, as the Go port builds it. */
-function labelsKey(labels: Record<string, string>): string {
+export function labelsKey(labels: Record<string, string>): string {
   return Object.keys(labels).sort().map((name) => `${name}\u0000${labels[name]}\u0000`).join("");
 }
 
@@ -293,10 +310,7 @@ function readGroups(result: QueryResult, windows: readonly string[]): Map<string
     const window = series.labels.slo_window;
     const part = series.labels.slo_part;
     if (window === undefined || !windows.includes(window) || (part !== "total" && part !== "bad")) continue;
-    const labels: Record<string, string> = {};
-    for (const key of Object.keys(series.labels).sort()) {
-      if (!SLO_RESERVED_LABELS.includes(key)) labels[key] = series.labels[key];
-    }
+    const labels = sloGroupLabels(series.labels);
     const key = labelsKey(labels);
     let group = groups.get(key);
     if (group === undefined) {

@@ -554,7 +554,8 @@ export interface WidgetRange {
   step: number;
 }
 
-const isSloWidget = (widget: Widget) => widget.type === "plugin" && widget.pluginId === sloSummaryPluginId;
+/** An objective card, whose query is compiled from its settings. */
+export const isSloWidget = (widget: Widget) => widget.type === "plugin" && widget.pluginId === sloSummaryPluginId;
 
 /**
  * The request a widget sends. An slo-summary widget runs the PromQL compiled from its objective config, not the stored

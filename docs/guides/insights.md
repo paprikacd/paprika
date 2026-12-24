@@ -37,6 +37,8 @@ Insights ships **6 built-in widget types** and **30 registered plugins** — eve
 </Column>
 </Columns>
 
+An `slo-summary` card has a page of its own: press **Open** on the card to see how much of the allowance is left, which days spent it, and how fast each burn window burns. It is counted from the objective's own metrics, and any day opens the dashboard at that day.
+
 Browse live interactive specimens, settings, and four-format code snippets (JSON, YAML, TypeScript, Terraform) under **Insights → Chart types** in the [live Demo Explorer](https://paprikacd.github.io/paprika/demo/dashboard/insights/?view=charts) or the [public Chart Showcase](https://paprikacd.github.io/paprika/charts/#charts). The machine-generated field catalogue lives in [the contract reference](../design/insights/contract-reference.md) and [widget-plugins.json](../design/insights/widget-plugins.json).
 
 <Figure title="Kubernetes Explorer · Cluster Placement & Capacity" badge="Demo Explorer · Linked drilldowns" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-kubernetes-cluster" cta="Open in Demo Explorer" caption="Native Kubernetes widgets: availability-zone pod placement treemap, usage vs. requests/limits bars, node readiness history, and clickable drilldowns to namespaces and workloads.">

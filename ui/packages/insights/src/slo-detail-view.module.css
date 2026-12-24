@@ -1,0 +1,358 @@
+/* The objective's page. The allowance is the page's own drawing, so the console's line arrives at it. */
+.group {
+  color: var(--gamma-muted);
+}
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 24px 38px;
+}
+.count b,
+.count span,
+.count small {
+  display: block;
+}
+.count b {
+  font-family: var(--gamma-font-name);
+  font-size: 112px;
+  font-weight: 600;
+  line-height: 96px;
+  letter-spacing: -3px;
+  white-space: nowrap;
+}
+.count span {
+  margin-top: 8px;
+  font-family: var(--gamma-font-name);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 28px;
+}
+.count small,
+.note {
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.count small {
+  margin-top: 8px;
+}
+.note {
+  margin: 12px 0 0;
+}
+.drawing {
+  min-width: 0;
+}
+.plot {
+  position: relative;
+  height: 300px;
+  margin-bottom: 44px;
+}
+.plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.line,
+.steep,
+.unread,
+.long,
+.short,
+.limit,
+.guide,
+.floor {
+  fill: none;
+  stroke-linejoin: round;
+}
+.line {
+  stroke: var(--gamma-ink);
+  stroke-width: 5;
+}
+.steep {
+  stroke: var(--gamma-status-critical);
+  stroke-width: 7;
+}
+.unread {
+  stroke: var(--gamma-chart-hatch);
+  stroke-width: 2;
+  stroke-dasharray: 3 5;
+}
+.guide {
+  stroke: var(--gamma-chart-hatch);
+  stroke-dasharray: 4 5;
+}
+.floor {
+  stroke: var(--gamma-chart-hatch);
+}
+.guideWord {
+  position: absolute;
+  left: 0;
+  padding-top: 4px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.entry {
+  position: absolute;
+  left: -8px;
+  width: 10px;
+  height: 5px;
+  background: var(--gamma-ink);
+  transform: translateY(-50%);
+}
+.now {
+  position: absolute;
+  left: 100%;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--gamma-ink);
+  border-radius: 50%;
+  background: var(--gamma-bg);
+  transform: translate(-50%, -50%);
+}
+/* One press area for each step. Its cost hangs under the drawing. */
+.steps {
+  position: absolute;
+  inset: 0 0 -44px;
+  display: flex;
+}
+.steps.steps button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.steps.steps button:hover {
+  background: color-mix(in srgb, var(--gamma-ink) 5%, transparent);
+}
+.steps.steps button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--gamma-ink) 9%, transparent);
+}
+.steps.steps button:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: -2px;
+}
+.steps i {
+  position: absolute;
+  top: calc(100% - 42px);
+  right: 14%;
+  left: 14%;
+  background: var(--gamma-chart-hatch);
+}
+.steps [data-costly] i {
+  background: var(--gamma-status-critical);
+}
+.times {
+  display: flex;
+  justify-content: space-between;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-top: -16px;
+}
+.chosen p {
+  margin: 0;
+  color: var(--gamma-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.chosen b {
+  color: var(--gamma-ink);
+  font-weight: 600;
+}
+.pairs.pairs button {
+  display: grid;
+  grid-template-columns: 116px minmax(40px, 1fr) auto 92px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--gamma-border);
+  background: none;
+  color: var(--gamma-ink);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.pairs.pairs button:hover {
+  background: var(--gamma-surface-2);
+}
+.pairs.pairs button[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--gamma-ink);
+}
+.pairs.pairs button:focus-visible {
+  outline: 2px solid var(--gamma-focus);
+  outline-offset: -2px;
+}
+.pairs b {
+  font-family: var(--gamma-font-name);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.rate {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.gauge {
+  position: relative;
+  height: 18px;
+}
+.gauge i {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  height: 6px;
+  background: var(--gamma-chart-1);
+}
+.gauge i + i {
+  top: 11px;
+  background: var(--gamma-chart-2);
+}
+.gauge u {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  background: var(--gamma-status-warning);
+}
+.burn {
+  margin: 12px 0 0;
+}
+.burn figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 14px;
+  margin-bottom: 6px;
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.burn figcaption b {
+  margin-right: auto;
+  color: var(--gamma-ink);
+  font-weight: 500;
+}
+.burn figcaption i {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  margin-right: 6px;
+  border-top: 2px solid var(--gamma-chart-1);
+  vertical-align: middle;
+}
+.burn figcaption i[data-key="short"] {
+  border-color: var(--gamma-chart-2);
+}
+.burn figcaption i[data-key="limit"] {
+  border-top-style: dashed;
+  border-color: var(--gamma-status-warning);
+}
+.burn svg {
+  display: block;
+  width: 100%;
+  height: 90px;
+}
+.long {
+  stroke: var(--gamma-chart-1);
+  stroke-width: 2.25;
+}
+.short {
+  stroke: var(--gamma-chart-2);
+  stroke-width: 1.75;
+}
+.limit {
+  stroke: var(--gamma-status-warning);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 5;
+}
+.columns [data-costly] {
+  color: var(--gamma-status-critical-text);
+  font-weight: 600;
+}
+.selectors {
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--gamma-border);
+}
+.selectors dt {
+  color: var(--gamma-muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.selectors dd {
+  margin: 0 0 8px;
+}
+.selectors code {
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+.acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.acts .note {
+  margin: 0;
+}
+@media (max-width: 1180px) {
+  .columns.columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .count {
+    order: -1;
+  }
+  .count b {
+    font-size: 88px;
+    line-height: 76px;
+  }
+  .now {
+    left: calc(100% - 9px);
+  }
+  .times span:nth-child(even) {
+    display: none;
+  }
+}
+@media (max-width: 1023px) {
+  .entry {
+    left: 0;
+  }
+}
+@media (max-width: 560px) {
+  .pairs.pairs button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 8px 0;
+  }
+  .gauge {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .rate {
+    grid-row: 1;
+    grid-column: 2;
+  }
+}

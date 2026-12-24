@@ -8,7 +8,7 @@ import type { Shell } from "./types"
 
 /** Whether the panel takes the whole page in place of the dashboard, rather than standing beside its canvas. */
 export function isFullView(panel: Shell["panel"]): boolean {
-  return panel === "history" || isInsightsPanel(panel)
+  return panel === "history" || panel === "objective" || isInsightsPanel(panel)
 }
 
 /** The addressed place the workspace shows, or null while it shows a dashboard. */

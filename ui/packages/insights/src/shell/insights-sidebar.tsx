@@ -171,7 +171,7 @@ export function renderInsightsSidebar(
         <GammaButton size="sm" variant="quiet"
           className={styles.sideLink}
           title={compactShell ? "Dashboards — expand navigation to choose a dashboard" : undefined}
-          aria-current={!exploring && (!fullWorkspaceView || panel === "dashboards" || panel === "history") ? "page" : undefined}
+          aria-current={!exploring && (!fullWorkspaceView || panel === "dashboards" || panel === "history" || panel === "objective") ? "page" : undefined}
           disabled={importingBundle}
           onClick={() => {
             setExploring(false)
