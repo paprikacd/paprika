@@ -78,6 +78,11 @@ tasks:
     cmds:
       - bash hack/test-perf-regressions.sh {{.CLI_ARGS}}
 
+  perf:pprof:
+    desc: Capture CPU and heap allocation pprof profiles across hot paths (pass -- fleet|engine|health|analysis|stream|render|all).
+    cmds:
+      - bash hack/profile-hotpaths.sh {{.CLI_ARGS}}
+
   test:e2e:
     desc: Run the Kind end-to-end test suite.
     cmds:
