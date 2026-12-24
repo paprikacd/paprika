@@ -475,8 +475,43 @@ func cloneRecordInterned(rec *Record) Record {
 	}
 	if len(rec.Object) > 0 {
 		out.Object = sanitizeRecordObject(rec.Object)
+		out.objectSanitized = true
 	} else {
 		out.Object = nil
+	}
+	return out
+}
+
+// internRecordInPlace canonicalizes strings and ensures Object sanitization
+// directly on a freshly constructed, caller-owned Record without allocating a
+// second Labels map or re-walking an already-sanitized Object tree.
+func internRecordInPlace(rec *Record) Record {
+	out := *rec
+	internEntity(&out.Entity)
+	out.Source = internString(out.Source)
+	if len(out.Labels) == 0 {
+		out.Labels = nil
+	} else {
+		for k, v := range out.Labels {
+			ik := internString(k)
+			iv := internString(v)
+			if ik != k {
+				delete(out.Labels, k)
+				out.Labels[ik] = iv
+			} else if iv != v {
+				out.Labels[k] = iv
+			}
+		}
+	}
+	if out.Metric != nil {
+		out.Metric.MetricName = internString(out.Metric.MetricName)
+		out.Metric.Unit = internString(out.Metric.Unit)
+	}
+	if len(out.Object) == 0 {
+		out.Object = nil
+	} else if !out.objectSanitized {
+		out.Object = sanitizeRecordObject(out.Object)
+		out.objectSanitized = true
 	}
 	return out
 }

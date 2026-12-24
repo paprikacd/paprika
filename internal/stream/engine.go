@@ -522,6 +522,36 @@ func hasStructuredMetaFilter(f *Filter) bool {
 // 4. Updates Attention Controller activity scores & tier promotions.
 // 5. Fans out lock-free to matching subscribers and records OTel metrics/spans.
 func (e *Engine) Ingest(rec *Record) (stored Record, anomaly *AnomalyEvent) {
+	return e.ingest(rec, false, true)
+}
+
+// ingestOwned feeds a freshly constructed, caller-owned Record whose return
+// value is discarded by internal stream producers (PodLogTailer, K8sStreamer).
+// It interns strings in-place and skips the defensive return clone.
+func (e *Engine) ingestOwned(rec *Record) {
+	_, _ = e.ingest(rec, true, false)
+}
+
+func prepareIngestRecord(rec *Record, now time.Time, rollupCount uint32, owned bool) Record {
+	var work Record
+	if owned {
+		work = internRecordInPlace(rec)
+	} else {
+		work = cloneRecordInterned(rec)
+	}
+	if work.Timestamp.IsZero() {
+		work.Timestamp = now
+	}
+	if rollupCount > work.CoalescedCount {
+		work.CoalescedCount = rollupCount
+	}
+	if !work.metadataEnriched {
+		enrichRecordMetadata(&work)
+	}
+	return work
+}
+
+func (e *Engine) ingest(rec *Record, owned, wantReturn bool) (stored Record, anomaly *AnomalyEvent) {
 	if rec == nil || e.closed.Load() {
 		return Record{}, nil
 	}
@@ -537,14 +567,7 @@ func (e *Engine) Ingest(rec *Record) (stored Record, anomaly *AnomalyEvent) {
 		return Record{}, nil
 	}
 
-	work := cloneRecordInterned(rec)
-	if work.Timestamp.IsZero() {
-		work.Timestamp = now
-	}
-	if rollupCount > work.CoalescedCount {
-		work.CoalescedCount = rollupCount
-	}
-	enrichRecordMetadata(&work)
+	work := prepareIngestRecord(rec, now, rollupCount, owned)
 
 	anomaly = e.detector.Process(&work)
 	stored = e.horizon.appendOwned(&work)
@@ -560,6 +583,9 @@ func (e *Engine) Ingest(rec *Record) (stored Record, anomaly *AnomalyEvent) {
 
 	e.fanOut(&stored, anomalyRec, anomaly)
 	e.inst.RecordIngest(stored.Signal, stored.WireEncoding, stored.Severity, time.Since(start))
+	if !wantReturn {
+		return Record{}, anomaly
+	}
 	return cloneIfMutable(&stored), anomaly
 }
 
