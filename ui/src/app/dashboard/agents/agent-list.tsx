@@ -117,7 +117,7 @@ function AgentRow({ agent, showOwner, ended, selected, onSelect }: { agent: Conn
       <span className={cn("text-note leading-6", soon !== undefined && !ended ? "font-medium text-status-degraded-text" : "text-muted-foreground")}>
         {ended ? "Ended" : soon !== undefined ? `Ends ${inDays(soon)}` : renewed ? `Renewed ${renewed}` : "Not renewed yet"}
       </span>
-      <span className="col-span-2 text-note leading-[18px] text-(--text-secondary) md:sr-only">{can}</span>
+      <span className="col-span-2 -mr-3 truncate text-note leading-[18px] text-(--text-secondary) md:sr-only">{can}</span>
 
       {last ? (
         <i

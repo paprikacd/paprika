@@ -161,8 +161,8 @@ export function whatItCan(agent: ConnectedAgent, whose = "your"): string {
   const has = (scope: string) => agent.scopes.includes(scope)
   if (has("paprika:read") && has("paprika:observe")) {
     const both = `It can see ${whose} fleet and signals`
-    if (has("paprika:write")) return has("paprika:insights:write") ? `It can see and change ${whose} fleet and dashboards.` : `${both}, and change the fleet.`
-    return `${both}, and ${has("paprika:insights:write") ? "make dashboards" : "change nothing"}.`
+    if (has("paprika:write")) return has("paprika:insights:write") ? `It can see and change ${whose} fleet and dashboards.` : `${both} and change the fleet.`
+    return has("paprika:insights:write") ? `${both} and make dashboards.` : `${both}, and change nothing.`
   }
   return partsOf(agent).map((part) => whatItCanIn(part, agent, whose)).join(" ")
 }

@@ -44,8 +44,8 @@ describe("whatItCan", () => {
   it("says both when one connection covers the fleet and signals", () => {
     const both = ["paprika:read", "paprika:observe"]
     expect(whatItCan(agent(both))).toBe("It can see your fleet and signals, and change nothing.")
-    expect(whatItCan(agent([...both, "paprika:insights:write"]))).toBe("It can see your fleet and signals, and make dashboards.")
-    expect(whatItCan(agent([...both, "paprika:write"]))).toBe("It can see your fleet and signals, and change the fleet.")
+    expect(whatItCan(agent([...both, "paprika:insights:write"]))).toBe("It can see your fleet and signals and make dashboards.")
+    expect(whatItCan(agent([...both, "paprika:write"]))).toBe("It can see your fleet and signals and change the fleet.")
     expect(whatItCan(agent([...both, "paprika:write", "paprika:insights:write"]))).toBe("It can see and change your fleet and dashboards.")
     expect(whatItCan(agent(["paprika:observe"]))).toBe("It can read your signals, and change nothing.")
   })
