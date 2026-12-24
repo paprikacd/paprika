@@ -21,11 +21,10 @@ function linePaths(html: string) {
   return groups.flatMap(group => [...group.matchAll(/ d="([^"]+)"/g)].map(match => match[1]));
 }
 
-/** The stops of the first area gradient in the markup, in order. */
-function areaStops(html: string) {
-  const gradient = html.match(/<linearGradient[^>]*data-ts-key="gradient:area-gradient-0"[^>]*>([\s\S]*?)<\/linearGradient>/);
-  if (!gradient) return [];
-  return [...gradient[1].matchAll(/<stop [^>]*offset="([^"]+)"[^>]*stop-opacity="([^"]+)"/g)].map(match => ({ offset: match[1], opacity: Number(match[2]) }));
+/** The first area in the markup: how strongly it is filled, and the height of each of its corners from the top. */
+function area(html: string) {
+  const path = html.match(/<g[^>]*class="ts-chart__area"[^>]*>\s*<path[^>]*fill-opacity="([^"]+)"[^>]* d="([^"]+)"/);
+  return path && { opacity: Number(path[1]), heights: [...path[2].matchAll(/,([\d.]+)/g)].map(match => Number(match[1])) };
 }
 
 describe('lab time series through production\'s renderer', () => {
@@ -38,12 +37,16 @@ describe('lab time series through production\'s renderer', () => {
     for (const path of linePaths(html)) expect(path.match(/M/g) ?? []).toHaveLength(1);
   });
 
-  it('fades a negative series\' area to transparent at the zero line, not at its lowest value', () => {
+  it('fills a negative series\' area flat, from the zero line and not from its lowest value', () => {
     const negative: QueryResult = { series: [{ name: 'loss', labels: {}, points: [0, 1, 2].map(index => ({ timestamp: start + index * minute, value: -10 - index })) }] };
     const html = renderToStaticMarkup(createElement(WidgetVisualization, { widget: { ...widget, options: { display: 'area' } }, result: negative }));
-    const stops = areaStops(html);
-    // The top stop sits at the zero line, which for an all-negative run is the top of its fill.
-    expect(stops).toEqual([{ offset: '0%', opacity: 0 }, { offset: '100%', opacity: DEFAULT_AREA_OPACITY }]);
+    const fill = area(html);
+    expect(fill?.opacity).toBe(DEFAULT_AREA_OPACITY);
+    expect(html).not.toContain('linearGradient');
+    // The zero line is the top of an all-negative chart: three corners lie on it, and the other three on the samples.
+    const top = Math.min(...fill!.heights);
+    expect(fill!.heights.filter(height => height === top)).toHaveLength(3);
+    expect(fill!.heights.filter(height => height > top)).toHaveLength(3);
   });
 
   it('builds the same zero-anchored stops as the production gradient helper', () => {

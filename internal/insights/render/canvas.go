@@ -968,29 +968,6 @@ func blendAlphaOver(dst8 byte, effA, invA uint32) byte {
 	return byte(v)
 }
 
-func blendUniformRowOver(dstRow, maskRow []byte, col color.NRGBA) {
-	sr := uint32(col.R) * 0x101
-	sg := uint32(col.G) * 0x101
-	sb := uint32(col.B) * 0x101
-	sa := uint32(col.A) * 0x101
-	for x, ma8 := range maskRow {
-		if ma8 == 0 {
-			continue
-		}
-		ma := uint32(ma8) * 0x101
-		effA := (sa * ma) / 0xffff
-		if effA == 0 {
-			continue
-		}
-		i := x * 4
-		invA := 0xffff - effA
-		dstRow[i+0] = blendChannelOver(sr, dstRow[i+0], effA, invA)
-		dstRow[i+1] = blendChannelOver(sg, dstRow[i+1], effA, invA)
-		dstRow[i+2] = blendChannelOver(sb, dstRow[i+2], effA, invA)
-		dstRow[i+3] = blendAlphaOver(dstRow[i+3], effA, invA)
-	}
-}
-
 // MeasureText returns the width of s in logical CSS pixels.
 func (c *Canvas) MeasureText(s string, style TextStyle) float64 {
 	if s == "" {
