@@ -29,6 +29,8 @@ export interface ConsentRequest {
    * shapes, so the two must not collapse into one behaviour.
    */
   requestedScopes: string[] | null
+  /** What the surface can grant. Absent from servers older than this page. */
+  supportedScopes?: string[]
 }
 
 /**
@@ -43,13 +45,10 @@ export type ConsentRequestResult =
   | { ok: true; value: ConsentRequest }
   | { ok: false; reason: ConsentFailure; missing: string[] }
 
-export const SCOPE_READ = "paprika:read"
-export const SCOPE_WRITE = "paprika:write"
-
 /**
  * Parses the `scope` param into a ceiling. Returns `null` — no ceiling —
  * when the param is absent or blank, rather than defaulting to
- * `[SCOPE_READ]`: an omitted `scope` is not the same request as an explicit
+ * `["paprika:read"]`: an omitted `scope` is not the same request as an explicit
  * `scope=paprika:read`, and the two must be distinguishable so the UI can
  * still offer write as an opt-in when nothing was requested.
  */
@@ -84,6 +83,7 @@ export interface PendingAuthzResponse {
   code_challenge_method: string
   state: string
   scope?: string
+  scopes_supported?: string[]
 }
 
 function toConsentRequest(body: PendingAuthzResponse): ConsentRequest {
@@ -95,13 +95,14 @@ function toConsentRequest(body: PendingAuthzResponse): ConsentRequest {
     codeChallengeMethod: body.code_challenge_method,
     state: body.state,
     requestedScopes: scopesFromParam(body.scope ?? ""),
+    supportedScopes: body.scopes_supported,
   }
 }
 
 /**
  * Resolves `rid` (the only thing the consent page's URL carries now) to the
  * actual authorization request via the authenticated GET
- * /mcp/authorize/pending endpoint.
+ * <prefix>/authorize/pending endpoint of the surface it belongs to.
  *
  * The lookup goes through the console's session fetch, so a cached ID token
  * that expired since the console was last open is renewed from the browser
@@ -111,6 +112,7 @@ function toConsentRequest(body: PendingAuthzResponse): ConsentRequest {
  * classifies the outcome so the page can say what the human can do next.
  */
 export async function fetchPendingAuthz(
+  prefix: string,
   rid: string,
   request: (input: string, init: RequestInit, replaySafe: boolean) => Promise<Response>
 ): Promise<ConsentRequestResult> {
@@ -119,7 +121,7 @@ export async function fetchPendingAuthz(
 
   let res: Response
   try {
-    res = await request(`/mcp/authorize/pending?rid=${encodeURIComponent(rid)}`, {
+    res = await request(`${prefix}/authorize/pending?rid=${encodeURIComponent(rid)}`, {
       cache: "no-store",
       referrerPolicy: "no-referrer",
     }, true)

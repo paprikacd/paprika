@@ -93,11 +93,11 @@ function installFetch({
   consent?: () => { ok: boolean; status?: number; json: () => Promise<unknown> }
 } = {}) {
   const fetchMock = vi.fn((url: string) => {
-    if (url.startsWith("/mcp/authorize/pending")) {
+    if (/^\/(mcp|observe)\/authorize\/pending/.test(url)) {
       const status = pendingStatus ?? (pendingOk ? 200 : 400)
       return Promise.resolve({ ok: pendingStatus ? pendingStatus >= 200 && pendingStatus < 300 : pendingOk, status, json: async () => pendingBody })
     }
-    if (url === "/mcp/authorize/consent") {
+    if (/^\/(mcp|observe)\/authorize\/consent$/.test(url)) {
       return Promise.resolve(
         consent
           ? consent()
@@ -112,10 +112,14 @@ function installFetch({
 
 /** The POST /mcp/authorize/consent call, once the mock has recorded it. */
 function consentCall(fetchMock: ReturnType<typeof vi.fn>) {
-  const call = fetchMock.mock.calls.find(([url]) => url === "/mcp/authorize/consent")
+  const call = fetchMock.mock.calls.find(([url]) => url.endsWith("/authorize/consent"))
   if (!call) throw new Error("consent endpoint was never called")
   return call
 }
+
+/** The choice between looking and changing, when there is one. */
+const change = () => screen.getByRole("button", { name: "Look and change" })
+const noChoice = () => expect(screen.queryByRole("button", { name: "Look and change" })).not.toBeInTheDocument()
 
 beforeEach(() => {
   navigation.search = `rid=${RID}`
@@ -145,12 +149,22 @@ describe("MCP consent page", () => {
     expect(screen.getByText(/choose their own names, and Paprika does not check them/)).toBeInTheDocument()
   })
 
+  it("shows markup in a client's name or ID as plain text", async () => {
+    navigation.search = `surface=observe&rid=${RID}`
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, client_id: "<script>untrusted-client</script>", client_name: "<b>untrusted name</b>", scope: "paprika:observe", scopes_supported: ["paprika:observe"] } })
+    stubLocation()
+    render(<ConsentPage />)
+
+    expect(await screen.findByText("<script>untrusted-client</script>")).toBeInTheDocument()
+    expect(screen.getByText(/^It calls itself <b>untrusted name<\/b>/)).toBeInTheDocument()
+  })
+
   it("says nothing about a name when the client gave none", async () => {
     installFetch({ pendingBody: DEFAULT_PENDING })
     stubLocation()
     render(<ConsentPage />)
 
-    await screen.findByText(/see your fleet/i)
+    await screen.findByRole("heading", { name: "Your fleet" })
     expect(screen.getByText(/^It gives no name for itself/)).toBeInTheDocument()
   })
 
@@ -184,18 +198,10 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    await screen.findByText(/see your fleet/i)
-    // Defect 2: the read grant must not be communicated via a disabled
-    // checkbox — it should read as something granted, not as inert chrome.
-    expect(
-      screen.queryByRole("switch", { name: /see your fleet/i })
-    ).not.toBeInTheDocument()
-    expect(screen.getByText("Always")).toBeInTheDocument()
-
-    const writeCheckbox = screen.getByRole("switch", {
-      name: /change your fleet/i,
-    })
-    expect(writeCheckbox).not.toBeChecked()
+    await screen.findByRole("heading", { name: "Your fleet" })
+    expect(screen.getByRole("button", { name: "Look" })).toHaveAttribute("aria-pressed", "true")
+    expect(change()).toHaveAttribute("aria-pressed", "false")
+    expect(screen.getByText(/It can change nothing/)).toBeInTheDocument()
 
     await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
 
@@ -220,10 +226,8 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("switch", {
-      name: /change your fleet/i,
-    })
-    expect(writeCheckbox).not.toBeChecked()
+    await screen.findByRole("heading", { name: "Your fleet" })
+    expect(change()).toHaveAttribute("aria-pressed", "false")
 
     await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
 
@@ -240,13 +244,11 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("switch", {
-      name: /change your fleet/i,
-    })
-    await userEvent.click(writeCheckbox)
-    expect(writeCheckbox).toBeChecked()
+    await screen.findByRole("heading", { name: "Your fleet" })
+    await userEvent.click(change())
+    expect(change()).toHaveAttribute("aria-pressed", "true")
 
-    await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
+    await userEvent.click(screen.getByRole("button", { name: "Let it look and change" }))
 
     await waitFor(() => consentCall(fetchMock))
     const body = JSON.parse(consentCall(fetchMock)[1].body as string)
@@ -261,10 +263,8 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    await screen.findByText(/see your fleet/i)
-    expect(
-      screen.queryByRole("switch", { name: /change your fleet/i })
-    ).not.toBeInTheDocument()
+    await screen.findByRole("heading", { name: "Your fleet" })
+    noChoice()
 
     await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
 
@@ -281,10 +281,8 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("switch", {
-      name: /change your fleet/i,
-    })
-    expect(writeCheckbox).not.toBeChecked()
+    await screen.findByRole("heading", { name: "Your fleet" })
+    expect(change()).toHaveAttribute("aria-pressed", "false")
   })
 
   it("ticking write includes it in the request and shows a warning; unticking removes both", async () => {
@@ -295,32 +293,28 @@ describe("MCP consent page", () => {
 
     render(<ConsentPage />)
 
-    const writeCheckbox = await screen.findByRole("switch", {
-      name: /change your fleet/i,
-    })
-    expect(writeCheckbox).not.toBeChecked()
+    await screen.findByRole("heading", { name: "Your fleet" })
+    expect(change()).toHaveAttribute("aria-pressed", "false")
     expect(screen.queryByText(/approve or reject.*deployment gates/i)).not.toBeInTheDocument()
 
-    await userEvent.click(writeCheckbox)
-    expect(writeCheckbox).toBeChecked()
+    await userEvent.click(change())
     expect(screen.getByText(/approve or reject.*deployment gates/i)).toBeInTheDocument()
 
-    await userEvent.click(writeCheckbox)
-    expect(writeCheckbox).not.toBeChecked()
+    await userEvent.click(screen.getByRole("button", { name: "Look" }))
+    expect(change()).toHaveAttribute("aria-pressed", "false")
     expect(screen.queryByText(/approve or reject.*deployment gates/i)).not.toBeInTheDocument()
 
-    await userEvent.click(writeCheckbox)
+    await userEvent.click(change())
     await userEvent.click(screen.getByRole("button", { name: /^let it look/i }))
     await waitFor(() => consentCall(fetchMock))
     const bodyWithWrite = JSON.parse(consentCall(fetchMock)[1].body as string)
     expect(bodyWithWrite.scopes).toEqual(["paprika:read", "paprika:write"])
-
-    expect(await screen.findByText("See and change your fleet")).toBeInTheDocument()
   })
 
-  it("shows the branded approval handoff, then continues to the exact validated callback without exposing or storing it", async () => {
+  it("goes straight back to the exact validated callback, without exposing or storing it", async () => {
     const callback = "http://127.0.0.1:60077/callback/opaque?code=private-code&state=private-state"
     const fetchMock = installFetch({
+      pendingBody: { ...DEFAULT_PENDING, client_name: "Claude Code" },
       consent: () => ({ ok: true, json: async () => ({ redirectTo: callback }) }),
     })
     const location = stubLocation()
@@ -330,22 +324,62 @@ describe("MCP consent page", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^let it look/i }))
 
     expect(await screen.findByRole("heading", { name: "You let it in." })).toBeInTheDocument()
-    expect(screen.getByText("Access approved")).toBeInTheDocument()
-    expect(screen.getByText("paprika.benebsworth.com")).toBeInTheDocument()
-    expect(screen.getByText("ben@shorted.com.au")).toBeInTheDocument()
-    expect(screen.getByText("See your fleet")).toBeInTheDocument()
-    expect(screen.queryByText(/connection is complete/i)).toBeInTheDocument()
+    expect(location.href).toBe(callback)
+    expect(screen.getByText("Taking you back to Claude Code.")).toBeInTheDocument()
     expect(document.body.innerHTML).not.toContain("private-code")
     expect(document.body.innerHTML).not.toContain("private-state")
-    expect(location.href).toBe("")
     expect(store).not.toHaveBeenCalled()
     const [, init] = consentCall(fetchMock)
     expect(init.cache).toBe("no-store")
     expect(init.referrerPolicy).toBe("no-referrer")
 
-    await userEvent.click(screen.getByRole("button", { name: /^go back to/i }))
+    // A browser that stayed can still be sent on.
+    location.href = ""
+    await userEvent.click(screen.getByRole("button", { name: "Go back to Claude Code" }))
     expect(location.href).toBe(callback)
     expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("asks for Observe on Observe’s own endpoints, and starts with looking whatever was asked for", async () => {
+    navigation.search = `surface=observe&rid=${RID}`
+    const both = "paprika:observe paprika:insights:write"
+    const fetchMock = installFetch({ pendingBody: { ...DEFAULT_PENDING, scope: both, scopes_supported: both.split(" ") } })
+    stubLocation()
+    render(<ConsentPage />)
+
+    expect(await screen.findByRole("heading", { name: "Your signals" })).toBeInTheDocument()
+    expect(change()).toHaveAttribute("aria-pressed", "false")
+    await userEvent.click(change())
+    expect(screen.getByText(/make and change dashboards/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Let it look and change" }))
+
+    await waitFor(() => consentCall(fetchMock))
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`/observe/authorize/pending?rid=${RID}`, "/observe/authorize/consent"])
+    expect(JSON.parse(consentCall(fetchMock)[1].body as string).scopes).toEqual(both.split(" "))
+  })
+
+  it("keeps an Observe agent that asked for nothing in particular read-only", async () => {
+    navigation.search = `surface=observe&rid=${RID}`
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, scopes_supported: ["paprika:observe", "paprika:insights:write"] } })
+    render(<ConsentPage />)
+    await screen.findByRole("heading", { name: "Your signals" })
+    noChoice()
+  })
+
+  it("does not offer what the server can’t grant", async () => {
+    navigation.search = `surface=observe&rid=${RID}`
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, scope: "paprika:observe paprika:insights:write", scopes_supported: ["paprika:observe"] } })
+    render(<ConsentPage />)
+    await screen.findByRole("heading", { name: "Your signals" })
+    noChoice()
+  })
+
+  it.each(["__proto__", "constructor", "//evil.example", ""])("reads the surface %j as the fleet", async (surface) => {
+    navigation.search = new URLSearchParams({ surface, rid: RID }).toString()
+    const fetchMock = installFetch()
+    render(<ConsentPage />)
+    await screen.findByRole("heading", { name: "Your fleet" })
+    expect(fetchMock.mock.calls[0][0]).toBe(`/mcp/authorize/pending?rid=${RID}`)
   })
 
   it("does not show approved access when the handoff response is incomplete", async () => {

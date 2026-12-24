@@ -3,50 +3,46 @@
 import type { ReactNode } from "react"
 
 import { EntryAlert, entryBranchClass, entryButtonClass, EntryFrame, EntryIdentity } from "@/components/auth/entry-frame"
+import { Facts } from "@/components/line/section"
 import { Station } from "@/components/line/station"
-import { hollowTrack } from "@/components/line/track"
 import { ConsoleButton } from "@/components/ui/console-button"
+import { Seg } from "@/components/ui/seg"
 import type { AuthUser } from "@/lib/browser-session"
 import { returnAddress } from "@/lib/return-address"
 import { cn } from "@/lib/utils"
 
+import { scopesFor, type Area, type Level } from "./access"
 import type { ConsentRequest } from "./consent-request"
 
-/** What an agent may do, hanging from the line: solid once it is allowed. */
-function Permission({ name, scope, on, control, children }: { name: string; scope: string; on: boolean; control: ReactNode; children: ReactNode }) {
-  return (
-    <li className="relative border-b border-rule py-3.5 pl-[34px] first:border-t">
-      <i aria-hidden="true" className={cn(entryBranchClass, "top-[24.5px]", on ? "h-[5px] bg-line" : hollowTrack)} />
-      <Station state={on ? "done" : "next"} className="absolute top-[18px] left-0" />
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="font-cond text-board leading-7 font-semibold">{name}</h2>
-        {control}
-      </div>
-      <p className="text-[15px] leading-[21px] text-(--text-secondary)">
-        {children} <span className="font-mono text-[12.5px] whitespace-nowrap text-muted-foreground">{scope}</span>
-      </p>
-    </li>
-  )
-}
+const LEVELS = [
+  { value: "look", label: "Look" },
+  { value: "change", label: "Look and change" },
+] as const satisfies readonly { value: Level; label: string }[]
 
-/** A switch drawn as two stops: the knob is at one or the other. */
-function AllowSwitch({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (next: boolean) => void; disabled: boolean }) {
+/** What the agent may do here, hanging from the line, with the choice when there is one. */
+function AreaChoice({ area, level, onLevel, disabled }: {
+  area: Area
+  level: Level
+  /** Absent when looking is all that can be given. */
+  onLevel?: (next: Level) => void
+  disabled: boolean
+}) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-label={label}
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className="-my-1 inline-flex h-9 flex-none cursor-pointer items-center gap-[9px] font-medium disabled:cursor-wait pointer-coarse:-my-2 pointer-coarse:h-11"
-    >
-      <i aria-hidden="true" className="relative block h-[18px] w-10">
-        <i className={cn("absolute inset-x-0 top-[6.5px] h-[5px]", checked ? "bg-line" : "bg-ahead")} />
-        <i className={cn("absolute top-0 size-[18px] rounded-full", checked ? "right-0 bg-live" : "left-0 border-4 border-ahead bg-background")} />
-      </i>
-      {checked ? "Allowed" : "Off"}
-    </button>
+    <section aria-label={area.name} className="relative grid justify-items-start gap-2.5 border-y border-rule py-3.5 pl-[34px]">
+      <i aria-hidden="true" className={cn(entryBranchClass, "top-[24.5px] h-[5px] bg-line")} />
+      <Station state="done" className="absolute top-[18px] left-0" />
+      <h2 className="font-cond text-board leading-7 font-semibold">{area.name}</h2>
+      {onLevel ? (
+        <Seg<Level>
+          label={`What it may do with ${area.name.toLowerCase()}`}
+          value={level}
+          onValueChange={onLevel}
+          options={LEVELS.map((option) => ({ ...option, disabled }))}
+          className="h-9"
+        />
+      ) : null}
+      <p aria-live="polite" className="text-[15px] leading-[21px] text-(--text-secondary)">{area.say[level]}</p>
+    </section>
   )
 }
 
@@ -58,9 +54,9 @@ function AllowSwitch({ label, checked, onChange, disabled }: { label: string; ch
 export function ConsentReview({
   request,
   user,
-  writeOffered,
-  grantWrite,
-  onGrantWrite,
+  area,
+  level,
+  onLevel,
   isSubmitting,
   error,
   onAllow,
@@ -68,9 +64,9 @@ export function ConsentReview({
 }: {
   request: ConsentRequest
   user: AuthUser
-  writeOffered: boolean
-  grantWrite: boolean
-  onGrantWrite: (next: boolean) => void
+  area: Area
+  level: Level
+  onLevel?: (next: Level) => void
   isSubmitting: boolean
   error: string | null
   onAllow: () => void
@@ -81,7 +77,7 @@ export function ConsentReview({
   const calls = clientName ? `It calls itself ${clientName}` : "It gives no name for itself"
   const allow = (
     <ConsoleButton key="allow" tone={back.local ? "primary" : "secondary"} className={cn(entryButtonClass, back.local && "flex-1")} disabled={isSubmitting} onClick={onAllow}>
-      {isSubmitting ? "One moment…" : grantWrite ? "Let it look and change" : "Let it look"}
+      {isSubmitting ? "One moment…" : level === "change" ? "Let it look and change" : "Let it look"}
     </ConsoleButton>
   )
   const deny = (
@@ -104,35 +100,33 @@ export function ConsentReview({
         </p>
       )}
 
-      <ul aria-label="What it may do">
-        <Permission name="See your fleet" scope="paprika:read" on control={<span className="pt-1.5 text-note leading-[18px] text-muted-foreground">Always</span>}>
-          Applications, clusters, pipelines, rollouts, releases and logs.
-        </Permission>
-        {writeOffered ? (
-          <Permission
-            name="Change your fleet"
-            scope="paprika:write"
-            on={grantWrite}
-            control={<AllowSwitch label="Let it change your fleet" checked={grantWrite} onChange={onGrantWrite} disabled={isSubmitting} />}
-          >
-            {grantWrite
-              ? "As you, it can sync applications, approve or reject deployment gates, roll back releases, restart workloads, and control pipelines and rollouts: promote, abort, cancel, hold, resume, retry or skip steps."
-              : `${request.requestedScopes === null ? "It did not say what it needs." : "It asked for this."} It stays off unless you turn it on.`}
-          </Permission>
-        ) : null}
-      </ul>
+      <AreaChoice area={area} level={level} onLevel={onLevel} disabled={isSubmitting} />
 
       {error ? <EntryAlert>{error}</EntryAlert> : null}
       <div className="flex flex-wrap gap-2.5">{back.local ? [allow, deny] : [deny, allow]}</div>
 
-      <div className="grid gap-1 text-note leading-[18px] text-muted-foreground">
-        <p>It goes back to <span className="font-semibold text-foreground">{back.local ? "this computer" : back.host}</span></p>
-        <p className="font-mono text-[12.5px] break-all">{redirectUri}</p>
-        <p>It signed up as <span className="font-mono text-[12.5px] break-all">{clientId}</span></p>
-        <p className="mt-1.5">
-          Agents choose their own names, and Paprika does not check them. Allow this only if you just started connecting it.
+      <div className="grid gap-2.5 text-note leading-[18px] text-muted-foreground">
+        <p>
+          It goes back to <span className="font-semibold text-foreground">{back.local ? "this computer" : back.host}</span>. Agents
+          choose their own names, and Paprika does not check them, so allow this only if you just started connecting it.
         </p>
+        {/* A stranger's address is part of the question, so it stays open. */}
+        <details open={!back.local}>
+          <summary className="w-fit cursor-pointer font-medium text-foreground pointer-coarse:py-3">Its address and permissions</summary>
+          <Facts
+            className="mt-2 gap-x-3"
+            items={[
+              { label: "Goes to", value: <Code>{redirectUri}</Code> },
+              { label: "Signed up as", value: <Code>{clientId}</Code> },
+              { label: "Gets", value: <Code>{scopesFor(area, level).join(" ")}</Code> },
+            ]}
+          />
+        </details>
       </div>
     </EntryFrame>
   )
+}
+
+function Code({ children }: { children: ReactNode }) {
+  return <span className="font-mono text-[12.5px] break-all">{children}</span>
 }

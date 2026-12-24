@@ -28,8 +28,8 @@ Claude/Codex → https://paprika.example.com/observe/mcp     (HTTPRoute, /observ
                      ▼
        Deployment/<release>-observability-gateway
                      │  mcp.Server (RoutePrefix /observe, ScopeObserve + optional authoring,
-                     │  console resource extensions disabled, own embedded
-                     │  consent page at /observe/consent)
+                     │  console resource extensions disabled; /observe/consent
+                     │  hands over to the console's consent page)
                      ▼
        internal/observabilitygateway.Backend
                      │  per call: get ObservabilityProvider CR
@@ -540,9 +540,11 @@ discovery all work exactly like the fleet MCP surface, under `/observe/*`:
   and `/observe/.well-known/oauth-authorization-server` (the 401 challenge's
   `resource_metadata` points there; the host-root well-knowns remain the
   console surface's).
-- Consent: browsers are redirected to `/observe/consent`, a minimal
-  self-contained page embedded in the gateway binary. Unifying it with the
-  branded console consent page is follow-up work.
+- Consent: browsers are redirected through `/observe/consent` to the console's
+  own consent page, `/mcp/consent/?surface=observe`, the same one the fleet
+  surface uses. It offers **Look** (`paprika:observe`) and, where authoring is
+  configured and the agent asks for it, **Look and change** (adds
+  `paprika:insights:write`). It always starts on Look.
 - Agent access: `GET /observe/agents` lists and `DELETE /observe/agents/{id}`
   ends the access people have given agents here. The console's **Connected
   agents** page uses both. See [Connected agents](connected-agents.md).

@@ -35,7 +35,10 @@ temporary provider failures. Browser contexts start with no authentication;
 storage-state restoration uses only the session created by that test.
 
 Dashboard data is intentionally empty. This suite validates session behavior,
-not provider queries. It serves the real Observe and fleet consent pages with
-fixture pending requests and checks that overlapping sign-ins in other tabs
-do not change the pending consent destination. The separate Observe/MCP E2E
-suite validates consent approval and authoring behavior.
+not provider queries. The fleet and Observe MCP surfaces are the production
+servers with their real sign-in; what their tools read is made up (one
+application, one mock telemetry provider). Each scenario registers its own agent,
+which waits on a loopback address for the answer. The suite checks that the agent
+is let in with one press and can then only look, that it hears a refusal, and that
+overlapping sign-ins in other tabs do not change the pending consent destination.
+The separate Observe/MCP E2E suite validates authoring behavior.
