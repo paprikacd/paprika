@@ -4033,6 +4033,8 @@ func (r *ReleaseReconciler) runCanaryAnalysis(ctx context.Context, release *papr
 // release back, as OnFailure=rollback does.
 func (r *ReleaseReconciler) failCanaryAnalysis(ctx context.Context, release *paprikav1.Release, restore bool, message string, result *string) error {
 	log := logf.FromContext(ctx)
+	// A release that belongs to no application has no earlier one to go back to.
+	restore = restore && release.Labels[engine.ApplicationNameLabelKey] != ""
 	log.Info("Stopping canary: analysis failed", "release", release.Name, "restorePrevious", restore)
 	oldPhase := release.Status.Phase
 	release.Status.Phase = paprikav1.ReleaseFailed

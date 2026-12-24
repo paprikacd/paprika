@@ -31,6 +31,8 @@ func buildFailingCanary(t *testing.T, rollbackOnFail bool) (*ReleaseReconciler, 
 		},
 	}
 	r, _, release := buildCanaryReadinessReconciler(t, cfg, 1, 10, 40*time.Second, testLiveDeployment(2, 2, 2, 2, 2, 2))
+	release.Labels = map[string]string{engine.ApplicationNameLabelKey: "web"}
+	require.NoError(t, r.client.Update(t.Context(), release))
 	r.Analyzer = &releaseFakeAnalyzer{results: []analysis.Result{{Name: "errors", Type: "http", Passed: false, Message: "error rate 9%"}}}
 	return r, release
 }
@@ -67,12 +69,23 @@ func TestReleaseReconciler_failedCanaryCheckStopsTheRelease(t *testing.T) {
 	}
 }
 
+func TestReleaseReconciler_failedCanaryOutsideAnApplicationStaysFailed(t *testing.T) {
+	t.Parallel()
+	r, release := buildFailingCanary(t, true)
+	release.Labels = nil
+	require.NoError(t, r.client.Update(t.Context(), release))
+	var result string
+	_, err := r.reconcileCanary(t.Context(), release, time.Now(), &result)
+	require.NoError(t, err)
+	got := storedRelease(t, r, "web-release")
+	require.Equal(t, pipelinesv1alpha1.ReleaseFailed, got.Status.Phase)
+	require.False(t, r.shouldRollback(got), "there is no earlier release to look for")
+}
+
 func TestReleaseReconciler_rollbackReturnsTrafficAndManifests(t *testing.T) {
 	t.Parallel()
 	r, release := buildFailingCanary(t, true)
 	ctx := t.Context()
-	release.Labels = map[string]string{engine.ApplicationNameLabelKey: "web"}
-	require.NoError(t, r.client.Update(ctx, release))
 	previous := &pipelinesv1alpha1.Release{
 		ObjectMeta: metav1.ObjectMeta{Name: "web-release-0", Namespace: "default", Labels: release.Labels},
 		Spec:       pipelinesv1alpha1.ReleaseSpec{Target: "web-stage"},
