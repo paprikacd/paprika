@@ -1,3 +1,5 @@
+import { steer } from './fleet.js';
+
 // The canary example. rolloutState is the whole of its logic: a kind of release and a step in, everything on screen out.
 export const WEIGHTS = [0, 10, 25, 50, 100];
 const LAST = WEIGHTS.length - 1;
@@ -32,7 +34,6 @@ export function rolloutState(example, step) {
     failed,
     share,
     steps: WEIGHTS.map((_, index) => stepAt(index, step, failed)),
-    shares: WEIGHTS.map((weight, index) => (failed && index > step ? 0 : weight)),
     checks: { pods: check, http: check, restarts: check, query: failed ? ['failed', example === 'empty' ? 'No data' : 'Failed'] : check },
     query: failed ? QUERY[example] : QUERY.ok,
     note: noteFor(example, step, failed),
@@ -40,20 +41,8 @@ export function rolloutState(example, step) {
   };
 }
 
-// The canary's share as the top edge of the poppies: five steps of the same width, each with a soft rise at its start.
-// It always has the same number of points, so one shape can ease into the next.
-export function poppyEdge(shares) {
-  const points = [];
-  shares.forEach((share, index) => {
-    const before = index ? shares[index - 1] : 0;
-    for (let part = 0; part <= 8; part += 1) {
-      const t = part / 8;
-      const rise = t * t * (3 - 2 * t);
-      points.push(`${(index * 20 + t * 5).toFixed(2)}% ${(100 - (before + (share - before) * rise)).toFixed(2)}%`);
-    }
-  });
-  return `polygon(${[...points, `100% ${100 - shares.at(-1)}%`, '100% 100%', '0% 100%'].join(', ')})`;
-}
+// What the picture shows: the canary's share at each step so far. A step still to come is -1.
+export const sharesSoFar = ({ step, failed }) => WEIGHTS.map((weight, index) => (index > step ? -1 : failed && index === step ? 0 : weight / 100));
 
 export function initRollout() {
   const root = document.querySelector('[data-rollout]');
@@ -65,18 +54,15 @@ export function initRollout() {
 
   const draw = () => {
     const state = rolloutState(example, step);
-    const tagAt = Math.max(step, 1);
     part('share').textContent = `${state.share}%`;
     part('share-word').textContent = state.failed ? 'of traffic, after the rollback' : 'of traffic is on the canary';
     state.steps.forEach(([name, word], index) => {
       steps[index].dataset.state = name;
       steps[index].querySelector('.pl-step-word').textContent = word;
     });
-    part('poppies').style.clipPath = poppyEdge(state.shares);
-    part('ahead').style.left = state.failed ? '100%' : `${(step + 1) * 20}%`;
+    steer('share', { share: sharesSoFar(state) });
     part('tag').classList.toggle('is-off', step === 0);
-    part('tag').style.left = `${tagAt * 20 + (tagAt === LAST ? 0 : 5)}%`;
-    part('tag').style.bottom = `${Math.min(state.shares[tagAt], 88)}%`;
+    part('tag').style.left = `${Math.max(step, 1) * 20}%`;
     part('note').textContent = state.note;
     part('query').textContent = state.query;
     for (const [name, [status, word]] of Object.entries(state.checks)) {

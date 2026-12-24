@@ -22,6 +22,9 @@ const BUDGET = {
   png: 300 * 1024,
   image: 400 * 1024,
 };
+// The chart wall's own module (ui/packages/insights/lab/src/wall), measured on 2026-12-23: JS 3,189,644 B, CSS 381,567 B.
+// Each limit is the measurement plus 10%. It loads when a reader comes near the wall, never with the page.
+const WALL_BUDGET = { js: 3508608, css: 419724 };
 const FONT = /\.(ttf|otf|woff2?)$/;
 const IMAGE = /\.(png|webp|jpe?g|gif|svg|avif)$/;
 
@@ -63,21 +66,30 @@ function verifyGallery(chartsDir) {
   return verifyGallerySize(chartsDir);
 }
 
+// The charts themselves: one module with its on-demand chunks and one stylesheet.
+function verifyWall(dir) {
+  for (const asset of ['wall.js', 'style.css']) assert.ok(existsSync(join(dir, asset)), `Missing chart wall asset: line/charts/${asset}`);
+  const bytes = (ending) => walk(dir).filter((path) => path.endsWith(ending)).reduce((total, path) => total + statSync(path).size, 0);
+  const [js, css] = [bytes('.js'), bytes('.css')];
+  assert.ok(js <= WALL_BUDGET.js, `The chart wall's JavaScript is ${js} B; the limit is ${WALL_BUDGET.js} B`);
+  assert.ok(css <= WALL_BUDGET.css, `The chart wall's stylesheet is ${css} B; the limit is ${WALL_BUDGET.css} B`);
+}
+
 function verifyLanding(dest) {
   const landing = readFileSync(join(dest, 'index.html'), 'utf8');
   assert.match(landing, /id="charts"/, 'Missing the chart wall section');
   assert.ok(landing.includes('href="./charts/"'), 'The chart wall must link the full catalogue');
 
-  // The wall shows each type in the product's chart browser once, with a drawing in it.
+  // The wall shows each type in the product's chart browser once, under one of its groups.
   const browser = readFileSync(join(project, 'ui/packages/insights/src/chart-browser/chart-types.ts'), 'utf8');
   const types = [...browser.matchAll(/^  "?([a-z][a-z0-9-]+)"?: \{\n    group: "/gm)].map((match) => match[1]).sort();
-  const tiles = [...landing.matchAll(/<div class="cw-c [^>]*data-chart="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)];
+  const tiles = [...landing.matchAll(/<li class="wx-tile" data-chart="([^"]+)" data-group="([^"]+)"/g)];
   assert.ok(types.length > 0, 'chart-types.ts no longer lists its types by name');
   assert.deepEqual(tiles.map((match) => match[1]).sort(), types, 'The chart wall and the chart browser list different types');
-  for (const [, type, tile] of tiles) assert.match(tile, /<div class="ck [^"]+"><\w+/, `The wall has no drawing for ${type}`);
+  for (const [, type, group] of tiles) assert.ok(landing.includes(`data-wall-group="${group}"`), `The wall cannot be filtered to ${type}`);
   assert.equal(Number(landing.match(/<span data-chart-count>(\d+)<\/span>/)?.[1]), types.length, 'The landing page states the wrong number of chart types');
   assert.ok(landing.includes(`data-show-all>Show all ${types.length}</button>`), 'The wall button states the wrong number of chart types');
-  for (const asset of ['charts.js', 'charts.css']) assert.ok(existsSync(join(dest, 'line', asset)), `Missing chart wall asset: line/${asset}`);
+  verifyWall(join(dest, 'line/charts'));
   assert.ok(existsSync(join(dest, '.nojekyll')), 'GitHub Pages must serve generated assets without Jekyll filters');
   verifyGallery(join(dest, 'charts'));
   return tiles.length;

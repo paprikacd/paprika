@@ -86,6 +86,60 @@ const figures = [
       { label: 'Trigger & record', icon: 'metric', lines: ['CEL rules + OpenAPI v3', 'Pre/post horizon ring', 'Persistent disk-gzip LRU'] },
       { label: 'Guard & inspect', icon: 'shield', lines: ['Canary vs stable diff', 'Fleet wave breakers', '60fps Worker UI + MCP'] },
     ], note: ['Metadata watches avoid full CRD JSON until an entity heats up or a trigger matches.', 'Inspect sealed capsules alongside live workload health and drift.'] },
+  { id: 'unified-control-plane', title: 'One control plane, focused roles', subtitle: 'A modular monolith shares one Kubernetes CRD model across delivery and telemetry.',
+    cards: [
+      { label: 'Shared model', icon: 'document', lines: ['Application + Release', 'Stage + Pipeline CRDs', 'Cluster + Provider CRDs'] },
+      { label: 'Focused roles', icon: 'cluster', lines: ['operator + repo-server', 'api-server + webhook', 'gateway + insights'] },
+      { label: 'Open backends', icon: 'database', lines: ['Prometheus + Loki + Tempo', 'Pyroscope + OpenCost', 'Istio + Gateway API'] },
+    ], note: ['Consolidate navigation, RBAC, and identity without replacing existing storage backends.', 'Each deployment scales and fails independently while speaking one resource contract.'] },
+  { id: 'ttd-ttr-incident-loop', title: 'Remove the incident navigation tax', subtitle: 'Link anomalies, pinned releases, logs, and dashboards along one operational path.',
+    cards: [
+      { label: 'Detect fast (TTD)', icon: 'metric', lines: ['Activity-scored stream', 'CEL CRD & SLO triggers', 'Frozen pre-window ring'] },
+      { label: 'Jump in context', icon: 'routing', lines: ['Anomaly to Application', 'Pinned Release SHA + diff', 'Exact-ID logs & traces'] },
+      { label: 'Resolve safely (TTR)', icon: 'check', lines: ['Compare canary vs stable', 'Inspect Flight Recorder', 'Deterministic rollback'] },
+    ], note: ['One shared entity key replaces copying pod names across six disconnected tabs.', 'Both humans in the console and agents over MCP traverse the same links.'] },
+  { id: 'platform-evolution', title: 'From GitOps operator to one line', subtitle: 'Each capability grew from a real operational gap observed on live clusters.',
+    cards: [
+      { label: 'Core delivery', icon: 'document', lines: ['Health vs drift split', 'SHA-pinned Releases', 'Canary + Blue-Green'] },
+      { label: 'Truthful observe', icon: 'dashboard', lines: ['36 in-tree chart types', '9 coverage states', 'Split-audience MCP'] },
+      { label: 'Scale & stream', icon: 'cluster', lines: ['100-cluster protobuf', 'Flight Recorder LRU', 'Live pprof hardening'] },
+    ], note: ['Every addition stays anchored to Kubernetes CRDs and verified against live clusters.', 'Design decisions are backed by contract tests and measured runtime profiles.'] },
+  { id: 'split-audience-mcp', title: 'Separate agent permissions by audience', subtitle: 'Keep fleet mutations and telemetry reads on distinct OAuth 2.1 surfaces.',
+    cards: [
+      { label: 'Fleet (/mcp)', icon: 'cluster', lines: ['Fleet health & drift', 'Flight Recorder reads', 'Gated release actions'] },
+      { label: 'Observe (/observe)', icon: 'dashboard', lines: ['paprika:observe reads', 'insights:write ETag', 'Render & verify loop'] },
+      { label: 'Caller RBAC', icon: 'shield', lines: ['OAuth 2.1 + PKCE flow', 'Zero pasted tokens', 'Human K8s permissions'] },
+    ], note: ['A read-only observability token cannot mutate clusters or trigger rollouts.', 'Agents never outrun the signed-in human operator\'s Kubernetes RBAC.'] },
+  { id: 'operator-pprof-hardening', title: 'Profile Go operators under live load', subtitle: 'Measure real production allocations before optimizing controller hot paths.',
+    cards: [
+      { label: 'Measure live', icon: 'metric', lines: ['CPU & allocs pprof', 'Steady-state RSS', 'Real VKE workloads'] },
+      { label: 'Cut hot paths', icon: 'routing', lines: ['0-alloc diff & CEL', 'Table & Limit:1 count', 'RawPatch status tick'] },
+      { label: 'Verify gains', icon: 'check', lines: ['70% lower manager RSS', '98% fewer PNG allocs', 'Race & soak CI gates'] },
+    ], note: ['Synthetic microbenchmarks miss status-echo loops and informer pagination bugs.', 'Pair live production pprof captures with deterministic Go benchmarks.'] },
+  { id: 'sandbox-execution-fencing', title: 'Fence untrusted runs safely', subtitle: 'Route untrusted CI or agent steps to provider-backed sandboxes on demand.',
+    cards: [
+      { label: 'Policy & quota', icon: 'shield', lines: ['AppProject namespaces', 'Restricted/deny egress', 'CPU, RAM & spend caps'] },
+      { label: 'Fenced dispatch', icon: 'routing', lines: ['Finalizer before call', 'UID + leaseEpoch lock', 'Block RunUnknown retry'] },
+      { label: 'Clean teardown', icon: 'check', lines: ['Orphan sweeper by UID', 'Same-ns Artifact CRs', 'K8s Jobs stay default'] },
+    ], note: ['Standard Kubernetes Jobs remain the default for trusted pipeline steps.', 'Opt-in annotations route untrusted execution through fenced Sandbox CRDs.'] },
+  { id: 'one-line-console', title: 'Draw the console as one line', subtitle: 'Keep healthy workloads quiet and reserve paprika red strictly for what is live.',
+    cards: [
+      { label: 'Signal Line', icon: 'routing', lines: ['Ink & paper surface', 'Red only for live state', '2px rules, zero cards'] },
+      { label: 'Shared parts', icon: 'dashboard', lines: ['PageHead + LineState', 'StatusPill + Station', 'Shape + colour + word'] },
+      { label: 'Honest values', icon: 'check', lines: ['State first, not fluff', 'Missing named missing', 'Real series only'] },
+    ], note: ['Healthy stays quiet so degraded releases and active rollouts stand out immediately.', 'Barlow Condensed, Barlow, and JetBrains Mono keep every screen legible at 1440px and 390px.'] },
+  { id: 'canary-rollback-gate', title: 'Fail closed on canary signals', subtitle: 'Shift Gateway API or Istio weights only when real telemetry proves health.',
+    cards: [
+      { label: 'Route traffic', icon: 'routing', lines: ['Istio VirtualService', 'Gateway API HTTPRoute', 'Step weight intervals'] },
+      { label: 'Verify signals', icon: 'metric', lines: ['Prometheus & CEL checks', 'Canary vs stable diff', 'Missing data != healthy'] },
+      { label: 'Safe recovery', icon: 'shield', lines: ['Auto-halt on breach', 'Pinned prior SHA', 'No auto-sync fight'] },
+    ], note: ['Zero-traffic or missing-scrape windows stay undefined instead of silently promoting.', 'Deterministic Rollback restores the previous pinned Release snapshot cleanly.'] },
+  { id: 'ring-contagion-breaker', title: 'Promote one SHA across rings', subtitle: 'Isolate failure domains across staging and production clusters with wave breakers.',
+    cards: [
+      { label: 'Pin once', icon: 'document', lines: ['Resolve commit SHA', 'Stamp Template spec', 'Zero rebuild skew'] },
+      { label: 'Advance rings', icon: 'cluster', lines: ['Dev -> Staging -> Prod', 'Direct or agent mode', 'AppProject boundaries'] },
+      { label: 'Stop contagion', icon: 'shield', lines: ['Multi-cluster stream', 'Fleet Contagion Radar', 'Trip wave breaker early'] },
+    ], note: ['Every ring deploys the exact same pinned commit SHA without re-resolving branches.', 'An anomaly in ring 1 halts downstream waves before prod rings are touched.'] },
 ];
 
 function renderFigure(figure, mobile) {
@@ -136,7 +190,10 @@ for (const figure of figures) {
 }
 const reused = ['deployment', 'pipeline-running', 'promotion', 'evidence'];
 const sources = [...figures.map(f => ({ id: f.id, directory: output })), ...reused.map(id => ({ id, directory: join(root, 'landing/diagrams') }))];
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
+});
 const dimensions = {};
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });

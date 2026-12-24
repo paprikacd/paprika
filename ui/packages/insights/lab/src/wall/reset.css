@@ -1,0 +1,37 @@
+/* The base styles the console's components expect (Tailwind's preflight), held to the charts: the page around them keeps
+   its own. A chart's root and its tooltips' root carry data-chart-scope. */
+@layer theme, base, utilities;
+@layer base {
+  :where([data-chart-scope]) {
+    line-height: 1.5;
+    tab-size: 4;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where([data-chart-scope]) :where(*, ::before, ::after) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid;
+  }
+  :where([data-chart-scope]) :where(h1, h2, h3, h4, h5, h6) { font-size: inherit; font-weight: inherit; }
+  :where([data-chart-scope]) :where(b, strong) { font-weight: bolder; }
+  :where([data-chart-scope]) :where(small) { font-size: 80%; }
+  :where([data-chart-scope]) :where(code, kbd, samp, pre) { font-family: var(--font-mono); font-size: 1em; }
+  :where([data-chart-scope]) :where(hr) { height: 0; color: inherit; border-top-width: 1px; }
+  :where([data-chart-scope]) :where(table) { text-indent: 0; border-color: inherit; border-collapse: collapse; }
+  :where([data-chart-scope]) :where(ol, ul, menu) { list-style: none; }
+  :where([data-chart-scope]) :where(img, svg, video, canvas) { display: block; vertical-align: middle; }
+  :where([data-chart-scope]) :where(img, video) { max-width: 100%; height: auto; }
+  :where([data-chart-scope]) :where(button, input, select, optgroup, textarea) {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+    border-radius: 0;
+    background-color: transparent;
+    opacity: 1;
+  }
+  :where([data-chart-scope]) :where(button) { appearance: button; }
+}
+/* The page colours its links outside any layer, so this has to as well. */
+:where([data-chart-scope]) a { color: inherit; text-decoration: inherit; }
+:where([data-chart-scope]) a:hover { color: inherit; }

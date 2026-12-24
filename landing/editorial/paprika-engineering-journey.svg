@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">The journey building Paprika from a GitOps operator to a unified Kubernetes control plane</title>
+<desc id="art-desc">Five-station engineering timeline showing Paprika's evolution from core GitOps CRDs and health-vs-drift separation, through Insights and 36 in-tree charts, split-audience OAuth MCP, multi-cluster Stream and Flight Recorder, to live pprof performance hardening and the One Line console.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1b344a"/><stop offset="1" stop-color="#102233"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#e8b86d" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">12 / ENGINEERING JOURNEY</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ARCHITECTURE</text>
+
+ <!-- The One Line horizontal route across all 5 milestones -->
+ <line x1="90" y1="210" x2="1110" y2="210" stroke="#8bb4ce" stroke-width="4"/>
+
+ <!-- Station 1 -->
+ <circle cx="152" cy="210" r="11" fill="#0f2131" stroke="#9cc4e0" stroke-width="4"/>
+ <rect x="64" y="252" width="196" height="252" fill="#172d40" stroke="#769cb8" stroke-width="1.6"/>
+ <text x="82" y="282" font-size="12" font-weight="700" letter-spacing="2" fill="#9cc4e0">STAGE 01</text>
+ <text x="82" y="310" font-size="18" font-weight="700" fill="#eef6fc">GitOps Core</text>
+ <path d="M82 326H242" stroke="#4d708c"/>
+ <text x="82" y="354" font-size="12.5" fill="#c0d7e8">Application, Release,</text>
+ <text x="82" y="374" font-size="12.5" fill="#c0d7e8">Stage &amp; Template CRDs</text>
+ <text x="82" y="406" font-size="12.5" fill="#91d3bf">Health vs drift split</text>
+ <text x="82" y="428" font-size="12.5" fill="#c0d7e8">SHA-pinned snapshots</text>
+ <text x="82" y="450" font-size="12.5" fill="#c0d7e8">Canary + Blue-Green</text>
+ <text x="82" y="484" font-size="11.5" fill="#8ea9be">16 v1beta1 CRDs</text>
+
+ <!-- Station 2 -->
+ <circle cx="376" cy="210" r="11" fill="#0f2131" stroke="#91d3bf" stroke-width="4"/>
+ <rect x="278" y="252" width="196" height="252" fill="#172d40" stroke="#91d3bf" stroke-width="1.6"/>
+ <text x="296" y="282" font-size="12" font-weight="700" letter-spacing="2" fill="#91d3bf">STAGE 02</text>
+ <text x="296" y="310" font-size="18" font-weight="700" fill="#eef6fc">Paprika Insights</text>
+ <path d="M296 326H456" stroke="#4d708c"/>
+ <text x="296" y="354" font-size="12.5" fill="#c0d7e8">36 in-tree SVG charts</text>
+ <text x="296" y="374" font-size="12.5" fill="#c0d7e8">1:1 pure-Go renderer</text>
+ <text x="296" y="406" font-size="12.5" fill="#91d3bf">9 coverage states</text>
+ <text x="296" y="428" font-size="12.5" fill="#c0d7e8">Loki, Tempo, Pyroscope</text>
+ <text x="296" y="450" font-size="12.5" fill="#c0d7e8">OpenCost &amp; SLO burn</text>
+ <text x="296" y="484" font-size="11.5" fill="#8ea9be">Exact-ETag co-authoring</text>
+
+ <!-- Station 3 -->
+ <circle cx="600" cy="210" r="11" fill="#0f2131" stroke="#e8b86d" stroke-width="4"/>
+ <rect x="492" y="252" width="216" height="252" fill="#1b344a" stroke="#e8b86d" stroke-width="1.8"/>
+ <text x="510" y="282" font-size="12" font-weight="700" letter-spacing="2" fill="#f3d49b">STAGE 03</text>
+ <text x="510" y="310" font-size="18" font-weight="700" fill="#eef6fc">Split-Audience MCP</text>
+ <path d="M510 326H690" stroke="#5c7e99"/>
+ <text x="510" y="354" font-size="12.5" fill="#c0d7e8">/mcp for fleet delivery</text>
+ <text x="510" y="374" font-size="12.5" fill="#c0d7e8">/observe/mcp telemetry</text>
+ <text x="510" y="406" font-size="12.5" fill="#f3d49b">Caller-delegated RBAC</text>
+ <text x="510" y="428" font-size="12.5" fill="#c0d7e8">Separate OAuth tokens</text>
+ <text x="510" y="450" font-size="12.5" fill="#c0d7e8">Verify via render_chart</text>
+ <text x="510" y="484" font-size="11.5" fill="#8ea9be">Humans + agents aligned</text>
+
+ <!-- Station 4 -->
+ <circle cx="824" cy="210" r="11" fill="#0f2131" stroke="#9cc4e0" stroke-width="4"/>
+ <rect x="726" y="252" width="196" height="252" fill="#172d40" stroke="#8bb4ce" stroke-width="1.6"/>
+ <text x="744" y="282" font-size="12" font-weight="700" letter-spacing="2" fill="#9cc4e0">STAGE 04</text>
+ <text x="744" y="310" font-size="18" font-weight="700" fill="#eef6fc">Paprika Stream</text>
+ <path d="M744 326H904" stroke="#4d708c"/>
+ <text x="744" y="354" font-size="12.5" fill="#c0d7e8">100 clusters · 10 CRDs</text>
+ <text x="744" y="374" font-size="12.5" fill="#c0d7e8">Protobuf + metadata</text>
+ <text x="744" y="406" font-size="12.5" fill="#91d3bf">Flight Recorder LRU</text>
+ <text x="744" y="428" font-size="12.5" fill="#c0d7e8">OpenAPI v3 CEL rules</text>
+ <text x="744" y="450" font-size="12.5" fill="#c0d7e8">Rollout Guardian</text>
+ <text x="744" y="484" font-size="11.5" fill="#8ea9be">60fps Worker UI + TUI</text>
+
+ <!-- Station 5 -->
+ <circle cx="1048" cy="210" r="13" fill="#e58f73" stroke="#eef6fc" stroke-width="3"/>
+ <rect x="940" y="252" width="196" height="252" fill="#1c354c" stroke="#e58f73" stroke-width="2"/>
+ <text x="958" y="282" font-size="12" font-weight="700" letter-spacing="2" fill="#f0a891">STAGE 05 · NOW</text>
+ <text x="958" y="310" font-size="18" font-weight="700" fill="#eef6fc">Hardening &amp; Line</text>
+ <path d="M958 326H1118" stroke="#6c8fa9"/>
+ <text x="958" y="354" font-size="12.5" fill="#c0d7e8">6 live pprof passes</text>
+ <text x="958" y="374" font-size="12.5" fill="#c0d7e8">-70% controller RSS</text>
+ <text x="958" y="406" font-size="12.5" fill="#f0a891">0-alloc diff engine</text>
+ <text x="958" y="428" font-size="12.5" fill="#c0d7e8">&gt;100x faster CEL eval</text>
+ <text x="958" y="450" font-size="12.5" fill="#c0d7e8">One Line console UI</text>
+ <text x="958" y="484" font-size="11.5" fill="#f0a891">Dogfooded on Omega</text>
+
+ <!-- Top station labels -->
+ <text x="152" y="178" font-size="12.5" font-weight="700" text-anchor="middle" fill="#9cc4e0">DELIVERY</text>
+ <text x="376" y="178" font-size="12.5" font-weight="700" text-anchor="middle" fill="#91d3bf">OBSERVE</text>
+ <text x="600" y="178" font-size="12.5" font-weight="700" text-anchor="middle" fill="#f3d49b">GOVERNED AI</text>
+ <text x="824" y="178" font-size="12.5" font-weight="700" text-anchor="middle" fill="#9cc4e0">REAL-TIME</text>
+ <text x="1048" y="178" font-size="12.5" font-weight="700" text-anchor="middle" fill="#f0a891">PRODUCTION SCALE</text>
+
+ <!-- Bottom summary strip -->
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="558">BUILT IN GO + K8S CRDS</text>
+  <text x="376" y="558">PROFILED ON LIVE VKE</text>
+  <text x="676" y="558">ZERO CHART BLOAT</text>
+  <text x="920" y="558">ONE CONTINUOUS LINE</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">JOURNEY / ARCHITECTURE / LIVE PROFILING / UNIFIED CONTROL PLANE</text>
+ <path d="M990 628H1136" stroke="#e8b86d" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>

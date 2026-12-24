@@ -170,21 +170,41 @@ async function visit(page, path) {
   await identity(page, path);
 }
 
-async function stillLoaded(page, selector) {
-  const still = page.locator(`${selector} img:visible`).first();
-  await still.scrollIntoViewIfNeeded();
-  await page.waitForFunction((query) => [...document.querySelectorAll(`${query} img`)]
-    .some((image) => getComputedStyle(image).display !== 'none' && image.complete && image.naturalWidth > 0), selector);
+// A picture is there when its canvas has drawn, or, without WebGL or scripts, when its still has loaded.
+async function pictureShows(page, selector) {
+  await page.locator(selector).first().scrollIntoViewIfNeeded();
+  await page.waitForFunction((query) => {
+    const box = document.querySelector(query);
+    return box.querySelector('.pl-fleet.is-on') || [...box.querySelectorAll('img')]
+      .some((image) => getComputedStyle(image).display !== 'none' && image.complete && image.naturalWidth > 0);
+  }, selector);
 }
 
-// The front page: every still loads, every example answers, and the keyboard can leave a chart it opened.
+// The switch may wait a frame for a view transition, so the page is read once it has changed.
+async function switchTheme(page, theme) {
+  await page.locator('[data-theme-toggle]').click();
+  await page.waitForFunction((expected) => document.documentElement.dataset.theme === expected, theme);
+}
+
+// Charts draw in the page after their code has arrived: a chart has drawn once its frame is no longer busy. None may end in an error.
+async function chartsDraw(scope, least) {
+  const frames = scope.locator('[data-widget-id]');
+  await frames.nth(least - 1).waitFor({ state: 'visible', timeout: 30000 });
+  const loading = scope.locator('[data-widget-id] [aria-busy="true"]');
+  const until = Date.now() + 30000;
+  while (await loading.count() && Date.now() < until) await scope.page().waitForTimeout(100);
+  assert.equal(await loading.count(), 0, 'Every chart finishes loading');
+  assert.equal(await scope.getByText(/Widget plugin unavailable|Could not (load|draw|query)/).count(), 0, 'Every chart draws');
+}
+
+// The front page: every picture shows, every example answers, and the keyboard can leave a chart it opened.
 async function frontPage(page, device) {
   const shot = async (selector, name) => {
     const part = page.locator(selector);
     await part.scrollIntoViewIfNeeded();
     await part.screenshot({ path: resolve(artifacts, `${device}-${name}.png`), animations: 'disabled' });
   };
-  for (const picture of ['.pl-field .pl-art', '.pl-mown', '.pl-crop', '.pl-hills', '.pl-gate', '.pl-foot-pic']) await stillLoaded(page, picture);
+  for (const picture of ['.pl-field .pl-art', '.pl-board-field-pic', '.pl-crop .pl-art', '.pl-gate .pl-art', '.pl-foot-pic .pl-art']) await pictureShows(page, picture);
 
   const pipelines = page.locator('#pipelines');
   await pipelines.getByRole('button', { name: 'Policy test fails' }).click();
@@ -216,24 +236,46 @@ async function frontPage(page, device) {
   await shot('#runtimes', 'runtimes');
 
   const wall = page.locator('[data-chart-wall]');
-  assert.equal(await wall.locator('.cw-c:visible').count(), device === 'mobile' ? 7 : 14, 'The wall starts with a first screen of charts');
+  const tiles = wall.locator('.wx-tile');
+  await wall.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => 'ready' in document.querySelector('[data-chart-wall]').dataset, null, { timeout: 30000 });
+  await chartsDraw(wall, 3);
+  assert(await tiles.locator('visible=true').count() < await tiles.count(), 'The wall starts with a first screen of charts');
   await shot('#insights', 'insights');
   await wall.locator('[data-wall-group="kubernetes"]').click();
-  assert(await wall.locator('.cw-c:visible').evaluateAll((tiles) => tiles.length > 0 && tiles.every((tile) => tile.dataset.group === 'kubernetes')));
+  assert(await wall.locator('.wx-tile:visible').evaluateAll((shown) => shown.length > 0 && shown.every((tile) => tile.dataset.group === 'kubernetes')));
   await wall.locator('[data-wall-group="all"]').click();
   await page.locator('[data-show-all]').click();
-  assert.equal(await wall.locator('.cw-c:visible').count(), await wall.locator('.cw-c').count(), 'Show all shows every chart');
-  await wall.getByRole('button', { name: 'Ember' }).click();
-  const enlarge = wall.locator('[data-enlarge]').first();
-  await enlarge.click();
-  await wall.getByRole('dialog').waitFor({ state: 'visible' });
+  assert.equal(await wall.locator('.wx-tile:visible').count(), await tiles.count(), 'Show all shows every chart');
+  // Every tile holds its chart: nothing hangs over an edge, and no two overlap.
+  const boxes = await tiles.evaluateAll((all) => all.map((tile) => { const { left, top, right, bottom } = tile.getBoundingClientRect(); return { type: tile.dataset.chart, left, top, right, bottom }; }));
+  for (const [index, box] of boxes.entries()) {
+    for (const other of boxes.slice(0, index)) {
+      assert(box.left >= other.right || other.left >= box.right || box.top >= other.bottom || other.top >= box.bottom, `${box.type} overlaps ${other.type}`);
+    }
+  }
+  for (let index = 0; index < await tiles.count(); index += 1) {
+    await tiles.nth(index).scrollIntoViewIfNeeded();
+    await chartsDraw(tiles.nth(index), 1);
+  }
+  await wall.screenshot({ path: resolve(artifacts, `${device}-wall.png`), animations: 'disabled' });
+  await wall.locator('[data-look]').nth(3).click();
+  assert.equal(await wall.locator('[data-look]').nth(3).getAttribute('aria-pressed'), 'true');
+  const open = wall.locator('[data-open-chart]').first();
+  await open.click();
+  const large = page.getByRole('dialog');
+  await large.waitFor({ state: 'visible' });
+  await chartsDraw(large, 1);
   await page.screenshot({ path: resolve(artifacts, `${device}-chart-large.png`), animations: 'disabled' });
-  await page.keyboard.press('ArrowRight');
-  assert.equal(await wall.getByRole('dialog').count(), 1, 'Arrow keys go from chart to chart');
+  const name = await large.getByRole('heading', { level: 2 }).innerText();
+  await large.getByRole('button', { name: 'Next chart' }).click();
+  assert.notEqual(await large.getByRole('heading', { level: 2 }).innerText(), name, 'Next goes from chart to chart');
   await page.keyboard.press('ArrowLeft');
+  assert.equal(await large.getByRole('heading', { level: 2 }).innerText(), name, 'Arrow keys do too');
   await page.keyboard.press('Escape');
-  assert.equal(await wall.getByRole('dialog').count(), 0, 'Escape closes a large chart');
-  assert(await enlarge.evaluate((button) => button === document.activeElement), 'Closing gives the keyboard its place back');
+  await large.waitFor({ state: 'hidden' });
+  assert(await open.evaluate((button) => button === document.activeElement), 'Closing gives the keyboard its place back');
+  await identity(page, '');
 
   const agents = page.locator('#agents');
   await agents.getByRole('button', { name: 'Let it change things' }).click();
@@ -243,38 +285,34 @@ async function frontPage(page, device) {
   assert(await agents.locator('#mcp-codex-command').isVisible());
   await shot('#agents', 'agents');
 
-  await page.locator('[data-theme-toggle]').click();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-  await stillLoaded(page, '.pl-field .pl-art');
+  await switchTheme(page, 'dark');
+  await pictureShows(page, '.pl-field .pl-art');
+  await page.waitForFunction(() => document.querySelector('[data-wall-chart]').dataset.insightsTheme === 'dark');
   await page.screenshot({ path: resolve(artifacts, `${device}-home-dark.png`), fullPage: true, animations: 'disabled' });
   await page.reload({ waitUntil: 'load' });
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'The theme is remembered');
-  await page.locator('[data-theme-toggle]').click();
+  await switchTheme(page, 'light');
   assertions += 1;
 }
 
-// The Insights demo: six dashboards, one timeline each.
+// The Insights demo: six live dashboards, one at a time.
 async function insightsDemo(page, device) {
   const boards = page.locator('[data-board]');
+  const live = page.locator('[data-live]');
   for (let index = await boards.count() - 1; index >= 0; index -= 1) {
     await boards.nth(index).click();
-    assert.equal(await page.locator('h1').innerText(), await boards.nth(index).innerText());
-    assert.equal(await page.locator('[data-board-charts]:visible').count(), 1, 'One dashboard shows at a time');
-    assert.equal(await page.locator('[data-timeline] .dm-r').count(), 3);
+    const id = await boards.nth(index).getAttribute('data-dashboard');
+    assert.equal((await page.locator('h1:visible').innerText()).trim(), (await boards.nth(index).innerText()).trim());
+    assert((await page.locator('[data-board-open]').getAttribute('href')).endsWith(id), 'The link opens the dashboard that shows');
+    await chartsDraw(live, 4);
+    await identity(page, 'insights.html');
   }
-  const timeline = page.locator('[data-timeline]');
-  await page.getByRole('button', { name: '7 days' }).click();
-  assert.match(await timeline.innerText(), /days ago/);
-  await page.getByRole('button', { name: '1 day' }).click();
-  await page.getByRole('switch', { name: 'Last week' }).click();
-  assert.equal(await timeline.locator('.dm-was').count(), 3);
-  await page.getByRole('switch', { name: 'What changed' }).click();
-  assert.equal(await timeline.locator('.dm-e').count(), 0);
-  await page.getByRole('switch', { name: 'What changed' }).click();
-  await timeline.focus();
-  for (let press = 0; press < 12; press += 1) await page.keyboard.press('ArrowLeft');
-  assert.match(await timeline.locator('[data-at]').first().innerText(), /^at \d\d:\d\d$/, 'Arrow keys read the timeline');
+  assert.equal(await live.locator('[data-widget-id]').count() > 10, true, 'The whole dashboard is on the page');
   await page.screenshot({ path: resolve(artifacts, `${device}-insights.png`), fullPage: true, animations: 'disabled' });
+  await switchTheme(page, 'dark');
+  await page.waitForFunction(() => document.querySelector('[data-insights-viewer]').dataset.insightsTheme === 'dark');
+  await page.screenshot({ path: resolve(artifacts, `${device}-insights-dark.png`), fullPage: true, animations: 'disabled' });
+  await switchTheme(page, 'light');
   assertions += 1;
 }
 
@@ -648,9 +686,9 @@ async function run() {
     }
     await noJS.page.screenshot({ path: resolve(artifacts, 'mobile-chart-gallery-no-js.png') });
     await visit(noJS.page, '');
-    await stillLoaded(noJS.page, '.pl-field .pl-art');
+    await pictureShows(noJS.page, '.pl-field .pl-art');
     assert.equal(await noJS.page.locator('.js-only:visible').count(), 0, 'No dead controls without JavaScript');
-    assert.equal(await noJS.page.locator('[data-chart-wall] .cw-c:visible').count(), await noJS.page.locator('[data-chart-wall] .cw-c').count(), 'Every chart shows without JavaScript');
+    assert.equal(await noJS.page.locator('.wx-tile:visible').count(), await noJS.page.locator('.wx-tile').count(), 'Every chart is named without JavaScript');
     await visit(noJS.page, 'docs/');
     await directory(noJS.page);
     assert.equal(await noJS.page.locator('[data-docs-search]').isVisible(), false);
@@ -745,9 +783,13 @@ async function run() {
   const still = await newPage({ reducedMotion: 'reduce' });
   try {
     await visit(still.page, '');
-    await stillLoaded(still.page, '.pl-field .pl-art');
-    assert.equal(await still.page.locator('canvas.is-on').count(), 0, 'The breeze stays off for readers who ask for less motion');
-    console.log('PASS reduced motion on the front page: stills only');
+    await pictureShows(still.page, '.pl-field .pl-art');
+    const picture = still.page.locator('.pl-field');
+    await still.page.waitForTimeout(1500);
+    const first = await picture.screenshot();
+    await still.page.waitForTimeout(700);
+    assert(first.equals(await picture.screenshot()), 'The picture stands still for readers who ask for less motion');
+    console.log('PASS reduced motion on the front page: the picture stands still');
   } finally { await still.context.close(); }
 
   // The chart gallery that the wall links to must render its catalogue and a study of each kind.
