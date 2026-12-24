@@ -33,9 +33,11 @@ Paprika hosts two independent remote HTTP MCP surfaces backed by separate OAuth 
 
 Because the audiences are distinct at the OAuth layer, a developer or SRE can grant an AI assistant persistent read-only telemetry access on `/observe/mcp` (`paprika:observe`) for daily incident investigation with cryptographic certainty that the token cannot deploy, sync, scale, or delete a single Kubernetes resource.
 
-## Native OAuth 2.1 + PKCE: never paste tokens
+For teams that prefer one MCP connection over strict token separation, administrators can optionally opt in to `mcp.includeSignals: true` in the Helm chart (off by default). Even then, Paprika's one-page consent screen asks about **Your fleet** and **Your signals** independently—**Nothing**, **Look**, or **Look and change**, always defaulting to **Look**—while `/observe/mcp` remains available with non-interchangeable tokens.
 
-Both Codex and Claude Code support native browser OAuth against Paprika's remote HTTP endpoints:
+## Native OAuth 2.1 + PKCE: one press on one page, never pasted tokens
+
+Codex, Claude Code, Cursor (**Add to Cursor**), and VS Code (**Add to VS Code**) all connect through native browser OAuth from **Connected agents → Connect an agent** (`/dashboard/agents/connect/`) without pasting secrets:
 
 ```sh
 # Fleet delivery surface
