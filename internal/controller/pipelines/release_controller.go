@@ -44,7 +44,6 @@ import (
 	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
 	agentserver "github.com/benebsworth/paprika/internal/agent/server"
 	agentclient "github.com/benebsworth/paprika/internal/agentclient"
-	"github.com/benebsworth/paprika/internal/analysis"
 	"github.com/benebsworth/paprika/internal/api/events"
 	"github.com/benebsworth/paprika/internal/clock"
 	"github.com/benebsworth/paprika/internal/engine"
@@ -63,7 +62,10 @@ import (
 const (
 	releaseFinalizer   = "paprika.io/release-cleanup"
 	rollbackAnnotation = "paprika.io/rollback-requested"
-	resyncAnnotation   = "paprika.io/resync"
+	// rollbackRequestedCondition marks a failed release whose own canary
+	// settings ask for the previous release back (analysis.rollbackOnFail).
+	rollbackRequestedCondition = "RollbackRequested"
+	resyncAnnotation           = "paprika.io/resync"
 	// hookAttemptAnnotation marks a hook object with the release UID and
 	// HookAttempt that applied it. See hookAttemptID.
 	hookAttemptAnnotation = "app.paprika.io/hook-attempt"
@@ -452,7 +454,7 @@ func (r *ReleaseReconciler) handleResyncAnnotation(ctx context.Context, release 
 		// migration; carrying Failed makes every explicit retry fail immediately.
 		release.Status.HookStatuses = nil
 		release.Status.HookAttempt++
-		for _, condition := range []string{"Failed", "VerificationFailed", "CanaryFailed", "CanaryPromotionFailed", "CanaryAnalysis", "RolledBack"} {
+		for _, condition := range []string{"Failed", "VerificationFailed", "CanaryFailed", "CanaryPromotionFailed", "CanaryAnalysis", rollbackRequestedCondition, "RolledBack"} {
 			meta.RemoveStatusCondition(&release.Status.Conditions, condition)
 		}
 		if err := r.patchReleaseStatus(ctx, release, oldPhase); err != nil {
@@ -506,9 +508,11 @@ func (r *ReleaseReconciler) shouldRollback(release *paprikav1.Release) bool {
 	if hasReleaseConditionTrue(release.Status.Conditions, "RollbackBlocked") {
 		return false
 	}
-	return release.Status.Phase == paprikav1.ReleaseFailed &&
-		release.Spec.OnFailure != nil &&
-		release.Spec.OnFailure.Action == "rollback"
+	if release.Status.Phase != paprikav1.ReleaseFailed {
+		return false
+	}
+	return hasReleaseConditionTrue(release.Status.Conditions, rollbackRequestedCondition) ||
+		(release.Spec.OnFailure != nil && release.Spec.OnFailure.Action == rollbackAction)
 }
 
 func hasReleaseConditionTrue(conditions []metav1.Condition, condType string) bool {
@@ -3156,8 +3160,8 @@ func (r *ReleaseReconciler) rollback(ctx context.Context, release *paprikav1.Rel
 	if err != nil {
 		return fmt.Errorf("fetch stage for rollback: %w", err)
 	}
-	if err := r.applyPromotedManifests(ctx, release, stage, manifests); err != nil {
-		return fmt.Errorf("apply rollback manifests: %w", err)
+	if err := r.restoreSnapshot(ctx, release, stage, manifests); err != nil {
+		return err
 	}
 
 	if err := r.markRolledBack(ctx, release, prevRelease.Name, "Rolled back to previous release"); err != nil {
@@ -3168,6 +3172,36 @@ func (r *ReleaseReconciler) rollback(ctx context.Context, release *paprikav1.Rel
 		return fmt.Errorf("patch application releaseRef after rollback: %w", err)
 	}
 
+	return nil
+}
+
+// restoreSnapshot sends all traffic back to the stable service and puts the
+// previous manifests back. Traffic goes first, because it is what takes people
+// off the failing version, but trouble with either one doesn't hold up the
+// other: the release stays Failed and the rollback is tried again.
+func (r *ReleaseReconciler) restoreSnapshot(ctx context.Context, release *paprikav1.Release, stage *paprikav1.Stage, manifests []byte) error {
+	routeErr := r.returnTrafficToStable(ctx, release, stage)
+	if err := r.applyPromotedManifests(ctx, release, stage, manifests); err != nil {
+		return errors.Join(routeErr, fmt.Errorf("apply rollback manifests: %w", err))
+	}
+	return routeErr
+}
+
+func (r *ReleaseReconciler) returnTrafficToStable(ctx context.Context, release *paprikav1.Release, stage *paprikav1.Stage) error {
+	if release.Status.CanaryWeight == 0 {
+		return nil // no step ever moved traffic
+	}
+	router, err := r.routerForStage(ctx, stage, release)
+	if err != nil {
+		return fmt.Errorf("return traffic to stable: %w", err)
+	}
+	if router == nil {
+		return nil
+	}
+	// A route that no longer exists sends nobody to the canary.
+	if err := router.RemoveCanary(ctx); err != nil && !apierrors.IsNotFound(err) {
+		return fmt.Errorf("return traffic to stable: %w", err)
+	}
 	return nil
 }
 
@@ -3215,8 +3249,8 @@ func (r *ReleaseReconciler) executeBoundRollback(ctx context.Context, release *p
 		"bytes", len(manifests),
 	)
 
-	if err := r.applyPromotedManifests(ctx, release, stage, manifests); err != nil {
-		return fmt.Errorf("apply bound rollback manifests: %w", err)
+	if err := r.restoreSnapshot(ctx, release, stage, manifests); err != nil {
+		return err
 	}
 
 	msg := fmt.Sprintf("Rolled back to %s (snapshot %s, plan %s)", target.Name, snapshotCM.Name, binding.PlanVersion)
@@ -3941,6 +3975,7 @@ func (r *ReleaseReconciler) runCanaryAnalysis(ctx context.Context, release *papr
 	results := r.Analyzer.RunChecks(ctx, release.Namespace, canaryCfg.Analysis.Checks)
 
 	var failedChecks []string
+	advisory := 0
 	for _, chkResult := range results {
 		// Results arrive in goroutine completion order — use the type stamped
 		// on the result, not the check index, for metric labels.
@@ -3953,13 +3988,21 @@ func (r *ReleaseReconciler) runCanaryAnalysis(ctx context.Context, release *papr
 			log.Info("PDV check passed", "message", chkResult.Message)
 			continue
 		}
+		if chkResult.Evidence != nil && chkResult.Evidence.DryRun {
+			log.Info("PDV dry-run check failed", "message", chkResult.Message)
+			advisory++
+			continue
+		}
 		log.Info("PDV check failed", "message", chkResult.Message)
 		failedChecks = append(failedChecks, fmt.Sprintf("%s: %s", chkResult.Name, chkResult.Message))
 	}
 
 	// Surface the run on the Release itself — results were previously only
 	// visible in metrics/logs, leaving operators blind after the fact.
-	summary := fmt.Sprintf("%d/%d checks passed", len(results)-len(failedChecks), len(results))
+	summary := fmt.Sprintf("%d/%d checks passed", len(results)-len(failedChecks)-advisory, len(results))
+	if advisory > 0 {
+		summary += fmt.Sprintf("; %d dry-run failed", advisory)
+	}
 	if len(failedChecks) > 0 {
 		summary += "; failed: " + strings.Join(failedChecks, "; ")
 	}
@@ -3978,24 +4021,39 @@ func (r *ReleaseReconciler) runCanaryAnalysis(ctx context.Context, release *papr
 		r.EventRecorder.Eventf(release, eventType, "CanaryAnalysis", "%s", summary)
 	}
 
-	if len(failedChecks) > 0 && canaryCfg.Analysis.RollbackOnFail {
-		return true, r.handleAnalysisRollback(ctx, release, result, &analysis.Result{Message: failedChecks[0]})
+	if len(failedChecks) > 0 {
+		return true, r.failCanaryAnalysis(ctx, release, canaryCfg.Analysis.RollbackOnFail, failedChecks[0], result)
 	}
 	return false, nil
 }
 
-func (r *ReleaseReconciler) handleAnalysisRollback(ctx context.Context, release *paprikav1.Release, result *string, chkResult *analysis.Result) error {
+// failCanaryAnalysis stops a canary whose checks failed. The release is Failed
+// either way, so no further step is applied and traffic stays where the last
+// one put it. With restore set, the next reconcile also puts the previous
+// release back, as OnFailure=rollback does.
+func (r *ReleaseReconciler) failCanaryAnalysis(ctx context.Context, release *paprikav1.Release, restore bool, message string, result *string) error {
 	log := logf.FromContext(ctx)
-	log.Info("Rolling back canary due to analysis failure")
+	log.Info("Stopping canary: analysis failed", "release", release.Name, "restorePrevious", restore)
 	oldPhase := release.Status.Phase
 	release.Status.Phase = paprikav1.ReleaseFailed
 	metrics.ReleasePhaseTotal.WithLabelValues(release.Name, release.Namespace, "Failed").Inc()
+	if restore {
+		// Recorded on the release rather than read from the stage later, so the
+		// restore survives a restart and a stage edited in the meantime.
+		meta.SetStatusCondition(&release.Status.Conditions, metav1.Condition{
+			Type:               rollbackRequestedCondition,
+			Status:             metav1.ConditionTrue,
+			LastTransitionTime: metav1.NewTime(r.now()),
+			Reason:             "AnalysisFailed",
+			Message:            "canary.analysis.rollbackOnFail is on",
+		})
+	}
 	release.Status.Conditions = append(release.Status.Conditions, metav1.Condition{
 		Type:               "CanaryFailed",
 		Status:             metav1.ConditionTrue,
 		LastTransitionTime: metav1.Now(),
 		Reason:             "AnalysisFailed",
-		Message:            chkResult.Message,
+		Message:            message,
 	})
 	if len(release.Status.PromotionHistory) > 0 {
 		release.Status.PromotionHistory[len(release.Status.PromotionHistory)-1].Result = "CanaryFailed"

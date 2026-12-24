@@ -2,6 +2,7 @@ package canary
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -375,5 +376,47 @@ func TestCanaryCompletesOnlyOnceStableIsReady(t *testing.T) {
 	}
 	if res.Action != core.ActionComplete {
 		t.Fatalf("got %s with stable ready, want Complete", res.Action)
+	}
+}
+
+func TestCanaryHoldsItsStepUntilTheChecksPass(t *testing.T) {
+	v1, v2 := hash.Template(EmptyTemplate("v1")), hash.Template(EmptyTemplate("v2"))
+	ro := makeRollout("r1", EmptyTemplate("v2"))
+	startedAt := testutil.TimeAt(-time.Hour) // the wait is long over
+	status := rolloutsv1alpha1.RolloutStatus{
+		StableRS:             "r1-stable-" + v1,
+		CanaryRS:             "r1-canary-" + v2,
+		CurrentStepStartedAt: &startedAt,
+	}
+	sync := func(gate core.AnalysisGateStatus) *core.SyncResult {
+		t.Helper()
+		in := testutil.InputsReady(1, 1).WithPrePromotionAnalysis(core.AnalysisGateState{Status: gate, Message: "error rate 9%"})
+		res, err := threeSteps().Sync(context.Background(), ro, &status, in)
+		if err != nil {
+			t.Fatalf("sync: %v", err)
+		}
+		return res
+	}
+
+	for gate, phase := range map[core.AnalysisGateStatus]rolloutsv1alpha1.RolloutPhase{
+		core.AnalysisGateFailed:  rolloutsv1alpha1.RolloutPhaseDegraded,
+		core.AnalysisGatePending: rolloutsv1alpha1.RolloutPhasePaused,
+	} {
+		res := sync(gate)
+		if res.Action != core.ActionPause || res.Phase != phase || status.CurrentStepIndex != 0 {
+			t.Fatalf("%s checks: got %s/%s at step %d, want Pause/%s at step 0", gate, res.Action, res.Phase, status.CurrentStepIndex, phase)
+		}
+		if !strings.Contains(res.Message, "error rate 9%") || len(res.ReplicaSets) != 2 {
+			t.Fatalf("%s checks: message %q with %d ReplicaSets, want the reason and both", gate, res.Message, len(res.ReplicaSets))
+		}
+	}
+
+	if sync(core.AnalysisGatePassed); status.CurrentStepIndex != 1 {
+		t.Fatalf("passing checks left the canary at step %d, want 1", status.CurrentStepIndex)
+	}
+
+	ro.Annotations = map[string]string{core.PromoteAnnotation: "1"}
+	if res := sync(core.AnalysisGateFailed); status.CurrentStepIndex != 2 || !res.PromoteHandled {
+		t.Fatalf("a promote past failing checks left the canary at step %d, want 2", status.CurrentStepIndex)
 	}
 }

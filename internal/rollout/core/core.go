@@ -62,8 +62,9 @@ type SyncInputs struct {
 	// named in status.CanaryRS (or the preview RS for BlueGreen). Zero if absent.
 	CanaryReadyReplicas int32
 
-	// PrePromotionAnalysis carries the controller's pre-promotion analysis
-	// verdict when BlueGreen pre-promotion checks are declared.
+	// PrePromotionAnalysis carries the controller's verdict on the checks that
+	// have to pass before the rollout moves on: BlueGreen's before cutover, and
+	// a Canary's before it leaves the current step.
 	PrePromotionAnalysis AnalysisGateState
 }
 

@@ -13,9 +13,12 @@ Paprika supports progressive canary rollouts by shifting traffic between stable 
    "stage behind 0% traffic" soak: fallback serves 100% while the candidate
    converges.
 4. If `analysis` checks are configured, they must all pass before the next
-   step; a failure marks the release `Failed` and (with
-   `analysis.rollbackOnFail: true` or `onFailure.action: rollback`) restores
-   the previous release's manifest snapshot.
+   step; a failure marks the release `Failed` and no further step is applied.
+   With `analysis.rollbackOnFail: true` or `onFailure.action: rollback`, all
+   traffic goes back to the stable service and the previous release's manifest
+   snapshot is restored. With neither, traffic stays at the last step's weight
+   for you to look into. A check marked `dryRun: true` is recorded and never
+   stops the release.
 5. Each step is also gated on the rendered workloads converging
    (`progressDeadlineSeconds`) — an unpullable image or crashloop blocks
    advance and eventually fails the release.
@@ -294,6 +297,20 @@ What happens:
 Always qualify the resource: `releases.pipelines.paprika.io` — a bare
 `kubectl get release` may resolve to a different CRD on clusters with
 multiple release kinds installed.
+
+## Canary steps on a Rollout
+
+A `Rollout` with the `Canary` strategy moves through `steps` by itself, each
+waiting for its own `duration`. When `analysis` is set, on the strategy or on a
+step, the checks have to pass before the canary leaves the step. A failure holds
+it there with phase `Degraded`, at the same pods and traffic, and the checks run
+again every 30 seconds.
+
+**Promote** (console, `paprika rollouts promote`, or the `promote_rollout` tool)
+skips the rest of the current step, its checks included, and moves on by one
+step. From the last step it finishes the rollout. **Abort** sends all traffic
+back to the old version and scales its pods up again. A `Rolling` rollout has no
+steps or checks to skip, so promoting one is refused.
 
 ## Blue-Green Deployments, Preview Service & Fast Switchback
 

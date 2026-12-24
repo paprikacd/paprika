@@ -74,12 +74,47 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 	//
 	// An operator's promote skips what is left of the current step's wait.
 	promoted := core.PromoteRequested(ro)
+	if !promoted && in.PrePromotionAnalysis.Status != core.AnalysisGateNotConfigured &&
+		in.PrePromotionAnalysis.Status != core.AnalysisGatePassed {
+		return s.hold(ro, status, in, hash, stableHash, desiredReplicas), nil
+	}
 	s.advance(status, in, promoted)
 
 	if status.CurrentStepIndex >= int32(len(s.cfg.Steps)) {
 		return finish(ro, hash, stableHash, desiredReplicas, in, promoted), nil
 	}
 
+	return &core.SyncResult{
+		Phase:          rolloutsv1alpha1.RolloutPhaseProgressing,
+		Action:         core.ActionStep,
+		Message:        fmt.Sprintf("Canary step %d at weight %d", status.CurrentStepIndex, s.cfg.Steps[status.CurrentStepIndex].SetWeight),
+		ReplicaSets:    s.stepReplicaSets(ro, status, hash, stableHash, desiredReplicas),
+		PromoteHandled: promoted,
+	}, nil
+}
+
+// hold keeps a canary at its current step while the step's checks fail or can't
+// run yet. The canary keeps its pods and its traffic, so the checks can be run
+// again, and a pass lets it go on. An operator can promote past them or abort.
+func (s *Strategy) hold(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.RolloutStatus, in core.SyncInputs, hash, stableHash string, desiredReplicas int32) *core.SyncResult {
+	result := &core.SyncResult{
+		Phase:       rolloutsv1alpha1.RolloutPhasePaused,
+		Action:      core.ActionPause,
+		Message:     fmt.Sprintf("Canary step %d is waiting for its checks", status.CurrentStepIndex),
+		ReplicaSets: s.stepReplicaSets(ro, status, hash, stableHash, desiredReplicas),
+	}
+	if in.PrePromotionAnalysis.Status == core.AnalysisGateFailed {
+		result.Phase = rolloutsv1alpha1.RolloutPhaseDegraded
+		result.Message = fmt.Sprintf("Canary held at step %d: its checks failed", status.CurrentStepIndex)
+	}
+	if detail := strings.TrimSpace(in.PrePromotionAnalysis.Message); detail != "" {
+		result.Message += ": " + detail
+	}
+	return result
+}
+
+// stepReplicaSets sizes the stable and canary ReplicaSets for the current step.
+func (s *Strategy) stepReplicaSets(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.RolloutStatus, hash, stableHash string, desiredReplicas int32) []core.ReplicaSetAction {
 	step := s.cfg.Steps[status.CurrentStepIndex]
 	// The controller routes traffic by this weight right after Sync, so it has
 	// to be the weight of the step the ReplicaSets below are sized for.
@@ -88,7 +123,6 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 	if stableWeight < 0 {
 		stableWeight = 0
 	}
-	canaryWeight := step.SetWeight
 
 	stableReplicas := desiredReplicas * stableWeight / 100
 	canaryReplicas := desiredReplicas - stableReplicas
@@ -96,16 +130,10 @@ func (s *Strategy) Sync(_ context.Context, ro *rolloutsv1alpha1.Rollout, status 
 		canaryReplicas = 1
 	}
 
-	return &core.SyncResult{
-		Phase:   rolloutsv1alpha1.RolloutPhaseProgressing,
-		Action:  core.ActionStep,
-		Message: fmt.Sprintf("Canary step %d at weight %d", status.CurrentStepIndex, canaryWeight),
-		ReplicaSets: []core.ReplicaSetAction{
-			makeStableRS(ro, stableHash, stableReplicas),
-			makeCanaryRS(ro, hash, canaryReplicas),
-		},
-		PromoteHandled: promoted,
-	}, nil
+	return []core.ReplicaSetAction{
+		makeStableRS(ro, stableHash, stableReplicas),
+		makeCanaryRS(ro, hash, canaryReplicas),
+	}
 }
 
 // startVersion begins the canary for a version that has none yet, or returns
