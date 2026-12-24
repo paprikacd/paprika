@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { gateFor, trailFor } from './agents.js';
 import { FIRST, GROUPS, WALL } from './catalogue.mjs';
-import { SCENES, prepare } from './fleet.js';
+import { SCENES, paceKeeper, prepare } from './fleet.js';
 import { renderWall } from './render.mjs';
 import { WEIGHTS, rolloutState, sharesSoFar } from './rollout.js';
 import { lanesAt, pack } from './wall.js';
@@ -100,4 +100,19 @@ test('the wall hangs without overlaps, and nearly without gaps, at every width',
       assert.ok(area / (lanes * (height + 12)) > filled, `${name} in ${lanes} lanes has holes`);
     }
   }
+});
+
+test('the pictures stand still for good once the page cannot keep up, and not for one hiccup', () => {
+  let calm = false;
+  const pace = paceKeeper(() => calm);
+  const run = (times, gap) => { for (let frame = 0; frame < times; frame += 1) pace.took(gap); };
+  run(1000, 34);
+  pace.took(5000);
+  assert.equal(pace.still(), false);
+  run(4, 1200);
+  assert.equal(pace.still(), true);
+  run(1000, 34);
+  assert.equal(pace.still(), true);
+  calm = true;
+  assert.equal(paceKeeper(() => calm).still(), true);
 });

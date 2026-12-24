@@ -353,10 +353,20 @@ function layOut(gl, inputs) {
   return array;
 }
 
+// The pictures move only while the page keeps up. Once frames have come two seconds late in all, they stand still for good;
+// frames on time work that off, and one long pause counts for half a second at most.
+export function paceKeeper(calm) {
+  let late = 0;
+  return {
+    still: () => calm() || late >= 2000,
+    took(gap) { if (late < 2000) late = Math.max(0, late + (gap > 100 ? Math.min(gap, 500) : -20)); },
+  };
+}
+
 class Fleet {
-  constructor(box, calm) {
+  constructor(box, pace) {
     this.box = box;
-    this.calm = calm;
+    this.pace = pace;
     this.name = box.dataset.fleet;
     this.phone = matchMedia(PHONE);
     this.share = [...(SCENES[this.name].share ?? [])];
@@ -374,8 +384,8 @@ class Fleet {
   build() {
     const canvas = this.canvas ??= Object.assign(document.createElement('canvas'), { className: 'pl-fleet' });
     if (!canvas.isConnected) this.box.append(canvas);
-    const gl = this.gl ??= canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'low-power' });
-    if (!gl) throw new Error('No WebGL 2');
+    const gl = this.gl ??= canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+    if (!gl) throw new Error('No WebGL 2, or only in software');
     this.blocks ??= compile(gl, VERTEX, FRAGMENT);
     this.route ??= compile(gl, RIBBON_VERTEX, RIBBON_FRAGMENT);
     this.shape = this.shapeNow();
@@ -392,7 +402,7 @@ class Fleet {
 
   // Moves what the page has asked for a little closer. Says whether there is further to go.
   ease() {
-    const by = this.calm.matches ? 1 : 0.07;
+    const by = this.pace.still() ? 1 : 0.07;
     let moving = false;
     const near = (from, to) => {
       // A step that is still to come has no share yet: it starts from nothing, and goes back at once.
@@ -433,13 +443,14 @@ class Fleet {
     const tick = (now) => {
       this.frame = 0;
       if (!this.seen || this.failed) return;
-      let moving = !this.calm.matches;
+      let moving = !this.pace.still();
       if (now - last >= FRAME - 2) {
+        if (last) this.pace.took(now - last);
         last = now;
         try {
           if (!this.scene || this.shape !== this.shapeNow()) this.build();
           moving = this.ease() || moving;
-          this.draw(this.calm.matches ? 0 : now / 1000);
+          this.draw(this.pace.still() ? 0 : now / 1000);
           this.canvas.classList.add('is-on');
         } catch {
           this.fail();
@@ -451,7 +462,7 @@ class Fleet {
     this.frame = requestAnimationFrame(tick);
   }
 
-  // No WebGL 2: the still, unless the page has it already.
+  // No graphics card to draw it, or no WebGL 2: the still, unless the page has it already.
   fail() {
     this.failed = true;
     this.observer.disconnect();
@@ -470,7 +481,8 @@ class Fleet {
 export function initFleet() {
   if (typeof IntersectionObserver === 'undefined') return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  const fleets = [...document.querySelectorAll('[data-fleet]')].map((box) => new Fleet(box, calm));
+  const pace = paceKeeper(() => calm.matches);
+  const fleets = [...document.querySelectorAll('[data-fleet]')].map((box) => new Fleet(box, pace));
   const redraw = () => fleets.forEach((fleet) => { if (fleet.seen) fleet.wake(); });
   calm.addEventListener('change', redraw);
   addEventListener('resize', redraw);
