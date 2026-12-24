@@ -39,7 +39,7 @@ type Look = {
   id: string
   label: string
   summary?: string
-  patch: { palette?: SeriesPaletteName }
+  patch: { palette?: SeriesPaletteName | null }
 }
 
 export function StylePresets<T extends Look>({

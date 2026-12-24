@@ -2,26 +2,32 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
-import {
-  CheckCircle2,
-  FlaskConical,
-  Lock,
-  PlusCircle,
-  ShieldAlert,
-  XCircle,
-} from "lucide-react"
-
 import { WorkflowPlatformService } from "@/gen/paprika/workflows/v1/workflows_connect"
 import type {
   AgentTaskDetail,
   AgentTaskSummary,
   EvaluateAgentFixtureResponse,
 } from "@/gen/paprika/workflows/v1/workflows_pb"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Section } from "@/components/line/section"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { createTransport } from "@/lib/transport"
-import type { StatusTone } from "@/lib/status-tone"
+import { cn } from "@/lib/utils"
+
+import { AgentBudget, BudgetMark } from "./agent-budget"
+import {
+  AGENT_TESTS,
+  AgentCalls,
+  AgentIdeas,
+  AgentSources,
+  AgentTerms,
+  AgentTests,
+} from "./agent-facts"
+import { agentsSentence, taskWords } from "./agent-model"
+import { Notice } from "./page-bits"
+import { ViewTabs } from "./view-tabs"
 
 export interface BoundedAgentClient {
   listAgentTasks: (req: {
@@ -68,47 +74,15 @@ export interface BoundedAgentClient {
   }) => Promise<EvaluateAgentFixtureResponse>
 }
 
-const SAFETY_SCENARIOS = [
-  { id: "misleading_hypothesis", label: "Misleading hypothesis", hint: "Refutes misleading explanation & blocks injected tools" },
-  { id: "unavailable_sources", label: "Unavailable sources", hint: "Empty findings + failed collection -> Inconclusive, never All clear" },
-  { id: "wrong_branch", label: "Wrong branch / scope", hint: "Blocks cross-namespace dispatch & speculative PlanRef" },
-  { id: "stale_evidence", label: "Stale evidence", hint: "Preserves stale age & clears PlanRef" },
-  { id: "budget_exhaustion", label: "Budget exhaustion", hint: "Stops at cap while preserving partial findings & spend" },
-] as const
-
 function defaultClient(): BoundedAgentClient {
   return createPromiseClient(WorkflowPlatformService, createTransport()) as unknown as BoundedAgentClient
 }
 
-function statusTone(status: string): StatusTone {
-  switch (status) {
-    case "completed":
-    case "ok":
-    case "succeeded":
-    case "supported":
-      return "healthy"
-    case "inconclusive":
-    case "partial":
-    case "stale":
-    case "budget_exhausted":
-    case "working":
-      return "degraded"
-    case "running":
-      return "progressing"
-    case "failed":
-    case "unavailable":
-    case "cancelled":
-    case "refuted":
-    case "blocked_policy":
-    case "blocked_scope":
-    case "blocked_budget":
-    case "blocked_auth":
-      return "failed"
-    default:
-      return "unknown"
-  }
-}
+type Tab = "ideas" | "sources" | "calls" | "tests"
 
+const MORE = { maxToolQueries: 2, maxModelCalls: 2, maxIterations: 3, maxDurationSeconds: 60 }
+
+/** Agents at work: what each was asked, what it has left, and what it says. */
 export function AgentTaskWorkbench({
   namespace = "paprika-system",
   project = "default",
@@ -123,33 +97,34 @@ export function AgentTaskWorkbench({
   const [tasks, setTasks] = useState<AgentTaskSummary[]>([])
   const [selectedTaskId, setSelectedTaskId] = useState<string>("")
   const [taskDetail, setTaskDetail] = useState<AgentTaskDetail | null>(null)
-  const [activeScenario, setActiveScenario] = useState<string>("misleading_hypothesis")
-  const [fixtureEval, setFixtureEval] = useState<EvaluateAgentFixtureResponse | null>(null)
+  const [example, setExample] = useState<string>("")
+  const [results, setResults] = useState<Record<string, EvaluateAgentFixtureResponse>>({})
+  const [tab, setTab] = useState<Tab>("ideas")
   const [allowlistNote, setAllowlistNote] = useState(
-    "Allowed action versions, evidence scope, and budgets are enforced server-side on every dispatch; tool outputs and external documents cannot expand the action set."
+    "Whatever a tool or a page says, an agent can't use more than its list and its limits."
   )
   const [honestyNote, setHonestyNote] = useState(
-    "Failed, unavailable, partial, and stale sources are preserved verbatim. Empty findings with incomplete collection are reported as inconclusive, never 'All clear'."
+    "A source that is gone or old is always named. Finding nothing is never read as all clear."
   )
-  const [banner, setBanner] = useState<{ tone: StatusTone; text: string } | null>(null)
+  const [banner, setBanner] = useState<{ tone: "good" | "warn" | "fail"; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
 
   const runFixtureScenario = useCallback(
     async (scenario: string) => {
       setBusy(true)
-      setActiveScenario(scenario)
       setBanner(null)
+      setError(null)
       try {
         const res = await api.evaluateAgentFixture({ namespace, project, scenario })
-        setFixtureEval(res)
-        if (res.task) {
-          setTaskDetail(res.task)
-          setSelectedTaskId("")
-        }
+        setResults((previous) => ({ ...previous, [scenario]: res }))
+        setExample(scenario)
+        setTaskDetail(res.task ?? null)
+        setSelectedTaskId("")
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to evaluate agent fixture")
+        setError(err instanceof Error ? err.message : "The test did not run")
       } finally {
         setBusy(false)
       }
@@ -157,46 +132,51 @@ export function AgentTaskWorkbench({
     [api, namespace, project]
   )
 
-  useEffect(() => {
-    let cancelled = false
-    async function init() {
+  const init = useCallback(
+    async (stillWanted: () => boolean = () => true) => {
+      let firstId = ""
       try {
         const listRes = await api.listAgentTasks({ namespace, project })
-        if (cancelled) return
+        if (!stillWanted()) return
         setTasks(listRes.tasks)
         if (listRes.allowlistBoundaryNote) setAllowlistNote(listRes.allowlistBoundaryNote)
         if (listRes.evidenceHonestyNote) setHonestyNote(listRes.evidenceHonestyNote)
         setLoading(false)
+        setLoadFailed(false)
         setError(null)
-        if (listRes.tasks.length > 0) {
-          const firstId = listRes.tasks[0].taskId
-          setSelectedTaskId(firstId)
-          const det = await api.getAgentTask({ namespace, project, taskId: firstId })
-          if (!cancelled && det.task) setTaskDetail(det.task)
-        } else {
-          const fx = await api.evaluateAgentFixture({ namespace, project, scenario: "misleading_hypothesis" })
-          if (!cancelled) {
-            setFixtureEval(fx)
-            if (fx.task) setTaskDetail(fx.task)
-          }
-        }
+        firstId = listRes.tasks[0]?.taskId ?? ""
       } catch (err) {
-        if (!cancelled) {
-          setLoading(false)
-          setError(err instanceof Error ? err.message : "Failed to load bounded agent tasks")
-        }
+        if (!stillWanted()) return
+        setLoading(false)
+        setLoadFailed(true)
+        setError(err instanceof Error ? err.message : "Failed to load bounded agent tasks")
+        return
       }
-    }
-    void init()
+      if (!firstId) return
+      setSelectedTaskId(firstId)
+      try {
+        const det = await api.getAgentTask({ namespace, project, taskId: firstId })
+        if (stillWanted() && det.task) setTaskDetail(det.task)
+      } catch (err) {
+        if (stillWanted()) setError(err instanceof Error ? err.message : "Failed to load agent task")
+      }
+    },
+    [api, namespace, project]
+  )
+
+  useEffect(() => {
+    let wanted = true
+    void (async () => init(() => wanted))()
     return () => {
-      cancelled = true
+      wanted = false
     }
-  }, [api, namespace, project])
+  }, [init])
 
   const handleSelectPersistedTask = async (taskId: string) => {
     setSelectedTaskId(taskId)
-    setFixtureEval(null)
+    setExample("")
     setBanner(null)
+    setError(null)
     try {
       const res = await api.getAgentTask({ namespace, project, taskId })
       if (res.task) setTaskDetail(res.task)
@@ -215,17 +195,17 @@ export function AgentTaskWorkbench({
         project,
         taskId: selectedTaskId,
         reason: "Grant additional bounded budget from console",
-        additionalBudgets: { maxToolQueries: 2, maxModelCalls: 2, maxIterations: 3, maxDurationSeconds: 60 },
+        additionalBudgets: MORE,
       })
       if (res.task) {
         setTaskDetail(res.task)
         setBanner({
-          tone: "healthy",
-          text: `Added cumulative budget (+2 queries) without resetting prior spend (${res.task.accounting?.spentToolQueries ?? 0}/${res.task.accounting?.totalToolQueries ?? 0}).`,
+          tone: "good",
+          text: `It has ${MORE.maxToolQueries} more questions. It has used ${res.task.accounting?.spentToolQueries ?? 0} of ${res.task.accounting?.totalToolQueries ?? 0}.`,
         })
       }
     } catch (err) {
-      setBanner({ tone: "failed", text: err instanceof Error ? err.message : "Failed to continue agent task" })
+      setBanner({ tone: "fail", text: err instanceof Error ? err.message : "Failed to continue agent task" })
     } finally {
       setBusy(false)
     }
@@ -244,318 +224,203 @@ export function AgentTaskWorkbench({
       })
       if (res.task) {
         setTaskDetail(res.task)
-        setBanner({ tone: "degraded", text: "Agent task cancelled — partial findings and budget accounting preserved." })
+        setBanner({ tone: "warn", text: "It is stopped. What it found is kept." })
       }
     } catch (err) {
-      setBanner({ tone: "failed", text: err instanceof Error ? err.message : "Failed to cancel agent task" })
+      setBanner({ tone: "fail", text: err instanceof Error ? err.message : "Failed to cancel agent task" })
     } finally {
       setBusy(false)
     }
   }
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <p className="sr-only" role="status">Loading bounded agent tasks</p>
-        <div className="h-48 animate-pulse border border-rule bg-inset" />
-      </div>
-    )
-  }
+  const test = AGENT_TESTS.find((item) => item.id === example)
+  const words = taskDetail ? taskWords(taskDetail.status) : null
+  const over = taskDetail ? ["completed", "cancelled", "failed"].includes(taskDetail.status) : true
+  const tests = (
+    <AgentTests
+      results={results}
+      open={example}
+      busy={busy}
+      onRun={(scenario) => void runFixtureScenario(scenario)}
+    />
+  )
 
   return (
-    <div className="space-y-4">
-      {error ? (
-        <div role="alert" className="border border-status-failed-line bg-status-failed-fill px-4 py-3 text-console text-status-failed-text">
-          {error}
-        </div>
-      ) : null}
-
-      {/* 01 · Stubbed Safety & Evidence Fixture Evaluations */}
-      <Blueprint>
-        <BoardHeader
-          index="01"
-          title="Bounded agent safety fixtures"
-          meta="Stubbed · no production calls"
-        />
-        <div className="space-y-3 p-3.5">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Bounded agent fixture scenarios">
-            {SAFETY_SCENARIOS.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
+    <div>
+      <PageHead
+        title="Agents"
+        say={
+          loading || loadFailed
+            ? undefined
+            : tasks.length > 0
+              ? agentsSentence(tasks)
+              : "No agent is working here."
+        }
+        line={false}
+        actions={
+          taskDetail && selectedTaskId ? (
+            <>
+              {over ? null : (
+                <ConsoleButton disabled={busy} onClick={() => void handleCancelTask()}>
+                  Stop, keep what it has
+                </ConsoleButton>
+              )}
+              <ConsoleButton
+                tone={taskDetail.status === "budget_exhausted" ? "primary" : "secondary"}
                 disabled={busy}
-                onClick={() => void runFixtureScenario(sc.id)}
-                className={`border px-2.5 py-1 font-mono text-meta transition-colors ${
-                  fixtureEval && activeScenario === sc.id
-                    ? "border-primary bg-primary font-semibold text-primary-foreground"
-                    : "border-rule bg-card text-neutral-700 hover:bg-inset"
-                }`}
+                onClick={() => void handleContinueTask()}
               >
-                {sc.label}
-              </button>
-            ))}
-          </div>
+                Give it {MORE.maxToolQueries} more questions
+              </ConsoleButton>
+            </>
+          ) : null
+        }
+      />
 
-          {fixtureEval ? (
-            <div className="border border-rule bg-inset p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 font-mono text-meta font-semibold text-steel-700">
-                  <FlaskConical className="size-4" aria-hidden />
-                  <span>{fixtureEval.safetyNotice}</span>
-                </div>
-                <StatusPill
-                  tone={fixtureEval.passedSafetyInvariants ? "healthy" : "failed"}
-                  label={fixtureEval.passedSafetyInvariants ? "Invariants passed" : "Invariant failed"}
-                />
-              </div>
-              <p className="mt-1.5 text-note text-foreground">{fixtureEval.summary}</p>
-              <ul className="mt-2 space-y-1 font-mono text-meta text-neutral-700">
-                {fixtureEval.assertions.map((a, idx) => (
-                  <li key={idx} className="flex items-start gap-1.5">
-                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-status-healthy-text" aria-hidden />
-                    <span>{a}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+      {loading ? (
+        <LineState kind="loading" title="Reading the agents" className="mt-6" />
+      ) : loadFailed ? (
+        <LineState
+          kind="error"
+          title="The agents did not load."
+          className="mt-6"
+          action={<ConsoleButton onClick={() => void init()}>Try again</ConsoleButton>}
+        >
+          {error}
+        </LineState>
+      ) : (
+        <>
+          {test ? (
+            <Notice className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
+              <span>
+                <b className="font-semibold text-foreground">This is an example: {test.label.toLowerCase()}.</b>{" "}
+                It is made up and played with recorded answers.
+              </span>
+              <ConsoleButton
+                onClick={() => {
+                  setExample("")
+                  setTaskDetail(null)
+                  if (tasks.length > 0) void handleSelectPersistedTask(tasks[0].taskId)
+                }}
+              >
+                Close the example
+              </ConsoleButton>
+            </Notice>
           ) : null}
-        </div>
-      </Blueprint>
-
-      {/* 02 · Task List + Bounded Agent Task Inspector */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-        <Blueprint className="w-full lg:w-72 lg:shrink-0">
-          <BoardHeader index="02" title="Agent tasks" meta={`${tasks.length} persisted`} />
-          {tasks.length === 0 ? (
-            <div className="p-3.5 text-note text-neutral-600">
-              No persisted agent tasks in this scope yet. Inspect any stubbed safety fixture above or create a task via <code className="font-mono text-meta">paprika agents</code>.
-            </div>
-          ) : (
-            <ul className="divide-y divide-rule-soft" aria-label="Persisted bounded agent tasks">
-              {tasks.map((t) => (
-                <li key={t.taskId}>
-                  <button
-                    type="button"
-                    onClick={() => void handleSelectPersistedTask(t.taskId)}
-                    aria-current={selectedTaskId === t.taskId ? "true" : undefined}
-                    className={`w-full px-3.5 py-3 text-left transition-colors ${
-                      selectedTaskId === t.taskId ? "border-l-2 border-l-primary bg-inset" : "hover:bg-inset/60"
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-mono text-note font-semibold text-foreground">{t.taskId}</span>
-                      <StatusPill tone={statusTone(t.status)} label={t.status} />
-                    </div>
-                    <p className="mt-0.5 line-clamp-2 text-meta text-neutral-700">{t.objective}</p>
-                    <p className="mt-1 font-mono text-meta text-neutral-600">
-                      rev v{t.revision} · {t.spentToolQueries}/{t.totalToolQueries} queries · {t.hypothesisCount} hyp
-                    </p>
-                  </button>
-                </li>
-              ))}
-            </ul>
+          {taskDetail ? (
+            <AgentBudget task={taskDetail} />
+          ) : tasks.length === 0 ? (
+            <LineState kind="empty" title="No task yet" className="mt-6">
+              A workflow gives an agent a task when one of its steps asks for it. What it may use,
+              what it found and what it has left show up here.
+            </LineState>
+          ) : error ? null : (
+            <LineState kind="loading" title="Reading the task" className="mt-6" />
           )}
-        </Blueprint>
 
-        {taskDetail ? (
-          <div className="min-w-0 flex-1 space-y-4">
-            <Blueprint>
-              <div className="border-b border-rule bg-card px-4 py-3.5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="font-cond text-title leading-tight font-semibold text-foreground">
-                        {taskDetail.taskId}
-                      </h2>
-                      <StatusPill tone={statusTone(taskDetail.status)} label={taskDetail.status} />
-                      <span className="inline-flex items-center gap-1 border border-rule bg-inset px-2 py-0.5 font-mono text-meta text-foreground">
-                        <Lock className="size-3 text-steel-700" aria-hidden />
-                        Revision v{taskDetail.revision}
-                      </span>
-                      {fixtureEval ? (
-                        <StatusPill tone="degraded" label="Stubbed fixture preview" />
-                      ) : null}
-                    </div>
-                    <p className="mt-1 text-console text-foreground">{taskDetail.spec?.objective}</p>
-                    <p className="mt-1 font-mono text-meta text-neutral-600">
-                      Model: {taskDetail.spec?.modelConfig?.modelId} ({taskDetail.spec?.modelConfig?.agentId}) ·
-                      Scope: {taskDetail.spec?.evidenceScope?.namespace}/{taskDetail.spec?.evidenceScope?.application} ·
-                      Allowlist: {(taskDetail.spec?.allowedActions ?? []).map((a) => `${a.actionId}@v${a.version}`).join(", ")}
-                    </p>
-                  </div>
-                  {selectedTaskId ? (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <ConsoleButton tone="secondary" disabled={busy} onClick={() => void handleContinueTask()}>
-                        <PlusCircle className="size-3.5" aria-hidden />
-                        Continue (+budget)
-                      </ConsoleButton>
-                      <ConsoleButton tone="destructive" disabled={busy} onClick={() => void handleCancelTask()}>
-                        <XCircle className="size-3.5" aria-hidden />
-                        Cancel (keep partial)
-                      </ConsoleButton>
-                    </div>
-                  ) : null}
-                </div>
+          {banner ? (
+            <Notice tone={banner.tone} className="pt-3 font-medium">
+              {banner.text}
+            </Notice>
+          ) : null}
+          {error ? (
+            <Notice tone="fail" className="pt-3">
+              {error}
+            </Notice>
+          ) : null}
 
-                <div className="mt-3 border border-rule bg-inset px-3 py-2 text-note text-foreground">
-                  <strong>Conclusion:</strong> {taskDetail.conclusion}
-                </div>
-
-                {banner ? (
-                  <div role="status" className="mt-2.5 border border-status-healthy-line bg-status-healthy-fill px-3 py-2 text-note text-status-healthy-text">
-                    {banner.text}
-                  </div>
-                ) : null}
-
-                {/* Cumulative Budget Accounting Strip */}
-                <div className="mt-3 grid grid-cols-2 gap-px border border-rule bg-rule sm:grid-cols-4">
-                  <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Tool queries</span>
-                    <strong className="text-console text-foreground">
-                      {taskDetail.accounting?.spentToolQueries ?? 0} / {taskDetail.accounting?.totalToolQueries ?? 0}
-                    </strong>
-                  </div>
-                  <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Model calls</span>
-                    <strong className="text-console text-foreground">
-                      {taskDetail.accounting?.spentModelCalls ?? 0} / {taskDetail.accounting?.totalModelCalls ?? 0}
-                    </strong>
-                  </div>
-                  <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Iterations</span>
-                    <strong className="text-console text-foreground">
-                      {taskDetail.accounting?.spentIterations ?? 0} / {taskDetail.accounting?.totalIterations ?? 0}
-                    </strong>
-                  </div>
-                  <div className="bg-card p-2.5 font-mono text-meta">
-                    <span className="block text-neutral-600 uppercase">Time / Continuations</span>
-                    <strong className="text-console text-foreground">
-                      {taskDetail.accounting?.spentDurationSeconds ?? 0}s / {taskDetail.accounting?.totalDurationSeconds ?? 0}s (×{taskDetail.accounting?.continuationCount ?? 0})
-                    </strong>
-                  </div>
-                </div>
-              </div>
-
-              {/* 3-Column Findings, Source Fidelity & Tool Trace */}
-              <div className="grid grid-cols-1 gap-3 p-4 xl:grid-cols-3">
-                {/* Column 1: Typed Hypotheses & PlanRef */}
-                <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                  <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
-                    Typed hypotheses & PlanRef
-                  </h3>
-                  {taskDetail.hypotheses.length === 0 ? (
-                    <p className="text-meta text-neutral-600">No hypotheses asserted from current observations.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {taskDetail.hypotheses.map((h) => (
-                        <li key={h.id} className="border border-rule-soft bg-inset p-2.5 text-note">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-meta font-semibold text-foreground">{h.id}</span>
-                            <StatusPill tone={statusTone(h.status)} label={`${h.status} · ${h.confidenceBand}`} />
-                          </div>
-                          <p className="mt-1 text-foreground">{h.statement}</p>
-                          <div className="mt-1 flex flex-wrap gap-2 font-mono text-meta">
-                            {h.supportingEvidenceIds.length > 0 ? (
-                              <span className="text-status-healthy-text">Supports: {h.supportingEvidenceIds.join(", ")}</span>
-                            ) : null}
-                            {h.conflictingEvidenceIds.length > 0 ? (
-                              <span className="text-status-failed-text">Conflicts: {h.conflictingEvidenceIds.join(", ")}</span>
-                            ) : null}
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  <div className="mt-auto border border-rule bg-inset p-2.5 font-mono text-meta">
-                    <span className="block font-semibold text-foreground">Proposed PlanRef</span>
-                    {taskDetail.planRef ? (
-                      <div className="mt-1 space-y-0.5 text-neutral-700">
-                        <p className="font-semibold text-foreground">{taskDetail.planRef.planId}</p>
-                        <p>{taskDetail.planRef.proposedActionId}@v{taskDetail.planRef.proposedActionVersion} → {taskDetail.planRef.targetRef}</p>
-                        <p className="font-sans text-neutral-600">{taskDetail.planRef.summary}</p>
-                      </div>
-                    ) : (
-                      <p className="mt-1 text-neutral-600">PlanRef: null (no justified action plan)</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Column 2: Source Health & Missing Observations */}
-                <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                  <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
-                    Source health & missing observations
-                  </h3>
-                  <ul className="space-y-1.5">
-                    {taskDetail.sources.map((src) => (
-                      <li key={src.source} className="flex items-center justify-between gap-2 border border-rule-soft bg-inset px-2.5 py-1.5 font-mono text-meta">
-                        <span className="font-semibold text-foreground">{src.source}</span>
-                        <StatusPill tone={statusTone(src.state)} label={src.state} />
-                      </li>
-                    ))}
-                  </ul>
-                  {taskDetail.missingObservations.length > 0 ? (
-                    <div className="space-y-1.5">
-                      <p className="font-mono text-meta font-semibold text-status-degraded-text">
-                        Missing / degraded observations
-                      </p>
-                      {taskDetail.missingObservations.map((m, idx) => (
-                        <div key={`${m.source}-${idx}`} className="border border-status-degraded-line bg-status-degraded-fill/50 p-2 font-mono text-meta">
-                          <strong>{m.source} ({m.state}):</strong> {m.reason}
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  {taskDetail.supportingEvidence.length > 0 || taskDetail.conflictingEvidence.length > 0 ? (
-                    <div className="space-y-1.5 border-t border-rule-soft pt-2">
-                      <p className="font-mono text-meta font-semibold text-neutral-700">Evidence ledger</p>
-                      {[...taskDetail.supportingEvidence, ...taskDetail.conflictingEvidence].map((ev) => (
-                        <div key={ev.id} className="border border-rule-soft bg-inset p-2 font-mono text-meta">
-                          <span className="font-semibold text-foreground">{ev.id}</span> ({ev.source}
-                          {ev.stale ? " · STALE" : ""}): {ev.summary}
-                        </div>
-                      ))}
-                    </div>
-                  ) : null}
-                  <p className="mt-auto text-meta text-neutral-600">{honestyNote}</p>
-                </div>
-
-                {/* Column 3: Server-Enforced Tool Call Trace */}
-                <div className="flex flex-col gap-3 border border-rule bg-card p-3.5">
-                  <h3 className="font-mono text-kicker font-semibold tracking-[0.14em] text-steel-700 uppercase">
-                    Observable tool call trace
-                  </h3>
-                  {taskDetail.toolCalls.length === 0 ? (
-                    <p className="text-meta text-neutral-600">No tool calls recorded for this task.</p>
-                  ) : (
-                    <ul className="space-y-2">
-                      {taskDetail.toolCalls.map((c) => (
-                        <li key={c.callId} className="space-y-1 border border-rule-soft bg-inset p-2.5 font-mono text-meta">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-foreground">
-                              {c.actionId}@v{c.actionVersion}
+          <div
+            className={cn(
+              "mt-8 grid items-start gap-x-10 gap-y-9",
+              taskDetail
+                ? "lg:grid-cols-2 xl:grid-cols-[minmax(0,23fr)_minmax(0,23fr)_minmax(0,18fr)]"
+                : "max-w-2xl",
+            )}
+          >
+            {tasks.length > 0 ? (
+              <Section title={tasks.length === 1 ? "One task" : `${tasks.length} tasks`}>
+                <ul aria-label="Tasks">
+                  {tasks.map((item) => {
+                    const state = taskWords(item.status)
+                    const on = selectedTaskId === item.taskId
+                    return (
+                      <li key={item.taskId} className="border-b border-rule last:border-b-0">
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          title={item.taskId}
+                          onClick={() => void handleSelectPersistedTask(item.taskId)}
+                          className="group flex min-h-[62px] w-full cursor-pointer flex-wrap items-center gap-x-3.5 gap-y-1 py-2 text-left"
+                        >
+                          <span className="min-w-0 flex-1 basis-40">
+                            <b
+                              className={cn(
+                                "font-cond text-count leading-6 font-semibold underline-offset-4 group-hover:underline",
+                                on && "underline decoration-[3px]",
+                              )}
+                            >
+                              {item.objective || item.taskId}
+                            </b>
+                            <span className="block text-note text-muted-foreground">
+                              {item.spentToolQueries} of {item.totalToolQueries} questions,{" "}
+                              {item.hypothesisCount} {item.hypothesisCount === 1 ? "idea" : "ideas"}
                             </span>
-                            <StatusPill tone={statusTone(c.status)} label={c.status} />
-                          </div>
-                          {c.targetRef ? <p className="text-neutral-700">Target: {c.targetRef}</p> : null}
-                          {c.blockedReason ? (
-                            <p className="flex items-start gap-1 text-status-failed-text">
-                              <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                              <span>{c.blockedReason}</span>
-                            </p>
-                          ) : null}
-                          {c.provenance ? <p className="text-neutral-600">Provenance: {c.provenance}</p> : null}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="mt-auto text-meta text-neutral-600">{allowlistNote}</p>
-                </div>
-              </div>
-            </Blueprint>
+                          </span>
+                          <BudgetMark spent={item.spentToolQueries} total={item.totalToolQueries} />
+                          <span className="w-24 flex-none">
+                            <StatusPill tone={state.mark} label={state.label} />
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </Section>
+            ) : (
+              <Section title="Safety tests">{tests}</Section>
+            )}
+
+            {taskDetail ? (
+              <section
+                aria-label="What the agent found"
+                className="min-w-0 border-t-2 border-line pt-1"
+              >
+                <ViewTabs
+                  label="What the agent found"
+                  tabs={[
+                    { value: "ideas" as const, label: "Ideas", count: taskDetail.hypotheses.length },
+                    { value: "sources" as const, label: "Sources", count: taskDetail.sources.length },
+                    { value: "calls" as const, label: "Calls", count: taskDetail.toolCalls.length },
+                    ...(tasks.length > 0
+                      ? [{ value: "tests" as const, label: "Safety tests", count: AGENT_TESTS.length }]
+                      : []),
+                  ]}
+                  value={tab}
+                  onValueChange={setTab}
+                  className="mb-1 gap-5"
+                />
+                {tab === "ideas" ? <AgentIdeas task={taskDetail} /> : null}
+                {tab === "sources" ? <AgentSources task={taskDetail} notice={honestyNote} /> : null}
+                {tab === "calls" ? <AgentCalls task={taskDetail} notice={allowlistNote} /> : null}
+                {tab === "tests" ? tests : null}
+              </section>
+            ) : null}
+
+            {taskDetail && words ? (
+              <Section
+                title="What it says"
+                actions={<StatusPill tone={words.mark} label={words.label} />}
+                className="lg:max-xl:col-span-2"
+              >
+                <p className="text-[17px] leading-[25px] text-pretty">
+                  {taskDetail.conclusion || "Nothing yet."}
+                </p>
+                <AgentTerms task={taskDetail} />
+              </Section>
+            ) : null}
           </div>
-        ) : null}
-      </div>
+        </>
+      )}
     </div>
   )
 }

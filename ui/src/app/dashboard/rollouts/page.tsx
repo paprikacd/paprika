@@ -1,6 +1,7 @@
 import { Suspense } from "react"
 
-import { RolloutBoardSkeleton } from "./rollout-skeleton"
+import { PageLoading } from "@/components/line/page-head"
+
 import { RolloutsView } from "./rollouts-view"
 
 export const metadata = {
@@ -14,13 +15,7 @@ export const metadata = {
  */
 export default function RolloutsPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="px-[22px] pt-[18px] pb-8">
-          <RolloutBoardSkeleton label="Loading rollouts" />
-        </div>
-      }
-    >
+    <Suspense fallback={<PageLoading title="Rollouts">Loading rollouts</PageLoading>}>
       <RolloutsView />
     </Suspense>
   )

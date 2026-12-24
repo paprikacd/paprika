@@ -105,19 +105,19 @@ export function NotificationCenter() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative rounded-[2px] p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="relative rounded-[4px] p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-label="Notifications"
       >
         <Bell className="size-5" />
         {unreadCount > 0 && (
-          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-medium text-destructive-foreground">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-meta font-medium text-destructive-foreground">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-[2px] border bg-background p-3 shadow-dropdown">
+        <div className="absolute right-0 top-full z-50 mt-2 w-80 rounded-[4px] border bg-background p-3 shadow-dropdown">
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-medium">Notifications</p>
             <div className="flex items-center gap-1">
@@ -139,7 +139,7 @@ export function NotificationCenter() {
           </div>
           <div className="max-h-80 space-y-2 overflow-y-auto">
             {notifications.length === 0 && (
-              <p className="py-6 text-center text-xs text-muted-foreground">No notifications yet</p>
+              <p className="py-6 text-center text-note text-muted-foreground">No notifications yet</p>
             )}
             {notifications.map((n) => {
               const isUnread = !readIds.has(n.id)
@@ -152,12 +152,12 @@ export function NotificationCenter() {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium">{n.title}</p>
-                    <span className="shrink-0 text-[10px] text-muted-foreground">
+                    <p className="text-note font-medium">{n.title}</p>
+                    <span className="shrink-0 text-meta text-muted-foreground">
                       {new Date(n.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">{n.body}</p>
+                  <p className="text-note text-muted-foreground">{n.body}</p>
                 </div>
               )
             })}

@@ -66,7 +66,7 @@ func drawDirectionalTrafficWidget(c *Canvas, t Theme, w Widget, body Rect) strin
 	return drawTimeseriesWidget(c, t, cpW, body)
 }
 
-// drawSmallMultiplesWidget renders an independent mini-card sparkline grid for each series.
+// drawSmallMultiplesWidget renders an independent sparkline grid for each series.
 func drawSmallMultiplesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	series := w.Data.Series
 	if len(series) == 0 {
@@ -93,25 +93,24 @@ func drawSmallMultiplesWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	cellW := (body.W - float64(cols-1)*gap) / float64(cols)
 	cellH := (body.H - float64(rows-1)*gap) / float64(rows)
 
-	nameStyle := TextStyle{Family: FontMedium, Size: 10.5, Color: t.Ink, Align: AlignLeft}
-	valStyle := TextStyle{Family: FontMono, Size: 10.2, Color: t.Muted, Align: AlignRight}
+	nameStyle := TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
+	valStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 	for i, s := range series {
 		rIdx := i / cols
 		cIdx := i % cols
 		cx := body.X + float64(cIdx)*(cellW+gap)
 		cy := body.Y + float64(rIdx)*(cellH+gap)
-		c.FillRoundedRect(cx, cy, cellW, cellH, 6, t.Surface2)
 		col := widgetAccentColor(t, w, i)
 		valStr := "—"
 		if s.Last != nil && !s.Last.Missing {
 			valStr = FormatValue(s.Last.Value, w.Unit, w.Decimals)
 		}
 		vw := c.MeasureText(valStr, valStyle)
-		c.DrawText(c.TruncateText(seriesDisplayName(s, i), max(24, cellW-vw-20), nameStyle), cx+8, cy+16, nameStyle)
-		c.DrawText(valStr, cx+cellW-8, cy+16, valStyle)
+		c.DrawText(c.TruncateText(seriesDisplayName(s, i), max(24, cellW-vw-20), nameStyle), cx, cy+16, nameStyle)
+		c.DrawText(valStr, cx+cellW, cy+16, valStyle)
 		pts := seriesPoints(s)
 		if len(pts) >= 2 && cellH >= 42 {
-			drawMiniSparkline(c, t, pts, Rect{X: cx + 6, Y: cy + 22, W: cellW - 12, H: cellH - 28}, col)
+			drawMiniSparkline(c, t, pts, Rect{X: cx, Y: cy + 22, W: cellW, H: cellH - 28}, col)
 		}
 	}
 	return "ready"
@@ -130,7 +129,7 @@ func drawStatusHistoryWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	barW := max(40.0, body.W-lblW-8)
 	rowH := min(28.0, (body.H-14)/float64(maxRows))
 
-	lblStyle := TextStyle{Family: FontRegular, Size: 10.5, Color: t.Ink, Align: AlignLeft}
+	lblStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
 	for ri := 0; ri < maxRows; ri++ {
 		s := series[ri]
 		ry := body.Y + float64(ri)*rowH
@@ -141,26 +140,25 @@ func drawStatusHistoryWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			pts = []Sample{*s.Last}
 		}
 		if len(pts) == 0 {
-			c.FillRoundedRect(barX, ry, barW, sh, 3, t.Surface2)
+			c.FillRect(barX, ry, barW, sh, t.Surface2)
 			continue
 		}
 		segGap := 1.5
 		segW := max(2.0, (barW-float64(len(pts)-1)*segGap)/float64(len(pts)))
 		for ci, p := range pts {
 			sx := barX + float64(ci)*(segW+segGap)
-			col := statusColorForValue(t, w, p)
-			c.FillRoundedRect(sx, ry, segW, sh, min(2.5, segW*0.3), col)
+			drawStatusCell(c, t, Rect{X: sx, Y: ry, W: segW, H: sh}, statusColorForValue(t, w, p), p.Missing)
 		}
 	}
 	// Compact status legend along bottom.
 	ly := body.Y + body.H - 2
 	cx := barX
-	for _, item := range []struct{ lbl, st string }{{"OK", "ok"}, {"Warn", "warning"}, {"Crit", "critical"}, {"Missing", "unknown"}} {
+	for _, item := range []struct{ lbl, st string }{{"Healthy", "ok"}, {"Warning", "warning"}, {"Critical", "critical"}, {"No data", "unknown"}} {
 		mark, _, _ := t.StatusColors(item.st)
-		c.FillRoundedRect(cx, ly-8, 8, 8, 2, mark)
-		st := TextStyle{Family: FontRegular, Size: 9.2, Color: t.Muted, Align: AlignLeft}
-		c.DrawText(item.lbl, cx+11, ly, st)
-		cx += 18 + c.MeasureText(item.lbl, st)
+		drawStatusCell(c, t, Rect{X: cx, Y: ly - 8, W: 9, H: 9}, mark, item.st == "unknown")
+		st := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
+		c.DrawText(item.lbl, cx+14, ly, st)
+		cx += 26 + c.MeasureText(item.lbl, st)
 	}
 	return "ready"
 }
@@ -189,13 +187,12 @@ func drawStatusGridWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			p = *s.Last
 		}
 		col := statusColorForValue(t, w, p)
-		c.FillRoundedRect(tx, ty, tileW, tileH, 5, WithAlpha(col, 0.22))
-		c.StrokeRoundedRect(tx, ty, tileW, tileH, 5, 1.0, WithAlpha(col, 0.72))
-		c.FillRoundedRect(tx, ty, 4, tileH, 2, col)
-		nameSt := TextStyle{Family: FontMedium, Size: 10.2, Color: t.Ink, Align: AlignLeft}
+		paint, ink := t.statusCell(col)
+		c.FillRect(tx, ty, tileW, tileH, paint)
+		nameSt := TextStyle{Family: FontMedium, Size: smallTextSize, Color: ink, Align: AlignLeft}
 		c.DrawText(c.TruncateText(seriesDisplayName(s, i), tileW-16, nameSt), tx+10, ty+17, nameSt)
 		if !p.Missing && tileH >= 34 {
-			valSt := TextStyle{Family: FontMono, Size: 9.8, Color: t.Muted, Align: AlignLeft}
+			valSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: ink, Align: AlignLeft}
 			c.DrawText(FormatValue(p.Value, w.Unit, w.Decimals), tx+10, ty+33, valSt)
 		}
 	}
@@ -284,18 +281,19 @@ func drawCalendarWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 		y := body.Y + float64(rIdx)*(cellH+gap)
 		var col color.NRGBA
 		if dc.status != "" {
-			col, _, _ = t.StatusColors(dc.status)
+			mark, _, _ := t.StatusColors(dc.status)
+			col, _ = t.statusCell(mark)
 		} else if dc.hasVal && len(w.Options.Thresholds) > 0 {
-			col = statusColorForValue(t, w, Sample{Value: dc.value})
+			col, _ = t.statusCell(statusColorForValue(t, w, Sample{Value: dc.value}))
 		} else if dc.hasVal {
 			col = t.SampleRamp(w.Options.ColorRamp, clamp01((dc.value-minV)/span))
 		} else {
 			col = t.Surface2
 		}
-		c.FillRoundedRect(x, y, cellW, cellH, 4, col)
+		c.FillRect(x, y, cellW, cellH, col)
 		if cellW >= 26 && cellH >= 16 && dc.hasVal {
 			c.DrawText(FormatAxisTick(dc.value, w.Unit), x+cellW/2, y+cellH/2+3.5,
-				TextStyle{Family: FontMono, Size: 8.8, Color: ContrastInk(col), Align: AlignCenter})
+				TextStyle{Family: FontRegular, Size: smallTextSize, Color: ContrastInk(col), Align: AlignCenter})
 		}
 	}
 	return "ready"
@@ -331,20 +329,22 @@ func drawKubernetesPlacementWidget(c *Canvas, t Theme, w Widget, body Rect) stri
 		rIdx, cIdx := i/cols, i%cols
 		x := body.X + float64(cIdx)*(cardW+gap)
 		y := body.Y + float64(rIdx)*(cardH+gap)
-		c.FillRoundedRect(x, y, cardW, cardH, 6, t.Surface2)
-		c.StrokeRoundedRect(x, y, cardW, cardH, 6, 0.9, t.Border)
+		c.DrawLine(x, y, x+cardW, y, 1, t.Border, "solid")
 
 		v := 0.0
 		if s.Last != nil && !s.Last.Missing {
 			v = s.Last.Value
 		}
 		ratio := clamp01(v / max(1e-9, maxV))
-		col := t.SeriesColor(i, w.Options.Palette)
+		col := t.Series[1]
+		if w.Options.Palette != "" {
+			col = t.SeriesColor(i, w.Options.Palette)
+		}
 		if w.Options.ColorRamp != "" {
 			col = t.SampleRamp(w.Options.ColorRamp, ratio)
 		}
-		lblStyle := TextStyle{Family: FontMedium, Size: 10.5, Color: t.Ink, Align: AlignLeft}
-		valStyle := TextStyle{Family: FontMono, Size: 10.2, Color: t.Muted, Align: AlignRight}
+		lblStyle := TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
+		valStyle := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 		vStr := FormatValue(v, w.Unit, w.Decimals)
 		c.DrawText(c.TruncateText(seriesDisplayName(s, i), max(24, cardW-c.MeasureText(vStr, valStyle)-22), lblStyle), x+10, y+20, lblStyle)
 		c.DrawText(vStr, x+cardW-10, y+20, valStyle)
@@ -352,9 +352,9 @@ func drawKubernetesPlacementWidget(c *Canvas, t Theme, w Widget, body Rect) stri
 		// Capacity allocation bar + simulated pod blocks.
 		barY := y + 32
 		barW := cardW - 20
-		c.FillRoundedRect(x+10, barY, barW, 10, 4, t.Bg)
+		c.FillRect(x+10, barY, barW, 10, t.Surface2)
 		if fw := max(4.0, barW*ratio); fw > 0 {
-			c.FillRoundedRect(x+10, barY, fw, 10, 4, col)
+			c.FillRect(x+10, barY, fw, 10, col)
 		}
 		if cardH >= 64 {
 			podY := barY + 18
@@ -362,11 +362,11 @@ func drawKubernetesPlacementWidget(c *Canvas, t Theme, w Widget, body Rect) stri
 			filled := int(math.Round(ratio * float64(slots)))
 			slotW := (barW - float64(slots-1)*3) / float64(slots)
 			for si := 0; si < slots; si++ {
-				sc := t.Bg
+				sc := t.Surface2
 				if si < filled {
-					sc = WithAlpha(col, 0.72)
+					sc = col
 				}
-				c.FillRoundedRect(x+10+float64(si)*(slotW+3), podY, slotW, 12, 2.5, sc)
+				c.FillRect(x+10+float64(si)*(slotW+3), podY, slotW, 12, sc)
 			}
 		}
 	}
@@ -500,12 +500,6 @@ func drawPipelineTopologyWidget(c *Canvas, t Theme, w Widget, body Rect) string 
 		}
 	}
 
-	// Subtle editorial dot-grid canvas backdrop (matching Insights' pipeline flow canvas).
-	if w.Options.PipelineStyle != "compact" {
-		c.FillRoundedRect(body.X, body.Y, body.W, body.H, 6, WithAlpha(t.Bg, 0.55))
-		c.DrawDotGrid(body, 14, WithAlpha(t.Border, 0.55))
-	}
-
 	// Draw directional curved Bezier edges with arrowheads and throughput badges.
 	for _, e := range edges {
 		a, ok1 := pos[e.src]
@@ -525,26 +519,25 @@ func drawPipelineTopologyWidget(c *Canvas, t Theme, w Widget, body Rect) string 
 		if e.value > 0 && gapX >= 22 {
 			my := (y1 + y2) / 2
 			txt := FormatAxisTick(e.value, w.Unit)
-			st := TextStyle{Family: FontMono, Size: 8.5, Color: t.Ink, Align: AlignCenter}
+			st := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignCenter}
 			tw := c.MeasureText(txt, st) + 8
-			c.FillRoundedRect(midX-tw/2, my-8, tw, 13, 6.5, t.Surface)
-			c.StrokeRoundedRect(midX-tw/2, my-8, tw, 13, 6.5, 0.7, WithAlpha(col, 0.65))
-			c.DrawText(txt, midX, my+1.5, st)
+			c.FillRect(midX-tw/2, my-8, tw, 14, t.Bg)
+			c.DrawText(txt, midX, my+3, st)
 		}
 	}
 
 	// Draw stage cards.
-	nameSt := TextStyle{Family: FontMedium, Size: 10.2, Color: t.Ink, Align: AlignLeft}
-	valSt := TextStyle{Family: FontMono, Size: 9.5, Color: t.Muted, Align: AlignLeft}
+	nameSt := TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
+	valSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
 	for i, n := range nodeOrder {
 		r := pos[n]
 		col := t.SeriesColor(i, w.Options.Palette)
 		if st := nodeStatus[n]; st != "" {
 			col, _, _ = t.StatusColors(st)
 		}
-		c.FillRoundedRect(r.X, r.Y, r.W, r.H, 6, t.Surface2)
-		c.StrokeRoundedRect(r.X, r.Y, r.W, r.H, 6, 1.0, WithAlpha(col, 0.7))
-		c.FillRoundedRect(r.X, r.Y, 4, r.H, 2, col)
+		c.FillRect(r.X, r.Y, r.W, r.H, t.Bg)
+		c.StrokeRoundedRect(r.X, r.Y, r.W, r.H, markRadius, 1.0, t.Border)
+		c.FillRect(r.X, r.Y, 3, r.H, col)
 		c.DrawText(c.TruncateText(n, r.W-16, nameSt), r.X+10, r.Y+min(20, r.H*0.45), nameSt)
 		if r.H >= 38 && nodeVal[n] > 0 {
 			c.DrawText(FormatValue(nodeVal[n], w.Unit, w.Decimals), r.X+10, r.Y+r.H-10, valSt)
@@ -628,8 +621,8 @@ func drawLockTreeWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 
 	rowH := min(34.0, body.H/float64(max(1, min(len(nodes), 7))))
 	maxRows := min(len(nodes), max(1, int(body.H/rowH)))
-	lblSt := TextStyle{Family: FontMedium, Size: 10.5, Color: t.Ink, Align: AlignLeft}
-	valSt := TextStyle{Family: FontMono, Size: 10.2, Color: t.Muted, Align: AlignRight}
+	lblSt := TextStyle{Family: FontMedium, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
+	valSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignRight}
 
 	for i := 0; i < maxRows; i++ {
 		nd := nodes[i]
@@ -646,8 +639,8 @@ func drawLockTreeWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			c.DrawLine(body.X+indent-12, ry+bh/2, body.X+indent, ry+bh/2, 1.2, WithAlpha(t.Muted, 0.55), "solid")
 		}
 		cardW := max(60.0, body.W-indent)
-		c.FillRoundedRect(body.X+indent, ry, cardW, bh, 5, t.Surface2)
-		c.FillRoundedRect(body.X+indent, ry, 4, bh, 2, col)
+		c.StrokeRoundedRect(body.X+indent, ry, cardW, bh, markRadius, 1.0, t.Border)
+		c.FillRect(body.X+indent, ry, 3, bh, col)
 		vStr := FormatValue(nd.value, w.Unit, w.Decimals)
 		vw := c.MeasureText(vStr, valSt)
 		c.DrawText(c.TruncateText(nd.label, max(24, cardW-vw-22), lblSt), body.X+indent+10, ry+bh/2+3.5, lblSt)
@@ -684,28 +677,20 @@ func drawRecordListWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	}
 	showMedia := w.Options.RecordCardMedia != "none"
 	titleSt := TextStyle{Family: FontMedium, Size: 11.2, Color: t.Ink, Align: AlignLeft}
-	subSt := TextStyle{Family: FontRegular, Size: 9.8, Color: t.Muted, Align: AlignLeft}
-	metSt := TextStyle{Family: FontMono, Size: 10.8, Color: t.Ink, Align: AlignRight}
+	subSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignLeft}
+	metSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignRight}
 
 	drawCard := func(i int, row []any, r Rect, featured bool) {
-		bg := t.Surface2
-		if featured {
-			bg = LerpColor(t.Surface2, t.AccentSoft, 0.55)
-		}
-		c.FillRoundedRect(r.X, r.Y, r.W, r.H, 6, bg)
+		c.DrawLine(r.X, r.Y, r.X+r.W, r.Y, 1, t.Border, "solid")
 		dotCol := t.SeriesColor(i, w.Options.Palette)
 		if stI >= 0 && stI < len(row) {
 			if st := asString(row[stI]); st != "" {
 				dotCol, _, _ = t.StatusColors(st)
 			}
 		}
-		if featured {
-			c.StrokeRoundedRect(r.X, r.Y, r.W, r.H, 6, 1.0, WithAlpha(dotCol, 0.6))
-		}
 		textX := r.X + 10
 		if showMedia {
 			if r.H >= 32 {
-				c.FillRoundedRect(r.X+8, r.Y+r.H/2-10, 20, 20, 5, WithAlpha(dotCol, 0.22))
 				DrawVectorIcon(c, "server", r.X+18, r.Y+r.H/2, 10, dotCol)
 				textX = r.X + 34
 			} else {
@@ -854,11 +839,11 @@ func drawRecordMatrixWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 	cw := (gw - float64(len(xs)-1)*gap) / float64(len(xs))
 	ch := (gh - float64(len(ys)-1)*gap) / float64(len(ys))
 
-	xSt := TextStyle{Family: FontMono, Size: 9.2, Color: t.Muted, Align: AlignCenter}
+	xSt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Muted, Align: AlignCenter}
 	for ci, xv := range xs {
 		c.DrawText(c.TruncateText(xv, cw, xSt), gx+float64(ci)*(cw+gap)+cw/2, body.Y+12, xSt)
 	}
-	ySt := TextStyle{Family: FontRegular, Size: 10.0, Color: t.Ink, Align: AlignLeft}
+	ySt := TextStyle{Family: FontRegular, Size: smallTextSize, Color: t.Ink, Align: AlignLeft}
 	for ri, yv := range ys {
 		ry := gy + float64(ri)*(ch+gap)
 		c.DrawText(c.TruncateText(yv, lblW, ySt), body.X, ry+ch/2+3.5, ySt)
@@ -869,10 +854,10 @@ func drawRecordMatrixWidget(c *Canvas, t Theme, w Widget, body Rect) string {
 			if exists {
 				col = t.SampleRamp(w.Options.ColorRamp, clamp01((fv-minV)/span))
 			}
-			c.FillRoundedRect(cx, ry, cw, ch, 3.5, col)
+			c.FillRect(cx, ry, cw, ch, col)
 			if exists && cw >= 32 && ch >= 16 {
 				c.DrawText(FormatAxisTick(fv, w.Unit), cx+cw/2, ry+ch/2+3.5,
-					TextStyle{Family: FontMono, Size: 9.0, Color: ContrastInk(col), Align: AlignCenter})
+					TextStyle{Family: FontRegular, Size: smallTextSize, Color: ContrastInk(col), Align: AlignCenter})
 			}
 		}
 	}

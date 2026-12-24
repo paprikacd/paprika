@@ -4,10 +4,15 @@ import type { PromiseClient } from "@connectrpc/connect"
 import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useCallback, useMemo } from "react"
+import { useCallback, useMemo, useState } from "react"
 
 import { usePublishConsoleScope } from "@/components/layout/console-header"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { LineRule } from "@/components/line/line-link"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { PickTabs, Roster, RosterCell, RosterHead, RosterName, rosterNameClass, RosterRow, RosterTools } from "@/components/line/roster"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
+import { SearchField } from "@/components/ui/search-field"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import type { ApplicationSet } from "@/gen/paprika/v1/api_pb"
@@ -79,126 +84,49 @@ export function TemplatesView({ client }: TemplatesViewProps) {
     { onRequestOutcome: reportRequestOutcome, refreshOnMount: false }
   )
 
+  const [phase, setPhase] = useState("")
+  const [search, setSearch] = useState("")
   const rows = sets.data ?? []
-  const generated = rows.reduce((total, set) => total + set.applications, 0)
+  const term = search.trim().toLowerCase()
+  const shown = rows.filter(set => (!phase || set.phase === phase) && (!term || `${set.namespace}/${set.name}`.toLowerCase().includes(term)))
+  const phases = [...new Set(rows.map(set => set.phase))].sort((a, b) => phaseLabel(a).localeCompare(phaseLabel(b)))
+  const scoped = namespace ? ` Only the ${namespace} namespace is shown.` : ""
 
-  return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Templates
-        </h1>
-        <p className="mt-1.5 max-w-prose text-reason text-muted-foreground">
-          ApplicationSets generate applications from one definition.
-          {namespace ? ` Scoped to namespace ${namespace}.` : ""}
-        </p>
-      </header>
-
-      <Blueprint>
-        <BoardHeader
-          index="01"
-          title="ApplicationSets"
-          meta={
-            sets.isSuccess
-              ? `${counter.format(rows.length)} sets · ${counter.format(generated)} generated applications`
-              : undefined
-          }
-        />
-        {sets.isPending ? (
-          <p
-            role="status"
-            aria-live="polite"
-            className="px-3.5 py-6 text-reason text-muted-foreground"
-          >
-            Loading ApplicationSets.
-          </p>
-        ) : sets.isError ? (
-          <p role="alert" className="px-3.5 py-6 text-reason text-muted-foreground">
-            Paprika could not list ApplicationSets. Nothing here is missing; it
-            is unknown.
-          </p>
-        ) : rows.length === 0 ? (
-          <div role="status" className="px-3.5 py-6">
-            <p className="text-reason text-neutral-800">
-              No ApplicationSets are visible in this scope.
-            </p>
-            <p className="mt-1.5 max-w-prose font-mono text-meta text-muted-foreground">
-              Create an ApplicationSet to generate applications from a single
-              template.
-            </p>
-          </div>
-        ) : (
-          <>
-            <table
-              aria-label="ApplicationSets"
-              className="w-full border-collapse text-left"
-            >
-              <thead>
-                <tr className="bg-inset">
-                  <th scope="col" className={headClass()}>
-                    Name
-                  </th>
-                  <th scope="col" className={headClass()}>
-                    State
-                  </th>
-                  <th scope="col" className={headClass(true)}>
-                    Applications
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.slice(0, MAX_LISTED_SETS).map((set) => (
-                  <tr
-                    key={`${set.namespace}/${set.name}`}
-                    className="border-b border-rule-soft last:border-b-0"
-                  >
-                    <th scope="row" className="px-3.5 py-2 font-normal">
-                      <Link
-                        href={detailHref(set)}
-                        className="block font-cond text-name font-semibold tracking-[0.02em] text-foreground no-underline hover:underline"
-                      >
-                        {set.name}
-                      </Link>
-                      <span className="block font-mono text-meta text-muted-foreground">
-                        {set.namespace}
-                      </span>
-                    </th>
-                    <td className="px-3.5 py-2">
-                      <StatusPill
-                        tone={phaseTone(set.phase)}
-                        label={phaseLabel(set.phase)}
-                      />
-                    </td>
-                    <td className="px-3.5 py-2 text-right font-mono text-console tabular-nums">
-                      {counter.format(set.applications)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {rows.length > MAX_LISTED_SETS ? (
-              <p className="border-t border-rule px-3.5 py-2 text-note text-muted-foreground">
-                Showing the first {counter.format(MAX_LISTED_SETS)} of{" "}
-                {counter.format(rows.length)} ApplicationSets.
-              </p>
-            ) : null}
-          </>
-        )}
-      </Blueprint>
-    </div>
-  )
+  return <>
+    <PageHead title="Templates" line={false} say={sets.isSuccess ? templatesSay(rows) + scoped : `One definition, many applications.${scoped}`}
+      actions={<Link href="/dashboard/applicationsets/" className={consoleButtonClass()}>All sets</Link>}/>
+    {sets.isPending ? <LineState kind="loading" title="Reading the sets" className="mt-6"/>
+      : sets.isError ? <LineState kind="error" title="The sets could not be read" className="mt-6"
+        action={<ConsoleButton onClick={() => void refetch()}>Try again</ConsoleButton>}>They may well be there. This page cannot tell.</LineState>
+      : rows.length === 0 ? <LineState kind="empty" title="No set is visible in this scope" className="mt-6">Create an ApplicationSet, and one template makes many applications.</LineState>
+      : <>
+        <RosterTools>
+          <PickTabs label="Sets by state" className="mr-auto" value={phase} onValueChange={setPhase} options={[
+            { value: "", label: "All", count: rows.length },
+            ...phases.filter(Boolean).map(value => ({ value, label: phaseLabel(value), count: rows.filter(set => set.phase === value).length })),
+          ]}/>
+          <SearchField label="Filter sets" hideLabel placeholder="Name or namespace" value={search} onChange={setSearch} className="w-full sm:w-[220px]"/>
+        </RosterTools>
+        <LineRule/>
+        {shown.length === 0 ? <p className="py-6 text-(--text-secondary)">No sets match this filter.</p> : <Roster label="ApplicationSets">
+          <thead><tr><RosterHead className="md:w-[38%]">Set</RosterHead><RosterHead wide>Namespace</RosterHead><RosterHead className="max-md:text-right">State</RosterHead><RosterHead end>Makes</RosterHead></tr></thead>
+          <tbody>{shown.slice(0, MAX_LISTED_SETS).map(set => <RosterRow key={`${set.namespace}/${set.name}`}>
+            <RosterName note={set.namespace}><Link href={detailHref(set)} className={rosterNameClass}>{set.name}</Link></RosterName>
+            <RosterCell wide className="font-mono text-note">{set.namespace}</RosterCell>
+            <RosterCell className="max-md:text-right"><StatusPill tone={phaseTone(set.phase)} label={phaseLabel(set.phase)}/></RosterCell>
+            <RosterCell end className="font-cond text-count font-semibold text-foreground">{counter.format(set.applications)}</RosterCell>
+          </RosterRow>)}</tbody>
+        </Roster>}
+        <p className="pt-5 text-note text-muted-foreground">{counter.format(Math.min(shown.length, MAX_LISTED_SETS))} of {counter.format(rows.length)} sets</p>
+      </>}
+  </>
 }
 
-function headClass(alignRight = false): string {
-  return [
-    "border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase",
-    alignRight ? "text-right" : "",
-  ]
-    .filter(Boolean)
-    .join(" ")
+export function templatesSay(rows: readonly ApplicationSet[]) {
+  const made = rows.reduce((total, set) => total + set.applications, 0)
+  const waiting = rows.filter(set => set.phase === "NotReady").length
+  if (!rows.length) return "One definition, many applications."
+  return `One definition, many applications. ${counter.format(rows.length)} ${rows.length === 1 ? "set makes" : "sets make"} ${counter.format(made)} ${made === 1 ? "application" : "applications"}.${waiting ? ` ${counter.format(waiting)} ${waiting === 1 ? "is" : "are"} not ready.` : ""}`
 }
 
 function detailHref(set: ApplicationSet): string {

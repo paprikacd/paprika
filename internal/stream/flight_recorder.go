@@ -1164,7 +1164,7 @@ func (fr *FlightRecorder) appendIfRelevant(ac *activeCapture, rec *Record, now t
 }
 
 func (fr *FlightRecorder) appendRecordToCaptureLocked(ac *activeCapture, rec *Record) bool {
-	cp := rec.Clone()
+	cp := rec.cloneSharedObject()
 	return fr.appendOwnedRecordToCaptureLocked(ac, &cp, true)
 }
 
@@ -1238,7 +1238,10 @@ func (fr *FlightRecorder) sealCapture(ac *activeCapture, now time.Time) Incident
 	}
 	ac.sealed = true
 	fr.finalizeCapsuleLocked(ac, now)
-	capToStore := ac.capsule.Clone()
+	// Take direct ownership of the finalized capsule under ac.mu: ac.sealed is
+	// now true and ac.capsule is immediately replaced with a lightweight summary
+	// stub, avoiding a full deep copy of every captured Record and Object map.
+	capToStore := ac.capsule
 	pinCluster, pinNS, pinApp := ac.pinCluster, ac.pinNamespace, ac.pinApp
 	scope, capID := ac.scope, capToStore.Summary.ID
 	traceIDs := make([]string, 0, len(ac.traceIDSet))

@@ -1,317 +1,286 @@
 "use client"
 
-import type { KeyboardEvent } from "react"
-import type { WorkflowGraphSpecProto, WorkflowNodeSpecProto } from "@/gen/paprika/workflows/v1/workflows_pb"
+import { useRef, type KeyboardEvent } from "react"
 
-export const STUDIO_NODE_W = 216
-export const STUDIO_NODE_H = 66
+import type {
+  WorkflowGraphSpecProto,
+  WorkflowNodeSpecProto,
+} from "@/gen/paprika/workflows/v1/workflows_pb"
+import { useLineEntry } from "@/components/line/line-link"
 
-interface WorkflowStudioCanvasProps {
-  draft: WorkflowGraphSpecProto
-  selectedNodeId: string | null
-  diagnosticNodeIds: ReadonlySet<string>
-  onSelectNode: (nodeId: string) => void
-  onNudgeNode: (nodeId: string, dx: number, dy: number) => void
+/** What each piece is called, in the order they are offered. */
+export const PIECES = [
+  { kind: "trigger", label: "Start" },
+  { kind: "action", label: "Action" },
+  { kind: "agent", label: "Agent" },
+  { kind: "condition", label: "Choice" },
+  { kind: "wait", label: "Wait" },
+  { kind: "fan_in", label: "Join" },
+  { kind: "verify", label: "Check" },
+] as const
+
+export type PieceKind = (typeof PIECES)[number]["kind"]
+
+export function pieceLabel(kind: string): string {
+  return PIECES.find((piece) => piece.kind === kind)?.label ?? kind
 }
+
+/** Where the piece sits inside the space a node has always had. */
+const ANCHOR_X = 24
+const ANCHOR_Y = 32
+const LABEL_WIDTH = 190
 
 interface EdgeSpec {
   id: string
   fromId: string
   toId: string
   label?: string
-  tone: "required" | "optional" | "true" | "false" | "unknown"
-}
-
-const KIND_BADGE: Record<string, { label: string; border: string; bg: string; text: string }> = {
-  trigger: { label: "TRIGGER", border: "#2f7d5b", bg: "#eef7f2", text: "#1f5a40" },
-  action: { label: "ACTION", border: "#2b6cb0", bg: "#eef5fc", text: "#1e4e8c" },
-  agent: { label: "AGENT", border: "#6b46c1", bg: "#f4f0fd", text: "#4f2fa0" },
-  condition: { label: "CONDITION", border: "#b7791f", bg: "#fdf7eb", text: "#8c5a12" },
-  wait: { label: "WAIT", border: "#9c4221", bg: "#fdf2ec", text: "#7b341e" },
-  fan_in: { label: "FAN-IN", border: "#2c7a7b", bg: "#edf8f8", text: "#225e5f" },
-  verify: { label: "VERIFY", border: "#2f855a", bg: "#eef8f2", text: "#226644" },
-  group: { label: "GROUP", border: "#718096", bg: "#f7fafc", text: "#4a5568" },
-}
-
-const EDGE_STYLE: Record<EdgeSpec["tone"], { stroke: string; dash?: string; labelBg: string; labelText: string }> = {
-  required: { stroke: "#64748b", labelBg: "#f8fafc", labelText: "#334155" },
-  optional: { stroke: "#94a3b8", dash: "5 4", labelBg: "#f8fafc", labelText: "#475569" },
-  true: { stroke: "#2f855a", labelBg: "#eef8f2", labelText: "#1f5a40" },
-  false: { stroke: "#b83232", labelBg: "#fdf2f2", labelText: "#9b1c1c" },
-  unknown: { stroke: "#b7791f", dash: "6 4", labelBg: "#fdf7eb", labelText: "#8c5a12" },
+  optional?: boolean
 }
 
 function nodePosition(node: WorkflowNodeSpecProto, index: number): { x: number; y: number } {
-  const pos = node.position
-  if (pos && (pos.manual || pos.x !== 0 || pos.y !== 0)) {
-    return { x: pos.x, y: pos.y }
-  }
-  return { x: 220, y: index * 116 + 32 }
+  const at = node.position
+  const placed = at && (at.manual || at.x !== 0 || at.y !== 0)
+  return placed
+    ? { x: at.x + ANCHOR_X, y: at.y + ANCHOR_Y }
+    : { x: 220 + ANCHOR_X, y: index * 116 + 32 + ANCHOR_Y }
 }
 
 function buildEdges(nodes: readonly WorkflowNodeSpecProto[]): EdgeSpec[] {
-  const validIds = new Set(nodes.map((n) => n.id))
-  const edges: EdgeSpec[] = []
-  const seen = new Set<string>()
-  const push = (edge: EdgeSpec) => {
-    if (!validIds.has(edge.fromId) || !validIds.has(edge.toId)) return
-    if (seen.has(edge.id)) return
-    seen.add(edge.id)
-    edges.push(edge)
+  const known = new Set(nodes.map((node) => node.id))
+  const edges = new Map<string, EdgeSpec>()
+  // The first to join two pieces wins, so a way out of a choice keeps its answer.
+  const join = (fromId: string, toId: string, more: Partial<EdgeSpec> = {}) => {
+    const id = `${fromId}>${toId}`
+    if (!known.has(fromId) || !known.has(toId) || edges.has(id)) return
+    edges.set(id, { id, fromId, toId, ...more })
   }
-
-  // Track explicit condition branches first so they carry three-valued labels instead of generic arrows.
-  const condPairs = new Set<string>()
-  for (const n of nodes) {
-    if (n.kind === "condition" && n.condition) {
-      if (n.condition.trueTarget) {
-        condPairs.add(`${n.id}->${n.condition.trueTarget}`)
-        push({ id: `cond-true:${n.id}->${n.condition.trueTarget}`, fromId: n.id, toId: n.condition.trueTarget, label: "True", tone: "true" })
-      }
-      if (n.condition.falseTarget) {
-        condPairs.add(`${n.id}->${n.condition.falseTarget}`)
-        push({ id: `cond-false:${n.id}->${n.condition.falseTarget}`, fromId: n.id, toId: n.condition.falseTarget, label: "False", tone: "false" })
-      }
-      if (n.condition.unknownTarget) {
-        condPairs.add(`${n.id}->${n.condition.unknownTarget}`)
-        push({
-          id: `cond-unknown:${n.id}->${n.condition.unknownTarget}`,
-          fromId: n.id,
-          toId: n.condition.unknownTarget,
-          label: n.condition.unknownLabel || "Unknown",
-          tone: "unknown",
-        })
-      }
-    }
+  for (const node of nodes) {
+    if (node.kind !== "condition" || !node.condition) continue
+    join(node.id, node.condition.trueTarget, { label: "yes" })
+    join(node.id, node.condition.falseTarget, { label: "no" })
+    join(node.id, node.condition.unknownTarget, {
+      label: node.condition.unknownLabel.toLowerCase() || "can't tell",
+    })
   }
-
-  for (const n of nodes) {
-    for (const dep of n.dependsOn) {
-      if (condPairs.has(`${dep}->${n.id}`)) continue
-      push({ id: `req:${dep}->${n.id}`, fromId: dep, toId: n.id, tone: "required" })
-    }
-    for (const dep of n.optionalDepends) {
-      push({ id: `opt:${dep}->${n.id}`, fromId: dep, toId: n.id, label: "optional", tone: "optional" })
-    }
-    if (n.fanIn) {
-      for (const dep of n.fanIn.requiredUpstream) {
-        push({ id: `fan-req:${dep}->${n.id}`, fromId: dep, toId: n.id, label: "required", tone: "required" })
-      }
-      for (const dep of n.fanIn.optionalUpstream) {
-        push({ id: `fan-opt:${dep}->${n.id}`, fromId: dep, toId: n.id, label: "optional", tone: "optional" })
-      }
-    }
+  for (const node of nodes) {
+    for (const id of node.optionalDepends) join(id, node.id, { optional: true })
+    for (const id of node.fanIn?.optionalUpstream ?? []) join(id, node.id, { optional: true })
+    for (const id of node.dependsOn) join(id, node.id)
+    for (const id of node.fanIn?.requiredUpstream ?? []) join(id, node.id)
   }
-  return edges
+  return [...edges.values()]
 }
 
+export function nodeSubtitle(node: WorkflowNodeSpecProto): string {
+  if (node.actionRef) return `${node.actionRef.actionId}@v${node.actionRef.version}`
+  if (node.kind === "condition") return node.condition?.expression || "asks nothing yet"
+  if (node.kind === "agent" && node.agentConfig) {
+    return `${node.agentConfig.maxToolCalls} calls, ${node.agentConfig.maxIterations} rounds at most`
+  }
+  if (node.kind === "fan_in" && node.fanIn) {
+    return `${node.fanIn.requiredUpstream.length} needed, ${node.fanIn.optionalUpstream.length} optional`
+  }
+  return node.id
+}
+
+/** One piece of track. The shape says what kind it is. */
+export function Piece({ kind }: { kind: string }) {
+  const ring = { className: "fill-background stroke-line", strokeWidth: 5 }
+  switch (kind) {
+    case "trigger":
+      return (
+        <>
+          <circle r={11} className="fill-line" />
+          <path d="M-3.5-5.5 5.5 0-3.5 5.5Z" className="fill-background" />
+        </>
+      )
+    case "agent":
+      return <circle r={12} {...ring} />
+    case "condition":
+      return <rect x={-9} y={-9} width={18} height={18} transform="rotate(45)" {...ring} />
+    case "wait":
+      return (
+        <>
+          <rect x={-13} y={-8} width={26} height={16} className="fill-background" />
+          <path d="M-13-8.5h26M-13 8.5h26" className="stroke-line" strokeWidth={5} />
+        </>
+      )
+    case "fan_in":
+      return <rect x={-18} y={-4} width={36} height={8} className="fill-line" />
+    case "verify":
+      return (
+        <>
+          <circle r={11} {...ring} />
+          <circle r={3.5} className="fill-line" />
+        </>
+      )
+    default:
+      return <circle r={9} className="fill-line" />
+  }
+}
+
+/** A piece on its own, beside its name in a list. */
+export function PieceIcon({ kind }: { kind: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="-20 -16 40 32" width={40} height={32} className="flex-none">
+      <Piece kind={kind} />
+    </svg>
+  )
+}
+
+/** The workflow as track, every piece where its author put it. */
 export function WorkflowStudioCanvas({
   draft,
   selectedNodeId,
   diagnosticNodeIds,
   onSelectNode,
   onNudgeNode,
-}: WorkflowStudioCanvasProps) {
-  const nodes = draft.nodes.filter((n) => n.kind !== "group")
-  const posById = new Map<string, { x: number; y: number }>()
-  let maxX = 760
-  let maxY = 480
+}: {
+  draft: WorkflowGraphSpecProto
+  selectedNodeId: string | null
+  diagnosticNodeIds: ReadonlySet<string>
+  onSelectNode: (nodeId: string) => void
+  onNudgeNode: (nodeId: string, dx: number, dy: number) => void
+}) {
+  const entryRef = useRef<HTMLDivElement>(null)
+  useLineEntry(entryRef)
 
-  nodes.forEach((n, idx) => {
-    const pos = nodePosition(n, idx)
-    posById.set(n.id, pos)
-    if (pos.x + STUDIO_NODE_W + 48 > maxX) maxX = pos.x + STUDIO_NODE_W + 48
-    if (pos.y + STUDIO_NODE_H + 64 > maxY) maxY = pos.y + STUDIO_NODE_H + 64
-  })
-
+  const nodes = draft.nodes.filter((node) => node.kind !== "group")
+  const places = new Map(nodes.map((node, index) => [node.id, nodePosition(node, index)]))
+  const width = Math.max(720, ...[...places.values()].map((place) => place.x + LABEL_WIDTH + 24))
+  const height = Math.max(320, ...[...places.values()].map((place) => place.y + 64))
+  const first = nodes[0] ? places.get(nodes[0].id) : undefined
   const edges = buildEdges(nodes)
 
-  const handleNodeKeyDown = (nodeId: string, e: KeyboardEvent<SVGGElement>) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault()
-      onSelectNode(nodeId)
-      return
+  const handleKeyDown = (nodeId: string, event: KeyboardEvent<SVGGElement>) => {
+    const step = event.shiftKey ? 40 : 20
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
     }
-    const step = e.shiftKey ? 40 : 20
-    if (e.key === "ArrowLeft") {
-      e.preventDefault()
-      onNudgeNode(nodeId, -step, 0)
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault()
-      onNudgeNode(nodeId, step, 0)
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault()
-      onNudgeNode(nodeId, 0, -step)
-    } else if (e.key === "ArrowDown") {
-      e.preventDefault()
-      onNudgeNode(nodeId, 0, step)
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      onSelectNode(nodeId)
+    } else if (moves[event.key]) {
+      event.preventDefault()
+      onNudgeNode(nodeId, ...moves[event.key])
     }
   }
 
   return (
     <div
       data-testid="workflow-studio-canvas"
-      className="overflow-auto border border-rule bg-card"
+      className="relative max-h-[640px] overflow-auto lg:-ml-2"
       style={{
-        backgroundImage:
-          "linear-gradient(var(--color-rule-faint) 1px, transparent 1px), linear-gradient(90deg, var(--color-rule-faint) 1px, transparent 1px)",
-        backgroundSize: "22px 22px",
+        backgroundImage: "radial-gradient(var(--ahead) 1px, transparent 1.5px)",
+        backgroundSize: "24px 24px",
       }}
     >
+      <div
+        ref={entryRef}
+        aria-hidden="true"
+        data-line-entry
+        className="absolute left-0 h-[5px] w-2 bg-line max-lg:hidden"
+        style={{ top: (first?.y ?? 40) - 2.5 }}
+      />
       <svg
-        role="img"
-        aria-label={`Workflow graph for ${draft.title || "untitled workflow"} with ${nodes.length} nodes`}
-        width={maxX}
-        height={maxY}
-        viewBox={`0 0 ${maxX} ${maxY}`}
-        className="block min-w-full"
+        role="group"
+        aria-label={`Workflow ${draft.title || "without a name"}, ${nodes.length} pieces`}
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        className="block"
+        fill="none"
       >
-        <defs>
-          <marker id="wf-arrow-required" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
-          </marker>
-          <marker id="wf-arrow-optional" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8" />
-          </marker>
-          <marker id="wf-arrow-true" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2f855a" />
-          </marker>
-          <marker id="wf-arrow-false" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b83232" />
-          </marker>
-          <marker id="wf-arrow-unknown" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-            <path d="M 0 1 L 10 5 L 0 9 z" fill="#b7791f" />
-          </marker>
-        </defs>
-
+        {first ? (
+          <path
+            d={`M0 ${first.y}H${first.x}`}
+            className="stroke-line max-lg:hidden"
+            strokeWidth={5}
+          />
+        ) : null}
         {edges.map((edge) => {
-          const from = posById.get(edge.fromId)
-          const to = posById.get(edge.toId)
+          const from = places.get(edge.fromId)
+          const to = places.get(edge.toId)
           if (!from || !to) return null
-          const x1 = from.x + STUDIO_NODE_W / 2
-          const y1 = from.y + STUDIO_NODE_H
-          const x2 = to.x + STUDIO_NODE_W / 2
-          const y2 = to.y
-          const midY = Math.round((y1 + y2) / 2)
-          const style = EDGE_STYLE[edge.tone]
-          const pathD = `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`
-          const labelX = Math.round((x1 + x2) / 2)
-          const labelY = Math.round((y1 + y2) / 2) - 4
-
+          const middle = (from.y + to.y) / 2
+          const path =
+            from.x === to.x
+              ? `M${from.x} ${from.y}V${to.y}`
+              : `M${from.x} ${from.y}C${from.x} ${middle} ${to.x} ${middle} ${to.x} ${to.y}`
           return (
             <g key={edge.id}>
-              <path
-                d={pathD}
-                fill="none"
-                stroke={style.stroke}
-                strokeWidth={1.6}
-                strokeDasharray={style.dash}
-                markerEnd={`url(#wf-arrow-${edge.tone})`}
-              />
+              <path d={path} className="stroke-line" strokeWidth={5} />
+              {edge.optional ? (
+                <path d={path} className="stroke-background" strokeWidth={2.5} />
+              ) : null}
               {edge.label ? (
-                <g transform={`translate(${labelX}, ${labelY})`}>
-                  <rect
-                    x={-Math.max(26, edge.label.length * 3.8 + 10)}
-                    y={-10}
-                    width={Math.max(52, edge.label.length * 7.6 + 20)}
-                    height={18}
-                    rx={3}
-                    fill={style.labelBg}
-                    stroke={style.stroke}
-                    strokeWidth={0.8}
-                  />
-                  <text
-                    textAnchor="middle"
-                    y={3}
-                    fill={style.labelText}
-                    fontSize={10}
-                    fontFamily="ui-monospace, SFMono-Regular, monospace"
-                    fontWeight={600}
-                  >
-                    {edge.label}
-                  </text>
-                </g>
+                <text
+                  // On the outside of the bend, clear of the track.
+                  x={to.x + (from.x > to.x ? -14 : 14)}
+                  y={to.y - 26}
+                  textAnchor={from.x > to.x ? "end" : "start"}
+                  className="fill-foreground stroke-background font-sans text-note font-semibold"
+                  strokeWidth={4}
+                  paintOrder="stroke"
+                >
+                  {edge.label}
+                </text>
               ) : null}
             </g>
           )
         })}
-
         {nodes.map((node) => {
-          const pos = posById.get(node.id) ?? { x: 40, y: 40 }
+          const place = places.get(node.id)
+          if (!place) return null
           const selected = selectedNodeId === node.id
-          const hasDiag = diagnosticNodeIds.has(node.id)
-          const badge = KIND_BADGE[node.kind] ?? KIND_BADGE.action
-          const subtitle = node.actionRef
-            ? `${node.actionRef.actionId}@v${node.actionRef.version}`
-            : node.kind === "condition" && node.condition
-              ? node.condition.expression || "3-way branch"
-              : node.kind === "agent" && node.agentConfig
-                ? `${node.agentConfig.maxToolCalls} calls · ${node.agentConfig.maxIterations} iter`
-                : node.kind === "fan_in" && node.fanIn
-                  ? `${node.fanIn.requiredUpstream.length} req · ${node.fanIn.optionalUpstream.length} opt`
-                  : node.id
-
+          const wrong = diagnosticNodeIds.has(node.id)
+          const name = node.title || node.id
           return (
             <g
               key={node.id}
-              transform={`translate(${pos.x}, ${pos.y})`}
+              transform={`translate(${place.x} ${place.y})`}
               role="button"
               tabIndex={0}
-              aria-label={`Select ${node.kind} node ${node.title || node.id}. Use arrow keys to reposition.`}
+              aria-label={`${pieceLabel(node.kind)}, ${name}${wrong ? ", needs a fix" : ""}. Arrow keys move it.`}
               aria-pressed={selected}
               onClick={() => onSelectNode(node.id)}
-              onKeyDown={(e) => handleNodeKeyDown(node.id, e)}
-              className="cursor-pointer outline-none"
+              onKeyDown={(event) => handleKeyDown(node.id, event)}
+              className="cursor-pointer [&:focus-visible>rect]:stroke-ring"
             >
+              <title>{name}</title>
               <rect
-                width={STUDIO_NODE_W}
-                height={STUDIO_NODE_H}
-                rx={4}
-                fill="#ffffff"
-                stroke={hasDiag ? "#c53030" : selected ? "#1d4ed8" : badge.border}
-                strokeWidth={selected ? 2.2 : 1.2}
+                x={-22}
+                y={-22}
+                width={LABEL_WIDTH + 24}
+                height={44}
+                rx={3}
+                strokeWidth={2}
+                className="stroke-transparent"
+                pointerEvents="all"
               />
-              <rect x={0} y={0} width={5} height={STUDIO_NODE_H} rx={2} fill={hasDiag ? "#c53030" : badge.border} />
-              <rect x={12} y={8} width={66} height={16} rx={2} fill={badge.bg} />
+              {selected ? <circle r={19} className="stroke-line" strokeWidth={1.5} /> : null}
+              <Piece kind={node.kind} />
               <text
-                x={16}
-                y={19}
-                fill={badge.text}
-                fontSize={9}
-                fontFamily="ui-monospace, SFMono-Regular, monospace"
-                fontWeight={700}
+                x={26}
+                y={0}
+                className={`fill-foreground stroke-background font-cond text-[17px] font-semibold ${selected ? "underline decoration-[3px] underline-offset-4" : ""}`}
+                strokeWidth={4}
+                paintOrder="stroke"
               >
-                {badge.label}
-              </text>
-              {node.position?.manual ? (
-                <text
-                  x={STUDIO_NODE_W - 10}
-                  y={19}
-                  textAnchor="end"
-                  fill="#64748b"
-                  fontSize={9}
-                  fontFamily="ui-monospace, SFMono-Regular, monospace"
-                >
-                  ({pos.x},{pos.y})
-                </text>
-              ) : null}
-              <text
-                x={12}
-                y={38}
-                fill="#0f172a"
-                fontSize={12}
-                fontWeight={600}
-              >
-                {(node.title || node.id).slice(0, 26)}
+                {name.length > 26 ? `${name.slice(0, 25)}…` : name}
               </text>
               <text
-                x={12}
-                y={54}
-                fill="#475569"
-                fontSize={10}
-                fontFamily="ui-monospace, SFMono-Regular, monospace"
+                x={26}
+                y={18}
+                className={`stroke-background font-sans text-meta ${wrong ? "fill-status-degraded-text" : "fill-muted-foreground"}`}
+                strokeWidth={4}
+                paintOrder="stroke"
               >
-                {subtitle.slice(0, 30)}
+                {wrong ? "needs a fix" : nodeSubtitle(node).slice(0, 32)}
               </text>
             </g>
           )

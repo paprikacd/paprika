@@ -94,7 +94,7 @@ export function ApplicationInsightsWidget({
         </p>
       ) : null}
       {status === "failed" ? (
-        <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 border border-rule px-4 text-center text-note">
+        <div role="alert" className="flex h-full flex-col items-center justify-center gap-2 px-4 text-center">
           <p>The metrics widget did not load.</p>
           <p className="flex gap-4">
             <button type="button" className="cursor-pointer underline" onClick={() => setAttempt((value) => value + 1)}>

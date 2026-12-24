@@ -118,11 +118,11 @@ access. For an endpoint-only Codex connection that needs both scopes, use:
 codex mcp login paprika_hosted --scopes paprika:read,paprika:write
 ```
 
-After approving access in Paprika, the capsicum screen shows **add some spice**,
-the account, deployment hostname, and granted access. Choose **Continue to
-application** to return to the client's validated callback and finish connecting.
-“Access approved” confirms the Paprika approval; the client confirms the final
-connection after exchanging the authorization code. The final localhost callback
+After approving access in Paprika, the page says **You let it in** and shows the
+account, deployment hostname, and granted access. Choose **Go back to** your
+agent to return to the client's validated callback and finish connecting. The
+page confirms the Paprika approval; the client confirms the final connection
+after exchanging the authorization code. The final localhost callback
 page is owned by Codex or Claude and cannot be styled by the Paprika server.
 
 After sign-in, start with:
@@ -308,7 +308,7 @@ limitations and empty results remain visible. `validate_provider` is an offline
 configuration check; only a real bounded provider query validates connectivity.
 
 Paprika Insights can also consume this same Observe MCP endpoint as its data
-source. With the gateway configured for Insights, open **Data sources** to see
+source. With the gateway configured for Insights, open **Insights → Sources** to see
 the **Paprika Observe MCP** connection and discovered Prometheus/Tempo providers,
 then choose **Explore**. PromQL and TraceQL requests run through `query_metrics`
 and `query_traces`; dashboard variables, saved-query parameters and tooltip

@@ -117,21 +117,24 @@ describe("RolloutDetailView", () => {
   it("draws one ladder rung per declared canary step and says which is held", async () => {
     render(<RolloutDetailView client={makeClient()} />, { wrapper })
 
-    expect(await screen.findByText("5%")).toBeInTheDocument()
-    expect(screen.getByText("STEP 4")).toBeInTheDocument()
-    expect(screen.queryByText("STEP 5")).not.toBeInTheDocument()
-    expect(screen.getByText("held")).toBeInTheDocument()
-    expect(screen.getAllByText("queued")).toHaveLength(1)
+    const steps = within(await screen.findByRole("list", { name: "Canary steps" }))
+      .getAllByRole("listitem")
+      .map((step) => step.textContent)
+    expect(steps).toEqual([
+      "5%Step 1, passedfor 2 min",
+      "10%Step 2, passedfor 2 min",
+      "25%Step 3, held hereno wait",
+      "50%Step 4, nextno wait",
+    ])
   })
 
   it("names the rollout state in text, not only in colour", async () => {
     render(<RolloutDetailView client={makeClient()} />, { wrapper })
 
     expect(
-      await screen.findByText("Paused at step 3"),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByRole("img", { name: /Step 3:/ }),
+      await screen.findByText(
+        "Canary on Deployment/checkout-api. It is held at 25%, step 3 of 4, and nothing moves until someone lets it go on.",
+      ),
     ).toBeInTheDocument()
   })
 
@@ -142,13 +145,13 @@ describe("RolloutDetailView", () => {
       name: /analysis checks/i,
     })
     expect(
-      within(table).getByRole("columnheader", { name: "THRESHOLD" }),
+      within(table).getByRole("columnheader", { name: "Limit" }),
     ).toBeInTheDocument()
     expect(
-      within(table).getByRole("columnheader", { name: "CANARY" }),
+      within(table).getByRole("columnheader", { name: "Canary" }),
     ).toBeInTheDocument()
     expect(
-      within(table).queryByRole("columnheader", { name: "BASELINE" }),
+      within(table).queryByRole("columnheader", { name: "Baseline" }),
     ).not.toBeInTheDocument()
     expect(within(table).getByText("0.04")).toBeInTheDocument()
     expect(within(table).getByText("0.02")).toBeInTheDocument()
@@ -178,7 +181,7 @@ describe("RolloutDetailView", () => {
     render(<RolloutDetailView client={client} />, { wrapper })
 
     expect(
-      await screen.findByRole("columnheader", { name: "BASELINE" }),
+      await screen.findByRole("columnheader", { name: "Baseline" }),
     ).toBeInTheDocument()
     const table = screen.getByRole("table", { name: /analysis checks/i })
     expect(within(table).getByText("0.01")).toBeInTheDocument()
@@ -212,14 +215,14 @@ describe("RolloutDetailView", () => {
     render(<RolloutDetailView client={client} />, { wrapper })
 
     await userEvent.click(
-      await screen.findByRole("button", { name: "More rollout actions" }),
+      await screen.findByRole("button", { name: "Resume" }),
     )
-    await userEvent.click(await screen.findByRole("menuitem", { name: /Resume/ }))
 
     const status = await screen.findByRole("status")
     expect(status).toHaveTextContent(/not available on this control plane yet/i)
     expect(status).toHaveTextContent(/no change was made/i)
     expect(status).not.toHaveTextContent(/accepted/i)
+    expect(screen.getByRole("button", { name: "Resume" })).toBeDisabled()
   })
 
   it("labels the promote control with the weight it would move to", async () => {
@@ -241,10 +244,77 @@ describe("RolloutDetailView", () => {
     })
     render(<RolloutDetailView client={client} />, { wrapper })
 
-    await screen.findByText("Traffic ladder")
+    await screen.findByRole("list", { name: "Canary steps" })
     expect(
       screen.queryByRole("table", { name: /analysis checks/i }),
     ).not.toBeInTheDocument()
-    expect(screen.queryByText(/metrics failing/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/its own checks/i)).not.toBeInTheDocument()
+  })
+
+  it("asks once more before it sends all traffic back", async () => {
+    const client = makeClient()
+    render(<RolloutDetailView client={client} />, { wrapper })
+
+    await userEvent.click(await screen.findByRole("button", { name: "Roll back" }))
+    expect(client.abortRollout).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole("button", { name: "Keep going" }))
+    expect(client.abortRollout).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole("button", { name: "Roll back" }))
+    await userEvent.click(
+      within(screen.getByRole("group", { name: "Roll back" })).getByRole("button", {
+        name: "Roll back",
+      }),
+    )
+    expect(client.abortRollout).toHaveBeenCalledWith({
+      namespace: "payments",
+      name: "checkout-api",
+    })
+  })
+
+  it("offers nothing to press once the rollout is over, and splits nothing", async () => {
+    const client = makeClient({
+      getRollout: vi.fn(
+        async () =>
+          new GetRolloutResponse({
+            rollout: heldRollout({ phase: "Healthy", paused: false, currentStep: 4 }),
+          }),
+      ),
+    })
+    render(<RolloutDetailView client={client} />, { wrapper })
+
+    expect(await screen.findByText(/It finished, and everyone is on this version/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /promote|roll back|hold/i })).not.toBeInTheDocument()
+    expect(screen.getByText(/, all traffic on 6 ready pods/)).toBeInTheDocument()
+    expect(screen.queryByText(/25% on/)).not.toBeInTheDocument()
+  })
+
+  it("draws a release without steps as a change-over, not as a traffic split", async () => {
+    const client = makeClient({
+      getRollout: vi.fn(
+        async () =>
+          new GetRolloutResponse({
+            rollout: heldRollout({
+              strategyType: "Rolling",
+              phase: "Progressing",
+              paused: false,
+              canarySteps: [],
+            }),
+          }),
+      ),
+    })
+    render(<RolloutDetailView client={client} />, { wrapper })
+
+    expect(await screen.findByText(/It declares no steps/)).toBeInTheDocument()
+    expect(screen.queryByRole("list", { name: "Canary steps" })).not.toBeInTheDocument()
+    expect(screen.queryByText(/% of traffic/)).not.toBeInTheDocument()
+  })
+
+  it("keeps what the rollout points at behind the setup tab", async () => {
+    render(<RolloutDetailView client={makeClient()} />, { wrapper })
+
+    await userEvent.click(await screen.findByRole("tab", { name: "Setup" }))
+    expect(screen.getByText("6 of 8 stable replicas ready")).toBeInTheDocument()
+    expect(screen.getByText("VirtualService")).toBeInTheDocument()
   })
 })

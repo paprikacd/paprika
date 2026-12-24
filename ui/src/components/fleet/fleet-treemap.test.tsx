@@ -51,6 +51,25 @@ describe("FleetTreemap", () => {
     })
   })
 
+  it("paints with the page's own tokens and again when the theme changes", async () => {
+    const fills: string[] = []
+    draw.fillRect.mockImplementation(() => fills.push(draw.fillStyle))
+    try {
+      const { container } = renderTreemap({
+        result: result([application("application:checkout", "checkout", "degraded")]),
+      })
+      // jsdom does not pass custom properties down, so the canvas gets its own.
+      container
+        .querySelector("canvas")!
+        .style.setProperty("--status-degraded-fill", "rgb(2, 2, 2)")
+      document.documentElement.dataset.theme = "dark"
+      await waitFor(() => expect(fills.at(-1)).toBe("rgb(2, 2, 2)"))
+    } finally {
+      draw.fillRect.mockReset()
+      delete document.documentElement.dataset.theme
+    }
+  })
+
   it("exposes pointer tooltip and synchronized selected detail without DOM cells", async () => {
     const onSelectApplication = vi.fn()
     renderTreemap({

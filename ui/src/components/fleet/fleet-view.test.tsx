@@ -108,10 +108,10 @@ describe("FleetView URL state", () => {
     )
     renderView()
 
-    fireEvent.click(screen.getByRole("button", { name: "Show Table view" }))
+    fireEvent.click(screen.getByRole("button", { name: "Show Matrix view" }))
 
     expect(navigation.replace).toHaveBeenCalledWith(
-      "/dashboard/applications?project=tenant%2Fpayments&health=degraded&view=table&selected=apps%2Fcheckout",
+      "/dashboard/applications?project=tenant%2Fpayments&health=degraded&view=matrix&selected=apps%2Fcheckout",
       { scroll: false },
     )
   })
@@ -120,29 +120,72 @@ describe("FleetView URL state", () => {
     navigation.params = new URLSearchParams("view=matrix")
     renderView()
 
-    fireEvent.click(screen.getByRole("button", { name: "Cluster" }))
+    fireEvent.change(screen.getByRole("combobox", { name: "Group applications" }), {
+      target: { value: "stage" },
+    })
 
     expect(navigation.replace).toHaveBeenCalledWith(
-      "/dashboard/applications?view=matrix&group=cluster&rows=stage",
+      "/dashboard/applications?view=matrix&group=stage&rows=stage",
       { scroll: false },
     )
   })
 
-  it("switches grouping off without inventing a query value the API has no name for", () => {
-    navigation.params = new URLSearchParams("view=table")
+  it("groups the table on request without inventing a query value the API has no name for", () => {
     const apps = applicationsData([application("apps", "checkout")])
     mockUseFleetData.mockImplementation((state: FleetQueryState) =>
       fleetResult(state, { status: "ready", currentData: apps, displayData: apps }),
     )
     renderView()
 
-    expect(screen.getByRole("button", { name: "Collapse tenant/payments" })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole("button", { name: "None" }))
+    // The table starts as one plain list.
+    const select = screen.getByRole("combobox", { name: "Group applications" })
+    expect(select).toHaveValue("none")
+    expect(
+      screen.queryByRole("button", { name: "Collapse tenant/payments" }),
+    ).not.toBeInTheDocument()
 
+    fireEvent.change(select, { target: { value: "project" } })
+    expect(
+      screen.getByRole("button", { name: "Collapse tenant/payments" }),
+    ).toBeInTheDocument()
+
+    navigation.replace.mockClear()
+    fireEvent.change(select, { target: { value: "none" } })
     expect(
       screen.queryByRole("button", { name: "Collapse tenant/payments" }),
     ).not.toBeInTheDocument()
     expect(navigation.replace).not.toHaveBeenCalled()
+  })
+
+  it("swaps every filter for the quick view that is picked", () => {
+    navigation.params = new URLSearchParams("health=healthy&stage=prod&q=api")
+    renderView()
+
+    fireEvent.click(screen.getByRole("button", { name: /^Differs from Git/ }))
+
+    expect(navigation.replace).toHaveBeenCalledWith(
+      "/dashboard/applications?sync=out_of_sync&q=api",
+      { scroll: false },
+    )
+  })
+
+  it("keeps the filters shut until they are asked for", () => {
+    const facets = [facet("health", "degraded", BigInt(3))]
+    const apps = applicationsData([application("apps", "checkout")], facets)
+    mockUseFleetData.mockImplementation((state: FleetQueryState) =>
+      fleetResult(state, { status: "ready", currentData: apps, displayData: apps }),
+    )
+    renderView()
+
+    expect(screen.queryByRole("group", { name: "Filters" })).not.toBeInTheDocument()
+    const toggle = screen.getByRole("button", { name: "Filter" })
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute("aria-expanded", "true")
+    fireEvent.click(screen.getByRole("button", { name: "Degraded, 3 applications" }))
+    expect(navigation.replace).toHaveBeenCalledWith(
+      "/dashboard/applications?health=degraded",
+      { scroll: false },
+    )
   })
 
   it("opens the application from a table row", () => {
@@ -178,7 +221,7 @@ describe("FleetView URL state", () => {
 
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledTimes(1))
     expect(navigation.replace).toHaveBeenCalledWith(
-      "/dashboard/applications?project=tenant-b%2Fpayments&view=table",
+      "/dashboard/applications?project=tenant-b%2Fpayments",
       { scroll: false },
     )
     expect(screen.getByRole("status", { name: "Fleet query notice" })).toHaveTextContent(
@@ -220,7 +263,7 @@ describe("FleetView URL state", () => {
   })
 
   it("never reconciles a new scope against stale presentation facets", async () => {
-    navigation.params = new URLSearchParams("project=tenant-new%2Fpayments&view=table")
+    navigation.params = new URLSearchParams("project=tenant-new%2Fpayments")
     const staleFacets = [facet("project", "tenant-old/payments", BigInt(8))]
     const stale = applicationsData([application("apps", "payments")], staleFacets)
     mockUseFleetData.mockImplementation((state: FleetQueryState) =>
@@ -269,30 +312,29 @@ describe("FleetView shell", () => {
   })
 
   it("marks the active view and grouping for assistive technology", () => {
-    navigation.params = new URLSearchParams("view=queue&group=stage")
+    navigation.params = new URLSearchParams("view=table&group=stage")
     renderView()
 
     expect(screen.getByRole("group", { name: "View" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Show Queue view" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
-    expect(screen.getByRole("button", { name: "Stage" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    )
     expect(screen.getByRole("button", { name: "Show Table view" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    )
+    expect(screen.getByRole("combobox", { name: "Group applications" })).toHaveValue(
+      "stage",
+    )
+    expect(screen.getByRole("button", { name: "Show Queue view" })).toHaveAttribute(
       "aria-pressed",
       "false",
     )
   })
 
   it.each([
-    ["loading", "Loading fleet data", "status"],
-    ["empty", "No applications match this scope", "status"],
-    ["unauthorized", "You do not have access to this fleet scope", "alert"],
-    ["unavailable", "Fleet index unavailable", "alert"],
-    ["error", "Fleet query failed", "alert"],
+    ["loading", "Reading the fleet", "status"],
+    ["empty", "No application matches", "status"],
+    ["unauthorized", "You may not see this part of the fleet", "alert"],
+    ["unavailable", "The fleet index is not answering", "alert"],
+    ["error", "The fleet could not be read", "alert"],
   ] as const)("renders the %s state in a live region", (status, message, role) => {
     mockUseFleetData.mockImplementation((state: FleetQueryState) =>
       fleetResult(state, { status }),
@@ -445,7 +487,7 @@ describe("FleetView presentations", () => {
     )
     renderView()
 
-    expect(screen.queryByRole("columnheader", { name: /cost/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole("columnheader", { name: /a month/i })).not.toBeInTheDocument()
     const row = screen.getByRole("row", { name: "apps/checkout" })
     expect(within(row).queryByText("$0")).not.toBeInTheDocument()
     expect(within(row).queryByText("—")).not.toBeInTheDocument()
@@ -462,7 +504,7 @@ describe("FleetView presentations", () => {
     renderView([status(DataClass.COST, DataState.OK)])
 
     expect(
-      screen.getByRole("columnheader", { name: /cost/i }),
+      screen.getByRole("columnheader", { name: /a month/i }),
     ).toBeInTheDocument()
   })
 })

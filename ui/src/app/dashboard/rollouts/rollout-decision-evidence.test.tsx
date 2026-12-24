@@ -14,6 +14,7 @@ import {
   RolloutDecisionReceiptView,
 } from "@/gen/paprika/v1/api_pb"
 
+import { DecisionRecord } from "./decision-record"
 import { RolloutDecisionEvidenceBoard } from "./rollout-decision-evidence"
 
 function buildBlockedEvidence(
@@ -147,77 +148,57 @@ function buildBlockedEvidence(
 }
 
 describe("RolloutDecisionEvidenceBoard", () => {
-  it("renders the F20 typed decision ledger, selects the failed check by default, and disables Advance without adding Hold/Resume", () => {
+  it("answers no, opens the check that failed, and disables Advance without adding Hold or Resume", () => {
     render(<RolloutDecisionEvidenceBoard evidence={buildBlockedEvidence()} />)
 
-    expect(screen.getByText("Rollout decision evidence")).toBeInTheDocument()
-    expect(screen.getByText("Recorded decision")).toBeInTheDocument()
-    expect(screen.getAllByText("rls-1042").length).toBeGreaterThanOrEqual(2)
-    expect(screen.getAllByText("rollout-policy-03").length).toBeGreaterThanOrEqual(2)
-    expect(
-      screen.getByText(
-        /Recorded decision for this release, stage, and policy\. This is a stable, read-only record, not an authorization for a new action\./i,
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "May it go on?" })).toBeInTheDocument()
+    expect(screen.getByText("No, 2 of 3 pass")).toBeInTheDocument()
+    expect(screen.getByText(/Kept as receipt/)).toHaveTextContent("rcpt-0-blocked1")
 
-    const table = screen.getByRole("table", {
-      name: /typed rollout decision ledger/i,
-    })
-    expect(within(table).getByText("Error ratio")).toBeInTheDocument()
-    expect(
-      within(table).getByText("80 failures / 10,000 requests = 0.8%"),
-    ).toBeInTheDocument()
-    expect(within(table).getByText("Latency p95")).toBeInTheDocument()
-    expect(within(table).getByText("340 ms")).toBeInTheDocument()
-    expect(within(table).getByText("Ready replicas")).toBeInTheDocument()
+    const table = screen.getByRole("table", { name: /checks behind this decision/i })
+    for (const name of ["Error ratio", "Latency p95", "Ready replicas"]) {
+      expect(within(table).getByText(name)).toBeInTheDocument()
+    }
+    expect(within(table).getByText("0.8%")).toBeInTheDocument()
+    expect(within(table).getAllByText("340 ms").length).toBeGreaterThan(0)
 
-    // Right-hand inspector defaults to the failing Latency p95 check.
+    // The failing check starts open, the ones that passed do not.
+    expect(screen.getByRole("button", { name: /Latency p95/ })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    )
+    expect(screen.getByRole("button", { name: /Error ratio/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
     expect(
-      screen.getByRole("heading", { name: "Latency p95" }),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        "Observed latency p95 (340 ms) exceeds the threshold (≤ 300 ms).",
-      ),
+      screen.getByText("Observed latency p95 (340 ms) exceeds the threshold (≤ 300 ms)."),
     ).toBeInTheDocument()
 
     // Advance is disabled with explicit reason; Hold/Resume are never introduced.
-    const advanceBtn = screen.getByRole("button", { name: /advance rollout/i })
-    expect(advanceBtn).toBeDisabled()
-    expect(
-      screen.getByText("Unavailable — decision is Blocked."),
-    ).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /advance rollout/i })).toBeDisabled()
+    expect(screen.getByText("Unavailable — decision is Blocked.")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /^hold$/i })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: /^resume$/i })).not.toBeInTheDocument()
   })
 
-  it("switches the right-hand inspector when another check is selected and lets operators inspect durable receipts", async () => {
-    const onSelectReceipt = vi.fn()
-    render(
-      <RolloutDecisionEvidenceBoard
-        evidence={buildBlockedEvidence()}
-        onSelectReceipt={onSelectReceipt}
-      />,
-    )
+  it("opens another check in its place, with the counts behind its figure", async () => {
+    render(<RolloutDecisionEvidenceBoard evidence={buildBlockedEvidence()} />)
 
-    const table = screen.getByRole("table", {
-      name: /typed rollout decision ledger/i,
-    })
-    await userEvent.click(
-      within(table).getByRole("button", { name: "Error ratio" }),
-    )
+    await userEvent.click(screen.getByRole("button", { name: /Error ratio/ }))
 
     expect(
-      screen.getByRole("heading", { name: "Error ratio" }),
+      screen.getByText("80 failures / 10,000 requests = 0.8%"),
     ).toBeInTheDocument()
     expect(
       screen.getByText(
         "Observed 80 failures across 10,000 requests (0.8%), within threshold ≤ 1%.",
       ),
     ).toBeInTheDocument()
-
-    await userEvent.click(screen.getByRole("button", { name: /rcpt-0-older001/i }))
-    expect(onSelectReceipt).toHaveBeenCalledWith("rcpt-0-older001")
+    expect(screen.getByRole("button", { name: /Latency p95/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    )
   })
 
   it("surfaces Stale/Dry-run evidence distinctly without treating ineligible evidence as Pass", () => {
@@ -264,10 +245,41 @@ describe("RolloutDecisionEvidenceBoard", () => {
     })
 
     render(<RolloutDecisionEvidenceBoard evidence={evidence} />)
-    expect(screen.getAllByText("Stale").length).toBeGreaterThanOrEqual(1)
-    expect(screen.getAllByText("Dry-run").length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText("Can't tell, 0 of 2 pass")).toBeInTheDocument()
+    expect(screen.getByText("Stale")).toBeInTheDocument()
+    expect(screen.getByText("Fail, dry run")).toBeInTheDocument()
     expect(
-      screen.getByText(/Ineligible — observation age 620s exceeds max staleness 300s/i),
+      screen.getByText("No, observation age 620s exceeds max staleness 300s"),
     ).toBeInTheDocument()
+    // A check with no reading says so instead of showing a zero.
+    expect(screen.getByText("No data")).toBeInTheDocument()
+  })
+})
+
+describe("DecisionRecord", () => {
+  it("names the release, the policy and who decided, and says it authorises nothing", () => {
+    render(<DecisionRecord evidence={buildBlockedEvidence()} />)
+
+    expect(screen.getByText("rls-1042")).toBeInTheDocument()
+    expect(screen.getByText("rollout-policy-03")).toBeInTheDocument()
+    expect(screen.getByText("rollout-controller")).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /Recorded decision for this release, stage, and policy\. This is a stable, read-only record, not an authorization for a new action\./i,
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it("lets people open an older receipt", async () => {
+    const onSelectReceipt = vi.fn()
+    render(
+      <DecisionRecord
+        evidence={buildBlockedEvidence()}
+        onSelectReceipt={onSelectReceipt}
+      />,
+    )
+
+    await userEvent.click(screen.getByRole("button", { name: /rcpt-0-older001/i }))
+    expect(onSelectReceipt).toHaveBeenCalledWith("rcpt-0-older001")
   })
 })

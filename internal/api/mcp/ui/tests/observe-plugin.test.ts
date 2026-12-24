@@ -265,21 +265,29 @@ test("observe skill examples match real gateway schemas and preserve secure hand
 
 test("Observe consent renders only requested scopes and keeps legacy requests read-only", async () => {
   const source = await readFile(new URL("internal/observabilitygateway/consent.go", root), "utf8");
-  const start = source.indexOf("function render(rec) {");
-  const end = source.indexOf("function checkedScopes()", start);
+  const start = source.indexOf("function returnPlace(address) {");
+  const end = source.indexOf("function decide(rec, decision, mayRenew)", start);
   assert.ok(start > 0 && end > start);
   for (const requested of ["", "paprika:observe", "paprika:observe paprika:insights:write"]) {
     function element() {
-      return { children: [] as any[], textContent: "", type: "", name: "", value: "", checked: false,
-        appendChild(child: any) { this.children.push(child); }, addEventListener() {} };
+      return { children: [] as any[], textContent: "", type: "", name: "", value: "", checked: false, hidden: false, className: "",
+        appendChild(child: any) { this.children.push(child); }, addEventListener() {}, setAttribute() {} };
     }
     const nodes = new Map<string, ReturnType<typeof element>>();
     const get = (id: string) => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id)!; };
     const statusEl = { textContent: "Loading the request…" };
     const railEl = { hidden: false };
     runInNewContext(source.slice(start, end) + "\nrender(rec);", {
-      rec: { client_id: "<script>untrusted-client</script>", scope: requested }, consentEl: { hidden: true }, statusEl, railEl,
-      document: { createElement: element, createTextNode: (textContent: string) => ({ textContent }), getElementById: get },
+      URL,
+      rec: { client_id: "<script>untrusted-client</script>", scope: requested, redirect_uri: "http://127.0.0.1:8791/callback" },
+      consentEl: { hidden: true }, statusEl, railEl,
+      renderHead() {}, consoleToken() { return null; }, tokenPayload() { return null; },
+      document: {
+        createElement: element,
+        createTextNode: (textContent: string) => ({ textContent }),
+        getElementById: get,
+        querySelectorAll: () => get("scopes").children.map(label => label.children[0]).filter((box: any) => box.checked),
+      },
     });
     // The request is on screen, so the waiting line and the rail are gone.
     assert.equal(statusEl.textContent, "");
@@ -289,10 +297,11 @@ test("Observe consent renders only requested scopes and keeps legacy requests re
     assert.ok(checkboxes.every(box => box.checked));
     const description = get("access-description").textContent;
     if (requested.includes("paprika:insights:write")) {
-      assert.match(description, /create and update saved queries and dashboards/);
-      assert.match(description, /cannot configure providers or change fleet applications/);
+      assert.match(description, /What it asked for starts as allowed/);
+      assert.equal(get("approve").textContent, "Let it read and make");
     } else {
-      assert.match(description, /cannot create or update/);
+      assert.match(description, /It can only read/);
+      assert.equal(get("approve").textContent, "Let it read");
     }
     assert.equal(get("client-line").children[0].textContent, "<script>untrusted-client</script>");
   }

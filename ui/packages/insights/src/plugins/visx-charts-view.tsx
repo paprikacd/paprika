@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { createPortal } from "react-dom"
+import { MARKS } from "../chart-kit/defaults"
 import { EmptyState, formatMetric } from "../chart-renderers"
 import { formatTimeTick } from "../chart-data"
 import { useDashboardTimeZone } from "../dashboard-time-zone"
@@ -75,7 +76,6 @@ function recordLabels(row: Record<string, string | number | boolean | null>): Re
 type StatusTier = "ok" | "warning" | "critical"
 
 function gridDashArray(gridStyle?: "solid" | "dashed" | "dotted"): string | undefined {
-  if (gridStyle === "solid") return "none"
   if (gridStyle === "dashed") return "4 4"
   if (gridStyle === "dotted") return "1.5 3"
   return undefined
@@ -324,7 +324,6 @@ function VisxFloatingTooltip({
 // 1. Distribution Histogram (Quantiles + SLA Cutoff + Prior-Period Baseline)
 // ===========================================================================
 export function DistributionHistogram({ widget, result, embedded, onContextChange }: WidgetRendererProps) {
-  const uid = useId()
   const { resolvedTheme } = useInsightsTheme()
   const { ref, size } = useElementSize<HTMLDivElement>({ width: 580, height: 240 })
   const isApplied = useAppliedFilter()
@@ -356,10 +355,10 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
   const plotW = Math.max(80, size.width - pad.left - pad.right)
   const plotH = Math.max(80, size.height - pad.top - pad.bottom)
   const stepX = plotW / n
-  const gapFraction = widget.options?.barGap ?? 0.16
+  const gapFraction = widget.options?.barGap ?? MARKS.barGap
   const barGap = Math.max(1, Math.min(18, stepX * gapFraction))
   const barW = Math.max(4, stepX - barGap)
-  const barRadius = widget.options?.barRadius !== undefined ? Math.min(widget.options.barRadius, barW / 2) : Math.min(4, barW / 3)
+  const barRadius = widget.options?.barRadius !== undefined ? Math.min(widget.options.barRadius, barW / 2) : MARKS.barRadius
   const barFillOpacity = widget.options?.fillOpacity ?? 1
   const showGrid = widget.options?.showGrid !== false
   const gridDash = gridDashArray(widget.options?.gridStyle)
@@ -411,17 +410,6 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
     <div className={styles.root} data-visx-chart="histogram">
       <div ref={ref} className={styles.canvasWrap} onMouseLeave={() => setHovered(null)}>
         <svg className={styles.svg} viewBox={`0 0 ${size.width} ${size.height}`} role="img" aria-label={widget.title}>
-          <defs>
-            <linearGradient id={`${uid}-bar`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={primaryColor} stopOpacity={Math.min(1, 0.92 * barFillOpacity)} />
-              <stop offset="100%" stopColor={primaryColor} stopOpacity={Math.max(0.2, 0.58 * barFillOpacity)} />
-            </linearGradient>
-            <linearGradient id={`${uid}-sla`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={slaColor} stopOpacity={Math.min(1, 0.9 * barFillOpacity)} />
-              <stop offset="100%" stopColor={slaColor} stopOpacity={Math.max(0.2, 0.52 * barFillOpacity)} />
-            </linearGradient>
-          </defs>
-
           {/* Horizontal grid + Y ticks */}
           {yTicks.map((t, i) => (
             <g key={i}>
@@ -450,7 +438,7 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
                 width={Math.max(0, pad.left + plotW - slaX)}
                 height={plotH}
                 fill={slaColor}
-                fillOpacity={0.11}
+                fillOpacity={0.08}
                 className={styles.slaShade}
               />
               <line
@@ -483,8 +471,8 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
             const dimmed = (hasAnyFilter && !filtered) || (hovered !== null && hovered !== i)
             const rampColor = colorRamp ? sampleDensityHex(colorRamp, (i + 0.5) / Math.max(1, n), resolvedTheme) : null
             const barFill = bin.aboveSla
-              ? `url(#${uid}-sla)`
-              : rampColor ?? `url(#${uid}-bar)`
+              ? slaColor
+              : rampColor ?? primaryColor
             const strokeColor = filtered ? "var(--gamma-ink)" : hovered === i ? (rampColor ?? primaryColor) : "none"
             return (
               <g
@@ -513,7 +501,7 @@ export function DistributionHistogram({ widget, result, embedded, onContextChang
                   height={h}
                   rx={barRadius}
                   fill={barFill}
-                  fillOpacity={rampColor && !bin.aboveSla ? barFillOpacity : undefined}
+                  fillOpacity={barFillOpacity}
                   stroke={strokeColor}
                   strokeWidth={filtered ? 1.8 : hovered === i ? 1.2 : 0}
                   opacity={dimmed ? 0.34 : 1}
@@ -702,9 +690,9 @@ export function BoxPlotChart({ widget, result, embedded, onContextChange }: Widg
   const showGrid = widget.options?.showGrid !== false
   const gridDash = gridDashArray(widget.options?.gridStyle)
   const thresholds = widget.options?.thresholds
-  const boxRadius = widget.options?.barRadius ?? 3.5
+  const boxRadius = widget.options?.barRadius ?? MARKS.barRadius
   const boxFillOpacity = widget.options?.fillOpacity ?? 0.22
-  const strokeW = widget.options?.lineWidth ?? 1.6
+  const strokeW = widget.options?.lineWidth ?? MARKS.line
   const showOutliers = widget.options?.showPoints !== false
   const showValues = widget.options?.showValues === true
   const showTooltip = widget.options?.showTooltip !== false
@@ -980,8 +968,8 @@ export function ScatterQuadrantChart({ widget, result, embedded, onContextChange
   const gridDash = gridDashArray(widget.options?.gridStyle)
   const thresholds = widget.options?.thresholds
   const colorRamp = widget.options?.colorRamp
-  const bubbleFillOpacity = widget.options?.fillOpacity ?? 0.62
-  const bubbleStrokeWidth = widget.options?.lineWidth ?? 1.5
+  const bubbleFillOpacity = widget.options?.fillOpacity ?? 0.8
+  const bubbleStrokeWidth = widget.options?.lineWidth ?? 1
   const showLabelsOpt = widget.options?.showLabels
   const showValues = widget.options?.showValues === true
   const showTooltip = widget.options?.showTooltip !== false
@@ -1023,7 +1011,7 @@ export function ScatterQuadrantChart({ widget, result, embedded, onContextChange
             width={Math.max(0, pad.left + plotW - splitX)}
             height={Math.max(0, splitY - pad.top)}
             fill={hotWashColor}
-            fillOpacity={0.075}
+            fillOpacity={0.05}
             className={styles.quadrantHot}
           />
 
@@ -1371,7 +1359,6 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
   const maxSafeCardH = minNormDy < 1 ? Math.floor(((size.height - 16) * minNormDy - 8) / (1 + minNormDy)) : desiredCardH
   const cardH = Math.max(36, Math.min(desiredCardH, maxSafeCardH))
   const compactCard = pipelineStyle === "compact" || cardH < 48
-  const cardRx = pipelineStyle === "compact" ? 16 : pipelineStyle === "flow" ? 10 : 8
   const pad = { top: cardH / 2 + 8, right: cardW / 2 + 14, bottom: cardH / 2 + 8, left: cardW / 2 + 14 }
   const plotW = Math.max(100, size.width - pad.left - pad.right)
   const plotH = Math.max(90, size.height - pad.top - pad.bottom)
@@ -1481,7 +1468,6 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                     y={cardTop - 3}
                     width={cardW + 6}
                     height={cardH + 6}
-                    rx={cardRx + 2}
                     fill="none"
                     stroke={color}
                     strokeOpacity={0.35}
@@ -1493,7 +1479,6 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                   y={cardTop}
                   width={cardW}
                   height={cardH}
-                  rx={cardRx}
                   className={`${styles.treeCard} ${active ? styles.treeCardActive : ""}`}
                   style={{ stroke: active ? color : pipelineStyle === "flow" ? color : undefined }}
                 />
@@ -1501,9 +1486,8 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                 <rect
                   x={cardLeft}
                   y={cardTop}
-                  width={pipelineStyle === "compact" ? 3.5 : 4.5}
+                  width={3}
                   height={cardH}
-                  rx={2}
                   fill={color}
                 />
                 {/* Title */}
@@ -1523,7 +1507,7 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                     className={styles.quantileBadge}
                     fill={rootTextColor}
                   >
-                    ROOT
+                    Root
                   </text>
                 )}
                 {/* Lock mode & wait duration */}
@@ -1551,7 +1535,6 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                       y={cardTop + cardH - 5.5}
                       width={barTrackW}
                       height={2.5}
-                      rx={1.25}
                       className={styles.treeBarTrack}
                     />
                     <rect
@@ -1559,9 +1542,7 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
                       y={cardTop + cardH - 5.5}
                       width={barFillW}
                       height={2.5}
-                      rx={1.25}
                       fill={color}
-                      fillOpacity={0.72}
                       className={styles.treeBarFill}
                     />
                   </>
@@ -1585,7 +1566,7 @@ export function LockTreeChart({ widget, result, embedded, onContextChange }: Wid
           >
             <div className={styles.tooltipTitle}>
               {widget.options?.tooltipTitle ? `${widget.options.tooltipTitle} · ` : ""}
-              {hoveredNode.label} {hoveredNode.isRoot ? "· Root Blocker" : ""}
+              {hoveredNode.label} {hoveredNode.isRoot ? "· Root blocker" : ""}
             </div>
             {hoveredNode.detail && <div className={styles.tooltipSub}>{hoveredNode.detail}</div>}
             <div className={styles.tooltipRows}>
@@ -1712,8 +1693,8 @@ export function StreamgraphChart({ widget, result, embedded, onContextChange }: 
   const tipDecimals = widget.options?.tooltipDecimals ?? widget.options?.decimals
   const showGrid = widget.options?.showGrid !== false
   const gridDash = gridDashArray(widget.options?.gridStyle)
-  const baseFillOpacity = widget.options?.fillOpacity ?? 0.82
-  const seamWidth = widget.options?.lineWidth ?? 0.9
+  const baseFillOpacity = widget.options?.fillOpacity ?? 1
+  const seamWidth = widget.options?.lineWidth ?? 1
   const showLegend = widget.options?.showLegend !== false
   const showTooltip = widget.options?.showTooltip !== false
   const tooltipView = !embedded ? widget.options?.tooltipView : undefined

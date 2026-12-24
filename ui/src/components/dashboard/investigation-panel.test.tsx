@@ -12,22 +12,6 @@ vi.mock("@connectrpc/connect-web", () => ({ createConnectTransport: vi.fn(() => 
 vi.mock("@connectrpc/connect", () => ({ createPromiseClient: vi.fn(() => mockClient) }))
 vi.mock("@/gen/paprika/v1/api_connect", () => ({ PaprikaService: {} }))
 
-vi.mock("lucide-react", () => {
-  const Icon = (p: React.SVGProps<SVGSVGElement>) => <svg data-testid="icon" {...p} />
-  return {
-    AlertTriangle: Icon,
-    BookOpen: Icon,
-    CheckCircle2: Icon,
-    ChevronRight: Icon,
-    ListChecks: Icon,
-    Loader2: Icon,
-    RefreshCw: Icon,
-    Sparkles: Icon,
-    Terminal: Icon,
-    X: Icon,
-  }
-})
-
 const resource = {
   kind: "Deployment",
   name: "demo-deploy",
@@ -159,7 +143,7 @@ describe("InvestigationPanel", () => {
       />,
     )
     await waitFor(() => expect(screen.getByTestId("investigation-panel")).toBeInTheDocument())
-    await userEvent.click(screen.getByTestId("investigation-close"))
+    await userEvent.click(screen.getByRole("button", { name: "Close investigation" }))
     expect(onClose).toHaveBeenCalled()
   })
 

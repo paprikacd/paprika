@@ -174,7 +174,7 @@ export function widgetColorSeriesIndex(subjects: readonly SeriesColorSubject[], 
  * One colour per series, in the order of `subjects`. Name mode does not depend on that order: series are visited in
  * identity order, and a hashed series steps to the next free slot when its home slot is taken, so no two series in
  * one widget share a slot while slots remain. Precedence: an authored rule, a well-known label role, the widget colour
- * (single-series widgets only), then the hashed slot; a series with no identity takes slot 0. Index mode keeps the
+ * (single-series widgets only), then slot 0 for a lone series, then the hashed slot; a series with no identity takes slot 0. Index mode keeps the
  * older order-based slots.
  */
 export function assignSeriesColors(subjects: readonly SeriesColorSubject[], input: SeriesColorInput = {}): SeriesColorChoice[] {
@@ -209,6 +209,8 @@ export function assignSeriesColors(subjects: readonly SeriesColorSubject[], inpu
   }
   // The widget colour applies only when the widget draws one series, and only where nothing above names it.
   if (widgetColor && subjects.length === 1 && choices[0] === undefined) choices[0] = { color: widgetColor };
+  // A lone series has nothing to be told apart from, so it is drawn in ink.
+  if (subjects.length === 1 && choices[0] === undefined) choices[0] = { color: seriesSlot(0, palette), slot: 0 };
   // Series with no identity take slot 0 before any hashed series is placed, so hashed series step around it.
   for (const { index } of order) {
     if (choices[index] || !isGenericSeries(subjects[index])) continue;

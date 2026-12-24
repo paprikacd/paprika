@@ -13,6 +13,11 @@ import shared from "./insights.module.css";
 import { GammaButton } from "./gamma/button";
 
 
+/** Folder text as the schema stores it: each segment trimmed, and "" means the workspace root. */
+export function normalizeFolder(value: string): string | undefined {
+  return value.split("/").map((part) => part.trim()).join("/") || undefined;
+}
+
 interface FolderNode {
   name: string;
   path: string;

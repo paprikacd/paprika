@@ -1,19 +1,20 @@
 /**
  * What the chart browser says about each chart type, and the example widgets it draws for it. A specimen names a
  * widget of a sample dashboard in the example library, so every preview is a real widget that can be opened and edited.
- * A preview keeps the footprint the widget has on its dashboard, so a specimen needs no size of its own here.
+ * A preview keeps the height the widget has on its dashboard, so a specimen needs no size of its own here.
  * chart-types.test.ts checks that every listed chart type has an entry and that every specimen exists.
  */
 
+/** The families, in the order the line runs through them. Each answers one question. */
 export const CHART_GROUPS = [
-  { id: "time", label: "Over time" },
-  { id: "value", label: "Single values" },
-  { id: "compare", label: "Comparison" },
-  { id: "distribution", label: "Distribution" },
-  { id: "status", label: "Status and history" },
-  { id: "records", label: "Tables and records" },
-  { id: "place", label: "Maps and flows" },
-  { id: "kubernetes", label: "Kubernetes" },
+  { id: "time", label: "Over time", question: "How did it move?" },
+  { id: "value", label: "Single values", question: "Is it all right now?" },
+  { id: "compare", label: "Comparison", question: "Which one is bigger?" },
+  { id: "distribution", label: "Distribution", question: "How is it spread?" },
+  { id: "status", label: "Status and history", question: "What broke, and when?" },
+  { id: "records", label: "Tables and records", question: "Which one exactly?" },
+  { id: "place", label: "Maps and flows", question: "Where is it, and what feeds it?" },
+  { id: "kubernetes", label: "Kubernetes", question: "Will it fit?" },
 ] as const
 export type ChartGroupId = (typeof CHART_GROUPS)[number]["id"]
 

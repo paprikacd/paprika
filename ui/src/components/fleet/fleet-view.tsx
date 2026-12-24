@@ -1,20 +1,30 @@
 "use client"
 
 import { X } from "lucide-react"
-import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import Link from "next/link"
+import { usePathname, useSearchParams } from "next/navigation"
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 
 import { ApplicationTable } from "@/components/fleet/application-table"
 import { AttentionQueue } from "@/components/fleet/attention-queue"
 import { useDataSources, type DataSourceMap } from "@/components/fleet/data-sources"
-import { FacetToolbar } from "@/components/fleet/facet-toolbar"
+import {
+  FilterButton,
+  FilterPanel,
+  FleetSearch,
+} from "@/components/fleet/facet-toolbar"
 import { FleetMatrix } from "@/components/fleet/fleet-matrix"
 import { FleetStateNotice } from "@/components/fleet/fleet-states"
 import { FleetTreemap } from "@/components/fleet/fleet-treemap"
 import type { GroupDimension } from "@/components/fleet/fleet-rows"
+import { fleetSentence } from "@/components/fleet/fleet-words"
+import { GroupSelect } from "@/components/fleet/group-select"
+import { QuickViews } from "@/components/fleet/quick-views"
 import { usePublishConsoleScope } from "@/components/layout/console-header"
+import { ConsoleButton } from "@/components/ui/console-button"
 import { Seg } from "@/components/ui/seg"
 import { useConnection } from "@/lib/connection-context"
+import { useRouter } from "@/lib/console-router"
 import { applicationURL } from "@/lib/application-url"
 import type { FleetFacetBucket } from "@/lib/fleet-client"
 import {
@@ -36,6 +46,8 @@ import {
 } from "@/lib/fleet-query"
 import { FLEET_REFRESH_INTERVAL_MS, useFleetRefresh } from "@/lib/fleet-refresh"
 import { useFleetData, type FleetPresentationData } from "@/lib/use-fleet-data"
+import { LineRule } from "@/components/line/line-link"
+import { PageHead } from "@/components/line/page-head"
 
 const canvasPresentations: readonly FleetViewName[] = ["treemap", "matrix"]
 
@@ -49,17 +61,10 @@ const VIEW_OPTIONS: readonly {
   label: string
   ariaLabel: string
 }[] = [
-  { value: "treemap", label: "Treemap", ariaLabel: "Show Treemap view" },
-  { value: "matrix", label: "Matrix", ariaLabel: "Show Matrix view" },
   { value: "table", label: "Table", ariaLabel: "Show Table view" },
   { value: "queue", label: "Queue", ariaLabel: "Show Queue view" },
-]
-
-const GROUP_OPTIONS: readonly { value: GroupDimension; label: string }[] = [
-  { value: "none", label: "None" },
-  { value: "project", label: "Project" },
-  { value: "cluster", label: "Cluster" },
-  { value: "stage", label: "Stage" },
+  { value: "treemap", label: "Treemap", ariaLabel: "Show Treemap view" },
+  { value: "matrix", label: "Matrix", ariaLabel: "Show Matrix view" },
 ]
 
 /** The matrix draws stage rows once the grouping is already a cluster axis. */
@@ -78,9 +83,11 @@ export function FleetView() {
   const { reportRequestOutcome } = useConnection()
   const [focusMessage, setFocusMessage] = useState("")
   const [queryNotice, setQueryNotice] = useState("")
-  // `group` is a URL enum with no "none" member, so switching grouping off is
-  // a view preference held here rather than a query parameter.
-  const [groupingOff, setGroupingOff] = useState(false)
+  // `group` is a URL enum with no "none" member, so whether the table groups at
+  // all is a view preference held here. A link that names a group turns it on.
+  const [grouped, setGrouped] = useState(() => searchParams.has("group"))
+  const [filtering, setFiltering] = useState(false)
+  const filtersId = useId()
   const headingRef = useRef<HTMLHeadingElement>(null)
   const lastCanonicalReplace = useRef("")
   const treemapTargets = useRef(new Map<string, HTMLElement>())
@@ -243,12 +250,18 @@ export function FleetView() {
     intervalMs: FLEET_REFRESH_INTERVAL_MS,
   })
 
-  const group: GroupDimension = groupingOff ? "none" : parsed.state.group
+  const { view } = parsed.state
+  const group: GroupDimension =
+    view === "table" && !grouped ? "none" : parsed.state.group
   const loaded =
     fleet.displayData?.kind === "applications"
       ? fleet.displayData.applications.length
       : undefined
   const total = fleet.displayData ? presentationTotal(fleet.displayData) : undefined
+  const say =
+    total === undefined
+      ? undefined
+      : fleetSentence({ total, loaded, facets: displayFacets, state: parsed.state })
 
   return (
     <section
@@ -257,85 +270,78 @@ export function FleetView() {
       data-fleet-ready={fleetReadyTotal}
       className="min-w-0 bg-background"
     >
-      <header className="flex flex-wrap items-end justify-between gap-x-5 gap-y-3 px-5.5 pt-4.5 pb-3.5">
-        <div>
-          <p className="font-mono text-kicker tracking-[0.2em] text-steel-600">
-            FLEET INVENTORY
-          </p>
-          <h1
-            ref={headingRef}
-            id="applications-title"
-            tabIndex={-1}
-            className="mt-1 font-cond text-title font-semibold tracking-[0.01em] outline-none"
-          >
-            Applications
-          </h1>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-3.5">
-          <span className="flex items-center gap-2">
-            <span className="font-mono text-kicker tracking-[0.14em] whitespace-nowrap text-neutral-600">
-              GROUP BY
-            </span>
-            <Seg
-              label="Group by"
-              className="h-7.5 pointer-coarse:h-11"
-              options={GROUP_OPTIONS}
-              value={group}
-              onValueChange={(next) => {
-                if (next === "none") {
-                  setGroupingOff(true)
-                  return
+      <PageHead
+        title="Applications"
+        titleProps={{ ref: headingRef, id: "applications-title", tabIndex: -1 }}
+        say={say}
+        line={false}
+        actions={
+          <>
+            <FleetSearch
+              value={parsed.state.q}
+              onPatch={patchState}
+              className="w-full sm:w-62"
+            />
+            <FilterButton
+              state={parsed.state}
+              open={filtering}
+              controls={filtersId}
+              onToggle={() => setFiltering((current) => !current)}
+            />
+            <GroupSelect
+              view={view}
+              group={group}
+              rows={parsed.state.rows}
+              onChange={(next) => {
+                setGrouped(next !== "none")
+                if (next !== "none") {
+                  patchState({ group: next, rows: rowsForGroup(next) })
                 }
-                setGroupingOff(false)
-                patchState({ group: next, rows: rowsForGroup(next) })
               }}
             />
-          </span>
-          <span
-            data-preserve-fleet-focus="true"
-            className="flex items-center gap-2"
-          >
-            <span className="font-mono text-kicker tracking-[0.14em] text-neutral-600">
-              VIEW
-            </span>
-            <Seg
-              label="View"
-              className="h-7.5 pointer-coarse:h-11"
-              options={VIEW_OPTIONS}
-              value={parsed.state.view}
-              onValueChange={(view) => patchState({ view })}
-            />
-          </span>
-        </div>
-      </header>
-
-      <FacetToolbar
-        state={parsed.state}
-        facets={displayFacets}
-        onPatch={patchState}
-        summary={
-          total === undefined
-            ? undefined
-            : loaded === undefined
-              ? `${total.toString()} indexed`
-              : `${loaded.toLocaleString()} loaded / ${total.toString()} indexed`
+          </>
         }
       />
+
+      <div className="mt-3 mb-1.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <QuickViews
+          state={parsed.state}
+          facets={settledFacets}
+          onPatch={patchState}
+        />
+        <span data-preserve-fleet-focus="true" className="max-w-full">
+          <Seg
+            label="View"
+            options={VIEW_OPTIONS}
+            value={view}
+            onValueChange={(next) => patchState({ view: next })}
+          />
+        </span>
+      </div>
+      <LineRule />
+
+      {filtering ? (
+        <FilterPanel
+          id={filtersId}
+          state={parsed.state}
+          facets={displayFacets}
+          onPatch={patchState}
+        />
+      ) : null}
 
       {queryNotice ? (
         <div
           role="status"
           aria-label="Fleet query notice"
           aria-live="polite"
-          className="flex items-center justify-between gap-3 border-b border-status-degraded-line bg-status-degraded-fill pl-5.5 text-note text-status-degraded-text"
+          className="flex items-center justify-between gap-3 border-b border-rule text-status-degraded-text"
         >
           <span className="py-2">{queryNotice}</span>
           <button
             type="button"
             aria-label="Dismiss fleet query notice"
             onClick={() => setQueryNotice("")}
-            className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center self-stretch hover:bg-foreground/[0.06]"
+            className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center self-stretch rounded-[4px] hover:bg-inset"
           >
             <X aria-hidden="true" className="size-4" />
           </button>
@@ -349,6 +355,7 @@ export function FleetView() {
           data={fleet.displayData}
           group={group}
           sources={sources}
+          now={refreshedAt}
           onSelectApplication={selectApplication}
           onFocusedApplication={trackApplicationFocus}
           state={parsed.state}
@@ -365,6 +372,7 @@ export function FleetView() {
         hasMore={fleet.hasMore}
         isLoadingMore={fleet.isLoadingMore}
         onLoadMore={fleet.loadMore}
+        opensInPlace={view === "table" && loaded !== undefined}
       />
 
       {focusMessage ? (
@@ -383,9 +391,8 @@ export function FleetView() {
 }
 
 /**
- * One bar under every presentation. It states what is loaded against what the
- * index holds, and reminds the reader that a facet count excludes its own
- * dimension — the number on a chip is what selecting it would give you.
+ * One line under every presentation: what is loaded against what the index
+ * holds, and the way to the rest and to the pages next door.
  */
 function FleetFooter({
   loaded,
@@ -393,36 +400,46 @@ function FleetFooter({
   hasMore,
   isLoadingMore,
   onLoadMore,
+  opensInPlace,
 }: {
   loaded: number | undefined
   total: bigint | undefined
   hasMore: boolean
   isLoadingMore: boolean
   onLoadMore: () => void | Promise<void>
+  opensInPlace: boolean
 }) {
   return (
     <div
       data-testid="fleet-load-more-sentinel"
-      className="flex flex-wrap items-center justify-between gap-3 border-t border-rule bg-muted px-5.5 py-2.5"
+      className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-rule pt-3 text-note text-muted-foreground"
     >
-      <p className="font-mono text-meta tabular-nums text-muted-foreground">
+      <p className="tabular-nums">
         {total === undefined
           ? "Waiting for the fleet index"
           : loaded === undefined
-            ? `${total.toString()} indexed · facets are self-excluding`
-            : `${loaded.toLocaleString()} loaded / ${total.toString()} indexed · facets are self-excluding`}
+            ? `${total.toString()} indexed`
+            : `${loaded.toLocaleString()} loaded / ${total.toString()} indexed`}
+        {!opensInPlace ? null : (
+          <span className="max-md:hidden">
+            . On a row, the right arrow opens it in place.
+          </span>
+        )}
       </p>
       {loaded !== undefined && hasMore ? (
-        <button
-          type="button"
+        <ConsoleButton
           disabled={isLoadingMore}
           onClick={() => void onLoadMore()}
           aria-label="Load 100 more applications"
-          className="inline-flex h-7 cursor-pointer items-center border border-rule bg-card px-3 font-cond text-label font-semibold hover:bg-foreground/[0.07] disabled:cursor-wait disabled:opacity-70 pointer-coarse:h-11"
+          className="h-[30px] px-3 text-note"
         >
-          {isLoadingMore ? "Loading next 100…" : "Load next 100"}
-        </button>
+          {isLoadingMore ? "Loading the next 100" : "Load the next 100"}
+        </ConsoleButton>
       ) : null}
+      <span className="flex gap-5 sm:ml-auto">
+        <Link href="/dashboard/applicationsets/">Application sets</Link>
+        <Link href="/dashboard/map/">Fleet map</Link>
+      </span>
     </div>
   )
 }
@@ -431,6 +448,7 @@ function FleetPresentation({
   data,
   group,
   sources,
+  now,
   onSelectApplication,
   onFocusedApplication,
   state,
@@ -442,6 +460,7 @@ function FleetPresentation({
   data: FleetPresentationData
   group: GroupDimension
   sources: DataSourceMap | undefined
+  now: number | undefined
   onSelectApplication: (identity: NamespacedKey) => void
   onFocusedApplication: (identity: NamespacedKey | null) => void
   state: FleetQueryState
@@ -460,6 +479,7 @@ function FleetPresentation({
         focusCoordinator,
         getResultsHeadingTarget,
         sources,
+        now,
       }
       return data.view === "queue" ? (
         <AttentionQueue {...props} />
@@ -472,6 +492,7 @@ function FleetPresentation({
         <FleetTreemap
           result={data.result}
           zoom={state.zoom}
+          size={state.size}
           selected={state.selected}
           onZoomChange={(zoom) => onPatch({ zoom })}
           onSelectApplication={onSelectApplication}
@@ -481,12 +502,10 @@ function FleetPresentation({
       )
     case "matrix":
       return (
-        <div className="px-5.5 py-4">
-          <FleetMatrix
-            result={data.result}
-            meta={`${data.result.total.toString()} applications · generation ${data.result.indexGeneration.toString()}`}
-          />
-        </div>
+        <FleetMatrix
+          result={data.result}
+          meta={`${data.result.total.toLocaleString()} applications, index ${data.result.indexGeneration.toString()}`}
+        />
       )
   }
 }

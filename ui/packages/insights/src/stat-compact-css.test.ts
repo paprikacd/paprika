@@ -10,9 +10,9 @@ const shell = read("insights.module.css");
 const charts = read("charts.module.css");
 
 it("reserves the full two-row KPI body for an adequately sized number and sparkline", () => {
-  // The reading's size follows the tier: a side trend's reading is 26 to 38 px, a background card's 28 to 44 px.
-  expect(stat).toContain("text-[clamp(26px,8cqw,38px)]");
-  expect(stat).toContain("text-[clamp(28px,10cqw,44px)]");
+  // The reading's size follows the tier: a side trend's reading is 30 to 46 px, a background card's 32 to 50 px.
+  expect(stat).toContain("text-[clamp(30px,10cqw,");
+  expect(stat).toContain("text-[clamp(32px,14cqw,50px)]");
   // The side trend is a lane of its own, sized in pixels from the measured body and capped at 132 px.
   expect(stat).toContain("grid-cols-[minmax(0,auto)_minmax(48px,1fr)]");
   expect(fit).toContain("132");
@@ -20,7 +20,7 @@ it("reserves the full two-row KPI body for an adequately sized number and sparkl
   // Phone and tooltip layouts keep their fixed lane.
   expect(sparkline).toContain("PLOT_FIXED = \"h-12 w-full\"");
   expect(stat).toContain("grid-cols-[minmax(0,auto)_minmax(96px,1fr)]");
-  expect(stat).toContain("text-[28px]");
+  expect(stat).toContain("text-[32px]");
 });
 
 it("puts the change on a line under the reading wherever a card has room for two lines", () => {

@@ -84,9 +84,9 @@ describe("generic series", () => {
 });
 
 describe("name mode assignment", () => {
-  it("gives a lone series its identity slot", () => {
-    expect(colorOf([svc("checkout")])).toEqual([seriesSlot(6)]);
-    expect(colorOf([svc("catalog")])).toEqual([seriesSlot(1)]);
+  it("draws a lone series in ink", () => {
+    expect(colorOf([svc("checkout")])).toEqual([seriesSlot(0)]);
+    expect(colorOf([svc("catalog")])).toEqual([seriesSlot(0)]);
   });
 
   it("never depends on provider order", () => {
@@ -123,7 +123,6 @@ describe("name mode assignment", () => {
     const trio = [svc("checkout"), svc("worker"), svc("catalog")];
     expect(byIdentity(trio)).toEqual({ "service=checkout": seriesSlot(6), "service=worker": seriesSlot(3), "service=catalog": seriesSlot(1) });
     expect(byIdentity([svc("checkout"), svc("worker")])["service=checkout"]).toBe(seriesSlot(6));
-    expect(byIdentity([svc("checkout")])["service=checkout"]).toBe(seriesSlot(6));
   });
 
   it("gives the same colour to one service in two widgets when neither widget clashes on it", () => {
@@ -226,7 +225,7 @@ describe("well-known labels", () => {
 
   it("reads only labels, never a series name", () => {
     expect(wellKnownSeriesRole({})).toBeUndefined();
-    expect(colorOf([{ name: "checkout_p99", labels: {} }])).toEqual([seriesSlot(identitySlot("checkout_p99"))]);
+    expect(colorOf([{ name: "checkout_p99", labels: {} }, svc("worker")])[0]).toBe(seriesSlot(identitySlot("checkout_p99")));
   });
 
   it("takes the first recognised class key in a fixed order, whatever the object's key order", () => {

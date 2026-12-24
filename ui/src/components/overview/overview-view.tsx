@@ -1,9 +1,13 @@
 "use client"
 
 import Link from "next/link"
-import { useMemo, useState } from "react"
+import { useMemo, useState, type ReactNode } from "react"
 
 import { usePublishConsoleScope } from "@/components/layout/console-header"
+import { LineState } from "@/components/line/line-state"
+import { PageHead } from "@/components/line/page-head"
+import { Section } from "@/components/line/section"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { Seg } from "@/components/ui/seg"
 import { DataClass } from "@/gen/paprika/v1/api_pb"
 import { fromQueryApplicationsResponse } from "@/lib/fleet-client"
@@ -14,7 +18,6 @@ import { cn } from "@/lib/utils"
 
 import { AttentionBoard } from "./attention-board"
 import { ClustersBoard } from "./clusters-board"
-import { FleetSignalStrip } from "./fleet-signal-strip"
 import { StaleBadge, UnavailableNote } from "./data-notice"
 import {
   dataSourceFor,
@@ -24,34 +27,41 @@ import {
   plural,
   surfaceExists,
 } from "./data-state"
+import { FleetDrawing } from "./fleet-drawing"
+import { FleetSignalStrip } from "./fleet-signal-strip"
+import { layoutTracks } from "./fleet-tracks"
 import { LifecycleBoard, summarizeLifecycle } from "./lifecycle-board"
-import { BoardEmpty, OverviewBoard } from "./overview-board"
+import { BoardEmpty } from "./overview-board"
 import {
   BOARD_DEFINITIONS,
   useOverviewLayout,
-  type BoardId,
+  type OverviewLayoutController,
 } from "./overview-layout"
-import { inventoryHref } from "./overview-links"
+import { inventoryHref, keyOf } from "./overview-links"
+import { headline, isNarrowed, standing } from "./overview-words"
 import { PostureBoard } from "./posture-board"
 import { InFlightRollouts, RecentRollouts, isInFlight } from "./rollouts-board"
 import { TriggersBoard } from "./triggers-board"
 import {
   useOverviewData,
   type OverviewClient,
+  type OverviewData,
 } from "./use-overview-data"
 
 const POSTURE_FORMATS = [
-  { value: "bars" as const, label: "Bars" },
-  { value: "heatmap" as const, label: "Heatmap" },
+  { value: "bars" as const, label: "Counts" },
+  { value: "heatmap" as const, label: "One by one" },
 ]
 
 /**
- * The operations overview: six numbered boards over one fleet index.
+ * The fleet at a glance: the line draws every stage and what runs in it, and
+ * three columns under it say what needs a person, what is moving and how much
+ * room is left.
  *
- * Boards 02 and 03 are exact — `GetSystemStatus` buckets the whole index
- * server-side and ranks the attention window there. Everything else is gated on
- * `GetDataSources`, so a board whose data class is not configured is absent
- * from the page rather than present and empty.
+ * The counts and the list of what needs a person are exact: `GetSystemStatus`
+ * buckets the whole index server-side and ranks the attention window there.
+ * Everything else is gated on `GetDataSources`, so a part whose data class is
+ * not configured is absent from the page rather than present and empty.
  */
 export function OverviewView({
   state,
@@ -62,7 +72,7 @@ export function OverviewView({
 }) {
   const data = useOverviewData(state, client)
   const layout = useOverviewLayout()
-  const [customising, setCustomising] = useState(false)
+  const [arranging, setArranging] = useState(false)
   const { reportRequestOutcome } = useConnection()
 
   // React Query already fetches on mount; this only adds the bounded poll.
@@ -87,339 +97,379 @@ export function OverviewView({
     intervalMs: FLEET_REFRESH_INTERVAL_MS,
   })
 
-  const now = data.refreshedAt ?? 0
   const status = data.systemStatus
-  const sampled = useMemo(
-    () => data.applications?.applications ?? [],
-    [data.applications]
-  )
-  const total = status?.total ?? data.applications?.total ?? BigInt(0)
-
-  const lifecycleSource = dataSourceFor(data.sources, DataClass.LIFECYCLE)
-  const eventsSource = dataSourceFor(data.sources, DataClass.SOURCE_EVENTS)
-  const historySource = dataSourceFor(data.sources, DataClass.ROLLOUT_HISTORY)
-  const inventorySource = dataSourceFor(data.sources, DataClass.CLUSTER_INVENTORY)
-  const capacitySource = dataSourceFor(data.sources, DataClass.CLUSTER_CAPACITY)
-
-  const lifecycleVectors = useMemo(
-    () =>
-      sampled.flatMap((application) =>
-        application.lifecycle ? [application.lifecycle.states] : []
-      ),
-    [sampled]
-  )
-
-  const visible = (id: BoardId) => !layout.isHidden(id)
-  const showLifecycle = visible("lifecycle") && surfaceExists(lifecycleSource?.state)
-  const showPosture = visible("posture")
-  const showAttention = visible("attention")
-  const showInflight = visible("inflight")
-  const showTriggers = visible("triggers") && surfaceExists(eventsSource?.state)
-  const showClusters =
-    visible("clusters") &&
-    (surfaceExists(inventorySource?.state) || surfaceExists(capacitySource?.state))
-
-  const historyAvailable = surfaceExists(historySource?.state)
-  const rolloutTab =
-    historyAvailable && layout.layout.rolloutTab === "recent"
-      ? "recent"
-      : "inflight"
-  const inFlight = data.rollouts.filter(isInFlight)
-
-  const boardProps = (id: BoardId) => ({
-    id,
-    open: layout.isOpen(id),
-    onToggleOpen: () => layout.toggleCollapsed(id),
-    customising,
-    onHide: () => layout.hide(id),
-  })
-
-  const definition = (id: BoardId) =>
-    BOARD_DEFINITIONS.find((board) => board.id === id)!
+  const inScope = data.applications?.total
 
   return (
-    <div className="flex flex-col gap-5 px-5 pt-5 pb-8">
-      <div className="flex flex-wrap items-end justify-between gap-5">
-        <div>
-          <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-            Fleet · all projects
-          </p>
-          <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-            Operations overview
-          </h1>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            onClick={() => setCustomising((current) => !current)}
-            aria-pressed={customising}
-            className={cn(
-              "inline-flex h-8 cursor-pointer items-center border px-3 font-cond text-label font-semibold",
-              customising
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-rule text-foreground hover:bg-foreground/[0.07]"
-            )}
-          >
-            {customising ? "Done" : "Customise"}
-          </button>
-          <Link
-            href={inventoryHref(state)}
-            className="inline-flex h-8 items-center border border-primary bg-primary px-3 font-cond text-label font-semibold text-primary-foreground no-underline hover:no-underline"
-          >
-            Open inventory
-          </Link>
-        </div>
-      </div>
+    <div>
+      <PageHead
+        title={status ? headline(status.attentionTotal) : "Overview"}
+        say={
+          status
+            ? standing(status, isNarrowed(state) ? inScope : undefined)
+            : undefined
+        }
+        line={false}
+        actions={
+          <>
+            <ConsoleButton
+              tone="quiet"
+              aria-pressed={arranging}
+              onClick={() => setArranging((current) => !current)}
+            >
+              {arranging ? "Done" : "Arrange"}
+            </ConsoleButton>
+            <Link href={inventoryHref(state)} className={consoleButtonClass()}>
+              {inScope === undefined
+                ? "Open all applications"
+                : `Open all ${inScope.toLocaleString()} ${plural(Number(inScope), "application")}`}
+            </Link>
+          </>
+        }
+      />
+      {arranging ? <Arrange layout={layout} /> : null}
 
-      {customising ? (
-        <div
-          role="group"
-          aria-label="Boards"
-          className="flex flex-wrap items-center gap-x-4 gap-y-2.5 border border-dashed border-primary bg-scope-active px-3.5 py-2.5"
-        >
-          <span className="font-mono text-kicker tracking-[0.16em] text-steel-800 uppercase">
-            Boards
-          </span>
-          <div className="flex flex-wrap gap-1.5">
-            {BOARD_DEFINITIONS.map((board) => {
-              const shown = !layout.isHidden(board.id)
-              return (
-                <button
-                  key={board.id}
-                  type="button"
-                  aria-pressed={shown}
-                  onClick={() => layout.toggleHidden(board.id)}
-                  className={cn(
-                    "inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border px-2 py-0.5 text-note font-semibold pointer-coarse:min-h-11",
-                    shown
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-rule bg-card text-muted-foreground line-through"
-                  )}
-                >
-                  <span aria-hidden="true" className="font-mono text-kicker opacity-70">
-                    {board.index}
-                  </span>
-                  {board.chip}
-                </button>
-              )
-            })}
-          </div>
-          <p className="flex-1 text-note text-steel-800">
-            Click a board to show or hide it. Hidden boards keep their settings.
-            Layout is saved in this browser.
-          </p>
-          <button
-            type="button"
-            onClick={layout.reset}
-            className="cursor-pointer rounded-[2px] border border-primary bg-card px-2 py-0.5 text-note text-steel-800 hover:bg-scope-active"
-          >
-            Reset to default
-          </button>
+      <div className="mt-6 flex flex-col gap-8">
+        {/* On a phone the tracks are long, so what needs a person goes first. */}
+        <div className="order-1 min-w-0 md:order-none">
+          <Drawing data={data} layout={layout} state={state} />
         </div>
+        <Columns data={data} layout={layout} state={state} />
+        <WholeFleet data={data} layout={layout} state={state} />
+      </div>
+    </div>
+  )
+}
+
+function Arrange({ layout }: { layout: OverviewLayoutController }) {
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2.5">
+      <div role="group" aria-label="What this page shows" className="flex flex-wrap gap-1.5">
+        {BOARD_DEFINITIONS.map((board) => (
+          <ConsoleButton
+            key={board.id}
+            aria-pressed={!layout.isHidden(board.id)}
+            onClick={() => layout.toggleHidden(board.id)}
+            className="h-[30px] px-3 text-note"
+          >
+            {board.title}
+          </ConsoleButton>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={layout.reset}
+        className="cursor-pointer text-note font-medium text-(--text-link) hover:underline pointer-coarse:min-h-11"
+      >
+        Show all
+      </button>
+      <p className="text-note text-muted-foreground">
+        Pick what shows. This browser remembers it.
+      </p>
+    </div>
+  )
+}
+
+interface PartProps {
+  data: OverviewData
+  layout: OverviewLayoutController
+  state: FleetQueryState
+}
+
+function Drawing({ data, layout, state }: PartProps) {
+  const { applications, rollouts, systemStatus, sources } = data
+  const tracks = useMemo(
+    () =>
+      applications
+        ? layoutTracks({
+            applications: applications.applications,
+            facets: applications.facets,
+            rollouts,
+            stages: state.stages,
+          })
+        : undefined,
+    [applications, rollouts, state.stages]
+  )
+
+  if (!tracks || !applications) {
+    const failed = data.applicationsFailed || (!data.isLoading && !systemStatus)
+    return failed ? (
+      <LineState
+        kind="error"
+        title="The fleet index is not answering"
+        action={
+          <ConsoleButton tone="primary" onClick={() => void data.refresh()}>
+            Try again
+          </ConsoleButton>
+        }
+      >
+        Your applications keep running, but this page cannot show how they are.
+        It keeps trying by itself.
+      </LineState>
+    ) : (
+      <LineState kind="loading" title="Reading the fleet" />
+    )
+  }
+
+  if (applications.applications.length === 0) {
+    return isNarrowed(state) ? (
+      <LineState
+        kind="empty"
+        title="No application matches what you picked"
+        action={
+          <Link href="/dashboard/" className={consoleButtonClass()}>
+            Show the whole fleet
+          </Link>
+        }
+      />
+    ) : (
+      <LineState
+        kind="empty"
+        title="Nothing is running yet"
+        action={
+          <>
+            <Link
+              href="/dashboard/repositories/"
+              className={consoleButtonClass("primary")}
+            >
+              Connect a repository
+            </Link>
+            <Link href="/dashboard/templates/" className={consoleButtonClass("quiet")}>
+              Start from a template
+            </Link>
+          </>
+        }
+      >
+        Connect a repository and your first application takes its place on the
+        line.
+      </LineState>
+    )
+  }
+
+  const events = dataSourceFor(sources, DataClass.SOURCE_EVENTS)
+  const now = data.refreshedAt ?? 0
+  let arriving: ReactNode
+  if (!layout.isHidden("triggers") && surfaceExists(events?.state)) {
+    if (data.sourceEvents && numbersAreReal(data.sourceEvents.state)) {
+      arriving = <TriggersBoard events={data.sourceEvents.events} now={now} />
+    } else if (data.sourceEvents || !numbersAreReal(events?.state)) {
+      arriving = <UnavailableNote reason={events?.unavailableReason ?? ""} />
+    } else {
+      arriving = <BoardEmpty>Reading what arrived.</BoardEmpty>
+    }
+  }
+
+  const drawn = new Set(
+    [...tracks.tracks, ...(tracks.singles ? [tracks.singles] : [])].flatMap(
+      (track) => track.stops.map((stop) => keyOf(stop.identity))
+    )
+  )
+  return (
+    <FleetDrawing
+      layout={tracks}
+      shown={drawn.size}
+      total={Number(applications.total)}
+      arriving={arriving}
+      state={state}
+    />
+  )
+}
+
+function Columns({ data, layout, state }: PartProps) {
+  const { sources, systemStatus } = data
+  const now = data.refreshedAt ?? 0
+  const inventory = dataSourceFor(sources, DataClass.CLUSTER_INVENTORY)
+  const capacity = dataSourceFor(sources, DataClass.CLUSTER_CAPACITY)
+
+  const showNeeds = !layout.isHidden("attention")
+  const showRollouts = !layout.isHidden("inflight")
+  const showPhases =
+    !layout.isHidden("lifecycle") &&
+    surfaceExists(dataSourceFor(sources, DataClass.LIFECYCLE)?.state)
+  const showRoom =
+    !layout.isHidden("clusters") &&
+    (surfaceExists(inventory?.state) || surfaceExists(capacity?.state))
+  const count = [showNeeds, showRollouts || showPhases, showRoom].filter(Boolean).length
+  if (count === 0) return null
+
+  return (
+    <div
+      className={cn(
+        "grid gap-x-10 gap-y-8",
+        count === 2 && "lg:grid-cols-2",
+        count === 3 && "lg:grid-cols-2 xl:grid-cols-[5fr_4fr_4fr]"
+      )}
+    >
+      {showNeeds ? (
+        <Section title="Needs you" aria-label="Needs you">
+          {systemStatus ? (
+            <AttentionBoard
+              applications={systemStatus.attention}
+              attentionTotal={systemStatus.attentionTotal}
+              hasMore={systemStatus.hasMoreAttention}
+              now={now}
+              state={state}
+            />
+          ) : (
+            <BoardEmpty>
+              {data.isLoading ? "Reading what needs you." : "Not known until the index answers."}
+            </BoardEmpty>
+          )}
+        </Section>
       ) : null}
 
-      <FleetSignalStrip status={status} />
+      {showRollouts || showPhases ? (
+        <Moving
+          data={data}
+          layout={layout}
+          showRollouts={showRollouts}
+          showPhases={showPhases}
+        />
+      ) : null}
 
-      {showLifecycle ? (
-        <OverviewBoard
-          {...boardProps("lifecycle")}
-          index={definition("lifecycle").index}
-          title={definition("lifecycle").title}
+      {showRoom ? (
+        <Section
+          title="Room left"
+          aria-label="Room left"
           meta={
-            isStale(lifecycleSource?.state) ? (
-              <StaleBadge
-                observedAtUnixMs={lifecycleSource?.observedAtUnixMs}
-                now={now}
-              />
+            isStale(capacity?.state) ? (
+              <StaleBadge observedAtUnixMs={capacity?.observedAtUnixMs} now={now} />
+            ) : capacity?.observedAtUnixMs ? (
+              <span title={capacity.provider ? `From ${capacity.provider}` : undefined}>
+                read {formatAge(capacity.observedAtUnixMs, now)} ago
+              </span>
             ) : undefined
           }
         >
-          {!numbersAreReal(lifecycleSource?.state) ? (
-            <div className="px-3.5 py-4">
-              <UnavailableNote reason={lifecycleSource?.unavailableReason ?? ""} />
-            </div>
-          ) : lifecycleVectors.length === 0 ? (
-            <BoardEmpty>
-              No lifecycle data reported for the applications in scope.
-            </BoardEmpty>
-          ) : (
-            <LifecycleBoard
-              phases={summarizeLifecycle(lifecycleVectors)}
-              sampleSize={lifecycleVectors.length}
-              total={total}
-            />
-          )}
-        </OverviewBoard>
+          <ClustersBoard clusters={data.clusters} total={data.clusterTotal} />
+        </Section>
       ) : null}
-
-      {showPosture || showAttention ? (
-        <div
-          className={cn(
-            "grid gap-4",
-            showPosture && showAttention
-              ? "lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1.25fr)]"
-              : "grid-cols-1"
-          )}
-        >
-          {showPosture ? (
-            <OverviewBoard
-              {...boardProps("posture")}
-              index={definition("posture").index}
-              title={definition("posture").title}
-              controls={
-                <Seg
-                  label="Health posture format"
-                  options={POSTURE_FORMATS}
-                  value={layout.layout.postureFormat}
-                  onValueChange={(value) => layout.set({ postureFormat: value })}
-                />
-              }
-            >
-              {status ? (
-                <PostureBoard
-                  health={status.health}
-                  total={total}
-                  applications={sampled}
-                  format={layout.layout.postureFormat}
-                  heatGroup={layout.layout.heatGroup}
-                  heatDetail={layout.layout.heatDetail}
-                  onHeatGroupChange={(heatGroup) => layout.set({ heatGroup })}
-                  onHeatDetailChange={(heatDetail) => layout.set({ heatDetail })}
-                  state={state}
-                />
-              ) : (
-                <BoardEmpty>Fleet status is loading.</BoardEmpty>
-              )}
-            </OverviewBoard>
-          ) : null}
-
-          {showAttention ? (
-            <OverviewBoard
-              {...boardProps("attention")}
-              index={definition("attention").index}
-              title={definition("attention").title}
-              meta="ranked by blast radius"
-            >
-              {status ? (
-                <AttentionBoard
-                  applications={status.attention}
-                  attentionTotal={status.attentionTotal}
-                  hasMore={status.hasMoreAttention}
-                  now={now}
-                  state={state}
-                />
-              ) : (
-                <BoardEmpty>Fleet status is loading.</BoardEmpty>
-              )}
-            </OverviewBoard>
-          ) : null}
-        </div>
-      ) : null}
-
-      {showInflight || showTriggers ? (
-        <div
-          className={cn(
-            "grid gap-4",
-            showInflight && showTriggers
-              ? "lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
-              : "grid-cols-1"
-          )}
-        >
-          {showInflight ? (
-            <OverviewBoard
-              {...boardProps("inflight")}
-              index={definition("inflight").index}
-              title={definition("inflight").title}
-              controls={
-                historyAvailable ? (
-                  <Seg
-                    label="Rollout window"
-                    options={[
-                      {
-                        value: "inflight" as const,
-                        label: "In flight",
-                        hint: String(inFlight.length),
-                      },
-                      { value: "recent" as const, label: "Recent", hint: "7d" },
-                    ]}
-                    value={rolloutTab}
-                    onValueChange={(value) => layout.set({ rolloutTab: value })}
-                  />
-                ) : null
-              }
-            >
-              {rolloutTab === "recent" ? (
-                data.rolloutHistory &&
-                numbersAreReal(data.rolloutHistory.state) ? (
-                  <RecentRollouts history={data.rolloutHistory} now={now} />
-                ) : (
-                  <div className="px-3.5 py-4">
-                    <UnavailableNote
-                      reason={
-                        data.rolloutHistory?.state !== undefined
-                          ? (historySource?.unavailableReason ?? "")
-                          : "Rollout history is loading."
-                      }
-                    />
-                  </div>
-                )
-              ) : (
-                <InFlightRollouts rollouts={inFlight} />
-              )}
-            </OverviewBoard>
-          ) : null}
-
-          {showTriggers ? (
-            <OverviewBoard
-              {...boardProps("triggers")}
-              index={definition("triggers").index}
-              title={definition("triggers").title}
-              meta="last 24h"
-            >
-              {data.sourceEvents && numbersAreReal(data.sourceEvents.state) ? (
-                <TriggersBoard events={data.sourceEvents.events} now={now} />
-              ) : (
-                <div className="px-3.5 py-4">
-                  <UnavailableNote
-                    reason={eventsSource?.unavailableReason ?? ""}
-                  />
-                </div>
-              )}
-            </OverviewBoard>
-          ) : null}
-        </div>
-      ) : null}
-
-      {showClusters ? (
-        <OverviewBoard
-          {...boardProps("clusters")}
-          index={definition("clusters").index}
-          title={definition("clusters").title}
-          meta={
-            capacitySource?.provider
-              ? `${capacitySource.provider} · ${formatAge(capacitySource.observedAtUnixMs, now)} ago`
-              : undefined
-          }
-        >
-          <ClustersBoard clusters={data.clusters} />
-        </OverviewBoard>
-      ) : null}
-
-      {data.isLoading ? (
-        <p role="status" className="text-note text-muted-foreground">
-          Loading the fleet index…
-        </p>
-      ) : null}
-
-      {!data.isLoading && !status ? (
-        <p role="status" className="text-note text-status-failed-text">
-          Fleet status is unavailable. The console will retry.
-        </p>
-      ) : null}
-
-      <p className="sr-only">
-        {total.toString()} {plural(Number(total), "application")} indexed.
-      </p>
     </div>
+  )
+}
+
+function Moving({
+  data,
+  layout,
+  showRollouts,
+  showPhases,
+}: Omit<PartProps, "state"> & { showRollouts: boolean; showPhases: boolean }) {
+  const now = data.refreshedAt ?? 0
+  const history = dataSourceFor(data.sources, DataClass.ROLLOUT_HISTORY)
+  const hasHistory = surfaceExists(history?.state)
+  const recent = hasHistory && layout.layout.rolloutTab === "recent"
+  const inFlight = data.rollouts.filter(isInFlight)
+
+  return (
+    <Section
+      title={showRollouts ? "Moving" : "Phases"}
+      aria-label={showRollouts ? "Moving" : "Phases"}
+      actions={
+        showRollouts && hasHistory ? (
+          <Seg
+            label="Rollouts to show"
+            options={[
+              {
+                value: "inflight" as const,
+                label: "Now",
+                hint: String(inFlight.length),
+              },
+              { value: "recent" as const, label: "This week" },
+            ]}
+            value={recent ? "recent" : "inflight"}
+            onValueChange={(rolloutTab) => layout.set({ rolloutTab })}
+          />
+        ) : undefined
+      }
+    >
+      {!showRollouts ? null : !recent ? (
+        <InFlightRollouts rollouts={inFlight} />
+      ) : data.rolloutHistory && numbersAreReal(data.rolloutHistory.state) ? (
+        <RecentRollouts history={data.rolloutHistory} now={now} />
+      ) : data.rolloutHistory ? (
+        <UnavailableNote reason={history?.unavailableReason ?? ""} />
+      ) : (
+        <BoardEmpty>Reading what finished.</BoardEmpty>
+      )}
+      {showPhases && (!recent || !showRollouts) ? <Phases data={data} /> : null}
+    </Section>
+  )
+}
+
+function Phases({ data }: { data: OverviewData }) {
+  const source = dataSourceFor(data.sources, DataClass.LIFECYCLE)
+  const vectors = useMemo(
+    () =>
+      (data.applications?.applications ?? []).flatMap((application) =>
+        application.lifecycle ? [application.lifecycle.states] : []
+      ),
+    [data.applications]
+  )
+
+  return (
+    <div role="group" aria-label="By phase" className="pt-1">
+      {isStale(source?.state) ? (
+        <StaleBadge
+          observedAtUnixMs={source?.observedAtUnixMs}
+          now={data.refreshedAt ?? 0}
+        />
+      ) : null}
+      {!numbersAreReal(source?.state) ? (
+        <UnavailableNote reason={source?.unavailableReason ?? ""} />
+      ) : vectors.length === 0 ? (
+        <p className="text-note text-muted-foreground">
+          No application here reports which phase it is in.
+        </p>
+      ) : (
+        <LifecycleBoard
+          phases={summarizeLifecycle(vectors)}
+          sampleSize={vectors.length}
+          total={data.applications?.total ?? BigInt(vectors.length)}
+        />
+      )}
+    </div>
+  )
+}
+
+function WholeFleet({ data, layout, state }: PartProps) {
+  const { systemStatus, applications } = data
+  const showPosture = !layout.isHidden("posture")
+  const { postureFormat, heatGroup, heatDetail } = layout.layout
+
+  return (
+    <Section
+      title="Health"
+      aria-label="Health"
+      className="gap-4"
+      actions={
+        showPosture ? (
+          <Seg
+            label="Show health as"
+            options={POSTURE_FORMATS}
+            value={postureFormat}
+            onValueChange={(next) => layout.set({ postureFormat: next })}
+          />
+        ) : undefined
+      }
+    >
+      <FleetSignalStrip status={systemStatus} />
+      {showPosture && systemStatus ? (
+        <PostureBoard
+          health={systemStatus.health}
+          total={
+            postureFormat === "heatmap"
+              ? (applications?.total ?? BigInt(0))
+              : systemStatus.total
+          }
+          applications={applications?.applications ?? []}
+          format={postureFormat}
+          heatGroup={heatGroup}
+          heatDetail={heatDetail}
+          onHeatGroupChange={(next) => layout.set({ heatGroup: next })}
+          onHeatDetailChange={(next) => layout.set({ heatDetail: next })}
+          state={state}
+        />
+      ) : null}
+    </Section>
   )
 }

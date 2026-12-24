@@ -7,7 +7,7 @@ import { editorProps, widget } from "./widget-editor.test-utils";
 function openStyle(subject: Widget) {
   const callbacks = editorProps({ widget: subject });
   render(<WidgetEditor {...callbacks} widget={subject} />);
-  fireEvent.click(screen.getByRole("tab", { name: "Style" }));
+  fireEvent.click(screen.getByRole("tab", { name: "Look" }));
   return callbacks;
 }
 

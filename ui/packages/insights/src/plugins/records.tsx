@@ -85,19 +85,6 @@ const treeConfig = z.strictObject({
     context.addIssue({ code: "custom", message: "Set both color bounds with a color field, and make the minimum smaller than the maximum." })
 })
 
-/** Accessible ink chosen from contrast against the actual interpolated fill. */
-export function treemapColor(value: number, min: number, max: number) {
-  const ratio = min === max ? .5 : Math.max(0, Math.min(1, (value - min) / (max - min)))
-  const low = [220, 238, 225], high = [180, 61, 50]
-  const channels = low.map((channel, i) => Math.round(channel + (high[i] - channel) * ratio))
-  const luminance = channels.map(channel => channel / 255).map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2)
-  const light = .2126 * luminance[0] + .7152 * luminance[1] + .0722 * luminance[2]
-  // Choosing the larger of black/white contrast guarantees at least 4.58:1
-  // for every possible background luminance, including the midpoint.
-  const ink = (light + .05) / .05 >= 1.05 / (light + .05) ? "#000000" : "#ffffff"
-  return { fill: `rgb(${channels.join(", ")})`, ink }
-}
-
 /** Share-of-total percentage and normalized color-scale ratio (0..1) for treemap inspection tooltips. */
 export function treemapTileMetrics(
   value: number,
@@ -925,13 +912,10 @@ export function RecordTreemap({
         }
       }
       const ratio = colorMin === colorMax ? 0.5 : (colorVal - colorMin) / (colorMax - colorMin)
-      if (colorRamp) {
-        const hex = sampleDensityHex(colorRamp, ratio, resolvedTheme)
-        return { fill: hex, ink: readableTextColor(hex) }
-      }
-      return treemapColor(colorVal, colorMin, colorMax)
+      const hex = sampleDensityHex(colorRamp, ratio, resolvedTheme)
+      return { fill: hex, ink: readableTextColor(hex) }
     }
-    // No explicit colorField: honor thresholds -> colorRamp -> palette -> theme series tints
+    // No explicit colorField: honor thresholds -> colorRamp -> palette -> the steel ramp by the tile's own value
     if (thresholds?.length) {
       const hit = thresholdForValue(rawVal, thresholds)
       if (hit) {
@@ -939,16 +923,9 @@ export function RecordTreemap({
         return { fill: hex, ink: readableTextColor(hex) }
       }
     }
-    if (colorRamp) {
-      const ratio = valMin === valMax ? 0.5 : (rawVal - valMin) / (valMax - valMin)
-      const hex = sampleDensityHex(colorRamp, ratio, resolvedTheme)
-      return { fill: hex, ink: readableTextColor(hex) }
-    }
-    if (palette) {
-      const hex = seriesHex(index, resolvedTheme, palette)
-      return { fill: hex, ink: readableTextColor(hex) }
-    }
-    return undefined
+    const ratio = valMin === valMax ? 0.5 : (rawVal - valMin) / (valMax - valMin)
+    const hex = palette && !colorRamp ? seriesHex(index, resolvedTheme, palette) : sampleDensityHex(colorRamp, ratio, resolvedTheme)
+    return { fill: hex, ink: readableTextColor(hex) }
   }
 
   const areaWeight = (v: number) => {
@@ -997,9 +974,7 @@ export function RecordTreemap({
   const openLeaf = owner.active ? leaves[Number(owner.active.key)] : undefined
   const openTile = openLeaf ? describeTile(openLeaf) : undefined
   const openTileMetrics = openTile ? treemapTileMetrics(openTile.row[value] as number, totalPositiveValue, openTile.colorValue, colorMin, colorMax) : undefined
-  const activeGradient = colorRamp
-    ? densityRampGradient(colorRamp, resolvedTheme)
-    : "linear-gradient(90deg, rgb(220, 238, 225), rgb(180, 61, 50))"
+  const activeGradient = densityRampGradient(colorRamp, resolvedTheme)
   return (
     <div className={styles.wrapper}>
       <svg
@@ -1011,7 +986,7 @@ export function RecordTreemap({
         data-treemap-size-by={sizeBy}
       >
         {colorMissing && <PlotHatchDefs id={missingPattern} />}
-        {group >= 0 && tree.children?.map(node => node.x1 - node.x0 >= 60 && <text key={node.data.name} x={node.x0 + 4} y={node.y0 + 14} fill="currentColor" fontSize="11" fontWeight="600">{node.data.name}</text>)}
+        {group >= 0 && tree.children?.map(node => node.x1 - node.x0 >= 60 && <text key={node.data.name} x={node.x0 + 4} y={node.y0 + 14} fill="currentColor" fontSize="12" fontWeight="600">{node.data.name}</text>)}
         {leaves.map((leaf, index) => {
           const { row, name, formatted, colorValue, colorDetail } = describeTile(leaf)
           const rawVal = row[value] as number
@@ -1060,8 +1035,7 @@ export function RecordTreemap({
                 y={leaf.y0}
                 width={leaf.x1 - leaf.x0}
                 height={leaf.y1 - leaf.y0}
-                rx={4}
-                fill={colorStyle?.fill ?? (color < 0 ? `var(--record-color-${index % 6})` : plotHatchFill(missingPattern))}
+                fill={colorStyle?.fill ?? plotHatchFill(missingPattern)}
                 data-treemap-color-value={colorValue ?? undefined}
               />
               {tileWidth > 52 && tileHeight > 26 && (
@@ -1230,28 +1204,18 @@ export function RecordMatrix({
         if (paint) return { background: paint, color: "#ffffff" }
       }
     }
-    if (colorRamp) {
-      const hex = sampleDensityHex(colorRamp, progress, resolvedTheme)
-      return {
-        background: hex,
-        color: readableTextColor(hex),
-      }
-    }
-    if (paletteAccent) {
+    if (paletteAccent && !colorRamp) {
       return {
         background: `color-mix(in srgb, ${paletteAccent} ${Math.round(12 + progress * 68)}%, var(--gamma-bg, white))`,
       }
     }
-    return {
-      background: `color-mix(in srgb, var(--gamma-accent, #53876a) ${Math.round(10 + progress * 52)}%, var(--gamma-bg, white))`,
-    }
+    const hex = sampleDensityHex(colorRamp, progress, resolvedTheme)
+    return { background: hex, color: readableTextColor(hex) }
   }
 
-  const legendGradient = colorRamp
-    ? densityRampGradient(colorRamp, resolvedTheme)
-    : paletteAccent
-      ? `linear-gradient(90deg, color-mix(in srgb, ${paletteAccent} 14%, var(--gamma-bg, white)), ${paletteAccent})`
-      : "linear-gradient(90deg, color-mix(in srgb, var(--gamma-accent, #53876a) 12%, var(--gamma-bg, white)), color-mix(in srgb, var(--gamma-accent, #53876a) 62%, var(--gamma-bg, white)))"
+  const legendGradient = paletteAccent && !colorRamp
+    ? `linear-gradient(90deg, color-mix(in srgb, ${paletteAccent} 14%, var(--gamma-bg, white)), ${paletteAccent})`
+    : densityRampGradient(colorRamp, resolvedTheme)
 
   const rowFiltered = ys.map((_, yIndex) =>
     xs.some((__, xIndex) => {

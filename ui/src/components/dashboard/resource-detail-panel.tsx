@@ -3,9 +3,17 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { applicationQueryKey } from "@/lib/use-application-data"
 import { createPromiseClient } from "@connectrpc/connect"
-import { GitCompare } from "lucide-react"
 import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 
+import {
+  CodeBlock,
+  DiffLines,
+  Fold,
+  SMALL_BUTTON,
+  Sheet,
+  SheetTitle,
+  counted,
+} from "@/components/dashboard/application-parts"
 import { InvestigationPanel } from "@/components/dashboard/investigation-panel"
 import { ResourceActionsMenu } from "@/components/dashboard/resource-actions-menu"
 import { ruleMatchesResource } from "@/components/dashboard/sync-diff-workbench"
@@ -15,8 +23,9 @@ import {
   resourceSyncTone,
 } from "@/components/dashboard/resource-list-table"
 import { parseUnifiedDiff, summarizeUnifiedDiff } from "@/components/dashboard/sync-diff-view"
-import { EmptyState } from "@/components/ui/empty-state"
-import { StatusGlyph } from "@/components/ui/status-chip"
+import { Facts } from "@/components/line/section"
+import { ConsoleButton } from "@/components/ui/console-button"
+import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
 import { MorphTabList, MorphTabPanel, type MorphTabDirection } from "@/components/ui/morph-tabs"
 import { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import type {
@@ -87,8 +96,7 @@ export interface InspectedResource {
 }
 
 /**
- * The resource inspector: a right-anchored drawer over the application detail
- * view. It opens on Diff because drift is the question the reader almost
+ * One object on a sheet over the application page. It opens on Diff because drift is the question the reader almost
  * always arrived with; Live and Desired are the manifests behind that answer.
  */
 export function ResourceDetailPanel({
@@ -158,15 +166,7 @@ export function ResourceDetailPanel({
   const healthTone = resourceHealthTone(resource.health)
   const syncTone = resourceSyncTone(resource.syncStatus)
 
-  const tags = [
-    resource.namespace,
-    data?.apiVersion ?? "",
-    data?.resource ?? "",
-    data?.uid ?? "",
-    ...Object.entries(data?.labels ?? {})
-      .slice(0, 3)
-      .map(([key, value]) => `${key}=${value}`),
-  ].filter(Boolean)
+  const labels = Object.entries(data?.labels ?? {})
 
   const changeTab = (next: Tab) => {
     const currentIndex = TABS.findIndex((item) => item.id === tab)
@@ -177,97 +177,66 @@ export function ResourceDetailPanel({
 
   return (
     <>
-      <div
-        aria-hidden
-        onClick={onClose}
-        className="fixed inset-0 z-[60] bg-foreground/30"
-      />
-      <aside
+      <Sheet
         ref={drawerRef}
-        role="dialog"
-        aria-modal="true"
         aria-labelledby={titleId}
-        tabIndex={-1}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") onClose()
-        }}
-        className="fixed inset-y-0 right-0 z-[61] flex w-[560px] max-w-full flex-col border-l border-rule-strong bg-background shadow-drawer outline-none"
+        onClose={onClose}
+        closeLabel="Close resource inspector"
+        station={healthTone === "failed" ? "fail" : healthTone === "degraded" ? "warn" : "done"}
       >
-        <div className="border-b border-rule bg-card px-4 py-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-mono text-meta tracking-[0.12em] text-neutral-600">
-                {resource.kind.toUpperCase()}
-              </p>
-              <h2
-                id={titleId}
-                className="mt-0.5 font-cond text-weight font-semibold tracking-[0.02em]"
-              >
-                {resource.name}
-              </h2>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground">
-                  <StatusGlyph
-                    tone={healthTone}
-                    label={`${STATUS_TONES[healthTone].label} health`}
-                    className="size-3"
-                  />
-                  {STATUS_TONES[healthTone].label}
-                </span>
-                <span className="inline-flex items-center gap-1.5 rounded-[2px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground">
-                  <StatusGlyph
-                    tone={syncTone}
-                    label={`${resourceSyncLabel(resource.syncStatus)} sync`}
-                    className="size-3"
-                  />
-                  {resourceSyncLabel(resource.syncStatus)}
-                </span>
-                {tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="max-w-56 truncate rounded-[2px] border border-rule bg-inset px-1.5 py-px font-mono text-meta text-muted-foreground"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              {resource.healthMessage ? (
-                <p className="mt-1.5 text-note text-muted-foreground">
-                  {resource.healthMessage}
-                </p>
-              ) : null}
-            </div>
-            <div className="flex flex-none items-center gap-1.5">
-              <ResourceActionsMenu
-                applicationNamespace={applicationNamespace}
-                applicationName={applicationName}
-                resourceKind={resource.kind}
-                resourceName={resource.name}
-                resourceNamespace={resource.namespace}
-                liveManifest={data?.liveManifest}
-                client={client}
-                onApplied={() => {
-                  void queryClient.invalidateQueries({ queryKey: resourceQueryKey })
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => setInvestigationOpen(true)}
-                data-testid="open-investigation"
-                className="inline-flex h-[26px] items-center border border-rule bg-card px-2.5 font-cond text-note font-semibold hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                Investigate
-              </button>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close resource inspector"
-                className="inline-flex size-[26px] items-center justify-center border border-rule bg-card text-muted-foreground hover:bg-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-              >
-                <span aria-hidden>✕</span>
-              </button>
-            </div>
-          </div>
+        <SheetTitle id={titleId}>{resource.name}</SheetTitle>
+        <p className="flex flex-wrap items-center gap-x-3.5 gap-y-0.5 pt-1.5 text-(--text-secondary)">
+          <span>{resource.kind}</span>
+          <StatusPill tone={healthTone} label={STATUS_TONES[healthTone].label} />
+          <StatusPill tone={syncTone} label={resourceSyncLabel(resource.syncStatus)} />
+        </p>
+        {resource.healthMessage ? (
+          <p className="pt-3 text-name leading-6 break-words">{resource.healthMessage}</p>
+        ) : null}
+        <div className="flex flex-wrap items-center gap-2 pt-3">
+          <ResourceActionsMenu
+            applicationNamespace={applicationNamespace}
+            applicationName={applicationName}
+            resourceKind={resource.kind}
+            resourceName={resource.name}
+            resourceNamespace={resource.namespace}
+            liveManifest={data?.liveManifest}
+            client={client}
+            onApplied={() => {
+              void queryClient.invalidateQueries({ queryKey: resourceQueryKey })
+            }}
+          />
+          <ConsoleButton
+            className={SMALL_BUTTON}
+            onClick={() => setInvestigationOpen(true)}
+            data-testid="open-investigation"
+          >
+            Look into it
+          </ConsoleButton>
+        </div>
+        <div className="mt-3">
+          <Fold title="What it is">
+            <Facts
+              items={[
+                ...(resource.namespace ? [{ label: "Lives in", value: resource.namespace }] : []),
+                ...(data?.apiVersion ? [{ label: "API", value: <Mono>{data.apiVersion}</Mono> }] : []),
+                ...(data?.resource ? [{ label: "Type", value: <Mono>{data.resource}</Mono> }] : []),
+                ...(data?.uid ? [{ label: "Id", value: <Mono>{data.uid}</Mono> }] : []),
+                ...(labels.length
+                  ? [
+                      {
+                        label: "Labels",
+                        value: labels.map(([key, value]) => (
+                          <span key={key} className="block">
+                            <Mono>{`${key}=${value}`}</Mono>
+                          </span>
+                        )),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </Fold>
         </div>
 
         <MorphTabList
@@ -277,7 +246,7 @@ export function ResourceDetailPanel({
           label="Resource inspector views"
           idPrefix="inspector-tab"
           panelId="inspector-panel"
-          className="px-1"
+          className="mt-4 flex-none gap-5 border-t-2 border-line pt-1"
         />
 
         <MorphTabPanel
@@ -285,7 +254,7 @@ export function ResourceDetailPanel({
           id="inspector-panel"
           labelledBy={`inspector-tab-${tab}`}
           direction={tabDirection}
-          className="flex-1 overflow-auto px-4 py-3.5"
+          className="min-w-0 pt-3"
         >
           {tab === "logs" ? (
             <LogsTab
@@ -295,18 +264,18 @@ export function ResourceDetailPanel({
               isActive
             />
           ) : loading ? (
-            <p role="status" className="py-12 text-center text-chip text-muted-foreground">
+            <p role="status" className="py-3 text-(--text-secondary)">
               Loading resource…
             </p>
           ) : error ? (
             <p
               role="alert"
-              className="border border-status-failed-line bg-status-failed-fill px-3 py-2.5 text-chip text-status-failed-text"
+              className="py-3 text-status-failed-text"
             >
               {error}
             </p>
           ) : !data ? (
-            <p className="py-12 text-center text-chip text-muted-foreground">
+            <p className="py-3 text-(--text-secondary)">
               No data available.
             </p>
           ) : tab === "live" ? (
@@ -314,7 +283,7 @@ export function ResourceDetailPanel({
           ) : tab === "desired" ? (
             <ManifestView manifest={data.desiredManifest} label="Desired manifest" />
           ) : tab === "diff" ? (
-            <div className="space-y-3.5">
+            <div>
               <DiffView diff={data.diff} />
               <ResourceDriftIgnoreSection
                 applicationNamespace={applicationNamespace}
@@ -343,7 +312,7 @@ export function ResourceDetailPanel({
             <EventsView events={data.events} />
           )}
         </MorphTabPanel>
-      </aside>
+      </Sheet>
       {investigationOpen ? (
         <InvestigationPanel
           applicationNamespace={applicationNamespace}
@@ -356,21 +325,20 @@ export function ResourceDetailPanel({
   )
 }
 
+function Mono(props: React.ComponentProps<"span">) {
+  return <span className="font-mono text-note break-all" {...props} />
+}
+
 function ManifestView({ manifest, label }: { manifest: string; label: string }) {
   if (!manifest) {
     return (
-      <p className="py-12 text-center text-chip text-muted-foreground">
+      <p className="py-3 text-(--text-secondary)">
         {label} not available.
       </p>
     )
   }
   return (
-    <pre
-      aria-label={label}
-      className="m-0 border border-rule bg-card p-3 font-mono text-note leading-[1.7] whitespace-pre-wrap"
-    >
-      {manifest}
-    </pre>
+    <CodeBlock aria-label={label}>{manifest}</CodeBlock>
   )
 }
 
@@ -380,49 +348,18 @@ function DiffView({ diff }: { diff?: string }) {
   const changed = summary.additions + summary.deletions
 
   if (lines.length === 0) {
-    return (
-      <EmptyState
-        compact
-        icon={GitCompare}
-        title="No differences"
-        description="Live state matches the desired manifest."
-      />
-    )
+    return <p className="py-3 text-(--text-secondary)">No differences. What runs is what Git asks for.</p>
   }
 
   return (
-    <div className="border border-rule bg-card" data-testid="inspector-diff">
-      <div className="flex items-center justify-between border-b border-rule px-2.5 py-1.5">
-        <span className="font-mono text-meta text-muted-foreground">
-          desired ↔ live · {changed} changed {changed === 1 ? "line" : "lines"}
+    <div data-testid="inspector-diff">
+      <p className="flex flex-wrap gap-x-4 pb-2 text-note text-muted-foreground tabular-nums">
+        <span className="mr-auto">What Git asks for against what runs</span>
+        <span>
+          {counted(changed, "changed line")}, {summary.additions} added, {summary.deletions} gone
         </span>
-        <span className="font-mono text-meta text-status-failed-text">
-          +{summary.additions} −{summary.deletions}
-        </span>
-      </div>
-      <div className="font-mono text-note leading-[1.75]">
-        {lines.map((line) => (
-          <div
-            key={line.id}
-            className={cn(
-              "px-2.5 whitespace-pre",
-              line.kind === "add" && "bg-diff-add-bg text-diff-add-text",
-              line.kind === "delete" && "bg-diff-del-bg text-diff-del-text",
-              line.kind === "context" && "text-diff-ctx-text",
-              (line.kind === "file" || line.kind === "hunk") &&
-                "bg-inset text-muted-foreground"
-            )}
-          >
-            <span
-              aria-hidden
-              className="mr-2.5 inline-block w-[26px] text-right text-diff-gutter tabular-nums"
-            >
-              {line.newLine ?? line.oldLine ?? ""}
-            </span>
-            {line.raw}
-          </div>
-        ))}
-      </div>
+      </p>
+      <DiffLines lines={lines} />
     </div>
   )
 }
@@ -501,24 +438,16 @@ function ResourceDriftIgnoreSection({
   }
 
   return (
-    <section
-      aria-label="Drift ignore rules"
-      data-testid="resource-drift-ignore-section"
-      className="space-y-2.5 border border-rule bg-card px-3 py-2.5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-cond text-note font-semibold tracking-[0.06em] uppercase">
-          Drift explanations &amp; ignore rules
-        </h3>
+    <section aria-label="Drift ignore rules" data-testid="resource-drift-ignore-section" className="pt-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="font-cond text-count leading-6 font-semibold">Fields we ignore</h3>
         {detail?.lastAppliedBy ? (
-          <span className="font-mono text-meta text-muted-foreground">
-            last written by {detail.lastAppliedBy}
-          </span>
+          <span className="text-note text-muted-foreground">last written by {detail.lastAppliedBy}</span>
         ) : null}
       </div>
 
       {statusMessage ? (
-        <p role="status" className="font-mono text-meta text-neutral-700">
+        <p role="status" className="pt-1 text-note">
           {statusMessage}
         </p>
       ) : null}
@@ -529,35 +458,33 @@ function ResourceDriftIgnoreSection({
           aria-label="Resource ignore rule reason"
           value={reason}
           onChange={(e) => setReason(e.target.value)}
-          placeholder="Optional reason for ignoring a field"
-          className="h-7 w-full border border-rule bg-inset px-2 text-note text-foreground placeholder:text-neutral-500"
+          placeholder="Why, if you like"
+          className="mt-2 h-9 w-full rounded-[4px] border border-input bg-card px-[11px] pointer-coarse:h-11"
         />
       ) : null}
 
       {fields.length > 0 ? (
-        <ul className="divide-y divide-rule-faint border-t border-rule-faint list-none">
+        <ul className="list-none pt-1">
           {fields.map((field) => (
-            <li
-              key={field.path}
-              className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-note"
-            >
-              <span className="font-mono text-foreground">{field.path}</span>
-              <span className="font-mono text-meta text-diff-del-text">{field.live || "—"}</span>
-              <span aria-hidden className="text-meta text-neutral-500">
-                →
+            <li key={field.path} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-rule py-2 last:border-b-0">
+              <span className="min-w-0 flex-1">
+                <span className="block font-mono text-note break-all">{field.path}</span>
+                <span className="block text-note break-all text-(--text-secondary)">
+                  runs <span className="font-mono">{field.live || "nothing"}</span>, Git asks for{" "}
+                  <span className="font-mono">{field.desired || "nothing"}</span>
+                </span>
               </span>
-              <span className="font-mono text-meta text-diff-add-text">{field.desired || "—"}</span>
               {field.ignored ? (
-                <span className="ml-auto font-mono text-meta text-muted-foreground">ignored</span>
+                <span className="text-note text-muted-foreground">ignored</span>
               ) : (
-                <button
-                  type="button"
+                <ConsoleButton
+                  className={SMALL_BUTTON}
                   disabled={busyPointer !== null}
                   onClick={() => void handleIgnore(field.path)}
-                  className="ml-auto inline-flex h-6 items-center border border-rule bg-card px-2 font-cond text-meta font-semibold hover:bg-inset disabled:opacity-50"
+                  aria-label={`Ignore ${field.path}`}
                 >
-                  Ignore {field.path}
-                </button>
+                  Ignore
+                </ConsoleButton>
               )}
             </li>
           ))}
@@ -565,38 +492,36 @@ function ResourceDriftIgnoreSection({
       ) : null}
 
       {ignoreRules.length > 0 ? (
-        <div className="space-y-1.5 border-t border-rule pt-2">
-          <p className="font-mono text-meta text-muted-foreground uppercase">
-            Active ignore rules ({ignoreRules.length})
-          </p>
-          <ul className="space-y-1.5 list-none">
+        <>
+          <h4 className="pt-3 text-note font-medium text-muted-foreground">
+            {counted(ignoreRules.length, "rule")} in use
+          </h4>
+          <ul className="list-none">
             {ignoreRules.map((rule, idx) => {
               const pointers = rule.jsonPointers.join(", ")
               return (
                 <li
                   key={`${rule.kind}-${rule.name}-${pointers}-${idx}`}
-                  className="flex flex-wrap items-center justify-between gap-2 border border-rule-soft bg-inset px-2 py-1.5"
+                  className="flex items-center gap-3 border-b border-rule py-2 last:border-b-0"
                 >
-                  <div className="min-w-0">
-                    <p className="font-mono text-meta font-semibold text-foreground">{pointers}</p>
-                    <p className="text-meta text-muted-foreground">
-                      {rule.reason || "No explanation recorded."}
-                    </p>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-mono text-note break-all">{pointers}</p>
+                    <p className="text-note text-muted-foreground">{rule.reason || "No reason was written down."}</p>
                   </div>
-                  <button
-                    type="button"
+                  <ConsoleButton
+                    tone="quiet"
+                    className={SMALL_BUTTON}
                     disabled={busyPointer !== null}
                     onClick={() => void handleRemove(rule)}
                     aria-label={`Remove ignore rule for ${pointers}`}
-                    className="inline-flex h-6 items-center border border-rule bg-card px-2 font-cond text-meta font-semibold text-status-failed-text hover:bg-status-failed-fill disabled:opacity-50"
                   >
                     Remove
-                  </button>
+                  </ConsoleButton>
                 </li>
               )
             })}
           </ul>
-        </div>
+        </>
       ) : null}
     </section>
   )
@@ -605,34 +530,26 @@ function ResourceDriftIgnoreSection({
 function EventsView({ events }: { events: KubernetesEvent[] }) {
   if (!events || events.length === 0) {
     return (
-      <p className="py-12 text-center text-chip text-muted-foreground">
+      <p className="py-3 text-(--text-secondary)">
         No recent events.
       </p>
     )
   }
   return (
-    <ul className="list-none space-y-2">
-      {events.map((e, i) => {
-        const tone = e.type === "Warning" ? "degraded" : "healthy"
-        return (
-          <li
-            key={`${e.reason}-${i}`}
-            className="flex gap-2.5 border border-rule bg-card px-2.5 py-2"
-          >
-            <StatusGlyph tone={tone} label={e.type || "Normal"} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-chip font-semibold">{e.reason}</span>
-              <span className="mt-0.5 block text-note text-muted-foreground">
-                {e.message}
-              </span>
-              <span className="mt-1 block font-mono text-meta text-neutral-600">
-                {e.count > 1 ? `${e.count} × · ` : ""}
-                {e.lastTimestamp}
-              </span>
+    <ul className="list-none">
+      {events.map((e, i) => (
+        <li key={`${e.reason}-${i}`} className="flex gap-2.5 border-b border-rule py-2.5 last:border-b-0">
+          <StatusGlyph tone={e.type === "Warning" ? "degraded" : "healthy"} label={e.type || "Normal"} className="mt-0.5" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">{e.reason}</span>
+            <span className="block text-note break-words text-(--text-secondary)">{e.message}</span>
+            <span className="block text-note text-muted-foreground tabular-nums">
+              {e.count > 1 ? `${e.count} times, last ` : ""}
+              {e.lastTimestamp}
             </span>
-          </li>
-        )
-      })}
+          </span>
+        </li>
+      ))}
     </ul>
   )
 }
@@ -1002,12 +919,12 @@ function LogsTab({
 
   if (error && lines.length === 0) {
     return (
-      <div data-testid="logs-tab-error" className="py-12 text-center">
-        <p role="alert" className="text-chip text-muted-foreground">
+      <div data-testid="logs-tab-error" className="py-3">
+        <p role="alert" className="text-(--text-secondary)">
           {error}
         </p>
         {reconnecting ? (
-          <p className="mt-1 font-mono text-meta text-neutral-600">reconnecting…</p>
+          <p className="pt-1 text-note text-muted-foreground">reconnecting…</p>
         ) : null}
       </div>
     )
@@ -1023,61 +940,48 @@ function LogsTab({
         type="text"
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
-        placeholder="Filter (case insensitive)"
+        placeholder="Find in the log"
         data-testid="logs-filter"
-        className="h-8 w-full border border-rule bg-card px-2 text-note outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        className="h-9 w-full rounded-[4px] border border-input bg-card px-[11px] pointer-coarse:h-11"
       />
 
       {error && lines.length > 0 ? (
         <p
           role="status"
-          className="border border-status-degraded-line bg-status-degraded-fill px-2 py-1 text-meta text-status-degraded-text"
+          className="text-note text-status-degraded-text"
         >
           {error}
-          {reconnecting ? " · reconnecting…" : ""}
+          {reconnecting ? ", reconnecting…" : ""}
         </p>
       ) : null}
 
-      <div className="border border-rule bg-ink-surface">
-        <div className="flex items-center gap-2 border-b border-ink-rule px-2.5 py-1.5">
-          <span
-            aria-hidden
-            className={cn(
-              "size-1.5 flex-none",
-              connected ? "animate-blip bg-ink-accent" : "bg-ink-kicker"
-            )}
+      <div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pb-2">
+          <StatusPill
+            tone={connected ? "live" : reconnecting ? "progressing" : "pending"}
+            label={connected ? "Live" : reconnecting ? "Reconnecting" : "Not following"}
           />
-          <span className="font-mono text-meta text-ink-accent">
-            {connected ? "live" : reconnecting ? "reconnecting…" : "idle"}
-            {podName ? ` · pod/${podName}` : ""} · {lineCount} lines
+          <span className="mr-auto text-note text-muted-foreground tabular-nums">
+            {podName ? `${podName}, ` : ""}
+            {counted(lineCount, "line")}
           </span>
-          <button
-            type="button"
+          <ConsoleButton
+            className={SMALL_BUTTON}
             aria-pressed={previous}
             onClick={() => setPrevious((p) => !p)}
             data-testid="previous-logs-toggle"
-            className={`ml-auto border px-1.5 py-0.5 font-mono text-meta hover:text-ink-on focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-accent ${
-              previous
-                ? "border-ink-accent bg-ink-accent/10 text-ink-accent"
-                : "border-ink-rule text-ink-muted"
-            }`}
           >
-            Previous
-          </button>
-          <button
+            Before the restart
+          </ConsoleButton>
+          <ConsoleButton
             ref={followToggleRef}
-            type="button"
+            className={SMALL_BUTTON}
             aria-pressed={following}
             onClick={() => applyFollowing(!following)}
             data-testid="follow-toggle"
-            className={`border px-1.5 py-0.5 font-mono text-meta hover:text-ink-on focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-accent ${
-              following
-                ? "border-ink-accent bg-ink-accent/10 text-ink-accent"
-                : "border-ink-rule text-ink-muted"
-            }`}
           >
             Follow
-          </button>
+          </ConsoleButton>
         </div>
         <div className="relative">
           <pre
@@ -1097,7 +1001,7 @@ function LogsTab({
               if (movedUp && !atBottom && followingRef.current) applyFollowing(false)
               else if (movedDown && atBottom && !followingRef.current) applyFollowing(true)
             }}
-            className="m-0 max-h-[60vh] min-h-[200px] overflow-auto p-2.5 font-mono text-note leading-[1.7] whitespace-pre-wrap text-log-text"
+            className="max-h-[60vh] min-h-[200px] overflow-auto bg-inset px-3.5 py-2.5 font-mono text-[12px] leading-[21px] whitespace-pre-wrap"
           >
             {visible.length === 0
               ? firstChunkAt == null
@@ -1105,7 +1009,7 @@ function LogsTab({
                 : "No matches."
               : visible.map((chunk, i) => (
                   <div key={`${chunk.timestampMs}-${i}`} className="flex gap-2">
-                    <span className="flex-none text-ink-kicker tabular-nums select-none">
+                    <span className="flex-none text-muted-foreground tabular-nums select-none">
                       {formatTimestamp(chunk.timestampMs)}
                     </span>
                     <span className="min-w-0 flex-1 break-words">{chunk.line}</span>
@@ -1113,18 +1017,17 @@ function LogsTab({
                 ))}
           </pre>
           {!following && lines.length > 0 ? (
-            <button
-              type="button"
+            <ConsoleButton
               data-testid="jump-to-latest"
+              className={cn(SMALL_BUTTON, "absolute right-2 bottom-2")}
               onClick={() => {
                 // The button unmounts once following is on, so focus moves to Follow first.
                 followToggleRef.current?.focus()
                 applyFollowing(true)
               }}
-              className="absolute right-2 bottom-2 border border-ink-accent bg-ink-surface px-2 py-1 font-mono text-meta text-ink-accent hover:text-ink-on focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-accent"
             >
-              Jump to latest{unseenCount > 0 ? ` · ${unseenCount} new` : ""}
-            </button>
+              Jump to latest{unseenCount > 0 ? `, ${unseenCount} new` : ""}
+            </ConsoleButton>
           ) : null}
         </div>
       </div>

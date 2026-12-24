@@ -38,28 +38,6 @@ vi.mock("@connectrpc/connect-web", () => ({ createConnectTransport: vi.fn(() => 
 vi.mock("@connectrpc/connect", () => ({ createPromiseClient: vi.fn(() => mockClient) }))
 vi.mock("@/gen/paprika/v1/api_connect", () => ({ PaprikaService: {} }))
 
-vi.mock("lucide-react", () => {
-  const Icon = (p: React.SVGProps<SVGSVGElement>) => <svg data-testid="icon" {...p} />
-  return {
-    X: Icon,
-    FileText: Icon,
-    GitCompare: Icon,
-    ListChecks: Icon,
-    Loader2: Icon,
-    CheckCircle2: Icon,
-    AlertTriangle: Icon,
-    Terminal: Icon,
-    RefreshCw: Icon,
-    Pause: Icon,
-    Play: Icon,
-    Search: Icon,
-    Wifi: Icon,
-    WifiOff: Icon,
-    Sparkles: Icon,
-    Rows3: Icon,
-  }
-})
-
 const resource = {
   kind: "Deployment",
   name: "demo-deploy",
@@ -130,7 +108,7 @@ describe("ResourceDetailPanel", () => {
     )
     expect(screen.getByRole("dialog", { name: /demo-deploy/ })).toBeInTheDocument()
     expect(screen.getByRole("heading", { name: "demo-deploy" })).toBeInTheDocument()
-    expect(screen.getByText("DEPLOYMENT")).toBeInTheDocument()
+    expect(screen.getByText("Deployment")).toBeInTheDocument()
   })
 
   it("renders diff tab with syntax highlighting when data loads", async () => {
@@ -263,7 +241,7 @@ describe("ResourceDetailPanel", () => {
 
     expect(screen.getByText("FailedScheduling")).toBeInTheDocument()
     expect(screen.getByText("Insufficient cpu")).toBeInTheDocument()
-    expect(screen.getByText(/3 ×/)).toBeInTheDocument()
+    expect(screen.getByText(/3 times/)).toBeInTheDocument()
     expect(screen.getByText("Scheduled")).toBeInTheDocument()
   })
 
@@ -1024,14 +1002,14 @@ describe("ResourceDetailPanel", () => {
         stream.push(logLine("line 10", 11))
         stream.push(logLine("line 11", 12))
         await waitFor(() =>
-          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest · 2 new$/),
+          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest, 2 new$/),
         )
         // The stream is still open, and the view stays where the user left it.
         expect(output.scrollTop).toBe(0)
 
         stream.push(logLine("line 12", 13))
         await waitFor(() =>
-          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest · 3 new$/),
+          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest, 3 new$/),
         )
       })
 
@@ -1046,7 +1024,7 @@ describe("ResourceDetailPanel", () => {
         // includes every line that arrived while away, so 5000 lines read as 5000 new.
         for (let i = 0; i < 5000; i++) stream.push(logLine(`away ${i}`, 100 + i))
         await waitFor(
-          () => expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/· 5000 new$/),
+          () => expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/, 5000 new$/),
           { timeout: 20000 },
         )
         expect(output).not.toHaveTextContent(/line 0\b/)
@@ -1200,7 +1178,7 @@ describe("ResourceDetailPanel", () => {
         for (let i = 0; i < 10; i++) third.push(logLine(`line ${i}`, i + 1))
         third.push(logLine("gamma", 11))
         await waitFor(() => expect(output).toHaveTextContent(/gamma/))
-        expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest · 1 new$/)
+        expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest, 1 new$/)
       }, 15_000)
 
       it("a reconnect replay that re-sends shown lines does not count as new", async () => {
@@ -1240,7 +1218,7 @@ describe("ResourceDetailPanel", () => {
         second.push(logLine("gamma", 11))
 
         await waitFor(() => expect(output).toHaveTextContent(/gamma/))
-        expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest · 1 new$/)
+        expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest, 1 new$/)
       })
 
       it("a scroll event for content that grew does not turn following off", async () => {
@@ -1267,7 +1245,7 @@ describe("ResourceDetailPanel", () => {
         stream.push(logLine("line 10", 11))
         stream.push(logLine("line 11", 12))
         await waitFor(() =>
-          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/· 2 new$/),
+          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/, 2 new$/),
         )
 
         // The filter leaves less content than the view, so the browser clamps the
@@ -1276,7 +1254,7 @@ describe("ResourceDetailPanel", () => {
         scrollOutputTo(output, output.scrollTop)
 
         expect(screen.getByTestId("follow-toggle")).toHaveAttribute("aria-pressed", "false")
-        expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest · 2 new$/)
+        expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/^Jump to latest, 2 new$/)
       })
 
       it("clicking Jump to latest moves focus to Follow", async () => {
@@ -1302,7 +1280,7 @@ describe("ResourceDetailPanel", () => {
         stream.push(logLine("line 10", 11))
         stream.push(logLine("line 11", 12))
         await waitFor(() =>
-          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/· 2 new$/),
+          expect(screen.getByTestId("jump-to-latest")).toHaveTextContent(/, 2 new$/),
         )
         await user.click(screen.getByTestId("jump-to-latest"))
 

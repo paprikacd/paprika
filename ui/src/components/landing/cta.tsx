@@ -49,7 +49,7 @@ export function CTA() {
         </motion.div>
 
         <motion.p
-          className="mt-6 text-center text-xs text-muted-foreground"
+          className="mt-6 text-center text-note text-muted-foreground"
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}

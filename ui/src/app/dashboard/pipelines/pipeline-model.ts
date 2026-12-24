@@ -10,6 +10,7 @@ import {
   StepStatus,
 } from "@/gen/paprika/v1/api_pb"
 import { indexDataSources, type DataSourceIndex } from "@/lib/data-state"
+import type { MarkTone } from "@/components/ui/status-chip"
 import type { StatusTone } from "@/lib/status-tone"
 
 /**
@@ -120,6 +121,11 @@ const TERMINAL_PHASES: ReadonlySet<string> = new Set([
 export function phaseTone(phase: string | undefined): StatusTone {
   if (!phase) return "pending"
   return STEP_TONES[phase] ?? "unknown"
+}
+
+/** The mark for a phase: what is running is the one thing that is live. */
+export function phaseMark(phase: string | undefined): MarkTone {
+  return phase === "Running" ? "live" : phaseTone(phase)
 }
 
 /** The control plane's own word for the phase, never a tone name. */
@@ -298,11 +304,118 @@ export function stepProgress(pipeline: Pipeline): StepProgress {
   return { done: Math.min(done, total), total }
 }
 
-/* ── The stats strip ────────────────────────────────────────────────── */
+/** Steps that came through. A step that failed or was skipped is over, not done. */
+function stepsDone(pipeline: Pipeline): number {
+  return Math.min(stepMetricsSummary(pipeline).succeeded, pipeline.steps.length)
+}
+
+/** Where the pipeline has got to: "deploy, step 2 of 3", "Finished". */
+export function pipelineStateWords(pipeline: Pipeline): string {
+  const done = stepsDone(pipeline)
+  const total = pipeline.steps.length
+  const phase = phaseLabel(pipeline.phase)
+  const at = (wanted: string) => {
+    const names = new Set(
+      pipeline.stepStatuses.filter((s) => s.phase === wanted).map((s) => s.name),
+    )
+    const index = pipeline.steps.findIndex((step) => names.has(step.name))
+    return index < 0 ? null : { name: pipeline.steps[index].name, number: index + 1 }
+  }
+  switch (phase) {
+    case "Succeeded":
+      return "Finished"
+    case "Running": {
+      const step = at("Running")
+      if (step) return `${step.name}, step ${step.number} of ${total}`
+      return total > 0 ? `Running, ${done} of ${total} done` : "Running"
+    }
+    case "Failed": {
+      const step = at("Failed")
+      return step ? `Failed at ${step.name}` : "Failed"
+    }
+    case "Cancelled":
+      return total > 0 ? `Cancelled, ${done} of ${total} done` : "Cancelled"
+    case "Pending":
+      return "Waiting to start"
+    default:
+      return phase
+  }
+}
+
+/**
+ * The top of one pipeline's page. A run number belongs to a run that ended, so
+ * a pipeline that is still going is not given the number of the one before it.
+ */
+export function pipelineSentence(pipeline: Pipeline, provenance: RunProvenance): string {
+  const done = stepsDone(pipeline)
+  const total = pipeline.steps.length
+  const words = pipelineStateWords(pipeline)
+  const run = provenance.runNumber ? `Run ${provenance.runNumber}` : "The last run"
+  const when = provenance.startedAgo ? ` It started ${provenance.startedAgo}.` : ""
+  switch (phaseLabel(pipeline.phase)) {
+    case "Succeeded":
+      return `${run} finished, ${done === total && total > 1 ? "all" : `${done} of`} ${total} steps done.${when}`
+    case "Failed":
+      return `${run} ${words.charAt(0).toLowerCase()}${words.slice(1)}, ${done} of ${total} steps done.${when}`
+    case "Cancelled":
+      return `${run} was cancelled, ${done} of ${total} steps done.${when}`
+    case "Running":
+      return `${words.startsWith("Running") ? words : `On ${words}`}.${when}`
+    default:
+      return `${words}.`
+  }
+}
+
+/** The top of the pipelines page: how many there are, and how they stand. */
+export function pipelinesSentence(
+  pipelines: readonly Pipeline[],
+  runs: readonly PipelineRunSummary[],
+): string {
+  const running = pipelines.filter((p) => !isTerminalPhase(p.phase)).length
+  const failed = pipelines.filter((p) => p.phase === "Failed").length
+  const parts = [
+    pipelines.length === 1 ? "One pipeline" : `${pipelines.length} pipelines`,
+    running === 0 ? "none running" : `${running} running`,
+  ]
+  if (failed > 0) parts.push(`${failed} failed`)
+  const first = `${parts.join(", ")}.`
+  if (runs.length < 2) return first
+  const finished = runs.filter((r) => r.outcome === PipelineRunOutcome.SUCCEEDED).length
+  const share = Math.round((finished / runs.length) * 100)
+  return `${first} Of the last ${runs.length} runs, ${share}% finished.`
+}
+
+/** The middle one of the recorded durations, or null when none was recorded. */
+export function usualDurationMs(runs: readonly PipelineRunSummary[]): number | null {
+  const known = runs
+    .map((run) => Number(run.durationMs))
+    .filter((ms) => ms > 0)
+    .sort((a, b) => a - b)
+  return known.length === 0 ? null : known[Math.floor((known.length - 1) / 2)]
+}
+
+/** The recorded runs of each pipeline, oldest first. */
+export function indexRuns(
+  runs: readonly PipelineRunSummary[],
+): ReadonlyMap<string, PipelineRunSummary[]> {
+  const byPipeline = new Map<string, PipelineRunSummary[]>()
+  for (const run of runs) {
+    if (!run.pipeline) continue
+    const key = pipelineKey(run.pipeline.namespace, run.pipeline.name)
+    const list = byPipeline.get(key)
+    if (list) list.push(run)
+    else byPipeline.set(key, [run])
+  }
+  for (const list of byPipeline.values()) {
+    list.sort((a, b) => Number(a.runNumber - b.runNumber))
+  }
+  return byPipeline
+}
+
+/* ── A run's figures ────────────────────────────────────────────────── */
 
 export interface StatCell {
   key: string
-  /** Rendered as the cell's kicker, uppercase. */
   label: string
   /** Absent when the cell is greyed: an unavailable class has no number. */
   value?: string
@@ -329,7 +442,7 @@ function computeBasisNote(basis: ComputeBasis): string | undefined {
     case ComputeBasis.MEASURED:
       return "measured"
     case ComputeBasis.REQUESTED:
-      return "estimate from requests"
+      return "estimated from what it asked for"
     default:
       return undefined
   }
@@ -357,23 +470,22 @@ export function pipelineStatCells(input: {
   if (progress.total > 0) {
     const stepMetrics = stepMetricsSummary(pipeline)
     const outcomeParts: string[] = []
-    if (stepMetrics.succeeded > 0) outcomeParts.push(`${stepMetrics.succeeded} ok`)
-    if (stepMetrics.failed > 0) outcomeParts.push(`${stepMetrics.failed} failed`)
+        if (stepMetrics.failed > 0) outcomeParts.push(`${stepMetrics.failed} failed`)
     if (stepMetrics.skipped > 0) outcomeParts.push(`${stepMetrics.skipped} skipped`)
     cells.push({
       key: "steps",
       label: "Steps",
-      value: `${progress.done}/${progress.total}`,
-      note: outcomeParts.length > 0 ? outcomeParts.join(" · ") : undefined,
+      value: `${stepsDone(pipeline)} of ${progress.total} done`,
+      note: outcomeParts.length > 0 ? outcomeParts.join(", ") : undefined,
       tone: stepMetrics.failed > 0 ? "failed" : undefined,
     })
 
     if (stepMetrics.avgDurationMs !== null && stepMetrics.slowestStep) {
       cells.push({
         key: "step-duration",
-        label: "Avg step",
+        label: "Average step",
         value: formatDuration(stepMetrics.avgDurationMs),
-        note: `slowest ${stepMetrics.slowestStep.name} (${formatDuration(stepMetrics.slowestStep.durationMs)})`,
+        note: `slowest was ${stepMetrics.slowestStep.name}, ${formatDuration(stepMetrics.slowestStep.durationMs)}`,
       })
     }
   }
@@ -383,7 +495,7 @@ export function pipelineStatCells(input: {
   if (runs.availability.kind === "unavailable") {
     cells.push({
       key: "runs",
-      label: "Run metrics",
+      label: "Run figures",
       unavailableReason: runs.availability.reason,
     })
     return cells
@@ -401,13 +513,13 @@ export function pipelineStatCells(input: {
     if (cacheAvailability.kind === "unavailable") {
       cells.push({
         key: "cache",
-        label: "Cache hit",
+        label: "From cache",
         unavailableReason: cacheAvailability.reason,
       })
     } else if (hasNumerics(cacheAvailability)) {
       cells.push({
         key: "cache",
-        label: "Cache hit",
+        label: "From cache",
         value: `${Math.round(cache.hitRatio * 100)}%`,
         note: cache.scope || undefined,
         staleObservedAtMs: staleMarker(cacheAvailability),
@@ -435,8 +547,8 @@ export function pipelineStatCells(input: {
       cells.push({
         key: "tests",
         label: "Tests",
-        value: `${tests.passed}/${tests.total}`,
-        note: notes.join(" · ") || undefined,
+        value: `${tests.passed} of ${tests.total} passed`,
+        note: notes.join(", ") || undefined,
         tone:
           tests.failed > 0 ? "failed" : tests.flaked > 0 ? "degraded" : undefined,
         staleObservedAtMs: staleMarker(testAvailability),
@@ -453,13 +565,13 @@ export function pipelineStatCells(input: {
   if (computeAvailability.kind === "unavailable") {
     cells.push({
       key: "cpu",
-      label: "CPU-min",
+      label: "CPU minutes",
       unavailableReason: computeAvailability.reason,
     })
   } else if (hasNumerics(computeAvailability)) {
     cells.push({
       key: "cpu",
-      label: "CPU-min",
+      label: "CPU minutes",
       value: run.cpuMinutes.toFixed(1),
       note: computeBasisNote(run.cpuMinutesBasis),
       staleObservedAtMs: staleMarker(computeAvailability),
@@ -469,7 +581,7 @@ export function pipelineStatCells(input: {
   return cells
 }
 
-/* ── The run sub-line ───────────────────────────────────────────────── */
+/* ── Where a run came from ───────────────────────────────────────────────── */
 
 export interface RunProvenance {
   runNumber?: string
@@ -481,7 +593,7 @@ export interface RunProvenance {
 }
 
 /**
- * The header sub-line. `started … ago` is real; the run number needs
+ * Where a run came from. `started … ago` is real; the run number needs
  * PIPELINE_RUNS and the commit needs COMMIT_METADATA, so each is dropped
  * independently rather than filled with a placeholder.
  */
@@ -501,7 +613,7 @@ export function runProvenance(input: {
   const run = input.runs.run
   if (!run || !hasNumerics(input.runs.availability)) return provenance
 
-  if (run.runNumber > BigInt(0)) provenance.runNumber = `run #${run.runNumber}`
+  if (run.runNumber > BigInt(0)) provenance.runNumber = `${run.runNumber}`
   if (run.triggeredBy) provenance.triggeredBy = run.triggeredBy
 
   const commit = run.commit
@@ -613,27 +725,19 @@ export function pipelineKey(namespace: string, name: string): string {
   return `${namespace}/${name}`
 }
 
-/** The most recent run per pipeline, from one unfiltered history page. */
-export function indexLatestRuns(
-  runs: readonly PipelineRunSummary[],
-): ReadonlyMap<string, PipelineRunSummary> {
-  const latest = new Map<string, PipelineRunSummary>()
-  for (const run of runs) {
-    const pipeline = run.pipeline
-    if (!pipeline) continue
-    const key = pipelineKey(pipeline.namespace, pipeline.name)
-    const current = latest.get(key)
-    if (!current || run.runNumber > current.runNumber) latest.set(key, run)
-  }
-  return latest
-}
-
-/** `#418 · Succeeded · 2m 14s`, or null when there is nothing real to say. */
+/** "Run 418 finished in 2m 14s", or null when there is nothing real to say. */
 export function lastRunLabel(run: PipelineRunSummary | undefined): string | null {
   if (!run) return null
-  const parts: string[] = []
-  if (run.runNumber > BigInt(0)) parts.push(`#${run.runNumber}`)
-  parts.push(runOutcomeLabel(run.outcome))
-  if (run.durationMs > BigInt(0)) parts.push(formatDuration(Number(run.durationMs)))
-  return parts.join(" · ")
+  const name = run.runNumber > BigInt(0) ? `Run ${run.runNumber}` : "The last run"
+  const took = run.durationMs > BigInt(0) ? formatDuration(Number(run.durationMs)) : null
+  switch (run.outcome) {
+    case PipelineRunOutcome.SUCCEEDED:
+      return `${name} finished${took ? ` in ${took}` : ""}`
+    case PipelineRunOutcome.FAILED:
+      return `${name} failed${took ? ` after ${took}` : ""}`
+    case PipelineRunOutcome.CANCELLED:
+      return `${name} was cancelled${took ? ` after ${took}` : ""}`
+    default:
+      return `${name} ended${took ? ` after ${took}` : ""}`
+  }
 }

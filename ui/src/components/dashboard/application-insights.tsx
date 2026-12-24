@@ -1,10 +1,16 @@
 "use client"
 
 import Link from "next/link"
+
+import { Section } from "@/components/line/section"
+import { consoleButtonClass } from "@/components/ui/console-button"
+import { StatusPill } from "@/components/ui/status-chip"
+import { cn } from "@/lib/utils"
 import { useApplicationAlerts, useApplicationDashboards, type ApplicationAlertRule } from "@/lib/insights-coverage"
 import { insightsAlertsHref, insightsDashboardHref } from "@/lib/insights-link"
 // The widget is a frame of the Insights page, so the console imports no Insights code to show it.
 import { ApplicationInsightsWidget } from "./application-insights-widget"
+import { Row, TEXT_LINK, counted } from "./application-parts"
 
 /** The header link to the most specific Insights dashboard covering the application. Renders nothing when none does. */
 export function ApplicationMetricsLink({ namespace, name }: { namespace: string; name: string }) {
@@ -12,38 +18,28 @@ export function ApplicationMetricsLink({ namespace, name }: { namespace: string;
   const top = query.data?.[0]
   if (!top) return null
   return (
-    <Link
-      href={insightsDashboardHref(top.id, top.variables)}
-      className="inline-flex h-[30px] items-center border border-rule bg-card px-3 font-cond text-label font-semibold no-underline hover:bg-inset"
-    >
-      Open metrics
+    <Link href={insightsDashboardHref(top.id, top.variables)} className={consoleButtonClass("quiet")}>
+      Metrics
     </Link>
   )
 }
 
-/** Header shortcut to Insights Alerts for this application, surfacing live firing count when active. */
+/** Header link to the alerts that watch this application. Only a firing one takes colour. */
 export function ApplicationAlertsLink({ namespace, name }: { namespace: string; name: string }) {
   const query = useApplicationAlerts(namespace, name)
   const rules = query.data ?? []
   if (rules.length === 0) return null
   const firing = rules.filter((r) => r.enabled && r.state === "firing")
-  const hasCritical = firing.some((r) => r.severity === "critical")
-  const toneClass =
-    firing.length > 0
-      ? hasCritical
-        ? "border-status-failed-line bg-status-failed-fill text-status-failed-text hover:opacity-90"
-        : "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text hover:opacity-90"
-      : "border-rule bg-card text-foreground hover:bg-inset"
-  const label =
-    firing.length > 0
-      ? `Alerts · ${firing.length} firing`
-      : `Alerts (${rules.length})`
   return (
     <Link
       href={insightsAlertsHref({ namespace, name })}
-      className={`inline-flex h-[30px] items-center gap-1.5 border px-3 font-cond text-label font-semibold no-underline ${toneClass}`}
+      className={cn(
+        consoleButtonClass("quiet"),
+        firing.length > 0 &&
+          (firing.some((r) => r.severity === "critical") ? "text-status-failed-text" : "text-status-degraded-text"),
+      )}
     >
-      {label}
+      {firing.length > 0 ? `${counted(firing.length, "alert")} firing` : counted(rules.length, "alert")}
     </Link>
   )
 }
@@ -57,123 +53,85 @@ function formatAlertReading(rule: ApplicationAlertRule): string {
   return `threshold ${threshold}`
 }
 
-function alertBadgeClass(rule: ApplicationAlertRule): string {
-  if (rule.state === "firing") {
-    return rule.severity === "critical"
-      ? "border-status-failed-line bg-status-failed-fill text-status-failed-text"
-      : "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
-  }
-  if (rule.state === "pending" || rule.state === "silenced") {
-    return "border-status-degraded-line bg-status-degraded-fill text-status-degraded-text"
-  }
-  return "border-status-healthy-line bg-status-healthy-fill text-status-healthy-text"
+function alertTone(rule: ApplicationAlertRule) {
+  if (rule.state === "firing") return rule.severity === "critical" ? "failed" : "degraded"
+  if (rule.state === "pending" || rule.state === "silenced") return "degraded"
+  return "healthy"
 }
 
-/** The Health tab's live correlated Insights alerts for this application, linking directly to Alert Detail and Dashboard. */
+/** The alert rules that watch this application, worst first, with the way to each alert and its dashboard. */
 export function ApplicationAlertsSection({ namespace, name }: { namespace: string; name: string }) {
   const query = useApplicationAlerts(namespace, name)
   const rules = query.data ?? []
   if (rules.length === 0) return null
-  const firingCount = rules.filter((r) => r.enabled && r.state === "firing").length
+  const firing = rules.filter((r) => r.enabled && r.state === "firing").length
 
   return (
-    <section
-      aria-labelledby="application-alerts-heading"
-      data-testid="application-alerts"
-      className="border border-rule bg-card p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h3 id="application-alerts-heading" className="font-cond text-label font-semibold">
-            Alerts for this application
-          </h3>
-          <p className="mt-0.5 text-note text-muted-foreground">
-            {firingCount > 0
-              ? `${firingCount} firing of ${rules.length} correlated alert ${rules.length === 1 ? "rule" : "rules"}. Open an alert to inspect occurrences, runbook, and dashboard.`
-              : `${rules.length} correlated alert ${rules.length === 1 ? "rule" : "rules"} monitoring this application.`}
-          </p>
-        </div>
-        <Link
-          href={insightsAlertsHref({ namespace, name })}
-          className="inline-flex h-[28px] items-center border border-rule bg-inset px-2.5 font-cond text-label font-semibold no-underline hover:bg-card"
-        >
-          Open all alerts →
+    <Section
+      title="Alerts that watch it"
+      meta={firing ? `${firing} of ${rules.length} firing` : `${counted(rules.length, "rule")}, none firing`}
+      actions={
+        <Link href={insightsAlertsHref({ namespace, name })} className={cn(TEXT_LINK, "text-note")}>
+          All alerts
         </Link>
-      </div>
-
-      <ul className="mt-3 divide-y divide-rule-soft border-t border-rule-soft">
+      }
+      data-testid="application-alerts"
+    >
+      <ul className="list-none">
         {rules.map((rule) => (
-          <li key={rule.id} className="flex flex-wrap items-start justify-between gap-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center border px-1.5 py-0.5 font-mono text-[11px] font-semibold uppercase ${alertBadgeClass(rule)}`}
-                >
-                  {rule.state === "normal" ? "healthy" : rule.state}
-                </span>
-                <span className="font-mono text-meta uppercase text-muted-foreground">
-                  {rule.severity}
-                </span>
-                <Link
-                  href={insightsAlertsHref({ namespace, name }, rule.id)}
-                  className="font-cond text-label font-semibold hover:underline"
-                >
+          <li key={rule.id} className="border-b border-rule last:border-b-0">
+            <Row
+              title={
+                <Link href={insightsAlertsHref({ namespace, name }, rule.id)} className="text-foreground">
                   {rule.name}
                 </Link>
-              </div>
-              <p className="mt-1 font-mono text-meta text-muted-foreground">
-                {formatAlertReading(rule)}
-              </p>
-              {rule.runbookSteps && rule.runbookSteps.length > 0 && rule.state === "firing" ? (
-                <p className="mt-1 text-note text-muted-foreground">
-                  Next step: {rule.runbookSteps[0]}
-                </p>
-              ) : null}
-            </div>
-            <div className="flex flex-none flex-wrap items-center gap-1.5">
-              <Link
-                href={insightsAlertsHref({ namespace, name }, rule.id)}
-                className="inline-flex h-[26px] items-center border border-rule bg-card px-2 font-cond text-meta font-semibold no-underline hover:bg-inset"
-              >
-                Inspect alert
-              </Link>
-              {rule.dashboardId ? (
-                <Link
-                  href={insightsDashboardHref(rule.dashboardId, { service: name, namespace })}
-                  className="inline-flex h-[26px] items-center border border-rule bg-inset px-2 font-cond text-meta font-semibold no-underline hover:bg-card"
-                >
-                  Dashboard{rule.dashboardPanelId ? ` #${rule.dashboardPanelId}` : ""}
+              }
+              detail={
+                <>
+                  {rule.severity}, {formatAlertReading(rule)}
+                  {rule.runbookSteps?.length && rule.state === "firing" ? (
+                    <span className="block">Next step: {rule.runbookSteps[0]}</span>
+                  ) : null}
+                </>
+              }
+              end={<StatusPill tone={alertTone(rule)} label={rule.state === "normal" ? "healthy" : rule.state} />}
+            >
+              <p className="flex flex-wrap gap-x-5 pt-1 text-note">
+                <Link href={insightsAlertsHref({ namespace, name }, rule.id)} className={TEXT_LINK}>
+                  Inspect alert
                 </Link>
-              ) : null}
-            </div>
+                {rule.dashboardId ? (
+                  <Link href={insightsDashboardHref(rule.dashboardId, { service: name, namespace })} className={TEXT_LINK}>
+                    Dashboard{rule.dashboardPanelId ? ` #${rule.dashboardPanelId}` : ""}
+                  </Link>
+                ) : null}
+              </p>
+            </Row>
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   )
 }
 
-/** The Health tab's list of dashboards covering the application. An unhealthy application names the first one to check. */
+/** The dashboards covering the application. An unhealthy application names the first one to check. */
 export function ApplicationDashboards({ namespace, name, unhealthy }: { namespace: string; name: string; unhealthy: boolean }) {
   const query = useApplicationDashboards(namespace, name)
   const dashboards = query.data ?? []
   const top = dashboards[0]
   if (!top) return null
   return (
-    <section aria-labelledby="application-dashboards-heading" className="mb-6 border border-rule bg-card p-4">
-      <h3 id="application-dashboards-heading" className="font-cond text-label font-semibold">
-        Dashboards for this application
-      </h3>
+    <Section title="Dashboards">
       {unhealthy ? (
-        <p className="mt-2 text-sm">
+        <p className="py-1">
           Check its metrics:{" "}
-          <Link href={insightsDashboardHref(top.id, top.variables)} className="underline">
+          <Link href={insightsDashboardHref(top.id, top.variables)} className={TEXT_LINK}>
             {top.title}
           </Link>
         </p>
       ) : null}
       {top.summaryWidgetId ? (
-        <div className="mt-3">
+        <div className="py-3">
           <ApplicationInsightsWidget
             dashboardId={top.id}
             widgetId={top.summaryWidgetId}
@@ -184,16 +142,16 @@ export function ApplicationDashboards({ namespace, name, unhealthy }: { namespac
           />
         </div>
       ) : null}
-      <ul className="mt-2 space-y-1 text-sm">
+      <ul className="flex list-none flex-wrap gap-x-5 gap-y-1.5 pt-1">
         {dashboards.map((dashboard) => (
           <li key={dashboard.id}>
-            <Link href={insightsDashboardHref(dashboard.id, dashboard.variables)} className="underline">
+            <Link href={insightsDashboardHref(dashboard.id, dashboard.variables)} className={TEXT_LINK}>
               {dashboard.title}
             </Link>
-            {dashboard.folder ? <span className="ml-2 text-muted-foreground">{dashboard.folder}</span> : null}
+            {dashboard.folder ? <span className="ml-1.5 text-note text-muted-foreground">in {dashboard.folder}</span> : null}
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   )
 }

@@ -41,7 +41,7 @@ try {
       await openDashboardEditor(page)
       await tile.getByRole("button", { name: "Edit Company composition by market cap", exact: true }).click()
       const editor = page.getByRole("region", { name: "Widget editor" })
-      await editor.getByRole("tab", { name: "Options", exact: true }).click()
+      await editor.getByRole("tab", { name: "Reading", exact: true }).click()
       await editor.getByText(/Available result fields:.*market_cap \(number\)/).waitFor()
       const group = editor.getByLabel("Group field", { exact: true })
       assert.ok(await group.evaluate(input => [...input.list.options].some(option => option.value === "sector")))

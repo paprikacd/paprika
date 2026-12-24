@@ -8,6 +8,7 @@ import {
   Pipeline,
   PipelineCacheSummary,
   PipelineEvent,
+  PipelineRunOutcome,
   PipelineRunStep,
   PipelineRunSummary,
   PipelineTestSummary,
@@ -25,18 +26,22 @@ import {
   formatDuration,
   hasNumerics,
   indexDataSources,
-  indexLatestRuns,
+  indexRuns,
   isRenderable,
   lastRunLabel,
   narrowAvailability,
   phaseLabel,
   phaseTone,
   pipelineElapsedMs,
+  pipelineSentence,
+  pipelinesSentence,
   pipelineStatCells,
+  pipelineStateWords,
   runProvenance,
   stepMetricsSummary,
   stepProgress,
   stepResourceLabel,
+  usualDurationMs,
 } from "./pipeline-model"
 
 const NOW = 1_700_000_000_000
@@ -271,7 +276,7 @@ describe("pipelineStatCells", () => {
     })
     expect(cells.map((cell) => cell.label)).toEqual(["Elapsed", "Steps"])
     expect(cells[0].value).toBe("2m 14s")
-    expect(cells[1].value).toBe("2/3")
+    expect(cells[1].value).toBe("2 of 3 done")
   })
 
   it("omits cache hit, tests and CPU-minutes entirely when PIPELINE_RUNS is not configured", () => {
@@ -281,8 +286,8 @@ describe("pipelineStatCells", () => {
       runs: { availability: { kind: "absent" }, run: runSummary() },
     })
     const labels = cells.map((cell) => cell.label)
-    expect(labels).not.toContain("Cache hit")
-    expect(labels).not.toContain("CPU-min")
+    expect(labels).not.toContain("From cache")
+    expect(labels).not.toContain("CPU minutes")
     expect(labels).not.toContain("Tests")
     expect(cells.every((cell) => cell.value !== "0%")).toBe(true)
   })
@@ -307,9 +312,9 @@ describe("pipelineStatCells", () => {
       nowMs: NOW,
       runs: { availability: { kind: "ok" }, run: runSummary() },
     })
-    expect(cells.find((cell) => cell.label === "Cache hit")?.value).toBe("74%")
-    expect(cells.find((cell) => cell.label === "Tests")?.value).toBe("214/214")
-    expect(cells.find((cell) => cell.label === "CPU-min")?.value).toBe("9.4")
+    expect(cells.find((cell) => cell.label === "From cache")?.value).toBe("74%")
+    expect(cells.find((cell) => cell.label === "Tests")?.value).toBe("214 of 214 passed")
+    expect(cells.find((cell) => cell.label === "CPU minutes")?.value).toBe("9.4")
   })
 
   it("never lets an estimate read as a measurement", () => {
@@ -318,7 +323,7 @@ describe("pipelineStatCells", () => {
       nowMs: NOW,
       runs: { availability: { kind: "ok" }, run: runSummary() },
     })
-    expect(cells.find((cell) => cell.label === "CPU-min")?.note).toMatch(/estimate/)
+    expect(cells.find((cell) => cell.label === "CPU minutes")?.note).toMatch(/estimate/)
   })
 
   it("drops only the field whose own state is not configured", () => {
@@ -331,8 +336,8 @@ describe("pipelineStatCells", () => {
       },
     })
     const labels = cells.map((cell) => cell.label)
-    expect(labels).not.toContain("Cache hit")
-    expect(labels).toContain("CPU-min")
+    expect(labels).not.toContain("From cache")
+    expect(labels).toContain("CPU minutes")
   })
 
   it("greys a field the server reports as unavailable", () => {
@@ -344,7 +349,7 @@ describe("pipelineStatCells", () => {
         run: runSummary({ cacheState: DataState.NOT_AVAILABLE }),
       },
     })
-    const cache = cells.find((cell) => cell.label === "Cache hit")
+    const cache = cells.find((cell) => cell.label === "From cache")
     expect(cache?.value).toBeUndefined()
     expect(cache?.unavailableReason).toBeTruthy()
   })
@@ -358,7 +363,7 @@ describe("pipelineStatCells", () => {
         run: runSummary(),
       },
     })
-    expect(cells.find((cell) => cell.label === "CPU-min")?.staleObservedAtMs).toBe(
+    expect(cells.find((cell) => cell.label === "CPU minutes")?.staleObservedAtMs).toBe(
       NOW - 60_000
     )
   })
@@ -388,7 +393,7 @@ describe("runProvenance", () => {
       runs: { availability: { kind: "ok" }, run: runSummary() },
       commit: { kind: "absent" },
     })
-    expect(provenance.runNumber).toBe("run #418")
+    expect(provenance.runNumber).toBe("418")
     expect(provenance.commitShort).toBeUndefined()
     expect(provenance.commitMessage).toBeUndefined()
   })
@@ -429,7 +434,7 @@ describe("stepResourceLabel", () => {
 })
 
 describe("run history indexing", () => {
-  it("keeps the highest run number per pipeline", () => {
+  it("groups runs by pipeline, oldest first", () => {
     const runs = [
       new PipelineRunSummary({
         runNumber: BigInt(1),
@@ -440,11 +445,26 @@ describe("run history indexing", () => {
         pipeline: { namespace: "payments", name: "build" },
       }),
     ]
-    expect(indexLatestRuns(runs).get("payments/build")?.runNumber).toBe(BigInt(9))
+    expect(indexRuns([...runs].reverse()).get("payments/build")?.map((run) => run.runNumber)).toEqual([
+      BigInt(1),
+      BigInt(9),
+    ])
   })
 
   it("returns null for a pipeline with no recorded run", () => {
     expect(lastRunLabel(undefined)).toBeNull()
+  })
+
+  it("says how a run ended and how long it took", () => {
+    const run = (outcome: PipelineRunOutcome, durationMs = 134_000) =>
+      new PipelineRunSummary({
+        runNumber: BigInt(418),
+        outcome,
+        durationMs: BigInt(durationMs),
+      })
+    expect(lastRunLabel(run(PipelineRunOutcome.SUCCEEDED))).toBe("Run 418 finished in 2m 14s")
+    expect(lastRunLabel(run(PipelineRunOutcome.FAILED))).toBe("Run 418 failed after 2m 14s")
+    expect(lastRunLabel(run(PipelineRunOutcome.CANCELLED, 0))).toBe("Run 418 was cancelled")
   })
 })
 
@@ -498,9 +518,9 @@ describe("stepMetricsSummary and applyPipelineEvent", () => {
       runs: { availability: { kind: "absent" }, run: null },
     })
     expect(cells.find((c) => c.key === "step-duration")).toMatchObject({
-      label: "Avg step",
+      label: "Average step",
       value: "25s",
-      note: "slowest build (40s)",
+      note: "slowest was build, 40s",
     })
   })
 
@@ -531,5 +551,56 @@ describe("stepMetricsSummary and applyPipelineEvent", () => {
       })
     )
     expect(afterDone.phase).toBe("Succeeded")
+  })
+})
+
+describe("saying how a pipeline stands", () => {
+  const steps = [
+    { name: "checkout", phase: "Succeeded" },
+    { name: "build", phase: "Running" },
+  ]
+
+  it("names the running step and where it is in the order", () => {
+    const moving = pipeline({ phase: "Running", statuses: steps })
+    expect(pipelineStateWords(moving)).toBe("build, step 2 of 3")
+    expect(pipelineSentence(moving, { startedAgo: "31m 04s ago" })).toBe(
+      "On build, step 2 of 3. It started 31m 04s ago.",
+    )
+  })
+
+  it("does not give a moving pipeline the number of the run before it", () => {
+    const moving = pipeline({ phase: "Running", statuses: steps })
+    expect(pipelineSentence(moving, { runNumber: "418" })).not.toContain("418")
+  })
+
+  it("says where a run failed", () => {
+    const failed = pipeline({
+      phase: "Failed",
+      statuses: [steps[0], { name: "build", phase: "Failed" }],
+    })
+    expect(pipelineStateWords(failed)).toBe("Failed at build")
+    expect(pipelineSentence(failed, { runNumber: "418" })).toBe(
+      "Run 418 failed at build, 1 of 3 steps done.",
+    )
+  })
+
+  it("counts pipelines, and gives a share of runs only when runs are on record", () => {
+    const list = [
+      pipeline({ phase: "Running", statuses: steps }),
+      pipeline({ phase: "Failed", statuses: [] }),
+    ]
+    expect(pipelinesSentence(list, [])).toBe("2 pipelines, 1 running, 1 failed.")
+    const runs = [PipelineRunOutcome.SUCCEEDED, PipelineRunOutcome.FAILED].map(
+      (outcome) => new PipelineRunSummary({ outcome }),
+    )
+    expect(pipelinesSentence(list, runs)).toBe(
+      "2 pipelines, 1 running, 1 failed. Of the last 2 runs, 50% finished.",
+    )
+  })
+
+  it("takes the middle recorded time as the usual one", () => {
+    const run = (ms: number) => new PipelineRunSummary({ durationMs: BigInt(ms) })
+    expect(usualDurationMs([run(9000), run(0), run(1000), run(4000)])).toBe(4000)
+    expect(usualDurationMs([run(0)])).toBeNull()
   })
 })

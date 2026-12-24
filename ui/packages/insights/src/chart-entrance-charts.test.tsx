@@ -35,7 +35,7 @@ function stubReducedMotion(reduce: boolean) {
 function hoverLine(chart: SVGSVGElement, lineIndex = 0, fraction = 0.5) {
   const [x, y, width, height] = chart.getAttribute("viewBox")!.split(" ").map(Number);
   vi.spyOn(chart, "getBoundingClientRect").mockReturnValue(new DOMRect(x, y, width, height));
-  const line = chart.querySelectorAll('path[stroke-width="1.8"]')[lineIndex];
+  const line = chart.querySelectorAll('path[stroke-width="2.5"], path[stroke-width="1.75"]')[lineIndex];
   const coordinates = [...line.getAttribute("d")!.matchAll(/[ML]([\d.e+-]+),([\d.e+-]+)/g)];
   const clientX = Number(coordinates[0][1]) * (1 - fraction) + Number(coordinates[1][1]) * fraction;
   const clientY = Number(coordinates[0][2]) * (1 - fraction) + Number(coordinates[1][2]) * fraction;
@@ -107,39 +107,11 @@ describe("one-time draw-in on the time-series and bar charts", () => {
   });
 });
 
-describe("area fills", () => {
-  it("fills each series with a native gradient from its colour at the top to transparent at the baseline", () => {
-    const { container } = render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area" } }} result={response(1)} />);
-    const areas = [...container.querySelectorAll("g.ts-chart__area path")];
-    const lines = [...container.querySelectorAll('g.ts-chart__line path[stroke-width="1.8"]')];
-    expect(areas).toHaveLength(2);
-    areas.forEach((area, index) => {
-      const gradient = document.getElementById(area.getAttribute("fill")!.replace(/^url\(#(.+)\)$/, "$1"))!;
-      expect(gradient.localName).toBe("linearGradient");
-      expect(gradient.getAttribute("y1")).toBe("0%");
-      expect(gradient.getAttribute("y2")).toBe("100%");
-      const [top, baseline] = [...gradient.querySelectorAll("stop")];
-      expect(top).toHaveAttribute("stop-opacity", "0.28");
-      expect(baseline).toHaveAttribute("stop-opacity", "0");
-      expect(top.getAttribute("stop-color")).toBe(lines[index].getAttribute("stroke"));
-      expect(baseline.getAttribute("stop-color")).toBe(top.getAttribute("stop-color"));
-    });
-  });
-
-  it("takes the top stop's opacity from fillOpacity", () => {
-    const { container } = render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area", fillOpacity: 0.5 } }} result={response(1)} />);
-    const fill = container.querySelector("g.ts-chart__area path")!.getAttribute("fill")!;
-    expect(document.getElementById(fill.replace(/^url\(#(.+)\)$/, "$1"))!.querySelector("stop")).toHaveAttribute("stop-opacity", "0.5");
-  });
-
-  it("draws no gradient for a line chart", () => {
+describe("line weight", () => {
+  it("draws the lead line heavier than the others", () => {
     const { container } = render(<WidgetVisualization widget={timeseries} result={response(1)} />);
-    expect(container.querySelectorAll("linearGradient")).toHaveLength(0);
-  });
-
-  it("keeps the line at 1.8px, the stroke the hover tests pin", () => {
-    const { container } = render(<WidgetVisualization widget={{ ...timeseries, options: { display: "area" } }} result={response(1)} />);
-    expect(container.querySelectorAll('g.ts-chart__line path[stroke-width="1.8"]')).toHaveLength(2);
+    const widths = [...container.querySelectorAll("g.ts-chart__line path")].map(path => path.getAttribute("stroke-width"));
+    expect(widths.toSorted()).toEqual(["1.75", "2.5"]);
   });
 });
 
@@ -161,7 +133,7 @@ describe("focus styling", () => {
       expect(ring).toHaveAttribute("fill", "var(--widget-background, var(--gamma-bg))");
     }
     const guide = chart.querySelector(".ts-chart__crosshair-rule--x")!;
-    expect(guide).toHaveAttribute("stroke", "var(--gamma-chart-axis, var(--gamma-muted, #52636f))");
+    expect(guide).toHaveAttribute("stroke", "var(--gamma-chart-axis, var(--gamma-muted, #5f636b))");
     expect(guide).toHaveAttribute("stroke-dasharray", "3 3");
     expect(guide).toHaveAttribute("stroke-width", "1");
     expect(chart.querySelectorAll(".ts-chart__crosshair-rule--y")).toHaveLength(0);

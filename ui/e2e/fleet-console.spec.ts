@@ -48,11 +48,15 @@ test("serves the compiled shell with exact links that all resolve", async ({ pag
   const expectedLinks = [
     ["Overview", "/dashboard/"],
     ["Applications", "/dashboard/applications/"],
+    // The section you are in opens its smaller stops; the others stay shut.
+    ["All applications", "/dashboard/applications/"],
+    ["Application sets", "/dashboard/applicationsets/"],
     ["Workloads", "/dashboard/workloads/"],
     ["Compute", "/dashboard/compute/"],
     ["Fleet map", "/dashboard/map/"],
     ["Stream", "/dashboard/stream/"],
-    ["Insights", "/dashboard/insights/"],
+    ["Insights", "/dashboard/insights/?panel=dashboards"],
+    ["Intelligence", "/dashboard/pipelines/intelligence/"],
     ["Pipelines", "/dashboard/pipelines/"],
     ["Rollouts", "/dashboard/rollouts/"],
     ["Release trains", "/dashboard/release-trains/"],
@@ -108,7 +112,10 @@ test("applies a namespaced project facet and typo-tolerant application search", 
   const sentinel = page.getByTestId("fleet-load-more-sentinel")
   await expect(sentinel).toContainText("21 loaded / 21 indexed")
 
-  const projectScope = page.getByRole("combobox").filter({ hasText: "Project" })
+  // The three scopes sit behind one control in the top bar.
+  await activate(page, page.getByRole("button", { name: /^Fleet scope/ }), testInfo)
+  // The page's own "Group by" can read "Project" too, so look inside the control.
+  const projectScope = page.getByRole("dialog", { name: "Fleet scope" }).getByRole("combobox", { name: "Project" })
   await expect(projectScope).toHaveCount(1)
   await activate(page, projectScope, testInfo)
   const projectOption = page.getByRole("option").filter({ hasText: /^payments/ })
@@ -117,17 +124,20 @@ test("applies a namespaced project facet and typo-tolerant application search", 
 
   await expect.poll(() => queryValues(page, "project")).toEqual([projectKey])
   await expect(sentinel).toContainText("9 loaded / 9 indexed")
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog", { name: "Fleet scope" })).toHaveCount(0)
 
-  // The chip toolbar replaced the checkbox fieldsets. A chip's count is what
-  // selecting it yields — facets are self-excluding — so the count printed on
-  // the chip is asserted against the scope the chip produces, and toggling it
-  // off must give the project scope back.
+  // Every filter sits behind one control. An entry's count is what selecting it
+  // yields — facets are self-excluding — so the count printed on it is asserted
+  // against the scope it produces, and toggling it off must give the project
+  // scope back.
+  await activate(page, page.getByRole("button", { name: "Filter", exact: true }), testInfo)
   const rolloutChip = page
-    .getByRole("group", { name: "Facet filters" })
-    .getByRole("button", { name: /^paused, \d+ applications$/ })
+    .getByRole("group", { name: "Filters", exact: true })
+    .getByRole("button", { name: /^Paused, \d+ applications$/ })
   await expect(rolloutChip).toHaveCount(1)
   const chipLabel = await rolloutChip.getAttribute("aria-label")
-  const chipCount = Number(/^paused, (\d+) applications$/.exec(chipLabel ?? "")?.[1])
+  const chipCount = Number(/^Paused, (\d+) applications$/.exec(chipLabel ?? "")?.[1])
   expect(chipCount).toBeGreaterThan(0)
   expect(chipCount).toBeLessThan(9)
 
@@ -157,6 +167,7 @@ test("preserves URL state through Treemap, Matrix, and Table with keyboard selec
     project: projectKey,
     health: "healthy",
     q: "checkout service",
+    view: "treemap",
   })
   await page.goto(`/dashboard/applications?${initialQuery.toString()}`)
 
@@ -197,7 +208,8 @@ test("preserves URL state through Treemap, Matrix, and Table with keyboard selec
     health: "healthy",
     q: "checkout service",
     selected,
-    view: "table",
+    // The table is the default view, so the address does not name it.
+    view: null,
   })
   const applicationRow = page.getByRole("row", { name: fuzzyApplication })
   await expect(applicationRow).toBeVisible()
@@ -205,16 +217,17 @@ test("preserves URL state through Treemap, Matrix, and Table with keyboard selec
   await expect(page).toHaveURL(/\/dashboard\/application\/?\?namespace=team-00&name=checkout-service/)
   await expect(page.getByRole("heading", {name: "checkout-service", exact: true})).toBeVisible()
   if (testInfo.project.name === keyboardProject) {
-    // Tabs use the standard roving tabindex pattern: Tab enters the active tab,
-    // then arrows move through the tablist without extra page tab stops.
+    // Sections stand in groups. Tab enters the one that is open, then the arrows
+    // walk all of them in order, whether their group is open or not.
     await tabTo(page, page.getByRole("tab", {name: "Overview", exact: true}))
     await page.keyboard.press("ArrowRight")
     await page.keyboard.press("ArrowRight")
   } else {
+    await activate(page, page.getByRole("button", {name: /^Runtime, /}), testInfo)
     await activate(page, page.getByRole("tab", {name: "Health", exact: true}), testInfo)
   }
   await expect(page.getByRole("tab", {name: "Health", exact: true})).toHaveAttribute("aria-selected", "true")
-  await expect(page.getByRole("heading", {name: "Service health", exact: true})).toBeVisible()
+  await expect(page.getByRole("heading", {name: "Right now", exact: true})).toBeVisible()
 })
 
 test("loads the next cursor page without replacing existing applications", async ({
@@ -239,18 +252,22 @@ test("keeps the fleet-wide instrument summary truthful and readable on desktop a
   await expect(strip).toBeVisible()
   await expect(strip).toHaveAttribute("aria-busy", "false")
   await expect(strip.locator("[data-fleet-signal]")).toHaveCount(4)
-  await expect(strip).toContainText("Whole-fleet index")
-  await expect(strip.getByText("Indexed applications")).toBeVisible()
+  await expect(strip).toContainText("Whole fleet, not narrowed by filters")
+  await expect(strip.getByText("Applications", { exact: true })).toBeVisible()
   await expect(strip.getByText("Healthy", { exact: true })).toBeVisible()
-  await expect(strip.getByText("Progressing", { exact: true })).toBeVisible()
-  await expect(strip.getByText("Needs attention", { exact: true })).toBeVisible()
+  await expect(strip.getByText("Moving", { exact: true })).toBeVisible()
+  await expect(strip.getByText("Need you", { exact: true })).toBeVisible()
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: width < 600 ? 844 : 900 })
+    // The strip redraws to its new width a frame after the window changes.
+    await expect.poll(
+      () => strip.evaluate(element => element.scrollWidth - element.clientWidth),
+      { message: "signal strip overflow at viewport " + width },
+    ).toBeLessThanOrEqual(1)
     const geometry = await strip.evaluate(element => {
       const rect = element.getBoundingClientRect()
       return {
         left: rect.left, right: rect.right,
-        overflow: element.scrollWidth > element.clientWidth + 1,
         cells: [...element.querySelectorAll("[data-fleet-signal]")].map(cell => {
           const bounds = cell.getBoundingClientRect()
           const value = cell.querySelector("[aria-label]")?.getBoundingClientRect()
@@ -258,7 +275,6 @@ test("keeps the fleet-wide instrument summary truthful and readable on desktop a
         }),
       }
     })
-    expect(geometry.overflow, "signal strip overflow at viewport " + width).toBe(false)
     for (const cell of geometry.cells) {
       expect(cell.left).toBeGreaterThanOrEqual(geometry.left - 1)
       expect(cell.right).toBeLessThanOrEqual(geometry.right + 1)
@@ -277,9 +293,8 @@ test("opens a real Application deep link from highest-impact attention", async (
 }, testInfo) => {
   await page.goto("/dashboard")
 
-  // "Highest impact attention" is now board 03, "Needs attention": the same
-  // server-ranked (`sort=impact`) window, worst first.
-  const attention = page.getByRole("region", { name: "03 Needs attention" })
+  // "Needs you" is the server-ranked (`sort=impact`) window, worst first.
+  const attention = page.getByRole("region", { name: "Needs you", exact: true })
   const applicationLink = attention.getByRole("listitem").first().getByRole("link").first()
   await expect(applicationLink).toBeVisible()
   const href = await applicationLink.getAttribute("href")
@@ -297,10 +312,10 @@ test("opens a real Application deep link from highest-impact attention", async (
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
     applicationName!,
   )
-  // The "Current Phase" card became the delivery timeline: the same lifecycle
+  // The "Current Phase" card became the journey on the line: the same lifecycle
   // phase read, so the deep link still has to land on a rendered detail rather
   // than an empty shell.
-  await expect(page.getByRole("heading", { name: /^Delivery timeline/ })).toBeVisible()
+  await expect(page.getByRole("heading", { name: /^The way to / })).toBeVisible()
   await expect(
     page.getByRole("heading", { name: "Application not found", exact: true }),
   ).toHaveCount(0)
@@ -394,6 +409,7 @@ async function expectQueryState(page: Page, expected: Record<string, string | nu
 test("inspects retained dependency failures after recovery", async ({ page }) => {
   await page.goto("/dashboard/application/?namespace=team-00&name=checkout-service")
   await expect(page.getByRole("link", { name: "Grafana (opens in a new tab)", exact: true })).toBeVisible()
+  await page.getByRole("button", { name: /^Runtime, / }).click()
   await page.getByRole("tab", { name: "Health", exact: true }).click()
   await page.getByText("Unexpected HTTP status", { exact: true }).click()
   await expect(page.getByText("Expected HTTP 200, received HTTP 503", { exact: true })).toBeVisible()

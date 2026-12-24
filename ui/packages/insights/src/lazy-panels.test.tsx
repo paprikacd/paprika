@@ -76,7 +76,7 @@ describe("lazy example workspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     fireEvent.click(screen.getByRole("button", { name: "Edit Request latency" }))
     await screen.findByRole("textbox", { name: "Title" }, { timeout: 10000 })
-    await waitFor(() => expect(document.activeElement?.tagName).toBe("H2"), { timeout: 5000 })
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H1"), { timeout: 5000 })
     expect(document.activeElement).toHaveTextContent(liveDashboard.widgets[0].title)
   }, 15000)
 })

@@ -225,6 +225,14 @@ func TestInformerObjectTrimmingAndCRDCacheSingleflight(t *testing.T) {
 	require.Equal(t, WireCRDFullJSON, rec.WireEncoding)
 	require.Equal(t, int32(1), getCalls.Load(), "CRDCache hit must not call K8s API")
 	require.GreaterOrEqual(t, streamer.CRDCache().Stats().Hits, uint64(1))
+
+	// Advancing RV must fetch fresh state and overwrite the single object slot in
+	// CRDCache instead of leaking historical snapshots per RV.
+	rec2, ok := streamer.promoteCRDFullRead(context.Background(), runner, appGVR, &entity, "778")
+	require.True(t, ok)
+	require.Equal(t, WireCRDFullJSON, rec2.WireEncoding)
+	require.Equal(t, int32(2), getCalls.Load(), "new RV must fetch fresh object")
+	require.Equal(t, int64(1), streamer.CRDCache().Stats().Entries, "CRDCache must retain only latest snapshot per object")
 }
 
 func TestHorizon_IterAndUniqueStringInterning(t *testing.T) {
@@ -735,5 +743,44 @@ func BenchmarkNormalizeLogSignature(b *testing.B) {
 	b.ResetTimer()
 	for range b.N {
 		_ = normalizeLogSignature(line)
+	}
+}
+
+func BenchmarkParseLogLine_JSON(b *testing.B) {
+	raw := `2026-12-23T10:34:14.123456Z {"level":"info","msg":"reconciled application","method":"GET","path":"/api/v1/apps","status":200,"latency_ms":14.2,"component":"controller"}`
+	entity := EntityKey{Cluster: "in-cluster", Namespace: "paprika-e2e", Application: "paprika", Kind: "Pod", Name: "paprika-api-0", Pod: "paprika-api-0", Container: "api-server"}
+	now := time.Unix(1700000000, 0).UTC()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		_ = parseLogLine(raw, &entity, now)
+	}
+}
+
+func BenchmarkParseLogLine_Plain(b *testing.B) {
+	raw := "2026-12-23T10:34:14.123456Z controller reconciled application status without drift for workload checkout-worker"
+	entity := EntityKey{Cluster: "in-cluster", Namespace: "paprika-e2e", Application: "paprika", Kind: "Pod", Name: "paprika-mgr-0", Pod: "paprika-mgr-0", Container: "manager"}
+	now := time.Unix(1700000000, 0).UTC()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		_ = parseLogLine(raw, &entity, now)
+	}
+}
+
+func BenchmarkStreamPipeline_ParseAndIngestJSONLog(b *testing.B) {
+	eng := NewEngine(&Config{
+		DisableMetrics: true,
+		Governor:       GovernorConfig{Disabled: true},
+	})
+	defer eng.Close()
+	raw := `2026-12-23T10:34:14.123456Z {"level":"info","msg":"reconciled application","method":"GET","path":"/api/v1/apps","status":200,"latency_ms":14.2,"component":"controller"}`
+	entity := EntityKey{Cluster: "in-cluster", Namespace: "paprika-e2e", Application: "paprika", Kind: "Pod", Name: "paprika-api-0", Pod: "paprika-api-0", Container: "api-server"}
+	now := time.Unix(1700000000, 0).UTC()
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		rec := parseLogLine(raw, &entity, now)
+		eng.ingestOwned(&rec)
 	}
 }

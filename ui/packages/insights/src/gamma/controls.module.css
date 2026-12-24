@@ -38,8 +38,8 @@
   padding: 0 11px;
 }
 .button.button[data-variant="primary"] {
-  background: var(--gamma-accent);
-  color: var(--gamma-accent-ink);
+  background: var(--gamma-action);
+  color: var(--gamma-action-ink);
   box-shadow: none;
 }
 .button.button[data-variant="secondary"] {
@@ -50,7 +50,7 @@
 }
 .button.button[data-variant="quiet"] {
   background: transparent;
-  color: var(--gamma-muted);
+  color: var(--gamma-ink);
   box-shadow: none;
 }
 .button.button[data-variant="danger"] {
@@ -63,7 +63,7 @@
   );
 }
 .button.button[data-variant="primary"]:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--gamma-accent) 86%, var(--gamma-ink));
+  background: var(--gamma-action-hover);
 }
 .button.button[data-variant="secondary"]:hover:not(:disabled) {
   background: var(--gamma-surface);
@@ -80,7 +80,7 @@
   transition-duration: 60ms;
 }
 .button.button:focus-visible {
-  outline: 2px solid var(--gamma-accent);
+  outline: 2px solid var(--gamma-focus);
   outline-offset: 2px;
 }
 .button.button:disabled {
@@ -94,8 +94,9 @@
   min-height: 32px;
 }
 .button.button[aria-pressed="true"] {
-  color: var(--gamma-accent-text);
-  background: var(--gamma-accent-soft);
+  color: var(--gamma-accent-ink);
+  background: var(--gamma-accent);
+  border-color: var(--gamma-accent);
 }
 /* Current navigation and library entries stay selected over quiet variants. */
 .button.button[data-gamma-button]:is(
@@ -106,9 +107,9 @@
     [aria-current="page"],
     [aria-current="true"]
   ):hover:not(:disabled) {
-  color: var(--gamma-accent-text);
+  color: var(--gamma-ink);
   background: var(--gamma-accent-soft);
-  box-shadow: inset 2px 0 var(--gamma-accent);
+  box-shadow: none;
 }
 /* Chart marks supply their own shape and state paint. Keep this after the
    variant hover rules: they otherwise win the equal-specificity cascade and
@@ -150,7 +151,7 @@
 .select.select[data-size="sm"] {
   min-height: 32px;
   padding: 6px 9px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .input.input::placeholder {
   color: var(--gamma-muted);
@@ -261,7 +262,7 @@
   overflow-wrap: anywhere;
 }
 .option small {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--gamma-muted);
   font-weight: 400;
@@ -470,7 +471,7 @@
 .menuGroupLabel {
   padding: 8px 10px 2px;
   color: var(--gamma-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
 }

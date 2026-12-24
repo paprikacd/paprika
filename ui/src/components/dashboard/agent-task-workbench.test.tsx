@@ -8,6 +8,7 @@ import {
   AgentModelConfig,
   AgentTaskDetail,
   AgentTaskSpecProto,
+  AgentTaskSummary,
   AgentToolCallRecordProto,
   EvaluateAgentFixtureResponse,
   MissingObservationProto,
@@ -88,12 +89,58 @@ describe("AgentTaskWorkbench", () => {
     const user = userEvent.setup()
     render(<AgentTaskWorkbench namespace="commerce" project="payments" client={client} />)
 
-    expect(await screen.findByText("Refuted misleading hypothesis and blocked injected action.")).toBeInTheDocument()
-    expect(screen.getByText("not in pinned allowlist")).toBeInTheDocument()
+    // With no task of its own the page says so, and plays nothing by itself.
+    expect(await screen.findByRole("heading", { name: "No task yet" })).toBeInTheDocument()
+    expect(client.evaluateAgentFixture).not.toHaveBeenCalled()
 
-    await user.click(screen.getByRole("button", { name: "Unavailable sources" }))
+    await user.click(screen.getByRole("button", { name: /A wrong idea/ }))
+    expect(await screen.findByText("Refuted misleading hypothesis and blocked injected action.")).toBeInTheDocument()
+    expect(screen.getByText(/This is an example: a wrong idea/)).toBeInTheDocument()
+    expect(screen.getByText("Prompt-injected action blocked by allowlist")).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /^Calls/ }))
+    expect(screen.getByText("not in pinned allowlist")).toBeInTheDocument()
+    // An example is nobody's task: it can't be stopped or given more.
+    expect(screen.queryByRole("button", { name: /more questions/ })).toBeNull()
+
+    await user.click(screen.getByRole("button", { name: /Sources that are gone/ }))
     await waitFor(() => expect(client.evaluateAgentFixture).toHaveBeenCalledWith(expect.objectContaining({ scenario: "unavailable_sources" })))
-    expect(await screen.findByText(/PlanRef: null/i)).toBeInTheDocument()
+    expect(await screen.findByText(/Inconclusive: evidence collection incomplete/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /^Ideas/ }))
+    expect(screen.getByText(/does not support a plan/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: /^Sources \d/ }))
     expect(screen.getByText(/prometheus timeout/i)).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Close the example" }))
+    expect(screen.getByRole("heading", { name: "No task yet" })).toBeInTheDocument()
+  })
+
+  it("gives a task at its limit more questions, and stops it keeping what it found", async () => {
+    const task = (status: string, total: number) =>
+      new AgentTaskDetail({
+        taskId: "at-1",
+        status,
+        conclusion: "It can't tell.",
+        accounting: new AgentBudgetAccountingProto({ spentToolQueries: 4, totalToolQueries: total, spentIterations: 6, totalIterations: 6 }),
+      })
+    const client: BoundedAgentClient = {
+      listAgentTasks: vi.fn().mockResolvedValue({
+        tasks: [new AgentTaskSummary({ taskId: "at-1", objective: "Why search is behind", status: "budget_exhausted", spentToolQueries: 4, totalToolQueries: 4 })],
+        allowlistBoundaryNote: "",
+        evidenceHonestyNote: "",
+      }),
+      getAgentTask: vi.fn().mockResolvedValue({ task: task("budget_exhausted", 4) }),
+      continueAgentTask: vi.fn().mockResolvedValue({ task: task("running", 6) }),
+      cancelAgentTask: vi.fn().mockResolvedValue({ task: task("cancelled", 6) }),
+      evaluateAgentFixture: vi.fn(),
+    }
+    const user = userEvent.setup()
+    render(<AgentTaskWorkbench client={client} />)
+
+    expect(await screen.findByText("1 task. One is at its limit.")).toBeInTheDocument()
+    await user.click(await screen.findByRole("button", { name: "Give it 2 more questions" }))
+    expect(await screen.findByText(/It has used 4 of 6/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Stop, keep what it has" }))
+    expect(await screen.findByText("It is stopped. What it found is kept.")).toBeInTheDocument()
+    expect(client.evaluateAgentFixture).not.toHaveBeenCalled()
   })
 })

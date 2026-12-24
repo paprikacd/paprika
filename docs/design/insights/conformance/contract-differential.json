@@ -2172,8 +2172,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2201,8 +2199,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2230,8 +2226,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2259,8 +2253,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2286,9 +2278,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -2316,7 +2305,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordCardStyle": "featured",
        "recordCardMedia": "auto"
       },
       "layout": {
@@ -2387,8 +2375,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2423,8 +2409,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2459,8 +2443,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2495,8 +2477,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2529,9 +2509,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -2566,9 +2543,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -2603,9 +2577,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -2681,8 +2652,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2710,8 +2679,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2739,8 +2706,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -2791,7 +2756,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordCardStyle": "featured",
        "recordCardMedia": "auto"
       },
       "layout": {
@@ -2821,7 +2785,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordCardStyle": "featured",
        "recordCardMedia": "auto"
       },
       "layout": {
@@ -2902,14 +2865,8 @@
          }
         }
        },
-       "palette": "paprika",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
        "showGrid": true,
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -2940,8 +2897,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -2976,8 +2931,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -3137,8 +3090,6 @@
         }
        ],
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3163,8 +3114,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3206,8 +3155,6 @@
         }
        ],
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3249,8 +3196,6 @@
         }
        ],
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3272,8 +3217,7 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "palette": "ocean"
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -3316,8 +3260,7 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "resourceLabelTheme": "badge-pills"
+       "decimals": 2
       },
       "layout": {
        "x": 7,
@@ -3331,8 +3274,7 @@
        "groupLabel": "node",
        "maxGroups": 3,
        "showLimits": true,
-       "showValues": true,
-       "labelTheme": "badge-pills"
+       "showValues": true
       }
      },
      {
@@ -3388,13 +3330,7 @@
        "showLegend": true,
        "showGrid": true,
        "seriesColorMode": "index",
-       "palette": "ocean",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -3429,10 +3365,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ocean",
-       "barRadius": 4,
-       "barGap": 0.2,
-       "gridStyle": "dashed",
        "showGrid": true
       },
       "layout": {
@@ -3485,7 +3417,6 @@
          "label": "Available"
         }
        ],
-       "colorRamp": "ocean",
        "cellSize": "compact"
       },
       "layout": {
@@ -3526,7 +3457,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "tableDisplay": "lcd-gauge",
        "cellSize": "compact"
       },
       "layout": {
@@ -3567,8 +3497,7 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "resourceLabelTheme": "badge-pills"
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -3580,7 +3509,6 @@
       "dataKind": "metrics",
       "config": {
        "groupLabel": "service",
-       "labelTheme": "badge-pills",
        "maxGroups": 8,
        "showLimits": true,
        "showValues": true
@@ -3668,8 +3596,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3706,8 +3632,6 @@
         }
        ],
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3732,8 +3656,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3758,8 +3680,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -3781,10 +3701,7 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed"
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -3809,8 +3726,7 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "resourceLabelTheme": "mono-terminal"
+       "decimals": 2
       },
       "layout": {
        "x": 5,
@@ -3832,8 +3748,7 @@
        "groupLabel": "pod",
        "maxGroups": 6,
        "showLimits": true,
-       "showValues": true,
-       "labelTheme": "mono-terminal"
+       "showValues": true
       }
      },
      {
@@ -3846,7 +3761,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "colorRamp": "thermal",
        "cellSize": "compact"
       },
       "layout": {
@@ -3882,11 +3796,7 @@
        "showTooltip": true,
        "decimals": 2,
        "showLegend": true,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.24
+       "legendStats": true
       },
       "layout": {
        "x": 5,
@@ -3939,13 +3849,7 @@
        "showLegend": true,
        "showGrid": true,
        "seriesColorMode": "index",
-       "palette": "ocean",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -3984,7 +3888,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "tableDisplay": "gradient-gauge",
        "cellSize": "compact"
       },
       "layout": {
@@ -4146,8 +4049,6 @@
         }
        ],
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -4172,8 +4073,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -4198,8 +4097,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -4224,8 +4121,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -4247,8 +4142,7 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "resourceLabelTheme": "accent-ink"
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -4262,8 +4156,7 @@
        "groupLabel": "pod",
        "maxGroups": 3,
        "showLimits": true,
-       "showValues": true,
-       "labelTheme": "accent-ink"
+       "showValues": true
       }
      },
      {
@@ -4303,11 +4196,9 @@
       "pluginId": "threshold-gauge",
       "dataKind": "metrics",
       "config": {
-       "display": "segmented",
        "seriesMode": "all",
        "columns": 1,
        "maxSeries": 4,
-       "segments": 32,
        "showThresholds": true,
        "showStatus": true
       }
@@ -4321,10 +4212,7 @@
       "unit": "cores",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dotted"
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -4353,13 +4241,7 @@
        "showLegend": true,
        "showGrid": true,
        "seriesColorMode": "index",
-       "palette": "ocean",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 6,
@@ -4382,12 +4264,8 @@
        "showLegend": true,
        "showGrid": true,
        "seriesColorMode": "index",
-       "palette": "ocean",
        "display": "line",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -4445,7 +4323,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "tableDisplay": "lcd-gauge",
        "cellSize": "compact"
       },
       "layout": {
@@ -4542,9 +4419,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statTone": "accent",
-       "statIcon": "activity"
+       }
       },
       "layout": {
        "x": 0,
@@ -4585,9 +4460,7 @@
        "compare": {
         "window": "1d",
         "good": "down"
-       },
-       "statTone": "subtle-fill",
-       "statIcon": "shield"
+       }
       },
       "layout": {
        "x": 3,
@@ -4628,9 +4501,7 @@
        "compare": {
         "window": "1d",
         "good": "down"
-       },
-       "statTone": "subtle-fill",
-       "statIcon": "target"
+       }
       },
       "layout": {
        "x": 6,
@@ -4653,9 +4524,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statTone": "subtle-fill",
-       "statIcon": "network"
+       }
       },
       "layout": {
        "x": 9,
@@ -4676,11 +4545,7 @@
        "decimals": 0,
        "showLegend": true,
        "showGrid": true,
-       "palette": "paprika",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.24
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -4731,8 +4596,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showLegend": true,
-       "colorRamp": "viridis"
+       "showLegend": true
       },
       "layout": {
        "x": 7,
@@ -4788,13 +4652,7 @@
          "label": "Objective 400 ms"
         }
        ],
-       "palette": "paprika",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -4812,13 +4670,7 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "sloColors": {
-        "ok": "#15803d",
-        "warning": "#d97706",
-        "critical": "#dc2626",
-        "track": "#e5e7eb"
-       }
+       "decimals": 2
       },
       "layout": {
        "x": 7,
@@ -4860,11 +4712,7 @@
          "label": "Saturated"
         }
        ],
-       "palette": "paprika",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -4885,14 +4733,8 @@
        "showTooltip": true,
        "decimals": 0,
        "min": 0,
-       "curve": "monotone",
        "showGrid": true,
-       "palette": "paprika",
-       "display": "area",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 4,
@@ -4915,11 +4757,7 @@
        "min": 0,
        "display": "line",
        "showGrid": true,
-       "palette": "paprika",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 8,
@@ -4940,10 +4778,6 @@
        "showTooltip": true,
        "decimals": 0,
        "showValues": true,
-       "palette": "paprika",
-       "barRadius": 4,
-       "barGap": 0.2,
-       "gridStyle": "dashed",
        "showGrid": true
       },
       "layout": {
@@ -4964,7 +4798,6 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "palette": "paprika",
        "pieHoverRaise": true,
        "pieCallout": true
       },
@@ -5026,7 +4859,6 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "tableDisplay": "lcd-gauge",
        "cellSize": "compact"
       },
       "layout": {
@@ -5046,9 +4878,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -5216,8 +5045,6 @@
          "label": "Meets 99.9%"
         }
        ],
-       "statTone": "accent",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -5259,8 +5086,6 @@
          "label": "6× burn"
         }
        ],
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -5285,8 +5110,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -5311,8 +5134,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -5356,13 +5177,7 @@
          "label": "Fast burn"
         }
        ],
-       "palette": "ember",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -5381,13 +5196,7 @@
       "unit": "%",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "sloColors": {
-        "ok": "#059669",
-        "warning": "#d97706",
-        "critical": "#e11d48",
-        "track": "#e5e7eb"
-       }
+       "decimals": 2
       },
       "layout": {
        "x": 7,
@@ -5499,9 +5308,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -5550,8 +5356,7 @@
       "unit": "min",
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "colorRamp": "thermal"
+       "decimals": 0
       },
       "layout": {
        "x": 0,
@@ -5659,10 +5464,7 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "palette": "ember",
-       "barRadius": 4,
-       "barGap": 0.18
+       "decimals": 0
       },
       "layout": {
        "x": 0,
@@ -5771,9 +5573,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statIcon": "activity",
-       "statTone": "accent"
+       }
       },
       "layout": {
        "x": 0,
@@ -5796,9 +5596,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statIcon": "activity",
-       "statTone": "subtle-fill"
+       }
       },
       "layout": {
        "x": 3,
@@ -5823,7 +5621,6 @@
         "window": "1d",
         "good": "down"
        },
-       "statIcon": "shield",
        "thresholds": [
         {
          "value": 0,
@@ -5840,8 +5637,7 @@
          "status": "critical",
          "label": "Under attack"
         }
-       ],
-       "statTone": "subtle-fill"
+       ]
       },
       "layout": {
        "x": 6,
@@ -5864,9 +5660,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statIcon": "network",
-       "statTone": "subtle-fill"
+       }
       },
       "layout": {
        "x": 9,
@@ -5886,11 +5680,7 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.2
+       "showGrid": true
       },
       "layout": {
        "x": 0,
@@ -5921,9 +5711,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -5965,7 +5752,6 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "mapStyle": "radar",
        "mapRegion": "global",
        "mapZoomEnabled": true,
        "mapMaxZoom": 6,
@@ -6004,11 +5790,7 @@
        "decimals": 0,
        "showLegend": true,
        "showGrid": true,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.24
+       "legendStats": true
       },
       "layout": {
        "x": 4,
@@ -6036,9 +5818,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -6123,9 +5902,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -6175,14 +5951,12 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "mapStyle": "topo",
        "mapRegion": "global",
        "mapZoomEnabled": true,
        "mapMaxZoom": 6,
        "mapShowCountryBorders": true,
        "mapShowStateBorders": false,
-       "mapShowLabels": true,
-       "colorRamp": "plasma"
+       "mapShowLabels": true
       },
       "layout": {
        "x": 0,
@@ -6215,11 +5989,7 @@
        "decimals": 0,
        "showLegend": true,
        "showGrid": true,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.24
+       "legendStats": true
       },
       "layout": {
        "x": 6,
@@ -6246,10 +6016,7 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dotted"
+       "decimals": 0
       },
       "layout": {
        "x": 0,
@@ -6274,8 +6041,7 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "layout": {
        "x": 0,
@@ -6302,7 +6068,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "plasma",
        "treemapSizeBy": "value"
       },
       "layout": {
@@ -6356,11 +6121,9 @@
       "pluginId": "threshold-gauge",
       "dataKind": "metrics",
       "config": {
-       "display": "segmented",
        "seriesMode": "all",
        "columns": 1,
        "maxSeries": 8,
-       "segments": 32,
        "showThresholds": true,
        "showStatus": true
       }
@@ -6393,7 +6156,6 @@
          "label": "Healthy"
         }
        ],
-       "colorRamp": "plasma",
        "cellSize": "compact"
       },
       "layout": {
@@ -6469,9 +6231,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statTone": "accent",
-       "statIcon": "activity"
+       }
       },
       "layout": {
        "x": 0,
@@ -6494,9 +6254,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statTone": "subtle-fill",
-       "statIcon": "target"
+       }
       },
       "layout": {
        "x": 3,
@@ -6534,8 +6292,6 @@
          "label": "Covered"
         }
        ],
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -6560,8 +6316,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -6586,11 +6340,7 @@
        "decimals": 0,
        "showLegend": true,
        "showGrid": true,
-       "palette": "forest",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.24
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -6620,11 +6370,7 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "showGrid": true,
-       "palette": "forest",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.2
+       "showGrid": true
       },
       "layout": {
        "x": 7,
@@ -6658,13 +6404,7 @@
        "showLegend": true,
        "showGrid": true,
        "seriesColorMode": "index",
-       "palette": "forest",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
        "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2,
        "referenceLines": [
         {
          "value": 1150,
@@ -6689,7 +6429,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "emerald",
        "treemapSizeBy": "value"
       },
       "layout": {
@@ -6764,9 +6503,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordGaugeMode": "segments",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -6869,12 +6605,8 @@
        "seriesColorMode": "index",
        "min": 0,
        "yAxisLabel": "$/MWh",
-       "palette": "forest",
        "display": "line",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -6937,9 +6669,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordGaugeMode": "segments",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -7086,9 +6815,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statTone": "accent",
-       "statIcon": "activity"
+       }
       },
       "layout": {
        "x": 0,
@@ -7111,9 +6838,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "1d"
-       },
-       "statTone": "subtle-fill",
-       "statIcon": "target"
+       }
       },
       "layout": {
        "x": 3,
@@ -7154,9 +6879,7 @@
          "status": "critical",
          "label": "Very slow"
         }
-       ],
-       "statTone": "subtle-fill",
-       "statIcon": "target"
+       ]
       },
       "layout": {
        "x": 6,
@@ -7194,8 +6917,6 @@
          "label": "Full"
         }
        ],
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -7268,8 +6989,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "showLegend": true,
-       "colorRamp": "plasma"
+       "showLegend": true
       },
       "layout": {
        "x": 7,
@@ -7349,11 +7069,7 @@
        "decimals": 0,
        "showLegend": true,
        "showGrid": true,
-       "palette": "vivid",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.24
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -7386,13 +7102,7 @@
        "showGrid": true,
        "seriesColorMode": "index",
        "min": 0,
-       "palette": "vivid",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 7,
@@ -7411,10 +7121,7 @@
       "unit": "ms",
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "palette": "vivid",
-       "curve": "monotone",
-       "gridStyle": "dotted"
+       "decimals": 0
       },
       "layout": {
        "x": 0,
@@ -7439,8 +7146,7 @@
       "unit": "req/s",
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "layout": {
        "x": 0,
@@ -7496,11 +7202,9 @@
       "pluginId": "threshold-gauge",
       "dataKind": "metrics",
       "config": {
-       "display": "segmented",
        "seriesMode": "all",
        "columns": 1,
        "maxSeries": 5,
-       "segments": 32,
        "showThresholds": true,
        "showStatus": true
       }
@@ -7516,10 +7220,6 @@
        "showTooltip": true,
        "decimals": 0,
        "showValues": true,
-       "palette": "vivid",
-       "barRadius": 4,
-       "barGap": 0.2,
-       "gridStyle": "dashed",
        "showGrid": true
       },
       "layout": {
@@ -7540,7 +7240,6 @@
        "showTooltip": true,
        "decimals": 0,
        "showLegend": true,
-       "palette": "vivid",
        "pieHoverRaise": true,
        "pieCallout": true
       },
@@ -7564,9 +7263,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -7686,9 +7382,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "7d"
-       },
-       "statTone": "accent",
-       "statIcon": "network"
+       }
       },
       "layout": {
        "x": 0,
@@ -7712,9 +7406,7 @@
        "compare": {
         "window": "7d",
         "good": "down"
-       },
-       "statTone": "subtle-fill",
-       "statIcon": "target"
+       }
       },
       "layout": {
        "x": 3,
@@ -7738,9 +7430,7 @@
        "compare": {
         "window": "7d",
         "good": "down"
-       },
-       "statTone": "subtle-fill",
-       "statIcon": "shield"
+       }
       },
       "layout": {
        "x": 6,
@@ -7778,8 +7468,6 @@
          "label": "Liquid"
         }
        ],
-       "statTone": "subtle-fill",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -7802,7 +7490,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "thermal",
        "treemapSizeBy": "value"
       },
       "layout": {
@@ -7842,13 +7529,7 @@
          "label": "Start of the year"
         }
        ],
-       "palette": "ember",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.16,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 6,
@@ -7871,11 +7552,7 @@
        "max": 0,
        "display": "line",
        "showGrid": true,
-       "palette": "ember",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "lineWidth": 2
+       "legendStats": true
       },
       "layout": {
        "x": 6,
@@ -7907,7 +7584,6 @@
          "label": "Added"
         }
        ],
-       "colorRamp": "thermal",
        "cellSize": "compact"
       },
       "layout": {
@@ -7927,7 +7603,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "colorRamp": "ocean",
        "cellSize": "compact"
       },
       "layout": {
@@ -7955,10 +7630,7 @@
       "unit": "M USD",
       "options": {
        "showTooltip": true,
-       "decimals": 1,
-       "palette": "ember",
-       "barRadius": 4,
-       "barGap": 0.18
+       "decimals": 1
       },
       "layout": {
        "x": 8,
@@ -7985,9 +7657,6 @@
       "unit": "",
       "options": {
        "showTooltip": true,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -8096,11 +7765,7 @@
        "decimals": 0,
        "showLegend": true,
        "showGrid": true,
-       "palette": "ember",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "legendStats": true,
-       "fillOpacity": 0.24
+       "legendStats": true
       },
       "layout": {
        "x": 0,
@@ -8130,11 +7795,7 @@
       "unit": "USD bn",
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "palette": "paprika",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "lineWidth": 2
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -10399,9 +10060,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -10448,9 +10106,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -10497,9 +10152,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -10532,9 +10184,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -10581,9 +10230,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -10630,9 +10276,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -10687,10 +10330,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ember",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.24,
        "legendStats": true,
        "referenceLines": [
         {
@@ -10733,8 +10372,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "colorRamp": "viridis"
+       "decimals": 0
       },
       "drilldowns": [
        {
@@ -10770,10 +10408,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22,
        "legendStats": true
       },
       "layout": {
@@ -10804,10 +10438,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22,
        "referenceLines": [
         {
          "value": 160,
@@ -11032,9 +10662,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "drilldowns": [
@@ -11077,7 +10704,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "colorRamp": "thermal",
        "cellSize": "compact"
       },
       "drilldowns": [
@@ -11129,9 +10755,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "paprika",
        "stacked": false,
-       "barRadius": 4,
        "showLegend": true
       },
       "drilldowns": [
@@ -11184,7 +10808,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "thermal",
        "treemapSizeBy": "value"
       },
       "drilldowns": [
@@ -11226,8 +10849,6 @@
       "query": "paprika_example_pg_pools",
       "unit": "%",
       "config": {
-       "display": "segmented",
-       "segments": 24,
        "showThresholds": true,
        "showStatus": true,
        "seriesMode": "all",
@@ -11285,9 +10906,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ocean",
-       "display": "area",
-       "fillOpacity": 0.18
+       "display": "area"
       },
       "drilldowns": [
        {
@@ -11321,8 +10940,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "drilldowns": [
        {
@@ -11372,9 +10990,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordCardStyle": "grid",
-       "recordCardMedia": "emoji",
-       "palette": "ocean"
+       "recordCardMedia": "emoji"
       },
       "drilldowns": [
        {
@@ -11530,9 +11146,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -11571,9 +11184,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -11612,9 +11222,6 @@
        "decimals": 3,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -11653,9 +11260,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -11694,9 +11298,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -11721,9 +11322,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -11746,15 +11344,9 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "palette": "vivid",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
        "showGrid": true,
        "showLegend": true,
        "legendStats": true,
-       "fillOpacity": 0.14,
-       "lineWidth": 2,
        "referenceLines": [
         {
          "value": 2.5,
@@ -11788,8 +11380,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "colorRamp": "plasma"
+       "decimals": 0
       },
       "layout": {
        "x": 6,
@@ -11868,9 +11459,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordGaugeMode": "gradient",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -11900,7 +11488,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "plasma",
        "treemapSizeBy": "value"
       },
       "layout": {
@@ -11930,9 +11517,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "vivid",
        "stacked": true,
-       "barRadius": 4,
        "showLegend": true
       },
       "layout": {
@@ -11964,7 +11549,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "mapStyle": "editorial",
        "mapRegion": "global",
        "mapZoomEnabled": true,
        "mapMaxZoom": 6,
@@ -12050,8 +11634,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "colorRamp": "thermal"
+       "decimals": 0
       },
       "layout": {
        "x": 8,
@@ -12138,9 +11721,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -12165,9 +11745,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -12206,9 +11783,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -12247,9 +11821,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -12288,9 +11859,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -12315,9 +11883,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -12350,9 +11915,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "forest",
        "stacked": false,
-       "barRadius": 4,
        "showLegend": true
       },
       "layout": {
@@ -12382,13 +11945,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "sloColors": {
-        "ok": "#059669",
-        "warning": "#d97706",
-        "critical": "#e11d48",
-        "track": "#e5e7eb"
-       }
+       "decimals": 2
       },
       "layout": {
        "x": 6,
@@ -12466,9 +12023,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 2,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "drilldowns": [
@@ -12510,7 +12064,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "thermal",
        "cellSize": "compact"
       },
       "layout": {
@@ -12538,8 +12091,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "drilldowns": [
        {
@@ -12573,14 +12125,10 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ember",
        "display": "line",
-       "curve": "monotone",
-       "gridStyle": "dashed",
        "showGrid": true,
        "showLegend": true,
        "legendStats": true,
-       "lineWidth": 2,
        "referenceLines": [
         {
          "value": 150,
@@ -12619,9 +12167,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordCardStyle": "featured",
-       "recordCardMedia": "emoji",
-       "palette": "forest"
+       "recordCardMedia": "emoji"
       },
       "layout": {
        "x": 6,
@@ -12753,9 +12299,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -12788,9 +12331,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -12829,9 +12369,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -12870,9 +12407,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -12911,9 +12445,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -12952,9 +12483,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -12986,10 +12514,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "forest",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22,
        "legendStats": true
       },
       "layout": {
@@ -13009,15 +12533,9 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ember",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
        "showGrid": true,
        "showLegend": true,
        "legendStats": true,
-       "fillOpacity": 0.14,
-       "lineWidth": 2,
        "referenceLines": [
         {
          "value": 150,
@@ -13054,8 +12572,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "drilldowns": [
        {
@@ -13099,11 +12616,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22
+       "decimals": 0
       },
       "layout": {
        "x": 6,
@@ -13181,9 +12694,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -13203,8 +12713,6 @@
       "query": "paprika_example_comp_saturation{component={{component}}}",
       "unit": "%",
       "config": {
-       "display": "segmented",
-       "segments": 22,
        "showThresholds": true,
        "seriesMode": "all",
        "maxSeries": 4
@@ -13384,9 +12892,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -13433,9 +12938,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -13460,9 +12962,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -13501,9 +13000,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -13542,9 +13038,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -13583,9 +13076,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -13641,10 +13131,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22,
        "referenceLines": [
         {
          "value": 480,
@@ -13669,8 +13155,6 @@
       "query": "paprika_example_pgdisk_saturation",
       "unit": "%",
       "config": {
-       "display": "segmented",
-       "segments": 24,
        "showThresholds": true,
        "showStatus": true,
        "seriesMode": "all",
@@ -13816,7 +13300,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "thermal",
        "treemapSizeBy": "value"
       },
       "selectionBindings": [
@@ -13850,9 +13333,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ocean",
-       "display": "area",
-       "fillOpacity": 0.18
+       "display": "area"
       },
       "layout": {
        "x": 6,
@@ -13935,9 +13416,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "drilldowns": [
@@ -13982,9 +13460,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordCardStyle": "grid",
-       "recordCardMedia": "emoji",
-       "palette": "ocean"
+       "recordCardMedia": "emoji"
       },
       "layout": {
        "x": 0,
@@ -14080,9 +13556,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -14115,9 +13588,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -14156,9 +13626,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -14197,9 +13664,6 @@
        "decimals": 2,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -14238,9 +13702,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -14287,9 +13748,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -14336,13 +13794,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "sloColors": {
-        "ok": "#059669",
-        "warning": "#d97706",
-        "critical": "#e11d48",
-        "track": "#e5e7eb"
-       }
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -14444,15 +13896,9 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ember",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
        "showGrid": true,
        "showLegend": true,
        "legendStats": true,
-       "fillOpacity": 0.14,
-       "lineWidth": 2,
        "referenceLines": [
         {
          "value": 100,
@@ -14486,8 +13932,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "colorRamp": "viridis"
+       "decimals": 0
       },
       "layout": {
        "x": 6,
@@ -14516,9 +13961,7 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "paprika",
        "stacked": false,
-       "barRadius": 4,
        "showLegend": true
       },
       "selectionBindings": [
@@ -14556,7 +13999,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "colorRamp": "thermal",
        "treemapSizeBy": "value"
       },
       "selectionBindings": [
@@ -14655,9 +14097,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "drilldowns": [
@@ -14843,9 +14282,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -14892,9 +14328,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -14933,9 +14366,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -14974,9 +14404,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15015,9 +14442,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15056,9 +14480,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15140,8 +14561,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 1,
-       "palette": "paprika"
+       "decimals": 1
       },
       "layout": {
        "x": 6,
@@ -15169,10 +14589,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22,
        "legendStats": true
       },
       "layout": {
@@ -15201,10 +14617,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ember",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.24,
        "legendStats": true,
        "referenceLines": [
         {
@@ -15238,7 +14650,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "colorRamp": "thermal",
        "cellSize": "compact"
       },
       "selectionBindings": [
@@ -15265,8 +14676,6 @@
       "query": "paprika_example_pgsess_pool_saturation",
       "unit": "%",
       "config": {
-       "display": "segmented",
-       "segments": 24,
        "showThresholds": true,
        "showStatus": true,
        "seriesMode": "all",
@@ -15373,9 +14782,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "drilldowns": [
@@ -15417,8 +14823,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "drilldowns": [
        {
@@ -15528,9 +14933,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "accent",
-       "statLabelPosition": "top-right",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15563,9 +14965,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15604,9 +15003,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "network",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15645,9 +15041,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15686,9 +15079,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15727,9 +15117,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "background",
-       "statTone": "subtle-fill",
-       "statLabelPosition": "top-right",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -15784,13 +15171,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "sloColors": {
-        "ok": "#059669",
-        "warning": "#d97706",
-        "critical": "#e11d48",
-        "track": "#e5e7eb"
-       }
+       "decimals": 2
       },
       "layout": {
        "x": 0,
@@ -15854,10 +15235,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22,
        "referenceLines": [
         {
          "value": 160,
@@ -15882,15 +15259,9 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ember",
-       "display": "area",
-       "curve": "monotone",
-       "gridStyle": "dashed",
        "showGrid": true,
        "showLegend": true,
        "legendStats": false,
-       "fillOpacity": 0.14,
-       "lineWidth": 2,
        "referenceLines": [
         {
          "value": 100,
@@ -15961,7 +15332,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ocean",
        "showLegend": true,
        "pieHoverRaise": true,
        "pieCallout": true
@@ -15992,10 +15362,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ocean",
-       "curve": "monotone",
-       "gridStyle": "dashed",
-       "fillOpacity": 0.22,
        "legendStats": true
       },
       "layout": {
@@ -16015,8 +15381,6 @@
       "query": "paprika_example_pgrepl_slot_gauges",
       "unit": "%",
       "config": {
-       "display": "segmented",
-       "segments": 24,
        "showThresholds": true,
        "showStatus": true,
        "seriesMode": "all",
@@ -16127,9 +15491,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "recordGaugeMode": "lcd",
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "selectionBindings": [
@@ -16163,8 +15524,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "drilldowns": [
        {
@@ -16271,8 +15631,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "side",
-       "statTone": "subtle-fill",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -16311,8 +15669,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "side",
-       "statTone": "subtle-fill",
-       "statIcon": "target",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -16351,8 +15707,6 @@
        "decimals": 0,
        "showSparkline": true,
        "sparklinePlacement": "side",
-       "statTone": "subtle-fill",
-       "statIcon": "shield",
        "compare": {
         "window": "previous",
         "good": "down"
@@ -16387,8 +15741,6 @@
        "decimals": 1,
        "showSparkline": true,
        "sparklinePlacement": "side",
-       "statTone": "accent",
-       "statIcon": "activity",
        "compare": {
         "window": "previous",
         "good": "up"
@@ -16420,7 +15772,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "paprika",
        "showLegend": true,
        "showGrid": true,
        "seriesColors": [
@@ -16463,7 +15814,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "palette": "ocean",
        "showLegend": true,
        "showGrid": true,
        "min": 0,
@@ -16509,8 +15859,7 @@
       },
       "options": {
        "showTooltip": true,
-       "decimals": 0,
-       "pipelineStyle": "flow"
+       "decimals": 0
       },
       "layout": {
        "x": 0,
@@ -16627,8 +15976,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 0,
-       "recordSparklineStyle": "smooth-area",
-       "recordStatusStyle": "pill",
        "cellSize": "compact"
       },
       "layout": {
@@ -16697,7 +16044,6 @@
       "options": {
        "showTooltip": true,
        "decimals": 1,
-       "colorRamp": "paprika",
        "showLegend": true
       },
       "layout": {
@@ -16765,15 +16111,13 @@
       "unit": "",
       "config": {
        "groupLabel": "container",
-       "labelTheme": "badge-pills",
        "maxGroups": 6,
        "showLimits": true,
        "showValues": true
       },
       "options": {
        "showTooltip": true,
-       "decimals": 2,
-       "resourceLabelTheme": "badge-pills"
+       "decimals": 2
       },
       "layout": {
        "x": 0,

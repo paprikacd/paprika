@@ -1,11 +1,12 @@
 import { Suspense } from "react"
-import { FilePlus2, LayoutDashboard, LayoutTemplate, Plus } from "lucide-react"
+import { FilePlus2, LayoutTemplate, Plus } from "lucide-react"
 import { dashboardAsSent } from "../layout-compaction"
 import { MAX_WIDGETS } from "../schema"
 import { LazyPanelBoundary, MountSignal } from "../lazy-panel"
 import { WidgetEditorSkeleton } from "../widget-editor-skeleton"
 import { queryConnectionKey } from "../query-connections"
 import { DashboardCanvas } from "../canvas"
+import type { AttentionStore } from "../attention-store"
 import { CapturedTrace } from "../trace-capture"
 import { refreshStaggerSpread } from "../refresh-stagger"
 import { applyChartToDashboard } from "../chart-apply"
@@ -13,11 +14,13 @@ import styles from "../insights.module.css"
 import { GammaButton } from "../gamma/button"
 import { duplicateLayout, savedLayout } from "../layout-edit"
 import { WidgetEditor } from "./lazy-panels"
-import { placementPhrase } from "./navigation"
+import { isFullView, placementPhrase } from "./navigation"
+import { RelatedDashboards } from "./related-dashboards"
 import type { Shell } from "./types"
 
 export function renderCanvasArea(
   alignedEnd: Shell["alignedEnd"],
+  attention: AttentionStore,
   autoTick: Shell["autoTick"],
   backend: Shell["backend"],
   builderClient: Shell["builderClient"],
@@ -49,6 +52,7 @@ export function renderCanvasArea(
   markEditorMounted: Shell["markEditorMounted"],
   noticeWithUndo: Shell["noticeWithUndo"],
   openBuilderPanel: Shell["openBuilderPanel"],
+  openDashboard: Shell["openDashboard"],
   panel: Shell["panel"],
   phoneViewport: Shell["phoneViewport"],
   previewWidget: Shell["previewWidget"],
@@ -115,6 +119,7 @@ export function renderCanvasArea(
       {dashboard.widgets.length ? (
         <DashboardCanvas
           dashboard={viewDashboard}
+          attention={attention}
           snapshots={backend.snapshots}
           sidePanelOpen={!!panel && panel !== "widget"}
           focus={editingWidget && currentWidget && previewWidget ? {
@@ -215,7 +220,7 @@ export function renderCanvasArea(
           </LazyPanelBoundary>
             </section>,
           } : undefined}
-          active={!exploring}
+          active={!exploring && !isFullView(panel)}
           onDrilldown={drilldown}
           onSelection={selectDashboardContext}
           variables={variableValues}
@@ -240,8 +245,7 @@ export function renderCanvasArea(
         />
       ) : (!dashboard.traceCapture || editing) && (
         <div className={styles.emptyCanvas}>
-          <LayoutDashboard size={38} strokeWidth={1} />
-          <h2>Start with a signal.</h2>
+          <h2>Start with a signal</h2>
           <p>
             Add a widget, bring a dashboard document, or let your AI
             assistant help shape your view.
@@ -276,6 +280,7 @@ export function renderCanvasArea(
           </div>
         </div>
       )}
+      {!focusedWidget && !editing && <RelatedDashboards dashboard={dashboard} dashboards={dashboards} openDashboard={openDashboard} variableValues={variableValues} />}
       {!focusedWidget && <footer className={styles.canvasFooter}>
         <span>
           {backend.copy.footer}

@@ -45,11 +45,8 @@ const PHASE_STATE_NAMES = new Set<string>([
 ])
 
 /**
- * `ApplicationSummary.lifecycle` exists on the wire but is not yet carried
- * through `fromApplicationSummary`, so this reads it defensively and returns
- * `undefined` when the row has no vector. A row without a vector draws no
- * strip: the six cells are a claim about six phases, and drawing them empty
- * would assert that all six are pending.
+ * A row without a complete vector has none: the six stops are a claim about
+ * six phases, and drawing them empty would assert that all six are pending.
  */
 export function applicationLifecycle(
   application: FleetApplicationSummary,
@@ -105,14 +102,14 @@ export function lifecyclePhaseLabel(state: LifecyclePhaseStateName): string {
     case "pending":
       return "Pending"
     default:
-      return "Unknown"
+      return "Not reported"
   }
 }
 
-/** `test · Failed` — the strip cell's own description. */
+/** `test: failed`, what one stop of the row's small line says. */
 export function lifecycleCellLabel(
   phase: LifecyclePhaseName,
   state: LifecyclePhaseStateName,
 ): string {
-  return `${phase} · ${lifecyclePhaseLabel(state)}`
+  return `${phase}: ${lifecyclePhaseLabel(state).toLowerCase()}`
 }

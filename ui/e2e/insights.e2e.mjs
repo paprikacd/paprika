@@ -1,4 +1,4 @@
-import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, dashboardSaveButton } from "./gamma-controls.mjs";
+import { applyWidgetChanges, openDashboardEditor, activateDashboardAction, dashboardSaveButton, openInsightsPlace, openFromLibrary } from "./gamma-controls.mjs";
 // Run against a local Next development server:
 // INSIGHTS_E2E_URL=http://localhost:3015 node e2e/insights.e2e.mjs
 // This script owns fresh browser contexts and writes screenshots outside source.
@@ -279,16 +279,14 @@ try {
     await mobilePage.screenshot({ path: resolve(output, "dashboard-mobile.png"), fullPage: true })
     await dashboardSaveButton(mobilePage).click()
     await mobilePage.getByText("All changes saved", { exact: true }).waitFor()
-    await mobilePage.getByRole("button", { name: "Toggle sidebar" }).click()
-    await mobilePage.getByRole("button", { name: "New dashboard", exact: true }).waitFor({ state: "visible" })
+    await openInsightsPlace(mobilePage, "Dashboards")
     await mobilePage.getByRole("button", { name: "New dashboard", exact: true }).click()
     await mobilePage.getByRole("textbox", { name: "Dashboard title", exact: true }).fill("Mobile workspace dashboard")
     await dashboardSaveButton(mobilePage).click()
     await mobilePage.getByRole("heading", { name: "Mobile workspace dashboard", exact: true }).waitFor()
     await mobilePage.reload({ waitUntil: "networkidle" })
     await mobilePage.getByRole("heading", { name: "Mobile workspace dashboard", exact: true }).waitFor()
-    await mobilePage.getByRole("button", { name: "Toggle sidebar" }).click()
-    await mobilePage.getByRole("button", { name: "Service overview", exact: true }).click()
+    await openFromLibrary(mobilePage, "Service overview")
     await mobilePage.getByRole("heading", { name: "Service overview", exact: true }).waitFor()
     await mobilePage.getByRole("heading", { name: "Mobile request rate", exact: true }).waitFor()
     await mobile.close()

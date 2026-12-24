@@ -8,7 +8,7 @@ import { EmptyState, MetricDetails, ObservationTooltip, formatMetric, seriesName
 import { eventsAt, eventsInRange, useAnnotationEvents } from "../annotation-events"
 import { eventTone } from "../event-ticks"
 import { InspectorEvents } from "../inspector-events"
-import { thresholdPaint } from "../status"
+import { cellPaint, thresholdPaint } from "../status"
 import { StatusChip, bandReading, statusStrokeLevel, statusStrokeStyle, useTrackSize } from "../status-chip"
 import type { Point, Series } from "../chart-data"
 import type { Threshold } from "../schema"
@@ -154,10 +154,10 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
       {/* Center total readout for donut mode */}
       {config.donut !== false && (
         <g pointerEvents="none" aria-hidden="true">
-          <text x={centerX} y={centerY - 4} textAnchor="middle" style={{ fontSize: "10px", fill: "var(--gamma-muted)", fontWeight: 500 }}>
+          <text x={centerX} y={centerY - 4} textAnchor="middle" style={{ fontSize: "12px", fill: "var(--gamma-muted)", fontWeight: 500 }}>
             {activeSlice ? displayNames[raisedIndex!].slice(0, 14) : `${positive.length} series`}
           </text>
-          <text x={centerX} y={centerY + 13} textAnchor="middle" style={{ fontSize: "13px", fill: "var(--gamma-ink)", fontWeight: 650, fontVariantNumeric: "tabular-nums" }}>
+          <text x={centerX} y={centerY + 16} textAnchor="middle" style={{ fontSize: "20px", fontFamily: "var(--gamma-font-name)", fill: "var(--gamma-ink)", fontWeight: 600, fontVariantNumeric: "tabular-nums" }}>
             {activeSlice
               ? `${((weight(activeSlice.data.latest!.value!) / total) * 100).toFixed(0)}%`
               : formatMetric(positive.reduce((s, p) => s + p.latest!.value!, 0), widget.unit, false, widget.options?.decimals)}
@@ -181,30 +181,28 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
             y={calloutGeometry.boxY}
             width={calloutGeometry.boxW}
             height={calloutGeometry.boxH}
-            rx={6}
-            fill="var(--gamma-bg, #ffffff)"
-            stroke={calloutGeometry.color}
-            strokeWidth={1.25}
+            fill="var(--gamma-panel, #ffffff)"
+            stroke="var(--gamma-border)"
+            strokeWidth={1}
           />
           <rect
             x={calloutGeometry.boxX}
             y={calloutGeometry.boxY}
             width={3.5}
             height={calloutGeometry.boxH}
-            rx={1.5}
             fill={calloutGeometry.color}
           />
           <text
             x={calloutGeometry.boxX + 10}
             y={calloutGeometry.boxY + 16}
-            style={{ fontSize: "10.5px", fontWeight: 600, fill: "var(--gamma-ink)" }}
+            style={{ fontSize: "12px", fontWeight: 600, fill: "var(--gamma-ink)" }}
           >
             {calloutGeometry.label.length > 14 ? `${calloutGeometry.label.slice(0, 13)}…` : calloutGeometry.label}
           </text>
           <text
             x={calloutGeometry.boxX + 10}
             y={calloutGeometry.boxY + 32}
-            style={{ fontSize: "11px", fontWeight: 650, fill: calloutGeometry.color, fontVariantNumeric: "tabular-nums" }}
+            style={{ fontSize: "12px", fontWeight: 600, fill: "var(--gamma-ink)", fontVariantNumeric: "tabular-nums" }}
           >
             {calloutGeometry.value}
           </text>
@@ -212,7 +210,7 @@ export function MetricPie({ widget, result, onContextChange, embedded }: WidgetR
             x={calloutGeometry.boxX + calloutGeometry.boxW - 8}
             y={calloutGeometry.boxY + 32}
             textAnchor="end"
-            style={{ fontSize: "10px", fontWeight: 550, fill: "var(--gamma-muted)", fontVariantNumeric: "tabular-nums" }}
+            style={{ fontSize: "12px", fontWeight: 500, fill: "var(--gamma-muted)", fontVariantNumeric: "tabular-nums" }}
           >
             {calloutGeometry.share}
           </text>
@@ -400,10 +398,10 @@ export function StatusHistory({ widget,result,onContextChange,embedded }: Widget
     const name = labelFor(entry,index)
     const hits = hitSlicesFor(cells)
     const chars = Array.from(name), split = chars.length > 10 ? chars.length - 3 : chars.length
-    return <div key={index} className={styles.historyRow} data-history-series={name}><strong title={name} aria-label={name} className={historyStyles.seriesLabel}><span aria-hidden="true">{chars.slice(0,split).join("")}</span>{split < chars.length && <span aria-hidden="true">{chars.slice(split).join("")}</span>}</strong><div className={`${styles.historyCells} ${historyStyles.cells}`} data-history-track="" data-segmented={config.segmented || undefined}>{bridges.map((bridge,i) => bridge.kind === "gap" ? null : <span key={`band-${i}`} data-history-band={bridge.kind} className={`${historyStyles.band} ${bridge.kind === "mixed" ? historyStyles.mixed : ""}`} aria-hidden={bridge.kind === "stable" ? true : undefined} role={bridge.kind === "mixed" ? "img" : undefined} aria-label={bridge.kind === "mixed" ? `Changes, missing samples or duplicate timestamps from ${dateFormat.format(bridge.from)} to ${dateFormat.format(bridge.to)}` : undefined} style={{left:`${bridge.left}%`,width:`${bridge.width}%`,...(bridge.kind === "stable" && typeof bridge.value === "number" ? {background:thresholdPaint(thresholdForValue(bridge.value,thresholds)) ?? widget.color ?? "var(--gamma-accent, #53876a)"} : {})}} />)}{cells.map(({point,left,width},i) => {
+    return <div key={index} className={styles.historyRow} data-history-series={name}><strong title={name} aria-label={name} className={historyStyles.seriesLabel}><span aria-hidden="true">{chars.slice(0,split).join("")}</span>{split < chars.length && <span aria-hidden="true">{chars.slice(split).join("")}</span>}</strong><div className={`${styles.historyCells} ${historyStyles.cells}`} data-history-track="" data-segmented={config.segmented || undefined}>{bridges.map((bridge,i) => bridge.kind === "gap" ? null : <span key={`band-${i}`} data-history-band={bridge.kind} className={`${historyStyles.band} ${bridge.kind === "mixed" ? historyStyles.mixed : ""}`} aria-hidden={bridge.kind === "stable" ? true : undefined} role={bridge.kind === "mixed" ? "img" : undefined} aria-label={bridge.kind === "mixed" ? `Changes, missing samples or duplicate timestamps from ${dateFormat.format(bridge.from)} to ${dateFormat.format(bridge.to)}` : undefined} style={{left:`${bridge.left}%`,width:`${bridge.width}%`,...(bridge.kind === "stable" && typeof bridge.value === "number" ? {background:thresholdPaint(thresholdForValue(bridge.value,thresholds)) ?? widget.color ?? "var(--gamma-accent, #0f1115)"} : {})}} />)}{cells.map(({point,left,width},i) => {
       const finite = typeof point.value === "number" && Number.isFinite(point.value), threshold = finite ? thresholdForValue(point.value!,thresholds) : undefined
       const title = `${name} · ${dateFormat.format(point.timestamp)} · ${finite ? formatMetric(point.value!,widget.unit,false,widget.options?.decimals) : NO_DATA}${threshold && bandReading(threshold, "") ? ` · ${bandReading(threshold, "")}` : ""}`
-      const color = finite ? thresholdPaint(threshold) ?? widget.color ?? "var(--gamma-accent, #53876a)" : undefined
+      const color = finite ? cellPaint(threshold) ?? widget.color ?? "var(--gamma-accent, #0f1115)" : undefined
       // Keep the portion of an endpoint mark that lies inside the time axis
       // as its actual hit area. A centered mark at 0% or 100% otherwise has
       // its center outside the clipped lane, making pointer activation fail.
@@ -419,7 +417,7 @@ export function StatusHistory({ widget,result,onContextChange,embedded }: Widget
         onBlur={event => { setRingKey(undefined); trigger.onBlur(event) }}
         onClick={event => { onContextChange?.({labels:entry.labels,value:finite ? point.value : null,series:name,timestamp:point.timestamp}); owner.toggle(markKey, event.currentTarget) }}>{hits[i] && <span aria-hidden="true" data-history-hit={`${index}-${i}`} className={historyStyles.hit} style={hitStyle(hits[i], mark, edge)} />}</button>
     })}{shownEvents.map((event, eventIndex) => <span key={`event-${eventIndex}`} aria-hidden="true" data-event-tick="" style={{ position: "absolute", top: 0, bottom: 0, left: `${tickLeft(Math.max(eventTimes!.start, Date.parse(event.timestamp)))}%`, width: 1, background: eventTone(event.severity), opacity: 0.6, pointerEvents: "none" }} />)}{runFrames(cells)}{focusRing(index, cells)}</div></div>
-  })}</div></div>{ticks.length > 0 && <div className={historyStyles.timeAxis} role="group" aria-label={`Status history time scale in ${timeZone}`}><span title={timeZone}>{zoneLabel}</span><div className={historyStyles.tickRow}>{ticks.map((tick,index) => <time key={index} dateTime={new Date(tick.timestamp).toISOString()} title={new Date(tick.timestamp).toISOString()}>{tick.label}</time>)}</div></div>}<div className={`${styles.note} ${historyStyles.footer}`}>{widget.options?.showLegend !== false && <div className={historyStyles.legend} role="group" aria-label="Status history legend">{thresholds.map((threshold,index) => <span key={index}>{threshold.status ? <StatusChip status={threshold.status} color={threshold.color} label={legendLabel(threshold,index)} /> : <><i style={{background:thresholdPaint(threshold)}} />{legendLabel(threshold,index)}</>}</span>)}{!thresholds.length && <span><i style={{background:widget.color ?? "var(--gamma-accent, #53876a)"}} />Observed</span>}<span><i className={historyStyles.unknown} />Unknown</span>{hasMixed && <span><i className={historyStyles.mixed} />Mixed / uncertain</span>}</div>}<span title="Empty intervals are unobserved" aria-label="Earlier to latest; empty intervals are unobserved">Earlier → latest</span>{series.length > maxSeries ? <span>Sampled view · {Math.min(maxSeries,series.length)} of {series.length} series</span> : data.sampled && <span>Sampled</span>}{hasMixed && widget.options?.showLegend === false && <span>Striped intervals: mixed / uncertain</span>}{data.duplicateTimes && <span>Multiple observations share a timestamp</span>}{truncationNote(result) && <span>{truncationNote(result)}</span>}</div>
+  })}</div></div>{ticks.length > 0 && <div className={historyStyles.timeAxis} role="group" aria-label={`Status history time scale in ${timeZone}`}><span title={timeZone}>{zoneLabel}</span><div className={historyStyles.tickRow}>{ticks.map((tick,index) => <time key={index} dateTime={new Date(tick.timestamp).toISOString()} title={new Date(tick.timestamp).toISOString()}>{tick.label}</time>)}</div></div>}<div className={`${styles.note} ${historyStyles.footer}`}>{widget.options?.showLegend !== false && <div className={historyStyles.legend} role="group" aria-label="Status history legend">{thresholds.map((threshold,index) => <span key={index}>{threshold.status ? <StatusChip status={threshold.status} color={threshold.color} label={legendLabel(threshold,index)} /> : <><i style={{background:thresholdPaint(threshold)}} />{legendLabel(threshold,index)}</>}</span>)}{!thresholds.length && <span><i style={{background:widget.color ?? "var(--gamma-accent, #0f1115)"}} />Observed</span>}<span><i className={historyStyles.unknown} />Unknown</span>{hasMixed && <span><i className={historyStyles.mixed} />Mixed / uncertain</span>}</div>}<span title="Empty intervals are unobserved" aria-label="Earlier to latest; empty intervals are unobserved">Earlier → latest</span>{series.length > maxSeries ? <span>Sampled view · {Math.min(maxSeries,series.length)} of {series.length} series</span> : data.sampled && <span>Sampled</span>}{hasMixed && widget.options?.showLegend === false && <span>Striped intervals: mixed / uncertain</span>}{data.duplicateTimes && <span>Multiple observations share a timestamp</span>}{truncationNote(result) && <span>{truncationNote(result)}</span>}</div>
     {active && <ObservationTooltip id={id} anchor={active.anchor} avoidWidget pinned={active.pinned} options={readTooltipPlacement(widget.options)} onDismiss={() => owner.dismiss()} onEnter={() => owner.panelEnter()} onLeave={() => owner.panelLeave()}><MetricDetails widget={widget} series={{...active.entry,name:labelFor(active.entry,active.index)}} index={active.index} point={active.point} unit={widget.unit} decimals={widget.options?.decimals} subject={labelFor(active.entry,active.index)} seriesLabel={widget.title} description="Recorded sample">{activeThreshold?.status ? <StatusChip status={activeThreshold.status} color={activeThreshold.color} label={activeThreshold.label} /> : activeThreshold?.label && <span>{activeThreshold.label}</span>}</MetricDetails><InspectorEvents events={eventsAt(eventData.events, active.point.timestamp, historyHalfGap)} />{widget.options?.tooltipView && <TooltipSubWidget view={widget.options.tooltipView} series={{...active.entry,name:labelFor(active.entry,active.index)}} seriesIndex={active.index} point={active.point} unit={widget.unit} color={widget.color} />}</ObservationTooltip>}
   </div>
 }

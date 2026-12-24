@@ -34,31 +34,27 @@ describe("DependencyComparisonView (#228 F12)", () => {
     expect(screen.getByTestId("count-no-longer-observed")).toHaveTextContent("1");
 
     // Verify union-locked coordinates: checkout, payment, inventory, orders, bank, fulfilment
-    // have identical (x, y) in both Before and After SVGs!
-    const beforeSvg = screen.getByTestId("dependency-graph-before");
-    const afterSvg = screen.getByTestId("dependency-graph-after");
-    for (const service of ["checkout", "payment", "inventory", "orders", "bank", "fulfilment"]) {
-      const key = canonicalNodeKey({
-        service,
-        environment: "production",
-        provider: "tempo:prod-eu-west-1",
+    // keep their (x, y) in the map before and after.
+    const places = (side: "Before" | "After") => {
+      fireEvent.click(screen.getByRole("button", { name: side }));
+      const map = screen.getByTestId(`dependency-graph-${side.toLowerCase()}`);
+      return ["checkout", "payment", "inventory", "orders", "bank", "fulfilment"].map((service) => {
+        const key = canonicalNodeKey({ service, environment: "production", provider: "tempo:prod-eu-west-1" });
+        const node = map.querySelector(`[data-node="${key}"]`);
+        expect(node).not.toBeNull();
+        return [service, node!.getAttribute("data-x"), node!.getAttribute("data-y")];
       });
-      const bNode = beforeSvg.querySelector(`[data-node="${key}"]`);
-      const aNode = afterSvg.querySelector(`[data-node="${key}"]`);
-      expect(bNode).not.toBeNull();
-      expect(aNode).not.toBeNull();
-      expect(bNode!.getAttribute("data-x")).toBe(aNode!.getAttribute("data-x"));
-      expect(bNode!.getAttribute("data-y")).toBe(aNode!.getAttribute("data-y"));
-    }
+    };
+    expect(places("Before")).toEqual(places("After"));
 
-    // Missing edge explicitly labeled "No longer observed", never deleted / zero traffic
-    expect(screen.getByTestId("related-no-longer-observed")).toHaveTextContent("payment → bank");
+    // Missing edge explicitly said to be "not seen", never deleted / zero traffic
+    expect(screen.getByTestId("related-no-longer-observed")).toHaveTextContent("payment to bank was not seen in the window after");
     expect(
-      screen.getByText(/does not establish deletion or zero traffic/i),
+      screen.getByText(/does not mean removed, and it does not mean no traffic/i),
     ).toBeInTheDocument();
 
     // Selecting an edge from the keyboard-accessible table keeps focus/selection clean
-    const edgeBtn = screen.getByRole("button", { name: "payment → bank" });
+    const edgeBtn = screen.getByRole("button", { name: "payment to bank" });
     fireEvent.click(edgeBtn);
     expect(edgeBtn).toHaveAttribute("aria-pressed", "true");
   });
@@ -137,6 +133,6 @@ describe("DependencyComparisonView (#228 F12)", () => {
         }}
       />,
     );
-    expect(screen.getByTestId("graph-limit-disclosure")).toHaveTextContent("7 collapsed nodes");
+    expect(screen.getByTestId("graph-limit-disclosure")).toHaveTextContent("7 services");
   });
 });

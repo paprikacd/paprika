@@ -44,6 +44,7 @@ describe("AppShell navigation", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
   })
 
   it("renders every destination with its exact static-export route", () => {
@@ -56,7 +57,7 @@ describe("AppShell navigation", () => {
       ["Compute", "/dashboard/compute/"],
       ["Fleet map", "/dashboard/map/"],
       ["Stream", "/dashboard/stream/"],
-      ["Insights", "/dashboard/insights/"],
+      ["Insights", "/dashboard/insights/?panel=dashboards"],
       ["Pipelines", "/dashboard/pipelines/"],
       ["Rollouts", "/dashboard/rollouts/"],
       ["Release trains", "/dashboard/release-trains/"],
@@ -69,7 +70,7 @@ describe("AppShell navigation", () => {
     ])
     // next/link normalises the trailing slash here; `trailingSlash: true`
     // restores it in the export, which e2e asserts against the real build.
-    const withoutTrailingSlash = (value: string) => value.replace(/\/+$/, "")
+    const withoutTrailingSlash = (value: string) => value.replace(/\/+(?=\?|$)/, "")
     for (const [label, href] of destinations) {
       const actual = screen.getByRole("link", { name: label }).getAttribute("href")
       expect(withoutTrailingSlash(actual ?? "")).toBe(withoutTrailingSlash(href))
@@ -82,13 +83,41 @@ describe("AppShell navigation", () => {
     expect(skipLink).toHaveClass("bg-primary", "text-primary-foreground")
   })
 
-  it.each(["/dashboard/insights", "/dashboard/insights/"])("lets Insights own its full workspace at %s", (pathname) => {
+  it.each(["/dashboard/insights", "/dashboard/insights/"])("keeps the menu and the bar around Insights at %s", (pathname) => {
     navigation.pathname = pathname
-    const { container } = render(<AppShell><main aria-label="Insights workspace">Query and results</main></AppShell>)
-    expect(screen.getByRole("main", { name: "Insights workspace" })).toBeInTheDocument()
+    render(<AppShell>Charts</AppShell>)
+    const menu = within(screen.getByRole("navigation", { name: "Fleet sections" }))
+    // With no place in the address a dashboard is open, and dashboards are what the first stop lists.
+    expect(menu.getByRole("link", { name: "Insights" })).toHaveAttribute("aria-current", "true")
+    expect(menu.getByRole("link", { name: "Dashboards" })).toHaveAttribute("aria-current", "page")
+    expect(menu.getByRole("link", { name: "Explore" })).not.toHaveAttribute("aria-current")
+    expect(screen.getByRole("main")).toHaveTextContent("Charts")
+  })
+
+  it("moves along the Insights stops with the address", () => {
+    navigation.pathname = "/dashboard/insights/"
+    navigation.search = "panel=logs"
+    const { rerender } = render(<AppShell>Charts</AppShell>)
+    const stop = (name: string) => within(screen.getByRole("navigation", { name: "Fleet sections" })).getByRole("link", { name })
+    expect(stop("Logs")).toHaveAttribute("aria-current", "page")
+    navigation.search = "view=charts"
+    rerender(<AppShell>Charts </AppShell>)
+    expect(stop("Chart types")).toHaveAttribute("aria-current", "page")
+    expect(stop("Logs")).not.toHaveAttribute("aria-current")
+  })
+
+  it("leaves the menu out of a widget framed in another page, and out of the public demo", () => {
+    navigation.pathname = "/dashboard/insights/"
+    window.history.replaceState({}, "", "/dashboard/insights/?dashboard=service&embed=requests")
+    const { unmount } = render(<AppShell>One chart</AppShell>)
+    expect(screen.getByText("One chart")).toBeInTheDocument()
     expect(screen.queryByRole("navigation", { name: "Fleet sections" })).not.toBeInTheDocument()
-    expect(container.querySelector("[data-dashboard-shell-content]")).toBeNull()
-    expect(screen.getAllByRole("main")).toHaveLength(1)
+    unmount()
+
+    window.history.replaceState({}, "", "/dashboard/insights/?dashboard=service")
+    vi.stubEnv("NEXT_PUBLIC_PAPRIKA_DEMO_HOME", "/paprika/")
+    render(<AppShell>One chart</AppShell>)
+    expect(screen.queryByRole("navigation", { name: "Fleet sections" })).not.toBeInTheDocument()
   })
 
   it("groups destinations under the fleet and access sections", () => {
@@ -101,11 +130,22 @@ describe("AppShell navigation", () => {
     }
   })
 
+  it("opens the smaller stops of the section you are in, and only that one", () => {
+    navigation.pathname = "/dashboard/pipelines/runs/"
+    render(<AppShell>Fleet content</AppShell>)
+
+    // The section holds the stop; the stop is the page.
+    const menu = within(screen.getByRole("navigation", { name: "Fleet sections" }))
+    expect(menu.getByRole("link", { name: "Pipelines" })).toHaveAttribute("aria-current", "true")
+    expect(menu.getByRole("link", { name: "Runs" })).toHaveAttribute("aria-current", "page")
+    expect(menu.queryByRole("link", { name: "Application sets" })).not.toBeInTheDocument()
+  })
+
   it("keeps the dense desktop rail but gives the touch drawer 44px rows", async () => {
     const user = userEvent.setup()
     render(<AppShell>Fleet content</AppShell>)
 
-    expect(screen.getByRole("link", { name: "Overview" })).toHaveClass("h-[29px]")
+    expect(screen.getByRole("link", { name: "Overview" })).toHaveClass("h-7")
 
     await user.click(screen.getByRole("button", { name: "Open navigation" }))
     const drawer = screen.getByRole("dialog", { name: "Fleet navigation" })
@@ -256,9 +296,9 @@ describe("AppShell navigation", () => {
 
   it.each([
     { label: "Overview", pathname: "/dashboard/" },
-    { label: "Pipelines", pathname: "/dashboard/pipelines/" },
+    { label: "All pipelines", pathname: "/dashboard/pipelines/" },
     { label: "Workloads", pathname: "/dashboard/workloads/" },
-    { label: "Compute", pathname: "/dashboard/compute/" },
+    { label: "Machines", pathname: "/dashboard/compute/" },
     { label: "Rollouts", pathname: "/dashboard/rollouts/" },
     { label: "Sync & diff", pathname: "/dashboard/diff/" },
     { label: "Fleet map", pathname: "/dashboard/map/" },
@@ -270,20 +310,24 @@ describe("AppShell navigation", () => {
     await waitFor(() => {
       expect(screen.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page")
     })
-    for (const other of ["Overview", "Pipelines", "Rollouts"].filter((item) => item !== label)) {
-      expect(screen.getByRole("link", { name: other })).not.toHaveAttribute("aria-current")
-    }
+    const menu = screen.getByRole("navigation", { name: "Fleet sections" })
+    expect(menu.querySelectorAll('[aria-current="page"]')).toHaveLength(1)
   })
 
   it("marks deep application routes as part of the Applications section", () => {
     navigation.pathname = "/dashboard/application"
     render(<AppShell>Application detail</AppShell>)
 
-    expect(screen.getByRole("link", { name: "Applications" })).toHaveAttribute(
+    const menu = within(screen.getByRole("navigation", { name: "Fleet sections" }))
+    expect(menu.getByRole("link", { name: "All applications" })).toHaveAttribute(
       "aria-current",
       "page",
     )
-    expect(screen.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
+    expect(menu.getByRole("link", { name: "Applications" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    )
+    expect(menu.getByRole("link", { name: "Overview" })).not.toHaveAttribute("aria-current")
   })
 })
 
@@ -296,8 +340,10 @@ describe("console header", () => {
     authState.isLoading = false
   })
 
-  it("offers the three fleet scopes and a search field", () => {
+  it("offers the three fleet scopes and a search field", async () => {
+    const user = userEvent.setup()
     render(<AppShell>Fleet content</AppShell>)
+    await user.click(screen.getByRole("button", { name: /^Fleet scope/ }))
 
     for (const scope of ["Project", "Cluster", "Stage"]) {
       expect(screen.getByText(scope)).toBeInTheDocument()
@@ -321,6 +367,7 @@ describe("console header", () => {
     vi.useFakeTimers()
     try {
       render(<AppShell>Fleet content</AppShell>)
+      fireEvent.click(screen.getByRole("button", { name: /^Fleet scope/ }))
 
       const search = screen.getByRole("searchbox", {
         name: "Search applications, resources, revisions and runs",
@@ -333,20 +380,24 @@ describe("console header", () => {
           vi.advanceTimersByTime(100)
         })
       }
-      expect(navigation.replace).not.toHaveBeenCalled()
+      expect(window.location.search).toBe("")
 
       act(() => {
         vi.advanceTimersByTime(250)
       })
-      expect(navigation.replace).toHaveBeenCalledTimes(1)
-      expect(navigation.replace.mock.calls[0][0]).toContain("q=checkout")
+      // The page is the open one, so the address is written without asking the router.
+      expect(window.location.search).toBe("?q=checkout")
+      expect(navigation.replace).not.toHaveBeenCalled()
     } finally {
       vi.useRealTimers()
     }
   })
 
-  it("offers a clear affordance only once a scope is engaged", () => {
+  it("says when a scope is engaged and offers one way to clear it", async () => {
+    const user = userEvent.setup()
     const { rerender } = render(<AppShell>Fleet content</AppShell>)
+    const scope = screen.getByRole("button", { name: "Fleet scope, all projects" })
+    await user.click(scope)
     expect(screen.queryByRole("button", { name: /clear/i })).not.toBeInTheDocument()
 
     navigation.search = "cluster=prod%2Fprod-eu-1"

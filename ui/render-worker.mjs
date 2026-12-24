@@ -321,12 +321,14 @@ async function render(params, bearer, origin, signal, etag) {
             aside,
             nav[aria-label="Fleet sections"],
             [data-testid="navigation-backdrop"],
+            [data-line-link],
             header[class*="sticky"] { display: none !important; }
+            [data-dashboard-shell-content], #dashboard-main { min-height: 0 !important; padding: 0 !important; }
             [data-insights-theme] { min-height: 0 !important; height: auto !important; }
             [data-insights-theme] > aside { display: none !important; }
             section[aria-label="Dashboard workspace"] { width: 100% !important; max-width: 100% !important; padding: ${pad}px !important; box-sizing: border-box !important; }
             section[aria-label="Dashboard workspace"] ~ * { display: none !important; }
-            [data-insights-theme] > div > *:not(section[aria-label="Dashboard workspace"]) { display: none !important; }
+            [data-insights-theme] > div > div > *:not(section[aria-label="Dashboard workspace"]) { display: none !important; }
             section[aria-label="Dashboard workspace"] button[aria-label],
             section[aria-label="Dashboard workspace"] [role="toolbar"] { display: none !important; }
             [data-testid="dashboard-canvas"] button[aria-label] { display: revert !important; }

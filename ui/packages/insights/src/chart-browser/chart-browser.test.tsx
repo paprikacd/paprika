@@ -1,8 +1,7 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { parse } from "yaml"
 import { registerDefaultWidgetPlugins } from "../plugins/threshold-gauge"
-import { rowsToPixels } from "../grid-geometry"
 import type { RepositoryWorkspace } from "../shell/lazy-panels"
 import { ChartBrowser } from "./chart-browser"
 import { chartSourceKey, type ChartSources, type ChartSourcesState } from "./chart-sources"
@@ -39,12 +38,14 @@ function open(search = "?view=charts&example=1") {
   return render(<ChartBrowser dashboardsHref="/dashboard/insights/?example=1" exampleHref={exampleHref} loadWorkspace={loadWorkspace} />)
 }
 const total = Object.keys(CHART_TYPE_NOTES).length
-const tabs = () => within(screen.getByRole("tablist", { name: "Chart types" })).getAllByRole("tab")
-/** The tabs of the chosen chart type: its examples, when to use it and its settings. */
-const views = (chart: string) => within(screen.getByRole("tablist", { name: `${chart}: examples and settings` })).getAllByRole("tab")
-const listed = () => screen.queryByRole("tablist", { name: "Chart types" }) ? tabs().map(tab => tab.getAttribute("data-chart-type")) : []
-const chosen = () => tabs().filter(tab => tab.getAttribute("aria-selected") === "true").map(tab => tab.getAttribute("data-chart-type"))
-function pick(name: string, option: string) {
+const overview = () => screen.getByRole("navigation", { name: "Chart types" })
+const listed = () => [...document.querySelectorAll("nav [data-chart-type]")].map(item => item.getAttribute("data-chart-type"))
+const stops = () => within(screen.getByRole("tablist", { name: "Chart types" })).getAllByRole("tab")
+const chosen = () => stops().filter(stop => stop.getAttribute("aria-selected") === "true").map(stop => stop.getAttribute("data-chart-type"))
+const examples = (chart: string) => within(screen.getByRole("list", { name: `${chart} examples` })).getAllByRole("button")
+const idsIn = (group: string) => Object.entries(CHART_TYPE_NOTES).filter(([, note]) => note.group === group).map(([id]) => id)
+const address = () => new URLSearchParams(window.location.search)
+function pick(name: string, option: string | RegExp) {
   fireEvent.click(screen.getByRole("combobox", { name }))
   fireEvent.click(screen.getByRole("option", { name: option }))
 }
@@ -53,56 +54,29 @@ beforeEach(() => { window.scrollTo = vi.fn() as unknown as typeof window.scrollT
 afterEach(() => { cleanup(); window.history.replaceState(null, "", "/") })
 
 describe("chart browser", () => {
-  it("offers every chart type in one selector, each with an icon, and shows the first", async () => {
+  it("opens on every chart type, under the question its family answers, each with a drawing and an address", () => {
     open()
     expect(screen.getByRole("heading", { level: 1, name: "Chart types" })).toBeInTheDocument()
-    expect(tabs()).toHaveLength(total)
-    // Each tab names its chart type and its group, and carries a picture that is not read out.
-    for (const tab of tabs()) expect(tab.querySelector('svg[aria-hidden="true"]'), tab.textContent ?? "").not.toBeNull()
-    expect(new Set(tabs().map(tab => tab.querySelector("svg")!.getAttribute("class"))).size).toBe(total)
-    expect(tabs()[0]).toHaveAccessibleName(`Time series ${CHART_GROUPS[0].label}`)
-    // Without a chart type in the address the first is chosen, and the address is left as it was.
-    expect(chosen()).toEqual(["timeseries"])
-    expect(new URLSearchParams(window.location.search).get("chart")).toBeNull()
-    const panel = screen.getByRole("tabpanel", { name: "Time series" })
-    expect(within(panel).getByRole("heading", { level: 2, name: "Time series" })).toBeInTheDocument()
-    expect(await within(panel).findAllByTestId("specimen")).toHaveLength(CHART_TYPE_NOTES.timeseries.specimens.length)
-    // The chosen chart type is shown in tabs: one for each example, named after its widget, then the rest.
-    expect(views("Time series").map(tab => tab.textContent)).toEqual([
-      "Latency percentiles",
-      "Availability burn rate",
-      "Core Web Vitals Trend (LCP, FCP, TTFB)",
-      "API Golden Signals Latency (p50 / p95 / p99)",
-    ])
-    // When to use it is at the foot of the pane, in view under every tab.
-    expect(within(panel).getByText(CHART_TYPE_NOTES.timeseries.goodFor)).toBeVisible()
-    expect(within(panel).getByText(CHART_TYPE_NOTES.timeseries.needs)).toBeVisible()
-    expect(views("Time series")[0]).toHaveAttribute("aria-selected", "true")
-    expect(screen.getByRole("tabpanel", { name: "Latency percentiles" })).toBeVisible()
+    expect(screen.getByText(`${total} ways to show a signal. Start from what you want to know.`)).toBeInTheDocument()
+    expect(within(overview()).getAllByRole("heading", { level: 2 }).map(heading => heading.textContent)).toEqual(CHART_GROUPS.map(group => group.question))
+    expect(listed()).toHaveLength(total)
+    for (const group of CHART_GROUPS) {
+      const family = screen.getByRole("region", { name: group.question })
+      expect([...family.querySelectorAll("[data-chart-type]")].map(item => item.getAttribute("data-chart-type")).sort()).toEqual(idsIn(group.id).sort())
+    }
+    for (const link of within(overview()).getAllByRole("link")) expect(link.querySelector('svg[aria-hidden="true"]'), link.textContent ?? "").not.toBeNull()
+    const first = within(overview()).getAllByRole("link")[0]
+    expect(first).toHaveAccessibleName("Time series Metrics")
+    expect(first).toHaveAttribute("href", "/dashboard/insights/?view=charts&example=1&chart=timeseries")
+    expect(address().get("chart")).toBeNull()
     expect(screen.getByRole("link", { name: "Dashboards" })).toHaveAttribute("href", "/dashboard/insights/?example=1")
   })
 
-  it("draws each example at the footprint its widget has on its dashboard", async () => {
-    const { container } = open("?view=charts&chart=stat")
-    await screen.findAllByTestId("specimen")
-    const figures = [...container.querySelectorAll<HTMLElement>("figure")]
-    expect(figures).toHaveLength(CHART_TYPE_NOTES.stat.specimens.length)
-    // A stat is three of twelve columns and two rows on its dashboard.
-    expect(figures[0].style.getPropertyValue("--tile-share")).toBe("0.25")
-    expect(figures[0].style.getPropertyValue("--tile-height")).toBe(`${rowsToPixels(2)}px`)
-    // On a wide dashboard that is 311 px (paprika-charts' 10px grid gaps), which the example keeps when its share of the
-    // chart area would be less.
-    expect(figures[0].style.getPropertyValue("--tile-width")).toBe("311px")
-  })
-
-  it("narrows the selector by group, data kind and search, and says when nothing matches", () => {
+  it("narrows the chart types by group, data kind and search, and says when nothing matches", () => {
     open()
     pick("Chart group", "Maps and flows")
-    const placeCharts = Object.entries(CHART_TYPE_NOTES).filter(([, note]) => note.group === "place").map(([id]) => id)
-    expect(listed().sort()).toEqual(placeCharts.sort())
-    expect(screen.getByText(`${placeCharts.length} of ${total} chart types`)).toBeInTheDocument()
-    // The chosen chart type stays on the page while the selector shows others.
-    expect(screen.getByRole("tabpanel", { name: "Time series" })).toBeInTheDocument()
+    expect(listed().sort()).toEqual(idsIn("place").sort())
+    expect(screen.getByText(`${idsIn("place").length} of ${total} chart types`)).toBeInTheDocument()
     pick("Chart group", "All groups")
     pick("Data kind", "Traces")
     expect(listed()).toEqual(["traces"])
@@ -113,120 +87,138 @@ describe("chart browser", () => {
     expect(listed()).toEqual([])
     expect(screen.getByText(/^No chart matches/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
-    expect(tabs()).toHaveLength(total)
+    expect(listed()).toHaveLength(total)
     expect(screen.queryByRole("button", { name: "Clear filters" })).toBeNull()
-  })
-
-  it("moves along the selector with the arrow keys, and chooses on a click", () => {
-    open()
-    const [first, second] = tabs()
-    // One tab stop: the chosen chart type.
-    expect(tabs().filter(tab => tab.tabIndex === 0)).toEqual([first])
-    first.focus()
-    fireEvent.keyDown(first, { key: "ArrowRight" })
-    expect(second).toHaveFocus()
-    expect(chosen()).toEqual(["timeseries"])
-    fireEvent.keyDown(second, { key: "End" })
-    expect(tabs().at(-1)).toHaveFocus()
-    fireEvent.keyDown(tabs().at(-1)!, { key: "ArrowRight" })
-    expect(first).toHaveFocus()
-    fireEvent.keyDown(first, { key: "ArrowLeft" })
-    expect(tabs().at(-1)).toHaveFocus()
-    fireEvent.keyDown(tabs().at(-1)!, { key: "Home" })
-    // Beside the chart the list runs downwards, so Down and Up move along it too.
-    first.focus()
-    fireEvent.keyDown(first, { key: "ArrowDown" })
-    expect(second).toHaveFocus()
-    fireEvent.keyDown(second, { key: "ArrowUp" })
-    expect(first).toHaveFocus()
-    fireEvent.click(second)
-    expect(chosen()).toEqual([second.getAttribute("data-chart-type")])
-    expect(tabs().filter(tab => tab.tabIndex === 0)).toEqual([second])
   })
 
   it("opens a chart type at its own address, with its guidance, examples and settings", async () => {
     const { container } = open()
-    fireEvent.click(screen.getByRole("tab", { name: /^Distribution heatmap/ }))
-    expect(new URLSearchParams(window.location.search).get("chart")).toBe("distribution-heatmap")
+    fireEvent.click(within(overview()).getByRole("link", { name: /^Distribution heatmap/ }))
+    expect(address().get("chart")).toBe("distribution-heatmap")
+    // The page is named after the family, and says which of its charts this is.
+    const heading = screen.getByRole("heading", { level: 1, name: "Distribution" })
+    expect(heading).toHaveFocus()
+    expect(screen.getByText("Distribution heatmap.")).toBeInTheDocument()
+    expect(document.title).toBe("Distribution heatmap · Chart types")
+    expect(stops().map(stop => stop.getAttribute("data-chart-type")).sort()).toEqual(idsIn("distribution").sort())
     expect(chosen()).toEqual(["distribution-heatmap"])
     const panel = screen.getByRole("tabpanel", { name: "Distribution heatmap" })
-    // The first example shows first, with its source.
-    expect(await screen.findByRole("link", { name: "Service health · Sample" })).toHaveAttribute("href", exampleHref("example-paprika-storefront-service"))
-    expect(views("Distribution heatmap").map(tab => tab.textContent)).toEqual([
+    expect(await within(panel).findByTestId("specimen")).toHaveTextContent("Latency distribution")
+    expect(screen.getByRole("link", { name: "Service health · Sample" })).toHaveAttribute("href", exampleHref("example-paprika-storefront-service"))
+    expect(within(panel).getByText(/Metrics, plugin\. Sample data\./)).toBeInTheDocument()
+    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeVisible()
+    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeVisible()
+    expect(examples("Distribution heatmap").map(button => button.querySelector("strong")!.textContent)).toEqual([
       "Latency distribution",
       "Time to first token",
       "Query Execution Latency Distribution",
       "Page Load LCP Distribution",
-      "Settings",
     ])
-    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].goodFor)).toBeVisible()
-    expect(within(panel).getByText(CHART_TYPE_NOTES["distribution-heatmap"].needs)).toBeVisible()
-    // The plugin's own settings are a tab of their own, with the help the editor shows. The example is hidden behind it.
-    expect(screen.queryByRole("table")).toBeNull()
-    fireEvent.click(screen.getByRole("tab", { name: "Settings" }))
-    expect(screen.queryByRole("link", { name: "Service health · Sample" })).toBeNull()
+    // The plugin's own settings, with the help the editor shows.
     const settings = screen.getByRole("table", { name: "Distribution heatmap settings" })
     expect(within(settings).getByRole("rowheader", { name: /Bucket boundary label/ })).toBeInTheDocument()
     expect(within(settings).getByText("Linear, Logarithmic")).toBeInTheDocument()
     // The widget's JSON is on the page to copy.
     expect(container.querySelector("pre")?.textContent).toContain('"pluginId": "distribution-heatmap"')
-    // Back in the browser's history returns to the chart type shown before.
+    // Back in the browser's history returns to every chart type.
     window.history.replaceState(null, "", "/dashboard/insights/?view=charts&example=1")
     fireEvent.popState(window)
-    expect(await screen.findByRole("tabpanel", { name: "Time series" })).toBeInTheDocument()
-    expect(chosen()).toEqual(["timeseries"])
+    expect(await screen.findByRole("heading", { level: 1, name: "Chart types" })).toBeInTheDocument()
+    expect(listed()).toHaveLength(total)
   })
 
-  it("opens straight on a chart type from its link, and shows one example at a time", async () => {
-    open("?view=charts&chart=stacked-timeseries")
-    expect(chosen()).toEqual(["stacked-timeseries"])
-    expect(screen.getByRole("tabpanel", { name: "Stacked time series" })).toBeInTheDocument()
-    await screen.findAllByTestId("specimen")
-    const [first, second] = views("Stacked time series")
-    expect(screen.getByRole("tabpanel", { name: first.textContent! })).toBeVisible()
+  it("draws one example at a time, and keeps the look given to each", async () => {
+    const { container } = open("?view=charts&chart=stacked-timeseries")
+    expect(await screen.findByTestId("specimen")).toHaveTextContent("Requests by status class")
+    const [first, second] = examples("Stacked time series")
+    expect(first).toHaveAttribute("aria-pressed", "true")
+    const style = screen.getByRole("region", { name: "Style" })
+    expect(within(style).queryByRole("button", { name: "Reset" })).toBeNull()
+    fireEvent.click(within(style).getByRole("button", { name: "Dotted" }))
+    expect(JSON.parse(container.querySelector("pre")!.textContent!).options.gridStyle).toBe("dotted")
     fireEvent.click(second)
-    expect(second).toHaveAttribute("aria-selected", "true")
-    expect(screen.getByRole("tabpanel", { name: second.textContent! })).toBeVisible()
-    expect(screen.queryByRole("tabpanel", { name: first.textContent! })).toBeNull()
-    // A built-in chart type with no settings of its own has no Settings tab.
-    fireEvent.click(screen.getByRole("tab", { name: /^Time series/ }))
-    expect(views("Time series").map(tab => tab.textContent)).not.toContain("Settings")
-    // Choosing another chart type starts on its first example again.
-    expect(views("Time series")[0]).toHaveAttribute("aria-selected", "true")
+    expect(second).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getAllByTestId("specimen")).toHaveLength(1)
+    expect(within(style).queryByRole("button", { name: "Reset" })).toBeNull()
+    fireEvent.click(first)
+    fireEvent.click(within(style).getByRole("button", { name: "Reset" }))
+    expect(JSON.parse(container.querySelector("pre")!.textContent!).options.gridStyle).toBeUndefined()
+    // A built-in chart type with no settings of its own has no settings table.
+    fireEvent.click(screen.getByRole("tab", { name: "Time series" }))
+    expect(address().get("chart")).toBe("timeseries")
+    expect(screen.queryByRole("table")).toBeNull()
   })
 
-  it("stands beside the chart as a list on a wide screen, and lies above it as a row on a narrow one", () => {
-    const listeners = new Set<() => void>()
-    let wide = true
-    window.matchMedia = vi.fn((query: string) => ({
-      matches: query.includes("min-width") ? wide : false, media: query,
-      addEventListener: (_: string, listener: () => void) => listeners.add(listener), removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
-    })) as unknown as typeof window.matchMedia
-    try {
-      open()
-      const list = screen.getByRole("tablist", { name: "Chart types" })
-      expect(list).toHaveAttribute("aria-orientation", "vertical")
-      // A hidden button has no accessible name, so these are found by their label.
-      const steps = () => document.querySelectorAll('button[aria-label^="Scroll the chart types"]')
-      // A list that scrolls up and down has no buttons to page it sideways.
-      expect(steps()).toHaveLength(0)
-      wide = false
-      act(() => listeners.forEach(listener => listener()))
-      expect(list).toHaveAttribute("aria-orientation", "horizontal")
-      // The row has a button at each end to page it. They stay hidden until there is more to see that way.
-      expect(steps()).toHaveLength(2)
-    } finally {
-      // @ts-expect-error jsdom has no matchMedia; restore that.
-      delete window.matchMedia
-    }
+  it("names the default colours as such, and goes back to them", async () => {
+    const { container } = open("?view=charts&chart=timeseries")
+    await screen.findByTestId("specimen")
+    const palette = () => JSON.parse(container.querySelector("pre")!.textContent!).options.palette
+    expect(screen.getByRole("combobox", { name: "Chart palette" })).toHaveTextContent("Default")
+    pick("Chart palette", "Ocean")
+    expect(palette()).toBe("ocean")
+    pick("Chart palette", "Default")
+    expect(palette()).toBeUndefined()
+  })
+
+  it("moves along the family's stops with the arrow keys, and chooses on a click", () => {
+    open("?view=charts&chart=timeseries")
+    const [first, second] = stops()
+    // One tab stop: the chosen chart type.
+    expect(stops().filter(stop => stop.tabIndex === 0)).toEqual([first])
+    first.focus()
+    fireEvent.keyDown(first, { key: "ArrowRight" })
+    expect(second).toHaveFocus()
+    expect(chosen()).toEqual(["timeseries"])
+    fireEvent.keyDown(second, { key: "End" })
+    expect(stops().at(-1)).toHaveFocus()
+    fireEvent.keyDown(stops().at(-1)!, { key: "ArrowRight" })
+    expect(first).toHaveFocus()
+    fireEvent.keyDown(first, { key: "ArrowLeft" })
+    expect(stops().at(-1)).toHaveFocus()
+    fireEvent.keyDown(stops().at(-1)!, { key: "Home" })
+    expect(first).toHaveFocus()
+    fireEvent.click(second)
+    expect(chosen()).toEqual([second.getAttribute("data-chart-type")])
+    expect(stops().filter(stop => stop.tabIndex === 0)).toEqual([second])
+  })
+
+  it("goes from one chart type to any other, in another family too", () => {
+    open("?view=charts&chart=timeseries")
+    pick("Another chart", /^Distribution histogram/)
+    expect(address().get("chart")).toBe("histogram")
+    expect(screen.getByRole("heading", { level: 1, name: "Distribution" })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("link", { name: "All chart types" }))
+    expect(address().get("chart")).toBeNull()
+    expect(listed()).toHaveLength(total)
+  })
+
+  it("shows every chart type for an address that names one it does not have", () => {
+    open("?view=charts&chart=no-such-chart")
+    expect(listed()).toHaveLength(total)
+  })
+
+  it("says how charts are drawn, from the registry's own types and plugins", async () => {
+    open()
+    fireEvent.click(screen.getByRole("link", { name: "How charts are drawn" }))
+    expect(address().get("guide")).toBe("1")
+    expect(screen.getByRole("heading", { level: 1, name: "How charts are drawn" })).toBeInTheDocument()
+    expect(await screen.findByTestId("specimen")).toHaveTextContent("Latency percentiles")
+    fireEvent.click(screen.getByRole("button", { name: "Threshold" }))
+    expect(screen.getByRole("heading", { level: 2, name: "Threshold" })).toBeInTheDocument()
+    expect(screen.getByText("options.thresholds")).toBeInTheDocument()
+    // The part it names is on the chart: the burn rate has thresholds.
+    expect(screen.getByTestId("specimen")).toHaveTextContent("Availability burn rate")
+    const links = screen.getAllByRole("link").map(link => new URL((link as HTMLAnchorElement).href).searchParams.get("chart")).filter(Boolean)
+    expect(links.sort()).toEqual(Object.keys(CHART_TYPE_NOTES).sort())
+    expect(screen.getByRole("link", { name: "Box & whisker plot box-plot" })).toBeInTheDocument()
   })
 
   it("shows the widget as YAML on request, copies that, and keeps the choice across examples", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
     const { container } = open("?view=charts&chart=timeseries")
-    await screen.findAllByTestId("specimen")
-    const source = () => container.querySelector("figcaption")!
+    await screen.findByTestId("specimen")
+    const source = () => container.querySelector<HTMLElement>("[data-widget-source]")!
     // JSON is the first form.
     const json = within(source()).getByRole("radio", { name: "JSON" })
     expect(json).toHaveAttribute("aria-checked", "true")
@@ -240,22 +232,18 @@ describe("chart browser", () => {
     fireEvent.click(within(source()).getByRole("button", { name: "Copy" }))
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(yamlText))
     // Another example of the same chart type keeps YAML.
-    // Only the visible example is found by role, so the switch and source are read from the chosen tab's panel.
-    const second = views("Time series")[1]
-    fireEvent.click(second)
-    const panel = screen.getByRole("tabpanel", { name: second.textContent! })
-    await within(panel).findByTestId("specimen")
-    expect(within(panel).getByRole("radio", { name: "YAML" })).toHaveAttribute("aria-checked", "true")
-    expect(within(panel).getByText("Widget YAML")).toBeInTheDocument()
-    expect(parse(panel.querySelector("pre")!.textContent!)).not.toEqual(jsonValue)
+    fireEvent.click(examples("Time series")[1])
+    expect(within(source()).getByRole("radio", { name: "YAML" })).toHaveAttribute("aria-checked", "true")
+    expect(within(source()).getByText("Widget YAML")).toBeInTheDocument()
+    expect(parse(source().querySelector("pre")!.textContent!)).not.toEqual(jsonValue)
   })
 
   it("shows the widget as a TypeScript program once it has loaded, copies it, and keeps the choice across examples", async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
     const { container } = open("?view=charts&chart=timeseries")
-    await screen.findAllByTestId("specimen")
-    const source = () => container.querySelector("figcaption")!
+    await screen.findByTestId("specimen")
+    const source = () => container.querySelector<HTMLElement>("[data-widget-source]")!
     fireEvent.click(within(source()).getByRole("radio", { name: "TypeScript" }))
     expect(within(source()).getByRole("radio", { name: "TypeScript" })).toHaveAttribute("aria-checked", "true")
     expect(within(source()).getByText("Widget TypeScript")).toBeInTheDocument()
@@ -269,18 +257,15 @@ describe("chart browser", () => {
     fireEvent.click(within(source()).getByRole("button", { name: "Copy" }))
     await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith(program))
     // Another example of the same chart type keeps TypeScript, and shows its own program.
-    const second = views("Time series")[1]
-    fireEvent.click(second)
-    const panel = screen.getByRole("tabpanel", { name: second.textContent! })
-    await within(panel).findByTestId("specimen")
-    expect(within(panel).getByRole("radio", { name: "TypeScript" })).toHaveAttribute("aria-checked", "true")
-    await vi.waitFor(() => expect(panel.querySelector("pre")!.textContent).toContain('"reliability-burn"'))
+    fireEvent.click(examples("Time series")[1])
+    expect(within(source()).getByRole("radio", { name: "TypeScript" })).toHaveAttribute("aria-checked", "true")
+    await vi.waitFor(() => expect(source().querySelector("pre")!.textContent).toContain('"reliability-burn"'))
   })
 
   it("shows the widget as a Terraform block once it has loaded, and offers it as the fourth form", async () => {
     const { container } = open("?view=charts&chart=timeseries")
-    await screen.findAllByTestId("specimen")
-    const source = () => container.querySelector("figcaption")!
+    await screen.findByTestId("specimen")
+    const source = () => container.querySelector<HTMLElement>("[data-widget-source]")!
     const forms = within(source()).getAllByRole("radio").map(radio => radio.textContent)
     expect(forms).toEqual(["JSON", "YAML", "TS", "TF"])
     fireEvent.click(within(source()).getByRole("radio", { name: "Terraform" }))
@@ -296,9 +281,9 @@ describe("chart browser", () => {
     sourcesOverride.value = { status: "ready", sources: {} as ChartSources }
     try {
       const { container } = open("?view=charts&chart=timeseries")
-      await screen.findAllByTestId("specimen")
-      fireEvent.click(within(container.querySelector("figcaption")!).getByRole("radio", { name: "Terraform" }))
-      expect(within(container.querySelector("figcaption")!).getByText(/^Terraform is not available: /)).toBeInTheDocument()
+      await screen.findByTestId("specimen")
+      fireEvent.click(within(container.querySelector<HTMLElement>("[data-widget-source]")!).getByRole("radio", { name: "Terraform" }))
+      expect(within(container.querySelector<HTMLElement>("[data-widget-source]")!).getByText(/^Terraform is not available: /)).toBeInTheDocument()
       expect(JSON.parse(container.querySelector("pre")!.textContent!).id).toBe("service-latency-quantiles")
     } finally {
       sourcesOverride.value = undefined
@@ -309,8 +294,8 @@ describe("chart browser", () => {
     sourcesOverride.value = { status: "ready", sources: {} as ChartSources }
     try {
       const { container } = open("?view=charts&chart=timeseries")
-      await screen.findAllByTestId("specimen")
-      const source = () => container.querySelector("figcaption")!
+      await screen.findByTestId("specimen")
+      const source = () => container.querySelector<HTMLElement>("[data-widget-source]")!
       fireEvent.click(within(source()).getByRole("radio", { name: "TypeScript" }))
       expect(within(source()).getByText("TypeScript is not available for this example.")).toBeInTheDocument()
       expect(within(source()).getByText("Widget JSON")).toBeInTheDocument()
@@ -325,9 +310,9 @@ describe("chart browser", () => {
     sourcesOverride.value = { status: "failed" }
     try {
       const { container } = open("?view=charts&chart=timeseries")
-      await screen.findAllByTestId("specimen")
-      fireEvent.click(within(container.querySelector("figcaption")!).getByRole("radio", { name: "TypeScript" }))
-      expect(within(container.querySelector("figcaption")!).getByText("TypeScript is not available for this example.")).toBeInTheDocument()
+      await screen.findByTestId("specimen")
+      fireEvent.click(within(container.querySelector<HTMLElement>("[data-widget-source]")!).getByRole("radio", { name: "TypeScript" }))
+      expect(within(container.querySelector<HTMLElement>("[data-widget-source]")!).getByText("TypeScript is not available for this example.")).toBeInTheDocument()
       expect(JSON.parse(container.querySelector("pre")!.textContent!).id).toBe("service-latency-quantiles")
     } finally {
       sourcesOverride.value = undefined
@@ -346,7 +331,7 @@ describe("chart browser", () => {
   })
 
   it("says so when the example library cannot be loaded", async () => {
-    window.history.replaceState(null, "", "/dashboard/insights/?view=charts")
+    window.history.replaceState(null, "", "/dashboard/insights/?view=charts&chart=timeseries")
     render(<ChartBrowser dashboardsHref="/dashboard/insights/" exampleHref={exampleHref} loadWorkspace={() => Promise.reject(new Error("offline"))} />)
     expect(await screen.findByRole("alert")).toHaveTextContent("could not be loaded")
   })

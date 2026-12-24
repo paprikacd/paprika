@@ -67,11 +67,11 @@ describe("ClusterDetailView", () => {
   it("renders the management ceiling and says a stage may only narrow it", async () => {
     renderView(client(registration()))
 
-    expect(await screen.findByText("Management policies")).toBeInTheDocument()
-    expect(screen.getByText("2 granted")).toBeInTheDocument()
-    expect(screen.getByText("Observe")).toBeInTheDocument()
+    const policies = await screen.findByRole("list", { name: "Management policies" })
+    expect(screen.getByText("2 of 6")).toBeInTheDocument()
+    expect(within(policies).getByText("Observe")).toBeInTheDocument()
     expect(
-      screen.getByText("A stage may request less than this set and never more."),
+      screen.getByText("A stage may ask for less than this, and never for more."),
     ).toBeInTheDocument()
   })
 
@@ -79,7 +79,7 @@ describe("ClusterDetailView", () => {
     renderView(client(registration({ managementPolicies: [] })))
 
     expect(
-      await screen.findByText(/This registration grants nothing/),
+      await screen.findByText(/Paprika may do nothing here/),
     ).toBeInTheDocument()
   })
 
@@ -96,12 +96,12 @@ describe("ClusterDetailView", () => {
       ),
     )
 
-    expect(await screen.findByText("Satellite")).toBeInTheDocument()
+    expect(await screen.findByText("Its agent")).toBeInTheDocument()
     const autonomy = screen.getByText("Autonomy").closest("dl")
     expect(autonomy).not.toBeNull()
     expect(within(autonomy as HTMLElement).getByText("Failover")).toBeInTheDocument()
-    expect(screen.getByText("not reported")).toBeInTheDocument()
-    expect(screen.getByText("30s ago")).toBeInTheDocument()
+    expect(within(autonomy as HTMLElement).getByText("not reported")).toBeInTheDocument()
+    expect(screen.getByText("30 s ago")).toBeInTheDocument()
   })
 
   it("explains why inventory is absent instead of rendering zeros", async () => {
@@ -175,10 +175,10 @@ describe("ClusterDetailView", () => {
       ),
     )
 
-    expect(await screen.findByText("Capacity")).toBeInTheDocument()
-    expect(screen.getByText("satellite")).toBeInTheDocument()
-    expect(screen.getByText("CPU")).toBeInTheDocument()
-    expect(screen.getByText("MEMORY")).toBeInTheDocument()
+    expect(await screen.findByText("How full it is")).toBeInTheDocument()
+    expect(screen.getByText("Measured by satellite")).toBeInTheDocument()
+    expect(screen.getByText("1.5 in use, 2.0 reserved, of 4.0 cores")).toBeInTheDocument()
+    expect(screen.getByText("no metrics API")).toBeInTheDocument()
   })
 
   it("renders node pools from the provider projection", async () => {
@@ -207,7 +207,7 @@ describe("ClusterDetailView", () => {
     const table = screen.getByRole("table", { name: "Node pools" })
     const row = within(table).getByRole("row", { name: /general/ })
     expect(within(row).getByText("vc2-2c-4gb")).toBeInTheDocument()
-    expect(within(row).getByText("1–5")).toBeInTheDocument()
+    expect(within(row).getByText("1 to 5")).toBeInTheDocument()
   })
 
   it("asks for a cluster rather than guessing when the URL is incomplete", async () => {

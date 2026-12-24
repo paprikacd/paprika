@@ -142,7 +142,8 @@ export const COLOR_RAMP_OPTIONS: readonly { readonly value: ColorRampName; reado
 ]
 
 export interface WidgetStylePatch {
-  palette?: SeriesPaletteName
+  /** null goes back to the default colours. */
+  palette?: SeriesPaletteName | null
   display?: "line" | "area"
   curve?: CurveOption
   lineWidth?: number
@@ -738,7 +739,8 @@ export function applyWidgetStylePatch(widget: Widget, patch: WidgetStylePatch): 
   }
   const kind = widgetKindId(widget)
 
-  setOpt("palette", patch.palette)
+  if (patch.palette === null) delete nextOptions.palette
+  else setOpt("palette", patch.palette)
   setOpt("seriesColorMode", patch.seriesColorMode)
   setOpt("showTooltip", patch.showTooltip)
   setOpt("showLegend", patch.showLegend)
@@ -1383,7 +1385,7 @@ export function describeWidgetStyle(widget: Widget): string[] {
   if (kind === "timeseries" || kind === "stacked-timeseries" || kind === "directional-traffic" || kind === "records-line") {
     if (options.display) parts.push(options.display === "area" ? "Area fill" : "Line")
     if (options.curve) parts.push(`${options.curve} curve`)
-    if (options.referenceLines?.length) parts.push(`${options.referenceLines.length} threshold lines`)
+    if (options.referenceLines?.length) parts.push(`${options.referenceLines.length} goal ${options.referenceLines.length === 1 ? "line" : "lines"}`)
     if (options.showPoints) parts.push("Sample points")
     if (options.legendStats) parts.push("Legend stats")
     if (options.gridStyle) parts.push(`${options.gridStyle} grid`)

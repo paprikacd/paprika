@@ -2,6 +2,7 @@ package stream
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -329,12 +330,12 @@ func (t *PodLogTailer) streamPodLogs(ctx context.Context, client kubernetes.Inte
 		if ctx.Err() != nil {
 			return
 		}
-		line := strings.TrimSpace(scanner.Text())
-		if line == "" {
+		rawBytes := bytes.TrimSpace(scanner.Bytes())
+		if len(rawBytes) == 0 {
 			continue
 		}
-		rec := parseLogLine(line, &entity, t.engine.cfg.Now())
-		t.engine.Ingest(&rec)
+		rec := parseLogLine(string(rawBytes), &entity, t.engine.cfg.Now())
+		t.engine.ingestOwned(&rec)
 	}
 }
 
@@ -427,15 +428,6 @@ func parseLogLine(raw string, entity *EntityKey, fallbackTime time.Time) Record 
 	sev := classifyLogSeverity(body)
 	summary := truncateText(body, 180)
 	traceID := extractTraceID(body)
-	if jSev, jMsg, jTrace, ok := parseJSONLogFields(body); ok {
-		sev = max(sev, jSev)
-		if jMsg != "" {
-			summary = truncateText(jMsg, 180)
-		}
-		if jTrace != "" {
-			traceID = jTrace
-		}
-	}
 
 	labels := map[string]string{"pod": entity.Pod}
 	if entity.Container != "" {
@@ -453,9 +445,42 @@ func parseLogLine(raw string, entity *EntityKey, fallbackTime time.Time) Record 
 		Labels:       labels,
 		TraceID:      traceID,
 	}
-	enrichRecordMetadata(&rec)
+
+	if fields, ok := unmarshalJSONLogBody(body); ok {
+		applyParsedJSONLog(&rec, fields, body)
+	} else {
+		enrichRecordMetadata(&rec)
+	}
 	rec.Fingerprint = "log:" + shortHash(normalizeLogSignature(rec.Summary))
 	return rec
+}
+
+func unmarshalJSONLogBody(body string) (map[string]any, bool) {
+	if !strings.HasPrefix(body, "{") || !strings.HasSuffix(body, "}") {
+		return nil, false
+	}
+	var fields map[string]any
+	if json.Unmarshal([]byte(body), &fields) != nil || len(fields) == 0 {
+		return nil, false
+	}
+	return fields, true
+}
+
+func applyParsedJSONLog(rec *Record, fields map[string]any, body string) {
+	if lvl := firstNonEmpty(stringField(fields, "level"), stringField(fields, "lvl"), stringField(fields, "severity")); lvl != "" {
+		rec.Severity = max(rec.Severity, classifyLogSeverity(lvl))
+	}
+	if jMsg := firstNonEmpty(stringField(fields, "msg"), stringField(fields, "message")); jMsg != "" {
+		rec.Summary = truncateText(jMsg, 180)
+	}
+	if tid := firstNonEmpty(stringField(fields, "trace_id"), stringField(fields, "traceId"), nestedStringField(fields, "otel", "trace_id")); tid != "" && rec.TraceID == "" {
+		rec.TraceID = tid
+	}
+	applyJSONFieldMap(rec, fields, "")
+	normalizeSummaryFromJSON(rec, fields)
+	extractTextSignalsIntoRecord(rec, strings.TrimSpace(rec.Summary), strings.TrimSpace(body))
+	extractImageTagFromLabels(rec)
+	rec.metadataEnriched = true
 }
 
 func splitLeadingTimestamp(raw string, fallback time.Time) (ts time.Time, body string) {
@@ -467,22 +492,6 @@ func splitLeadingTimestamp(raw string, fallback time.Time) (ts time.Time, body s
 	return fallback, raw
 }
 
-func parseJSONLogFields(body string) (sev Severity, msg, traceID string, ok bool) {
-	if !strings.HasPrefix(body, "{") {
-		return 0, "", "", false
-	}
-	var fields map[string]any
-	if json.Unmarshal([]byte(body), &fields) != nil {
-		return 0, "", "", false
-	}
-	if lvl, okLvl := fields["level"].(string); okLvl {
-		sev = classifyLogSeverity(lvl)
-	}
-	msg = firstNonEmpty(stringField(fields, "msg"), stringField(fields, "message"))
-	traceID = firstNonEmpty(stringField(fields, "trace_id"), stringField(fields, "traceId"))
-	return sev, msg, traceID, true
-}
-
 func stringField(m map[string]any, key string) string {
 	v, ok := m[key].(string)
 	if !ok {
@@ -492,20 +501,32 @@ func stringField(m map[string]any, key string) string {
 }
 
 func classifyLogSeverity(text string) Severity {
-	lower := strings.ToLower(strings.TrimSpace(text))
+	trimmed := strings.TrimSpace(text)
 	switch {
-	case containsAny(lower, criticalLogTokens):
+	case containsAnyFoldASCII(trimmed, criticalLogTokens):
 		return SeverityCritical
-	case lower == "error" || containsAny(lower, errorLogTokens):
+	case strings.EqualFold(trimmed, "error") || containsAnyFoldASCII(trimmed, errorLogTokens):
 		return SeverityError
-	case lower == "warn" || containsAny(lower, warnLogTokens):
+	case strings.EqualFold(trimmed, "warn") || containsAnyFoldASCII(trimmed, warnLogTokens):
 		return SeverityWarning
 	default:
 		return SeverityInfo
 	}
 }
 
+func containsAnyFoldASCII(s string, needles []string) bool {
+	for _, needle := range needles {
+		if containsFoldASCII(s, needle) {
+			return true
+		}
+	}
+	return false
+}
+
 func extractTraceID(text string) string {
+	if !containsFoldASCII(text, "trace") {
+		return ""
+	}
 	if m := reTraceID.FindStringSubmatch(text); len(m) == 2 {
 		return m[1]
 	}

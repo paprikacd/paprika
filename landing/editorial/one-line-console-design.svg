@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Designing an operational Kubernetes console as one continuous line</title>
+<desc id="art-desc">Signal Line design system diagram contrasting noisy card-grid admin clutter with Paprika's One Line console: ink and paper tokens, a single paprika red stop reserved strictly for live state, shape plus colour plus word status vocabulary, and honest missing-data rendering.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0F1115"/><stop offset=".6" stop-color="#171A20"/><stop offset="1" stop-color="#0F1115"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#8E929A" stroke-width=".7" stroke-opacity=".12"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#F2F1EE" stroke-opacity=".18"/>
+<path d="M64 60H120M1088 60H1136" stroke="#E94B2E" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#F2F1EE">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">18 / ONE LINE DESIGN SYSTEM</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#8E929A">PAPRIKA / SIGNAL LINE</text>
+
+ <!-- The continuous Signal Line running through stops -->
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#B9BCC2">ONE ROUTE FROM COMMIT TO LIVE WORKLOAD · RED STRICTLY FOR WHAT IS LIVE</text>
+
+ <!-- Solid line up to live stop, hollow dashed line beyond -->
+ <path d="M64 218H600" stroke="#F2F1EE" stroke-width="3"/>
+ <path d="M600 218H1136" stroke="#8E929A" stroke-width="2" stroke-dasharray="8 8"/>
+
+ <!-- Stops along the line -->
+ <circle cx="140" cy="218" r="8" fill="#0F1115" stroke="#F2F1EE" stroke-width="2.5"/>
+ <text x="140" y="196" font-size="12" font-weight="700" text-anchor="middle" fill="#B9BCC2">COMMIT</text>
+
+ <circle cx="370" cy="218" r="8" fill="#0F1115" stroke="#F2F1EE" stroke-width="2.5"/>
+ <text x="370" y="196" font-size="12" font-weight="700" text-anchor="middle" fill="#B9BCC2">PIPELINE</text>
+
+ <!-- THE ONE RED STOP (live) -->
+ <circle cx="600" cy="218" r="14" fill="#E94B2E" fill-opacity=".22"/>
+ <circle cx="600" cy="218" r="8" fill="#E94B2E"/>
+ <text x="600" y="192" font-size="12.5" font-weight="700" letter-spacing="1.5" text-anchor="middle" fill="#F0603F">LIVE ROLLOUT</text>
+
+ <circle cx="830" cy="218" r="8" fill="#0F1115" stroke="#8E929A" stroke-width="2"/>
+ <text x="830" y="196" font-size="12" font-weight="700" text-anchor="middle" fill="#8E929A">INSIGHTS</text>
+
+ <circle cx="1060" cy="218" r="8" fill="#0F1115" stroke="#8E929A" stroke-width="2"/>
+ <text x="1060" y="196" font-size="12" font-weight="700" text-anchor="middle" fill="#8E929A">HEALTHY</text>
+
+ <!-- Three quiet rule-separated columns (no heavy card clutter) -->
+ <path d="M64 278H390M436 278H762M808 278H1136" stroke="#F2F1EE" stroke-width="2" stroke-opacity=".7"/>
+
+ <text x="64" y="314" font-size="12.5" font-weight="700" letter-spacing="2" fill="#9DC1E4">01 · QUIET WHEN WELL</text>
+ <text x="64" y="346" font-size="22" font-weight="700" fill="#F2F1EE">State Before Fluff</text>
+ <text x="64" y="382" font-size="14" fill="#B9BCC2">Healthy apps stay quiet ink on paper.</text>
+ <text x="64" y="408" font-size="14" fill="#B9BCC2">Colour and weight go strictly to what</text>
+ <text x="64" y="434" font-size="14" fill="#B9BCC2">needs an engineer's attention now.</text>
+ <text x="64" y="476" font-size="12.5" font-weight="700" fill="#86C79A">2px rules · zero card-shadow noise</text>
+
+ <text x="436" y="314" font-size="12.5" font-weight="700" letter-spacing="2" fill="#F0603F">02 · SHARED LINE PARTS</text>
+ <text x="436" y="346" font-size="22" font-weight="700" fill="#F2F1EE">Shape + Colour + Word</text>
+ <text x="436" y="382" font-size="14" fill="#B9BCC2">Every state pairs StatusPill &amp; Station</text>
+ <text x="436" y="408" font-size="14" fill="#B9BCC2">with PageHead, LineState, and Facts</text>
+ <text x="436" y="434" font-size="14" fill="#B9BCC2">across light and dark themes.</text>
+ <text x="436" y="476" font-size="12.5" font-weight="700" fill="#F0603F">One stored theme · 1440px &amp; 390px</text>
+
+ <text x="808" y="314" font-size="12.5" font-weight="700" letter-spacing="2" fill="#E8B66E">03 · ONLY REAL VALUES</text>
+ <text x="808" y="346" font-size="22" font-weight="700" fill="#F2F1EE">Honest Telemetry</text>
+ <text x="808" y="382" font-size="14" fill="#B9BCC2">What a source cannot report is left</text>
+ <text x="808" y="408" font-size="14" fill="#B9BCC2">out or explicitly named missing—never</text>
+ <text x="808" y="434" font-size="14" fill="#B9BCC2">fabricated as a flat zero or demo.</text>
+ <text x="808" y="476" font-size="12.5" font-weight="700" fill="#E8B66E">Barlow · Condensed · JetBrains Mono</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#F2F1EE">
+  <text x="64" y="556">INK #0F1115 · PAPER #F7F7F5</text>
+  <text x="414" y="556">LIVE #E94B2E</text>
+  <text x="634" y="556">ZERO DECORATIVE CARDS</text>
+  <text x="954" y="556">ZERO FAKE ZEROS</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#8E929A">DESIGN ENGINEERING / SIGNAL LINE / OPERATIONAL CONSOLE UX</text>
+ <path d="M990 628H1136" stroke="#E94B2E" stroke-width="2.5"/>
+</g>
+</svg>

@@ -127,6 +127,7 @@ func enrichRecordMetadata(rec *Record) {
 	extractStructuredOrLogfmt(rec, summary, body)
 	extractTextSignalsIntoRecord(rec, summary, body)
 	extractImageTagFromLabels(rec)
+	rec.metadataEnriched = true
 }
 
 func extractStructuredOrLogfmt(rec *Record, summary, body string) {

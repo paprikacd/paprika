@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Kubernetes GitOps drift detection and safe opt-in pruning</title>
+<desc id="art-desc">Architecture diagram contrasting blind auto-pruning outage risks on the left with Paprika's safe opt-in pruning model on the right: API-group-qualified ScalableDiffEngine, syncOptions.prune false default, paprika.io/prune false protection, explicit cluster-scoped allowlist, and dry-run preview before delete.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1a3146"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#e8b86d" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">21 / GITOPS SAFETY</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / DRIFT &amp; PRUNE</text>
+
+ <!-- Left: Blind auto-prune hazard -->
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#f0a891">HAZARD: BLIND AUTO-PRUNE</text>
+ <rect x="64" y="176" width="380" height="314" fill="#211c22" stroke="#E94B2E" stroke-width="1.8" stroke-dasharray="6 4"/>
+ <text x="88" y="212" font-size="12.5" font-weight="700" letter-spacing="2" fill="#F0603F">UNEXPECTED DELETION BLAST</text>
+ <text x="88" y="244" font-size="20" font-weight="700" fill="#eef6fc">One Empty Render Wipes Prod</text>
+ <path d="M88 264H420" stroke="#7a4c42"/>
+ <text x="88" y="296" font-size="13.5" fill="#e6cdd0">Broken Helm values emit 0 manifests</text>
+ <text x="88" y="324" font-size="13.5" fill="#e6cdd0">Auto-prune deletes live PVCs &amp; CRDs</text>
+ <text x="88" y="352" font-size="13.5" fill="#e6cdd0">Shared ClusterRoles wiped silently</text>
+ <text x="88" y="380" font-size="13.5" fill="#e6cdd0">Deleting Release destroys managed pods</text>
+ <rect x="88" y="416" width="332" height="44" fill="#2a191b" stroke="#E94B2E"/>
+ <text x="108" y="443" font-size="12.5" font-weight="700" letter-spacing="1" fill="#F0603F">UNSAFE DEFAULTS CAUSE OUTAGES</text>
+
+ <!-- Arrow -->
+ <path d="M466 334H532" fill="none" stroke="#91d3bf" stroke-width="2.6"/>
+ <path d="M520 324l13 10-13 10" fill="none" stroke="#91d3bf" stroke-width="2.6"/>
+
+ <!-- Right: Paprika Safe Drift & Opt-In Prune -->
+ <text x="556" y="156" font-size="13" letter-spacing="3" fill="#91d3bf">PAPRIKA SCALABLE DIFF &amp; OPT-IN PRUNE CONTRACT</text>
+ <rect x="556" y="176" width="580" height="314" fill="#183044" stroke="#91d3bf" stroke-width="2"/>
+
+ <!-- 4 Safety Guards -->
+ <rect x="578" y="198" width="260" height="126" fill="#132637" stroke="#8bb4ce" stroke-width="1.5"/>
+ <text x="596" y="224" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">GUARD 01 · DEFAULT OFF</text>
+ <text x="596" y="250" font-size="16.5" font-weight="700" fill="#eef6fc">syncOptions.prune: false</text>
+ <text x="596" y="278" font-size="12.5" fill="#c0d7e8">Drift is surfaced visibly without</text>
+ <text x="596" y="298" font-size="12.5" fill="#c0d7e8">deleting anything by surprise</text>
+
+ <rect x="856" y="198" width="258" height="126" fill="#132637" stroke="#91d3bf" stroke-width="1.5"/>
+ <text x="874" y="224" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">GUARD 02 · OWNERLESS ONLY</text>
+ <text x="874" y="250" font-size="16.5" font-weight="700" fill="#eef6fc">Label + Annotation Lock</text>
+ <text x="874" y="278" font-size="12.5" fill="#c0d7e8">Requires managed-by=paprika</text>
+ <text x="874" y="298" font-size="12.5" fill="#c0d7e8">Honours paprika.io/prune: false</text>
+
+ <rect x="578" y="342" width="260" height="126" fill="#132637" stroke="#e8b86d" stroke-width="1.5"/>
+ <text x="596" y="368" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3d49b">GUARD 03 · API-GROUP KEYS</text>
+ <text x="596" y="394" font-size="16.5" font-weight="700" fill="#eef6fc">ScalableDiffEngine</text>
+ <text x="596" y="422" font-size="12.5" fill="#c0d7e8">Distinguishes Knative Service vs</text>
+ <text x="596" y="442" font-size="12.5" fill="#c0d7e8">core Service · 0-alloc equality</text>
+
+ <rect x="856" y="342" width="258" height="126" fill="#132637" stroke="#8bb4ce" stroke-width="1.5"/>
+ <text x="874" y="368" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">GUARD 04 · CLUSTER SCOPE</text>
+ <text x="874" y="394" font-size="16.5" font-weight="700" fill="#eef6fc">Explicit Allowlist</text>
+ <text x="874" y="422" font-size="12.5" fill="#c0d7e8">PruneClusterScopedKinds preview</text>
+ <text x="874" y="442" font-size="12.5" fill="#c0d7e8">before any RBAC delete executes</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">PRUNE DEFAULT FALSE</text>
+  <text x="352" y="556">API-GROUP DIFF KEYS</text>
+  <text x="646" y="556">PRUNE ALLOWLIST</text>
+  <text x="900" y="556">PREVIEW BEFORE APPLY</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">GITOPS SAFETY / DRIFT DETECTION / OPT-IN PRUNING / KUBERNETES</text>
+ <path d="M990 628H1136" stroke="#e8b86d" stroke-width="2"/>
+</g>
+</svg>

@@ -97,7 +97,8 @@ export function filterLogEntries(
     }
     for (const matcher of parsed.labelMatchers) {
       const candidate =
-        matcher.key === "service"
+        // A line held here has no job label of its own; the view's "every line" question asks by job.
+        matcher.key === "service" || (matcher.key === "job" && entry.attributes.job === undefined)
           ? entry.service
           : matcher.key === "level"
             ? entry.level
@@ -179,6 +180,37 @@ export function computeLogFacets(entries: readonly LogEntry[]): {
     levels,
     regions: sortMap(regMap),
   }
+}
+
+/** "the last 15 minutes", "the last hour", "the last 6 hours". */
+export function logWindowPhrase(minutes: number): string {
+  if (minutes < 60) return `the last ${minutes} minutes`
+  return minutes === 60 ? "the last hour" : `the last ${minutes / 60} hours`
+}
+
+/** One sentence on the lines that came back. `limit` is the most one question can bring. */
+export function describeLogs(
+  entries: readonly LogEntry[],
+  buckets: readonly LogHistogramBucket[],
+  { minutes, limit, clock }: { minutes: number; limit: number; clock: (timestampMs: number) => string },
+): string {
+  const phrase = logWindowPhrase(minutes)
+  if (!entries.length) return `No line in ${phrase} answers this question.`
+  const count =
+    entries.length === 1
+      ? `One line from ${phrase}.`
+      : entries.length >= limit
+        ? `The newest ${entries.length} lines from ${phrase}; more may exist.`
+        : `${entries.length} lines from ${phrase}.`
+  const errors = entries.filter((entry) => entry.level === "error")
+  if (!errors.length) return `${count} None is an error.`
+  if (errors.length === 1) return `${count} One is an error, at ${clock(errors[0].timestampMs)}.`
+  const peak = buckets.reduce((most, bucket) => (bucket.error > most.error ? bucket : most), buckets[0])
+  const share = errors.length === entries.length ? "All are errors" : `${errors.length} are errors`
+  // A flat spread has no peak worth a time.
+  return peak && peak.error > 1
+    ? `${count} ${share}, with the peak around ${clock((peak.startMs + peak.endMs) / 2)}.`
+    : `${count} ${share}.`
 }
 
 function seededRand(seed: number): () => number {

@@ -37,7 +37,7 @@ const POSTURE_ROWS: readonly {
 ]
 
 /**
- * Board 02 — how the fleet is doing, as counts or as a map.
+ * How the fleet is doing, as counts or as a map.
  *
  * The counts come from `GetSystemStatus`, which buckets the whole index
  * server-side, so the bars are exact at any fleet size. The heatmap cannot be:
@@ -92,19 +92,17 @@ export function PostureBoard({
           <li key={query}>
             <Link
               href={inventoryHref(state, { health: [query], view: "table" })}
-              aria-label={`${spec.label} — ${count} of ${totalCount} ${plural(totalCount, "application")}`}
-              className="grid h-10 grid-cols-[1rem_6rem_2.75rem_minmax(0,1fr)] items-center gap-2.5 border-b border-rule-soft px-3.5 text-foreground no-underline hover:bg-inset hover:no-underline"
+              aria-label={`${spec.label}: ${count} of ${totalCount} ${plural(totalCount, "application")}`}
+              className="grid h-10 grid-cols-[1rem_6rem_2.75rem_minmax(0,1fr)] items-center gap-2.5 border-b border-rule text-foreground no-underline hover:bg-inset hover:no-underline pointer-coarse:h-11"
             >
               <StatusGlyph tone={tone} label="" aria-hidden="true" />
-              <span className="font-cond text-label font-medium tracking-[0.05em] uppercase">
-                {spec.label}
-              </span>
+              <span>{spec.label}</span>
               <span className="text-right font-cond text-count font-semibold tabular-nums">
                 {count}
               </span>
               <span
                 aria-hidden="true"
-                className="relative block h-[7px] bg-neutral-200"
+                className="relative block h-2 bg-inset"
               >
                 <span
                   style={{ width: `${percent}%` }}

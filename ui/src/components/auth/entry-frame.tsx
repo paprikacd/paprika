@@ -1,132 +1,194 @@
 "use client"
 
-import { Check } from "lucide-react"
 import { useState, type ReactNode } from "react"
-import { Blueprint } from "@/components/ui/blueprint"
+
+import { BrandMark } from "@/components/layout/brand"
+import { ThemeToggle } from "@/components/layout/theme-toggle"
+import { Station } from "@/components/line/station"
+import { hollowTrackDown } from "@/components/line/track"
 import type { AuthUser } from "@/lib/browser-session"
-import { useEntryTheme } from "./entry-theme"
-import styles from "./entry-theme.module.css"
+import { cn } from "@/lib/utils"
+
+import styles from "./entry-frame.module.css"
+
+export const entryBranchClass = styles.branch
+/** The full-height buttons of these pages. */
+export const entryButtonClass = "h-[50px] text-name pointer-coarse:h-[50px]"
 
 /**
- * The one surface every step of signing in and connecting wears: login, the
- * provider callback, sign-out and MCP consent. `title={null}` reserves the
- * heading while the page still learns whether this is a returning visitor,
- * so it never flips from one greeting to another. A change of `phase`
- * cross-fades the body instead of swapping it abruptly.
+ * The one surface every step of getting in wears: sign-in, the provider's
+ * callback, sign-out and an agent's request. `station` says how the step
+ * stands: live while it waits for someone, done, or failed, where the line is
+ * cut. `title={null}` keeps the heading's place while the page still learns
+ * whether this is a returning visitor, so one greeting never turns into
+ * another. A change of `phase` fades the body in.
  */
-export function EntryFrame({ title = "Welcome to Paprika", description = "Your applications, deployments and signals in one place.", phase, children }: { title?: string | null; description?: ReactNode; phase?: string; children: ReactNode }) {
-  const theme = useEntryTheme()
-  return <div data-entry-theme={theme} className={`${styles.scope} flex min-h-dvh bg-background`}>
-    <aside className="hidden w-nav flex-none flex-col bg-ink-surface text-ink-on lg:flex">
-      <div className="border-b border-ink-rule px-4 pt-3.5 pb-3">
-        <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/paprika-mark.png" alt="" className="size-6 object-contain" />
-          <span className="font-cond text-[19px] leading-none font-bold tracking-[0.14em]">PAPRIKA</span>
-        </div>
-        <p className="mt-2 font-mono text-kicker tracking-[0.12em] text-ink-accent uppercase">Control plane</p>
-      </div>
-      <div className="flex-1 px-4 py-5">
-        <p className="font-cond text-name leading-snug tracking-[0.02em]">One control plane for every delivery.</p>
-        <p className="mt-2 text-note leading-[1.55] text-ink-muted">Applications, releases, rollouts, and the clusters they run on — in one operations console.</p>
-      </div>
-      <div className="border-t border-ink-rule px-4 py-3 font-mono text-kicker tracking-[0.12em] text-ink-faint uppercase">Operations console</div>
-    </aside>
-    <main className="flex flex-1 items-center justify-center p-5">
-      <div className="w-full max-w-[430px]">
-        <div className="mb-5 flex items-center gap-2.5 lg:hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/paprika-mark.png" alt="" className="size-7 object-contain" />
-          <span className="font-cond text-[19px] leading-none font-bold tracking-[0.14em]">PAPRIKA</span>
-        </div>
-        <Blueprint className="bg-card">
-          <div className="border-b border-rule px-5 py-5">
-            {title === null
-              ? <div aria-hidden="true" className={`${styles.skeleton} h-[26px] w-44`} />
-              : <h1 key={title} className="font-cond text-title leading-none font-semibold tracking-[0.01em] animate-in fade-in duration-200">{title}</h1>}
-            <p className="mt-2 text-note leading-relaxed text-muted-foreground">{description}</p>
+export function EntryFrame({
+  title,
+  description,
+  station = "live",
+  size = "page",
+  aside,
+  phase,
+  children,
+}: {
+  title: string | null
+  description?: ReactNode
+  station?: "live" | "done" | "fail"
+  /** `greeting` sets the name larger and lower, for a page with little on it. */
+  size?: "greeting" | "page"
+  /** Columns beside the text on a wide screen, under it on a narrow one. */
+  aside?: ReactNode
+  phase?: string
+  children: ReactNode
+}) {
+  const cut = station === "fail"
+  return (
+    <div data-slot="entry-frame" className={cn(styles.frame, size === "greeting" && styles.wide, "bg-background text-foreground")}>
+      <i aria-hidden="true" className={cn(styles.track, cut && styles.cut)} />
+      {cut ? <i aria-hidden="true" className={styles.reached} /> : null}
+      {/* Where the line leads: still ahead, or next once this step is done. */}
+      <Station
+        state={station === "done" ? "live" : "open"}
+        className={cn(styles.end, "absolute size-6", cut && "border-ahead-band")}
+      />
+      {size === "greeting" && !cut ? (
+        <p className={cn(styles.endWords, "hidden text-right font-cond text-board leading-7 font-semibold md:block")}>
+          One control plane for every delivery
+        </p>
+      ) : null}
+
+      <header className={cn(styles.head, "flex flex-none items-center justify-between pr-3 pl-3 sm:pr-7 sm:pl-10")}>
+        <BrandMark />
+        <ThemeToggle />
+      </header>
+
+      <div className={cn(styles.body, "flex flex-1 flex-wrap content-start gap-x-17 gap-y-10")}>
+        <Station state={station} className={cn(styles.station, "absolute size-6")} />
+        <main className={cn("w-full min-w-0", size === "greeting" ? "max-w-[420px]" : "max-w-[500px]")}>
+          {title === null ? (
+            <div aria-hidden="true" className="h-[66px] w-64 max-w-full bg-inset" />
+          ) : (
+            <h1
+              key={title}
+              className={cn(
+                "animate-in font-cond text-[46px] leading-[44px] font-semibold tracking-[-0.9px] break-words duration-200 fade-in",
+                size === "greeting" ? "sm:text-hero sm:leading-[66px]" : "sm:text-[60px] sm:leading-[56px]",
+              )}
+            >
+              {title}
+            </h1>
+          )}
+          {description ? (
+            <p className="mt-3 text-[18px] leading-[26px] text-(--text-secondary)">{description}</p>
+          ) : null}
+          <div
+            key={phase}
+            className="mt-6 grid w-full max-w-[352px] animate-in grid-cols-[minmax(0,1fr)] gap-4 duration-200 ease-out fade-in sm:mt-7"
+          >
+            {children}
           </div>
-          <div key={phase} className="min-h-44 px-5 py-5 animate-in fade-in slide-in-from-bottom-1 duration-200 ease-out">{children}</div>
-        </Blueprint>
-        <p className="mt-4 text-center font-mono text-meta text-muted-foreground">Authenticated access · Paprika control plane</p>
+        </main>
+        {aside ? (
+          <aside className="grid min-w-0 flex-[1_1_300px] content-start gap-x-14 gap-y-8 xl:grid-cols-2">
+            {aside}
+          </aside>
+        ) : null}
       </div>
-    </main>
-  </div>
+    </div>
+  )
 }
 
-export function EntryAvatar({ user, className = "size-10" }: { user: Pick<AuthUser, "name" | "email" | "picture">; className?: string }) {
+function EntryAvatar({ user }: { user: Pick<AuthUser, "name" | "email" | "picture"> }) {
   const [failed, setFailed] = useState(false)
   const label = user.name || user.email || "?"
-  return <div className={`${className} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-card font-cond text-lg text-foreground ring-1 ring-rule-soft`}>
-    {user.picture && !failed
-      // The provider picture URL is only a display hint, never an identity check.
-      // eslint-disable-next-line @next/next/no-img-element
-      ? <img src={user.picture} alt="" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setFailed(true)} />
-      : label.slice(0, 1).toUpperCase()}
-  </div>
+  return (
+    <span aria-hidden="true" className="flex size-[30px] flex-none items-center justify-center overflow-hidden rounded-full bg-line text-label font-semibold text-background">
+      {user.picture && !failed
+        // The provider picture URL is only a display hint, never an identity check.
+        // eslint-disable-next-line @next/next/no-img-element
+        ? <img src={user.picture} alt="" referrerPolicy="no-referrer" className="size-full object-cover" onError={() => setFailed(true)} />
+        : label.slice(0, 1).toUpperCase()}
+    </span>
+  )
 }
 
-/** The remembered or signed-in account, as one recognisable row. */
-export function EntryIdentity({ user, meta }: { user: AuthUser; meta?: ReactNode }) {
-  const name = user.name || user.email || "your account"
-  return <div className="flex items-center gap-3 border border-rule-soft bg-inset px-3 py-3">
-    <EntryAvatar user={user} />
-    <div className="min-w-0 flex-1">
-      <p className="truncate text-console font-medium">{name}</p>
-      {user.name && user.email && <p className="truncate text-note text-muted-foreground">{user.email}</p>}
-      {meta && <p className="mt-1 font-mono text-kicker text-muted-foreground">{meta}</p>}
+/** The signed-in account, as one recognisable row. */
+export function EntryIdentity({ user, meta }: { user: AuthUser; meta: string }) {
+  return (
+    <div className="flex min-h-[34px] items-center gap-2.5">
+      <EntryAvatar user={user} />
+      <p className="min-w-0 break-words">
+        {user.name ? <span className="mr-2.5 font-medium">{user.name}</span> : null}
+        <span className="text-note text-muted-foreground">
+          {user.email ? `${user.email}, ${meta}` : meta}
+        </span>
+      </p>
     </div>
-  </div>
+  )
 }
 
 export interface EntryStep { label: string; state: "done" | "active" | "pending" }
 
+const STEP_STATION = { done: "done", active: "live", pending: "next" } as const
+const STEP_WORD = { done: "(done)", active: "(in progress)", pending: "(next)" } as const
+
 /**
- * Waiting, said plainly. The rail is the only motion; an optional identity
- * says who the wait is for, and optional steps say how far along it is. Every
- * step reflects real work in flight; none is staged for effect.
+ * Waiting, said plainly. With steps, the wait is a short piece of line of its
+ * own; every step is real work in flight, and none is staged for effect.
  */
-export function EntryProgress({ message = "Opening Paprika…", detail, identity, steps }: { message?: string; detail?: string; identity?: AuthUser | null; steps?: EntryStep[] }) {
-  return <div role="status" aria-live="polite" className="flex min-h-32 flex-col justify-center gap-4">
-    <div aria-hidden="true" className={styles.rail}><span /></div>
-    <div className="flex items-center gap-3">
-      {identity && <EntryAvatar user={identity} />}
-      <div className="min-w-0">
-        <p className="text-console font-medium text-foreground">{message}</p>
-        {(detail || identity?.email) && <p className="truncate text-note text-muted-foreground">{detail ?? identity?.email}</p>}
-      </div>
+export function EntryProgress({ message, steps }: { message: string; steps?: EntryStep[] }) {
+  return (
+    <div role="status" aria-live="polite" className="grid gap-4">
+      {steps ? (
+        <ol>
+          {steps.map((step, index) => (
+            <li key={step.label} data-state={step.state} className="relative flex h-12 items-center gap-4">
+              {index < steps.length - 1 ? (
+                <i
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute top-6 left-[6.5px] h-12",
+                    step.state === "done" ? "w-[5px] bg-line" : hollowTrackDown,
+                  )}
+                />
+              ) : null}
+              <Station state={STEP_STATION[step.state]} />
+              <span className={cn("font-cond text-[22px] leading-7 font-semibold", step.state === "pending" && "text-muted-foreground")}>
+                {step.label}
+              </span>
+              <span className="sr-only">{STEP_WORD[step.state]}</span>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <div aria-hidden="true" className={styles.rail}><span /></div>
+      )}
+      <p className="text-note break-words text-muted-foreground">{message}</p>
     </div>
-    {steps && steps.length > 0 && <ol className="space-y-2 border-t border-rule-soft pt-3.5">
-      {steps.map((step) => <li key={step.label} data-state={step.state} className={`flex items-center gap-2.5 text-note ${step.state === "active" ? "text-foreground" : "text-muted-foreground"}`}>
-        <span aria-hidden="true" className="flex size-4 items-center justify-center">
-          {step.state === "done"
-            ? <Check className="size-3.5 text-entry-accent" strokeWidth={2.5} />
-            : <span className={`size-2 ${step.state === "active" ? `bg-entry-accent ${styles.activeStep}` : "border border-rule"}`} />}
-        </span>
-        <span>{step.label}</span>
-        <span className="sr-only">{step.state === "done" ? "(done)" : step.state === "active" ? "(in progress)" : "(next)"}</span>
-      </li>)}
-    </ol>}
-  </div>
+  )
 }
 
-/** Placeholder geometry for sign-in options that are still loading. */
+/** Holds the place of sign-in options that are still loading. */
 export function EntryOptionsSkeleton() {
-  return <div aria-hidden="true" className="space-y-3">
-    <div className={`${styles.skeleton} h-10 w-full`} />
-    <div className={`${styles.skeleton} mx-auto h-3 w-32`} />
-  </div>
+  return (
+    <div aria-hidden="true" className="space-y-3.5">
+      <div className="h-[50px] bg-inset" />
+      <div className="h-3 w-40 bg-inset" />
+    </div>
+  )
 }
 
-export function relativeSignIn(at: number | undefined, now = Date.now()): string | null {
-  if (!at || at > now + 60_000) return null
-  const minutes = Math.floor((now - at) / 60_000)
-  if (minutes < 1) return "just now"
-  if (minutes < 60) return `${minutes} min ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} h ago`
-  const days = Math.floor(hours / 24)
-  if (days === 1) return "yesterday"
-  if (days < 30) return `${days} days ago`
-  return new Date(at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+/** What went wrong, in words with its mark. */
+export function EntryAlert({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="flex gap-2.5 text-[15px] leading-[21px] font-medium text-status-failed-text">
+      <i aria-hidden="true" className="mt-1.5 block size-[9px] flex-none rotate-45 bg-status-failed-text" />
+      <span className="min-w-0 break-words">{children}</span>
+    </p>
+  )
+}
+
+export function firstName(user: Pick<AuthUser, "name"> | null | undefined): string {
+  return user?.name?.trim().split(/\s+/)[0] ?? ""
 }

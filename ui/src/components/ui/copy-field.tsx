@@ -80,15 +80,15 @@ export function CopyField({
         aria-label={action}
         title={action}
         className={cn(
-          "inline-flex size-[22px] flex-none cursor-pointer items-center justify-center border border-transparent text-neutral-500",
-          "hover:border-rule hover:bg-inset hover:text-foreground",
+          "inline-flex size-[22px] flex-none cursor-pointer items-center justify-center rounded-[4px] text-muted-foreground",
+          "hover:bg-inset hover:text-foreground",
           "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring",
           "pointer-coarse:size-11",
           state === "copied" && "text-status-healthy-text",
           state === "error" && "text-status-failed-text"
         )}
       >
-        <Icon className="size-3" strokeWidth={1.5} aria-hidden="true" />
+        <Icon className="size-3.5" strokeWidth={1.75} aria-hidden="true" />
       </button>
       <span className="sr-only" role="status" aria-live="polite">
         {state === "copied"

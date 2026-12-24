@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import {
   createF13SyntheticJourneyFixture,
   evaluateJourneyComparisonEligibility,
@@ -54,7 +54,7 @@ describe("SyntheticJourneyView (#237 F13)", () => {
     expect(screen.getByTestId("healthy-run-comparison")).toHaveTextContent("1,700 ms");
     expect(screen.getByTestId("retained-evidence-panel")).toHaveTextContent('"code": "TIMEOUT"');
 
-    fireEvent.click(screen.getByRole("button", { name: /Verified trace 7f9a2e6d6b0a/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Trace 7f9a2e6d6b0a" }));
     expect(onOpenVerifiedTrace).toHaveBeenCalledTimes(1);
 
     // First slice is read-only: no runner provisioning or journey execution buttons
@@ -80,9 +80,7 @@ describe("SyntheticJourneyView (#237 F13)", () => {
     expect(elig.mismatches).toHaveLength(2);
 
     render(<SyntheticJourneyView runs={runs} scheduleManifest={null} locationOrder={locationOrder} />);
-    expect(screen.getByTestId("missing-schedule-notice")).toHaveTextContent(
-      /No schedule manifest supplied; missing-run coverage is unknown/i,
-    );
-    expect(within(screen.getByTestId("journey-totals")).getByText("Coverage unknown")).toBeInTheDocument();
+    expect(screen.getByTestId("missing-schedule-notice")).toHaveTextContent(/does not say how often this should run/i);
+    expect(screen.getByTestId("journey-totals")).toHaveTextContent("missing ones not known");
   });
 });

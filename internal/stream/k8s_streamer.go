@@ -953,7 +953,7 @@ func (s *K8sStreamer) runCRDPromoWorker(stop <-chan struct{}, queue <-chan strin
 				continue
 			}
 			if promotedRec, promoted := s.promoteCRDFullRead(job.ctx, job.runner, job.gvr, &job.entity, job.rv); promoted {
-				s.engine.Ingest(&promotedRec)
+				s.engine.ingestOwned(&promotedRec)
 				s.maybeTriggerCRDAppCapture(&job.entity, job.gvr.Resource, &promotedRec)
 			}
 		}
@@ -1214,7 +1214,7 @@ func (s *K8sStreamer) handleEventObj(runner *clusterRunner, obj any, isUpdate bo
 		ResourceVersion: ev.ResourceVersion,
 		Fingerprint:     fmt.Sprintf("k8s-event:%s:%s:%s", ev.InvolvedObject.Kind, ev.InvolvedObject.Name, ev.Reason),
 	}
-	s.engine.Ingest(&rec)
+	s.engine.ingestOwned(&rec)
 }
 
 func classifyK8sEventSeverity(ev *corev1.Event) Severity {
@@ -1299,7 +1299,7 @@ func (s *K8sStreamer) handlePodObj(runner *clusterRunner, obj any, isUpdate bool
 		ResourceVersion: pod.ResourceVersion,
 		Fingerprint:     fmt.Sprintf("pod:%s/%s:%s:%s", pod.Namespace, pod.Name, snap.phase, reason),
 	}
-	s.engine.Ingest(&rec)
+	s.engine.ingestOwned(&rec)
 }
 
 func recordPodSnapshot(runner *clusterRunner, key string, snap podSnapshot) (prev podSnapshot, existed, seeded bool) {
@@ -1359,7 +1359,7 @@ func (s *K8sStreamer) handleDeploymentUpdate(runner *clusterRunner, oldObj, newO
 		ResourceVersion: newDep.ResourceVersion,
 		Fingerprint:     fmt.Sprintf("deploy:%s/%s:%s", newDep.Namespace, newDep.Name, reason),
 	}
-	s.engine.Ingest(&rec)
+	s.engine.ingestOwned(&rec)
 }
 
 func deploymentChanged(oldDep, newDep *appsv1.Deployment) bool {
@@ -1417,7 +1417,7 @@ func (s *K8sStreamer) handleNodeObj(runner *clusterRunner, obj any, isUpdate boo
 		ResourceVersion: node.ResourceVersion,
 		Fingerprint:     fmt.Sprintf("node:%s:%s", node.Name, reason),
 	}
-	s.engine.Ingest(&rec)
+	s.engine.ingestOwned(&rec)
 }
 
 func (s *K8sStreamer) handleNodeDelete(runner *clusterRunner, obj any) {
@@ -1516,7 +1516,7 @@ func (s *K8sStreamer) dispatchCRDPromotion(
 	if !promoted {
 		return false
 	}
-	s.engine.Ingest(&promotedRec)
+	s.engine.ingestOwned(&promotedRec)
 	s.maybeTriggerCRDAppCapture(entity, gvr.Resource, &promotedRec)
 	return true
 }
@@ -1683,7 +1683,7 @@ func (s *K8sStreamer) emitCRDMetadataRecord(gvr schema.GroupVersionResource, ent
 		ResourceVersion: metaObj.ResourceVersion,
 		Fingerprint:     fmt.Sprintf("crd-meta:%s:%d", key, metaObj.Generation),
 	}
-	s.engine.Ingest(&rec)
+	s.engine.ingestOwned(&rec)
 }
 
 func (s *K8sStreamer) resolveCRDKind(gvr schema.GroupVersionResource) string {
@@ -1753,12 +1753,16 @@ func (s *K8sStreamer) promoteCRDFullRead(
 	entity *EntityKey,
 	rv string,
 ) (Record, bool) {
-	cacheKey := fmt.Sprintf("%s/%s/%s/%s/%s@%s", runner.source.Name, gvr.Group, gvr.Resource, entity.Namespace, entity.Name, rv)
+	// Key the LRU cache by object identity (not @rv) so steady-state status RV
+	// updates replace the previous snapshot in-place instead of retaining
+	// hundreds of historical copies of the same CRD in live heap.
+	objKey := fmt.Sprintf("%s/%s/%s/%s/%s", runner.source.Name, gvr.Group, gvr.Resource, entity.Namespace, entity.Name)
 	if s.crdCache != nil {
-		if cached, hit := s.crdCache.Get(cacheKey); hit {
+		if cached, hit := s.crdCache.Get(objKey); hit && (rv == "" || cached.ResourceVersion == rv) {
 			s.engine.inst.RecordCRDPromotion(ctx, "cache_hit")
-			cached.Timestamp = s.engine.cfg.Now()
-			return cached, true
+			out := cached.cloneSharedObject()
+			out.Timestamp = s.engine.cfg.Now()
+			return out, true
 		}
 	}
 
@@ -1770,7 +1774,8 @@ func (s *K8sStreamer) promoteCRDFullRead(
 	)
 	defer span.End()
 
-	val, err, _ := s.crdGroup.Do(cacheKey, func() (any, error) {
+	sfKey := objKey + "@" + rv
+	val, err, _ := s.crdGroup.Do(sfKey, func() (any, error) {
 		return s.fetchPromotedCRDRecord(readCtx, runner, gvr, entity)
 	})
 	if err != nil {
@@ -1783,9 +1788,9 @@ func (s *K8sStreamer) promoteCRDFullRead(
 	}
 	s.engine.inst.RecordCRDPromotion(readCtx, "fetch")
 	if s.crdCache != nil {
-		s.crdCache.Put(cacheKey, rec.cloneSharedObject(), int64(rec.EstimateBytes()))
+		s.crdCache.Put(objKey, rec.cloneSharedObject(), int64(rec.EstimateBytes()))
 	}
-	return rec, true
+	return rec.cloneSharedObject(), true
 }
 
 func (s *K8sStreamer) fetchPromotedCRDRecord(
@@ -1825,6 +1830,7 @@ func (s *K8sStreamer) fetchPromotedCRDRecord(
 		Object:          sanitizeRecordObject(u.Object),
 		ResourceVersion: u.GetResourceVersion(),
 		Fingerprint:     fmt.Sprintf("crd-full:%s:%s:%s:%s", gvr.Resource, resolvedEntity.Namespace, resolvedEntity.Name, phase),
+		objectSanitized: true,
 	}, nil
 }
 

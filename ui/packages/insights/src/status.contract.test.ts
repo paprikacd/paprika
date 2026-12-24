@@ -33,7 +33,7 @@ describe("threshold paint", () => {
 describe("status hex mirror", () => {
   const mirror = JSON.parse(readFileSync(repoPath("docs/design/insights/status-tokens.json"), "utf8")) as { blocks: Record<string, Record<string, string>> };
   it("keeps the per-theme hex table identical to status-tokens.json", () => {
-    for (const theme of ["light", "dark", "compact"] as const) expect(STATUS_HEX[theme]).toEqual(mirror.blocks[theme]);
+    for (const theme of ["light", "dark"] as const) expect(STATUS_HEX[theme]).toEqual(mirror.blocks[theme]);
   });
   it.each(statusLevels)("keeps the %s light fallback, thresholdHex and the light mark equal", (level) => {
     const expected = mirror.blocks.light[`--gamma-status-${level}`];
@@ -42,7 +42,6 @@ describe("status hex mirror", () => {
   });
   it("swatches the requested appearance for a status-only threshold", () => {
     expect(thresholdHex({ status: "critical" }, "dark")).toBe(mirror.blocks.dark["--gamma-status-critical"]);
-    expect(thresholdHex({ status: "critical" }, "compact")).toBe(mirror.blocks.compact["--gamma-status-critical"]);
   });
   it("uses the text token for text and keeps a hex override as authored", () => {
     expect(thresholdText({ status: "warning" })).toBe("var(--gamma-status-warning-text)");

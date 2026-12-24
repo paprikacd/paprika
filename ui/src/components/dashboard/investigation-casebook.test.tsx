@@ -5,9 +5,11 @@ import {
   InvestigationCasebook,
   type CasebookClient,
 } from "@/components/dashboard/investigation-casebook"
+import { casebookSay, curvesOf, keptOf, placeEvidence } from "@/components/dashboard/casebook-words"
 import {
   CasebookCaptureState,
   CasebookDetail,
+  CasebookEvidenceItem,
   CasebookEvidenceKind,
   CasebookNoteKind,
   CasebookSignalState,
@@ -171,57 +173,45 @@ describe("InvestigationCasebook", () => {
       />
     )
 
-    expect(
-      (await screen.findAllByText("Saved partial snapshot")).length
-    ).toBeGreaterThanOrEqual(1)
-    expect(screen.getByText(/72 metric observations/)).toBeInTheDocument()
-    expect(
-      screen.getByText(/12 timestamps × 3 series × 2 cohorts/)
-    ).toBeInTheDocument()
+    expect(await screen.findByText("Saved partial snapshot")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Checkout release investigation" })).toBeInTheDocument()
+    expect(screen.getByText("72 points")).toHaveTextContent("12 moments, 3 series, 2 groups")
     expect(screen.getByText("5 traces")).toBeInTheDocument()
-    expect(
-      screen.getByText(/Logs not captured — Source unavailable/)
-    ).toBeInTheDocument()
+    expect(screen.getByText("No logs")).toHaveTextContent("Source unavailable")
 
-    // Distinct editable note types
-    expect(screen.getByText("Observation")).toBeInTheDocument()
-    expect(screen.getByText("Candidate explanation")).toBeInTheDocument()
-    expect(screen.getByText("Next action")).toBeInTheDocument()
+    // Notes keep their kinds apart
+    expect(screen.getByText("Seen")).toBeInTheDocument()
+    expect(screen.getByText("Maybe")).toBeInTheDocument()
+    expect(screen.getByText("Next")).toBeInTheDocument()
 
-    // Immutability & schematic disclaimer
-    expect(screen.getByText("Immutable (saved snapshot)")).toBeInTheDocument()
-    expect(
-      screen.getByText(/Topology is not part of this saved capture/i)
-    ).toBeInTheDocument()
+    // What cannot change, and what is not known
+    expect(screen.getByText(/it will not be refreshed/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole("button", { name: "Around it" }))
+    expect(screen.getByText("checkout, checkout-api, checkout-worker")).toBeInTheDocument()
+    expect(screen.getByText(/is not part of what was kept/i)).toBeInTheDocument()
 
-    // Selecting a different evidence item restores its recorded identity/revision in inspector
-    const table = screen.getByRole("table", {
-      name: "Captured immutable evidence",
-    })
-    fireEvent.click(within(table).getByText("traces.checkout.flow"))
-    expect(screen.getByText("5 slow spans captured")).toBeInTheDocument()
+    // Another piece of evidence shows its own recorded identity and revision
+    const evidence = () => screen.getByTestId("casebook-evidence")
+    expect(evidence()).toHaveTextContent("metrics.checkout.latency")
+    fireEvent.click(screen.getByRole("button", { name: /5 slow spans captured/ }))
+    expect(evidence()).toHaveTextContent("traces.checkout.flow")
+    expect(evidence()).toHaveTextContent("d4c9e7b")
 
-    // Compare with current opens a separate live comparison without rewriting the saved capture
-    fireEvent.click(
-      screen.getByRole("button", { name: /Compare with current/i })
-    )
-    expect(
-      await screen.findByText("Separate current observation")
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText(/does not overwrite or refresh the saved immutable capture/i)
-    ).toBeInTheDocument()
+    // Comparing with now stands apart and does not rewrite the saved capture
+    fireEvent.click(screen.getByRole("button", { name: "Compare with now" }))
+    const now = await screen.findByRole("region", { name: "Compared with now" })
+    expect(now).toHaveTextContent("Live checkout healthy (0 active findings)")
+    expect(now).toHaveTextContent("Still on commit f7b4d6a")
+    expect(now).toHaveTextContent(/does not overwrite or refresh the saved immutable capture/i)
     expect(client.saveInvestigationCasebookNotes).not.toHaveBeenCalled()
 
-    // Adding an editable note calls saveInvestigationCasebookNotes with expectedRevision
-    fireEvent.click(screen.getByRole("button", { name: /Add note/i }))
-    const form = screen.getByRole("form", {
-      name: /Add editable casebook note/i,
-    })
-    fireEvent.change(within(form).getByLabelText(/Note type/i), {
+    // A note is saved against the revision it was written on
+    fireEvent.click(screen.getByRole("button", { name: "Add a note" }))
+    const form = screen.getByRole("form", { name: "Add a note" })
+    fireEvent.change(within(form).getByLabelText("Kind of note"), {
       target: { value: String(CasebookNoteKind.NEXT_ACTION) },
     })
-    fireEvent.change(within(form).getByLabelText(/Note text/i), {
+    fireEvent.change(within(form).getByLabelText("The note"), {
       target: { value: "Verify canary rollback window." },
     })
     fireEvent.click(within(form).getByRole("button", { name: "Save note" }))
@@ -229,6 +219,10 @@ describe("InvestigationCasebook", () => {
     await vi.waitFor(() => {
       expect(client.saveInvestigationCasebookNotes).toHaveBeenCalledTimes(1)
     })
+    const saved = vi.mocked(client.saveInvestigationCasebookNotes).mock.calls[0][0]
+    expect(saved.expectedRevision).toBe(1)
+    expect(saved.notes).toHaveLength(4)
+    expect(saved.notes?.[3]).toMatchObject({ body: "Verify canary rollback window.", linkedEvidenceId: "ev-traces" })
   })
 
   it("opens incompatible historical schemas in read-only fallback mode", async () => {
@@ -259,7 +253,38 @@ describe("InvestigationCasebook", () => {
       await screen.findByText(/unsupported schema version 9/i)
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole("button", { name: /Add note/i })
+      screen.queryByRole("button", { name: /Add a note/i })
     ).not.toBeInTheDocument()
+  })
+
+  it("says how much time is held and that something is missing", () => {
+    const detail = canonicalCasebook()
+    expect(casebookSay(detail)).toMatch(/^12 minutes from .*, held as they were: 2 pieces of evidence\. Not everything could be captured\.$/)
+    expect(keptOf(detail.capture?.manifest).map(({ tone, label }) => [tone, label])).toEqual([
+      ["healthy", "72 points"],
+      ["healthy", "5 traces"],
+      ["degraded", "No logs"],
+    ])
+  })
+
+  it("keeps stops in their order in time and apart from each other", () => {
+    const item = (evidenceId: string, seconds: number) =>
+      new CasebookEvidenceItem({ evidenceId, selectedTimeUnixMs: BigInt(1_000_000 + seconds * 1000) })
+    const placed = placeEvidence([item("late", 90), item("b", 50), item("a", 50), item("early", 10)], 1_000_000n, 1_100_000n)
+    expect(placed.map(({ item: own }) => own.evidenceId)).toEqual(["early", "b", "a", "late"])
+    placed.slice(1).forEach((stop, index) => expect(stop.at - placed[index].at).toBeGreaterThan(0.08))
+    placed.forEach(({ at }) => expect(at > 0 && at < 1).toBe(true))
+  })
+
+  it("draws only points that were saved with a value", () => {
+    const point = (seconds: number, value: number, hasValue = true) => ({
+      occurredAtUnixMs: BigInt(1_000_000 + seconds * 1000), series: "p95", cohort: "new", value, hasValue,
+    })
+    const [curve, ...others] = curvesOf(
+      new CasebookEvidenceItem({ points: [point(20, 7), point(10, 5), point(15, 0, false)] }), 1_000_000n, 1_100_000n
+    )
+    expect(others).toHaveLength(0)
+    expect(curve).toEqual({ name: "p95, new", points: [{ at: 0.1, value: 5 }, { at: 0.2, value: 7 }] })
+    expect(curvesOf(new CasebookEvidenceItem({ points: [point(20, 7)] }), 1_000_000n, 1_100_000n)).toEqual([])
   })
 })

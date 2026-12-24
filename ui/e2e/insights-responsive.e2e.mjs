@@ -1,4 +1,4 @@
-import { applyWidgetChanges, activateDashboardAction, chooseDashboardSetting, openDashboardEditor, selectGammaOption, dashboardEditButton, dashboardSaveButton } from "./gamma-controls.mjs"
+import { applyWidgetChanges, activateDashboardAction, chooseDashboardSetting, openDashboardEditor, selectGammaOption, dashboardEditButton, dashboardSaveButton, openInsightsPlace, openFromLibrary } from "./gamma-controls.mjs"
 // Run from ui/ against a fresh production export or development server:
 // INSIGHTS_E2E_URL=http://127.0.0.1:3015 node e2e/insights-responsive.e2e.mjs
 // Responsive and interaction tests use fresh browser contexts. The tooltip
@@ -81,7 +81,7 @@ const unavailable = () => heatmap().getByRole("button", { name: /worker-west: 0.
 async function heatmapStyle() {
   await editing()
   await page.getByRole("button", { name: "Edit Service health", exact: true }).click()
-  await editor().getByRole("tab", { name: "Style", exact: true }).click()
+  await editor().getByRole("tab", { name: "Look", exact: true }).click()
 }
 async function applyWidget() {
   await editor().getByRole("button", { name: "Apply changes", exact: true }).click()
@@ -115,12 +115,6 @@ async function geometry(width, withEditor, original) {
       mode: canvas.getAttribute("data-layout-mode"),
       canvas: rect(canvas),
       panel: panel ? { ...rect(panel), overflow: panel.scrollWidth - panel.clientWidth } : null,
-      topbar: {
-        breadcrumb: rect(document.querySelector('[aria-label="Toggle sidebar"]').parentElement),
-        // paprika-charts moved Copy dashboard link and the theme out of the topbar; its right side is now the optional
-        // Linked dashboards row.
-        links: document.querySelector('[aria-label="Linked dashboards"]') ? rect(document.querySelector('[aria-label="Linked dashboards"]')) : null,
-      },
       heatmap: (() => {
         const group = document.querySelector('[role="group"][aria-label="Service health heatmap"]')
         return group ? { ...rect(group), scrollHeight: group.scrollHeight, clientHeight: group.clientHeight,
@@ -138,7 +132,6 @@ async function geometry(width, withEditor, original) {
   })
   const where = `${width}px ${withEditor ? "with editor" : "view mode"}`
   assert.ok(result.overflow <= 1, `${where}: page overflowed by ${result.overflow}px; ${JSON.stringify(result.overflowElements)}`)
-  if (result.topbar.links) assert.ok(result.topbar.breadcrumb.x + result.topbar.breadcrumb.width <= result.topbar.links.x + 1, `${where}: breadcrumb overlaps the linked dashboards`)
   assert.equal(result.widgets.length, withEditor ? 1 : original.widgets.length, `${where}: focus shows only the selected chart; the dashboard shows every widget`)
   for (const widget of result.widgets) {
     const definition = original.widgets.find((item) => item.id === widget.id)
@@ -336,7 +329,7 @@ try {
     await manager.getByRole("button", { name: "Review import", exact: true }).click()
     await manager.getByRole("button", { name: "Import 1 as new", exact: true }).click()
     await manager.getByRole("status").getByText(/^1 dashboard decisions? completed\./).waitFor()
-    await page.getByRole("navigation", { name: "Dashboard library" }).getByRole("button", { name: imported.title, exact: true }).click()
+    await openFromLibrary(page, imported.title)
     const restored = await document()
     assert.notEqual(restored.id, original.id)
     assert.deepEqual(restored.widgets, exported.widgets)
@@ -354,16 +347,17 @@ try {
     observe(target)
     activePage = target
     await target.goto(`${baseURL}/dashboard/insights/?example=1`, { waitUntil: "networkidle" })
-    await target.getByRole("button", { name: "Toggle sidebar", exact: true }).click()
-    const navigation = target.getByRole("dialog", { name: "Insights navigation", exact: true })
-    const lastAction = navigation.getByRole("button", { name: "Dashboard as code", exact: true })
+    await target.getByRole("button", { name: "Open navigation", exact: true }).click()
+    const navigation = target.getByRole("dialog", { name: "Fleet navigation", exact: true })
+    const lastAction = navigation.getByRole("link", { name: "Connected agents", exact: true })
     await lastAction.scrollIntoViewIfNeeded()
-    assert.ok(await navigation.evaluate((el) => el.scrollTop > 0), "Short navigation must scroll to its lower actions")
+    assert.ok(await navigation.getByRole("navigation", { name: "Fleet sections", exact: true }).evaluate((el) => el.scrollTop > 0), "Short navigation must scroll to its lower stops")
     const actionBounds = await lastAction.boundingBox()
     assert.ok(actionBounds.y >= 0 && actionBounds.y + actionBounds.height <= 390, "Last navigation action must be visible and reachable")
     await target.screenshot({ path: resolve(output, "dashboard-responsive-landscape-navigation.png"), fullPage: true })
-    await lastAction.click()
+    await navigation.getByRole("button", { name: "Close navigation", exact: true }).click()
     await navigation.waitFor({ state: "hidden" })
+    await chooseDashboardSetting(target, "Dashboard as code")
     await target.getByRole("button", { name: "Close source editor", exact: true }).click()
     await target.getByRole("button", { name: "Choose custom time range", exact: true }).click()
     const range = target.getByRole("region", { name: "Custom time range", exact: true })
@@ -488,16 +482,19 @@ async function documentIn(target) {
   await settle(target)
   return value
 }
-// Side panels sit beside the canvas. Opening one must keep the wide grid, its drag handles and the tiles themselves,
-// and it must not query again. The sidebar yields only while a panel needs its room, and returns when the panel closes.
-const builderPanels = ["Manage dashboards", "Code", "Build with AI", "Data sources", "Add widget", "Examples"]
+// Side panels sit beside the canvas. Opening one must keep the tiles themselves and must not query again. The console's
+// menu does not fold, so the wide grid and its drag handles stay only where the viewport has the room: from 1550px for a
+// 342px panel. Under that the canvas is compact while a panel is open, and wide again when it closes.
+const builderPanels = ["Manage dashboards", "Code", "Build with AI", "Add widget", "Examples"]
 const panelBar = (target) => target.locator('[aria-label="Builder panel"]')
 // paprika-charts moved Manage, Build with AI and the toolbar's Code button into the Dashboard settings menu.
 const settingsPanels = { "Manage dashboards": "Manage dashboards", "Build with AI": "Build with AI", Code: "Dashboard as code" }
 async function openPanel(target, name) {
-  const loose = name === "Data sources" || name === "Examples"
   if (settingsPanels[name]) await chooseDashboardSetting(target, settingsPanels[name])
-  else await target.getByRole("button", { name: loose ? new RegExp(`^${name}`) : name, exact: !loose }).first().click()
+  else {
+    if (name === "Examples") await openInsightsPlace(target, "Dashboards")
+    await target.getByRole("button", { name, exact: true }).first().click()
+  }
   await panelBar(target).waitFor()
   await stableGeometry(target)
 }
@@ -515,7 +512,6 @@ async function canvasState(target) {
       canvas: Math.round(canvas.getBoundingClientRect().width),
       handles: document.querySelectorAll(".insights-drag-handle").length,
       panel: panel ? Math.round(panel.getBoundingClientRect().width) : 0,
-      sidebar: !!document.querySelector("#insights-navigation"),
       overflow: document.documentElement.scrollWidth - innerWidth,
     }
   })
@@ -533,9 +529,9 @@ await panelPage.goto(`${baseURL}/dashboard/insights/?example=1`, { waitUntil: "n
 await dashboardEditButton(panelPage).click().catch(() => {})
 await settle(panelPage)
 
-await check("every side panel keeps the wide canvas and its drag handles at 1280, 1512 and 1600", async () => {
+await check("every side panel keeps the wide canvas and its drag handles at 1560, 1600 and 1760", async () => {
   const evidence = []
-  for (const width of [1512, 1280, 1600]) {
+  for (const width of [1600, 1560, 1760]) {
     await resizeCanvasHost(panelPage, width)
     await editIn(panelPage)
     const before = await canvasState(panelPage)
@@ -554,21 +550,20 @@ await check("every side panel keeps the wide canvas and its drag handles at 1280
   return { checked: evidence.length, evidence }
 })
 
-// paprika-charts narrowed the shell gutters by 16 px in all, so both breakpoints moved down 16 px (from 1270 and 1368).
-await check("the wide grid starts at 1254px for Manage and at 1352px for the 440px Code panel", async () => {
+await check("the wide grid starts at 1550px for Manage and at 1648px for the 440px Code panel", async () => {
   const rows = []
-  for (const [width, name] of [[1253, "Manage dashboards"], [1254, "Manage dashboards"], [1351, "Code"], [1352, "Code"]]) {
+  for (const [width, name] of [[1549, "Manage dashboards"], [1550, "Manage dashboards"], [1647, "Code"], [1648, "Code"]]) {
     await resizeCanvasHost(panelPage, width)
     await openPanel(panelPage, name)
     rows.push({ width, name, ...(await canvasState(panelPage)) })
     await closePanel(panelPage)
   }
   const row = (width, name) => rows.find((item) => item.width === width && item.name === name)
-  assert.equal(row(1253, "Manage dashboards").mode, "compact", "Manage must not keep the wide grid at 1253px")
-  assert.equal(row(1254, "Manage dashboards").mode, "wide", "Manage must keep the wide grid at 1254px")
-  assert.equal(row(1351, "Code").panel, 342, "Code narrows to the standard panel below 1352px")
-  assert.equal(row(1351, "Code").mode, "wide", "Narrowed Code keeps the wide grid at 1351px")
-  assert.equal(row(1352, "Code").panel, 440, "Code takes its 440px width from 1352px")
+  assert.equal(row(1549, "Manage dashboards").mode, "compact", "Manage must not keep the wide grid at 1549px")
+  assert.equal(row(1550, "Manage dashboards").mode, "wide", "Manage must keep the wide grid at 1550px")
+  assert.equal(row(1647, "Code").panel, 342, "Code narrows to the standard panel below 1648px")
+  assert.equal(row(1647, "Code").mode, "wide", "Narrowed Code keeps the wide grid at 1647px")
+  assert.equal(row(1648, "Code").panel, 440, "Code takes its 440px width from 1648px")
   return rows
 })
 
@@ -610,35 +605,11 @@ await check("panel open and close keep tile nodes and issue no queries on a live
   }
 })
 
-await check("the sidebar yields to a panel that needs its room and returns on close, unless the user hid it", async () => {
-  await resizeCanvasHost(panelPage, 1512)
-  const toggle = panelPage.getByRole("button", { name: "Toggle sidebar", exact: true })
-  assert.equal(await toggle.getAttribute("aria-expanded"), "true", "Sidebar starts open at 1512px")
-  await openPanel(panelPage, "Code")
-  assert.equal(await toggle.getAttribute("aria-expanded"), "false", "Code needs the room, so the sidebar yields")
-  assert.equal((await canvasState(panelPage)).sidebar, false, "A yielded sidebar is not in the layout")
-  await closePanel(panelPage)
-  assert.equal(await toggle.getAttribute("aria-expanded"), "true", "Closing Code restores the sidebar")
-  assert.equal((await canvasState(panelPage)).sidebar, true)
-  await openPanel(panelPage, "Manage dashboards")
-  assert.equal(await toggle.getAttribute("aria-expanded"), "true", "Manage fits beside the open sidebar at 1512px")
-  await closePanel(panelPage)
-  // A sidebar the user hid stays hidden through panels, and returns only when the user shows it.
-  await toggle.click()
-  assert.equal(await toggle.getAttribute("aria-expanded"), "false")
-  await openPanel(panelPage, "Code")
-  await closePanel(panelPage)
-  assert.equal(await toggle.getAttribute("aria-expanded"), "false", "A sidebar the user hid is not reopened by a panel")
-  await toggle.click()
-  assert.equal(await toggle.getAttribute("aria-expanded"), "true")
-  return { restoredAfterCode: true, userHiddenStaysHidden: true }
-})
-
 await check("a canvas between 880 and 960px keeps the mode it already shows while a panel is open", async () => {
-  await resizeCanvasHost(panelPage, 1400)
+  await resizeCanvasHost(panelPage, 1696)
   await openPanel(panelPage, "Manage dashboards")
   const steps = []
-  for (const width of [1400, 1300, 1250, 1300, 1400, 1300]) {
+  for (const width of [1696, 1596, 1546, 1596, 1696, 1596]) {
     await resizeCanvasHost(panelPage, width)
     steps.push({ width, ...(await canvasState(panelPage)) })
   }
@@ -656,7 +627,7 @@ await check("layout moves from the inspector work on the compact canvas, which i
   const before = (await documentIn(panelPage)).widgets.find((item) => item.title === "Service health").layout
   await panelPage.getByRole("button", { name: "Edit Service health", exact: true }).click()
   const editorRegion = panelPage.getByRole("region", { name: "Widget editor" })
-  await editorRegion.getByRole("tab", { name: "Layout", exact: true }).click()
+  await editorRegion.getByRole("tab", { name: "Size and place", exact: true }).click()
   const moves = ["left", "right", "up", "down"].map((direction) => editorRegion.getByRole("button", { name: `Move widget ${direction}`, exact: true }))
   const enabled = []
   for (const [index, button] of moves.entries()) if (await button.isEnabled()) enabled.push(["left", "right", "up", "down"][index])
@@ -727,32 +698,31 @@ await check("at 390px touch, the tile menu duplicates and removes a widget witho
   return { start }
 })
 
-// Focus, Explore, the Compact view rail, resizing while a panel is open, and a sidebar the user showed over a panel.
+// Focus, Explore, Compact view, and resizing while a panel is open.
 async function focusedOpenerName(target) {
   return target.evaluate(() => document.activeElement?.dataset?.panelOpener ?? null)
 }
-await check("focus returns to the control that opened a panel after the sidebar yields", async () => {
+await check("focus returns to the control that opened a panel", async () => {
   const rows = []
-  for (const [width, name, opener] of [[1280, "Data sources", "providers"], [1512, "Examples", "examples"], [1280, "Examples", "examples"], [1280, "Dashboard as code", "source"]]) {
+  for (const [width, name, opener] of [[1280, "Manage dashboards", "dashboard-settings"], [1600, "Code", "dashboard-settings"], [1280, "Add widget", "add"]]) {
     await resizeCanvasHost(panelPage, width)
     await openPanel(panelPage, name)
-    const yielded = (await canvasState(panelPage)).sidebar === false
     await closePanel(panelPage)
     const focused = await focusedOpenerName(panelPage)
-    rows.push({ width, name, yielded, focused })
+    rows.push({ width, name, focused })
     assert.equal(focused, opener, `${width}px ${name}: closing must return focus to the ${opener} control, not the body`)
   }
   return rows
 })
 
 await check("Explore and back keep an open panel, the wide grid and its drag handles", async () => {
-  await resizeCanvasHost(panelPage, 1512)
+  await resizeCanvasHost(panelPage, 1600)
   await editIn(panelPage)
   await openPanel(panelPage, "Manage dashboards")
   const before = await canvasState(panelPage)
-  await panelPage.locator("#insights-navigation").getByRole("button", { name: /^Explore/ }).click()
+  await openInsightsPlace(panelPage, "Explore")
   await settle(panelPage)
-  await panelPage.locator("#insights-navigation").getByRole("button", { name: /^Dashboards/ }).click()
+  await panelPage.getByRole("region", { name: "Data source explorer", exact: true }).getByRole("button", { name: "Dashboard", exact: true }).click()
   await stableGeometry(panelPage)
   const after = await canvasState(panelPage)
   assert.equal(after.mode, "wide", `Returning from Explore must keep the wide grid, got ${after.canvas}px`)
@@ -762,78 +732,54 @@ await check("Explore and back keep an open panel, the wide grid and its drag han
   return { before, after }
 })
 
-for (const theme of ["dark", "light"]) await check(`the compact rail yields to a panel and returns when it closes in ${theme}, keeping the wide grid from 1246px`, async () => {
-  const dark = await browser.newContext({ viewport: { width: 1280, height: 1050 }, reducedMotion: "reduce", timezoneId: "UTC" })
-  await dark.addInitScript(theme => { localStorage.setItem("paprika-insights-theme", theme); localStorage.setItem("paprika-insights-compact-view", "true") }, theme)
-  const target = await dark.newPage()
+for (const theme of ["dark", "light"]) await check(`Compact view keeps the wide grid beside a panel from 1550px in ${theme}`, async () => {
+  const dense = await browser.newContext({ viewport: { width: 1600, height: 1050 }, reducedMotion: "reduce", timezoneId: "UTC" })
+  await dense.addInitScript(theme => { localStorage.setItem("paprika-insights-theme", theme); localStorage.setItem("paprika-insights-compact-view", "true") }, theme)
+  const target = await dense.newPage()
   observe(target)
   try {
     await target.goto(`${baseURL}/dashboard/insights/?example=1`, { waitUntil: "networkidle" })
     await settle(target)
-    const rail = target.locator("#insights-navigation")
     assert.equal(await target.evaluate(() => document.querySelector("[data-compact-shell]") !== null), true, "Compact view must apply the desktop shell")
     const rows = []
-    for (const width of [1246, 1240]) {
+    for (const width of [1550, 1549]) {
       await resizeCanvasHost(target, width)
-      await openPanel(target, "Data sources")
+      await openPanel(target, "Manage dashboards")
       rows.push({ width, ...(await canvasState(target)) })
       await closePanel(target)
     }
-    assert.equal(rows[0].mode, "wide", "Compact view keeps the wide grid from 1246px")
-    assert.equal(rows[1].mode, "compact", "Compact view drops to compact at 1240px")
-    assert.equal(await rail.count() > 0, true, "The rail returns when the panel closes")
-    await resizeCanvasHost(target, 1280)
-    await openPanel(target, "Data sources")
-    assert.equal(await rail.count(), 0, "The compact rail yields while the panel needs its room")
-    assert.equal(await target.getByRole("button", { name: "Toggle sidebar", exact: true }).getAttribute("aria-expanded"), "false")
-    await closePanel(target)
-    assert.equal(await focusedOpenerName(target), "providers", "Focus returns to the rail's Data sources control")
-    // Build with AI turns editing on, which leaves Compact view. The sidebar is then planned again, before paint.
+    assert.equal(rows[0].mode, "wide", "Compact view keeps the wide grid from 1550px")
+    assert.equal(rows[1].mode, "compact", "Compact view drops to compact at 1549px")
+    // Build with AI turns editing on, which leaves Compact view. The canvas is then planned again, before paint.
+    await resizeCanvasHost(target, 1600)
     await chooseDashboardSetting(target, "Build with AI")
     await stableGeometry(target)
     const ai = await canvasState(target)
     assert.equal(ai.mode, "wide", `Build with AI from Compact view keeps the wide grid, got ${ai.canvas}px`)
     assert.ok(ai.handles > 0, "Editing from Build with AI offers drag handles")
     await closePanel(target)
-    return rows.concat([{ width: 1280, ai }])
+    return rows.concat([{ width: 1600, ai }])
   } finally {
-    await dark.close()
+    await dense.close()
   }
 })
 
-await check("resizing with a panel open re-plans the sidebar and the canvas stays wide", async () => {
-  await resizeCanvasHost(panelPage, 1512)
+await check("resizing with a panel open re-plans the panel and the canvas stays wide", async () => {
+  await resizeCanvasHost(panelPage, 1600)
   await editIn(panelPage)
   await openPanel(panelPage, "Code")
   const steps = []
-  for (const width of [1512, 1600, 1280, 1300]) {
+  for (const width of [1600, 1760, 1560, 1580]) {
     await resizeCanvasHost(panelPage, width)
     steps.push({ width, ...(await canvasState(panelPage)) })
   }
   assert.ok(steps.every((step) => step.mode === "wide" && step.handles > 0), `Resizing must keep the wide grid: ${JSON.stringify(steps)}`)
-  assert.equal(steps[1].sidebar, true, "At 1600px the room returns the sidebar beside the Code panel")
-  assert.equal(steps[2].sidebar, false, "At 1280px the sidebar yields again")
-  assert.equal(steps[2].panel, 342, "At 1280px the Code panel uses the standard width")
+  assert.equal(steps[1].panel, 440, "At 1760px the Code panel takes its wide width")
+  assert.equal(steps[2].panel, 342, "At 1560px the Code panel uses the standard width")
   await closePanel(panelPage)
   return steps
 })
 
-await check("a sidebar the user showed over a panel is not collapsed again by resizing", async () => {
-  await resizeCanvasHost(panelPage, 1280)
-  await openPanel(panelPage, "Manage dashboards")
-  const toggle = panelPage.getByRole("button", { name: "Toggle sidebar", exact: true })
-  assert.equal((await canvasState(panelPage)).sidebar, false, "At 1280px Manage yields the sidebar")
-  await toggle.click()
-  await stableGeometry(panelPage)
-  const shown = await canvasState(panelPage)
-  assert.equal(shown.sidebar, true, "The user's show overrides the yield")
-  await resizeCanvasHost(panelPage, 1300)
-  const resized = await canvasState(panelPage)
-  assert.equal(resized.sidebar, true, "Resizing does not collapse the sidebar the user showed")
-  assert.equal(await toggle.getAttribute("aria-expanded"), "true")
-  await closePanel(panelPage)
-  return { shown, resized }
-})
   assert.deepEqual(pageErrors, [], "Responsive browser sessions must not have unhandled errors")
   console.log(`\n${reports.length} responsive integration checks passed.`)
 } finally {

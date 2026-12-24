@@ -2,10 +2,7 @@ import { describe, expect, it, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 
-import type { PipelineStepNode } from "@/components/dashboard/pipeline-dag-node"
-
 const layoutSpy = vi.fn()
-const capturedNodes: PipelineStepNode[][] = []
 
 vi.mock("@dagrejs/dagre", async () => {
   const actual = await vi.importActual<typeof import("@dagrejs/dagre")>("@dagrejs/dagre")
@@ -17,31 +14,6 @@ vi.mock("@dagrejs/dagre", async () => {
     },
   }
 })
-
-// xyflow needs a real viewport to lay anything out. The mock keeps the
-// contract that matters here — the nodes the component decided to draw, and
-// the node component it drew them with.
-vi.mock("@xyflow/react", () => ({
-  ReactFlow: ({
-    nodes,
-    nodeTypes,
-  }: {
-    nodes: PipelineStepNode[]
-    nodeTypes: Record<string, React.ComponentType<{ id: string; data: unknown }>>
-  }) => {
-    capturedNodes.push(nodes)
-    return (
-      <div data-testid="react-flow">
-        {nodes.map((node) => {
-          const NodeComponent = nodeTypes[node.type ?? ""]
-          return <NodeComponent key={node.id} id={node.id} data={node.data} />
-        })}
-      </div>
-    )
-  },
-  Handle: () => null,
-  Position: { Top: "top", Bottom: "bottom" },
-}))
 
 import { MAX_DAG_NODES, PipelineDAG } from "@/components/dashboard/pipeline-dag"
 import { Step, StepStatus } from "@/gen/paprika/v1/api_pb"
@@ -85,7 +57,7 @@ function renderDag(props: Partial<Parameters<typeof PipelineDAG>[0]> = {}) {
 describe("PipelineDAG", () => {
   it("names the graph so it can be found by assistive technology", () => {
     renderDag()
-    expect(screen.getByRole("group", { name: "Step graph" })).toBeInTheDocument()
+    expect(screen.getByRole("group", { name: "Steps" })).toBeInTheDocument()
   })
 
   it("draws one operable button per step, carrying its phase in words", () => {
@@ -102,7 +74,7 @@ describe("PipelineDAG", () => {
 
   it("shows the elapsed time of a running step", () => {
     renderDag()
-    expect(screen.getByText(/test-runner:3\.2 · 1m 06s/)).toBeInTheDocument()
+    expect(screen.getByText("1m 06s")).toBeInTheDocument()
   })
 
   it("selects a step from the keyboard", async () => {
@@ -128,7 +100,18 @@ describe("PipelineDAG", () => {
     )
     renderDag({ steps: many, stepStatuses: [] })
     expect(screen.getAllByRole("button")).toHaveLength(MAX_DAG_NODES)
-    expect(screen.getByText("12 further steps not drawn")).toBeInTheDocument()
+    expect(screen.getByText("12 more steps are not drawn.")).toBeInTheDocument()
+  })
+
+  it("draws solid line as far as the run got, and hollow line after it", () => {
+    const { container } = renderDag({
+      steps: [...steps, new Step({ name: "deploy", depends: ["unit-test"] })],
+    })
+    expect(container.querySelectorAll('[data-flow-link="done"]')).toHaveLength(3)
+    expect(container.querySelectorAll('[data-flow-link="ahead"]')).toHaveLength(1)
+    expect(container.querySelector('[data-station="live"]')?.closest("button")).toHaveAccessibleName(
+      expect.stringContaining("unit-test"),
+    )
   })
 
   it("does not rerun dagre layout on elapsed-time refresh ticks (#266)", () => {
@@ -146,24 +129,5 @@ describe("PipelineDAG", () => {
       />
     )
     expect(layoutSpy).toHaveBeenCalledTimes(1)
-  })
-
-  it("uses persisted authored positions without invoking dagre auto-layout (#266)", () => {
-    layoutSpy.mockClear()
-    capturedNodes.length = 0
-
-    renderDag({
-      persistedPositions: {
-        checkout: { x: 100, y: 40 },
-        build: { x: 240, y: 160 },
-        "unit-test": { x: 380, y: 280 },
-      },
-    })
-
-    expect(layoutSpy).toHaveBeenCalledTimes(0)
-    const latest = capturedNodes[capturedNodes.length - 1]
-    expect(latest.find((n) => n.id === "checkout")?.position).toEqual({ x: 100, y: 40 })
-    expect(latest.find((n) => n.id === "build")?.position).toEqual({ x: 240, y: 160 })
-    expect(latest.find((n) => n.id === "unit-test")?.position).toEqual({ x: 380, y: 280 })
   })
 })

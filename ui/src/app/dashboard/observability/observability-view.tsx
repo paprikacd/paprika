@@ -1,41 +1,32 @@
 "use client"
 
 import type { PromiseClient } from "@connectrpc/connect"
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, type UseQueryResult } from "@tanstack/react-query"
 import Link from "next/link"
-import { useMemo, useSyncExternalStore } from "react"
+import { useMemo, useState, useSyncExternalStore } from "react"
 
-import { ProviderLibrary } from "@/app/dashboard/observability/provider-library"
-import { Blueprint, BoardHeader } from "@/components/ui/blueprint"
+import { ProviderLibrary, useProviderTypes } from "@/app/dashboard/observability/provider-library"
+import { LineRule } from "@/components/line/line-link"
+import { PageHead } from "@/components/line/page-head"
+import { PickTabs, Roster, RosterCell, RosterHead, RosterName, RosterRow, RosterTools } from "@/components/line/roster"
+import { Section } from "@/components/line/section"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
+import { SearchField } from "@/components/ui/search-field"
+import { Seg } from "@/components/ui/seg"
 import { StatusPill } from "@/components/ui/status-chip"
-import { Tooltip } from "@/components/ui/tooltip"
 import type { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import { DataState } from "@/gen/paprika/v1/api_pb"
 import { getFleetClient } from "@/lib/fleet-client"
 import type { StatusTone } from "@/lib/status-tone"
+import { cn } from "@/lib/utils"
 
 /**
- * Observability, as three independent surfaces.
+ * Where Paprika reads signals from.
  *
- * The library board (00) is the gateway's catalog of provider types plus the
- * onboarding wizard that creates ObservabilityProvider CRs from it. It is
- * gateway data and follows the degraded-mode contract: a non-OK `DataState`
- * renders the server's `unavailableReason` verbatim instead of an empty
- * grid. The wizard itself lives in `provider-library.tsx`.
- *
- * The providers board (01) lists the ObservabilityProvider CRs this server
- * can read. It is ordinary inventory — it works whether or not the
- * observability gateway is wired in, because the CRs live on the api-server's
- * own cluster.
- *
- * The usage board (02) is different: its numbers come from the gateway
- * process, over a connection the api-server may not have.
- * `GetObservabilityUsage` answers that with a `DataState` — when it is not
- * `OK` the response carries no tool rows at all, and under the degraded-mode
- * contract the board then renders the server's own `unavailableReason`
- * sentence verbatim rather than a table of zeros. An empty list and an
- * unavailable gateway read identically on the wire; the state field is what
- * keeps them apart.
+ * The sources are ObservabilityProvider records on the API server's own
+ * cluster, so the list works whether or not the observability gateway is
+ * there. The kinds of source and the count of what agents asked come from the
+ * gateway. Each of those says so in the server's own words when it is missing.
  */
 
 export type ObservabilityClient = Pick<
@@ -82,254 +73,127 @@ export function ObservabilityView({ client }: ObservabilityViewProps) {
     () => "",
   )
 
+  const [adding, setAdding] = useState(false)
+  const [pick, setPick] = useState<SourcePick>("all")
+  const [search, setSearch] = useState("")
+  const kinds = useProviderTypes(resolved)
+  const kindCount = kinds.data?.state === DataState.OK ? kinds.data.types.length : undefined
+
   const items = providers.data?.items ?? []
+  const term = search.trim().toLowerCase()
+  const shown = items.filter(item => (pick === "all" || pickOf(item) === pick) &&
+    (!term || [item.name, item.namespace, item.type, item.endpoint].some(word => word.toLowerCase().includes(term))))
 
-  return (
-    <div className="px-5 pt-4 pb-8">
-      <header className="mb-4">
-        <p className="font-mono text-kicker tracking-[0.2em] text-steel-600 uppercase">
-          Sources
-        </p>
-        <h1 className="mt-1 font-cond text-title leading-none font-semibold tracking-[0.01em]">
-          Observability
-        </h1>
-        {items.some((item) => item.namespace === "tautau" && item.name === "tautau-podcast-prometheus") && (
-          <Link href="/dashboard/observability/tautau/" className="mt-3 inline-flex min-h-10 items-center rounded-md border border-rule px-3 text-note font-semibold hover:bg-muted">
-            tautau usage and health
-          </Link>
-        )}
-      </header>
-
-      <ProviderLibrary client={resolved} />
-
-      <div className="mt-4">
-        <Blueprint>
-          <BoardHeader
-            index="01"
-            title="Observability providers"
-            meta={
-              providers.data
-                ? `${counter.format(providers.data.total)} providers · gen ${providers.data.indexGeneration.toString()}`
-                : undefined
-            }
-          />
-          {providers.isPending ? (
-            <p
-              role="status"
-              aria-live="polite"
-              className="px-3.5 py-5 text-reason text-muted-foreground"
-            >
-              Loading observability providers.
-            </p>
-          ) : providers.isError ? (
-            <p role="alert" className="px-3.5 py-5 text-reason text-muted-foreground">
-              Paprika could not list observability providers. Nothing here is
-              missing; it is unknown.
-            </p>
-          ) : items.length === 0 ? (
-            <p role="status" className="px-3.5 py-6 text-reason text-muted-foreground">
-              No observability providers. Annotate a Service with
-              observability.paprika.io/discover=true or apply an
-              ObservabilityProvider manifest, or set one up from the provider
-              library above.
-            </p>
-          ) : (
-            <table
-              aria-label="Observability providers"
-              className="w-full border-collapse text-left"
-            >
-              <thead>
-                <tr className="bg-inset">
-                  {["Provider", "Type", "Signals", "Endpoint", "State", "Discovered"].map(
-                    (heading) => (
-                      <th key={heading} scope="col" className={cellHeadClass()}>
-                        {heading}
-                      </th>
-                    )
-                  )}
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  // Keyed on the namespaced object, not the name: two providers
-                  // in different namespaces can share a name.
-                  <tr
-                    key={`${item.namespace}/${item.name}`}
-                    className="border-b border-rule-soft last:border-b-0"
-                  >
-                    <th scope="row" className="px-3.5 py-2 font-normal">
-                      <span className="block font-cond text-name font-semibold tracking-[0.02em]">
-                        {item.name}
-                      </span>
-                      <span className="block font-mono text-meta text-muted-foreground">
-                        {item.namespace}
-                      </span>
-                    </th>
-                    <td className="px-3.5 py-2 font-mono text-note text-muted-foreground">
-                      {item.type || "unknown"}
-                    </td>
-                    <td className="px-3.5 py-2">
-                      {item.signals.length === 0 ? (
-                        <span className="font-mono text-note text-muted-foreground">
-                          not reported
-                        </span>
-                      ) : (
-                        <span className="flex flex-wrap gap-1">
-                          {item.signals.map((signal) => (
-                            <StatusPill key={signal} tone="unknown" label={signal} />
-                          ))}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3.5 py-2">
-                      {item.endpoint ? (
-                        <Tooltip content={item.endpoint}>
-                          <span className="block max-w-56 truncate font-mono text-meta text-muted-foreground">
-                            {item.endpoint}
-                          </span>
-                        </Tooltip>
-                      ) : (
-                        <span className="block max-w-56 truncate font-mono text-meta text-muted-foreground">
-                          not reported
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3.5 py-2">
-                      <StatusPill
-                        tone={providerStateTone(item.state)}
-                        label={providerStateLabel(item.state)}
-                      />
-                      {item.state !== "OK" && item.reason ? (
-                        <span className="mt-1 block max-w-64 text-reason text-muted-foreground">
-                          {item.reason}
-                        </span>
-                      ) : null}
-                    </td>
-                    <td className="px-3.5 py-2">
-                      {item.discovered ? (
-                        <StatusPill tone="progressing" label="Discovered" />
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </Blueprint>
-      </div>
-
-      <div className="mt-4">
-        <Blueprint>
-          <BoardHeader
-            index="02"
-            title="Tool usage"
-            meta={
-              usage.data?.state === DataState.OK
-                ? `${counter.format(totalCalls(usage.data.tools))} calls`
-                : undefined
-            }
-          />
-          {usage.isPending ? (
-            <p
-              role="status"
-              aria-live="polite"
-              className="px-3.5 py-5 text-reason text-muted-foreground"
-            >
-              Loading tool usage.
-            </p>
-          ) : usage.isError ? (
-            <p role="alert" className="px-3.5 py-5 text-reason text-muted-foreground">
-              Paprika could not read observability tool usage. Nothing here is
-              missing; it is unknown.
-            </p>
-          ) : usage.data && usage.data.state !== DataState.OK ? (
-            // Degraded-mode contract: the server declares the surface
-            // unavailable and explains why in its own words. Per-tool counts
-            // are omitted rather than reported as zero — an empty list and an
-            // unreachable gateway are different statements.
-            <div role="status" className="px-3.5 py-5">
-              <p className="text-reason text-neutral-800">
-                {usage.data.unavailableReason ||
-                  "Observability tool usage is not available on this server."}
-              </p>
-              <p className="mt-2 font-mono text-meta text-muted-foreground">
-                Per-tool call and error counts are omitted rather than reported
-                as zero.
-              </p>
-            </div>
-          ) : usage.data && usage.data.tools.length === 0 ? (
-            <p role="status" className="px-3.5 py-6 text-reason text-muted-foreground">
-              The gateway has not recorded any tool calls yet.
-            </p>
-          ) : usage.data ? (
-            <>
-              <table
-                aria-label="Observability tool usage"
-                className="w-full border-collapse text-left"
-              >
-                <thead>
-                  <tr className="bg-inset">
-                    <th scope="col" className={cellHeadClass()}>
-                      Tool
-                    </th>
-                    <th scope="col" className={cellHeadClass(true)}>
-                      Calls
-                    </th>
-                    <th scope="col" className={cellHeadClass(true)}>
-                      Errors
-                    </th>
-                    <th scope="col" className={cellHeadClass(true)}>
-                      Error share
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {usage.data.tools.map((tool) => (
-                    <tr
-                      key={tool.name}
-                      className="border-b border-rule-soft last:border-b-0"
-                    >
-                      <th
-                        scope="row"
-                        className="px-3.5 py-2 font-mono text-console font-normal"
-                      >
-                        {tool.name}
-                      </th>
-                      <td className="px-3.5 py-2 text-right font-mono text-console tabular-nums">
-                        {counter.format(tool.calls)}
-                      </td>
-                      <td className={errorsCellClass(tool.errors > 0)}>
-                        {counter.format(tool.errors)}
-                      </td>
-                      <td
-                        className={shareCellClass(tool.calls === BigInt(0))}
-                      >
-                        {errorShare(tool.calls, tool.errors)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {gatewayOrigin ? (
-                <p className="border-t border-rule px-3.5 py-2 text-reason text-muted-foreground">
-                  Gateway MCP endpoint: {gatewayOrigin}/observe/mcp
-                </p>
-              ) : null}
-            </>
-          ) : null}
-        </Blueprint>
-      </div>
-    </div>
-  )
+  return <>
+    <PageHead
+      title="Observability"
+      line={false}
+      say={providers.isSuccess ? providersSay(items) : undefined}
+      actions={<>
+        {items.some((item) => item.namespace === "tautau" && item.name === "tautau-podcast-prometheus") &&
+          <Link href="/dashboard/observability/tautau/" className={consoleButtonClass()}>tautau usage and health</Link>}
+        <ConsoleButton tone="primary" onClick={() => setAdding(true)}>Add a source</ConsoleButton>
+      </>}
+    />
+    <RosterTools>
+      {adding ? <p className="mr-auto text-name text-(--text-secondary)">Pick what you want Paprika to read from.</p>
+        : <PickTabs label="Sources by state" className="mr-auto" value={pick} onValueChange={setPick} options={[
+          { value: "all", label: "All", count: providers.isSuccess ? items.length : undefined },
+          { value: "fix", label: "Needs a fix", count: providers.isSuccess ? items.filter(item => pickOf(item) === "fix").length : undefined },
+          { value: "working", label: "Working", count: providers.isSuccess ? items.filter(item => pickOf(item) === "working").length : undefined },
+        ]}/>}
+      <Seg label="Show" value={adding ? "kinds" : "yours"} onValueChange={value => setAdding(value === "kinds")}
+        options={[{ value: "yours", label: "Yours" }, { value: "kinds", label: kindCount === undefined ? "Kinds" : `${counter.format(kindCount)} ${kindCount === 1 ? "kind" : "kinds"}` }]}/>
+      {!adding && <SearchField label="Filter sources" hideLabel placeholder="Name or kind" value={search} onChange={setSearch} className="w-full sm:w-[200px]"/>}
+    </RosterTools>
+    <LineRule/>
+    {adding ? <ProviderLibrary client={resolved} onDone={() => setAdding(false)}/>
+      : providers.isPending ? <p role="status" aria-live="polite" className="py-6 text-muted-foreground">Reading the sources</p>
+      : providers.isError ? <div role="alert" className="py-6 text-(--text-secondary)">The sources could not be read. They may well be there. <ConsoleButton className="ml-2" onClick={() => void providers.refetch()}>Try again</ConsoleButton></div>
+      : items.length === 0 ? <p role="status" className="max-w-[80ch] py-6 text-(--text-secondary)">
+        No source yet. Add one here, apply an ObservabilityProvider manifest, or annotate a Service
+        with <code className="font-mono text-note">observability.paprika.io/discover=true</code>.
+      </p>
+      : shown.length === 0 ? <p className="py-6 text-(--text-secondary)">No sources match this filter.</p>
+      : <SourceTable items={shown}/>}
+    {providers.isSuccess && !adding && <p className="pt-4 text-note text-muted-foreground">{counter.format(shown.length)} of {counter.format(providers.data.total)}, index generation {providers.data.indexGeneration.toString()}</p>}
+    <ToolUsage usage={usage} origin={gatewayOrigin}/>
+  </>
 }
 
-function cellHeadClass(alignRight = false): string {
-  return [
-    "border-b border-rule-strong px-3.5 py-1.5 font-mono text-kicker font-normal tracking-[0.14em] text-muted-foreground uppercase",
-    alignRight ? "text-right" : "",
-  ]
-    .filter(Boolean)
-    .join(" ")
+type Provider = Awaited<ReturnType<ObservabilityClient["listObservabilityProviders"]>>["items"][number]
+type SourcePick = "all" | "fix" | "working" | "other"
+
+/** Error, refused and not configured are the reader's to fix. The rest just is not on. */
+function pickOf(item: Provider): SourcePick {
+  if (item.state === "OK") return "working"
+  return ["Error", "Forbidden", "NotConfigured"].includes(item.state) ? "fix" : "other"
+}
+
+export function providersSay(items: readonly Provider[]) {
+  if (!items.length) return "Paprika reads signals from nowhere yet."
+  const working = items.filter(item => pickOf(item) === "working").length
+  const broken = items.filter(item => pickOf(item) === "fix").length
+  const first = `${counter.format(items.length)} ${items.length === 1 ? "place" : "places"} Paprika reads signals from.`
+  if (working === items.length) return `${first} ${items.length === 1 ? "It works" : "All of them work"}.`
+  return `${first} ${counter.format(working)} ${working === 1 ? "works" : "work"}${broken ? `, and ${counter.format(broken)} ${broken === 1 ? "needs" : "need"} a fix from you` : ""}.`
+}
+
+const columns = ["metrics", "logs", "traces"]
+
+function SourceTable({ items }: { items: Provider[] }) {
+  return <Roster label="Observability providers">
+    <thead><tr>
+      <RosterHead className="md:w-[21%]">Source</RosterHead><RosterHead wide>Kind</RosterHead><RosterHead className="max-md:text-right md:w-[19%]">State</RosterHead>
+      {columns.map(signal => <RosterHead key={signal} wide className="capitalize">{signal}</RosterHead>)}
+      <RosterHead wide>Other</RosterHead><RosterHead wide className="w-[20%]">Reached at</RosterHead>
+    </tr></thead>
+    <tbody>{items.map(item => {
+      const other = item.signals.filter(signal => !columns.includes(signal))
+      return <RosterRow key={`${item.namespace}/${item.name}`}>
+        <RosterName note={`${item.type || "unknown"}. ${item.signals.join(", ") || "Signals not reported"}.`}>
+          <span className="font-cond text-[20px] leading-6 font-semibold [overflow-wrap:anywhere]">{item.name}</span>
+          <span className="block text-note text-muted-foreground">{item.namespace}{item.discovered && <>, <span>found by itself</span></>}</span>
+        </RosterName>
+        <RosterCell wide>{item.type || "unknown"}</RosterCell>
+        <RosterCell className="max-md:text-right"><StatusPill tone={providerStateTone(item.state)} label={providerStateLabel(item.state)}/>
+          {item.state !== "OK" && item.reason ? <span className="block text-note text-muted-foreground [overflow-wrap:anywhere]">{item.reason}</span> : null}</RosterCell>
+        {columns.map(signal => <RosterCell key={signal} wide>{item.signals.includes(signal)
+          ? <><i aria-hidden="true" className="block size-3.5 rounded-full border-[4.5px] border-line"/><span className="sr-only">Yes</span></>
+          : <><i aria-hidden="true" className="block h-0.5 w-3.5 bg-ahead"/><span className="sr-only">No</span></>}</RosterCell>)}
+        <RosterCell wide>{item.signals.length === 0 ? "not reported" : other.join(", ")}</RosterCell>
+        <RosterCell wide className="font-mono text-meta [overflow-wrap:anywhere]">{item.endpoint || "not reported"}</RosterCell>
+      </RosterRow>
+    })}</tbody>
+  </Roster>
+}
+
+/**
+ * How often agents used these sources. The gateway counts it, so when the
+ * gateway cannot be asked its own sentence is shown and no count is.
+ */
+function ToolUsage({ usage, origin }: { usage: UseQueryResult<Awaited<ReturnType<ObservabilityClient["getObservabilityUsage"]>>>; origin: string }) {
+  const { data } = usage
+  const counted = data?.state === DataState.OK ? data.tools : undefined
+  return <Section title="What agents asked" className="mt-9 max-w-[860px]" meta={counted ? `${counter.format(totalCalls(counted))} calls` : undefined}>
+    {usage.isPending ? <p role="status" aria-live="polite" className="py-2 text-muted-foreground">Reading what agents asked</p>
+      : usage.isError ? <p role="alert" className="py-2 text-(--text-secondary)">What agents asked could not be read.</p>
+      : !counted ? <div role="status" className="py-1 text-(--text-secondary)">
+        <p>{data?.unavailableReason || "What agents asked is not counted on this server."}</p>
+        <p className="pt-1 text-note text-muted-foreground">No count is shown, because none is known.</p>
+      </div>
+      : counted.length === 0 ? <p role="status" className="py-2 text-(--text-secondary)">No agent has asked anything yet.</p>
+      : <Roster label="Observability tool usage">
+        <thead><tr><RosterHead>Tool</RosterHead><RosterHead end>Calls</RosterHead><RosterHead end>Errors</RosterHead><RosterHead end>Error share</RosterHead></tr></thead>
+        <tbody>{counted.map(tool => <RosterRow key={tool.name}>
+          <th scope="row" className="h-9 border-b border-rule pr-4 text-left font-mono text-note font-normal [overflow-wrap:anywhere]">{tool.name}</th>
+          <RosterCell end className="h-9">{counter.format(tool.calls)}</RosterCell>
+          <RosterCell end className={cn("h-9", tool.errors > 0 ? "font-semibold text-status-failed-text" : "text-muted-foreground")}>{counter.format(tool.errors)}</RosterCell>
+          <RosterCell end className="h-9">{errorShare(tool.calls, tool.errors)}</RosterCell>
+        </RosterRow>)}</tbody>
+      </Roster>}
+    {counted?.length && origin ? <p className="pt-2.5 text-note text-muted-foreground [overflow-wrap:anywhere]">Gateway MCP endpoint: {origin}/observe/mcp</p> : null}
+  </Section>
 }
 
 /**
@@ -356,7 +220,7 @@ function providerStateTone(state: string): StatusTone {
 function providerStateLabel(state: string): string {
   switch (state) {
     case "OK":
-      return "OK"
+      return "Working"
     case "Error":
       return "Error"
     case "Forbidden":
@@ -379,20 +243,4 @@ function totalCalls(tools: { calls: bigint }[]): bigint {
 function errorShare(calls: bigint, errors: bigint): string {
   if (calls === BigInt(0)) return "—"
   return `${((Number(errors) / Number(calls)) * 100).toFixed(1)}%`
-}
-
-function errorsCellClass(hasErrors: boolean): string {
-  return [
-    "px-3.5 py-2 text-right font-mono text-console tabular-nums",
-    hasErrors ? "font-semibold text-status-failed-text" : "text-muted-foreground",
-  ].join(" ")
-}
-
-function shareCellClass(isEmpty: boolean): string {
-  return [
-    "px-3.5 py-2 text-right font-mono text-console tabular-nums",
-    isEmpty ? "text-muted-foreground" : "",
-  ]
-    .filter(Boolean)
-    .join(" ")
 }
