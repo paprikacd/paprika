@@ -86,6 +86,24 @@ const figures = [
       { label: 'Trigger & record', icon: 'metric', lines: ['CEL rules + OpenAPI v3', 'Pre/post horizon ring', 'Persistent disk-gzip LRU'] },
       { label: 'Guard & inspect', icon: 'shield', lines: ['Canary vs stable diff', 'Fleet wave breakers', '60fps Worker UI + MCP'] },
     ], note: ['Metadata watches avoid full CRD JSON until an entity heats up or a trigger matches.', 'Inspect sealed capsules alongside live workload health and drift.'] },
+  { id: 'unified-control-plane', title: 'One control plane, focused roles', subtitle: 'A modular monolith shares one Kubernetes CRD model across delivery and telemetry.',
+    cards: [
+      { label: 'Shared model', icon: 'document', lines: ['Application + Release', 'Stage + Pipeline CRDs', 'Cluster + Provider CRDs'] },
+      { label: 'Focused roles', icon: 'cluster', lines: ['operator + repo-server', 'api-server + webhook', 'gateway + insights'] },
+      { label: 'Open backends', icon: 'database', lines: ['Prometheus + Loki + Tempo', 'Pyroscope + OpenCost', 'Istio + Gateway API'] },
+    ], note: ['Consolidate navigation, RBAC, and identity without replacing existing storage backends.', 'Each deployment scales and fails independently while speaking one resource contract.'] },
+  { id: 'ttd-ttr-incident-loop', title: 'Remove the incident navigation tax', subtitle: 'Link anomalies, pinned releases, logs, and dashboards along one operational path.',
+    cards: [
+      { label: 'Detect fast (TTD)', icon: 'metric', lines: ['Activity-scored stream', 'CEL CRD & SLO triggers', 'Frozen pre-window ring'] },
+      { label: 'Jump in context', icon: 'routing', lines: ['Anomaly to Application', 'Pinned Release SHA + diff', 'Exact-ID logs & traces'] },
+      { label: 'Resolve safely (TTR)', icon: 'check', lines: ['Compare canary vs stable', 'Inspect Flight Recorder', 'Deterministic rollback'] },
+    ], note: ['One shared entity key replaces copying pod names across six disconnected tabs.', 'Both humans in the console and agents over MCP traverse the same links.'] },
+  { id: 'platform-evolution', title: 'From GitOps operator to one line', subtitle: 'Each capability grew from a real operational gap observed on live clusters.',
+    cards: [
+      { label: 'Core delivery', icon: 'document', lines: ['Health vs drift split', 'SHA-pinned Releases', 'Canary + Blue-Green'] },
+      { label: 'Truthful observe', icon: 'dashboard', lines: ['36 in-tree chart types', '9 coverage states', 'Split-audience MCP'] },
+      { label: 'Scale & stream', icon: 'cluster', lines: ['100-cluster protobuf', 'Flight Recorder LRU', 'Live pprof hardening'] },
+    ], note: ['Every addition stays anchored to Kubernetes CRDs and verified against live clusters.', 'Design decisions are backed by contract tests and measured runtime profiles.'] },
 ];
 
 function renderFigure(figure, mobile) {
@@ -136,7 +154,10 @@ for (const figure of figures) {
 }
 const reused = ['deployment', 'pipeline-running', 'promotion', 'evidence'];
 const sources = [...figures.map(f => ({ id: f.id, directory: output })), ...reused.map(id => ({ id, directory: join(root, 'landing/diagrams') }))];
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {}),
+});
 const dimensions = {};
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });

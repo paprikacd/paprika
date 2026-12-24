@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Phased Kubernetes tool-sprawl consolidation playbook</title>
+<desc id="art-desc">Four-phase migration roadmap showing how platform teams consolidate Kubernetes navigation and incident response without a big-bang rewrite: audit navigation hops, unify read-only observability and streaming first, adopt delivery per namespace alongside Argo CD or Flux, and verify TTD and TTR reductions.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1c3348"/><stop offset="1" stop-color="#102233"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#91d3bf" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">13 / CONSOLIDATION PLAYBOOK</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / PLATFORM ENGINEERING</text>
+
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#a1c1d7">PHASED CONSOLIDATION WITHOUT A BIG-BANG REWRITE</text>
+
+ <!-- Phase 1 -->
+ <rect x="64" y="182" width="248" height="316" fill="#172d40" stroke="#8bb4ce" stroke-width="1.8"/>
+ <text x="84" y="214" font-size="12.5" font-weight="700" letter-spacing="2" fill="#9cc4e0">PHASE 01 · AUDIT</text>
+ <text x="84" y="248" font-size="21" font-weight="700" fill="#eef6fc">Map the Hops</text>
+ <path d="M84 268H292" stroke="#4d708c"/>
+ <text x="84" y="300" font-size="13.5" fill="#c0d7e8">Count tabs &amp; logins</text>
+ <text x="84" y="326" font-size="13.5" fill="#c0d7e8">per Sev-2 incident</text>
+ <text x="84" y="362" font-size="13.5" fill="#91d3bf">Baseline TTD &amp; TTR</text>
+ <text x="84" y="388" font-size="13.5" fill="#c0d7e8">Catalog overlapping</text>
+ <text x="84" y="412" font-size="13.5" fill="#c0d7e8">RBAC &amp; webhook glue</text>
+ <rect x="84" y="440" width="208" height="36" fill="#112232" stroke="#53758f"/>
+ <text x="100" y="463" font-size="12" font-weight="700" fill="#9cc4e0">ZERO CLUSTER MUTATIONS</text>
+
+ <path d="M312 340H340" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+ <path d="M330 332l10 8-10 8" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+
+ <!-- Phase 2 -->
+ <rect x="344" y="182" width="248" height="316" fill="#172d40" stroke="#91d3bf" stroke-width="1.8"/>
+ <text x="364" y="214" font-size="12.5" font-weight="700" letter-spacing="2" fill="#91d3bf">PHASE 02 · READ PATH</text>
+ <text x="364" y="248" font-size="21" font-weight="700" fill="#eef6fc">Unify Telemetry</text>
+ <path d="M364 268H572" stroke="#4d708c"/>
+ <text x="364" y="300" font-size="13.5" fill="#c0d7e8">Connect existing</text>
+ <text x="364" y="326" font-size="13.5" fill="#c0d7e8">Prometheus, Loki, Tempo</text>
+ <text x="364" y="362" font-size="13.5" fill="#91d3bf">Attach Stream &amp; CEL</text>
+ <text x="364" y="388" font-size="13.5" fill="#c0d7e8">Bind dashboards with</text>
+ <text x="364" y="412" font-size="13.5" fill="#c0d7e8">coverage rules &amp; MCP</text>
+ <rect x="364" y="440" width="208" height="36" fill="#112232" stroke="#91d3bf"/>
+ <text x="380" y="463" font-size="12" font-weight="700" fill="#91d3bf">KEEP EXISTING STORES</text>
+
+ <path d="M592 340H620" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+ <path d="M610 332l10 8-10 8" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+
+ <!-- Phase 3 -->
+ <rect x="624" y="182" width="248" height="316" fill="#172d40" stroke="#e8b86d" stroke-width="1.8"/>
+ <text x="644" y="214" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f3d49b">PHASE 03 · COEXIST</text>
+ <text x="644" y="248" font-size="21" font-weight="700" fill="#eef6fc">Migrate Delivery</text>
+ <path d="M644 268H852" stroke="#4d708c"/>
+ <text x="644" y="300" font-size="13.5" fill="#c0d7e8">Partition namespaces</text>
+ <text x="644" y="326" font-size="13.5" fill="#c0d7e8">beside Argo CD / Flux</text>
+ <text x="644" y="362" font-size="13.5" fill="#f3d49b">Prune stays opt-in</text>
+ <text x="644" y="388" font-size="13.5" fill="#c0d7e8">Move 1 pilot service</text>
+ <text x="644" y="412" font-size="13.5" fill="#c0d7e8">to pinned Releases</text>
+ <rect x="644" y="440" width="208" height="36" fill="#112232" stroke="#e8b86d"/>
+ <text x="660" y="463" font-size="12" font-weight="700" fill="#f3d49b">NO DUAL-RECONCILERS</text>
+
+ <path d="M872 340H900" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+ <path d="M890 332l10 8-10 8" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+
+ <!-- Phase 4 -->
+ <rect x="904" y="182" width="232" height="316" fill="#1c354c" stroke="#e58f73" stroke-width="2"/>
+ <text x="924" y="214" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f0a891">PHASE 04 · PROVE</text>
+ <text x="924" y="248" font-size="21" font-weight="700" fill="#eef6fc">Measure &amp; Retire</text>
+ <path d="M924 268H1116" stroke="#6c8fa9"/>
+ <text x="924" y="300" font-size="13.5" fill="#c0d7e8">Compare p50/p90</text>
+ <text x="924" y="326" font-size="13.5" fill="#c0d7e8">TTD and TTR weekly</text>
+ <text x="924" y="362" font-size="13.5" fill="#f0a891">Retire redundant UIs</text>
+ <text x="924" y="388" font-size="13.5" fill="#c0d7e8">Standardize golden</text>
+ <text x="924" y="412" font-size="13.5" fill="#c0d7e8">starters &amp; rings</text>
+ <rect x="924" y="440" width="192" height="36" fill="#112232" stroke="#e58f73"/>
+ <text x="940" y="463" font-size="12" font-weight="700" fill="#f0a891">EVIDENCE-DRIVEN CUT</text>
+
+ <!-- Bottom summary strip -->
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="558">READ PATH FIRST</text>
+  <text x="336" y="558">SAFE COEXISTENCE</text>
+  <text x="626" y="558">OPT-IN PRUNING</text>
+  <text x="904" y="558">MEASURED TTD &amp; TTR</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">PLAYBOOK / TOOL CONSOLIDATION / PLATFORM ENGINEERING</text>
+ <path d="M990 628H1136" stroke="#91d3bf" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>

@@ -1165,6 +1165,106 @@
         "alt": "Technical architecture artwork showing 100 Kubernetes clusters streaming protobuf built-ins and on-demand CRD metadata into Paprika's Activity Horizon, feeding the Black-Box Flight Recorder, CEL CRD triggers, Rollout Guardian, and a 60fps Web Worker console.",
         "caption": "Activity-driven multi-cluster streaming turns noisy cluster feeds into bounded forensic capsules, live CRD triggers, and real-time rollout safety."
       }
+    },
+    {
+      "slug": "the-case-for-monolith-platform-orchestration",
+      "title": "The case for monolith platform orchestration: why stitching six Kubernetes tools together breaks down",
+      "description": "Why a modular monolith Kubernetes control plane sharing one CRD model, RBAC boundary, and navigation graph beats stitched micro-tool sprawl without storage lock-in.",
+      "category": "Architecture",
+      "date": "2026-12-24T02:00:00Z",
+      "source": "landing/content/blog/the-case-for-monolith-platform-orchestration.md",
+      "image": {
+        "src": "article-images/unified-control-plane.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/unified-control-plane-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "One modular monolith control plane built on shared Kubernetes CRDs and six independently scaled roles connecting to open telemetry and traffic backends.",
+        "caption": "Consolidate delivery, streaming, and observability navigation on one CRD model while keeping Prometheus, Loki, Tempo, Pyroscope, OpenCost, and Istio open."
+      },
+      "cover": {
+        "src": "editorial/monolith-platform-orchestration.svg",
+        "alt": "Comparison of six stitched Kubernetes tools with duplicated RBAC and broken context against Paprika's modular monolith control plane sharing one CRD identity and navigation graph.",
+        "caption": "One Go codebase deployed as six focused roles eliminates cross-tool webhook glue, duplicated RBAC, and broken incident context."
+      }
+    },
+    {
+      "slug": "reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation",
+      "title": "Cutting TTD and TTR in Kubernetes: how consolidating delivery, alerts, and telemetry removes the navigation tax",
+      "description": "Eliminate the Kubernetes incident navigation tax and compress TTD and TTR by linking live stream anomalies, pinned releases, Flight Recorder capsules, and Insights dashboards.",
+      "category": "Operations",
+      "date": "2026-12-24T01:30:00Z",
+      "source": "landing/content/blog/reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation.md",
+      "image": {
+        "src": "article-images/ttd-ttr-incident-loop.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/ttd-ttr-incident-loop-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Unified Kubernetes incident response loop connecting activity-scored stream detection, pinned release diffs, correlated logs and dashboards, and deterministic rollback.",
+        "caption": "Shared entity identity removes copy-paste handoffs between alerts, terminal sessions, GitOps sync views, logs, and dashboards."
+      },
+      "cover": {
+        "src": "editorial/reducing-ttd-ttr-navigation.svg",
+        "alt": "Timeline comparing a fragmented six-tab Kubernetes incident triage flow against Paprika's four-step one-line navigation path from Stream anomaly to deterministic rollback.",
+        "caption": "Compressing TTD and TTR starts with preserving pre-incident evidence and cutting context switches across tools."
+      }
+    },
+    {
+      "slug": "our-journey-building-paprika-from-gitops-operator-to-unified-control-plane",
+      "title": "Building Paprika: our journey from a GitOps operator to a unified Kubernetes delivery and observability platform",
+      "description": "The engineering journey behind Paprika: separating health from drift, building 36 in-tree charts, split-audience MCP, 100-cluster protobuf streaming, and six live pprof optimization passes.",
+      "category": "Architecture",
+      "date": "2026-12-24T01:00:00Z",
+      "source": "landing/content/blog/our-journey-building-paprika-from-gitops-operator-to-unified-control-plane.md",
+      "image": {
+        "src": "article-images/platform-evolution.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/platform-evolution-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Three-stage evolution of Paprika from core GitOps delivery CRDs through truthful Insights observability and MCP to 100-cluster protobuf streaming and live pprof hardening.",
+        "caption": "Every layer in Paprika grew from a real operational gap observed on live clusters and verified with contract tests and production profiles."
+      },
+      "cover": {
+        "src": "editorial/paprika-engineering-journey.svg",
+        "alt": "Five-station engineering timeline illustrating Paprika's progression from GitOps Core and Insights through Split-Audience MCP, Paprika Stream, and live pprof hardening on One Line.",
+        "caption": "From core GitOps CRDs to six live pprof hardening passes and the One Line console."
+      }
+    },
+    {
+      "slug": "platform-engineering-tool-sprawl-consolidation-playbook",
+      "title": "The Kubernetes tool-sprawl consolidation playbook: unifying CD, rollouts, and observability without a risky big-bang rewrite",
+      "description": "A four-phase platform engineering playbook to audit navigation hops, unify read-only telemetry first, coexist safely beside Argo CD or Flux, and prove TTD and TTR gains.",
+      "category": "Operations",
+      "date": "2026-12-24T00:30:00Z",
+      "source": "landing/content/blog/platform-engineering-tool-sprawl-consolidation-playbook.md",
+      "image": {
+        "src": "article-images/unified-control-plane.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/unified-control-plane-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Phased consolidation onto one modular Kubernetes control plane while preserving existing telemetry stores and safe namespace boundaries.",
+        "caption": "Unify read-only observability and streaming first, then migrate delivery per namespace with opt-in pruning and measured TTD/TTR checkpoints."
+      },
+      "cover": {
+        "src": "editorial/tool-sprawl-consolidation-playbook.svg",
+        "alt": "Four-phase consolidation roadmap: audit navigation hops, unify the read path on existing stores, migrate delivery beside Argo CD or Flux, and measure TTD and TTR before retiring legacy UIs.",
+        "caption": "Consolidate Kubernetes tool sprawl incrementally without dual-reconciler fights or big-bang migration risk."
+      }
     }
   ],
   "comparisons": [

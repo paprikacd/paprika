@@ -615,6 +615,7 @@ function kubernetesHub() {
       links: [
         ['../blog/gitops-for-kubernetes-practical-guide/', 'Practical GitOps for Kubernetes: desired state & security'],
         ['../blog/kubernetes-health-vs-drift/', 'Kubernetes health and drift answer different questions'],
+        ['../blog/the-case-for-monolith-platform-orchestration/', 'The case for monolith platform orchestration'],
         ['../docs/drift-and-prune/', 'Inspect Kubernetes drift and opt-in pruning'],
         ['../docs/gitops-interoperability/', 'Coexist safely with Argo CD and Flux'],
       ],
@@ -647,6 +648,7 @@ function kubernetesHub() {
       summary: 'Bind release signals, Prometheus PromQL, correlated Loki logs, Pyroscope profiles, and OpenCost allocations in verified dashboards.',
       links: [
         ['../blog/kubernetes-release-dashboard/', 'Kubernetes release dashboard signals before & after rollout'],
+        ['../blog/reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation/', 'Cut TTD and TTR by eliminating incident navigation tax'],
         ['../blog/health-checks-beyond-readiness-probes/', 'Health checks beyond readiness probes'],
         ['../blog/prometheus-dashboard-query-patterns/', 'Defensible PromQL patterns for rates & histograms'],
         ['../docs/dashboards/', 'Paprika Insights dashboards guide'],
@@ -658,6 +660,7 @@ function kubernetesHub() {
       summary: 'Isolate failure domains across staging and production rings, enforce AppProject tenancy quotas, and verify release provenance.',
       links: [
         ['../blog/multi-cluster-kubernetes-deployments/', 'Multi-cluster topologies, rings, and failure isolation'],
+        ['../blog/our-journey-building-paprika-from-gitops-operator-to-unified-control-plane/', 'Journey from GitOps operator to unified control plane'],
         ['../docs/multi-cluster/', 'Direct and satellite multi-cluster delivery'],
         ['../docs/sandboxes/', 'Isolated provider-backed Sandbox execution'],
         ['../docs/production-credibility/', 'CI verification gates & version support matrix'],
@@ -672,6 +675,7 @@ function kubernetesHub() {
         ['../compare/fluxcd/', 'Paprika vs Flux CD'],
         ['../compare/argocd-vs-flux/', 'Argo CD vs Flux CD: architecture & tradeoffs'],
         ['../compare/kubernetes-cd-tools/', 'Open-source Kubernetes CD tools compared'],
+        ['../blog/platform-engineering-tool-sprawl-consolidation-playbook/', 'Tool-sprawl consolidation playbook for platform teams'],
       ],
     },
   ];
