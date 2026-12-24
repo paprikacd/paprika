@@ -49,7 +49,11 @@ function insideRepository(path) {
 }
 
 export function readManifest(path = join(landingRoot, 'content/site.json')) {
-  return validateManifest(JSON.parse(readFileSync(path, 'utf8')));
+  const manifest = validateManifest(JSON.parse(readFileSync(path, 'utf8')));
+  // Readers see the guides section by section. Keep one order everywhere, wherever a new guide was added to the file.
+  const sections = [...new Set(manifest.docs.map((item) => item.section))];
+  manifest.docs = sections.flatMap((section) => manifest.docs.filter((item) => item.section === section));
+  return manifest;
 }
 
 export function readAnalyticsConfig(path = join(landingRoot, 'content/analytics.json')) {
@@ -525,9 +529,7 @@ function docsIndex(manifest) {
 <div class="docs-directory">${sections.map((section) => `<section class="doc-group" aria-labelledby="group-${section.toLowerCase()}"><div class="doc-group-heading"><h2 id="group-${section.toLowerCase()}">${escapeHTML(section)}</h2><p>${escapeHTML(sectionDescriptions[section] || '')}</p></div><ul class="doc-list">${manifest.docs.filter((item) => item.section === section).map((item) => `<li><a class="doc-link" href="./${item.slug}/"><h3>${escapeHTML(item.title)}</h3><p>${escapeHTML(item.description)}</p><span aria-hidden="true">↗</span></a></li>`).join('')}</ul></section>`).join('')}</div>
 <noscript><p class="search-note">Browse the guides above. Search is available when JavaScript is enabled.</p></noscript>
 </div></main>`;
-  // Listed as the page shows them: section by section, whatever order the manifest keeps.
-  const listing = sections.flatMap((section) => manifest.docs.filter((item) => item.section === section));
-  return page({ route: 'docs/', active: 'docs', title, description, body, breadcrumbs, listing });
+  return page({ route: 'docs/', active: 'docs', title, description, body, breadcrumbs, listing: manifest.docs });
 }
 
 function dashboardPosts(manifest) {
