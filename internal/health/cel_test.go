@@ -2,13 +2,13 @@ package health
 
 import (
 	"context"
-	"runtime/debug"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
 
 	paprikav1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func TestNewCELEvaluator(t *testing.T) {
@@ -351,26 +351,11 @@ func BenchmarkCELEvaluator_EvalExpression_AppAndStatus(b *testing.B) {
 	}
 }
 
-func healthRaceEnabled() bool {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return false
-	}
-	for _, s := range info.Settings {
-		if s.Key == "-race" {
-			return s.Value == "true"
-		}
-	}
-	return false
-}
-
 // TestCELEvaluator_FastPath_AllocRegression guards the lazy CEL activation
 // fast paths so HTTP-only and app/status checks never regress to marshaling
 // full Application structs or HTTP JSON bodies when unused by the expression.
 func TestCELEvaluator_FastPath_AllocRegression(t *testing.T) {
-	if healthRaceEnabled() {
-		t.Skip("allocation counts are not stable under -race instrumentation")
-	}
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
 
 	eval := NewCELEvaluator()
 	app := benchmarkHealthApp()
@@ -389,19 +374,11 @@ func TestCELEvaluator_FastPath_AllocRegression(t *testing.T) {
 		t.Fatalf("unexpected json warmup status: %s", status)
 	}
 
-	httpAllocs := testing.AllocsPerRun(50, func() {
+	testutil.AssertMaxAllocs(t, 50, 12, "http.statusCode fast path", func() {
 		_, _ = eval.evalExpression("http.statusCode == 200", app, httpRes)
 	})
-	if httpAllocs > 12 {
-		t.Errorf("http.statusCode fast path allocated %.1f allocs/run, want <= 12", httpAllocs)
-	}
-
-	// Parsing http.bodyJson must still skip marshaling app.Spec and app.Status
-	// (~340+ allocs when unused).
-	jsonAllocs := testing.AllocsPerRun(50, func() {
+	// Parsing http.bodyJson must still skip marshaling app.Spec and app.Status (~340+ allocs when unused).
+	testutil.AssertMaxAllocs(t, 50, 45, "http.bodyJson CEL evaluation", func() {
 		_, _ = eval.evalExpression(jsonExpr, app, httpRes)
 	})
-	if jsonAllocs > 45 {
-		t.Errorf("http.bodyJson CEL evaluation allocated %.1f allocs/run, want <= 45", jsonAllocs)
-	}
 }

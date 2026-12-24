@@ -7,12 +7,13 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func sampleShowcaseDashboard() Dashboard {
@@ -265,25 +266,10 @@ func TestRenderDashboardPNGAndSVG(t *testing.T) {
 	}
 }
 
-func renderRaceEnabled() bool {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return false
-	}
-	for _, s := range info.Settings {
-		if s.Key == "-race" {
-			return s.Value == "true"
-		}
-	}
-	return false
-}
-
 // TestRenderDashboardPNG_AllocRegression locks in the rasterizer allocation
-// budget (optimized down from ~225k allocs/board to ~3.4k allocs/board).
+// budget (optimized down from ~225k allocs/board to ~4.3k allocs/board).
 func TestRenderDashboardPNG_AllocRegression(t *testing.T) {
-	if renderRaceEnabled() {
-		t.Skip("allocation counts are not stable under -race instrumentation")
-	}
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
 
 	doc := sampleShowcaseDashboard()
 	req := Request{
@@ -302,15 +288,12 @@ func TestRenderDashboardPNG_AllocRegression(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, res.Data)
 
-	allocs := testing.AllocsPerRun(2, func() {
+	testutil.AssertMaxAllocs(t, 2, 8000, "Render(PNG)", func() {
 		out, rerr := Render(doc, req)
 		if rerr != nil || len(out.Data) == 0 {
 			t.Fatalf("unexpected render failure: %v", rerr)
 		}
 	})
-	if allocs > 8000 {
-		t.Errorf("Render(PNG) allocated %.0f allocs/run, want <= 8000", allocs)
-	}
 }
 
 func BenchmarkRenderDashboardPNG(b *testing.B) {

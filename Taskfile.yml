@@ -69,7 +69,7 @@ tasks:
       - bash hack/test-perf-regressions.sh --quick
       - |
         set -euo pipefail
-        pkgs=$(bash hack/list-go-test-packages.sh core; bash hack/list-go-test-packages.sh insights)
+        pkgs=$(bash hack/list-go-test-packages.sh fast)
         # shellcheck disable=SC2086
         go test -short -count=1 $pkgs
 

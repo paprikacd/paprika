@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime/debug"
 	"strconv"
 	"strings"
 	"sync"
@@ -28,6 +27,8 @@ import (
 	"k8s.io/apimachinery/pkg/runtime/schema"
 	dynamicfake "k8s.io/client-go/dynamic/fake"
 	k8stesting "k8s.io/client-go/testing"
+
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func TestShardedLRU_BoundsTTLEvictionAndConcurrency(t *testing.T) {
@@ -787,25 +788,10 @@ func BenchmarkStreamPipeline_ParseAndIngestJSONLog(b *testing.B) {
 	}
 }
 
-func streamRaceEnabled() bool {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return false
-	}
-	for _, s := range info.Settings {
-		if s.Key == "-race" {
-			return s.Value == "true"
-		}
-	}
-	return false
-}
-
 // TestStreamPipeline_JSONLogIngest_AllocRegression locks in the low-allocation
 // JSON log parsing and ingestOwned pipeline.
 func TestStreamPipeline_JSONLogIngest_AllocRegression(t *testing.T) {
-	if streamRaceEnabled() {
-		t.Skip("allocation counts are not stable under -race instrumentation")
-	}
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
 
 	eng := NewEngine(&Config{
 		DisableMetrics: true,
@@ -823,13 +809,10 @@ func TestStreamPipeline_JSONLogIngest_AllocRegression(t *testing.T) {
 		eng.ingestOwned(&rec)
 	}
 
-	allocs := testing.AllocsPerRun(50, func() {
+	testutil.AssertMaxAllocs(t, 50, 45, "JSON log parse+ingestOwned", func() {
 		rec := parseLogLine(raw, &entity, now)
 		eng.ingestOwned(&rec)
 	})
-	if allocs > 45 {
-		t.Errorf("JSON log parse+ingestOwned allocated %.1f allocs/run, want <= 45", allocs)
-	}
 }
 
 // TestK8sStreamer_CRDCacheIdentityKeying_NoStaleSlotGrowth proves that repeated

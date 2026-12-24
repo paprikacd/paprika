@@ -16,6 +16,8 @@ import (
 	dynamicfake "k8s.io/client-go/dynamic/fake"
 	k8sfake "k8s.io/client-go/kubernetes/fake"
 	metadatafake "k8s.io/client-go/metadata/fake"
+
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func TestGovernor_FairShareAndPriorityBypass(t *testing.T) {
@@ -469,7 +471,7 @@ func TestFleetScale_30Clusters_LiveK8sStreamerInformersAndDebouncedPromotions(t 
 	t.Logf("30-cluster live K8sStreamer (300 informers): 30 rapid tier promotions coalesced into %d fleet reconcile(s) (budget: %d CRD promotions)",
 		reconcileDelta, eng.Stats().CRDFullPromotions)
 	maxReconciles := uint64(6)
-	if streamRaceEnabled() {
+	if testutil.RaceEnabled() {
 		// Race instrumentation slows the 30-iteration ingest loop across multiple
 		// debounce windows; still assert strong coalescing well below O(clusters).
 		maxReconciles = 15

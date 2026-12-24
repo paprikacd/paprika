@@ -1,24 +1,12 @@
 package engine
 
 import (
-	"runtime/debug"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
-)
 
-func engineRaceEnabled() bool {
-	info, ok := debug.ReadBuildInfo()
-	if !ok {
-		return false
-	}
-	for _, s := range info.Settings {
-		if s.Key == "-race" {
-			return s.Value == "true"
-		}
-	}
-	return false
-}
+	"github.com/benebsworth/paprika/internal/testutil"
+)
 
 func benchmarkDeploymentPair() (desired, live unstructured.Unstructured) {
 	base := func() unstructured.Unstructured {
@@ -184,9 +172,7 @@ func BenchmarkShouldIgnoreLiveResource(b *testing.B) {
 // verified across the diff engine's resource comparison, cache coverage, and
 // ignore-annotation checks.
 func TestDiffEngine_ZeroAllocRegression(t *testing.T) {
-	if engineRaceEnabled() {
-		t.Skip("allocation counts are not stable under -race instrumentation")
-	}
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
 
 	desiredDeploy, liveDeploy := benchmarkDeploymentPair()
 	desiredNP, liveNP := benchmarkNetworkPolicyPair()
@@ -207,19 +193,8 @@ func TestDiffEngine_ZeroAllocRegression(t *testing.T) {
 		t.Fatal("expected non-ignored Deployment")
 	}
 
-	cases := []struct {
-		name string
-		fn   func()
-	}{
-		{name: "resourceEqual/Deployment", fn: func() { _ = resourceEqual(desiredDeploy, liveDeploy) }},
-		{name: "resourceEqual/NetworkPolicy", fn: func() { _ = resourceEqual(desiredNP, liveNP) }},
-		{name: "coversSelector", fn: func() { _ = cache.coversSelector(selector) }},
-		{name: "shouldIgnoreLiveResource", fn: func() { _ = shouldIgnoreLiveResource(&liveDeploy) }},
-	}
-	for _, tc := range cases {
-		allocs := testing.AllocsPerRun(50, tc.fn)
-		if allocs != 0 {
-			t.Errorf("%s allocated %.1f allocs/run, want 0", tc.name, allocs)
-		}
-	}
+	testutil.AssertMaxAllocs(t, 50, 0, "resourceEqual/Deployment", func() { _ = resourceEqual(desiredDeploy, liveDeploy) })
+	testutil.AssertMaxAllocs(t, 50, 0, "resourceEqual/NetworkPolicy", func() { _ = resourceEqual(desiredNP, liveNP) })
+	testutil.AssertMaxAllocs(t, 50, 0, "coversSelector", func() { _ = cache.coversSelector(selector) })
+	testutil.AssertMaxAllocs(t, 50, 0, "shouldIgnoreLiveResource", func() { _ = shouldIgnoreLiveResource(&liveDeploy) })
 }
