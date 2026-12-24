@@ -130,7 +130,7 @@ async function login(page, destination = "/dashboard/?service=uptime-api&range=1
  * An agent asking to be let in, as an MCP client does it: it registers itself,
  * opens the authorize address and waits on this computer for the answer.
  */
-async function agentAsks(surface) {
+async function agentAsks(surface, scope = surface === "Observe" ? "paprika:observe paprika:insights:write" : "paprika:read paprika:write") {
   const prefix = surface === "Observe" ? "/observe" : "/mcp"
   const answers = []
   const callback = createHTTPServer((request, response) => {
@@ -150,7 +150,7 @@ async function agentAsks(surface) {
   const clientID = (await registration.json()).client_id
   const verifier = randomBytes(32).toString("base64url")
   const authorize = `${prefix}/authorize?${new URLSearchParams({
-    response_type: "code", client_id: clientID, redirect_uri: redirectURI, state: "agent-state",
+    response_type: "code", client_id: clientID, redirect_uri: redirectURI, state: "agent-state", scope,
     code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256",
   })}`
   const landed = await fetch(`${ready.baseURL}${authorize}`, { headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0" } })
@@ -599,7 +599,7 @@ try {
   await check("one connection covers the fleet and signals, as chosen for each", async () => {
     const ctx = await context()
     const page = await newPage(ctx)
-    const agent = await agentAsks("fleet")
+    const agent = await agentAsks("fleet", "paprika:read paprika:write paprika:observe paprika:insights:write")
     await login(page, agent.destination)
     const fleet = page.getByRole("region", { name: "Your fleet" })
     const signals = page.getByRole("region", { name: "Your signals" })

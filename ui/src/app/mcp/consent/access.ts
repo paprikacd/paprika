@@ -13,6 +13,8 @@ export interface Area {
   name: string
   scopes: Record<Exclude<Level, "nothing">, string>
   say: Record<Level, string>
+  /** Changing is offered only to an agent that asks for it by name. */
+  changeOnlyWhenAsked?: boolean
 }
 
 export type Levels = Record<Area["id"], Level>
@@ -34,6 +36,7 @@ const FLEET: Area = {
 const SIGNALS: Area = {
   id: "signals",
   name: "Your signals",
+  changeOnlyWhenAsked: true,
   scopes: { look: "paprika:observe", change: "paprika:insights:write" },
   say: {
     nothing: "It can’t see your metrics, logs, traces or dashboards.",
@@ -75,11 +78,12 @@ export function areasAsked(own: Area, requested: readonly string[] | null, suppo
 
 /**
  * Whether changing can be picked at all. What the agent asked for is a
- * ceiling; one that asked for nothing in particular has none.
+ * ceiling; one that asked for nothing in particular has none for the fleet, and
+ * stays read-only for signals.
  */
 export function canOfferChange(area: Area, requested: readonly string[] | null, supported: readonly string[] | undefined): boolean {
   const scope = area.scopes.change
-  return (requested === null || requested.includes(scope)) && (supported === undefined || supported.includes(scope))
+  return (requested === null ? !area.changeOnlyWhenAsked : requested.includes(scope)) && (supported === undefined || supported.includes(scope))
 }
 
 export function scopesFor(areas: readonly Area[], levels: Levels): string[] {

@@ -543,8 +543,8 @@ discovery all work exactly like the fleet MCP surface, under `/observe/*`:
 - Consent: browsers are redirected through `/observe/consent` to the console's
   own consent page, `/mcp/consent/?surface=observe`, the same one the fleet
   surface uses. It offers **Look** (`paprika:observe`) and, where authoring is
-  configured, **Look and change** (adds `paprika:insights:write`). It always
-  starts on Look, also when the agent asks for more.
+  configured and the agent asks for it, **Look and change** (adds
+  `paprika:insights:write`). It always starts on Look.
 - One address: with `mcp.includeSignals: true` the API server also offers these
   tools at `/mcp`. It calls the gateway's `/observe/mcp` for each request with a
   30-second credential for the same person and groups, in the gateway's own
