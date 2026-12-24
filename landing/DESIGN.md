@@ -29,7 +29,7 @@ The front page is one route through one fleet. A commit enters on the left, and 
 | `line/scene.js` | Named states in the markup: `data-scene`, `data-set-scene`, `data-when`, `data-states` |
 | `line/rollout.js`, `agents.js` | The examples with logic of their own. Each has a plain function that the tests call and a small part that draws it |
 | `line/fleet.js` | Every picture: five scenes, one WebGL engine. `<div data-fleet="share">` gets a canvas, and `steer()` sets the canary's share or opens the gate |
-| `line/art/` | The logo, and a still of each scene for browsers without WebGL or scripts |
+| `line/art/` | The logo, and a still of each scene for browsers without a graphics card, WebGL or scripts |
 | `line/catalogue.mjs`, `render.mjs` | Which charts hang on the wall, in which order and size, and the tiles that `build-content.mjs` puts in the page |
 | `line/wall.js` | The wall: masonry, filters, looks and the large view |
 | `line/insights.js` | The six live dashboards of the demo |

@@ -277,3 +277,24 @@ func TestPromoteAndAbortRecordHumanAuthorityAndLiveHistory(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
 }
+
+func TestPromoteRefusesARollingUpdate(t *testing.T) {
+	t.Parallel()
+
+	now := time.Date(2026, 12, 12, 11, 0, 0, 0, time.UTC)
+	ro := sampleF20Rollout(now)
+	ro.Spec.Strategy = rolloutsv1alpha1.RolloutStrategy{Type: "Rolling", Rolling: &rolloutsv1alpha1.RollingStrategy{}}
+	srv := newRolloutTestServer(t, now.Add(time.Minute), ro)
+
+	_, err := srv.PromoteRollout(context.Background(), connect.NewRequest(&paprikav1.PromoteRolloutRequest{
+		Namespace: "payments",
+		Name:      "checkout-api",
+	}))
+	require.Error(t, err)
+	require.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+	require.ErrorContains(t, err, "nothing to promote")
+
+	var latest rolloutsv1alpha1.Rollout
+	require.NoError(t, srv.client.Get(context.Background(), client.ObjectKey{Namespace: "payments", Name: "checkout-api"}, &latest))
+	require.NotContains(t, latest.Annotations, "paprika.io/promote")
+}

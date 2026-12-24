@@ -317,6 +317,9 @@ func evaluateAdvanceAvailability(
 	if isSettledOrAbortedRollout(ro) {
 		return false, fmt.Sprintf("Unavailable — rollout is %s.", settledPhaseLabel(ro))
 	}
+	if ro.Spec.Strategy.Type == rollingStrategyType {
+		return false, "Unavailable — " + rollingPromoteReason + "."
+	}
 	return advanceAvailabilityForOutcome(receipt.Outcome)
 }
 
@@ -880,12 +883,22 @@ func safeUint64FromInt64(v int64) uint64 {
 	return uint64(v)
 }
 
+const (
+	rollingStrategyType = "Rolling"
+	// rollingPromoteReason says why promoting a rolling update is refused rather
+	// than accepted and ignored: it has no step or wait to skip.
+	rollingPromoteReason = "a rolling update moves on by itself as its new pods become ready, so there is nothing to promote"
+)
+
 func validatePromoteReauthorization(ro *rolloutsv1alpha1.Rollout) error {
 	if isSettledOrAbortedRollout(ro) {
 		return connect.NewError(
 			connect.CodeFailedPrecondition,
 			errors.New("cannot promote a settled or aborted rollout; revalidate live rollout state"),
 		)
+	}
+	if ro.Spec.Strategy.Type == rollingStrategyType {
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New(rollingPromoteReason))
 	}
 	return nil
 }

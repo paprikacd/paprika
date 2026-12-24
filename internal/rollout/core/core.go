@@ -62,8 +62,9 @@ type SyncInputs struct {
 	// named in status.CanaryRS (or the preview RS for BlueGreen). Zero if absent.
 	CanaryReadyReplicas int32
 
-	// PrePromotionAnalysis carries the controller's pre-promotion analysis
-	// verdict when BlueGreen pre-promotion checks are declared.
+	// PrePromotionAnalysis carries the controller's verdict on the checks that
+	// have to pass before the rollout moves on: BlueGreen's before cutover, and
+	// a Canary's before it leaves the current step.
 	PrePromotionAnalysis AnalysisGateState
 }
 
@@ -104,6 +105,12 @@ type SyncResult struct {
 	Action      Action
 	Message     string
 	ReplicaSets []ReplicaSetAction
+
+	// PromoteHandled reports that the strategy acted on the operator's promote
+	// request, or finished so there is nothing left to promote. The controller
+	// then removes PromoteAnnotation, so one press moves a rollout once and
+	// never carries over to the next version.
+	PromoteHandled bool
 }
 
 // Action describes the high-level action the controller should take.
@@ -146,6 +153,16 @@ func IsAborted(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.RolloutSta
 		return false
 	}
 	_, ok := ro.Annotations[AbortAnnotation]
+	return ok
+}
+
+// PromoteRequested reports whether an operator asked for this Rollout to be
+// promoted and the request has not been acted on yet.
+func PromoteRequested(ro *rolloutsv1alpha1.Rollout) bool {
+	if ro == nil {
+		return false
+	}
+	_, ok := ro.Annotations[PromoteAnnotation]
 	return ok
 }
 

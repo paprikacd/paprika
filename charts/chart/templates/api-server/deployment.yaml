@@ -146,6 +146,12 @@ spec:
         - --mcp-refresh-token-ttl={{ .Values.mcp.refreshTokenTTL }}
         - --mcp-oauth-client-id={{ .Values.mcp.oauth.clientId }}
         - --mcp-oauth-redirect-uris={{ join "," .Values.mcp.oauth.redirectUris }}
+        {{- if .Values.mcp.includeSignals }}
+        {{- if not .Values.observabilityGateway.enabled }}
+        {{- fail "mcp.includeSignals=true requires observabilityGateway.enabled=true: the signals tools are the gateway's" }}
+        {{- end }}
+        - --mcp-include-signals=true
+        {{- end }}
         {{- if .Values.mcp.oauth.persistClients }}
         - --mcp-client-registry-configmap={{ include "paprika.resourceName" (dict "suffix" "mcp-clients" "context" $) }}
         - --mcp-client-registry-namespace={{ .Release.Namespace }}

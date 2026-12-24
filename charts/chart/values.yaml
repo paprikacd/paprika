@@ -1322,6 +1322,13 @@ mcp:
   # from that sign-in, so this bounds how old they can be. Shorter is stricter
   # and asks people who rarely open the console to sign in more often.
   signInMaxAge: "168h"
+  # -- Also offer the observability gateway's tools at /mcp, so connecting an
+  # agent once can cover the fleet and its signals. The person chooses each of
+  # them on the consent page. Off keeps two addresses with a sign-in each, so
+  # that no single agent token reaches both; on, a token reaches whatever was
+  # allowed. /observe/mcp and agents already connected work the same either way.
+  # Requires observabilityGateway.enabled=true.
+  includeSignals: false
   oauth:
     # -- Retain public dynamic client IDs/redirect allowlists in chart-managed
     # ConfigMaps across pod replacement. This does not store OAuth tokens or

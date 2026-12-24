@@ -41,6 +41,14 @@ describe("whatItCan", () => {
     expect(whatItCan(agent(["paprika:write"]))).toBe("It can change your fleet, but not see it.")
     expect(whatItCan(agent(["paprika:insights:write"], 20, OBSERVE))).toBe("It can make dashboards, but not read your signals.")
   })
+  it("says both when one connection covers the fleet and signals", () => {
+    const both = ["paprika:read", "paprika:observe"]
+    expect(whatItCan(agent(both))).toBe("It can see your fleet and signals, and change nothing.")
+    expect(whatItCan(agent([...both, "paprika:insights:write"]))).toBe("It can see your fleet and signals and make dashboards.")
+    expect(whatItCan(agent([...both, "paprika:write"]))).toBe("It can see your fleet and signals and change the fleet.")
+    expect(whatItCan(agent([...both, "paprika:write", "paprika:insights:write"]))).toBe("It can see and change your fleet and dashboards.")
+    expect(whatItCan(agent(["paprika:observe"]))).toBe("It can read your signals, and change nothing.")
+  })
   it("does not guess at permissions it does not know", () => {
     expect(whatItCan(agent(["paprika:future"]))).toBe("It has no permission this page knows.")
   })
