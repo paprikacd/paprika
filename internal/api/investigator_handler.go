@@ -26,6 +26,10 @@ import (
 // investigatorLogsTailLines bounds how many log lines we send to detectors.
 const investigatorLogsTailLines = 500
 
+// investigatorLogsMaxBytes bounds the raw byte size read from pod logs so a
+// pod emitting giant single-line payloads cannot exhaust API server memory.
+const investigatorLogsMaxBytes = 512 << 10
+
 // investigatorEventsLimit bounds how many recent events we expose to detectors.
 const investigatorEventsLimit = 50
 
@@ -244,7 +248,11 @@ func investigatorLogs(
 // yields no lines.
 func fetchInvestigatorLogs(ctx context.Context, typedClient kubernetes.Interface, namespace, name string) []string {
 	tail := int64(investigatorLogsTailLines)
-	logs, err := typedClient.CoreV1().Pods(namespace).GetLogs(name, &corev1.PodLogOptions{TailLines: &tail}).Stream(ctx)
+	limitBytes := int64(investigatorLogsMaxBytes)
+	logs, err := typedClient.CoreV1().Pods(namespace).GetLogs(name, &corev1.PodLogOptions{
+		TailLines:  &tail,
+		LimitBytes: &limitBytes,
+	}).Stream(ctx)
 	if err != nil {
 		return nil
 	}
@@ -253,7 +261,7 @@ func fetchInvestigatorLogs(ctx context.Context, typedClient kubernetes.Interface
 			_ = closeErr
 		}
 	}()
-	data, err := io.ReadAll(logs)
+	data, err := io.ReadAll(io.LimitReader(logs, investigatorLogsMaxBytes))
 	if err != nil {
 		return nil
 	}

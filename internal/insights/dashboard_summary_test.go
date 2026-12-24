@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/big"
 	"reflect"
 	"strconv"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/benebsworth/paprika/internal/dataframe"
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func TestDashboardSummaryDoesNotCallIncompleteEmptySourceEmpty(t *testing.T) {
@@ -196,6 +198,116 @@ func BenchmarkDecodePrometheus_20Series_240Points(b *testing.B) {
 		res, err := decodePrometheus(body, 100)
 		if err != nil || len(res.Series) != 20 {
 			b.Fatalf("decode failed: err=%v series=%d", err, len(res.Series))
+		}
+	}
+}
+
+func TestDashboardSeriesSummary_AllocRegression(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	points := make([]Point, 1000)
+	for i := range points {
+		points[i] = dashboardTestPoint(float64(i), float64(i%97)-48)
+	}
+	series := Series{
+		Name:   "http_requests_total",
+		Labels: map[string]string{"cluster": "omega", "namespace": "prod", "service": "api", "status": "200"},
+		Points: points,
+	}
+	testutil.AssertMaxAllocs(t, 30, 20, "summarizeDashboardSeries(1000 points)", func() {
+		_ = summarizeDashboardSeries(series, 0, 24)
+	})
+}
+
+func TestDecodePrometheus_AllocRegression(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	var sb strings.Builder
+	sb.WriteString(`{"status":"success","data":{"resultType":"matrix","result":[`)
+	for s := range 20 {
+		if s > 0 {
+			sb.WriteByte(',')
+		}
+		fmt.Fprintf(&sb, `{"metric":{"__name__":"http_request_duration_seconds","cluster":"omega","namespace":"prod","pod":"api-%d","status":"200"},"values":[`, s)
+		for p := range 240 {
+			if p > 0 {
+				sb.WriteByte(',')
+			}
+			fmt.Fprintf(&sb, `[%d,"%.4f"]`, 1700000000+p*15, float64(p%50)*0.013+float64(s)*0.1)
+		}
+		sb.WriteString(`]}`)
+	}
+	sb.WriteString(`]}}`)
+	body := []byte(sb.String())
+
+	testutil.AssertMaxAllocs(t, 10, 240, "decodePrometheus(20x240)", func() {
+		res, err := decodePrometheus(body, 100)
+		if err != nil || len(res.Series) != 20 {
+			t.Fatalf("decode failed: err=%v series=%d", err, len(res.Series))
+		}
+	})
+}
+
+func TestDashboardExactSum_MatchesBigIntAcrossMixedFloatSeries(t *testing.T) {
+	t.Parallel()
+
+	manyPartials := make([]float64, 0, 24)
+	for i := range 24 {
+		manyPartials = append(manyPartials, math.Ldexp(1.0, (i-12)*60))
+	}
+	seriesList := [][]float64{
+		{0.1, 0.2, 0.3, 0.4, 0.5, 1.234567890123456, -0.987654321098765},
+		{1e16, 1.0, 0.25, -1e16, 0.75},
+		{1e100, 1e50, 1.0, 1e-50, 1e-100, -1e100, -1e50},
+		{math.MaxFloat64, math.MaxFloat64, 1.0},
+		{1e308, math.SmallestNonzeroFloat64, -1e308},
+		{-0.0, 0.0, -0.0},
+		manyPartials,
+	}
+
+	for idx, vals := range seriesList {
+		var acc dashboardExactSum
+		var refSum, refTerm big.Int
+		for _, v := range vals {
+			acc.add(v)
+			addDashboardExactValue(&refSum, &refTerm, v)
+		}
+		got := acc.mean(len(vals))
+		want := bigIntExactMean(&refSum, len(vals))
+		if math.Float64bits(got) != math.Float64bits(want) {
+			t.Fatalf("case %d: exact mean mismatch: got=%.17g (0x%x) want=%.17g (0x%x)",
+				idx, got, math.Float64bits(got), want, math.Float64bits(want))
+		}
+	}
+}
+
+func TestParseFastPrometheusFloat_MatchesStrconv(t *testing.T) {
+	t.Parallel()
+
+	samples := []string{
+		"0", "-0", "1", "-42", "1700000015", "1700000015.125",
+		"0.0130", "-123456.789123456", "999999999999999",
+		"1234567890123456789", "1.5e-8", "1e308", "NaN", "+Inf", "-Inf",
+		"not-a-number", "", "-", "1.2.3",
+	}
+	for _, s := range samples {
+		got, gotErr := parseFastPrometheusFloat([]byte(s))
+		want, wantErr := strconv.ParseFloat(s, 64)
+		if (gotErr != nil) != (wantErr != nil) {
+			t.Fatalf("sample %q: err=%v wantErr=%v", s, gotErr, wantErr)
+		}
+		if gotErr != nil {
+			continue
+		}
+		if math.IsNaN(want) {
+			if !math.IsNaN(got) {
+				t.Fatalf("sample %q: got=%v want NaN", s, got)
+			}
+			continue
+		}
+		if math.Float64bits(got) != math.Float64bits(want) {
+			t.Fatalf("sample %q: got=%.17g (0x%x) want=%.17g (0x%x)",
+				s, got, math.Float64bits(got), want, math.Float64bits(want))
 		}
 	}
 }

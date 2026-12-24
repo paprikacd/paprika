@@ -397,7 +397,7 @@ func decodePrometheus(body []byte, requested int) (QueryResult, error) {
 	return result, nil
 }
 
-func decodePrometheusValues(raw json.RawMessage, facts *truncationFacts, total *int) ([]Point, error) {
+func decodePrometheusValues(raw []byte, facts *truncationFacts, total *int) ([]Point, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
 		return []Point{}, nil
@@ -526,15 +526,72 @@ func parsePrometheusFastPair(raw []byte, pos int) (pair fastPromPair, nextPos in
 	if !scanned {
 		return fastPromPair{}, pos, false, nil
 	}
-	ts, parseErr := strconv.ParseFloat(string(numBytes), 64)
+	ts, parseErr := parseFastPrometheusFloat(numBytes)
 	if parseErr != nil || !finite(ts) || !finite(ts*1000) {
 		return fastPromPair{}, endPos, true, errUpstream
 	}
-	v, parseErr := strconv.ParseFloat(string(valBytes), 64)
+	v, parseErr := parseFastPrometheusFloat(valBytes)
 	if parseErr != nil {
 		return fastPromPair{}, endPos, true, errUpstream
 	}
 	return fastPromPair{ts: ts, val: v, hasVal: finite(v)}, endPos, true, nil
+}
+
+var pow10Fast = [10]float64{1, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9}
+
+// parseFastPrometheusFloat parses simple ASCII decimal/integer numbers without
+// string conversion or strconv.readFloat overhead. Both mantissa (< 10^15 < 2^53)
+// and divisor (<= 10^9 < 2^53) are exact in IEEE-754 float64, so the single
+// division is guaranteed correctly rounded. Any exponent, non-finite literal,
+// or >15-digit value falls back to strconv.ParseFloat.
+func parseFastPrometheusFloat(b []byte) (float64, error) {
+	if v, ok := parseSimpleDecimalBytes(b); ok {
+		return v, nil
+	}
+	v, err := strconv.ParseFloat(string(b), 64)
+	if err != nil {
+		return 0, fmt.Errorf("parse prometheus float: %w", err)
+	}
+	return v, nil
+}
+
+func parseSimpleDecimalBytes(b []byte) (float64, bool) {
+	if len(b) == 0 || len(b) > 18 {
+		return 0, false
+	}
+	neg := b[0] == '-'
+	if neg {
+		b = b[1:]
+	}
+	mantissa, digits, frac, ok := scanSimpleDecimalMantissa(b)
+	if !ok || digits == 0 || digits > 15 || frac > 9 {
+		return 0, false
+	}
+	v := float64(mantissa) / pow10Fast[frac]
+	if neg {
+		return -v, true
+	}
+	return v, true
+}
+
+func scanSimpleDecimalMantissa(b []byte) (mantissa uint64, digits, frac int, ok bool) {
+	seenDot := false
+	for _, c := range b {
+		if c >= '0' && c <= '9' {
+			mantissa = mantissa*10 + uint64(c-'0')
+			digits++
+			if seenDot {
+				frac++
+			}
+			continue
+		}
+		if c == '.' && !seenDot {
+			seenDot = true
+			continue
+		}
+		return 0, 0, 0, false
+	}
+	return mantissa, digits, frac, true
 }
 
 func scanPrometheusFastPairTokens(raw []byte, pos int) (numBytes, valBytes []byte, nextPos int, ok bool) {
@@ -898,6 +955,16 @@ func validProviderBaseURL(u *url.URL) bool {
 	return u.Hostname() != "" && (u.Scheme == "http" || u.Scheme == "https") && u.User == nil && u.RawQuery == "" && u.Fragment == ""
 }
 
+// rawJSONView captures a zero-copy slice of the input JSON buffer during
+// json.Unmarshal. Safe for transient decoders whose result does not retain the
+// raw slice past Unmarshal's caller.
+type rawJSONView []byte
+
+func (r *rawJSONView) UnmarshalJSON(data []byte) error {
+	*r = data
+	return nil
+}
+
 type prometheusMatrixResponse struct {
 	Status    string   `json:"status"`
 	ErrorType string   `json:"errorType"`
@@ -907,7 +974,7 @@ type prometheusMatrixResponse struct {
 		ResultType string `json:"resultType"`
 		Result     []struct {
 			Metric map[string]string `json:"metric"`
-			Values json.RawMessage   `json:"values"`
+			Values rawJSONView       `json:"values"`
 		} `json:"result"`
 	} `json:"data"`
 }

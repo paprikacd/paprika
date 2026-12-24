@@ -254,29 +254,19 @@ func summarizeDashboardSeries(series Series, index, historyPoints int) Dashboard
 	summary := DashboardSeriesSummary{Index: index}
 	summary.Name, summary.MetadataTruncated = dashboardText(series.Name, 160)
 	summary.Labels, summary.LabelsOmitted, summary.MetadataTruncated = dashboardLabels(series.Labels, summary.MetadataTruncated)
-	// Accumulate exact multiples of the smallest float64 subnormal. Reusing
-	// the integer scratch space preserves cancellation without overflowing or
-	// allocating a wide floating-point mantissa for each observation.
-	var sum, term big.Int
+	var acc dashboardExactSum
 	var duplicates dashboardDuplicateTracker
 	for index, point := range series.Points {
 		if duplicates.observe(series.Points, index) {
 			summary.DuplicateObservations++
 		}
 		if dashboardTimestamp(point.Timestamp) && dashboardFiniteValue(point.Value) {
-			addDashboardExactValue(&sum, &term, *point.Value)
+			acc.add(*point.Value)
 		}
 		addDashboardObservation(&summary, point)
 	}
 	if summary.Valid > 0 {
-		// 2304 bits cover the full float64 exponent span, any possible Go
-		// slice length and the final division before rounding back to float64.
-		var exact, count big.Float
-		exact.SetPrec(2304).SetInt(&sum)
-		exact.SetMantExp(&exact, -1074)
-		count.SetInt64(int64(summary.Valid))
-		mean, _ := exact.Quo(&exact, &count).Float64()
-		summary.Mean = dashboardNumber(mean)
+		summary.Mean = dashboardNumber(acc.mean(summary.Valid))
 	}
 	if historyPoints > 0 {
 		points := dashboardNormalizedPoints(series.Points)
@@ -313,6 +303,129 @@ func (d *dashboardDuplicateTracker) observe(points []Point, index int) bool {
 	}
 	d.previous, d.havePrevious = timestamp, true
 	return duplicate
+}
+
+const (
+	exactFloatFastMax = 1e140
+	exactFloatFastMin = 1e-140
+)
+
+// dashboardExactSum computes an exact IEEE-754 rounded mean using a stack-only
+// Shewchuk floating-point expansion for normal telemetry values, spilling to
+// exact big.Int multiples of the smallest subnormal only for extreme exponents
+// or deep cancellations.
+type dashboardExactSum struct {
+	partials [16]float64
+	n        int
+	useBig   bool
+	sum      big.Int
+	term     big.Int
+}
+
+func (a *dashboardExactSum) add(x float64) {
+	if x == 0 {
+		return
+	}
+	if a.useBig {
+		addDashboardExactValue(&a.sum, &a.term, x)
+		return
+	}
+	absX := math.Abs(x)
+	if absX > exactFloatFastMax || absX < exactFloatFastMin {
+		a.spill(x)
+		return
+	}
+	a.addExpansion(x)
+}
+
+func (a *dashboardExactSum) addExpansion(x float64) {
+	write := 0
+	for i := range a.n {
+		y := a.partials[i]
+		if math.Abs(x) < math.Abs(y) {
+			x, y = y, x
+		}
+		hi := x + y
+		lo := y - (hi - x)
+		if !finite(hi) {
+			a.spill(x)
+			return
+		}
+		if lo != 0 {
+			a.partials[write] = lo
+			write++
+		}
+		x = hi
+	}
+	if x == 0 {
+		a.n = write
+		return
+	}
+	if write >= len(a.partials) {
+		a.n = write
+		a.spill(x)
+		return
+	}
+	a.partials[write] = x
+	a.n = write + 1
+}
+
+func (a *dashboardExactSum) spill(x float64) {
+	a.useBig = true
+	for i := range a.n {
+		addDashboardExactValue(&a.sum, &a.term, a.partials[i])
+	}
+	a.n = 0
+	addDashboardExactValue(&a.sum, &a.term, x)
+}
+
+func (a *dashboardExactSum) mean(valid int) float64 {
+	if !a.useBig {
+		if m, ok := a.fastMean(valid); ok {
+			return m
+		}
+		a.spill(0)
+	}
+	return bigIntExactMean(&a.sum, valid)
+}
+
+func (a *dashboardExactSum) fastMean(valid int) (float64, bool) {
+	if a.n == 0 {
+		return 0, true
+	}
+	c := float64(valid)
+	if a.n == 1 {
+		return normalizeDashboardZero(a.partials[0] / c), true
+	}
+	hi := a.partials[a.n-1]
+	rem := 0.0
+	for i := a.n - 2; i >= 0; i-- {
+		rem += a.partials[i]
+	}
+	q := hi / c
+	if !finite(q) || q == 0 {
+		return 0, false
+	}
+	ulp := math.Abs(math.Nextafter(q, math.Inf(1)) - q)
+	margin := ulp * c
+	if math.Abs(rem) >= 0.005*margin {
+		return 0, false
+	}
+	if math.Abs(math.FMA(-q, c, hi)+rem) < 0.49*margin {
+		return normalizeDashboardZero(q), true
+	}
+	return 0, false
+}
+
+func bigIntExactMean(sum *big.Int, valid int) float64 {
+	// 2304 bits cover the full float64 exponent span, any possible Go
+	// slice length and the final division before rounding back to float64.
+	var exact, count big.Float
+	exact.SetPrec(2304).SetInt(sum)
+	exact.SetMantExp(&exact, -1074)
+	count.SetInt64(int64(valid))
+	mean, _ := exact.Quo(&exact, &count).Float64()
+	return mean
 }
 
 func addDashboardExactValue(sum, term *big.Int, value float64) {
@@ -491,6 +604,9 @@ func summarizeDashboardTrace(trace *Trace) (DashboardTraceExample, bool) {
 }
 
 func dashboardNormalizedPoints(input []Point) []Point {
+	if isAlreadyNormalizedDashboardPoints(input) {
+		return input
+	}
 	points := make([]Point, 0, len(input))
 	vals := make([]float64, len(input))
 	vi := 0
@@ -516,6 +632,26 @@ func dashboardNormalizedPoints(input []Point) []Point {
 		sort.SliceStable(points, func(i, j int) bool { return points[i].Timestamp < points[j].Timestamp })
 	}
 	return points
+}
+
+func isAlreadyNormalizedDashboardPoints(input []Point) bool {
+	prevTs := math.Inf(-1)
+	for i := range input {
+		ts := input[i].Timestamp
+		if !dashboardTimestamp(ts) || ts < prevTs {
+			return false
+		}
+		prevTs = ts
+		val := input[i].Value
+		if val == nil {
+			continue
+		}
+		v := *val
+		if !finite(v) || (v == 0 && math.Signbit(v)) {
+			return false
+		}
+	}
+	return true
 }
 
 func normalizeDashboardZero(value float64) float64 {
@@ -548,8 +684,16 @@ func dashboardHistory(points []Point, maximum int) []DashboardHistoryPoint {
 		bounded = dashboardDownsample(points, maximum)
 	}
 	result := make([]DashboardHistoryPoint, len(bounded))
+	vals := make([]float64, len(bounded))
+	vi := 0
 	for index := range bounded {
-		result[index] = DashboardHistoryPoint(bounded[index])
+		pt := DashboardHistoryPoint{Timestamp: bounded[index].Timestamp}
+		if bounded[index].Value != nil {
+			vals[vi] = *bounded[index].Value
+			pt.Value = &vals[vi]
+			vi++
+		}
+		result[index] = pt
 	}
 	return result
 }
@@ -570,26 +714,40 @@ func dashboardDownsample(points []Point, maximum int) []Point {
 }
 
 func dashboardHistoryIndexes(points []Point, budget int) []int {
-	selected := map[int]bool{0: true, len(points) - 1: true}
+	indexes := make([]int, 0, max(budget, 4))
+	indexes = append(indexes, 0, len(points)-1)
 	if budget == 3 {
-		selected[dashboardAbsoluteExtreme(points)] = true
+		indexes = append(indexes, dashboardAbsoluteExtreme(points))
 	} else {
 		buckets := (budget - 2) / 2
-		for bucket := 0; bucket < buckets; bucket++ {
+		for bucket := range buckets {
 			start := 1 + bucket*(len(points)-2)/buckets
 			end := 1 + (bucket+1)*(len(points)-2)/buckets
 			low, high := dashboardBucketExtrema(points, start, end)
 			if low >= 0 {
-				selected[low], selected[high] = true, true
+				indexes = append(indexes, low)
+				if high != low {
+					indexes = append(indexes, high)
+				}
 			}
 		}
 	}
-	indexes := make([]int, 0, len(selected))
-	for index := range selected {
-		indexes = append(indexes, index)
-	}
 	sort.Ints(indexes)
-	return indexes
+	return dedupeSortedInts(indexes)
+}
+
+func dedupeSortedInts(in []int) []int {
+	if len(in) <= 1 {
+		return in
+	}
+	write := 1
+	for i := 1; i < len(in); i++ {
+		if in[i] != in[write-1] {
+			in[write] = in[i]
+			write++
+		}
+	}
+	return in[:write]
 }
 
 func dashboardAbsoluteExtreme(points []Point) int {

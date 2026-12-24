@@ -1058,15 +1058,20 @@ func writeBlob(path string, blob *object.Blob, perm os.FileMode) error {
 	return nil
 }
 
+const maxSymlinkTargetBytes = 64 << 10
+
 func blobReaderString(blob *object.Blob) (string, error) {
 	reader, err := blob.Reader()
 	if err != nil {
 		return "", fmt.Errorf("checkout tree: read blob: %w", err)
 	}
 	defer reader.Close() //nolint:errcheck // safe to ignore close error
-	data, err := io.ReadAll(reader)
+	data, err := io.ReadAll(io.LimitReader(reader, maxSymlinkTargetBytes+1))
 	if err != nil {
 		return "", fmt.Errorf("checkout tree: read blob content: %w", err)
+	}
+	if len(data) > maxSymlinkTargetBytes {
+		return "", fmt.Errorf("checkout tree: symlink target exceeds %d bytes", maxSymlinkTargetBytes)
 	}
 	return string(data), nil
 }
