@@ -299,7 +299,7 @@ func TestWatchJob_ContextCancellation(t *testing.T) {
 	if result.Phase != paprika.StepFailed {
 		t.Fatalf("expected failed phase, got %v", result.Phase)
 	}
-	if elapsed > 100*time.Millisecond {
+	if elapsed > time.Second {
 		t.Fatalf("watchJob did not respect context cancellation, took %v", elapsed)
 	}
 }

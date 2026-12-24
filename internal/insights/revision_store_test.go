@@ -94,6 +94,7 @@ func TestSaveWithUnchangedBytesAddsNoRevision(t *testing.T) {
 }
 
 func TestRetentionKeepsTwentyRevisionsAndNeverReusesNumbers(t *testing.T) {
+	t.Parallel()
 	store, dir := openRevisionStore(t)
 	var last uint32
 	for i := 1; i <= 25; i++ {
@@ -120,6 +121,7 @@ func TestRetentionKeepsTwentyRevisionsAndNeverReusesNumbers(t *testing.T) {
 }
 
 func TestByteBudgetPrunesOldestNonHeadAcrossDashboards(t *testing.T) {
+	t.Parallel()
 	store, _ := openRevisionStore(t)
 	size := len(titledDocument(t, "aa", "Rev 00"))
 	store.revisionBudget = int64(3 * size)

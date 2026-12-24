@@ -186,16 +186,30 @@ function buildAllResult(mode, reason, files) {
   };
 }
 
+export function formatGitHubOutputs(decision) {
+  const selected = new Set(decision.selectedLanes || []);
+  const lines = [
+    `all_selected=${decision.allSelected ? "true" : "false"}`,
+    `conservative_fallback=${decision.conservativeFallback ? "true" : "false"}`,
+  ];
+  for (const lane of ALL_LANES) {
+    lines.push(`${lane}=${selected.has(lane) ? "true" : "false"}`);
+  }
+  return lines.join("\n") + "\n";
+}
+
 function main() {
   const args = process.argv.slice(2);
   let base = "";
   let eventName = process.env.GITHUB_EVENT_NAME || "pull_request";
   let ref = process.env.GITHUB_REF || "";
   let forceAll = process.env.CI_SELECT_ALL === "1";
+  let githubOutput = false;
   const files = [];
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--all") forceAll = true;
+    else if (args[i] === "--github-output") githubOutput = true;
     else if (args[i] === "--base") base = args[++i] || "";
     else if (args[i] === "--event") eventName = args[++i] || eventName;
     else if (args[i] === "--ref") ref = args[++i] || ref;
@@ -211,6 +225,10 @@ function main() {
   }
 
   const decision = classifyChanges({ eventName, ref, files, forceAll });
+  if (githubOutput) {
+    process.stdout.write(formatGitHubOutputs(decision));
+    return;
+  }
   console.log(JSON.stringify(decision, null, 2));
 }
 

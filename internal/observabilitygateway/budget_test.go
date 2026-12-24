@@ -259,9 +259,15 @@ func TestExecutionBudgetCallerDeadlineStaysDeadlineExceeded(t *testing.T) {
 // deadline_exceeded, and the two that ran must succeed.
 func TestParallelWidgetQueriesQueuedPastWaitAreRetryable(t *testing.T) {
 	t.Parallel()
-	b := budgetBackend(t, newExecutionBudgetFromConfig(DefaultBudgetConfig(), queryTimeout), func(ctx context.Context) error {
+	cfg := DefaultBudgetConfig()
+	require.Equal(t, 2, cfg.ProviderConcurrency, "default per-provider concurrency must remain 2")
+	require.Equal(t, 5*time.Second, cfg.QueueWait, "default queue wait must remain 5s")
+	// Scale the wait/query durations down proportionally so the test verifies the
+	// exact same queue-overflow behavior in ~200 ms instead of sleeping 6 s.
+	cfg.QueueWait = 80 * time.Millisecond
+	b := budgetBackend(t, newExecutionBudgetFromConfig(cfg, queryTimeout), func(ctx context.Context) error {
 		select {
-		case <-time.After(6 * time.Second):
+		case <-time.After(220 * time.Millisecond):
 			return nil
 		case <-ctx.Done():
 			return ctx.Err()

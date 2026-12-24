@@ -140,6 +140,18 @@ const figures = [
       { label: 'Advance rings', icon: 'cluster', lines: ['Dev -> Staging -> Prod', 'Direct or agent mode', 'AppProject boundaries'] },
       { label: 'Stop contagion', icon: 'shield', lines: ['Multi-cluster stream', 'Fleet Contagion Radar', 'Trip wave breaker early'] },
     ], note: ['Every ring deploys the exact same pinned commit SHA without re-resolving branches.', 'An anomaly in ring 1 halts downstream waves before prod rings are touched.'] },
+  { id: 'flight-recorder-capture', title: 'Freeze evicted pod evidence', subtitle: 'Capture pre-incident logs, Events, and YAML before Kubernetes evicts a failing pod.',
+    cards: [
+      { label: 'Horizon ring', icon: 'cluster', lines: ['Hot 5m / Warm 30m ring', 'T0 - 120s pre-window', 'Protobuf + CRD metadata'] },
+      { label: 'CEL trigger', icon: 'metric', lines: ['OpenAPI v3 CRD schema', 'O(1) fast-path index', 'Anomaly or OOM detect'] },
+      { label: 'Sealed capsule', icon: 'shield', lines: ['Pre + post stderr logs', 'Full K8s YAML snapshot', 'Pin-safe disk gzip LRU'] },
+    ], note: ['Kubernetes Events expire after 1 hour and evicted containers lose kubectl logs --previous.', 'Flight Recorder capsules stay queryable in the console, CLI, and /mcp.'] },
+  { id: 'dora-ttd-ttr-metrics', title: 'Measure real incident ergonomics', subtitle: 'Pair DORA delivery metrics with TTD, TTT, TTR, and navigation hops per incident.',
+    cards: [
+      { label: 'Baseline hops', icon: 'query', lines: ['Count UIs & kubeconfigs', 'Measure TTD vs TTT', 'Log evicted-stderr loss'] },
+      { label: 'Unify graph', icon: 'routing', lines: ['Shared CRD entity key', 'covers-bound boards', 'One-press OAuth MCP'] },
+      { label: 'Prove ROI', icon: 'check', lines: ['Track p50 & p90 TTR', 'Verify 0 fake zeroes', 'Retire redundant glue'] },
+    ], note: ['Faster PromQL queries cannot offset twenty minutes of jumping across six disconnected tools.', 'Measure real Sev-2 timelines before and after consolidating delivery and telemetry.'] },
 ];
 
 function renderFigure(figure, mobile) {

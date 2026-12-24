@@ -49,7 +49,11 @@ function insideRepository(path) {
 }
 
 export function readManifest(path = join(landingRoot, 'content/site.json')) {
-  return validateManifest(JSON.parse(readFileSync(path, 'utf8')));
+  const manifest = validateManifest(JSON.parse(readFileSync(path, 'utf8')));
+  // Readers see the guides section by section. Keep one order everywhere, wherever a new guide was added to the file.
+  const sections = [...new Set(manifest.docs.map((item) => item.section))];
+  manifest.docs = sections.flatMap((section) => manifest.docs.filter((item) => item.section === section));
+  return manifest;
 }
 
 export function readAnalyticsConfig(path = join(landingRoot, 'content/analytics.json')) {
@@ -602,10 +606,11 @@ function kubernetesHub() {
       heading: 'Kubernetes deployment strategies',
       summary: 'Choose between RollingUpdate, Blue-Green, and Canary rollouts, size surge capacity against PDBs, and diagnose stuck rollouts.',
       links: [
+        ['../docs/deploying-an-app/', 'Deploying an application end-to-end'],
+        ['../docs/onboarding-a-new-app/', 'Onboarding a new app (golden-path checklist)'],
+        ['../docs/rollout-strategies/', 'Deployment strategies & deterministic rollbacks'],
+        ['../docs/rollbacks/', 'Rollbacks & release recovery guide'],
         ['../blog/kubernetes-deployment-strategies/', 'RollingUpdate, Blue-Green, and Canary strategies'],
-        ['../blog/rollback-failed-kubernetes-deployment/', 'How to roll back a failed deployment safely'],
-        ['../blog/debugging-stuck-kubernetes-rollouts/', 'Five-step checklist for stuck Kubernetes rollouts'],
-        ['../blog/designing-one-line-operational-console-zero-card-clutter/', 'Designing an operational Kubernetes console as one line'],
         ['../tools/', 'Deployment YAML generator & surge calculator'],
       ],
     },
@@ -642,6 +647,8 @@ function kubernetesHub() {
         ['../blog/kubernetes-canary-deployments-istio/', 'Canary deployments with Istio and Gateway API'],
         ['../blog/canary-rollback-automation-gateway-api-istio-prometheus/', 'Automated canary rollbacks with Gateway API & fail-closed metrics'],
         ['../docs/canary/', 'Configure canary steps, intervals, and analysis'],
+        ['../docs/analysis-templates/', 'Reusable HTTP & Prometheus AnalysisTemplates'],
+        ['../docs/approval-gates/', 'Approval gates & stage promotion controls'],
         ['../compare/argo-rollouts/', 'Paprika vs Argo Rollouts'],
         ['../compare/flagger/', 'Paprika vs Flagger'],
       ],
@@ -651,12 +658,13 @@ function kubernetesHub() {
       heading: 'Release observability and dashboards',
       summary: 'Bind release signals, Prometheus PromQL, correlated Loki logs, Pyroscope profiles, and OpenCost allocations in verified dashboards.',
       links: [
-        ['../blog/kubernetes-release-dashboard/', 'Kubernetes release dashboard signals before & after rollout'],
-        ['../blog/reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation/', 'Cut TTD and TTR by eliminating incident navigation tax'],
-        ['../blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/', 'Replacing Argo CD + Grafana glue with release-bound dashboards'],
-        ['../blog/health-checks-beyond-readiness-probes/', 'Health checks beyond readiness probes'],
-        ['../blog/prometheus-dashboard-query-patterns/', 'Defensible PromQL patterns for rates & histograms'],
-        ['../docs/dashboards/', 'Paprika Insights dashboards guide'],
+        ['../docs/monitoring-an-app/', 'Monitoring an application end-to-end'],
+        ['../docs/linking-dashboards/', 'Linking dashboards to applications (covers rules)'],
+        ['../docs/building-dashboards/', 'Building & authoring dashboards guide'],
+        ['../docs/charts-reference/', 'Charts & visualization reference (36 chart types)'],
+        ['../docs/stream-and-flight-recorder/', 'Paprika Stream & Flight Recorder guide'],
+        ['../docs/incident-triage-workflow/', 'Unified incident triage workflow (TTD & TTR)'],
+        ['../docs/health-checks/', 'Health checks & CEL probes guide'],
       ],
     },
     {
@@ -666,12 +674,12 @@ function kubernetesHub() {
       links: [
         ['../blog/multi-cluster-kubernetes-deployments/', 'Multi-cluster topologies, rings, and failure isolation'],
         ['../blog/multi-cluster-ring-promotions-without-blast-radius-contagion/', 'Multi-cluster ring promotions without fleet contagion'],
-        ['../blog/our-journey-building-paprika-from-gitops-operator-to-unified-control-plane/', 'Journey from GitOps operator to unified control plane'],
-        ['../blog/kubernetes-mcp-security-split-audience-oauth-rbac/', 'Securing AI agents with split-audience OAuth MCP'],
-        ['../blog/profiling-a-go-kubernetes-operator-six-pprof-passes/', 'Profiling a Go K8s operator: six live pprof passes'],
+        ['../blog/single-binary-modular-monolith-vs-helm-operator-sprawl/', 'One binary, six deployments vs. operator sprawl'],
+        ['../blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/', 'Measuring platform ROI: DORA, TTD, TTT, TTR & hops'],
+        ['../docs/architecture-overview/', 'Control plane architecture & six modular roles'],
+        ['../docs/self-healing/', 'Self-healing & thresholded health recovery'],
+        ['../docs/disaster-recovery/', 'Disaster recovery & Velero CRD backups'],
         ['../docs/multi-cluster/', 'Direct and satellite multi-cluster delivery'],
-        ['../docs/sandboxes/', 'Isolated provider-backed Sandbox execution'],
-        ['../docs/production-credibility/', 'CI verification gates & version support matrix'],
       ],
     },
     {
@@ -680,10 +688,12 @@ function kubernetesHub() {
       summary: 'Independent architecture comparisons and objective decision frameworks covering CNCF GitOps tools and Paprika tradeoffs.',
       links: [
         ['../compare/argocd/', 'Paprika vs Argo CD'],
+        ['../docs/migrating-from-argocd/', 'Migrating from Argo CD & Argo Rollouts runbook'],
+        ['../blog/migrating-from-argocd-argo-rollouts-grafana-to-paprika/', 'Zero-downtime migration from Argo CD + Rollouts + Grafana'],
         ['../compare/fluxcd/', 'Paprika vs Flux CD'],
-        ['../compare/argocd-vs-flux/', 'Argo CD vs Flux CD: architecture & tradeoffs'],
         ['../compare/kubernetes-cd-tools/', 'Open-source Kubernetes CD tools compared'],
-        ['../blog/platform-engineering-tool-sprawl-consolidation-playbook/', 'Tool-sprawl consolidation playbook for platform teams'],
+        ['../docs/authentication-setup/', 'Authentication & RBAC setup guide (OIDC & CLI)'],
+        ['../docs/mcp-guide/', 'MCP server & AI agent guide (/mcp & /observe/mcp)'],
       ],
     },
   ];

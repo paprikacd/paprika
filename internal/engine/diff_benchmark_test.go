@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
+
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func benchmarkDeploymentPair() (desired, live unstructured.Unstructured) {
@@ -164,4 +166,35 @@ func BenchmarkShouldIgnoreLiveResource(b *testing.B) {
 			b.Fatal("expected non-ignored")
 		}
 	}
+}
+
+// TestDiffEngine_ZeroAllocRegression locks in the zero-allocation hot paths
+// verified across the diff engine's resource comparison, cache coverage, and
+// ignore-annotation checks.
+func TestDiffEngine_ZeroAllocRegression(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	desiredDeploy, liveDeploy := benchmarkDeploymentPair()
+	desiredNP, liveNP := benchmarkNetworkPolicyPair()
+	cache := NewLiveResourceCacheWithLabelSelector(nil, ManagedByLabelKey+"="+ManagedByLabelValue)
+	selector := ManagedByAppSelector("api-server")
+
+	// Warm up one call per path before counting allocations.
+	if !resourceEqual(desiredDeploy, liveDeploy) {
+		t.Fatal("expected equal Deployment pair")
+	}
+	if !resourceEqual(desiredNP, liveNP) {
+		t.Fatal("expected equal NetworkPolicy pair")
+	}
+	if !cache.coversSelector(selector) {
+		t.Fatal("expected selector covered")
+	}
+	if shouldIgnoreLiveResource(&liveDeploy) {
+		t.Fatal("expected non-ignored Deployment")
+	}
+
+	testutil.AssertMaxAllocs(t, 50, 0, "resourceEqual/Deployment", func() { _ = resourceEqual(desiredDeploy, liveDeploy) })
+	testutil.AssertMaxAllocs(t, 50, 0, "resourceEqual/NetworkPolicy", func() { _ = resourceEqual(desiredNP, liveNP) })
+	testutil.AssertMaxAllocs(t, 50, 0, "coversSelector", func() { _ = cache.coversSelector(selector) })
+	testutil.AssertMaxAllocs(t, 50, 0, "shouldIgnoreLiveResource", func() { _ = shouldIgnoreLiveResource(&liveDeploy) })
 }

@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	paprikav1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func TestNewCELEvaluator(t *testing.T) {
@@ -348,4 +349,36 @@ func BenchmarkCELEvaluator_EvalExpression_AppAndStatus(b *testing.B) {
 			b.Fatalf("unexpected status: %s", status)
 		}
 	}
+}
+
+// TestCELEvaluator_FastPath_AllocRegression guards the lazy CEL activation
+// fast paths so HTTP-only and app/status checks never regress to marshaling
+// full Application structs or HTTP JSON bodies when unused by the expression.
+func TestCELEvaluator_FastPath_AllocRegression(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	eval := NewCELEvaluator()
+	app := benchmarkHealthApp()
+	httpRes := &HTTPResult{
+		StatusCode: 200,
+		Body:       `{"status":"healthy","version":"1.2.3","uptimeSeconds":86400}`,
+		Headers:    map[string]string{"Content-Type": "application/json"},
+	}
+
+	// Warm expression compilation cache.
+	if status, _ := eval.evalExpression("http.statusCode == 200", app, httpRes); status != paprikav1.HealthHealthy {
+		t.Fatalf("unexpected warmup status: %s", status)
+	}
+	jsonExpr := `http.statusCode == 200 && http.bodyJson.status == "healthy"`
+	if status, _ := eval.evalExpression(jsonExpr, app, httpRes); status != paprikav1.HealthHealthy {
+		t.Fatalf("unexpected json warmup status: %s", status)
+	}
+
+	testutil.AssertMaxAllocs(t, 50, 12, "http.statusCode fast path", func() {
+		_, _ = eval.evalExpression("http.statusCode == 200", app, httpRes)
+	})
+	// Parsing http.bodyJson must still skip marshaling app.Spec and app.Status (~340+ allocs when unused).
+	testutil.AssertMaxAllocs(t, 50, 45, "http.bodyJson CEL evaluation", func() {
+		_, _ = eval.evalExpression(jsonExpr, app, httpRes)
+	})
 }

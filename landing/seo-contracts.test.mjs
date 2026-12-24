@@ -39,13 +39,25 @@ test('SEO pillar hub, comparisons, tools, examples, robots.txt, and sitemap cont
       'canary-rollback-automation-gateway-api-istio-prometheus',
       'multi-cluster-ring-promotions-without-blast-radius-contagion',
       'kubernetes-drift-detection-and-safe-opt-in-pruning',
+      'black-box-flight-recorder-for-kubernetes-evicted-pods',
+      'kubernetes-platform-engineering-metrics-dora-ttd-ttr',
+      'single-binary-modular-monolith-vs-helm-operator-sprawl',
+      'migrating-from-argocd-argo-rollouts-grafana-to-paprika',
     ]) {
       assert.ok(manifest.posts.some((p) => p.slug === slug), `Missing blog post: ${slug}`);
       assert.ok(existsSync(join(destination, 'blog', slug, 'index.html')), `Unbuilt blog post: ${slug}`);
     }
 
     // Governance, interop, credibility, and measurement guides (#251, #252, #253)
-    for (const slug of ['gitops-interoperability', 'production-credibility', 'growth-measurement', 'sandboxes']) {
+    for (const slug of [
+      'gitops-interoperability', 'production-credibility', 'growth-measurement', 'sandboxes',
+      'architecture-overview', 'stream-and-flight-recorder', 'incident-triage-workflow',
+      'rollout-strategies', 'analysis-templates', 'approval-gates', 'self-healing', 'disaster-recovery',
+      'deploying-an-app', 'onboarding-a-new-app', 'migrating-from-argocd', 'rollbacks',
+      'health-checks', 'auth', 'console-sessions', 'monitoring-an-app',
+      'linking-dashboards', 'charts-reference', 'building-dashboards',
+      'authentication-setup', 'mcp-guide',
+    ]) {
       assert.ok(manifest.docs.some((d) => d.slug === slug), `Missing doc guide: ${slug}`);
       assert.ok(existsSync(join(destination, 'docs', slug, 'index.html')), `Unbuilt doc guide: ${slug}`);
     }

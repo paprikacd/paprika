@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	insightsv1 "github.com/benebsworth/paprika/internal/api/paprika/insights/v1"
 	"github.com/benebsworth/paprika/internal/insights/checkwire"
@@ -607,11 +606,7 @@ func boundPointer(pointer string) string {
 }
 
 func truncateRunes(value string, limit int) string {
-	if utf8.RuneCountInString(value) <= limit {
-		return value
-	}
-	runes := []rune(value)
-	return string(runes[:limit])
+	return checkwire.TruncateRunes(value, limit)
 }
 
 // dryRunPlaceholderID stands in for the path id of a dry run when the document

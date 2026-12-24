@@ -38,6 +38,7 @@ func referenceDashboard(t *testing.T, id, location string, bindings []any) []byt
 }
 
 func TestSavedQueryReplacementProtectsExistingReferences(t *testing.T) {
+	t.Parallel()
 	text := []any{queryParameter("value", "string", "default")}
 	number := []any{queryParameter("value", "number", 1)}
 	cases := []struct {
@@ -78,6 +79,7 @@ func TestSavedQueryReplacementProtectsExistingReferences(t *testing.T) {
 				continue
 			}
 			t.Run(tc.name+"/"+location, func(t *testing.T) {
+				t.Parallel()
 				s, store := testService(t, ProviderConfig{ID: "metrics", Name: "Metrics", Type: "prometheus", URL: "http://metrics:9090"})
 				document := savedQueryDocument("query")
 				document["query"], document["parameters"] = "up", tc.before
@@ -125,6 +127,7 @@ func TestSavedQueryReplacementProtectsExistingReferences(t *testing.T) {
 }
 
 func TestSavedQueryReplacementChecksPreconditionsBeforeCompatibility(t *testing.T) {
+	t.Parallel()
 	s, store := testService(t, ProviderConfig{ID: "metrics", Name: "Metrics", Type: "prometheus", URL: "http://metrics:9090"})
 	document := savedQueryDocument("query")
 	document["query"], document["parameters"] = "up", []any{queryParameter("value", "string", "default")}

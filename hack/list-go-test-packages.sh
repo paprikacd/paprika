@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Partitions non-e2e Go packages into three disjoint, exhaustive test shards:
+# Partitions non-e2e Go packages into disjoint, exhaustive test shards:
+#   all      - every non-e2e, non-node_modules package
+#   fast     - all non-envtest packages (core + insights)
 #   envtest  - packages whose *_test.go files require KUBEBUILDER_ASSETS / envtest
 #   insights - non-envtest Insights and observability-gateway packages
 #   core     - all remaining non-envtest packages
@@ -7,22 +9,33 @@
 set -euo pipefail
 
 mode="${1:-}"
-if [ "$mode" != "core" ] && [ "$mode" != "insights" ] && [ "$mode" != "envtest" ]; then
-  echo "usage: $0 <core|insights|envtest>" >&2
-  exit 2
-fi
+case "$mode" in
+  all|fast|core|insights|envtest) ;;
+  *)
+    echo "usage: $0 <all|fast|core|insights|envtest>" >&2
+    exit 2
+    ;;
+esac
 
 shopt -s nullglob
 
 while IFS=' ' read -r import_path dir; do
   [ -n "$import_path" ] || continue
   case "$import_path" in
-    */e2e|*/e2e/*) continue ;;
+    */e2e|*/e2e/*|*/node_modules|*/node_modules/*) continue ;;
   esac
+  if [ "$mode" = "all" ]; then
+    printf '%s\n' "$import_path"
+    continue
+  fi
   is_envtest=0
   test_files=("$dir"/*_test.go)
   if [ "${#test_files[@]}" -gt 0 ] && grep -qE 'envtest|KUBEBUILDER_ASSETS' -- "${test_files[@]}"; then
     is_envtest=1
+  fi
+  if [ "$mode" = "fast" ] && [ "$is_envtest" -eq 0 ]; then
+    printf '%s\n' "$import_path"
+    continue
   fi
   is_insights=0
   case "$import_path" in

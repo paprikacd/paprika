@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 func sampleShowcaseDashboard() Dashboard {
@@ -261,6 +263,58 @@ func TestRenderDashboardPNGAndSVG(t *testing.T) {
 				require.NoError(t, os.WriteFile(filepath.Join(outDir, tc.name+"."+ext), res.Data, 0o600)) //nolint:gosec // optional developer visual sample export directory
 			}
 		})
+	}
+}
+
+// TestRenderDashboardPNG_AllocRegression locks in the rasterizer allocation
+// budget (optimized down from ~225k allocs/board to ~4.3k allocs/board).
+func TestRenderDashboardPNG_AllocRegression(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	doc := sampleShowcaseDashboard()
+	req := Request{
+		Width:      1512,
+		Theme:      "dark",
+		Chrome:     "canvas",
+		Scale:      1,
+		Format:     "png",
+		RangeLabel: "Last 1h",
+		Variables:  map[string]string{"cluster": "omega-vke", "env": "production"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Warning: 1},
+	}
+
+	// Warm up font/glyph/rasterizer caches.
+	res, err := Render(doc, req)
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Data)
+
+	testutil.AssertMaxAllocs(t, 2, 8000, "Render(PNG)", func() {
+		out, rerr := Render(doc, req)
+		if rerr != nil || len(out.Data) == 0 {
+			t.Fatalf("unexpected render failure: %v", rerr)
+		}
+	})
+}
+
+func BenchmarkRenderDashboardPNG(b *testing.B) {
+	doc := sampleShowcaseDashboard()
+	req := Request{
+		Width:      1512,
+		Theme:      "dark",
+		Chrome:     "canvas",
+		Scale:      1,
+		Format:     "png",
+		RangeLabel: "Last 1h",
+		Variables:  map[string]string{"cluster": "omega-vke", "env": "production"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Warning: 1},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		res, err := Render(doc, req)
+		if err != nil || len(res.Data) == 0 {
+			b.Fatalf("render failed: %v", err)
+		}
 	}
 }
 

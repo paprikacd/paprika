@@ -280,10 +280,18 @@ func TestSavedQueryReferenceDeletionGuards(t *testing.T) {
 }
 
 func TestSavedQueryStoreConcurrentCASAndCapacity(t *testing.T) {
+	t.Parallel()
 	s, err := openSavedQueryStore(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
+	if s.maxQueries != maxSavedQueries {
+		t.Fatalf("default capacity = %d, want %d", s.maxQueries, maxSavedQueries)
+	}
+	// Keep the capacity enforcement test fast without hundreds of sequential fsyncs;
+	// the production default (256) is asserted above.
+	const testCapacity = 8
+	s.maxQueries = testCapacity
 	tag, err := s.put("query", savedQueryJSON(t, savedQueryDocument("query")), "", "*")
 	if err != nil {
 		t.Fatal(err)
@@ -313,7 +321,7 @@ func TestSavedQueryStoreConcurrentCASAndCapacity(t *testing.T) {
 	if wins.Load() != 1 {
 		t.Fatalf("conditional update winners = %d, want 1", wins.Load())
 	}
-	for i := 1; i < maxSavedQueries; i++ {
+	for i := 1; i < testCapacity; i++ {
 		id := fmt.Sprintf("q-%03d", i)
 		if _, putErr := s.put(id, savedQueryJSON(t, savedQueryDocument(id)), "", "*"); putErr != nil {
 			t.Fatal(putErr)
