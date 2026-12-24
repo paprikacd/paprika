@@ -256,8 +256,10 @@ through each exposed endpoint before supplying its credentials for review.
 
 ### Resuming MCP consent after sign-in
 
-Observe's `/observe/consent?rid=...` handler saves an opaque pending-request
-return path before sending an unauthenticated browser to `/login/`. Starting
+Both MCP surfaces ask on one page, `/mcp/consent/?rid=...`; Observe's requests
+arrive there from `/observe/consent` with `surface=observe` added. The page saves
+that address, which names only an opaque pending request, before sending an
+unauthenticated browser to sign in. Starting
 Google sign-in from that page must preserve the saved destination. The return
 path is stored in the current tab's session storage, alongside its PKCE state,
 so another tab's login or dashboard redirect cannot replace or consume it. Both the
@@ -265,9 +267,9 @@ OIDC callback and basic-login success consume it once through the same
 same-origin path validator. An already signed-in visitor to the login page
 also resumes it; React effect replay must not consume it twice.
 
-The Observe consent route is a Go handler, not a Next static page: do not append
-a slash to `/observe/consent`. Fleet `/mcp/consent/` and dashboard pages retain
-the static export's trailing-slash convention. Authentication routes, external
+`/observe/consent` is a Go handler that only redirects, not a Next static page:
+do not append a slash to it. `/mcp/consent/` and dashboard pages retain the static
+export's trailing-slash convention. Authentication routes, external
 URLs, protocol-relative URLs and backslash variants are never return targets.
 This navigation fix does not change OAuth scopes, PKCE, token validation or
 server-side pending-request expiry. Expired requests must be restarted from

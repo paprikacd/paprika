@@ -1751,6 +1751,42 @@ func TestRegisterRejectsUnsafeRedirects(t *testing.T) {
 	require.False(t, testClientIDAllowed(t, srv, "paprika-never"))
 }
 
+// Cursor registers its app scheme beside its web callbacks. It gets the ones
+// Paprika can send a code to, is told which those are, and can never have a
+// code sent to the other.
+func TestRegisterLeavesOutPrivateSchemeRedirects(t *testing.T) {
+	const appScheme = "cursor://anysphere.cursor-mcp/oauth/callback"
+	web := []string{"https://www.cursor.com/agents/mcp/oauth/callback", "http://localhost:8787/callback"}
+	mux := http.NewServeMux()
+	srv := newTestServer(t)
+	srv.RegisterOAuthRoutes(mux)
+
+	rec := postJSON(t, mux, "/mcp/register", "", registrationRequest{
+		RedirectURIs: append([]string{appScheme}, web...), ClientName: "Cursor", TokenEndpointAuthMethod: "none",
+	})
+	require.Equal(t, http.StatusCreated, rec.Code, rec.Body.String())
+	//nolint:tagliatelle // RFC 7591 wire field names.
+	var registered struct {
+		ClientID     string   `json:"client_id"`
+		RedirectURIs []string `json:"redirect_uris"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &registered))
+	require.Equal(t, web, registered.RedirectURIs)
+	for _, uri := range web {
+		require.True(t, srv.isRegisteredRedirect(t.Context(), registered.ClientID, uri))
+	}
+	require.False(t, srv.isRegisteredRedirect(t.Context(), registered.ClientID, appScheme))
+
+	for _, uris := range [][]string{
+		{appScheme},
+		{appScheme, "http://evil.example.com/cb"},
+		{appScheme, web[0], "http://evil.example.com/cb"},
+	} {
+		rec := postJSON(t, mux, "/mcp/register", "", registrationRequest{RedirectURIs: uris})
+		require.Equal(t, http.StatusBadRequest, rec.Code, "uris %v should be rejected", uris)
+	}
+}
+
 func TestRegisterCapacityPreservesEveryExistingClient(t *testing.T) {
 	srv := newTestServer(t)
 	const redirect = "http://127.0.0.1:8791/callback"

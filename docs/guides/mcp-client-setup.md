@@ -8,7 +8,10 @@ In this guide, **`https://paprika.example.com/mcp` is a placeholder**. Replace i
 with the MCP endpoint supplied by the administrator of your Paprika installation.
 
 The console has the same steps with its own address filled in: open **Connected
-agents**, then **Connect an agent** (`/dashboard/agents/connect/`).
+agents**, then **Connect an agent** (`/dashboard/agents/connect/`). Leave that
+page open, and it says when your agent is in.
+
+![Four steps: add Paprika to your agent, say what it may do, land back in the agent, ask it something](../images/agent-sign-in.png)
 
 ## Connect your client
 
@@ -19,8 +22,8 @@ codex mcp add paprika --url https://paprika.example.com/mcp
 codex mcp login paprika
 ```
 
-Complete the native browser OAuth flow, review the requested scopes, then start
-a new chat. Ask for a read first: “Show fleet status and any unhealthy
+Your browser opens Paprika. Choose what Codex may do, and you are back in your
+terminal. Then start a new chat and ask for a read first: “Show fleet status and any unhealthy
 applications.”
 
 ### Claude Code
@@ -30,8 +33,33 @@ claude mcp add --scope user --transport http paprika https://paprika.example.com
 claude mcp login paprika
 ```
 
-Complete the native browser OAuth flow and review the requested scopes before
-asking for fleet status.
+Your browser opens Paprika. Choose what Claude Code may do, and you are back in
+your terminal.
+
+### Cursor
+
+Press **Add to Cursor** on the console's **Connect an agent** page, or add this to
+`~/.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "paprika": { "url": "https://paprika.example.com/mcp" }
+  }
+}
+```
+
+Then sign in when Cursor asks. Cursor offers several return addresses when it
+registers, one of them on its own `cursor://` scheme. Paprika never sends a code
+to a private scheme, so it leaves that one out and keeps the others.
+
+### VS Code
+
+Press **Add to VS Code** on the same page, or run:
+
+```sh
+code --add-mcp '{"name":"paprika","type":"http","url":"https://paprika.example.com/mcp"}'
+```
 
 ### Other remote MCP clients
 
@@ -97,7 +125,9 @@ See the [Observe plugin guide](../../plugins/paprika-observe/README.md).
   rollout controls, pipeline retry/skip/cancel and workload restart. It does
   **not** include read access; grant both scopes if both are needed.
 
-Read access never grants write access. To change granted scopes, use the
+The consent page puts these as **Look** and **Look and change**. It always starts
+on Look, also when the agent asks for both, and it never offers more than the agent
+asked for. Read access never grants write access. To change granted scopes, use the
 client's native reconnect/consent flow. Rollback, rollout promotion that skips
 wait or analysis, abort, pipeline skip/cancel and workload restart require a
 second confirmation bound to the exact action arguments. Only confirm actions

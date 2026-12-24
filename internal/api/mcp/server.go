@@ -109,7 +109,7 @@ type ServerConfig struct {
 	// ConsentPath is where handleAuthorize redirects browsers to collect
 	// explicit consent. Empty defaults to RoutePrefix+"/consent" (the console
 	// UI serves that page for the default surface). A component mounting its
-	// own prefix serves its own consent page at this path.
+	// own prefix answers at this path and hands over to the same page.
 	ConsentPath string
 
 	// Audience is the token audience this server mints access tokens for and

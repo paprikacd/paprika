@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { ChevronDown } from "lucide-react"
 import Link from "next/link"
-import { useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 
 import { DocsLink } from "@/components/line/docs-link"
 import { useLineEntry } from "@/components/line/line-link"
@@ -17,7 +17,7 @@ import { Seg } from "@/components/ui/seg"
 import { useHydrated } from "@/lib/use-hydrated"
 import { cn } from "@/lib/utils"
 
-import { listAgents, type AgentSurface } from "../agent-access"
+import { agentKey, listAgents, whatItCan, type AgentSurface, type ConnectedAgent } from "../agent-access"
 import { AgentsOff } from "../agents-view"
 import { AGENTS, FIRST_ASK, PROBLEMS, setupFor, type Agent } from "./setup"
 
@@ -25,17 +25,51 @@ type Surface = AgentSurface["label"]
 
 const CRUMBS = [{ label: "Connect an agent" }]
 
-export function ConnectView() {
-  // Only to learn which endpoints are on. When it cannot be read, the page
-  // still helps: the steps are the same.
+/** How often to look for the agent, and for how long. */
+const LOOK_EVERY = 4_000
+const LOOK_FOR = 15 * 60_000
+
+/**
+ * Which endpoints are on, and the agent that was let in while this page was
+ * open. When the list cannot be read, the page still helps: the steps are the
+ * same.
+ */
+function useArrival() {
+  const [arrived, setArrived] = useState<ConnectedAgent>()
+  const [isLooking, setIsLooking] = useState(true)
+  const before = useRef<ReadonlySet<string>>(undefined)
   const query = useQuery({
     queryKey: ["console", "agents", "yours"],
     queryFn: ({ signal }) => listAgents(false, signal),
     retry: false,
     staleTime: 0,
     gcTime: 0,
-    refetchOnWindowFocus: false,
+    refetchInterval: ({ state }) => (isLooking && state.data?.answered.length ? LOOK_EVERY : false),
+    refetchOnWindowFocus: isLooking,
   })
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsLooking(false), LOOK_FOR)
+    return () => window.clearTimeout(timer)
+  }, [])
+  const { data } = query
+  useEffect(() => {
+    // An endpoint that did not answer would make its agents look new later.
+    if (!data || data.failed.length > 0) return
+    if (!before.current) {
+      before.current = new Set(data.agents.map(agentKey))
+      return
+    }
+    // Access from before Paprika kept the date can change its ID on renewal.
+    const fresh = data.agents.find((agent) => agent.approvedAt && !before.current?.has(agentKey(agent)))
+    if (!fresh) return
+    setArrived(fresh)
+    setIsLooking(false)
+  }, [data])
+  return { query, arrived }
+}
+
+export function ConnectView() {
+  const { query, arrived } = useArrival()
   const known = query.data && query.data.failed.length === 0 ? query.data.answered.map((surface) => surface.label) : undefined
   const isOff = known?.length === 0
 
@@ -52,7 +86,7 @@ export function ConnectView() {
       />
       {isOff ? <AgentsOff className="mt-8" /> : (
         <>
-          <Steps on={known} />
+          <Steps on={known} arrived={arrived} />
           <div className="mt-11 grid gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
             <Section title="If it does not work">
               {PROBLEMS.map((problem) => (
@@ -77,7 +111,7 @@ export function ConnectView() {
   )
 }
 
-function Steps({ on }: { on: readonly Surface[] | undefined }) {
+function Steps({ on, arrived }: { on: readonly Surface[] | undefined; arrived: ConnectedAgent | undefined }) {
   const [agent, setAgent] = useState<Agent>("Claude Code")
   const [picked, setPicked] = useState<Surface>("Fleet")
   const surface = on && !on.includes(picked) ? on[0] : picked
@@ -85,7 +119,7 @@ function Steps({ on }: { on: readonly Surface[] | undefined }) {
   const hydrated = useHydrated()
   const consoleURL = hydrated ? `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}` : ""
   const setup = setupFor(agent, surface, consoleURL)
-  const ask = FIRST_ASK[surface]
+  const ask = FIRST_ASK[arrived?.surface.label ?? surface]
   const entry = useRef<HTMLElement>(null)
   useLineEntry(entry)
 
@@ -121,17 +155,29 @@ function Steps({ on }: { on: readonly Surface[] | undefined }) {
             </p>
           ) : null}
         </Step>
-        <Step title={setup.title} station="live">
+        <Step title={setup.title} station={arrived ? "done" : "live"}>
           <p>{setup.say}</p>
+          {setup.install ? (
+            <a href={hydrated ? setup.install.href : undefined} className={consoleButtonClass(arrived ? "secondary" : "primary")}>{setup.install.label}</a>
+          ) : null}
           <pre className="min-h-[76px] w-full bg-inset px-3.5 py-3 font-mono text-note leading-[21px] whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]">{setup.text}</pre>
-          <CopyButton key={setup.text} tone="primary" value={setup.text} disabled={!hydrated}>{setup.copy}</CopyButton>
+          <CopyButton key={setup.text} tone={setup.install || arrived ? "secondary" : "primary"} value={setup.text} disabled={!hydrated}>{setup.copy}</CopyButton>
         </Step>
-        <Step title="Say yes here" station="next">
-          <p>Your browser opens Paprika. You see what it asks for, and choose. It can only ever do what you can do.</p>
+        <Step title={arrived ? "It is in" : "Say yes"} station={arrived ? "done" : "next"}>
+          <div role="status" className="grid justify-items-start gap-3">
+            {arrived ? (
+              <>
+                <p><span className="font-semibold break-words text-foreground">{arrived.clientName || arrived.clientId}</span> just connected. {whatItCan(arrived)}</p>
+                <Link href="/dashboard/agents/" className="font-medium">See or end its access</Link>
+              </>
+            ) : (
+              <p>Your browser opens Paprika and asks what it may do. Answer, and you are back in your agent. This page notices.</p>
+            )}
+          </div>
         </Step>
-        <Step title="Ask it something" station="next">
+        <Step title="Ask it something" station={arrived ? "live" : "next"}>
           <p>“{ask}”</p>
-          <CopyButton key={ask} value={ask}>Copy it</CopyButton>
+          <CopyButton key={ask} tone={arrived ? "primary" : "secondary"} value={ask}>Copy it</CopyButton>
         </Step>
       </ol>
     </div>

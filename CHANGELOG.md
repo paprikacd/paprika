@@ -14,6 +14,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Agents now renew with their person's current groups, and need that person to have signed in to Paprika in the last 7 days (`mcp.signInMaxAge`). Agents that are already connected stay connected.
   - The name a client gives itself is shown on the consent pages and in the list as the client's own claim.
 
+- 🔑 **Connecting an agent takes fewer steps**:
+  - After you answer, the consent page goes straight back to the agent. Allowing it to look takes one press.
+  - Fleet and Observe ask on the same page, with **Look** or **Look and change**. Both start on Look; Observe used to start with dashboard changes on when an agent asked for them.
+  - Connect an agent adds Paprika to Cursor and VS Code with one press, and says when your agent is in.
+  - Cursor can register: return addresses on a private app scheme are left out of a registration instead of refusing all of it. A code is still never sent to one.
+
 ## [1.1.0] - 2026-12-22
 
 ### ✨ Features

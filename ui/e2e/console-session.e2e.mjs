@@ -2,8 +2,10 @@
 // from a real user is read. Run from ui/: node e2e/console-session.e2e.mjs
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
+import { createHash, randomBytes } from "node:crypto"
 import { once } from "node:events"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { createServer as createHTTPServer } from "node:http"
 import { createServer } from "node:net"
 import { tmpdir } from "node:os"
 import path from "node:path"
@@ -121,6 +123,50 @@ async function login(page, destination = "/dashboard/?service=uptime-api&range=1
   await page.waitForURL(`${ready.baseURL}${destination}`)
   if (destination.startsWith("/dashboard/")) {
     await expect(page.getByRole("button", { name: "Sign out", exact: true }).first()).toBeVisible()
+  }
+}
+
+/**
+ * An agent asking to be let in, as an MCP client does it: it registers itself,
+ * opens the authorize address and waits on this computer for the answer.
+ */
+async function agentAsks(surface) {
+  const prefix = surface === "Observe" ? "/observe" : "/mcp"
+  const answers = []
+  const callback = createHTTPServer((request, response) => {
+    if (request.url.startsWith("/callback")) answers.push(new URL(request.url, "http://127.0.0.1").searchParams)
+    response.end("You can close this tab")
+  })
+  callback.listen(0, "127.0.0.1")
+  await once(callback, "listening")
+  callback.unref()
+  const redirectURI = `http://127.0.0.1:${callback.address().port}/callback`
+  const registration = await fetch(`${ready.baseURL}${prefix}/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ client_name: "Test agent", redirect_uris: [redirectURI], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }),
+  })
+  assert.equal(registration.status, 201, "an agent should be able to register")
+  const clientID = (await registration.json()).client_id
+  const verifier = randomBytes(32).toString("base64url")
+  const authorize = `${prefix}/authorize?${new URLSearchParams({
+    response_type: "code", client_id: clientID, redirect_uri: redirectURI, state: "agent-state",
+    code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256",
+  })}`
+  const landed = await fetch(`${ready.baseURL}${authorize}`, { headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0" } })
+  const consent = new URL(landed.url)
+  assert.equal(consent.pathname, "/mcp/consent/", "every surface asks on the one consent page")
+  assert.equal(consent.searchParams.get("surface"), surface === "Observe" ? "observe" : null)
+  return {
+    prefix, authorize, answers, destination: consent.pathname + consent.search,
+    async token(code) {
+      const response = await fetch(`${ready.baseURL}${prefix}/token`, {
+        method: "POST",
+        body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: redirectURI, client_id: clientID, code_verifier: verifier }),
+      })
+      assert.equal(response.status, 200, "the agent should get its token")
+      return response.json()
+    },
   }
 }
 
@@ -418,8 +464,9 @@ try {
   await check("login resumes an Observe consent URL without changing its query string", async () => {
     const ctx = await context()
     const page = await newPage(ctx)
-    await login(page, "/observe/consent?rid=fixture%3Fservice%3Duptime-api&scope=observe")
-    await expect(page.getByRole("button", { name: "Let it read", exact: true })).toBeVisible()
+    await login(page, (await agentAsks("Observe")).destination)
+    await expect(page.getByRole("heading", { name: "Your signals", exact: true })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
     await ctx.close()
   })
 
@@ -431,9 +478,9 @@ try {
       await expire(page)
       const visited = []
       page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname) })
-      const destination = surface === "Observe" ? "/observe/consent?rid=observe-fixture" : "/mcp/consent/?rid=fleet-fixture"
+      const { destination } = await agentAsks(surface)
       await page.goto(`${ready.baseURL}${destination}`)
-      await expect(page.getByRole("button", { name: surface === "Observe" ? "Let it read" : "Let it look", exact: true })).toBeVisible()
+      await expect(page.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
       assert.deepEqual(visited.filter((pathname) => pathname.startsWith("/login") || pathname.startsWith("/auth/")), [], "an expired token must renew without a login or provider round trip")
       const stats = await control()
       assert.equal(stats.authorize, 1, "renewal must not revisit the identity provider")
@@ -452,7 +499,7 @@ try {
       const page = await newPage(ctx)
       const visited = []
       page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname) })
-      const destination = surface === "Observe" ? "/observe/consent?rid=observe-fixture" : "/mcp/consent/?rid=fleet-fixture"
+      const { destination } = await agentAsks(surface)
       await page.goto(`${ready.baseURL}${destination}`, { waitUntil: "commit" })
       await expect(page.getByRole("heading", { name: "Identity provider paused" })).toBeVisible()
       assert.ok(authorizationURL)
@@ -467,11 +514,7 @@ try {
 
       await page.goto(authorizationURL, { waitUntil: "commit" })
       await page.waitForURL(`${ready.baseURL}${destination}`)
-      if (surface === "Observe") {
-        await expect(page.getByRole("button", { name: "Let it read", exact: true })).toBeVisible()
-      } else {
-        await expect(page.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
-      }
+      await expect(page.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
       assert.deepEqual(visited.filter((pathname) => pathname.startsWith("/dashboard")), [], `${surface} MCP auth must never divert into the console dashboard`)
       await proveAuthenticated(page)
       await ctx.close()
@@ -487,7 +530,7 @@ try {
       const page = await newPage(ctx)
       const visited = []
       page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) visited.push(new URL(frame.url()).pathname) })
-      const destination = surface === "Observe" ? "/observe/consent?rid=observe-cookie-recovery" : "/mcp/consent/?rid=fleet-cookie-recovery"
+      const { destination } = await agentAsks(surface)
       await page.goto(`${ready.baseURL}${destination}`, { waitUntil: "commit" })
       await expect(page.getByRole("heading", { name: "Identity provider paused" })).toBeVisible()
       assert.ok(authorizationURL)
@@ -504,17 +547,49 @@ try {
       freshTab.on("framenavigated", (frame) => { if (frame === freshTab.mainFrame()) freshVisited.push(new URL(frame.url()).pathname) })
       await freshTab.goto(callbackURL, { waitUntil: "commit" })
       await freshTab.waitForURL(`${ready.baseURL}${destination}`)
-      if (surface === "Observe") {
-        await expect(freshTab.getByRole("button", { name: "Let it read", exact: true })).toBeVisible()
-        await expect(freshTab.getByRole("button", { name: "Try again", exact: true })).toBeHidden()
-      } else {
-        await expect(freshTab.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
-      }
+      await expect(freshTab.getByRole("button", { name: "Let it look", exact: true })).toBeVisible()
       assert.deepEqual([...visited, ...freshVisited].filter((pathname) => pathname.startsWith("/login") || pathname.startsWith("/dashboard")), [], `${surface} MCP auth must recover straight to consent without app login or dashboard`)
       await proveAuthenticated(freshTab)
       await ctx.close()
     })
+
+    await check(`${surface} agent is let in with one press, signed out first`, async () => {
+      const ctx = await context()
+      const page = await newPage(ctx)
+      const agent = await agentAsks(surface)
+      await page.goto(`${ready.baseURL}${agent.authorize}`)
+      const changing = page.getByRole("button", { name: "Look and change", exact: true })
+      await expect(changing).toHaveAttribute("aria-pressed", "false")
+      await page.getByRole("button", { name: "Let it look", exact: true }).click()
+      const answer = await eventually(() => agent.answers[0], "the page should go back to the agent by itself")
+      assert.equal(answer.get("state"), "agent-state")
+      const token = await agent.token(answer.get("code"))
+      assert.equal(token.scope, surface === "Observe" ? "paprika:observe" : "paprika:read", "one press must never let an agent change anything")
+      assert.equal(agent.answers.length, 1)
+      await ctx.close()
+    })
+
+    await check(`${surface} agent hears no when it is not allowed`, async () => {
+      const ctx = await context()
+      const page = await newPage(ctx)
+      const agent = await agentAsks(surface)
+      await login(page, agent.destination)
+      await page.getByRole("button", { name: "Don’t allow", exact: true }).click()
+      const answer = await eventually(() => agent.answers[0], "the page should tell the agent")
+      assert.equal(answer.get("error"), "access_denied")
+      assert.equal(answer.get("code"), null)
+      await ctx.close()
+    })
   }
+
+  await check("a consent link nobody asked for lets nothing in", async () => {
+    const ctx = await context()
+    const page = await newPage(ctx)
+    await login(page, "/mcp/consent/?rid=not-a-request")
+    await expect(page.getByRole("heading", { name: "This link does not work." })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Let it look", exact: true })).toHaveCount(0)
+    await ctx.close()
+  })
 
   await writeFile(path.join(output, "report.json"), JSON.stringify({ passed: checks, count: checks.length, themes: themeChecks, backend: "real auth handlers; loopback RSA OIDC issuer; no cluster" }, null, 2))
   console.log(`Console session E2E passed ${checks.length} scenarios.`)
