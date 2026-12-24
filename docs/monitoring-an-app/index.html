@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Monitoring an application · Paprika docs</title>
+<meta name="description" content="Monitor Kubernetes services end-to-end across Fleet health, live Stream and Flight Recorder capsules, covers-bound dashboards, traces, exact-ID logs, and profiles."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/monitoring-an-app/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Monitoring an application · Paprika docs"/>
+<meta property="og:description" content="Monitor Kubernetes services end-to-end across Fleet health, live Stream and Flight Recorder capsules, covers-bound dashboards, traces, exact-ID logs, and profiles."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/monitoring-an-app/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/ttd-ttr-incident-loop.png"/>
+<meta property="og:image:alt" content="Unified application monitoring across Fleet status, live protobuf streaming, release-bound Insights dashboards, and trace/log workbenches."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Monitoring an application · Paprika docs"/>
+<meta name="twitter:description" content="Monitor Kubernetes services end-to-end across Fleet health, live Stream and Flight Recorder capsules, covers-bound dashboards, traces, exact-ID logs, and profiles."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/ttd-ttr-incident-loop.png"/>
+<meta name="twitter:image:alt" content="Unified application monitoring across Fleet status, live protobuf streaming, release-bound Insights dashboards, and trace/log workbenches."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#webpage","url":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/","name":"Monitoring an application · Paprika docs","description":"Monitor Kubernetes services end-to-end across Fleet health, live Stream and Flight Recorder capsules, covers-bound dashboards, traces, exact-ID logs, and profiles.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Monitoring an application","item":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#article","headline":"Monitoring an application","description":"Monitor Kubernetes services end-to-end across Fleet health, live Stream and Flight Recorder capsules, covers-bound dashboards, traces, exact-ID logs, and profiles.","url":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/monitoring-an-app/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/ttd-ttr-incident-loop.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/ttd-ttr-incident-loop.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Unified application monitoring across Fleet status, live protobuf streaming, release-bound Insights dashboards, and trace/log workbenches.","caption":"Inspect live health, drift, streaming anomalies, and truthful RED/SLO telemetry on one operational line.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Monitoring an application</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/" aria-current="page">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#the-four-monitoring-layers-for-every-application">The four monitoring layers for every Application</a></li><li class="toc-level-2"><a href="#step-1-distinguish-fleet-scope-from-filtered-views">Step 1: Distinguish fleet scope from filtered views</a></li><li class="toc-level-2"><a href="#step-2-watch-real-time-workload-behavior-on-paprika-stream">Step 2: Watch real-time workload behavior on Paprika Stream</a></li><li class="toc-level-2"><a href="#step-3-read-insights-dashboards-truthfully-9-coverage-states">Step 3: Read Insights dashboards truthfully (9 coverage states)</a></li><li class="toc-level-2"><a href="#step-4-pivot-across-traces-exact-id-logs-profiles-and-costs">Step 4: Pivot across traces, exact-ID logs, profiles, and costs</a></li><li class="toc-level-2"><a href="#monitoring-via-cli-and-mcp">Monitoring via CLI and MCP</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="monitoring-an-application">Monitoring an application</h1><p class="article-description">Monitor Kubernetes services end-to-end across Fleet health, live Stream and Flight Recorder capsules, covers-bound dashboards, traces, exact-ID logs, and profiles.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/monitoring-an-app.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Monitoring a service in Paprika brings together live Kubernetes workload health, desired-state drift, real-time event and log streaming, and release-bound <strong>Paprika Insights</strong> dashboards on one operational line—without asking you to migrate data away from Prometheus, Loki, Tempo, Pyroscope, or OpenCost.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/ttd-ttr-incident-loop-mobile.png" width="600" height="820"/><img src="../../article-images/ttd-ttr-incident-loop.png" alt="Unified application monitoring across Fleet status, live protobuf streaming, release-bound Insights dashboards, and trace/log workbenches." width="1200" height="675" decoding="async"/></picture><figcaption><span>Inspect live health, drift, streaming anomalies, and truthful RED/SLO telemetry on one operational line.</span> <a href="../../article-images/ttd-ttr-incident-loop.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="the-four-monitoring-layers-for-every-application">The four monitoring layers for every Application</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Where to open it</th>
+<th>Questions it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Fleet &amp; Application Health</strong></td>
+<td>Console <strong>Applications</strong> → <code>&lt;app&gt;</code> or <code>paprika apps get</code></td>
+<td>Is the workload <code>Healthy</code>, <code>Progressing</code>, <code>Degraded</code>, or <code>Failed</code>? Which pinned commit SHA is running? Is live config drifted (<code>status.outOfSync</code>)?</td>
+</tr>
+<tr>
+<td><strong>2. Live Stream &amp; Flight Recorder</strong></td>
+<td>Console <strong>Stream</strong> (<code>/dashboard/stream</code>) or CLI TUI</td>
+<td>Are pods crashing, restarting, or emitting warning events right now? What happened in the 120 seconds before an evicted pod died?</td>
+</tr>
+<tr>
+<td><strong>3. Release-Bound Dashboards</strong></td>
+<td>Application → <strong>Dashboards</strong> (<code>covers</code> matches) or <strong>Insights</strong></td>
+<td>What are live RED metrics (request rate, error percentage, p95/p99 latency), SLO error budgets, and saturation trends across releases?</td>
+</tr>
+<tr>
+<td><strong>4. Deep Signal Workbenches</strong></td>
+<td>Insights <strong>Explore</strong>, <strong>Traces</strong>, <strong>Logs</strong>, <strong>Profiles</strong>, <strong>Costs</strong></td>
+<td>Which downstream span slowed down in Tempo? What do <code>exact_id</code> correlated Loki logs show? Which function allocated memory in Pyroscope? What did the namespace cost in OpenCost?</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="step-1-distinguish-fleet-scope-from-filtered-views">Step 1: Distinguish fleet scope from filtered views</h2>
+<p>In the Paprika console:</p>
+<ul>
+<li><strong>Whole-fleet status (<code>GetSystemStatus</code>)</strong> always reports totals across the entire fleet regardless of active URL filters.</li>
+<li><strong>Application tables (<code>QueryApplications</code>)</strong> respect your namespace, cluster, health, and sync filters.</li>
+</ul>
+<p>Always check the scope label so you never mistake a filtered staging namespace for whole-production health.</p>
+<h2 id="step-2-watch-real-time-workload-behavior-on-paprika-stream">Step 2: Watch real-time workload behavior on Paprika Stream</h2>
+<p>Open <strong>Stream</strong> (<code>/dashboard/stream</code>) to monitor live Kubernetes resources across attached clusters:</p>
+<ul>
+<li>Core types (<code>Pod</code>, <code>Event</code>, <code>Deployment</code>, <code>ReplicaSet</code>, <code>Node</code>, <code>Service</code>, <code>Ingress</code>) stream over native protobuf.</li>
+<li>Workload activity is scored <code>0–100</code>; noisy restarts or <code>CrashLoopBackOff</code> states promote the workload to <code>HOT</code> and attach targeted pod log tailing automatically.</li>
+<li>Save reusable stream filters for your team's namespaces and share them across the UI, CLI TUI, and <code>/mcp</code>.</li>
+</ul>
+<h2 id="step-3-read-insights-dashboards-truthfully-9-coverage-states">Step 3: Read Insights dashboards truthfully (9 coverage states)</h2>
+<p>Open the service's covering dashboards directly from the <code>Application</code> view. Paprika Insights never hides broken monitoring behind flat zeros—every panel reports explicit evidence coverage across nine states:</p>
+<ul>
+<li><strong><code>complete</code> / <code>zero_valued</code>:</strong> Active series received (genuine <code>0</code> errors strictly against observed request traffic <code>&gt; 0</code>).</li>
+<li><strong><code>no_data</code> / <code>missing_expected</code> / <code>uninstrumented</code>:</strong> Exporter absent, scrape pool missing, or metric family not emitted.</li>
+<li><strong><code>stale</code> / <code>partial</code> / <code>sampled</code> / <code>failed</code>:</strong> Delayed scrapes, incomplete time range, sampled traces, or upstream query error.</li>
+</ul>
+<h2 id="step-4-pivot-across-traces-exact-id-logs-profiles-and-costs">Step 4: Pivot across traces, exact-ID logs, profiles, and costs</h2>
+<p>When a RED chart spikes on your dashboard:</p>
+<ol>
+<li>Click into <strong>Tempo trace waterfalls</strong> on the synchronized time domain to isolate slow or failing spans.</li>
+<li>Pivot to <strong>Loki logs</strong> using <code>exact_id</code> correlation—Paprika matches the exact trace/span ID and fails closed rather than silently widening into an unrelated namespace query when IDs are absent.</li>
+<li>Compare <strong>Pyroscope differential flamegraphs</strong> (<code>&lt;= 24h</code> window) to spot CPU or heap regressions introduced by the active <code>Release</code>.</li>
+<li>Inspect <strong>OpenCost</strong> (<code>1h–168h</code> window) to correlate replica or node scaling changes with spend.</li>
+</ol>
+<h2 id="monitoring-via-cli-and-mcp">Monitoring via CLI and MCP</h2>
+<ul>
+<li><strong>CLI:</strong> <code>paprika status</code>, <code>paprika apps get &lt;app&gt; -n &lt;ns&gt;</code>, and the interactive Stream TUI.</li>
+<li><strong>Observe MCP (<code>/observe/mcp</code>):</strong> Authenticated agents with <code>paprika:observe</code> can run <code>list_application_dashboards</code>, <code>query_dashboard</code>, and <code>render_dashboard</code> under your exact RBAC permissions.</li>
+</ul>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking Dashboards to Applications (<code>covers</code>)</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building and Authoring Dashboards</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts and Visualization Reference (36 Chart Types)</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified Incident Triage Workflow (TTD &amp; TTR)</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validating Dashboard Data Coverage</a></li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/" rel="prev"><span>Previous guide</span><strong>Render dashboards for visual verification</strong></a><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/" rel="next"><span>Next guide</span><strong>Linking dashboards to applications (covers)</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Disaster recovery &amp; Velero backups · Paprika docs</title>
+<meta name="description" content="Back up and restore Paprika Kubernetes CRDs with Velero, perform multi-region failover, and rebuild ephemeral Redis caches cleanly."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/disaster-recovery/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Disaster recovery &amp; Velero backups · Paprika docs"/>
+<meta property="og:description" content="Back up and restore Paprika Kubernetes CRDs with Velero, perform multi-region failover, and rebuild ephemeral Redis caches cleanly."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/disaster-recovery/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/cluster-targets.png"/>
+<meta property="og:image:alt" content="Control-plane CRD backup and cluster failover architecture restoring Paprika CRDs across target Kubernetes clusters."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Disaster recovery &amp; Velero backups · Paprika docs"/>
+<meta name="twitter:description" content="Back up and restore Paprika Kubernetes CRDs with Velero, perform multi-region failover, and rebuild ephemeral Redis caches cleanly."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/cluster-targets.png"/>
+<meta name="twitter:image:alt" content="Control-plane CRD backup and cluster failover architecture restoring Paprika CRDs across target Kubernetes clusters."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#webpage","url":"https://paprikacd.github.io/paprika/docs/disaster-recovery/","name":"Disaster recovery & Velero backups · Paprika docs","description":"Back up and restore Paprika Kubernetes CRDs with Velero, perform multi-region failover, and rebuild ephemeral Redis caches cleanly.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Disaster recovery & Velero backups","item":"https://paprikacd.github.io/paprika/docs/disaster-recovery/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#article","headline":"Disaster recovery & Velero backups","description":"Back up and restore Paprika Kubernetes CRDs with Velero, perform multi-region failover, and rebuild ephemeral Redis caches cleanly.","url":"https://paprikacd.github.io/paprika/docs/disaster-recovery/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Operate","image":{"@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/disaster-recovery/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/cluster-targets.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/cluster-targets.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Control-plane CRD backup and cluster failover architecture restoring Paprika CRDs across target Kubernetes clusters.","caption":"Back up Paprika CRDs with Velero while Git, OCI, and S3 sources remain the durable source of truth for workloads.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Disaster recovery &amp; Velero backups</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/" aria-current="page">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#what-to-back-up-and-what-not-to">What to back up (and what not to)</a></li><li class="toc-level-2"><a href="#prerequisites">Prerequisites</a></li><li class="toc-level-2"><a href="#option-a--scheduled-backups-via-the-helm-chart">Option A — scheduled backups via the Helm chart</a></li><li class="toc-level-2"><a href="#option-b--on-demand-backups">Option B — on-demand backups</a></li><li class="toc-level-2"><a href="#restore-procedure">Restore procedure</a></li><li class="toc-level-2"><a href="#multi-region--cluster-failover">Multi-region / cluster failover</a></li><li class="toc-level-2"><a href="#redis-note">Redis note</a></li><li class="toc-level-2"><a href="#verifying-a-backup">Verifying a backup</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="disaster-recovery">Disaster recovery &amp; Velero backups</h1><p class="article-description">Back up and restore Paprika Kubernetes CRDs with Velero, perform multi-region failover, and rebuild ephemeral Redis caches cleanly.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operate</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/disaster-recovery.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika is a GitOps platform: the manifests it deploys to target clusters come from git, OCI,
+or S3 sources, so the <strong>deployed workload state is already durable</strong> in source. Disaster
+recovery for Paprika itself is mainly about its <strong>control-plane state</strong> — the Paprika CRDs
+(<code>Application</code>, <code>Stage</code>, <code>Release</code>, <code>Pipeline</code>, <code>Template</code>, <code>ConftestPolicy</code>, <code>FeatureFlag</code>,
+<code>AppProject</code>, etc.) that live in etcd.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/cluster-targets-mobile.png" width="600" height="820"/><img src="../../article-images/cluster-targets.png" alt="Control-plane CRD backup and cluster failover architecture restoring Paprika CRDs across target Kubernetes clusters." width="1200" height="675" decoding="async"/></picture><figcaption><span>Back up Paprika CRDs with Velero while Git, OCI, and S3 sources remain the durable source of truth for workloads.</span> <a href="../../article-images/cluster-targets.png">Open full-size diagram</a></figcaption></figure>
+<p>This guide covers backing up and restoring that control-plane state with <a href="https://velero.io">Velero</a>.</p>
+<h2 id="what-to-back-up-and-what-not-to">What to back up (and what not to)</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Location</th>
+<th>Back up?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Paprika CRDs (specs, status, release history, gate approvals)</td>
+<td>etcd (cluster)</td>
+<td><strong>Yes</strong> — this is the DR target.</td>
+</tr>
+<tr>
+<td>Rendered-manifest and source cache</td>
+<td>Redis (ephemeral)</td>
+<td>No — Paprika rebuilds it on restart.</td>
+</tr>
+<tr>
+<td>Source manifests (git/OCI/S3)</td>
+<td>External source systems</td>
+<td>No — already durable; Paprika re-renders from source after restore.</td>
+</tr>
+<tr>
+<td>Paprika container images</td>
+<td>Registry</td>
+<td>No — re-pull on restore.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="prerequisites">Prerequisites</h2>
+<ol>
+<li><strong>Install Velero</strong> with a backend that supports your object store (S3, GCS, Azure, MinIO,
+etc.). See the <a href="https://velero.io/docs/main/install/overview/">Velero install docs</a>.</li>
+<li>Confirm a <code>BackupStorageLocation</code> exists and is <code>Available</code>:<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">bash</span></div><pre tabindex="0" aria-label="bash code example 1"><code class="language-bash">kubectl get backupstoragelocation -n velero
+</code></pre></div>
+</li>
+<li>Install or upgrade Paprika with the Velero schedule enabled (see below), or create backups
+manually.</li>
+</ol>
+<h2 id="option-a--scheduled-backups-via-the-helm-chart">Option A — scheduled backups via the Helm chart</h2>
+<p>Enable the chart's Velero integration to render a <code>Schedule</code> that backs up the Paprika
+release namespace (plus cluster-scoped CRDs) on a cron:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 2"><code class="language-yaml">velero:
+  enabled: true
+  namespace: velero                # the namespace Velero is installed in
+  storageLocation: default          # an existing BackupStorageLocation name
+  schedule: &quot;0 */6 * * *&quot;           # every 6 hours
+  ttl: &quot;720h&quot;                       # retain 30 days
+  includeNamespaces:                # extra namespaces where your Applications live
+    - team-a
+    - team-b
+</code></pre></div>
+<p>The <code>Schedule</code> is created in the Velero namespace (<code>velero.namespace</code>) — Velero only reconciles
+schedules that live there. <code>includeClusterResources: true</code> is set so the custom resource
+<strong>definitions</strong> are backed up and restored before their instances.</p>
+<p>Verify the schedule is picked up:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">bash</span></div><pre tabindex="0" aria-label="bash code example 3"><code class="language-bash">kubectl get schedule -n velero
+velero schedule describe &lt;release&gt;-paprika-backup -n velero
+</code></pre></div>
+<h2 id="option-b--on-demand-backups">Option B — on-demand backups</h2>
+<p>For an ad-hoc backup before a risky change:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">bash</span></div><pre tabindex="0" aria-label="bash code example 4"><code class="language-bash">velero backup create paprika-pre-change \
+  --include-namespaces paprika-system \
+  --include-cluster-resources=true \
+  --storage-location default
+</code></pre></div>
+<p>Add <code>--include-namespaces team-a,team-b</code> (or use <code>--include-namespaces paprika-system,team-a,...</code>)
+to also capture Applications living in other namespaces.</p>
+<h2 id="restore-procedure">Restore procedure</h2>
+<p>Restoring into the <strong>same</strong> cluster after accidental deletion, or into a <strong>new</strong> cluster
+during region failover:</p>
+<ol>
+<li>Ensure Paprika is <strong>not</strong> running against the namespace you are restoring into (stop the
+Paprika manager, or restore into a fresh cluster) to avoid the controller fighting the
+restore.</li>
+<li>Restore CRDs <strong>before</strong> their instances. Velero handles this when
+<code>--include-cluster-resources=true</code> was used for the backup, but if you restore selectively,
+restore the CRDs first:<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">bash</span></div><pre tabindex="0" aria-label="bash code example 5"><code class="language-bash">velero restore create paprika-restore --from-backup &lt;backup-name&gt; \
+  --include-cluster-resources=true
+</code></pre></div>
+</li>
+<li>Once the CRDs and instances are restored, (re)install/start Paprika. On startup it will
+rebuild the Redis cache and re-resolve sources from git/OCI/S3; no manual re-sync is needed
+for already-deployed applications whose sources are unchanged.</li>
+</ol>
+<h2 id="multi-region--cluster-failover">Multi-region / cluster failover</h2>
+<p>Because sources live in git/OCI/S3, failing Paprika over to a new cluster is:</p>
+<ol>
+<li>Restore the Paprika CRD backup into the new cluster (above).</li>
+<li>Install Paprika in the new cluster pointed at the same source systems.</li>
+<li>Paprika reconciles the restored Applications against the target clusters and re-applies
+manifests from source.</li>
+</ol>
+<p>No application manifests need to be re-staged — they are re-rendered from source.</p>
+<h2 id="redis-note">Redis note</h2>
+<p>The Redis cache (<code>redis.enabled</code>) holds rendered manifests and source fetches to speed up
+reconciliation. It is <strong>ephemeral</strong> and intentionally not backed up: Paprika repopulates it on
+demand. If Redis is lost, the only effect is slower first-reconciles after restore until the
+cache warms.</p>
+<h2 id="verifying-a-backup">Verifying a backup</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">bash</span></div><pre tabindex="0" aria-label="bash code example 6"><code class="language-bash">velero backup describe &lt;backup-name&gt; --details
+velero backup logs &lt;backup-name&gt;
+</code></pre></div>
+<p>Confirm the backup reports <code>Phase: Completed</code> and lists the Paprika CRD kinds under the
+included resources before relying on it.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/self-healing/" rel="prev"><span>Previous guide</span><strong>Self-healing &amp; thresholded recovery</strong></a><a data-analytics-event="docs_open" href="../../docs/health-checks/" rel="next"><span>Next guide</span><strong>Health checks &amp; CEL probes</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Control plane architecture &amp; modular roles · Paprika docs</title>
+<meta name="description" content="How Paprika&#39;s single Go binary runs as six independently scaled Kubernetes Deployments sharing one CRD model and open storage backends."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/architecture-overview/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Control plane architecture &amp; modular roles · Paprika docs"/>
+<meta property="og:description" content="How Paprika&#39;s single Go binary runs as six independently scaled Kubernetes Deployments sharing one CRD model and open storage backends."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/architecture-overview/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/unified-control-plane.png"/>
+<meta property="og:image:alt" content="One modular monolith control plane built on shared Kubernetes CRDs and six independently scaled roles connecting to open telemetry and traffic backends."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Control plane architecture &amp; modular roles · Paprika docs"/>
+<meta name="twitter:description" content="How Paprika&#39;s single Go binary runs as six independently scaled Kubernetes Deployments sharing one CRD model and open storage backends."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/unified-control-plane.png"/>
+<meta name="twitter:image:alt" content="One modular monolith control plane built on shared Kubernetes CRDs and six independently scaled roles connecting to open telemetry and traffic backends."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#webpage","url":"https://paprikacd.github.io/paprika/docs/architecture-overview/","name":"Control plane architecture & modular roles · Paprika docs","description":"How Paprika's single Go binary runs as six independently scaled Kubernetes Deployments sharing one CRD model and open storage backends.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Control plane architecture & modular roles","item":"https://paprikacd.github.io/paprika/docs/architecture-overview/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#article","headline":"Control plane architecture & modular roles","description":"How Paprika's single Go binary runs as six independently scaled Kubernetes Deployments sharing one CRD model and open storage backends.","url":"https://paprikacd.github.io/paprika/docs/architecture-overview/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Start","image":{"@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/architecture-overview/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/unified-control-plane.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/unified-control-plane.png","width":1200,"height":675,"encodingFormat":"image/png","description":"One modular monolith control plane built on shared Kubernetes CRDs and six independently scaled roles connecting to open telemetry and traffic backends.","caption":"One versioned binary deployed across six focused Kubernetes roles keeps delivery, streaming, and telemetry aligned without storage lock-in.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Control plane architecture &amp; modular roles</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/" aria-current="page">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#six-independently-scaled-deployment-roles">Six independently scaled deployment roles</a></li><li class="toc-level-2"><a href="#shared-kubernetes-crd-system-of-record">Shared Kubernetes CRD system of record</a></li><li class="toc-level-2"><a href="#open-storage-and-traffic-backends-zero-lock-in">Open storage and traffic backends (zero lock-in)</a></li><li class="toc-level-2"><a href="#production-footprint-and-live-hardening">Production footprint and live hardening</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="control-plane-architecture-and-modular-roles">Control plane architecture &amp; modular roles</h1><p class="article-description">How Paprika&#39;s single Go binary runs as six independently scaled Kubernetes Deployments sharing one CRD model and open storage backends.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Start</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/architecture-overview.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika is engineered as a <strong>modular monolith control plane</strong>: one versioned Go codebase and Helm chart sharing a single Kubernetes CustomResourceDefinition (CRD) model, compiled into one binary and deployed across <strong>six focused, independently scaled Kubernetes Deployments</strong>.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/unified-control-plane-mobile.png" width="600" height="820"/><img src="../../article-images/unified-control-plane.png" alt="One modular monolith control plane built on shared Kubernetes CRDs and six independently scaled roles connecting to open telemetry and traffic backends." width="1200" height="675" decoding="async"/></picture><figcaption><span>One versioned binary deployed across six focused Kubernetes roles keeps delivery, streaming, and telemetry aligned without storage lock-in.</span> <a href="../../article-images/unified-control-plane.png">Open full-size diagram</a></figcaption></figure>
+<p>This architecture gives platform teams the schema cohesion, unified RBAC, and zero-glue navigation of a single platform while preserving the failure isolation and independent scaling of separate services.</p>
+<p><img src="../../content-assets/docs/images/control-plane-six-roles.png" alt="Signal Line architectural illustration of six modular control-plane roles united on one shared datum line plugging into open backends" loading="lazy" decoding="async"></p>
+<h2 id="six-independently-scaled-deployment-roles">Six independently scaled deployment roles</h2>
+<p>In production (<code>deploymentMode: split</code>), Paprika runs six focused roles so high-volume dashboard queries, Git rendering, or webhook bursts never starve Kubernetes reconciliation loops:</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Entrypoint / Mode</th>
+<th>Responsibility &amp; isolation boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>controller-manager</code></strong></td>
+<td><code>--mode=operator</code></td>
+<td>Reconciles <code>Application</code>, <code>Release</code>, <code>Stage</code>, <code>Template</code>, <code>Pipeline</code>, <code>Cluster</code>, <code>AppProject</code>, <code>Sandbox</code>, and policy CRDs with leader election</td>
+</tr>
+<tr>
+<td><strong><code>repo-server</code></strong></td>
+<td><code>--mode=repo-server</code></td>
+<td>Isolates immutable content-addressed Git mirrors, Helm template rendering, and Kustomize builds away from the reconciler</td>
+</tr>
+<tr>
+<td><strong><code>webhook-receiver</code></strong></td>
+<td><code>--mode=webhook</code></td>
+<td>Terminates incoming Git push webhooks at the edge without exposing the operator or API server directly</td>
+</tr>
+<tr>
+<td><strong><code>api-server</code></strong></td>
+<td><code>--mode=api</code></td>
+<td>Serves the compiled One Line web console, Connect-RPC API, durable execution journal, <code>Paprika Stream</code> engine, and Fleet <code>/mcp</code></td>
+</tr>
+<tr>
+<td><strong><code>observability-gateway</code></strong></td>
+<td><code>--mode=observability-gateway</code></td>
+<td>Enforces caller-delegated RBAC, server-side Secret credentials, bounded queries, and <code>/observe/mcp</code> (plus optional loopback Chromium screenshot worker)</td>
+</tr>
+<tr>
+<td><strong><code>insights</code></strong></td>
+<td>Insights service</td>
+<td>Persists validated dashboards, saved queries, 20-revision ETag history, 36 chart schemas, and the 1:1 pure-Go native chart renderer</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="shared-kubernetes-crd-system-of-record">Shared Kubernetes CRD system of record</h2>
+<p>All delivery and cluster topology state lives cleanly in Kubernetes etcd via versioned CRDs (16 core CRDs graduated to <code>v1beta1</code> with lossless dual-version serving):</p>
+<ul>
+<li><strong><code>Application</code>, <code>Release</code>, <code>Stage</code>, <code>Template</code>, <code>Pipeline</code>:</strong> Declarative delivery graph with immutable commit-SHA pinning (<code>stampTemplateSourceIdentity</code>) and separate desired-state drift vs. resource health evaluation.</li>
+<li><strong><code>Cluster</code> and <code>AppProject</code>:</strong> Multi-cluster connection modes (<code>in-cluster</code>, <code>direct</code>, satellite <code>agent</code>), live inventory, non-blocking cloud provider enrichment (<code>vultr</code>, <code>gke</code>, <code>eks</code>, <code>aks</code>), and namespace/quota boundaries.</li>
+<li><strong><code>ObservabilityProvider</code>:</strong> Points the gateway at your existing telemetry stores with credentials kept in Kubernetes Secrets labeled <code>observability.paprika.io/credentials=true</code>.</li>
+<li><strong><code>Sandbox</code> and <code>SandboxRun</code> (<code>sandboxes.paprika.io/v1alpha1</code>):</strong> Opt-in isolated compute execution with <code>AppProject</code> egress/spend quotas and lease fencing while keeping native Kubernetes <code>Job</code>s as default.</li>
+</ul>
+<h2 id="open-storage-and-traffic-backends-zero-lock-in">Open storage and traffic backends (zero lock-in)</h2>
+<p>Paprika consolidates <strong>control-plane orchestration, RBAC, and navigation</strong> without forcing proprietary storage migration:</p>
+<ul>
+<li><strong>Telemetry:</strong> Queries existing Prometheus/Mimir, Loki, Tempo, OTLP, Grafana Pyroscope, OpenCost, cloud monitoring, and read-only PostgreSQL stores in place.</li>
+<li><strong>Traffic routing:</strong> Drives standard Istio <code>VirtualService</code> and Kubernetes Gateway API <code>HTTPRoute</code> resources.</li>
+<li><strong>Kubernetes transport:</strong> All Kubernetes clients share <code>negotiateProtobuf</code> (<code>WithProtobufResponses</code> + <code>WithRetryTransport</code>, retrying only idempotent <code>GET</code>/<code>HEAD</code>/<code>OPTIONS</code> on HTTP/2 resets—never mutating requests) and the three-tier <code>CachedGVRResolver</code>.</li>
+</ul>
+<h2 id="production-footprint-and-live-hardening">Production footprint and live hardening</h2>
+<p>Paprika is continuously profiled with live <code>pprof</code> captures on production VKE workloads. Across six hardening passes:</p>
+<ul>
+<li><code>controller-manager</code> steady-state RSS runs around <strong><code>165–268 MiB</code></strong> (down from <code>592–732 MiB</code>) with zero-allocation diff equality (<code>ScalableDiffEngine</code>), RFC 7396 <code>RawPatch</code> status ticks, cached CEL probes, and <code>Table</code> <code>includeObject=None</code> pod counting.</li>
+<li><code>api-server</code>, <code>insights</code>, <code>repo-server</code>, and <code>webhook-receiver</code> each run lean (<code>21–82 MiB</code> typical steady-state RSS).</li>
+<li>All metrics export via the OpenTelemetry SDK Prometheus exporter on <code>/metrics</code>, alongside <code>/healthz</code> and <code>/readyz</code> readiness probes.</li>
+</ul>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="get_started" href="../../docs/getting-started/">Getting Started</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Multi-Cluster Delivery</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Observability Gateway</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster Recovery (Velero)</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production Credibility and CI Matrix</a></li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/" rel="prev"><span>Previous guide</span><strong>Paprika v1.0.0 GA readiness assessment</strong></a><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/" rel="next"><span>Next guide</span><strong>Deploying an application</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

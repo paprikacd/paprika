@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Onboarding a new app (golden path) · Paprika docs</title>
+<meta name="description" content="Production onboarding checklist covering AppProject boundaries, credentials, HTTP/CEL health checks, covers dashboard linking, and Flight Recorder triggers."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Onboarding a new app (golden path) · Paprika docs"/>
+<meta property="og:description" content="Production onboarding checklist covering AppProject boundaries, credentials, HTTP/CEL health checks, covers dashboard linking, and Flight Recorder triggers."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/unified-control-plane.png"/>
+<meta property="og:image:alt" content="Golden-path application onboarding across AppProject tenancy, immutable Releases, health checks, dashboards, and Stream."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Onboarding a new app (golden path) · Paprika docs"/>
+<meta name="twitter:description" content="Production onboarding checklist covering AppProject boundaries, credentials, HTTP/CEL health checks, covers dashboard linking, and Flight Recorder triggers."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/unified-control-plane.png"/>
+<meta name="twitter:image:alt" content="Golden-path application onboarding across AppProject tenancy, immutable Releases, health checks, dashboards, and Stream."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#webpage","url":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/","name":"Onboarding a new app (golden path) · Paprika docs","description":"Production onboarding checklist covering AppProject boundaries, credentials, HTTP/CEL health checks, covers dashboard linking, and Flight Recorder triggers.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Onboarding a new app (golden path)","item":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#article","headline":"Onboarding a new app (golden path)","description":"Production onboarding checklist covering AppProject boundaries, credentials, HTTP/CEL health checks, covers dashboard linking, and Flight Recorder triggers.","url":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Start","image":{"@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/onboarding-a-new-app/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/unified-control-plane.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/unified-control-plane.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Golden-path application onboarding across AppProject tenancy, immutable Releases, health checks, dashboards, and Stream.","caption":"Onboard new production services with tenancy boundaries, health guardrails, dashboards, and forensic capture in one workflow.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Onboarding a new app (golden path)</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/" aria-current="page">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#step-1-define-tenancy-boundaries-with-appproject">Step 1: Define tenancy boundaries with AppProject</a></li><li class="toc-level-2"><a href="#step-2-configure-source-credentials-and-webhooks">Step 2: Configure source credentials and webhooks</a></li><li class="toc-level-2"><a href="#step-3-add-real-health-checks-and-rollback-guardrails">Step 3: Add real health checks and rollback guardrails</a></li><li class="toc-level-2"><a href="#step-4-link-release-bound-insights-dashboards-covers">Step 4: Link release-bound Insights dashboards (covers)</a></li><li class="toc-level-2"><a href="#step-5-protect-critical-workloads-with-paprika-stream--flight-recorder">Step 5: Protect critical workloads with Paprika Stream &amp; Flight Recorder</a></li><li class="toc-level-2"><a href="#production-onboarding-checklist">Production onboarding checklist</a></li><li class="toc-level-2"><a href="#next-steps">Next steps</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="onboarding-a-new-application-production-golden-path">Onboarding a new app (golden path)</h1><p class="article-description">Production onboarding checklist covering AppProject boundaries, credentials, HTTP/CEL health checks, covers dashboard linking, and Flight Recorder triggers.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Start</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/onboarding-a-new-app.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Onboarding a new production service to Kubernetes shouldn't mean updating six disconnected tools by hand. This checklist walks through Paprika's complete golden path—putting tenancy boundaries, credentials, delivery, health verification, dashboards, and Black-Box Flight Recorder protection in place in one cohesive workflow.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/unified-control-plane-mobile.png" width="600" height="820"/><img src="../../article-images/unified-control-plane.png" alt="Golden-path application onboarding across AppProject tenancy, immutable Releases, health checks, dashboards, and Stream." width="1200" height="675" decoding="async"/></picture><figcaption><span>Onboard new production services with tenancy boundaries, health guardrails, dashboards, and forensic capture in one workflow.</span> <a href="../../article-images/unified-control-plane.png">Open full-size diagram</a></figcaption></figure>
+<p><img src="../../content-assets/docs/images/app-deploy-onboarding.png" alt="Signal Line architectural illustration of deploying and onboarding a Kubernetes application from Git manifests through AppProject policy to a live workload and bound dashboard" loading="lazy" decoding="async"></p>
+<h2 id="step-1-define-tenancy-boundaries-with-appproject">Step 1: Define tenancy boundaries with <code>AppProject</code></h2>
+<p>Before creating team workloads, scope allowed namespaces, target clusters, source repositories, and optional sandbox egress/spend quotas inside an <code>AppProject</code>:</p>
+<ul>
+<li>Restrict which target clusters and namespaces the team's <code>Application</code>s and <code>Stage</code>s may mutate.</li>
+<li>Enforce allowed Git/Helm/OCI repository URLs so untrusted sources cannot be deployed into production namespaces.</li>
+<li>If the service runs untrusted CI or AI agent steps, configure <code>AppProject</code> sandbox quotas and egress rules (<code>restricted</code> / <code>deny</code>)—see <a data-analytics-event="docs_open" href="../../docs/sandboxes/">Sandbox Execution Control Plane</a>.</li>
+</ul>
+<h2 id="step-2-configure-source-credentials-and-webhooks">Step 2: Configure source credentials and webhooks</h2>
+<ul>
+<li>Store private Git or OCI registry credentials in a namespace-scoped Kubernetes Secret referenced by your <code>Template</code> or <code>Application</code> (<code>secretRef</code>). Never commit tokens into manifests or Git.</li>
+<li>Point your Git provider's push webhook at Paprika's isolated <code>webhook-receiver</code> endpoint so new commits trigger immediate reconciliation without waiting on polling intervals.</li>
+<li>Keep <code>syncOptions.prune: false</code> during initial onboarding until desired and live manifests converge cleanly (<code>0 OutOfSync</code>).</li>
+</ul>
+<h2 id="step-3-add-real-health-checks-and-rollback-guardrails">Step 3: Add real health checks and rollback guardrails</h2>
+<p>Do not rely solely on kubelet readiness probes to protect production deploys:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">spec:
+  selfHeal:
+    autoRevertOnHealthFailure: true
+    healthFailureThreshold: 3
+    cooldown: 5m
+  healthChecks:
+    - name: api-readyz
+      expression: http.statusCode == 200 &amp;&amp; http.bodyJson.ok == true
+      interval: 30s
+      httpProbe:
+        url: http://payments-api.prod-payments.svc.cluster.local:8080/readyz
+        method: GET
+        timeout: 5
+</code></pre></div>
+<ul>
+<li>Set <code>healthFailureThreshold: 3</code> so one transient probe timeout never causes a flapping rollback.</li>
+<li>Attach a reusable Prometheus <code>AnalysisTemplate</code> for 5xx error rates and p99 latency thresholds if the service serves live traffic. See <a data-analytics-event="docs_open" href="../../docs/health-checks/">Health Checks and CEL Probes</a> and <a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis Templates</a>.</li>
+</ul>
+<h2 id="step-4-link-release-bound-insights-dashboards-covers">Step 4: Link release-bound Insights dashboards (<code>covers</code>)</h2>
+<p>Ensure every on-call engineer lands on real telemetry in one click from the <code>Application</code> page:</p>
+<ol>
+<li>Verify your service's Prometheus/OTel metrics, Loki logs, and Tempo traces are reachable through an <code>ObservabilityProvider</code> (with read-only credentials in a Secret labeled <code>observability.paprika.io/credentials=true</code>).</li>
+<li>Start from a first-party Insights starter (<code>service-overview</code>, <code>slo-burn-rate</code>, <code>namespace-capacity</code>) or bind an existing dashboard by adding a declarative <code>covers</code> rule matching the Application's namespace and name.</li>
+<li>Verify live series coverage with <code>query_dashboard</code> (or <strong>Insights → Explore</strong>) so missing scrapes surface explicitly instead of drawing fake zeros. See <a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking Dashboards to Applications</a> and <a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validating Dashboard Data Coverage</a>.</li>
+</ol>
+<h2 id="step-5-protect-critical-workloads-with-paprika-stream--flight-recorder">Step 5: Protect critical workloads with Paprika Stream &amp; Flight Recorder</h2>
+<p>Attach a saved stream filter or OpenAPI v3 <strong>CEL recording trigger</strong> for the new service's namespace and critical CRDs (<code>Certificate</code>, <code>HTTPRoute</code>, <code>ExternalSecret</code>). If a pod crashes or gets evicted during its first week in production, the <strong>Black-Box Flight Recorder</strong> freezes the <code>T0 - 120s</code> pre-window events, final stderr logs, and YAML snapshots automatically.</p>
+<h2 id="production-onboarding-checklist">Production onboarding checklist</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>How to verify</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tenancy &amp; RBAC</strong></td>
+<td><code>AppProject</code> bounds namespaces/repos; caller OIDC/RBAC tested</td>
+<td><a data-analytics-event="docs_open" href="../../docs/auth/">Auth &amp; Authorization</a></td>
+</tr>
+<tr>
+<td><strong>Immutable source pinning</strong></td>
+<td>First <code>Release</code> stamps exact Git commit SHA</td>
+<td><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an App</a></td>
+</tr>
+<tr>
+<td><strong>Zero unintended drift</strong></td>
+<td><code>status.outOfSync == 0</code> with <code>syncOptions.prune: false</code></td>
+<td><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Drift &amp; Pruning</a></td>
+</tr>
+<tr>
+<td><strong>Health &amp; auto-rollback</strong></td>
+<td><code>status.healthChecks</code> fresh; <code>healthFailureThreshold</code> configured</td>
+<td><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-Healing &amp; Recovery</a></td>
+</tr>
+<tr>
+<td><strong>Dashboard coverage</strong></td>
+<td><code>list_application_dashboards</code> resolves board; live series verified</td>
+<td><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking Dashboards</a></td>
+</tr>
+<tr>
+<td><strong>DR &amp; backup</strong></td>
+<td>Namespace included in Velero CRD schedule</td>
+<td><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster Recovery</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="next-steps">Next steps</h2>
+<ul>
+<li>Coming from Argo CD? Follow <a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD and Argo Rollouts</a>.</li>
+<li>Set up multi-cluster promotion rings in <a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Environment Promotion</a> and <a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Multi-Cluster Delivery</a>.</li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/" rel="prev"><span>Previous guide</span><strong>Deploying an application</strong></a><a data-analytics-event="blog_open" href="../../blog/"><span>Keep exploring</span><strong>Read the engineering blog</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

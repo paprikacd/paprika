@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Charts &amp; visualization reference (36 types) · Paprika docs</title>
+<meta name="description" content="Complete guide to all 36 in-tree SVG and pure-Go chart renderers across time series, distributions, traces, topology, Kubernetes, SLOs, and tables."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/charts-reference/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Charts &amp; visualization reference (36 types) · Paprika docs"/>
+<meta property="og:description" content="Complete guide to all 36 in-tree SVG and pure-Go chart renderers across time series, distributions, traces, topology, Kubernetes, SLOs, and tables."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/charts-reference/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/browser-renderer.png"/>
+<meta property="og:image:alt" content="36 in-tree Paprika Insights chart renderers synchronized 1:1 between interactive browser SVG and pure-Go native snapshots."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Charts &amp; visualization reference (36 types) · Paprika docs"/>
+<meta name="twitter:description" content="Complete guide to all 36 in-tree SVG and pure-Go chart renderers across time series, distributions, traces, topology, Kubernetes, SLOs, and tables."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/browser-renderer.png"/>
+<meta name="twitter:image:alt" content="36 in-tree Paprika Insights chart renderers synchronized 1:1 between interactive browser SVG and pure-Go native snapshots."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#webpage","url":"https://paprikacd.github.io/paprika/docs/charts-reference/","name":"Charts & visualization reference (36 types) · Paprika docs","description":"Complete guide to all 36 in-tree SVG and pure-Go chart renderers across time series, distributions, traces, topology, Kubernetes, SLOs, and tables.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Charts & visualization reference (36 types)","item":"https://paprikacd.github.io/paprika/docs/charts-reference/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#article","headline":"Charts & visualization reference (36 types)","description":"Complete guide to all 36 in-tree SVG and pure-Go chart renderers across time series, distributions, traces, topology, Kubernetes, SLOs, and tables.","url":"https://paprikacd.github.io/paprika/docs/charts-reference/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Observe","image":{"@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/charts-reference/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/browser-renderer.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/browser-renderer.png","width":1200,"height":675,"encodingFormat":"image/png","description":"36 in-tree Paprika Insights chart renderers synchronized 1:1 between interactive browser SVG and pure-Go native snapshots.","caption":"Pick the right visualization from 36 zero-bloat chart types with synchronized crosshairs, Gamma palettes, and 9 coverage states.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Charts &amp; visualization reference (36 types)</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/" aria-current="page">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#complete-catalog-of-all-36-chart-types">Complete catalog of all 36 chart types</a></li><li class="toc-level-3"><a href="#over-time-time">Over time (time)</a></li><li class="toc-level-3"><a href="#single-values-value">Single values (value)</a></li><li class="toc-level-3"><a href="#comparison-compare">Comparison (compare)</a></li><li class="toc-level-3"><a href="#distribution-distribution">Distribution (distribution)</a></li><li class="toc-level-3"><a href="#status-status">Status (status)</a></li><li class="toc-level-3"><a href="#tables--traces-records">Tables &amp; Traces (records)</a></li><li class="toc-level-3"><a href="#maps-and-flows-place">Maps and flows (place)</a></li><li class="toc-level-3"><a href="#kubernetes-kubernetes">Kubernetes (kubernetes)</a></li><li class="toc-level-2"><a href="#truthfulness-and-rendering-guarantees">Truthfulness and rendering guarantees</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="charts-and-visualization-reference-36-chart-types">Charts &amp; visualization reference (36 types)</h1><p class="article-description">Complete guide to all 36 in-tree SVG and pure-Go chart renderers across time series, distributions, traces, topology, Kubernetes, SLOs, and tables.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observe</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/charts-reference.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika Insights ships <strong>36 in-tree SVG chart renderers</strong> built without heavyweight third-party charting wrappers (no <code>@visx/*</code>, Recharts, Chart.js, or ECharts). Every chart type is backed by pure TypeScript data transforms and synced 1:1 with a <strong>pure-Go native renderer</strong> (<code>internal/insights/render</code>) so interactive browser dashboards, CLI exports, and MCP <code>render_dashboard</code> snapshots draw identical geometry, palettes, and truthfulness cues.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/browser-renderer-mobile.png" width="600" height="820"/><img src="../../article-images/browser-renderer.png" alt="36 in-tree Paprika Insights chart renderers synchronized 1:1 between interactive browser SVG and pure-Go native snapshots." width="1200" height="675" decoding="async"/></picture><figcaption><span>Pick the right visualization from 36 zero-bloat chart types with synchronized crosshairs, Gamma palettes, and 9 coverage states.</span> <a href="../../article-images/browser-renderer.png">Open full-size diagram</a></figcaption></figure>
+<section class="mdx-focus mdx-focus--steel" aria-label="Browse all 36 chart types on the live Chart Wall"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Explore live interactive charts</span><span class="mdx-badge mdx-badge--steel">36 Chart Types · Sample Workspace</span></div><p class="mdx-focus-title">Browse all 36 chart types on the live Chart Wall</p><div class="mdx-focus-body"><p>Filter by group, switch Gamma style palettes, toggle light and dark themes, and inspect widget source JSON directly in your browser.</p>
+</div><div class="mdx-focus-actions"><a class="mdx-focus-cta" href="../../#charts">Open live Chart Wall <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="complete-catalog-of-all-36-chart-types">Complete catalog of all 36 chart types</h2>
+<p>Organized by the eight analytical groups used in the console's chart browser (<code>landing/line/catalogue.mjs</code>):</p>
+<h3 id="over-time-time">Over time (<code>time</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timeseries</code></td>
+<td>Time series</td>
+<td>Request rate, error rate, latency quantiles, and multi-series comparisons on a shared time domain</td>
+</tr>
+<tr>
+<td><code>stacked-timeseries</code></td>
+<td>Stacked areas</td>
+<td>Composition of total traffic or resource consumption over time</td>
+</tr>
+<tr>
+<td><code>streamgraph</code></td>
+<td>Streamgraph</td>
+<td>Smooth proportional shifts across service cohorts or traffic classes</td>
+</tr>
+<tr>
+<td><code>directional-traffic</code></td>
+<td>In and out</td>
+<td>Bidirectional ingress/egress network bytes, read/write IOPS, or inbound vs. outbound RPS</td>
+</tr>
+<tr>
+<td><code>small-multiples</code></td>
+<td>Small multiples</td>
+<td>Comparing identical time-series shapes across many pods, nodes, or clusters without overlapping spaghetti lines</td>
+</tr>
+<tr>
+<td><code>records-line</code></td>
+<td>Line from records</td>
+<td>Plotting structured record or SQL/tabular time series alongside Prometheus signals</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="single-values-value">Single values (<code>value</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stat</code></td>
+<td>Single value</td>
+<td>Headline KPI stat with optional real-series sparkline and explicit missing/undefined rendering</td>
+</tr>
+<tr>
+<td><code>threshold-gauge</code></td>
+<td>Gauge</td>
+<td>Bounded saturation, CPU quota utilization, or error-budget burn against warning/critical thresholds</td>
+</tr>
+<tr>
+<td><code>slo-summary</code></td>
+<td>Goal and budget</td>
+<td>Service-level objective target, remaining error budget, and multi-window burn posture</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="comparison-compare">Comparison (<code>compare</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 3, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bar</code></td>
+<td>Bars</td>
+<td>Ranked top-N services, error codes, or cluster comparisons from Prometheus queries</td>
+</tr>
+<tr>
+<td><code>records-bar</code></td>
+<td>Bars from records</td>
+<td>Categorical bar comparisons from structured record or PostgreSQL/cost queries</td>
+</tr>
+<tr>
+<td><code>pie</code></td>
+<td>Pie and donut</td>
+<td>Compact part-to-whole share splits across a small number of categories</td>
+</tr>
+<tr>
+<td><code>record-treemap</code></td>
+<td>Treemap</td>
+<td>Hierarchical spend, namespace cost, or domain share breakdown (for example OpenCost allocations)</td>
+</tr>
+<tr>
+<td><code>record-matrix</code></td>
+<td>Matrix</td>
+<td>Cross-tabulated intensity comparisons across two categorical dimensions</td>
+</tr>
+<tr>
+<td><code>scatter-quadrant</code></td>
+<td>Scatter and bubble</td>
+<td>Latency vs. throughput, cost vs. utilization, or outlier cluster detection</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="distribution-distribution">Distribution (<code>distribution</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 4, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>histogram</code></td>
+<td>Histogram</td>
+<td>Bucketed latency or payload-size distributions</td>
+</tr>
+<tr>
+<td><code>distribution-heatmap</code></td>
+<td>Density heatmap</td>
+<td>Time-evolving latency bucket heatmaps exposing bimodal tails hidden by averages</td>
+</tr>
+<tr>
+<td><code>box-plot</code></td>
+<td>Box and whisker</td>
+<td>Median, IQR, and outlier spread across pods, endpoints, or release revisions</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="status-status">Status (<code>status</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 5, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status-grid</code></td>
+<td>Monitor grid</td>
+<td>Compact pass/warn/fail tiles across checks, endpoints, or clusters</td>
+</tr>
+<tr>
+<td><code>heatmap</code></td>
+<td>Status grid</td>
+<td>Multi-entity status matrix across namespaces or probe targets</td>
+</tr>
+<tr>
+<td><code>status-history</code></td>
+<td>Status history</td>
+<td>Horizontal state strips showing exact transition windows across time</td>
+</tr>
+<tr>
+<td><code>uptime-calendar</code></td>
+<td>Uptime calendar</td>
+<td>Day-by-day UTC availability calendar marking clean, degraded, mixed, and incomplete days</td>
+</tr>
+<tr>
+<td><code>uptime-timeline</code></td>
+<td>Uptime timeline</td>
+<td>Detailed probe timeline correlating availability drops with release events</td>
+</tr>
+<tr>
+<td><code>incident-calendar</code></td>
+<td>Incident calendar</td>
+<td>30-day incident frequency and severity coverage overview</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tables--traces-records">Tables &amp; Traces (<code>records</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 6, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>traces</code></td>
+<td>Trace</td>
+<td>Bounded Tempo/OTLP span waterfalls with service/status filtering and <code>exact_id</code> Loki log pivots</td>
+</tr>
+<tr>
+<td><code>table</code></td>
+<td>Metrics table</td>
+<td>Sortable Prometheus tabular readouts with explicit units and precision</td>
+</tr>
+<tr>
+<td><code>record-table</code></td>
+<td>Records table</td>
+<td>Structured SQL, cost, alert, or inventory tables</td>
+</tr>
+<tr>
+<td><code>record-list</code></td>
+<td>Record cards</td>
+<td>Compact scannable rows for recent incidents, releases, or health checks</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="maps-and-flows-place">Maps and flows (<code>place</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 7, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>connection-map</code></td>
+<td>Connection map</td>
+<td>Service-to-service or region-to-region dependency and traffic flows</td>
+</tr>
+<tr>
+<td><code>geo-heatmap</code></td>
+<td>Hexagon map</td>
+<td>Regional traffic, latency, or cloud spend density across geographic regions</td>
+</tr>
+<tr>
+<td><code>pipeline-topology</code></td>
+<td>Topology</td>
+<td>End-to-end delivery stage, ring promotion, and dependency graphs</td>
+</tr>
+<tr>
+<td><code>lock-tree</code></td>
+<td>Lock tree</td>
+<td>Database lock contention hierarchies (PostgreSQL wait/blocking trees)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="kubernetes-kubernetes">Kubernetes (<code>kubernetes</code>)</h3>
+<div class="table-scroll" role="region" aria-label="Table 8, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Chart type ID</th>
+<th>Display name</th>
+<th>Best used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kubernetes-placement</code></td>
+<td>Placement</td>
+<td>Pod distribution and bin-packing visibility across cluster nodes and zones</td>
+</tr>
+<tr>
+<td><code>kubernetes-resource-bars</code></td>
+<td>Use against requests</td>
+<td>Comparing actual pod CPU/memory usage directly against declared requests and limits</td>
+</tr>
+<tr>
+<td><code>kubernetes-resource-trend</code></td>
+<td>Namespace trend</td>
+<td>Namespace-level CPU and memory headroom trajectories over time</td>
+</tr>
+<tr>
+<td><code>kubernetes-throttle-matrix</code></td>
+<td>CPU held back</td>
+<td>Identifying CFS CPU throttling hotspots across containers before latency degrades</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="truthfulness-and-rendering-guarantees">Truthfulness and rendering guarantees</h2>
+<ul>
+<li><strong>Synchronized crosshairs and shared time domains:</strong> Hovering one chart aligns cursors across every panel on the board.</li>
+<li><strong>Gamma palettes &amp; light/dark parity:</strong> Charts support named Gamma palettes (<code>paprika</code>, <code>ocean</code>, <code>ember</code>, <code>forest</code>, <code>vivid</code>, <code>mono</code>) synchronized across browser SVG and Go PNG snapshots.</li>
+<li><strong>Nine explicit coverage states:</strong> Empty scrapes, stale sources, partial windows, and zero-traffic intervals render with explicit coverage indicators—never misleading flat zero lines.</li>
+</ul>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building and Authoring Dashboards</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking Dashboards to Applications (<code>covers</code>)</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Dashboard Repository Examples</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Trace Waterfalls</a></li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/" rel="prev"><span>Previous guide</span><strong>Linking dashboards to applications (covers)</strong></a><a data-analytics-event="docs_open" href="../../docs/building-dashboards/" rel="next"><span>Next guide</span><strong>Building &amp; authoring dashboards</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

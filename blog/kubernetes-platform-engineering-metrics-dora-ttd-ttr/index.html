@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric · Paprika engineering</title>
+<meta name="description" content="Why DORA alone hides Kubernetes incident drag, and how pairing TTD, Time to Triage (TTT), TTR, and navigation hops proves the real ROI of platform consolidation."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric · Paprika engineering"/>
+<meta property="og:description" content="Why DORA alone hides Kubernetes incident drag, and how pairing TTD, Time to Triage (TTT), TTR, and navigation hops proves the real ROI of platform consolidation."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/dora-ttd-ttr-metrics.png"/>
+<meta property="og:image:alt" content="Three-step platform engineering ROI framework: baseline navigation hops and TTD/TTT, unify the operational graph, and prove p50/p90 TTR gains."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-24T07:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric · Paprika engineering"/>
+<meta name="twitter:description" content="Why DORA alone hides Kubernetes incident drag, and how pairing TTD, Time to Triage (TTT), TTR, and navigation hops proves the real ROI of platform consolidation."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/dora-ttd-ttr-metrics.png"/>
+<meta name="twitter:image:alt" content="Three-step platform engineering ROI framework: baseline navigation hops and TTD/TTT, unify the operational graph, and prove p50/p90 TTR gains."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#webpage","url":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/","name":"Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric · Paprika engineering","description":"Why DORA alone hides Kubernetes incident drag, and how pairing TTD, Time to Triage (TTT), TTR, and navigation hops proves the real ROI of platform consolidation.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric","item":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#article","headline":"Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric","description":"Why DORA alone hides Kubernetes incident drag, and how pairing TTD, Time to Triage (TTT), TTR, and navigation hops proves the real ROI of platform consolidation.","url":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Architecture","datePublished":"2026-12-24T07:00:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dora-ttd-ttr-metrics.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dora-ttd-ttr-metrics.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Three-step platform engineering ROI framework: baseline navigation hops and TTD/TTT, unify the operational graph, and prove p50/p90 TTR gains.","caption":"Splitting Time to Triage out of TTR exposes how much incident duration is lost switching across disconnected Kubernetes tools.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#four-operational-metrics-that-expose-kubernetes-tool-sprawl-drag">Four operational metrics that expose Kubernetes tool-sprawl drag</a></li><li class="toc-level-2"><a href="#why-separating-ttt-from-ttr-changes-platform-priorities">Why separating TTT from TTR changes platform priorities</a></li><li class="toc-level-2"><a href="#how-to-run-an-honest-before-and-after-consolidation-measurement">How to run an honest before-and-after consolidation measurement</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="measuring-platform-engineering-roi-in-kubernetes-dora-ttd-ttt-ttr-and-the-navigation-hop-metric">Measuring platform engineering ROI in Kubernetes: DORA, TTD, TTT, TTR, and the navigation-hop metric</h1><p class="article-description">Why DORA alone hides Kubernetes incident drag, and how pairing TTD, Time to Triage (TTT), TTR, and navigation hops proves the real ROI of platform consolidation.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Architecture</span><time datetime="2026-12-24T07:00:00Z">24 December 2026</time><span>3 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/kubernetes-platform-engineering-metrics-dora-ttd-ttr.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/platform-metrics-dora-ttd-ttr.svg" alt="Four-card operational scorecard pairing p50/p90 TTD, TTT, TTR, and navigation hops per Sev-2 incident to measure Kubernetes platform consolidation honestly." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Audit real Sev-2 timelines across TTD, TTT, TTR, and navigation hops before and after consolidating tools.</figcaption></figure>
+<div class="prose"><p>Platform engineering teams are routinely asked to justify consolidation or tooling investments using DORA metrics alone: Deployment Frequency, Lead Time for Changes, Change Failure Rate, and Time to Restore Service. DORA metrics are a strong macro scorecard—but they are too coarse to diagnose <em>why</em> a Kubernetes incident took forty minutes instead of six.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dora-ttd-ttr-metrics-mobile.png" width="600" height="820"/><img src="../../article-images/dora-ttd-ttr-metrics.png" alt="Three-step platform engineering ROI framework: baseline navigation hops and TTD/TTT, unify the operational graph, and prove p50/p90 TTR gains." width="1200" height="675" decoding="async"/></picture><figcaption><span>Splitting Time to Triage out of TTR exposes how much incident duration is lost switching across disconnected Kubernetes tools.</span> <a href="../../article-images/dora-ttd-ttr-metrics.png">Open full-size diagram</a></figcaption></figure>
+<p>When you break down real production postmortems across Kubernetes teams, two services with identical CI pipelines and identical Prometheus scrape intervals can differ by 4× in Mean Time to Recovery. The hidden variable is <strong>incident ergonomics</strong>: how many disconnected tools, logins, kubeconfigs, and filter panels an on-call responder must stitch together by hand.</p>
+<p><img src="../../content-assets/docs/images/incident-triage-one-line.png" alt="Signal Line visual contrasting fragmented six-tab triage against Paprika's continuous four-station incident line" loading="lazy" decoding="async"></p>
+<section class="mdx-focus mdx-focus--steel" aria-label="Review Paprika&#39;s Unified Incident Triage Workflow"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Follow the operator runbook</span><span class="mdx-badge mdx-badge--steel">TTD · TTT · TTR</span></div><p class="mdx-focus-title">Review Paprika&#39;s Unified Incident Triage Workflow</p><div class="mdx-focus-body"><p>Step-by-step guide to running unified incident response across Paprika Stream, pinned Releases, Insights workbenches, and governed MCP.</p>
+</div><div class="mdx-focus-actions"><a data-analytics-event="docs_open" class="mdx-focus-cta" href="../../docs/incident-triage-workflow/">Read triage runbook <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="four-operational-metrics-that-expose-kubernetes-tool-sprawl-drag">Four operational metrics that expose Kubernetes tool-sprawl drag</h2>
+<p>Pair DORA with four concrete metrics measured directly from your last five Sev-1 or Sev-2 reviews:</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>What it measures</th>
+<th>What a high number usually exposes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>p50 / p90 TTD (Time to Detect)</strong></td>
+<td>First anomalous pod/CRD event or SLO burn onset → responder acknowledgment</td>
+<td>Over-reliance on slow aggregate 5xx alerts without real-time pod/CRD anomaly streaming</td>
+</tr>
+<tr>
+<td><strong>p50 / p90 TTT (Time to Triage)</strong></td>
+<td>Acknowledgment → confirmed responsible commit SHA, config diff, or dependency fault</td>
+<td>Missing link between alerts, GitOps releases, and service dashboards</td>
+</tr>
+<tr>
+<td><strong>p50 / p90 TTR (Time to Resolve)</strong></td>
+<td>Detection → restored SLO compliance in production</td>
+<td>Slow Git-revert races, auto-sync rollback fights, or unverified recovery criteria</td>
+</tr>
+<tr>
+<td><strong>Navigation hops per incident</strong></td>
+<td>Count of distinct URLs, CLI contexts, and SSO prompts touched during triage</td>
+<td>Micro-tool sprawl forcing humans (and AI agents) to act as the integration glue</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="why-separating-ttt-from-ttr-changes-platform-priorities">Why separating TTT from TTR changes platform priorities</h2>
+<p>Most teams lump triage and recovery together under MTTR and conclude they need faster CI builds or faster container pulls. Splitting <strong>Time to Triage (TTT)</strong> out of <strong>TTR</strong> almost always reveals a different truth: <strong>60–75% of incident duration is spent figuring out what changed and verifying which telemetry is telling the truth</strong>, not executing the rollback itself.</p>
+<p>Consolidating the operational graph attacks TTT directly:</p>
+<ul>
+<li><strong>Zero-hop release provenance:</strong> Every <code>Application</code> pins its active <code>Release</code> commit SHA and separates desired-state drift from live resource health.</li>
+<li><strong>Automatic dashboard discovery (<code>covers</code>):</strong> Opening an <code>Application</code> surfaces every covering Insights dashboard automatically—no hunting through folders or re-typing <code>$namespace</code> filters.</li>
+<li><strong>No fake-zero traps:</strong> Nine explicit evidence coverage states (<code>no_data</code>, <code>stale</code>, <code>partial</code>, <code>zero_valued</code>, etc.) and fail-closed <code>exact_id</code> Loki/Tempo correlation stop responders from chasing false leads for fifteen minutes.</li>
+<li><strong>Evicted-pod forensics preserved:</strong> Black-Box Flight Recorder capsules eliminate the <code>kubectl logs --previous</code> race.</li>
+</ul>
+<h2 id="how-to-run-an-honest-before-and-after-consolidation-measurement">How to run an honest before-and-after consolidation measurement</h2>
+<p>Never rely on vendor benchmarks to justify a platform change:</p>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Baseline five recent incidents before changing anything</p><p>Record TTD, TTT, TTR, navigation hops, and evicted-evidence misses from real Slack/PagerDuty timestamps.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Unify the read path first against existing telemetry stores</p><p>Connect Paprika's Observability Gateway and Stream to your existing Prometheus, Loki, Tempo, Pyroscope, and OpenCost backends without changing deployment pipelines.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Re-measure after 30 days on pilot services</p><p>Compare p50/p90 TTT, TTR, and navigation hops across pilot namespaces before retiring legacy UIs or expanding delivery migration.</p>
+</div></li></ol>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Playbook</span></div><p class="mdx-card-title">The tool-sprawl consolidation playbook</p><div class="mdx-card-body"><p>Four-phase roadmap to unify observability first and migrate delivery beside Argo CD or Flux.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/platform-engineering-tool-sprawl-consolidation-playbook/">Read playbook <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Incident Response</span></div><p class="mdx-card-title">Cutting TTD and TTR by removing navigation tax</p><div class="mdx-card-body"><p>See the exact before-and-after timeline of a six-tab triage vs. Paprika's one-line graph.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation/">Read article <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Docs · Triage</span></div><p class="mdx-card-title">Unified Incident Triage Workflow</p><div class="mdx-card-body"><p>Operational runbook for humans and MCP agents investigating live production incidents.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="docs_open" class="mdx-card-link" href="../../docs/incident-triage-workflow/">Read runbook <span aria-hidden="true">↗</span></a></div></article></div>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/black-box-flight-recorder-for-kubernetes-evicted-pods/" rel="prev"><span>Previous article</span><strong>A Black-Box Flight Recorder for Kubernetes: why evicted pods and disappearing Events blind on-call teams</strong></a><a data-analytics-event="blog_open" href="../../blog/single-binary-modular-monolith-vs-helm-operator-sprawl/" rel="next"><span>Next article</span><strong>One binary, six Kubernetes deployments: how Paprika avoids Helm chart and CRD operator sprawl</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

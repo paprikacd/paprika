@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Analysis templates &amp; background checks · Paprika docs</title>
+<meta name="description" content="Define reusable parameterized HTTP, pod-metric, and Prometheus CEL AnalysisTemplates that run continuously and can trigger safe rollbacks."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/analysis-templates/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Analysis templates &amp; background checks · Paprika docs"/>
+<meta property="og:description" content="Define reusable parameterized HTTP, pod-metric, and Prometheus CEL AnalysisTemplates that run continuously and can trigger safe rollbacks."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/analysis-templates/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/metrics.png"/>
+<meta property="og:image:alt" content="Prometheus and HTTP analysis pipeline verifying live workload health against explicit success and failure thresholds."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Analysis templates &amp; background checks · Paprika docs"/>
+<meta name="twitter:description" content="Define reusable parameterized HTTP, pod-metric, and Prometheus CEL AnalysisTemplates that run continuously and can trigger safe rollbacks."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/metrics.png"/>
+<meta name="twitter:image:alt" content="Prometheus and HTTP analysis pipeline verifying live workload health against explicit success and failure thresholds."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#webpage","url":"https://paprikacd.github.io/paprika/docs/analysis-templates/","name":"Analysis templates & background checks · Paprika docs","description":"Define reusable parameterized HTTP, pod-metric, and Prometheus CEL AnalysisTemplates that run continuously and can trigger safe rollbacks.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Analysis templates & background checks","item":"https://paprikacd.github.io/paprika/docs/analysis-templates/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#article","headline":"Analysis templates & background checks","description":"Define reusable parameterized HTTP, pod-metric, and Prometheus CEL AnalysisTemplates that run continuously and can trigger safe rollbacks.","url":"https://paprikacd.github.io/paprika/docs/analysis-templates/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Deliver","image":{"@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/analysis-templates/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/metrics.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/metrics.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Prometheus and HTTP analysis pipeline verifying live workload health against explicit success and failure thresholds.","caption":"Reuse parameterized AnalysisTemplates across Applications with explicit Prometheus CEL conditions and automatic rollback actions.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Analysis templates &amp; background checks</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/" aria-current="page">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#overview">Overview</a></li><li class="toc-level-2"><a href="#defining-a-template">Defining a template</a></li><li class="toc-level-2"><a href="#referencing-a-template-from-an-application">Referencing a template from an Application</a></li><li class="toc-level-2"><a href="#supported-check-types">Supported check types</a></li><li class="toc-level-2"><a href="#placeholder-substitution">Placeholder substitution</a></li><li class="toc-level-2"><a href="#failure-actions">Failure actions</a></li><li class="toc-level-2"><a href="#status-and-ui">Status and UI</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="analysis-templates">Analysis templates &amp; background checks</h1><p class="article-description">Define reusable parameterized HTTP, pod-metric, and Prometheus CEL AnalysisTemplates that run continuously and can trigger safe rollbacks.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Deliver</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/analysis-templates.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Analysis templates let you define reusable, parameterized analysis checks and run them continuously in the background for an <code>Application</code>.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/metrics-mobile.png" width="600" height="820"/><img src="../../article-images/metrics.png" alt="Prometheus and HTTP analysis pipeline verifying live workload health against explicit success and failure thresholds." width="1200" height="675" decoding="async"/></picture><figcaption><span>Reuse parameterized AnalysisTemplates across Applications with explicit Prometheus CEL conditions and automatic rollback actions.</span> <a href="../../article-images/metrics.png">Open full-size diagram</a></figcaption></figure>
+<h2 id="overview">Overview</h2>
+<ul>
+<li><strong><code>AnalysisTemplate</code></strong> — a reusable set of analysis checks.</li>
+<li><strong><code>AnalysisRun</code></strong> — a per-application instance that executes a template on a schedule and reports results.</li>
+<li><strong><code>Application</code></strong> — references one or more templates via <code>spec.analysisTemplates</code> and receives aggregated results in <code>status.analysisResults</code>.</li>
+</ul>
+<h2 id="defining-a-template">Defining a template</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: pipelines.paprika.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: http-success-rate
+  namespace: paprika-system
+spec:
+  args:
+    - name: endpoint
+      default: http://my-app/health
+    - name: threshold
+      default: &quot;95&quot;
+  checks:
+    - type: http
+      url: &quot;{{ .args.endpoint }}&quot;
+      successThreshold: &quot;{{ .args.threshold }}&quot;
+      timeoutSeconds: 5
+      requestCount: 10
+</code></pre></div>
+<h2 id="referencing-a-template-from-an-application">Referencing a template from an Application</h2>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 2"><code class="language-yaml">spec:
+  analysisTemplates:
+    - name: http-success-rate
+      args:
+        endpoint: http://my-app-prod/health
+        threshold: &quot;99&quot;
+      intervalSeconds: 60
+      onFailure:
+        action: rollback
+</code></pre></div>
+<h2 id="supported-check-types">Supported check types</h2>
+<p>The same <code>AnalysisCheck</code> type used by canary analysis is reused:</p>
+<ul>
+<li>
+<p><code>http</code> — probe a URL and compare the success rate against <code>successThreshold</code>.</p>
+</li>
+<li>
+<p><code>podMetrics</code> — evaluate <code>errorRate</code>, <code>latencyP99</code>, or <code>restartRate</code> against a threshold.</p>
+</li>
+<li>
+<p><code>prometheus</code> — run a PromQL instant query against <code>address</code> and evaluate
+CEL conditions over the samples. <code>result</code> is a list of
+<code>{metric: map, value: float}</code>; <code>failureCondition</code> (evaluated first) fails
+the check when true, <code>successCondition</code> must be true to pass. With no
+conditions, a non-empty result passes. <code>httpHeaders</code> are forwarded (e.g.
+bearer auth). Example:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 3"><code class="language-yaml">- type: prometheus
+  address: http://prometheus-operated.monitoring:9090
+  query: sum(rate(http_requests_total{job=&quot;{{ .application }}&quot;,code=~&quot;5..&quot;}[5m])) / sum(rate(http_requests_total{job=&quot;{{ .application }}&quot;}[5m]))
+  failureCondition: result[0].value &gt; 0.05
+  successCondition: result[0].value &lt; 0.01
+</code></pre></div>
+</li>
+</ul>
+<h2 id="placeholder-substitution">Placeholder substitution</h2>
+<p>Check URLs, thresholds, and HTTP headers can use Go template syntax:</p>
+<ul>
+<li><code>{{ .args.&lt;name&gt; }}</code> — value from merged template and reference args.</li>
+<li><code>{{ .application }}</code> — application name.</li>
+<li><code>{{ .namespace }}</code> — application namespace.</li>
+</ul>
+<h2 id="failure-actions">Failure actions</h2>
+<p>Set <code>onFailure.action: rollback</code> to annotate the current release with <code>paprika.io/rollback-requested</code> when a background analysis run fails. The action is only taken when the application is <code>Healthy</code> or <code>Degraded</code> and the current release is <code>Complete</code>.</p>
+<h2 id="status-and-ui">Status and UI</h2>
+<p>Results are aggregated in <code>Application.status.analysisResults</code> and exposed through the API and UI. Each result includes the template name, phase, pass/fail state, message, and the last checked timestamp.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/" rel="prev"><span>Previous guide</span><strong>Deployment strategies &amp; deterministic rollbacks</strong></a><a data-analytics-event="docs_open" href="../../docs/approval-gates/" rel="next"><span>Next guide</span><strong>Approval gates &amp; stage promotion controls</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

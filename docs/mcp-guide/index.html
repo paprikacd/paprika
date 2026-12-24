@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>MCP server &amp; AI agent guide · Paprika docs</title>
+<meta name="description" content="Complete guide to enabling split-audience /mcp and /observe/mcp (or optional unified mcp.includeSignals), onboarding Codex/Claude/Cursor/VS Code/ChatGPT, and auditing connected agents."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/mcp-guide/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="MCP server &amp; AI agent guide · Paprika docs"/>
+<meta property="og:description" content="Complete guide to enabling split-audience /mcp and /observe/mcp (or optional unified mcp.includeSignals), onboarding Codex/Claude/Cursor/VS Code/ChatGPT, and auditing connected agents."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/mcp-guide/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/mcp-access.png"/>
+<meta property="og:image:alt" content="Remote HTTP MCP onboarding flow connecting AI clients over OAuth 2.1 PKCE to Paprika&#39;s Fleet and Observe surfaces."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="MCP server &amp; AI agent guide · Paprika docs"/>
+<meta name="twitter:description" content="Complete guide to enabling split-audience /mcp and /observe/mcp (or optional unified mcp.includeSignals), onboarding Codex/Claude/Cursor/VS Code/ChatGPT, and auditing connected agents."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/mcp-access.png"/>
+<meta name="twitter:image:alt" content="Remote HTTP MCP onboarding flow connecting AI clients over OAuth 2.1 PKCE to Paprika&#39;s Fleet and Observe surfaces."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#webpage","url":"https://paprikacd.github.io/paprika/docs/mcp-guide/","name":"MCP server & AI agent guide · Paprika docs","description":"Complete guide to enabling split-audience /mcp and /observe/mcp (or optional unified mcp.includeSignals), onboarding Codex/Claude/Cursor/VS Code/ChatGPT, and auditing connected agents.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"MCP server & AI agent guide","item":"https://paprikacd.github.io/paprika/docs/mcp-guide/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#article","headline":"MCP server & AI agent guide","description":"Complete guide to enabling split-audience /mcp and /observe/mcp (or optional unified mcp.includeSignals), onboarding Codex/Claude/Cursor/VS Code/ChatGPT, and auditing connected agents.","url":"https://paprikacd.github.io/paprika/docs/mcp-guide/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Integrate","image":{"@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/mcp-guide/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/mcp-access.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/mcp-access.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Remote HTTP MCP onboarding flow connecting AI clients over OAuth 2.1 PKCE to Paprika's Fleet and Observe surfaces.","caption":"Enable OAuth 2.1 + PKCE MCP with one-page consent, argument-bound write confirmations, and full agent revocation.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">MCP server &amp; AI agent guide</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/" aria-current="page">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#two-mcp-surfaces-and-optional-unified-mode">Two MCP surfaces (and optional unified mode)</a></li><li class="toc-level-2"><a href="#part-1-server-side-helm-configuration">Part 1: Server-side Helm configuration</a></li><li class="toc-level-2"><a href="#part-2-connecting-your-ai-client">Part 2: Connecting your AI client</a></li><li class="toc-level-3"><a href="#codex">Codex</a></li><li class="toc-level-3"><a href="#claude-code">Claude Code</a></li><li class="toc-level-3"><a href="#cursor--vs-code">Cursor &amp; VS Code</a></li><li class="toc-level-3"><a href="#chatgpt">ChatGPT</a></li><li class="toc-level-2"><a href="#part-3-one-page-consent-and-write-confirmations">Part 3: One-page consent and write confirmations</a></li><li class="toc-level-2"><a href="#part-4-proven-agent-workflows">Part 4: Proven agent workflows</a></li><li class="toc-level-3"><a href="#workflow-a-read-only-incident-triage">Workflow A: Read-only incident triage</a></li><li class="toc-level-3"><a href="#workflow-b-closed-loop-insights-dashboard-authoring-paprikainsightswrite">Workflow B: Closed-loop Insights dashboard authoring (paprika:insights:write)</a></li><li class="toc-level-2"><a href="#part-5-auditing-and-revoking-connected-agents">Part 5: Auditing and revoking connected agents</a></li><li class="toc-level-2"><a href="#related-guides">Related guides</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="mcp-server-and-ai-agent-guide">MCP server &amp; AI agent guide</h1><p class="article-description">Complete guide to enabling split-audience /mcp and /observe/mcp (or optional unified mcp.includeSignals), onboarding Codex/Claude/Cursor/VS Code/ChatGPT, and auditing connected agents.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Integrate</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/mcp-guide.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika exposes production-grade <strong>Model Context Protocol (MCP)</strong> over remote HTTP with <strong>OAuth 2.1 + PKCE</strong> and <strong>caller-delegated Kubernetes RBAC</strong>. Instead of handing AI coding assistants static <code>cluster-admin</code> kubeconfigs or pasted bearer tokens, every engineer connects their client via native browser sign-in, grants explicit read or write scopes on one consent page, and retains full visibility and revocation control in <strong>Connected agents</strong>.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/mcp-access-mobile.png" width="600" height="820"/><img src="../../article-images/mcp-access.png" alt="Remote HTTP MCP onboarding flow connecting AI clients over OAuth 2.1 PKCE to Paprika&#39;s Fleet and Observe surfaces." width="1200" height="675" decoding="async"/></picture><figcaption><span>Enable OAuth 2.1 + PKCE MCP with one-page consent, argument-bound write confirmations, and full agent revocation.</span> <a href="../../article-images/mcp-access.png">Open full-size diagram</a></figcaption></figure>
+<p><img src="../../content-assets/docs/images/agent-sign-in.png" alt="Four steps: add Paprika to your agent, say what it may do, land back in the agent, ask it something" loading="lazy" decoding="async"></p>
+<h2 id="two-mcp-surfaces-and-optional-unified-mode">Two MCP surfaces (and optional unified mode)</h2>
+<p>By default, Paprika separates cluster delivery from telemetry into <strong>two distinct OAuth audiences</strong> on the same hostname:</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Endpoint</th>
+<th>Default OAuth Scopes</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Fleet MCP</strong></td>
+<td><code>https://paprika.example.com/mcp</code></td>
+<td><code>paprika:read</code>, <code>paprika:write</code></td>
+<td>Fleet health, desired-state drift, <code>Release</code> diffs, <code>Paprika Stream</code> Flight Recorder capsules, and gated delivery mutations</td>
+</tr>
+<tr>
+<td><strong>Observe MCP</strong></td>
+<td><code>https://paprika.example.com/observe/mcp</code></td>
+<td><code>paprika:observe</code>, <code>paprika:insights:write</code></td>
+<td>Provider discovery, bounded Prometheus/Loki/Tempo/Pyroscope/OpenCost queries, exact-ETag dashboard authoring, <code>query_dashboard</code>, and <code>render_dashboard</code></td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Non-interchangeable tokens:</strong> A token minted for <code>/observe/mcp</code> cannot call <code>/mcp</code> (and cannot mutate Kubernetes workloads). Likewise, in-process MCP tool calls re-enter Connect on an internal <code>aud=paprika-api</code> credential so MCP tokens can never be replayed directly against console endpoints.</li>
+<li><strong>Optional single address (<code>mcp.includeSignals: true</code>):</strong> Administrators who prefer one client connection can enable <code>mcp.includeSignals: true</code> (off by default, requires <code>observabilityGateway.enabled: true</code>). <code>/mcp</code> then offers both Fleet and Observe tools while the consent screen asks about <strong>Your fleet</strong> and <strong>Your signals</strong> independently (<strong>Nothing</strong>, <strong>Look</strong>, or <strong>Look and change</strong>, always starting on <strong>Look</strong>).</li>
+</ul>
+<h2 id="part-1-server-side-helm-configuration">Part 1: Server-side Helm configuration</h2>
+<p>MCP is disabled by default and requires <strong><code>deploymentMode: split</code></strong> plus configured authentication (<a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication Setup Guide</a>). The Helm chart validates every required precondition at <code>helm template</code> time so misconfigurations fail before deploy:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">deploymentMode: split
+
+auth:
+  enabled: true
+  # ... configure OIDC + auth.rbac + PAPRIKA_AUTH_TOKEN_SECRET
+
+observabilityGateway:
+  enabled: true
+  persistSessions: true  # retain Observe MCP refresh grants across pod restarts
+
+mcp:
+  enabled: true
+  publicURL: &quot;https://paprika.example.com&quot;
+  accessTokenTTL: &quot;24h&quot;
+  refreshTokenTTL: &quot;720h&quot;
+  signInMaxAge: &quot;168h&quot;
+  includeSignals: false  # set true only if you want /mcp to serve Observe tools too
+  oauth:
+    persistClients: true   # keep dynamic client registrations in ConfigMaps
+    persistSessions: true  # store rotating refresh grants in a retained Secret
+    clientId: &quot;paprika-first-party-mcp&quot;
+    redirectUris:
+      - &quot;https://paprika.example.com/oauth/callback&quot;
+</code></pre></div>
+<p>Verify the rendered chart before upgrading:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">helm lint charts/chart/ -f prod-values.yaml
+helm template paprika charts/chart/ -f prod-values.yaml &gt;/dev/null
+</code></pre></div>
+<h2 id="part-2-connecting-your-ai-client">Part 2: Connecting your AI client</h2>
+<p>Open <strong>Connected agents → Connect an agent</strong> (<code>/dashboard/agents/connect/</code>) in the Paprika console for copy-ready commands pre-filled with your server URL, or configure your client directly:</p>
+<h3 id="codex">Codex</h3>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 3"><code class="language-sh"># Fleet surface (/mcp)
+codex mcp add paprika --url https://paprika.example.com/mcp
+codex mcp login paprika
+
+# Observe surface + bundled authoring skill via npx plugin installer
+npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client codex
+</code></pre></div>
+<h3 id="claude-code">Claude Code</h3>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh"># Fleet surface (/mcp)
+claude mcp add --scope user --transport http paprika https://paprika.example.com/mcp
+claude mcp login paprika
+
+# Observe surface + bundled authoring skill
+npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client claude
+</code></pre></div>
+<h3 id="cursor--vs-code">Cursor &amp; VS Code</h3>
+<ul>
+<li><strong>Cursor:</strong> Click <strong>Add to Cursor</strong> on <code>/dashboard/agents/connect/</code> or add <code>&quot;paprika&quot;: { &quot;url&quot;: &quot;https://paprika.example.com/mcp&quot; }</code> to <code>~/.cursor/mcp.json</code>. (Paprika filters out private <code>cursor://</code> return schemes automatically and uses standard HTTP/loopback callbacks.)</li>
+<li><strong>VS Code:</strong> Click <strong>Add to VS Code</strong> on <code>/dashboard/agents/connect/</code> or run:<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 5"><code class="language-sh">code --add-mcp &#39;{&quot;name&quot;:&quot;paprika&quot;,&quot;type&quot;:&quot;http&quot;,&quot;url&quot;:&quot;https://paprika.example.com/mcp&quot;}&#39;
+</code></pre></div>
+</li>
+</ul>
+<h3 id="chatgpt">ChatGPT</h3>
+<p>Register your HTTPS <code>/observe/mcp</code> (or <code>/mcp</code>) URL directly as a custom MCP app inside ChatGPT and complete the native browser OAuth flow there. Note that CLI installers do not register ChatGPT apps on your behalf.</p>
+<h2 id="part-3-one-page-consent-and-write-confirmations">Part 3: One-page consent and write confirmations</h2>
+<p>When your client opens <code>/mcp/consent/?rid=...</code>:</p>
+<ol>
+<li><strong>Starts read-only by default:</strong> Consent always defaults to <strong>Look</strong> (<code>paprika:read</code> / <code>paprika:observe</code>) even when a client requests write access, and never offers more than the client requested.</li>
+<li><strong>Human RBAC ceiling:</strong> Granting <code>paprika:write</code> or <code>paprika:insights:write</code> only permits what the signed-in human's Kubernetes RBAC and Insights permissions already allow.</li>
+<li><strong>Second confirmation for destructive actions:</strong> High-impact fleet actions—<strong>rollback</strong>, <strong>rollout promotion skipping wait/analysis</strong>, <strong>abort</strong>, <strong>pipeline skip/cancel</strong>, and <strong>workload restart</strong>—require an explicit second confirmation bound cryptographically to the exact tool arguments.</li>
+</ol>
+<h2 id="part-4-proven-agent-workflows">Part 4: Proven agent workflows</h2>
+<h3 id="workflow-a-read-only-incident-triage">Workflow A: Read-only incident triage</h3>
+<ol>
+<li>Call <code>fleet_status</code> to inspect unhealthy or drifted applications.</li>
+<li>Inspect live anomalies and evicted-pod forensics via <code>stream_list_capsules</code> and <code>stream_get_capsule</code>.</li>
+<li>Pivot to Observe (<code>/observe/mcp</code>): call <code>list_application_dashboards</code> → <code>query_dashboard</code> → <code>render_dashboard</code> to verify live metrics and visually inspect charts before proposing a rollback candidate.</li>
+</ol>
+<h3 id="workflow-b-closed-loop-insights-dashboard-authoring-paprikainsightswrite">Workflow B: Closed-loop Insights dashboard authoring (<code>paprika:insights:write</code>)</h3>
+<ol>
+<li>Discover real providers and schemas: <code>list_observability_providers</code>, <code>list_metric_names</code>, <code>list_label_values</code>, <code>get_insights_schema</code>.</li>
+<li>Create saved queries and save/patch the dashboard using its <strong>exact <code>ETag</code></strong> (preserving 20-revision audit history).</li>
+<li>Verify fresh live series via <code>query_dashboard</code> and inspect the rendered PNG via <code>render_dashboard</code> separately before reporting done.</li>
+</ol>
+<h2 id="part-5-auditing-and-revoking-connected-agents">Part 5: Auditing and revoking connected agents</h2>
+<p>Open <strong>Connected agents</strong> (<code>/dashboard/agents/</code>) to view every active MCP client across both <code>/mcp</code> and <code>/observe/mcp</code>, inspect granted scopes and last renewal time, and revoke any agent immediately. Every user manages their own agents; administrators with <code>admin</code> on <code>agents</code> across <code>namespaces: [&quot;*&quot;]</code> and all projects can audit and revoke agents across the organization.</p>
+<h2 id="related-guides">Related guides</h2>
+<ul>
+<li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication and RBAC Setup Guide</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an Agent (Quick Client Commands)</a></li>
+<li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">Connected Agents Reference</a></li>
+<li><a data-analytics-event="blog_open" href="../../blog/kubernetes-mcp-security-split-audience-oauth-rbac/">Securing AI Agents with Split-Audience OAuth MCP (Blog)</a></li>
+</ul>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/api/" rel="prev"><span>Previous guide</span><strong>Paprika API reference</strong></a><a data-analytics-event="blog_open" href="../../blog/"><span>Keep exploring</span><strong>Read the engineering blog</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

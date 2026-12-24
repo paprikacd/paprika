@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Authentication &amp; authorization · Paprika docs</title>
+<meta name="description" content="Configure OIDC PKCE browser and CLI login, Secret-backed client credentials, HTTP Basic auth, and Kubernetes RBAC authorization for Paprika."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/docs/auth/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="website"/>
+<meta property="og:title" content="Authentication &amp; authorization · Paprika docs"/>
+<meta property="og:description" content="Configure OIDC PKCE browser and CLI login, Secret-backed client credentials, HTTP Basic auth, and Kubernetes RBAC authorization for Paprika."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/docs/auth/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png"/>
+<meta property="og:image:alt" content="OIDC authentication, Kubernetes RBAC authorization, and split-audience OAuth 2.1 MCP security boundaries."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Authentication &amp; authorization · Paprika docs"/>
+<meta name="twitter:description" content="Configure OIDC PKCE browser and CLI login, Secret-backed client credentials, HTTP Basic auth, and Kubernetes RBAC authorization for Paprika."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png"/>
+<meta name="twitter:image:alt" content="OIDC authentication, Kubernetes RBAC authorization, and split-audience OAuth 2.1 MCP security boundaries."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/docs/auth/#webpage","url":"https://paprikacd.github.io/paprika/docs/auth/","name":"Authentication & authorization · Paprika docs","description":"Configure OIDC PKCE browser and CLI login, Secret-backed client credentials, HTTP Basic auth, and Kubernetes RBAC authorization for Paprika.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/docs/auth/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/docs/auth/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/auth/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/docs/auth/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://paprikacd.github.io/paprika/docs/"},{"@type":"ListItem","position":3,"name":"Authentication & authorization","item":"https://paprikacd.github.io/paprika/docs/auth/"}]},{"@type":"CollectionPage","@id":"https://paprikacd.github.io/paprika/docs/#webpage","name":"Paprika documentation","url":"https://paprikacd.github.io/paprika/docs/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"TechArticle","@id":"https://paprikacd.github.io/paprika/docs/auth/#article","headline":"Authentication & authorization","description":"Configure OIDC PKCE browser and CLI login, Secret-backed client credentials, HTTP Basic auth, and Kubernetes RBAC authorization for Paprika.","url":"https://paprikacd.github.io/paprika/docs/auth/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/docs/auth/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/docs/#webpage"},"articleSection":"Operate","image":{"@id":"https://paprikacd.github.io/paprika/docs/auth/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/docs/auth/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png","width":1200,"height":675,"encodingFormat":"image/png","description":"OIDC authentication, Kubernetes RBAC authorization, and split-audience OAuth 2.1 MCP security boundaries.","caption":"Enforce caller-delegated Kubernetes RBAC across the console, CLI, and remote MCP endpoints with zero inline client secrets.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/" aria-current="page">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Authentication &amp; authorization</span></li></ol></nav></div>
+<div class="article-layout shell">
+<aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li><li><a data-analytics-event="docs_open" href="../../docs/architecture-overview/">Control plane architecture &amp; modular roles</a></li><li><a data-analytics-event="docs_open" href="../../docs/deploying-an-app/">Deploying an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/onboarding-a-new-app/">Onboarding a new app (golden path)</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li><li><a data-analytics-event="docs_open" href="../../docs/stream-and-flight-recorder/">Paprika Stream &amp; Black-Box Flight Recorder</a></li><li><a data-analytics-event="docs_open" href="../../docs/incident-triage-workflow/">Unified incident triage workflow (TTD &amp; TTR)</a></li><li><a data-analytics-event="docs_open" href="../../docs/self-healing/">Self-healing &amp; thresholded recovery</a></li><li><a data-analytics-event="docs_open" href="../../docs/disaster-recovery/">Disaster recovery &amp; Velero backups</a></li><li><a data-analytics-event="docs_open" href="../../docs/health-checks/">Health checks &amp; CEL probes</a></li><li><a data-analytics-event="docs_open" href="../../docs/auth/" aria-current="page">Authentication &amp; authorization</a></li><li><a data-analytics-event="docs_open" href="../../docs/console-sessions/">Console sessions &amp; refresh credentials</a></li><li><a data-analytics-event="docs_open" href="../../docs/authentication-setup/">Authentication &amp; RBAC setup guide</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollout-strategies/">Deployment strategies &amp; deterministic rollbacks</a></li><li><a data-analytics-event="docs_open" href="../../docs/analysis-templates/">Analysis templates &amp; background checks</a></li><li><a data-analytics-event="docs_open" href="../../docs/approval-gates/">Approval gates &amp; stage promotion controls</a></li><li><a data-analytics-event="docs_open" href="../../docs/migrating-from-argocd/">Migrating from Argo CD &amp; Argo Rollouts</a></li><li><a data-analytics-event="docs_open" href="../../docs/rollbacks/">Rollbacks &amp; release recovery</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li><li><a data-analytics-event="docs_open" href="../../docs/monitoring-an-app/">Monitoring an application</a></li><li><a data-analytics-event="docs_open" href="../../docs/linking-dashboards/">Linking dashboards to applications (covers)</a></li><li><a data-analytics-event="docs_open" href="../../docs/charts-reference/">Charts &amp; visualization reference (36 types)</a></li><li><a data-analytics-event="docs_open" href="../../docs/building-dashboards/">Building &amp; authoring dashboards</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-guide/">MCP server &amp; AI agent guide</a></li></ul></section></nav></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#enabling-authentication">Enabling authentication</a></li><li class="toc-level-2"><a href="#http-basic-authentication">HTTP Basic authentication</a></li><li class="toc-level-3"><a href="#operator-flags">Operator flags</a></li><li class="toc-level-2"><a href="#oidc">OIDC</a></li><li class="toc-level-3"><a href="#provider-redirect-uris">Provider redirect URIs</a></li><li class="toc-level-3"><a href="#referencing-the-client-secret-from-helm">Referencing the client secret from Helm</a></li><li class="toc-level-3"><a href="#breaking-migration-from-inline-clientsecret">Breaking migration from inline clientSecret</a></li><li class="toc-level-3"><a href="#cli-browser-login">CLI browser login</a></li><li class="toc-level-2"><a href="#authorization">Authorization</a></li><li class="toc-level-2"><a href="#mixed-authentication">Mixed authentication</a></li><li class="toc-level-2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-level-2"><a href="#isolated-read-only-instances">Isolated read-only instances</a></li><li class="toc-level-3"><a href="#resuming-mcp-consent-after-sign-in">Resuming MCP consent after sign-in</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="authentication-and-authorization">Authentication &amp; authorization</h1><p class="article-description">Configure OIDC PKCE browser and CLI login, Secret-backed client credentials, HTTP Basic auth, and Kubernetes RBAC authorization for Paprika.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operate</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/auth.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+
+<div class="prose"><p>Paprika can protect the API server and dashboard with HTTP Basic credentials,
+OIDC bearer tokens, and Paprika-signed bearer tokens. Authentication and
+authorization are disabled by default.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/split-audience-mcp-mobile.png" width="600" height="820"/><img src="../../article-images/split-audience-mcp.png" alt="OIDC authentication, Kubernetes RBAC authorization, and split-audience OAuth 2.1 MCP security boundaries." width="1200" height="675" decoding="async"/></picture><figcaption><span>Enforce caller-delegated Kubernetes RBAC across the console, CLI, and remote MCP endpoints with zero inline client secrets.</span> <a href="../../article-images/split-audience-mcp.png">Open full-size diagram</a></figcaption></figure>
+<p><img src="../../content-assets/docs/images/auth-rbac-split-mcp.png" alt="Signal Line security architecture diagram showing a human operator identity passing through a split-channel airlock separating read-only telemetry from explicit-approval cluster mutations" loading="lazy" decoding="async"></p>
+<p>For browser session renewal and HttpOnly refresh cookies, see <a data-analytics-event="docs_open" href="../../docs/console-sessions/">Returning to the Paprika console</a>. For connecting AI coding agents via native OAuth 2.1 + PKCE and split-audience MCP (<code>/mcp</code> vs. <code>/observe/mcp</code>), see <a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/">Connect an agent to Paprika</a> and <a data-analytics-event="docs_open" href="../../docs/connected-agents/">Connected agents</a>.</p>
+<h2 id="enabling-authentication">Enabling authentication</h2>
+<p>Set <code>--auth-enabled=true</code> on an operator or API-server process and configure at
+least one authenticator:</p>
+<ul>
+<li>Basic authentication with <code>--auth-basic-username</code> and a bcrypt
+<code>--auth-basic-password-hash</code>.</li>
+<li>OIDC with <code>--auth-oidc-issuer-url</code> and <code>--auth-oidc-client-id</code>.</li>
+<li>A Paprika token-signing key through <code>PAPRIKA_AUTH_TOKEN_SECRET</code>; this also
+enables verification of tokens minted by the Basic browser-login endpoint.</li>
+</ul>
+<p>Authentication success does not grant authorization by itself. See
+<a href="#authorization">Authorization</a> before enabling auth in production.</p>
+<h2 id="http-basic-authentication">HTTP Basic authentication</h2>
+<h3 id="operator-flags">Operator flags</h3>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--auth-enabled</code></td>
+<td>Enable authentication and authorization.</td>
+</tr>
+<tr>
+<td><code>--auth-basic-username</code></td>
+<td>Allowed username.</td>
+</tr>
+<tr>
+<td><code>--auth-basic-password</code></td>
+<td>Plain-text password; deprecated and intended only for local development.</td>
+</tr>
+<tr>
+<td><code>--auth-basic-password-hash</code></td>
+<td>Bcrypt password hash (recommended).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Prefer the Helm values <code>auth.basic.username</code> and
+<code>auth.basic.passwordHash</code>. Do not commit the clear-text password.</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">auth:
+  enabled: true
+  basic:
+    enabled: true
+    username: admin
+    passwordHash: &lt;bcrypt-hash&gt;
+</code></pre></div>
+<p>The CLI can store Basic credentials for use on RPCs:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">paprika config init \
+  --server https://paprika.example.com \
+  --username admin \
+  --password &quot;${PAPRIKA_BASIC_PASSWORD}&quot;
+
+paprika apps list
+</code></pre></div>
+<p>The config file contains the supplied password and is written with mode
+<code>0600</code>. Use a dedicated, least-privilege account and protect the workstation.</p>
+<h2 id="oidc">OIDC</h2>
+<h3 id="provider-redirect-uris">Provider redirect URIs</h3>
+<p>Register every callback used by the deployment with the OIDC provider. The CLI
+callback is fixed and must be registered exactly as follows:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">text</span></div><pre tabindex="0" aria-label="text code example 3"><code class="language-text">http://127.0.0.1:17632/callback
+</code></pre></div>
+<p>Do not substitute <code>localhost</code>, change the port, add a trailing slash, or use
+HTTPS. The loopback listener is bound only for the duration of <code>paprika login</code>.</p>
+<p>If the dashboard also offers browser login, register its HTTPS callback (for
+example <code>https://paprika.example.com/auth/callback</code>) and configure that value
+as <code>auth.oidc.redirectURL</code>. Paprika permits either the configured dashboard
+callback or the fixed CLI callback during the code exchange.</p>
+<h3 id="referencing-the-client-secret-from-helm">Referencing the client secret from Helm</h3>
+<p>For a confidential OIDC client, create a Kubernetes Secret in the Paprika
+release namespace. The key name is configurable; this example uses
+<code>client-secret</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 4"><code class="language-yaml">apiVersion: v1
+kind: Secret
+metadata:
+  name: paprika-oidc
+  namespace: paprika-system
+type: Opaque
+stringData:
+  client-secret: &lt;oidc-client-secret&gt;
+</code></pre></div>
+<p>Reference the Secret from the chart:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 5"><code class="language-yaml">auth:
+  enabled: true
+  oidc:
+    enabled: true
+    issuerURL: https://issuer.example.com
+    clientID: paprika
+    existingSecretName: paprika-oidc
+    existingSecretKey: client-secret
+    redirectURL: https://paprika.example.com/auth/callback
+</code></pre></div>
+<p><code>existingSecretName</code> and <code>existingSecretKey</code> must either both be set or both be
+empty. Leave both empty for an OIDC public client. For a confidential client,
+the chart reads the key through a Secret-backed environment variable and does
+not render the client secret into container arguments.</p>
+<h3 id="breaking-migration-from-inline-clientsecret">Breaking migration from inline <code>clientSecret</code></h3>
+<p>Inline <code>auth.oidc.clientSecret</code> is no longer supported. Any nonempty value now
+causes Helm rendering to fail, even when auth or an authenticated workload is
+disabled. This fail-closed behavior prevents an old values file from silently
+putting a secret into rendered values or process arguments.</p>
+<p>Migrate before upgrading:</p>
+<ol>
+<li>Create or update the Kubernetes Secret in the Helm release namespace.</li>
+<li>Remove <code>auth.oidc.clientSecret</code> from every values file and <code>--set</code> argument.</li>
+<li>Set both <code>auth.oidc.existingSecretName</code> and
+<code>auth.oidc.existingSecretKey</code>.</li>
+<li>Render or lint the chart and confirm no
+<code>--auth-oidc-client-secret</code> argument is present.</li>
+</ol>
+<p>When running the binary without Helm, pass the client secret through
+<code>PAPRIKA_OIDC_CLIENT_SECRET</code>; avoid the command-line secret flag because
+process arguments may be visible to other users on the host.</p>
+<h3 id="cli-browser-login">CLI browser login</h3>
+<p>Configure the Paprika server and start the flow:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 6"><code class="language-sh">paprika config init --server https://paprika.example.com
+paprika login
+</code></pre></div>
+<p>Or override the stored server for this login:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 7"><code class="language-sh">paprika --server https://paprika.example.com login
+</code></pre></div>
+<p>Paprika opens the provider authorization page with PKCE, accepts a
+state-matched callback on the fixed loopback URI, exchanges the code through
+the Paprika API, and stores the validated ID token and its expiry in
+<code>~/.paprika/config.yaml</code>. The PKCE verifier remains in memory. If the browser
+cannot be launched, the CLI prints the provider URL for manual use.</p>
+<p>CLI sessions are not refreshed automatically. After the ID token expires, the
+API returns <code>Unauthenticated</code>; run <code>paprika login</code> again. The <code>paprika status</code>
+command turns this response into explicit relogin guidance.</p>
+<p>For non-browser automation, a bearer token can still be supplied explicitly:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 8"><code class="language-sh">paprika --token &quot;${PAPRIKA_TOKEN}&quot; apps list
+</code></pre></div>
+<h2 id="authorization">Authorization</h2>
+<p>Paprika classifies <code>List*</code> and <code>Get*</code> RPCs as <code>read</code>; other RPCs are generally
+<code>write</code>. <code>write</code> permission implies <code>read</code>, and <code>admin</code> implies every action.
+Resources include <code>applications</code>, <code>pipelines</code>, <code>releases</code>, <code>stages</code>,
+<code>templates</code>, <code>artifacts</code>, and <code>rollouts</code>. <code>agents</code> is the access people have
+given to MCP clients: everyone manages their own, and <code>admin</code> on <code>agents</code> in
+every namespace and project manages everyone's. See
+<a data-analytics-event="docs_open" href="../../docs/connected-agents/#for-administrators">Connected agents</a>.</p>
+<p>Global Helm RBAC rules match authenticated subjects, actions, resources,
+namespaces, and optional projects:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 9"><code class="language-yaml">auth:
+  enabled: true
+  rbac:
+    - subjects: [&quot;group:operators&quot;]
+      actions: [&quot;read&quot;]
+      resources: [&quot;applications&quot;, &quot;releases&quot;]
+      namespaces: [&quot;production&quot;]
+      projects: [&quot;payments&quot;]
+</code></pre></div>
+<p>Subjects may be exact principal subjects, <code>group:&lt;claim-value&gt;</code>, or <code>*</code> for any
+authenticated principal. Wildcards are also accepted for resources,
+namespaces, and projects. An empty project list means that the rule is not
+restricted by project.</p>
+<p>Paprika also evaluates roles on <code>AppProject</code> objects when a Kubernetes reader
+is available. When global RBAC and AppProject authorization are both active,
+their results are intersected: every authorizer must allow the operation. If
+no authorizer can be constructed, Paprika fails closed with a deny-all
+authorizer. There is no implicit allow-all mode when authentication is enabled.</p>
+<p>Fleet queries, including <code>GetSystemStatus</code>, defer project-set authorization to
+the handler. The handler obtains the real project candidates from one snapshot,
+filters them by <code>read</code> access to <code>applications</code>, and only then computes names,
+counts, health/sync buckets, and attention rows. Unauthorized applications do
+not influence aggregates. A principal with an empty authorized project set
+receives a successful empty result rather than learning that hidden projects
+exist.</p>
+<h2 id="mixed-authentication">Mixed authentication</h2>
+<p>Basic, OIDC, and Paprika-signed bearer authenticators can be enabled together.
+Paprika tries the configured authenticators until one succeeds, then applies
+the same authorization policy to the resulting principal.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-scroll" role="region" aria-label="Table 2, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause or next action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Unauthenticated</code></td>
+<td>Credentials are missing, malformed, invalid, or expired. For a CLI OIDC session, rerun <code>paprika login</code>.</td>
+</tr>
+<tr>
+<td><code>PermissionDenied</code></td>
+<td>Authentication succeeded, but RBAC or the AppProject role does not allow the action.</td>
+</tr>
+<tr>
+<td>CLI callback URI unavailable</td>
+<td>Another process owns <code>127.0.0.1:17632</code>; stop it and retry.</td>
+</tr>
+<tr>
+<td>Provider rejects the CLI callback</td>
+<td>Register exactly <code>http://127.0.0.1:17632/callback</code>.</td>
+</tr>
+<tr>
+<td>Helm rejects <code>auth.oidc.clientSecret</code></td>
+<td>Create a Kubernetes Secret and use <code>existingSecretName</code> plus <code>existingSecretKey</code>.</td>
+</tr>
+<tr>
+<td>Helm rejects a partial Secret reference</td>
+<td>Set both Secret reference fields, or clear both for a public client.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For direct Connect requests, see the <a data-analytics-event="docs_open" href="../../docs/api/">API reference</a>. For command
+output and flags, see the <a data-analytics-event="docs_open" href="../../docs/cli/">CLI guide</a>.</p>
+<h2 id="isolated-read-only-instances">Isolated read-only instances</h2>
+<p>A dedicated demo or tenant instance can set <code>apiServer.namespaceScope</code> to its
+sample namespace. This passes <code>--api-namespace</code> to both the standalone API and
+observability gateway. Their controller-runtime reads default to that namespace,
+explicit foreign-namespace reads fail, and the API informer cache and gateway
+provider discovery are restricted to it. Empty retains the existing scope.</p>
+<p>The namespace-only API does not warm the cluster-scoped <code>Policy</code> informer.
+An explicit Policy read still reaches Kubernetes and preserves its real RBAC
+denial; an unavailable policy set is never treated as an empty successful
+result. The default cluster-wide API continues caching Policies normally.
+Check the main API listener as well as the separate probe port: a healthy
+probe alone does not establish that initial informer synchronization finished.</p>
+<p>This is additional isolation, not a replacement for Kubernetes RBAC. Use a
+separate namespace-restricted service account, signing secret, and ordinary
+service account login. The controller-manager and typed Kubernetes clients are
+not scoped by this setting; disable the manager for a fixture-only read instance
+and deny cluster-wide/foreign-namespace access in Kubernetes. Grant the reviewer
+only normal read permissions in the sample namespace and request only
+<code>paprika:read</code> or <code>paprika:observe</code> in native consent. Never reuse the production
+OIDC client, signing key, cloud credentials, provider secrets or fleet data.</p>
+<p>A query-only observability instance should disable automatic provider discovery
+and provider status probing, registering only a synthetic mock provider. Use a
+durable MCP client registry in the sample namespace for both MCP surfaces.
+Validate real login, discovery, a sample read and denied foreign-namespace access
+through each exposed endpoint before supplying its credentials for review.</p>
+<h3 id="resuming-mcp-consent-after-sign-in">Resuming MCP consent after sign-in</h3>
+<p>Both MCP surfaces ask on one page, <code>/mcp/consent/?rid=...</code>; Observe's requests
+arrive there from <code>/observe/consent</code> with <code>surface=observe</code> added. The page saves
+that address, which names only an opaque pending request, before sending an
+unauthenticated browser to sign in. Starting
+Google sign-in from that page must preserve the saved destination. The return
+path is stored in the current tab's session storage, alongside its PKCE state,
+so another tab's login or dashboard redirect cannot replace or consume it. Both the
+OIDC callback and basic-login success consume it once through the same
+same-origin path validator. An already signed-in visitor to the login page
+also resumes it; React effect replay must not consume it twice.</p>
+<p><code>/observe/consent</code> is a Go handler that only redirects, not a Next static page:
+do not append a slash to it. <code>/mcp/consent/</code> and dashboard pages retain the static
+export's trailing-slash convention. Authentication routes, external
+URLs, protocol-relative URLs and backslash variants are never return targets.
+This navigation fix does not change OAuth scopes, PKCE, token validation or
+server-side pending-request expiry. Expired requests must be restarted from
+the original MCP client, not reconstructed or automatically approved.</p>
+<p>Deploy this change with the full image build (which rebuilds the embedded UI),
+not the Go-only fast build against older checked-in static assets. Verify a
+logged-out Observe connect through sign-in back to consent, then a bounded
+read after explicit approval. Local UI tests do not establish live OAuth or
+cluster rollout success.</p>
+</div>
+</article>
+<nav class="article-next" aria-label="More documentation"><a data-analytics-event="docs_open" href="../../docs/health-checks/" rel="prev"><span>Previous guide</span><strong>Health checks &amp; CEL probes</strong></a><a data-analytics-event="docs_open" href="../../docs/console-sessions/" rel="next"><span>Next guide</span><strong>Console sessions &amp; refresh credentials</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>
