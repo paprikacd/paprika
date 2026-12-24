@@ -13,7 +13,7 @@ import { redirectToLogin, sessionFetch } from "@/lib/session-request"
 import { useHydrated } from "@/lib/use-hydrated"
 import { cn } from "@/lib/utils"
 
-import { canOfferChange, scopesFor, surfaceNamed, type Level } from "./access"
+import { areasAsked, canOfferChange, scopesFor, START, surfaceNamed } from "./access"
 import { AuthorizationApproved } from "./authorization-approved"
 import { fetchPendingAuthz, type ConsentRequestResult } from "./consent-request"
 import { ConsentReview } from "./consent-review"
@@ -84,7 +84,7 @@ function ConsentHandler() {
   const loginTriggered = useRef(false)
   const submittingRef = useRef(false)
 
-  const [level, setLevel] = useState<Level>("look")
+  const [levels, setLevels] = useState(START)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [pending, setPending] = useState<ConsentRequestResult | null>(null)
@@ -194,7 +194,8 @@ function ConsentHandler() {
   // scope WAS requested, we never offer more than it named: e.g.
   // `scope=paprika:read` must suppress the choice entirely, even though the
   // client could ask for write next time.
-  const changeOffered = canOfferChange(area, requestedScopes, supportedScopes)
+  const areas = areasAsked(area, requestedScopes, supportedScopes)
+  const choices = areas.map((one) => ({ area: one, changeOffered: canOfferChange(one, requestedScopes, supportedScopes) }))
 
   // Allow and Deny both round-trip to the server, and both leave at once for
   // the exact `redirectTo` it returns. This is deliberate — the UI
@@ -277,12 +278,12 @@ function ConsentHandler() {
     <ConsentReview
       request={pending.value}
       user={user}
-      area={area}
-      level={level}
-      onLevel={changeOffered ? setLevel : undefined}
+      choices={choices}
+      levels={levels}
+      onLevel={(id, next) => setLevels((now) => ({ ...now, [id]: next }))}
       isSubmitting={isSubmitting}
       error={submitError}
-      onAllow={() => void submitConsent("approve", scopesFor(area, level))}
+      onAllow={() => void submitConsent("approve", scopesFor(areas, levels))}
       onDeny={() => void submitConsent("deny", [])}
     />
   )

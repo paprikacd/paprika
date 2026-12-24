@@ -34,6 +34,8 @@ interface AgentListBody {
   canManageEveryone: boolean
   accessTokenSeconds: number
   signInMaxAgeSeconds: number
+  /** Absent from servers older than this page. */
+  scopesSupported?: string[]
 }
 
 export interface ConnectedAgent extends AgentAccessBody {
@@ -46,6 +48,8 @@ export interface AgentList {
   /** Surfaces that answered. None means agents are switched off here. */
   answered: AgentSurface[]
   failed: AgentSurface[]
+  /** The fleet's address also covers signals, so one connection does for both. */
+  oneAddress: boolean
   accessTokenSeconds: number
   signInMaxAgeSeconds: number
 }
@@ -79,6 +83,7 @@ export async function listAgents(everyone: boolean, signal?: AbortSignal): Promi
     canManageEveryone: false,
     answered: [],
     failed: [],
+    oneAddress: false,
     accessTokenSeconds: 0,
     signInMaxAgeSeconds: 0,
   }
@@ -90,6 +95,7 @@ export async function listAgents(everyone: boolean, signal?: AbortSignal): Promi
     }
     if (result.value === null) return
     list.answered.push(surface)
+    if (surface.label === "Fleet") list.oneAddress = result.value.scopesSupported?.includes("paprika:observe") ?? false
     list.canManageEveryone ||= result.value.canManageEveryone
     list.accessTokenSeconds = Math.max(list.accessTokenSeconds, result.value.accessTokenSeconds)
     list.signInMaxAgeSeconds = Math.max(list.signInMaxAgeSeconds, result.value.signInMaxAgeSeconds)
@@ -142,10 +148,28 @@ export const SURFACE_SCOPES: Record<AgentSurface["label"], readonly string[]> = 
   Observe: ["paprika:observe", "paprika:insights:write"],
 }
 
-/** What an agent may do, as a sentence. */
+const holdsAny = (agent: ConnectedAgent, scopes: readonly string[]) => scopes.some((scope) => agent.scopes.includes(scope))
+
+/** What an agent can look at: its own endpoint's part, and any other it was let use there. */
+export function partsOf(agent: ConnectedAgent): AgentSurface["label"][] {
+  const parts = AGENT_SURFACES.map((surface) => surface.label).filter((label) => holdsAny(agent, SURFACE_SCOPES[label]))
+  return parts.length ? parts : [agent.surface.label]
+}
+
+/** What an agent may do, as a sentence. A list row on a phone has one line for it. */
 export function whatItCan(agent: ConnectedAgent, whose = "your"): string {
   const has = (scope: string) => agent.scopes.includes(scope)
-  if (agent.surface.label === "Fleet") {
+  if (has("paprika:read") && has("paprika:observe")) {
+    const both = `It can see ${whose} fleet and signals`
+    if (has("paprika:write")) return has("paprika:insights:write") ? `It can see and change ${whose} fleet and dashboards.` : `${both} and change the fleet.`
+    return has("paprika:insights:write") ? `${both} and make dashboards.` : `${both}, and change nothing.`
+  }
+  return partsOf(agent).map((part) => whatItCanIn(part, agent, whose)).join(" ")
+}
+
+function whatItCanIn(part: AgentSurface["label"], agent: ConnectedAgent, whose: string): string {
+  const has = (scope: string) => agent.scopes.includes(scope)
+  if (part === "Fleet") {
     const fleet = `${whose} fleet`
     if (has("paprika:read")) {
       return has("paprika:write") ? `It can see and change ${fleet}.` : `It can see ${fleet}, and change nothing.`

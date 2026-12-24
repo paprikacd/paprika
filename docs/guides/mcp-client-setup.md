@@ -135,6 +135,23 @@ you intend to perform. See the [scope rules](../../internal/api/mcp/scope.go),
 [action definitions](../../internal/api/mcp/tools_write.go) and
 [confirmation implementation](../../internal/api/mcp/confirm.go).
 
+### One address for the fleet and its signals
+
+By default the fleet (`/mcp`) and Observe (`/observe/mcp`) are two connections with
+a sign-in each. An administrator can set `mcp.includeSignals: true` in the chart, and
+`/mcp` then offers the Observe tools as well. Connecting once is enough, and the
+consent page asks about **Your fleet** and **Your signals** separately: **Nothing**,
+**Look** or **Look and change**. Both start on Look.
+
+- What you allow is what one agent token can reach. With two addresses, no single
+  token reaches both. Leave it off where that separation matters to you.
+- Agents that are already connected keep what they had. To give one signals,
+  connect it again.
+- An agent allowed both sees about 80 tools in one list. Where that is too many,
+  answer Nothing for one of them.
+- `/observe/mcp` keeps working, and its tokens and the fleet's are still not
+  interchangeable.
+
 ## See and end agent access
 
 **Connected agents** in the console lists every agent you have let in, on both

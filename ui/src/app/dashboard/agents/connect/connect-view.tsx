@@ -86,7 +86,7 @@ export function ConnectView() {
       />
       {isOff ? <AgentsOff className="mt-8" /> : (
         <>
-          <Steps on={known} arrived={arrived} />
+          <Steps on={known} oneAddress={query.data?.oneAddress ?? false} arrived={arrived} />
           <div className="mt-11 grid gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
             <Section title="If it does not work">
               {PROBLEMS.map((problem) => (
@@ -111,10 +111,10 @@ export function ConnectView() {
   )
 }
 
-function Steps({ on, arrived }: { on: readonly Surface[] | undefined; arrived: ConnectedAgent | undefined }) {
+function Steps({ on, oneAddress, arrived }: { on: readonly Surface[] | undefined; oneAddress: boolean; arrived: ConnectedAgent | undefined }) {
   const [agent, setAgent] = useState<Agent>("Claude Code")
   const [picked, setPicked] = useState<Surface>("Fleet")
-  const surface = on && !on.includes(picked) ? on[0] : picked
+  const surface = oneAddress ? "Fleet" : on && !on.includes(picked) ? on[0] : picked
   // The static page cannot know where it is served from.
   const hydrated = useHydrated()
   const consoleURL = hydrated ? `${window.location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}` : ""
@@ -138,22 +138,28 @@ function Steps({ on, arrived }: { on: readonly Surface[] | undefined; arrived: C
               </label>
             ))}
           </fieldset>
-          <p className="text-note text-muted-foreground">What should it look at?</p>
-          <Seg<Surface>
-            label="What it looks at"
-            value={surface}
-            onValueChange={setPicked}
-            options={[
-              { value: "Fleet", label: "Your fleet", disabled: on && !on.includes("Fleet") },
-              { value: "Observe", label: "Your signals", disabled: on && !on.includes("Observe") },
-            ]}
-            className="h-9"
-          />
-          {on && on.length < 2 ? (
-            <p className="text-note text-muted-foreground">
-              {on[0] === "Fleet" ? "Signals are" : "The fleet is"} not open to agents on this console.
-            </p>
-          ) : null}
+          {oneAddress ? (
+            <p className="text-note text-muted-foreground">One connection for your fleet and your signals. You choose each when it asks.</p>
+          ) : (
+            <>
+              <p className="text-note text-muted-foreground">What should it look at?</p>
+              <Seg<Surface>
+                label="What it looks at"
+                value={surface}
+                onValueChange={setPicked}
+                options={[
+                  { value: "Fleet", label: "Your fleet", disabled: on && !on.includes("Fleet") },
+                  { value: "Observe", label: "Your signals", disabled: on && !on.includes("Observe") },
+                ]}
+                className="h-9"
+              />
+              {on && on.length < 2 ? (
+                <p className="text-note text-muted-foreground">
+                  {on[0] === "Fleet" ? "Signals are" : "The fleet is"} not open to agents on this console.
+                </p>
+              ) : null}
+            </>
+          )}
         </Step>
         <Step title={setup.title} station={arrived ? "done" : "live"}>
           <p>{setup.say}</p>

@@ -182,6 +182,7 @@
         "accessTokenTTL": {"$ref": "#/$defs/goDuration"},
         "refreshTokenTTL": {"$ref": "#/$defs/goDuration"},
         "signInMaxAge": {"$ref": "#/$defs/goDuration"},
+        "includeSignals": {"type": "boolean"},
         "publicURL": {"type": ["string", "null"]},
         "oauth": {
           "type": "object",

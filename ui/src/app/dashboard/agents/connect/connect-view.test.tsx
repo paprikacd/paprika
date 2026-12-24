@@ -59,6 +59,16 @@ describe("ConnectView", () => {
     expect(await copied("Copy the address")).toBe(`${here}/observe/mcp`)
   })
 
+  it("asks for one connection where one address covers both", async () => {
+    session.sessionFetch.mockImplementation(async () =>
+      Response.json({ agents: [], canManageEveryone: false, accessTokenSeconds: 86_400, signInMaxAgeSeconds: 604_800, scopesSupported: ["paprika:read", "paprika:write", "paprika:observe"] }),
+    )
+    show()
+    expect(await screen.findByText(/One connection for your fleet and your signals/)).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Your signals" })).toBeNull()
+    expect(await copied("Copy the commands")).toContain(`${here}/mcp\n`)
+  })
+
   it.each([
     ["Cursor", "Add to Cursor", { url: `${here}/mcp` }],
     ["VS Code", "Add to VS Code", { name: "paprika", type: "http", url: `${here}/mcp` }],
