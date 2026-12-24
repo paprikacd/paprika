@@ -1,0 +1,1464 @@
+# Temporary: the checks master runs that need a browser or a cluster, on this branch only. Never merge.
+name: Agent sign-in check
+on:
+  push:
+    branches:
+    - claude/agent-sign-in-check
+permissions:
+  contents: read
+concurrency:
+  group: agent-sign-in-check
+  cancel-in-progress: true
+env:
+  GOMAXPROCS: '4'
+  GOMEMLIMIT: 10GiB
+  NPM_CONFIG_AUDIT: 'false'
+  NPM_CONFIG_FUND: 'false'
+  NPM_CONFIG_PREFER_OFFLINE: 'true'
+jobs:
+  one-contracts:
+    name: 'Both: Helm, Terraform, release & distribution contracts'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: c24a5cf5838fccbb87aecbc6468b3504e1f68969
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Reclaim self-hosted runner disk
+      uses: ./.github/actions/reclaim-runner-disk
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/packages/insights/lab/package-lock.json
+    - name: Set up Helm
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e
+      with:
+        version: v3.21.2
+    - name: Set up Task
+      uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e
+      with:
+        version: 3.52.0
+    - name: Set up Terraform
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+      with:
+        terraform_version: 1.14.6
+        terraform_wrapper: false
+    - name: Install GoReleaser
+      uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de
+      with:
+        install-only: true
+        version: v2.16.0
+    - name: Verify Helm chart boundaries and templates
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-oidc-secret-rendering.sh
+        bash hack/test-oidc-deployment-migration.sh
+        bash hack/compare-helm-chart.sh --self-test
+        bash hack/test-satellite-chart-rendering.sh
+        bash hack/test-observability-chart-rendering.sh
+        bash hack/test-observability-addon-rendering.sh
+        helm lint charts/chart/
+        helm template paprika charts/chart/
+        helm template paprika charts/chart/ --values deploy/test-values.yaml
+      shell: bash
+    - name: Reject OIDC without clientID
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        if helm template paprika charts/chart/ \
+          --set auth.oidc.enabled=true --set auth.oidc.clientID= \
+          2> "${RUNNER_TEMP}/oidc-render-err.txt"; then
+          echo "expected render failure for oidc.enabled without clientID" >&2
+          exit 1
+        fi
+        grep -q "auth.oidc.clientID is required" "${RUNNER_TEMP}/oidc-render-err.txt"
+      shell: bash
+    - name: Validate rendered args across value matrices
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        task chart:validate
+      shell: bash
+    - name: Validate and test isolated Terraform configuration
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-terraform.sh
+      shell: bash
+    - name: Test the Terraform provider
+      working-directory: terraform/provider
+      env:
+        TF_ACC: '1'
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        go test ./...
+      shell: bash
+    - name: Verify distribution entrypoints
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-cli-install.sh
+        bash hack/test-taskfile-contract.sh
+        bash hack/test-landing-install.sh
+        node --test test/paprika-plugin-installer.test.mjs
+      shell: bash
+    - name: Verify release configuration
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-cli-release-contract.sh
+        bash hack/test-find-github-release.sh
+        bash hack/test-verify-release-archives.sh
+        bash hack/test-publish-helm-chart.sh
+        bash hack/test-verify-image-promotion.sh
+        bash hack/test-ci-phase-receipt.sh
+        node --test hack/ci-select-lanes.test.mjs
+        bash hack/test-prepare-release.sh
+      shell: bash
+    - name: Build and exercise host-platform CLI
+      shell: bash
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        set -euo pipefail
+        goreleaser check
+        goreleaser build --snapshot --clean --id cli --single-target
+        goos="$(go env GOOS)"
+        goarch="$(go env GOARCH)"
+        cli_paths="$(
+          jq -r --arg goos "$goos" --arg goarch "$goarch" '.[] | select(
+            .type == "Binary" and
+            .name == "paprika" and
+            .goos == $goos and
+            .goarch == $goarch
+          ) | .path' .goreleaser-dist/artifacts.json
+        )"
+        cli_count="$(grep -c . <<<"$cli_paths" || true)"
+        if [[ "$cli_count" -ne 1 ]]; then
+          printf 'expected exactly one %s/%s CLI artifact, found %s\n' "$goos" "$goarch" "$cli_count" >&2
+          exit 1
+        fi
+        cli="$cli_paths"
+        test -x "$cli"
+        "$cli" version
+        "$cli" login --help
+        "$cli" status --help
+        "$cli" version --help
+        help_output="$($cli --help)"
+        grep -Eq '(^|[[:space:]])login([[:space:]]|$)' <<<"$help_output"
+        grep -Eq '(^|[[:space:]])status([[:space:]]|$)' <<<"$help_output"
+        grep -Eq '(^|[[:space:]])version([[:space:]]|$)' <<<"$help_output"
+    - name: Say what was found
+      if: ${{ failure() }}
+      shell: bash
+      run: |-
+        tail -c 14000 "$RUNNER_TEMP/said.log" > "$RUNNER_TEMP/tail.log"
+        node "$RUNNER_TEMP/say.mjs" "Both contracts" "$RUNNER_TEMP/tail.log" plain 9
+  one-fleet-ui-smoke:
+    name: 'Both: Fleet console & session browser smoke'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: c24a5cf5838fccbb87aecbc6468b3504e1f68969
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Reclaim self-hosted runner disk
+      uses: ./.github/actions/reclaim-runner-disk
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/package-lock.json
+    - name: Cache Next.js build
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ui/.next/cache
+        key: next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+        restore-keys: |
+          next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-
+    - name: Cache Playwright Chromium
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+    - name: Cache Go build (fleet smoke)
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/go-build
+        key: go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+    - name: Install UI dependencies
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm ci
+      working-directory: ui
+      shell: bash
+    - name: Build compiled UI
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run build
+      working-directory: ui
+      shell: bash
+    - name: Build real fleet fixture
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        go build -o bin/fleet-console-fixture ./test/fleetconsole
+      shell: bash
+    - name: Install Chromium
+      shell: bash
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        # --with-deps installs system packages through apt (Linux only).
+        if [[ "${RUNNER_OS}" == "Linux" ]]; then
+          npx playwright install --with-deps chromium
+        else
+          npx playwright install chromium
+        fi
+      working-directory: ui
+    - name: Run real fleet console smoke
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run test:e2e -- fleet-console.spec.ts
+      working-directory: ui
+      shell: bash
+    - name: Run real console session browser smoke
+      timeout-minutes: 5
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run test:e2e:session
+      working-directory: ui
+      env:
+        SESSION_E2E_STATIC: '1'
+      shell: bash
+    - name: Upload browser diagnostics
+      if: ${{ always() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: fleet-ui-smoke-one
+        path: |
+          ui/playwright-report
+          ui/test-results
+        if-no-files-found: ignore
+        retention-days: 14
+    - name: Say what was found
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: node "$RUNNER_TEMP/say.mjs" "Both fleet-ui-smoke" "$RUNNER_TEMP/said.log" specs 9
+  one-insights-ui-smoke:
+    name: 'Both: Insights MCP & dashboard browser smoke'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: c24a5cf5838fccbb87aecbc6468b3504e1f68969
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Reclaim self-hosted runner disk
+      uses: ./.github/actions/reclaim-runner-disk
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/package-lock.json
+    - name: Decide whether the Insights browser checks are affected
+      id: insights-relevance
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        if [ -n "$BASE_SHA" ]; then
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+        fi
+        node e2e/run-insights.mjs --relevance "$BASE_SHA" >> "$GITHUB_OUTPUT"
+      working-directory: ui
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+      shell: bash
+    - name: Set up Go
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Cache Next.js build
+      if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ui/.next/cache
+        key: next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+        restore-keys: |
+          next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-
+    - name: Cache Playwright Chromium
+      if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+    - name: Cache Go build (insights smoke)
+      if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/go-build
+        key: go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+          go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+    - name: Install UI dependencies
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm ci
+      working-directory: ui
+      shell: bash
+    - name: Build compiled UI
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run build
+      working-directory: ui
+      shell: bash
+    - name: Install Chromium
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      shell: bash
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        # --with-deps installs system packages through apt (Linux only).
+        if [[ "${RUNNER_OS}" == "Linux" ]]; then
+          npx playwright install --with-deps chromium
+        else
+          npx playwright install chromium
+        fi
+      working-directory: ui
+    - name: Run Insights MCP and dashboard browser smoke
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      timeout-minutes: 10
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 4
+      working-directory: ui
+      env:
+        INSIGHTS_QUERY_INSPECTOR_OUTPUT: ${{ github.workspace }}/artifacts/insights/query-inspector
+        INSIGHTS_E2E_RECEIPT_PATH: ${{ github.workspace }}/artifacts/insights/smoke-receipt.json
+      shell: bash
+    - name: Upload Insights smoke diagnostics
+      if: ${{ always() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: insights-ui-smoke-one
+        path: |
+          artifacts/insights/dashboard-query
+          artifacts/insights/query-inspector
+          artifacts/insights/observe-authoring
+          artifacts/insights/render-worker
+          artifacts/insights/variable-filter
+          artifacts/insights/smoke-receipt.json
+        if-no-files-found: ignore
+        retention-days: 14
+    - name: Say what was found
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: node "$RUNNER_TEMP/say.mjs" "Both insights-ui-smoke" "$RUNNER_TEMP/said.log" suites 9
+    needs:
+    - one-contracts
+    if: ${{ !cancelled() }}
+  one-application-records:
+    name: 'Both: Application records integration'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: paprika-local-test
+        ports:
+        - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: c24a5cf5838fccbb87aecbc6468b3504e1f68969
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/package-lock.json
+    - name: Cache Playwright Chromium
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+    - name: Cache Go build (application records)
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/go-build
+        key: go-build-app-records-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-build-app-records-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+    - name: Install UI dependencies
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm ci
+      working-directory: ui
+      shell: bash
+    - name: Install Chromium
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npx playwright install --with-deps chromium
+      working-directory: ui
+      shell: bash
+    - name: Verify PostgreSQL reader boundaries against a real database
+      env:
+        PAPRIKA_POSTGRES_TEST_DSN: postgres://postgres:paprika-local-test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/verify-postgres-integration.sh
+      shell: bash
+    - name: Verify service queries with Prometheus and enforce live coverage
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        node --test hack/service-overview/*.test.mjs hack/shorted-queries/*.test.mjs ui/e2e/service-overview-coverage.test.mjs hack/insights-patch/*.test.mjs hack/dashboard-presentation/*.test.mjs
+      shell: bash
+    - name: Verify Shorted aggregate collector and queue access
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash deploy/shorted-observe/check.sh
+      shell: bash
+    - name: Verify source provenance and authenticated application records
+      env:
+        PAPRIKA_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        PAPRIKA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        node e2e/run-insights.mjs --concurrency 2 e2e/insights-source-provenance.e2e.mjs e2e/insights-application-records.e2e.mjs
+      working-directory: ui
+      shell: bash
+    - name: Upload application records evidence
+      if: ${{ always() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: application-records-integration-one
+        path: |
+          artifacts/insights/application-records
+          artifacts/insights/source-provenance
+        if-no-files-found: warn
+        retention-days: 14
+    - name: Say what was found
+      if: ${{ failure() }}
+      shell: bash
+      run: |-
+        tail -c 14000 "$RUNNER_TEMP/said.log" > "$RUNNER_TEMP/tail.log"
+        node "$RUNNER_TEMP/say.mjs" "Both application-records" "$RUNNER_TEMP/tail.log" plain 9
+    needs:
+    - one-fleet-ui-smoke
+    if: ${{ !cancelled() }}
+  one-cluster-integration:
+    name: 'Both: Kind and Helm integration'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - paprika-kind-micropod
+    timeout-minutes: 15
+    env:
+      IMG: controller:latest
+      KIND_SHA256: 50030de23cf40a18505f20426f6a8506bedf13c6e509244bd1fa9463721b0f54
+      KIND_SHA256_ARM64: b92cd615e97585de8ddade28ed5cd7feb4248d717c233eea5b03c37298900f5d
+      KIND_SHA256_DARWIN_ARM64: dca67911095a110c2b5c36e26df6cac860c602033e456c0db47be498cdef1ebb
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: c24a5cf5838fccbb87aecbc6468b3504e1f68969
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Set up Helm
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e
+      with:
+        version: v3.21.2
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      with:
+        driver: docker
+    - name: Build manager image
+      uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a
+      with:
+        context: .
+        file: Dockerfile.e2e-core
+        push: false
+        load: true
+        tags: controller:latest
+    - name: Install kind
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        case "$(uname -s)-$(uname -m)" in
+          Linux-aarch64|Linux-arm64)
+            kind_binary="kind-linux-arm64"
+            kind_sha256="${KIND_SHA256_ARM64}"
+            ;;
+          Linux-x86_64|Linux-amd64)
+            kind_binary="kind-linux-amd64"
+            kind_sha256="${KIND_SHA256}"
+            ;;
+          Darwin-arm64|Darwin-aarch64)
+            kind_binary="kind-darwin-arm64"
+            kind_sha256="${KIND_SHA256_DARWIN_ARM64}"
+            ;;
+          *)
+            echo "::error::Unsupported platform: $(uname -s)-$(uname -m)"
+            exit 1
+            ;;
+        esac
+        kind_url="https://kind.sigs.k8s.io/dl/v0.32.0/${kind_binary}"
+        curl --fail --location --retry 5 --retry-all-errors \
+          --output "${kind_binary}" "${kind_url}"
+        if command -v sha256sum >/dev/null 2>&1; then
+          printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | sha256sum --check -
+        else
+          printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | shasum -a 256 --check -
+        fi
+        install -d -m 0700 "$RUNNER_TEMP/kind-bin"
+        install -m 0755 "${kind_binary}" "$RUNNER_TEMP/kind-bin/kind"
+        rm -f "${kind_binary}"
+        if "$RUNNER_TEMP/kind-bin/kind" get clusters 2>/dev/null | grep -qx paprika-ci-integration; then
+          "$RUNNER_TEMP/kind-bin/kind" delete cluster --name paprika-ci-integration
+        fi
+        echo "$RUNNER_TEMP/kind-bin" >> "$GITHUB_PATH"
+        echo "KUBECONFIG=$RUNNER_TEMP/kind-kubeconfig" >> "$GITHUB_ENV"
+      shell: bash
+    - name: Create kind cluster
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kind create cluster --name paprika-ci-integration
+      shell: bash
+    - name: Load manager image
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kind load docker-image "${IMG}" --name paprika-ci-integration
+      shell: bash
+    - name: Exercise Pod scheduling and agent restart
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        umask 077
+        kind get kubeconfig --name paprika-ci-integration > "$RUNNER_TEMP/agent-kubeconfig"
+        python3 hack/test-agent-pod-scheduling.py --kubeconfig "$RUNNER_TEMP/agent-kubeconfig" \
+          --context kind-paprika-ci-integration --agent-image "$IMG"
+      shell: bash
+    - name: Verify split-plane metrics wiring
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-split-metrics.sh
+      shell: bash
+    - name: Deploy manager via Helm
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        make helm-deploy
+      shell: bash
+    - name: Check Helm release status
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        make helm-status
+      shell: bash
+    - name: Wait for controller-manager
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kubectl wait --for=condition=available deployment/paprika-controller-manager -n paprika-system --timeout=120s
+      shell: bash
+    - name: Verify split-plane Helm install, upgrade, and rollback soak
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-helm-upgrade-rollback.sh
+      shell: bash
+    - name: Dump cluster diagnostics on failure
+      if: ${{ failure() }}
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kubectl get pods -A -o wide || true
+        kubectl get events -n paprika-system --sort-by=.lastTimestamp || true
+        kubectl describe deploy,pods -n paprika-system || true
+        kubectl logs -n paprika-system deploy/paprika-controller-manager --tail=80 || true
+        kubectl logs -n paprika-system deploy/paprika-controller-manager --tail=80 --previous || true
+        kubectl get crd | grep paprika || true
+      shell: bash
+    - name: Cleanup kind cluster
+      if: ${{ always() }}
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        if command -v kind >/dev/null 2>&1; then
+          kind delete cluster --name paprika-ci-integration
+        fi
+      shell: bash
+    - name: Say what was found
+      if: ${{ failure() }}
+      shell: bash
+      run: |-
+        tail -c 14000 "$RUNNER_TEMP/said.log" > "$RUNNER_TEMP/tail.log"
+        node "$RUNNER_TEMP/say.mjs" "Both cluster-integration" "$RUNNER_TEMP/tail.log" plain 9
+    needs:
+    - one-insights-ui-smoke
+    if: ${{ !cancelled() }}
+  one-go-lint:
+    name: 'Both: Shell lint'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: c24a5cf5838fccbb87aecbc6468b3504e1f68969
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Reclaim self-hosted runner disk
+      uses: ./.github/actions/reclaim-runner-disk
+    - name: Install shellcheck
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        if ! command -v shellcheck >/dev/null 2>&1; then
+          if [ "$(id -u)" -eq 0 ]; then
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends shellcheck
+          else
+            sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends shellcheck
+          fi
+        fi
+      shell: bash
+    - name: Lint shell scripts
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        shellcheck .githooks/pre-commit .githooks/pre-push \
+          hack/list-go-test-packages.sh hack/ci/*.sh hack/ci/jobs/*.sh \
+          hack/deploy/*.sh hack/prepare-release.sh hack/compose-release-body.sh \
+          hack/verify-postgres-integration.sh hack/test-verify-postgres-integration.sh \
+          hack/test-local-ci.sh hack/test-cli-release-contract.sh \
+          hack/test-prepare-release.sh hack/test-taskfile-contract.sh \
+          hack/publish-helm-chart.sh hack/test-publish-helm-chart.sh \
+          hack/verify-image-promotion.sh hack/test-verify-image-promotion.sh \
+          hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh \
+          hack/test-helm-upgrade-rollback.sh
+      shell: bash
+    - name: Say what was found
+      if: ${{ failure() }}
+      shell: bash
+      run: |-
+        tail -c 14000 "$RUNNER_TEMP/said.log" > "$RUNNER_TEMP/tail.log"
+        node "$RUNNER_TEMP/say.mjs" "Both go-lint" "$RUNNER_TEMP/tail.log" plain 4
+    needs:
+    - one-application-records
+    if: ${{ !cancelled() }}
+  smooth-contracts:
+    name: '554: Helm, Terraform, release & distribution contracts'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: dc601bad4492a4d71cde5025da5ee3bd96339526
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Reclaim self-hosted runner disk
+      uses: ./.github/actions/reclaim-runner-disk
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/packages/insights/lab/package-lock.json
+    - name: Set up Helm
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e
+      with:
+        version: v3.21.2
+    - name: Set up Task
+      uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e
+      with:
+        version: 3.52.0
+    - name: Set up Terraform
+      uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+      with:
+        terraform_version: 1.14.6
+        terraform_wrapper: false
+    - name: Install GoReleaser
+      uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de
+      with:
+        install-only: true
+        version: v2.16.0
+    - name: Verify Helm chart boundaries and templates
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-oidc-secret-rendering.sh
+        bash hack/test-oidc-deployment-migration.sh
+        bash hack/compare-helm-chart.sh --self-test
+        bash hack/test-satellite-chart-rendering.sh
+        bash hack/test-observability-chart-rendering.sh
+        bash hack/test-observability-addon-rendering.sh
+        helm lint charts/chart/
+        helm template paprika charts/chart/
+        helm template paprika charts/chart/ --values deploy/test-values.yaml
+      shell: bash
+    - name: Reject OIDC without clientID
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        if helm template paprika charts/chart/ \
+          --set auth.oidc.enabled=true --set auth.oidc.clientID= \
+          2> "${RUNNER_TEMP}/oidc-render-err.txt"; then
+          echo "expected render failure for oidc.enabled without clientID" >&2
+          exit 1
+        fi
+        grep -q "auth.oidc.clientID is required" "${RUNNER_TEMP}/oidc-render-err.txt"
+      shell: bash
+    - name: Validate rendered args across value matrices
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        task chart:validate
+      shell: bash
+    - name: Validate and test isolated Terraform configuration
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-terraform.sh
+      shell: bash
+    - name: Test the Terraform provider
+      working-directory: terraform/provider
+      env:
+        TF_ACC: '1'
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        go test ./...
+      shell: bash
+    - name: Verify distribution entrypoints
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-cli-install.sh
+        bash hack/test-taskfile-contract.sh
+        bash hack/test-landing-install.sh
+        node --test test/paprika-plugin-installer.test.mjs
+      shell: bash
+    - name: Verify release configuration
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-cli-release-contract.sh
+        bash hack/test-find-github-release.sh
+        bash hack/test-verify-release-archives.sh
+        bash hack/test-publish-helm-chart.sh
+        bash hack/test-verify-image-promotion.sh
+        bash hack/test-ci-phase-receipt.sh
+        node --test hack/ci-select-lanes.test.mjs
+        bash hack/test-prepare-release.sh
+      shell: bash
+    - name: Build and exercise host-platform CLI
+      shell: bash
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        set -euo pipefail
+        goreleaser check
+        goreleaser build --snapshot --clean --id cli --single-target
+        goos="$(go env GOOS)"
+        goarch="$(go env GOARCH)"
+        cli_paths="$(
+          jq -r --arg goos "$goos" --arg goarch "$goarch" '.[] | select(
+            .type == "Binary" and
+            .name == "paprika" and
+            .goos == $goos and
+            .goarch == $goarch
+          ) | .path' .goreleaser-dist/artifacts.json
+        )"
+        cli_count="$(grep -c . <<<"$cli_paths" || true)"
+        if [[ "$cli_count" -ne 1 ]]; then
+          printf 'expected exactly one %s/%s CLI artifact, found %s\n' "$goos" "$goarch" "$cli_count" >&2
+          exit 1
+        fi
+        cli="$cli_paths"
+        test -x "$cli"
+        "$cli" version
+        "$cli" login --help
+        "$cli" status --help
+        "$cli" version --help
+        help_output="$($cli --help)"
+        grep -Eq '(^|[[:space:]])login([[:space:]]|$)' <<<"$help_output"
+        grep -Eq '(^|[[:space:]])status([[:space:]]|$)' <<<"$help_output"
+        grep -Eq '(^|[[:space:]])version([[:space:]]|$)' <<<"$help_output"
+    - name: Say what was found
+      if: ${{ failure() }}
+      shell: bash
+      run: |-
+        tail -c 14000 "$RUNNER_TEMP/said.log" > "$RUNNER_TEMP/tail.log"
+        node "$RUNNER_TEMP/say.mjs" "554 contracts" "$RUNNER_TEMP/tail.log" plain 9
+    needs:
+    - one-cluster-integration
+    if: ${{ !cancelled() }}
+  smooth-fleet-ui-smoke:
+    name: '554: Fleet console & session browser smoke'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: dc601bad4492a4d71cde5025da5ee3bd96339526
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Reclaim self-hosted runner disk
+      uses: ./.github/actions/reclaim-runner-disk
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/package-lock.json
+    - name: Cache Next.js build
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ui/.next/cache
+        key: next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+        restore-keys: |
+          next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-
+    - name: Cache Playwright Chromium
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+    - name: Cache Go build (fleet smoke)
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/go-build
+        key: go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+    - name: Install UI dependencies
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm ci
+      working-directory: ui
+      shell: bash
+    - name: Build compiled UI
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run build
+      working-directory: ui
+      shell: bash
+    - name: Build real fleet fixture
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        go build -o bin/fleet-console-fixture ./test/fleetconsole
+      shell: bash
+    - name: Install Chromium
+      shell: bash
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        # --with-deps installs system packages through apt (Linux only).
+        if [[ "${RUNNER_OS}" == "Linux" ]]; then
+          npx playwright install --with-deps chromium
+        else
+          npx playwright install chromium
+        fi
+      working-directory: ui
+    - name: Run real fleet console smoke
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run test:e2e -- fleet-console.spec.ts
+      working-directory: ui
+      shell: bash
+    - name: Run real console session browser smoke
+      timeout-minutes: 5
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run test:e2e:session
+      working-directory: ui
+      env:
+        SESSION_E2E_STATIC: '1'
+      shell: bash
+    - name: Upload browser diagnostics
+      if: ${{ always() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: fleet-ui-smoke-smooth
+        path: |
+          ui/playwright-report
+          ui/test-results
+        if-no-files-found: ignore
+        retention-days: 14
+    - name: Say what was found
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: node "$RUNNER_TEMP/say.mjs" "554 fleet-ui-smoke" "$RUNNER_TEMP/said.log" specs 9
+    needs:
+    - one-go-lint
+    if: ${{ !cancelled() }}
+  smooth-insights-ui-smoke:
+    name: '554: Insights MCP & dashboard browser smoke'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: dc601bad4492a4d71cde5025da5ee3bd96339526
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Reclaim self-hosted runner disk
+      uses: ./.github/actions/reclaim-runner-disk
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/package-lock.json
+    - name: Decide whether the Insights browser checks are affected
+      id: insights-relevance
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        if [ -n "$BASE_SHA" ]; then
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth"
+        fi
+        node e2e/run-insights.mjs --relevance "$BASE_SHA" >> "$GITHUB_OUTPUT"
+      working-directory: ui
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BASE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
+      shell: bash
+    - name: Set up Go
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Cache Next.js build
+      if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ui/.next/cache
+        key: next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-${{ github.sha }}
+        restore-keys: |
+          next-cache-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}-
+    - name: Cache Playwright Chromium
+      if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+    - name: Cache Go build (insights smoke)
+      if: runner.environment == 'github-hosted' && steps.insights-relevance.outputs.relevant != 'false'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/go-build
+        key: go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-build-insights-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+          go-build-fleet-smoke-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+    - name: Install UI dependencies
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm ci
+      working-directory: ui
+      shell: bash
+    - name: Build compiled UI
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm run build
+      working-directory: ui
+      shell: bash
+    - name: Install Chromium
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      shell: bash
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        # --with-deps installs system packages through apt (Linux only).
+        if [[ "${RUNNER_OS}" == "Linux" ]]; then
+          npx playwright install --with-deps chromium
+        else
+          npx playwright install chromium
+        fi
+      working-directory: ui
+    - name: Run Insights MCP and dashboard browser smoke
+      if: steps.insights-relevance.outputs.relevant != 'false'
+      timeout-minutes: 10
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        node e2e/run-insights.mjs --tag smoke --retries 1 --concurrency 4
+      working-directory: ui
+      env:
+        INSIGHTS_QUERY_INSPECTOR_OUTPUT: ${{ github.workspace }}/artifacts/insights/query-inspector
+        INSIGHTS_E2E_RECEIPT_PATH: ${{ github.workspace }}/artifacts/insights/smoke-receipt.json
+      shell: bash
+    - name: Upload Insights smoke diagnostics
+      if: ${{ always() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: insights-ui-smoke-smooth
+        path: |
+          artifacts/insights/dashboard-query
+          artifacts/insights/query-inspector
+          artifacts/insights/observe-authoring
+          artifacts/insights/render-worker
+          artifacts/insights/variable-filter
+          artifacts/insights/smoke-receipt.json
+        if-no-files-found: ignore
+        retention-days: 14
+    - name: Say what was found
+      if: ${{ !cancelled() }}
+      shell: bash
+      run: node "$RUNNER_TEMP/say.mjs" "554 insights-ui-smoke" "$RUNNER_TEMP/said.log" suites 9
+    needs:
+    - smooth-contracts
+    if: ${{ !cancelled() }}
+  smooth-application-records:
+    name: '554: Application records integration'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - linux
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: auto
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: paprika-local-test
+        ports:
+        - 5432/tcp
+        options: --health-cmd "pg_isready -U postgres -d postgres" --health-interval 10s --health-timeout 5s --health-retries 5
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: dc601bad4492a4d71cde5025da5ee3bd96339526
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version: 1.27.5
+        cache: ${{ runner.environment == 'github-hosted' }}
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      with:
+        node-version-file: .nvmrc
+        cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
+        cache-dependency-path: ui/package-lock.json
+    - name: Cache Playwright Chromium
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('ui/package-lock.json') }}
+    - name: Cache Go build (application records)
+      if: runner.environment == 'github-hosted'
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+      with:
+        path: ~/.cache/go-build
+        key: go-build-app-records-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+        restore-keys: |
+          go-build-app-records-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('go.sum') }}-
+    - name: Install UI dependencies
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npm ci
+      working-directory: ui
+      shell: bash
+    - name: Install Chromium
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        npx playwright install --with-deps chromium
+      working-directory: ui
+      shell: bash
+    - name: Verify PostgreSQL reader boundaries against a real database
+      env:
+        PAPRIKA_POSTGRES_TEST_DSN: postgres://postgres:paprika-local-test@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/postgres?sslmode=disable
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/verify-postgres-integration.sh
+      shell: bash
+    - name: Verify service queries with Prometheus and enforce live coverage
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        node --test hack/service-overview/*.test.mjs hack/shorted-queries/*.test.mjs ui/e2e/service-overview-coverage.test.mjs hack/insights-patch/*.test.mjs hack/dashboard-presentation/*.test.mjs
+      shell: bash
+    - name: Verify Shorted aggregate collector and queue access
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash deploy/shorted-observe/check.sh
+      shell: bash
+    - name: Verify source provenance and authenticated application records
+      env:
+        PAPRIKA_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        PAPRIKA_POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        node e2e/run-insights.mjs --concurrency 2 e2e/insights-source-provenance.e2e.mjs e2e/insights-application-records.e2e.mjs
+      working-directory: ui
+      shell: bash
+    - name: Upload application records evidence
+      if: ${{ always() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: application-records-integration-smooth
+        path: |
+          artifacts/insights/application-records
+          artifacts/insights/source-provenance
+        if-no-files-found: warn
+        retention-days: 14
+    - name: Say what was found
+      if: ${{ failure() }}
+      shell: bash
+      run: |-
+        tail -c 14000 "$RUNNER_TEMP/said.log" > "$RUNNER_TEMP/tail.log"
+        node "$RUNNER_TEMP/say.mjs" "554 application-records" "$RUNNER_TEMP/tail.log" plain 9
+    needs:
+    - smooth-fleet-ui-smoke
+    if: ${{ !cancelled() }}
+  smooth-cluster-integration:
+    name: '554: Kind and Helm integration'
+    runs-on:
+    - self-hosted
+    - cuttlefish
+    - paprika-kind-micropod
+    timeout-minutes: 15
+    env:
+      IMG: controller:latest
+      KIND_SHA256: 50030de23cf40a18505f20426f6a8506bedf13c6e509244bd1fa9463721b0f54
+      KIND_SHA256_ARM64: b92cd615e97585de8ddade28ed5cd7feb4248d717c233eea5b03c37298900f5d
+      KIND_SHA256_DARWIN_ARM64: dca67911095a110c2b5c36e26df6cac860c602033e456c0db47be498cdef1ebb
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: dc601bad4492a4d71cde5025da5ee3bd96339526
+    - name: Fetch the reporter
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        path: .said
+    - name: Set the reporter aside
+      shell: bash
+      run: |-
+        rm -f "$RUNNER_TEMP/said.log"
+        mv .said/say.mjs "$RUNNER_TEMP/say.mjs"
+        rm -rf .said
+        df -h . | tee -a "$RUNNER_TEMP/said.log"
+    - name: Set up Helm
+      uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e
+      with:
+        version: v3.21.2
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069
+      with:
+        driver: docker
+    - name: Build manager image
+      uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a
+      with:
+        context: .
+        file: Dockerfile.e2e-core
+        push: false
+        load: true
+        tags: controller:latest
+    - name: Install kind
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        case "$(uname -s)-$(uname -m)" in
+          Linux-aarch64|Linux-arm64)
+            kind_binary="kind-linux-arm64"
+            kind_sha256="${KIND_SHA256_ARM64}"
+            ;;
+          Linux-x86_64|Linux-amd64)
+            kind_binary="kind-linux-amd64"
+            kind_sha256="${KIND_SHA256}"
+            ;;
+          Darwin-arm64|Darwin-aarch64)
+            kind_binary="kind-darwin-arm64"
+            kind_sha256="${KIND_SHA256_DARWIN_ARM64}"
+            ;;
+          *)
+            echo "::error::Unsupported platform: $(uname -s)-$(uname -m)"
+            exit 1
+            ;;
+        esac
+        kind_url="https://kind.sigs.k8s.io/dl/v0.32.0/${kind_binary}"
+        curl --fail --location --retry 5 --retry-all-errors \
+          --output "${kind_binary}" "${kind_url}"
+        if command -v sha256sum >/dev/null 2>&1; then
+          printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | sha256sum --check -
+        else
+          printf '%s  %s\n' "${kind_sha256}" "${kind_binary}" | shasum -a 256 --check -
+        fi
+        install -d -m 0700 "$RUNNER_TEMP/kind-bin"
+        install -m 0755 "${kind_binary}" "$RUNNER_TEMP/kind-bin/kind"
+        rm -f "${kind_binary}"
+        if "$RUNNER_TEMP/kind-bin/kind" get clusters 2>/dev/null | grep -qx paprika-ci-integration; then
+          "$RUNNER_TEMP/kind-bin/kind" delete cluster --name paprika-ci-integration
+        fi
+        echo "$RUNNER_TEMP/kind-bin" >> "$GITHUB_PATH"
+        echo "KUBECONFIG=$RUNNER_TEMP/kind-kubeconfig" >> "$GITHUB_ENV"
+      shell: bash
+    - name: Create kind cluster
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kind create cluster --name paprika-ci-integration
+      shell: bash
+    - name: Load manager image
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kind load docker-image "${IMG}" --name paprika-ci-integration
+      shell: bash
+    - name: Exercise Pod scheduling and agent restart
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        umask 077
+        kind get kubeconfig --name paprika-ci-integration > "$RUNNER_TEMP/agent-kubeconfig"
+        python3 hack/test-agent-pod-scheduling.py --kubeconfig "$RUNNER_TEMP/agent-kubeconfig" \
+          --context kind-paprika-ci-integration --agent-image "$IMG"
+      shell: bash
+    - name: Verify split-plane metrics wiring
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-split-metrics.sh
+      shell: bash
+    - name: Deploy manager via Helm
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        make helm-deploy
+      shell: bash
+    - name: Check Helm release status
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        make helm-status
+      shell: bash
+    - name: Wait for controller-manager
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kubectl wait --for=condition=available deployment/paprika-controller-manager -n paprika-system --timeout=120s
+      shell: bash
+    - name: Verify split-plane Helm install, upgrade, and rollback soak
+      run: |-
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        bash hack/test-helm-upgrade-rollback.sh
+      shell: bash
+    - name: Dump cluster diagnostics on failure
+      if: ${{ failure() }}
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        kubectl get pods -A -o wide || true
+        kubectl get events -n paprika-system --sort-by=.lastTimestamp || true
+        kubectl describe deploy,pods -n paprika-system || true
+        kubectl logs -n paprika-system deploy/paprika-controller-manager --tail=80 || true
+        kubectl logs -n paprika-system deploy/paprika-controller-manager --tail=80 --previous || true
+        kubectl get crd | grep paprika || true
+      shell: bash
+    - name: Cleanup kind cluster
+      if: ${{ always() }}
+      run: |
+        exec > >(tee -a "$RUNNER_TEMP/said.log") 2>&1
+        if command -v kind >/dev/null 2>&1; then
+          kind delete cluster --name paprika-ci-integration
+        fi
+      shell: bash
+    - name: Say what was found
+      if: ${{ failure() }}
+      shell: bash
+      run: |-
+        tail -c 14000 "$RUNNER_TEMP/said.log" > "$RUNNER_TEMP/tail.log"
+        node "$RUNNER_TEMP/say.mjs" "554 cluster-integration" "$RUNNER_TEMP/tail.log" plain 9
+    needs:
+    - smooth-insights-ui-smoke
+    if: ${{ !cancelled() }}
+
