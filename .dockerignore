@@ -23,8 +23,8 @@
 # Natural Earth 1:110m world land polygons (go:embed in internal/insights/render/maps.go).
 !internal/insights/render/world_land.txt
 
-# The name face the chart renderer draws titles and figures in (go:embed in internal/insights/render/defaults.go).
-!internal/insights/render/fonts/BarlowCondensed-Medium.ttf
+# Native chart renderer font (go:embed in internal/insights/render/defaults.go).
+!internal/insights/render/fonts/*.ttf
 
 # Observe MCP interactive dashboard widget HTML (go:embed in internal/observabilitygateway/insights_app.go).
 !internal/observabilitygateway/ui/dashboard.html
