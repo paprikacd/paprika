@@ -949,6 +949,44 @@
         "alt": "Closed-loop dashboard building workflow from live metric discovery and saved queries to exact-ETag writes and query/render verification.",
         "caption": "Discover live series first, bind saved queries with honest empty-vs-zero rules, and verify both live data and rendered output."
       }
+    },
+    {
+      "slug": "authentication-setup",
+      "title": "Authentication & RBAC setup guide",
+      "description": "Step-by-step setup for OIDC (Google, Okta, Dex), Secret-backed signing keys, fixed CLI callbacks, global Insights RBAC rules, and GitHub Actions OIDC token exchange.",
+      "section": "Operate",
+      "source": "docs/guides/authentication-setup.md",
+      "image": {
+        "src": "article-images/split-audience-mcp.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/split-audience-mcp-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "OIDC PKCE authentication, Secret-backed signing credentials, and caller-delegated Kubernetes RBAC boundaries.",
+        "caption": "Configure fail-closed OIDC authentication, global Insights RBAC, and HttpOnly refresh sessions with zero inline Helm secrets."
+      }
+    },
+    {
+      "slug": "mcp-guide",
+      "title": "MCP server & AI agent guide",
+      "description": "Complete guide to enabling split-audience /mcp and /observe/mcp (or optional unified mcp.includeSignals), onboarding Codex/Claude/Cursor/VS Code/ChatGPT, and auditing connected agents.",
+      "section": "Integrate",
+      "source": "docs/guides/mcp-guide.md",
+      "image": {
+        "src": "article-images/mcp-access.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/mcp-access-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Remote HTTP MCP onboarding flow connecting AI clients over OAuth 2.1 PKCE to Paprika's Fleet and Observe surfaces.",
+        "caption": "Enable OAuth 2.1 + PKCE MCP with one-page consent, argument-bound write confirmations, and full agent revocation."
+      }
     }
   ],
   "posts": [

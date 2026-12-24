@@ -687,9 +687,9 @@ function kubernetesHub() {
         ['../docs/migrating-from-argocd/', 'Migrating from Argo CD & Argo Rollouts runbook'],
         ['../blog/migrating-from-argocd-argo-rollouts-grafana-to-paprika/', 'Zero-downtime migration from Argo CD + Rollouts + Grafana'],
         ['../compare/fluxcd/', 'Paprika vs Flux CD'],
-        ['../compare/argocd-vs-flux/', 'Argo CD vs Flux CD: architecture & tradeoffs'],
         ['../compare/kubernetes-cd-tools/', 'Open-source Kubernetes CD tools compared'],
-        ['../docs/auth/', 'Authentication, OIDC & Kubernetes RBAC guide'],
+        ['../docs/authentication-setup/', 'Authentication & RBAC setup guide (OIDC & CLI)'],
+        ['../docs/mcp-guide/', 'MCP server & AI agent guide (/mcp & /observe/mcp)'],
       ],
     },
   ];

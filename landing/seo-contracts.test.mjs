@@ -56,6 +56,7 @@ test('SEO pillar hub, comparisons, tools, examples, robots.txt, and sitemap cont
       'deploying-an-app', 'onboarding-a-new-app', 'migrating-from-argocd', 'rollbacks',
       'health-checks', 'auth', 'console-sessions', 'monitoring-an-app',
       'linking-dashboards', 'charts-reference', 'building-dashboards',
+      'authentication-setup', 'mcp-guide',
     ]) {
       assert.ok(manifest.docs.some((d) => d.slug === slug), `Missing doc guide: ${slug}`);
       assert.ok(existsSync(join(destination, 'docs', slug, 'index.html')), `Unbuilt doc guide: ${slug}`);
