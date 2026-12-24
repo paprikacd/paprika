@@ -133,6 +133,13 @@ func (h *Horizon) normalizeAppendRecord(cp *Record, now time.Time) {
 // appendOwned takes ownership of an already-cloned, string-interned Record and
 // inserts it into the bounded horizon without redundant map cloning.
 func (h *Horizon) appendOwned(cp *Record) Record {
+	h.appendOwnedInPlace(cp)
+	return *cp
+}
+
+// appendOwnedInPlace normalizes cp, assigns its sequence and ID in place, and
+// appends a value copy into the bounded horizon without copying Record back out.
+func (h *Horizon) appendOwnedInPlace(cp *Record) {
 	// Perform pure record normalization & byte estimation OUTSIDE h.mu.Lock()
 	// to minimize critical section time under 100-cluster concurrent informer fan-in.
 	now := h.cfg.Now()
@@ -157,9 +164,7 @@ func (h *Horizon) appendOwned(cp *Record) Record {
 	h.enforceBudgetLocked(now)
 	h.publishAtomicBudgetLocked()
 	h.markFacetStateAfterAppend(h.evictedCount != evictedBefore, facetAdded)
-	stored := *cp
 	h.mu.Unlock()
-	return stored
 }
 
 func (h *Horizon) markFacetStateAfterAppend(evicted, facetAdded bool) {

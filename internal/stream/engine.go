@@ -547,13 +547,7 @@ func (e *Engine) ingestOwned(rec *Record) {
 	_, _ = e.ingest(rec, true, false)
 }
 
-func prepareIngestRecord(rec *Record, now time.Time, rollupCount uint32, owned bool) Record {
-	var work Record
-	if owned {
-		work = internRecordInPlace(rec)
-	} else {
-		work = cloneRecordInterned(rec)
-	}
+func finalizeIngestRecord(work *Record, now time.Time, rollupCount uint32) {
 	if work.Timestamp.IsZero() {
 		work.Timestamp = now
 	}
@@ -561,9 +555,8 @@ func prepareIngestRecord(rec *Record, now time.Time, rollupCount uint32, owned b
 		work.CoalescedCount = rollupCount
 	}
 	if !work.metadataEnriched {
-		enrichRecordMetadata(&work)
+		enrichRecordMetadata(work)
 	}
-	return work
 }
 
 func (e *Engine) ingest(rec *Record, owned, wantReturn bool) (stored Record, anomaly *AnomalyEvent) {
@@ -582,26 +575,34 @@ func (e *Engine) ingest(rec *Record, owned, wantReturn bool) (stored Record, ano
 		return Record{}, nil
 	}
 
-	work := prepareIngestRecord(rec, now, rollupCount, owned)
+	var workCopy Record
+	target := rec
+	if owned {
+		*rec = internRecordInPlace(rec)
+	} else {
+		workCopy = cloneRecordInterned(rec)
+		target = &workCopy
+	}
+	finalizeIngestRecord(target, now, rollupCount)
 
-	anomaly = e.detector.Process(&work)
-	stored = e.horizon.appendOwned(&work)
-	e.attention.Observe(&stored)
-	e.recorder.ObserveRecord(&stored)
-	e.triggers.Evaluate(&stored)
-	e.guardian.ObserveRecord(&stored)
+	anomaly = e.detector.Process(target)
+	e.horizon.appendOwnedInPlace(target)
+	e.attention.Observe(target)
+	e.recorder.ObserveRecord(target)
+	e.triggers.Evaluate(target)
+	e.guardian.ObserveRecord(target)
 
 	var anomalyRec *Record
 	if anomaly != nil {
 		anomalyRec = e.recordSurfacedAnomaly(anomaly)
 	}
 
-	e.fanOut(&stored, anomalyRec, anomaly)
-	e.inst.RecordIngest(stored.Signal, stored.WireEncoding, stored.Severity, time.Since(start))
+	e.fanOut(target, anomalyRec, anomaly)
+	e.inst.RecordIngest(target.Signal, target.WireEncoding, target.Severity, time.Since(start))
 	if !wantReturn {
 		return Record{}, anomaly
 	}
-	return cloneIfMutable(&stored), anomaly
+	return cloneIfMutable(target), anomaly
 }
 
 func cloneIfMutable(rec *Record) Record {

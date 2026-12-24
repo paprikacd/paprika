@@ -107,80 +107,83 @@ const (
 	maxPooledAlphaBytes = 4 << 20
 )
 
-var rgbaPixPool = sync.Pool{
-	New: func() any { return new([]byte) },
+// byteBufPool pools reusable byte slices by storing non-empty *[]byte holders.
+// Unlike pools that return empty pointers back on borrow, each caller retains
+// its holder until release so warm renders get a 100% pool hit rate without
+// empty-slice poisoning.
+type byteBufPool struct {
+	pool     sync.Pool
+	maxBytes int
 }
 
-var alphaPixPool = sync.Pool{
-	New: func() any { return new([]byte) },
+func (p *byteBufPool) borrow(need int) ([]byte, *[]byte) {
+	if need <= 0 {
+		return nil, nil
+	}
+	if need > p.maxBytes {
+		return make([]byte, need), nil
+	}
+	if bp, ok := p.pool.Get().(*[]byte); ok && bp != nil {
+		buf := *bp
+		if cap(buf) >= need {
+			*bp = nil
+			return buf[:need], bp
+		}
+		// Keep the smaller buffer available for smaller canvases instead of dropping it.
+		if cap(buf) > 0 {
+			p.pool.Put(bp)
+		}
+	}
+	return make([]byte, need), new([]byte)
 }
+
+func (p *byteBufPool) release(buf []byte, slot *[]byte) {
+	if cap(buf) == 0 || cap(buf) > p.maxBytes {
+		return
+	}
+	if slot == nil {
+		slot = new([]byte)
+	}
+	*slot = buf[:0]
+	p.pool.Put(slot)
+}
+
+var (
+	rgbaPixPool  = byteBufPool{maxBytes: maxPooledRGBABytes}
+	alphaPixPool = byteBufPool{maxBytes: maxPooledAlphaBytes}
+)
 
 var rasPool = sync.Pool{
 	New: func() any { return new(vector.Rasterizer) },
 }
 
-func borrowAlphaBuf(need int) []byte {
-	if need <= 0 || need > maxPooledAlphaBytes {
-		return make([]byte, max(need, 0))
-	}
-	var buf []byte
-	if bp, ok := alphaPixPool.Get().(*[]byte); ok && bp != nil {
-		buf = *bp
-		*bp = nil
-		alphaPixPool.Put(bp)
-	}
-	if cap(buf) < need {
-		return make([]byte, need)
-	}
-	return buf[:need]
+func borrowAlphaBuf(need int) ([]byte, *[]byte) {
+	return alphaPixPool.borrow(need)
 }
 
-func releaseAlphaBuf(buf []byte) {
-	if cap(buf) == 0 || cap(buf) > maxPooledAlphaBytes {
-		return
-	}
-	bp, ok := alphaPixPool.Get().(*[]byte)
-	if !ok || bp == nil {
-		bp = new([]byte)
-	}
-	*bp = buf[:0]
-	alphaPixPool.Put(bp)
+func releaseAlphaBuf(buf []byte, slot *[]byte) {
+	alphaPixPool.release(buf, slot)
 }
 
-func borrowRGBA(w, h int) *image.RGBA {
+func borrowRGBA(w, h int) (*image.RGBA, *[]byte) {
 	need := w * h * 4
 	if need <= 0 || need > maxPooledRGBABytes {
-		return image.NewRGBA(image.Rect(0, 0, w, h))
+		return image.NewRGBA(image.Rect(0, 0, w, h)), nil
 	}
-	var buf []byte
-	if bp, ok := rgbaPixPool.Get().(*[]byte); ok && bp != nil {
-		buf = *bp
-		*bp = nil
-		rgbaPixPool.Put(bp)
-	}
-	if cap(buf) < need {
-		buf = make([]byte, need)
-	} else {
-		buf = buf[:need]
-		clear(buf)
-	}
+	buf, slot := rgbaPixPool.borrow(need)
+	clear(buf)
 	return &image.RGBA{
 		Pix:    buf,
 		Stride: w * 4,
 		Rect:   image.Rect(0, 0, w, h),
-	}
+	}, slot
 }
 
-func releaseRGBA(img *image.RGBA) {
-	if img == nil || cap(img.Pix) == 0 || cap(img.Pix) > maxPooledRGBABytes {
+func releaseRGBA(img *image.RGBA, slot *[]byte) {
+	if img == nil {
 		return
 	}
-	bp, ok := rgbaPixPool.Get().(*[]byte)
-	if !ok || bp == nil {
-		bp = new([]byte)
-	}
-	*bp = img.Pix[:0]
-	rgbaPixPool.Put(bp)
+	rgbaPixPool.release(img.Pix, slot)
 }
 
 func loadParsedFonts() error {
@@ -206,22 +209,24 @@ type faceKey struct {
 // Canvas records anti-aliased vector graphics in logical CSS pixels and
 // renders either a crisp 1x/2x PNG or a standalone SVG.
 type Canvas struct {
-	cssW     int
-	cssH     int
-	scale    float64
-	svg      bool
-	img      *image.RGBA
-	ras      *vector.Rasterizer
-	alphaBuf []byte
-	uniform  image.Uniform
-	faces    map[faceKey]font.Face
-	clips    []image.Rectangle
-	svgDef   strings.Builder
-	svgOut   strings.Builder
-	svgBuf   []byte
-	gradID   int
-	clipID   int
-	drawn    int
+	cssW      int
+	cssH      int
+	scale     float64
+	svg       bool
+	img       *image.RGBA
+	rgbaSlot  *[]byte
+	ras       *vector.Rasterizer
+	alphaBuf  []byte
+	alphaSlot *[]byte
+	uniform   image.Uniform
+	faces     map[faceKey]font.Face
+	clips     []image.Rectangle
+	svgDef    strings.Builder
+	svgOut    strings.Builder
+	svgBuf    []byte
+	gradID    int
+	clipID    int
+	drawn     int
 }
 
 func (c *Canvas) uniformColor(col color.NRGBA) *image.Uniform {
@@ -232,10 +237,11 @@ func (c *Canvas) uniformColor(col color.NRGBA) *image.Uniform {
 func (c *Canvas) scratchAlpha(w, h int) *image.Alpha {
 	need := w * h
 	if cap(c.alphaBuf) < need {
-		if len(c.alphaBuf) > 0 || cap(c.alphaBuf) > 0 {
-			releaseAlphaBuf(c.alphaBuf)
+		if cap(c.alphaBuf) > 0 {
+			releaseAlphaBuf(c.alphaBuf, c.alphaSlot)
+			c.alphaSlot = nil
 		}
-		c.alphaBuf = borrowAlphaBuf(need)
+		c.alphaBuf, c.alphaSlot = borrowAlphaBuf(need)
 	} else {
 		c.alphaBuf = c.alphaBuf[:need]
 	}
@@ -279,7 +285,7 @@ func NewCanvas(cssW, cssH, scale int, svgMode bool) (*Canvas, error) {
 		c.svgOut.Grow(32 * 1024)
 		c.svgBuf = make([]byte, 0, 256)
 	} else {
-		c.img = borrowRGBA(cssW*scale, cssH*scale)
+		c.img, c.rgbaSlot = borrowRGBA(cssW*scale, cssH*scale)
 		if ras, ok := rasPool.Get().(*vector.Rasterizer); ok && ras != nil {
 			c.ras = ras
 		} else {
@@ -296,16 +302,18 @@ func (c *Canvas) Close() {
 	}
 	c.faces = nil
 	if c.img != nil {
-		releaseRGBA(c.img)
+		releaseRGBA(c.img, c.rgbaSlot)
 		c.img = nil
+		c.rgbaSlot = nil
 	}
 	if c.ras != nil {
 		rasPool.Put(c.ras)
 		c.ras = nil
 	}
 	if cap(c.alphaBuf) > 0 {
-		releaseAlphaBuf(c.alphaBuf)
+		releaseAlphaBuf(c.alphaBuf, c.alphaSlot)
 		c.alphaBuf = nil
+		c.alphaSlot = nil
 	}
 }
 

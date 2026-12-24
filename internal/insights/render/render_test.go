@@ -296,6 +296,19 @@ func TestRenderDashboardPNG_AllocRegression(t *testing.T) {
 	})
 }
 
+func TestByteBufPool_NoEmptyPoisoning(t *testing.T) {
+	testutil.SkipIfRace(t, "allocation counts are not stable under -race instrumentation")
+
+	p := byteBufPool{maxBytes: 1 << 20}
+	buf, slot := p.borrow(64 * 1024)
+	p.release(buf, slot)
+
+	testutil.AssertMaxAllocs(t, 50, 0, "warm byteBufPool borrow/release", func() {
+		b, s := p.borrow(64 * 1024)
+		p.release(b, s)
+	})
+}
+
 func BenchmarkRenderDashboardPNG(b *testing.B) {
 	doc := sampleShowcaseDashboard()
 	req := Request{

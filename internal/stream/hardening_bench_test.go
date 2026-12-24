@@ -809,7 +809,7 @@ func TestStreamPipeline_JSONLogIngest_AllocRegression(t *testing.T) {
 		eng.ingestOwned(&rec)
 	}
 
-	testutil.AssertMaxAllocs(t, 50, 45, "JSON log parse+ingestOwned", func() {
+	testutil.AssertMaxAllocs(t, 50, 20, "JSON log parse+ingestOwned", func() {
 		rec := parseLogLine(raw, &entity, now)
 		eng.ingestOwned(&rec)
 	})

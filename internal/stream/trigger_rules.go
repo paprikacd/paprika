@@ -774,11 +774,12 @@ func evalTriggerDryRunZeroCopy(
 func resetCELActivation(a *celRecordActivation, rec *Record) {
 	cluster, ns, app := entityScope(&rec.Entity)
 	*a = celRecordActivation{
-		rec:     rec,
+		recBuf:  *rec,
 		cluster: cluster,
 		ns:      ns,
 		app:     app,
 	}
+	a.rec = &a.recBuf
 }
 
 // Flush persists rule hit metadata to disk if any triggers fired since the
@@ -981,6 +982,7 @@ func evalTriggerProgram(prg cel.Program, act interpreter.Activation) (bool, erro
 // interpreter.Activation interface so common expressions evaluate without
 // building full nested maps unless explicitly referenced.
 type celRecordActivation struct {
+	recBuf      Record
 	rec         *Record
 	cluster     string
 	ns          string

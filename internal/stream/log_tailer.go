@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"regexp"
 	"strings"
@@ -33,10 +32,10 @@ type clusterLogSource struct {
 }
 
 var (
-	reTraceID         = regexp.MustCompile(`(?i)(?:trace[_-]?id|traceID)["=:\s]+([0-9a-f]{16,32})`)
-	criticalLogTokens = []string{"fatal", "panic:", "oom", "critical"}
-	errorLogTokens    = []string{"level=error", `"error"`, " err=", "error:", " 500 ", " 503 ", "exception", "timeout", "connection refused"}
-	warnLogTokens     = []string{"level=warn", `"warn"`, "warn:", "warning", "retry"}
+	reTraceID             = regexp.MustCompile(`(?i)(?:trace[_-]?id|traceID)["=:\s]+([0-9a-f]{16,32})`)
+	criticalLogTokenBytes = [][]byte{[]byte("fatal"), []byte("panic:"), []byte("oom"), []byte("critical")}
+	errorLogTokenBytes    = [][]byte{[]byte("level=error"), []byte(`"error"`), []byte(" err="), []byte("error:"), []byte(" 500 "), []byte(" 503 "), []byte("exception"), []byte("timeout"), []byte("connection refused")}
+	warnLogTokenBytes     = [][]byte{[]byte("level=warn"), []byte(`"warn"`), []byte("warn:"), []byte("warning"), []byte("retry")}
 )
 
 type activePodTail struct {
@@ -427,9 +426,14 @@ func parseLogLine(raw string, entity *EntityKey, fallbackTime time.Time) Record 
 	ts, body := splitLeadingTimestamp(sanitizeUTF8(raw), fallbackTime)
 	sev := classifyLogSeverity(body)
 	summary := truncateText(body, 180)
-	traceID := extractTraceID(body)
+	looksJSON := strings.HasPrefix(body, "{")
 
-	labels := map[string]string{"pod": entity.Pod}
+	labelCap := 2
+	if looksJSON {
+		labelCap = 8
+	}
+	labels := make(map[string]string, labelCap)
+	labels["pod"] = entity.Pod
 	if entity.Container != "" {
 		labels["container"] = entity.Container
 	}
@@ -443,44 +447,18 @@ func parseLogLine(raw string, entity *EntityKey, fallbackTime time.Time) Record 
 		Summary:      summary,
 		Body:         body,
 		Labels:       labels,
-		TraceID:      traceID,
 	}
 
-	if fields, ok := unmarshalJSONLogBody(body); ok {
-		applyParsedJSONLog(&rec, fields, body)
+	if looksJSON && scanJSONLogObject(body, &rec, true) {
+		extractTextSignalsIntoRecord(&rec, strings.TrimSpace(rec.Summary), strings.TrimSpace(body))
+		extractImageTagFromLabels(&rec)
+		rec.metadataEnriched = true
 	} else {
+		rec.TraceID = extractTraceID(body)
 		enrichRecordMetadata(&rec)
 	}
 	rec.Fingerprint = "log:" + shortHash(normalizeLogSignature(rec.Summary))
 	return rec
-}
-
-func unmarshalJSONLogBody(body string) (map[string]any, bool) {
-	if !strings.HasPrefix(body, "{") || !strings.HasSuffix(body, "}") {
-		return nil, false
-	}
-	var fields map[string]any
-	if json.Unmarshal([]byte(body), &fields) != nil || len(fields) == 0 {
-		return nil, false
-	}
-	return fields, true
-}
-
-func applyParsedJSONLog(rec *Record, fields map[string]any, body string) {
-	if lvl := firstNonEmpty(stringField(fields, "level"), stringField(fields, "lvl"), stringField(fields, "severity")); lvl != "" {
-		rec.Severity = max(rec.Severity, classifyLogSeverity(lvl))
-	}
-	if jMsg := firstNonEmpty(stringField(fields, "msg"), stringField(fields, "message")); jMsg != "" {
-		rec.Summary = truncateText(jMsg, 180)
-	}
-	if tid := firstNonEmpty(stringField(fields, "trace_id"), stringField(fields, "traceId"), nestedStringField(fields, "otel", "trace_id")); tid != "" && rec.TraceID == "" {
-		rec.TraceID = tid
-	}
-	applyJSONFieldMap(rec, fields, "")
-	normalizeSummaryFromJSON(rec, fields)
-	extractTextSignalsIntoRecord(rec, strings.TrimSpace(rec.Summary), strings.TrimSpace(body))
-	extractImageTagFromLabels(rec)
-	rec.metadataEnriched = true
 }
 
 func splitLeadingTimestamp(raw string, fallback time.Time) (ts time.Time, body string) {
@@ -501,26 +479,51 @@ func stringField(m map[string]any, key string) string {
 }
 
 func classifyLogSeverity(text string) Severity {
-	trimmed := strings.TrimSpace(text)
-	switch {
-	case containsAnyFoldASCII(trimmed, criticalLogTokens):
-		return SeverityCritical
-	case strings.EqualFold(trimmed, "error") || containsAnyFoldASCII(trimmed, errorLogTokens):
-		return SeverityError
-	case strings.EqualFold(trimmed, "warn") || containsAnyFoldASCII(trimmed, warnLogTokens):
-		return SeverityWarning
-	default:
+	trimmed := trimASCIISpace(text)
+	if trimmed == "" {
 		return SeverityInfo
 	}
-}
-
-func containsAnyFoldASCII(s string, needles []string) bool {
-	for _, needle := range needles {
-		if containsFoldASCII(s, needle) {
-			return true
+	// Fast O(1) path for structured level fields (e.g. "info", "warn", "error", "fatal").
+	if len(trimmed) <= 10 {
+		var lvlBuf [10]byte
+		if lower, ok := asciiLowerStack(trimmed, lvlBuf[:]); ok {
+			switch string(lower) {
+			case "info", "debug", "trace", "notice":
+				return SeverityInfo
+			case "warn", "warning":
+				return SeverityWarning
+			case "error", "err":
+				return SeverityError
+			case "fatal", "panic", "critical", "crit", "dpanic":
+				return SeverityCritical
+			}
 		}
 	}
-	return false
+
+	var stack [512]byte
+	if lower, ok := asciiLowerStack(trimmed, stack[:]); ok {
+		return classifyLoweredSeverityBytes(lower)
+	}
+	return classifyLoweredSeverityBytes([]byte(strings.ToLower(trimmed)))
+}
+
+func classifyLoweredSeverityBytes(lower []byte) Severity {
+	for _, tok := range criticalLogTokenBytes {
+		if bytes.Contains(lower, tok) {
+			return SeverityCritical
+		}
+	}
+	for _, tok := range errorLogTokenBytes {
+		if bytes.Contains(lower, tok) {
+			return SeverityError
+		}
+	}
+	for _, tok := range warnLogTokenBytes {
+		if bytes.Contains(lower, tok) {
+			return SeverityWarning
+		}
+	}
+	return SeverityInfo
 }
 
 func extractTraceID(text string) string {

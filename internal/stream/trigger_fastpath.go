@@ -916,7 +916,8 @@ func acquireCELActivation(rec *Record) *celRecordActivation {
 		a = &celRecordActivation{}
 	}
 	cluster, ns, app := entityScope(&rec.Entity)
-	a.rec = rec
+	a.recBuf = *rec
+	a.rec = &a.recBuf
 	a.cluster = cluster
 	a.ns = ns
 	a.app = app

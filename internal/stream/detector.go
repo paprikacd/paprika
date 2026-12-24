@@ -28,9 +28,9 @@ const (
 	logBurstFloor          = 3
 )
 
-var severeExceptionTokens = []string{
-	"panic:", "fatal", "outofmemory", "deadlock", "connection refused",
-	"circuit breaker", "503", "500", "timeout exceeded",
+var severeExceptionTokenBytes = [][]byte{
+	[]byte("panic:"), []byte("fatal"), []byte("outofmemory"), []byte("deadlock"), []byte("connection refused"),
+	[]byte("circuit breaker"), []byte("503"), []byte("500"), []byte("timeout exceeded"),
 }
 
 type metricBaseline struct {
@@ -372,8 +372,9 @@ func (d *Detector) evaluateCustomAnalyzers(rec *Record, focusKey string, now tim
 }
 
 func (d *Detector) buildAnalysisContext(rec *Record, focusKey string, now time.Time) *AnalysisContext {
+	recCopy := *rec
 	actx := &AnalysisContext{
-		Record:   rec,
+		Record:   &recCopy,
 		FocusKey: focusKey,
 		Now:      now,
 	}
@@ -1392,12 +1393,7 @@ func matchNumberTokenAt(s string, i int) int {
 }
 
 func looksLikeSevereException(s string) bool {
-	for _, tok := range severeExceptionTokens {
-		if containsFoldASCII(s, tok) {
-			return true
-		}
-	}
-	return false
+	return bytesContainsAnyFoldASCII(s, severeExceptionTokenBytes)
 }
 
 func containsAny(haystack string, tokens []string) bool {

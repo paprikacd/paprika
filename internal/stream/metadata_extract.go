@@ -1,7 +1,6 @@
 package stream
 
 import (
-	"encoding/json"
 	"fmt"
 	"math"
 	"regexp"
@@ -153,114 +152,7 @@ func extractImageTagFromLabels(rec *Record) {
 }
 
 func extractJSONPayloadIntoRecord(rec *Record, raw string) bool {
-	if !strings.HasPrefix(raw, "{") || !strings.HasSuffix(raw, "}") {
-		return false
-	}
-	var fields map[string]any
-	if json.Unmarshal([]byte(raw), &fields) != nil || len(fields) == 0 {
-		return false
-	}
-	if lvl := firstNonEmpty(stringField(fields, "level"), stringField(fields, "lvl"), stringField(fields, "severity")); lvl != "" {
-		rec.Severity = max(rec.Severity, classifyLogSeverity(lvl))
-	}
-	if tid := firstNonEmpty(stringField(fields, "trace_id"), stringField(fields, "traceId"), nestedStringField(fields, "otel", "trace_id")); tid != "" && rec.TraceID == "" {
-		rec.TraceID = tid
-	}
-
-	applyJSONFieldMap(rec, fields, "")
-	normalizeSummaryFromJSON(rec, fields)
-	return true
-}
-
-func applyJSONFieldMap(rec *Record, fields map[string]any, prefix string) {
-	for rawKey, rawVal := range fields {
-		if rawVal == nil {
-			continue
-		}
-		fullKey := rawKey
-		if prefix != "" {
-			fullKey = prefix + "." + rawKey
-		}
-		if _, skip := ignoredJSONFields[fullKey]; skip {
-			continue
-		}
-		if nested, ok := rawVal.(map[string]any); ok {
-			if prefix == "" {
-				applyJSONFieldMap(rec, nested, rawKey)
-			}
-			continue
-		}
-		applyJSONScalar(rec, fullKey, rawVal)
-	}
-}
-
-func applyJSONScalar(rec *Record, fullKey string, rawVal any) {
-	canonKey, known := canonicalJSONFieldMap[fullKey]
-	if !known {
-		applyUnknownJSONScalar(rec, fullKey, rawVal)
-		return
-	}
-	if canonKey == "latency_ms" {
-		applyLatencyScalar(rec, rawVal)
-		return
-	}
-	if canonKey == "http.status" {
-		applyHTTPStatusScalar(rec, rawVal)
-		return
-	}
-	if s := formatScalarValue(rawVal); s != "" {
-		setExtractedLabel(rec, canonKey, s)
-	}
-}
-
-func applyUnknownJSONScalar(rec *Record, fullKey string, rawVal any) {
-	if fullKey == "canary" {
-		if b, ok := rawVal.(bool); ok && b {
-			setExtractedLabel(rec, "role", "canary")
-		}
-		return
-	}
-	if isSafeExtraScalarKey(fullKey) {
-		if s := formatScalarValue(rawVal); s != "" {
-			setExtractedLabel(rec, fullKey, s)
-		}
-	}
-}
-
-func applyLatencyScalar(rec *Record, rawVal any) {
-	if ms, ok := asPositiveFloat(rawVal); ok {
-		if rec.SpanDurationMs <= 0 {
-			rec.SpanDurationMs = ms
-		}
-		setExtractedLabel(rec, "latency_ms", formatLatencyLabel(ms))
-	}
-}
-
-func applyHTTPStatusScalar(rec *Record, rawVal any) {
-	if code, ok := asHTTPStatusCode(rawVal); ok {
-		setExtractedLabel(rec, "http.status", strconv.Itoa(code))
-		if code >= 500 {
-			rec.Severity = max(rec.Severity, SeverityError)
-		}
-	}
-}
-
-func normalizeSummaryFromJSON(rec *Record, fields map[string]any) {
-	msg := firstNonEmpty(
-		stringField(fields, "msg"),
-		stringField(fields, "message"),
-		stringField(fields, "error"),
-		stringField(fields, "err"),
-	)
-	if msg != "" && (rec.Summary == "" || strings.HasPrefix(strings.TrimSpace(rec.Summary), "{")) {
-		rec.Summary = truncateText(msg, 180)
-		return
-	}
-	if rec.Summary == "" || strings.HasPrefix(strings.TrimSpace(rec.Summary), "{") {
-		if synthesized := synthesizeHTTPSummary(rec); synthesized != "" {
-			rec.Summary = synthesized
-		}
-	}
+	return scanJSONLogObject(raw, rec, false)
 }
 
 func synthesizeHTTPSummary(rec *Record) string {
@@ -648,37 +540,6 @@ func extractImageTag(image string) string {
 	return tag
 }
 
-func nestedStringField(m map[string]any, outer, inner string) string {
-	sub, ok := m[outer].(map[string]any)
-	if !ok {
-		return ""
-	}
-	return stringField(sub, inner)
-}
-
-func formatScalarValue(v any) string {
-	switch val := v.(type) {
-	case string:
-		return strings.TrimSpace(val)
-	case bool:
-		return strconv.FormatBool(val)
-	case float64:
-		if math.IsNaN(val) || math.IsInf(val, 0) {
-			return ""
-		}
-		if val == math.Trunc(val) {
-			return strconv.FormatInt(int64(val), 10)
-		}
-		return strconv.FormatFloat(val, 'f', -1, 64)
-	case int:
-		return strconv.Itoa(val)
-	case int64:
-		return strconv.FormatInt(val, 10)
-	default:
-		return ""
-	}
-}
-
 func asPositiveFloat(v any) (float64, bool) {
 	switch val := v.(type) {
 	case float64:
@@ -710,28 +571,6 @@ func asNonNegativeInt(v any) (int64, bool) {
 	}
 }
 
-func asHTTPStatusCode(v any) (int, bool) {
-	code, ok := asExactInt(v)
-	return code, ok && code >= 100 && code <= 599
-}
-
-func asExactInt(v any) (int, bool) {
-	switch val := v.(type) {
-	case float64:
-		code := int(val)
-		return code, val == float64(code)
-	case int:
-		return val, true
-	case int64:
-		return int(val), true
-	case string:
-		code, err := strconv.Atoi(strings.TrimSpace(val))
-		return code, err == nil
-	default:
-		return 0, false
-	}
-}
-
 func parseDurationMillis(raw string) (float64, bool) {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	if s == "" {
@@ -750,13 +589,20 @@ func parseDurationMillis(raw string) (float64, bool) {
 }
 
 func formatLatencyLabel(ms float64) string {
+	var buf [32]byte
 	if ms >= 1000 {
-		return fmt.Sprintf("%.2fs", ms/1000)
+		b := strconv.AppendFloat(buf[:0], ms/1000, 'f', 2, 64)
+		b = append(b, 's')
+		return string(b)
 	}
 	if ms == math.Trunc(ms) {
-		return fmt.Sprintf("%.0fms", ms)
+		b := strconv.AppendFloat(buf[:0], ms, 'f', 0, 64)
+		b = append(b, 'm', 's')
+		return string(b)
 	}
-	return fmt.Sprintf("%.1fms", ms)
+	b := strconv.AppendFloat(buf[:0], ms, 'f', 1, 64)
+	b = append(b, 'm', 's')
+	return string(b)
 }
 
 func isSafeExtraScalarKey(key string) bool {
