@@ -347,33 +347,47 @@ export function createExampleCatalogQuery(
         }).sort((a, b) => b.startTime - a.startTime) }
       }
       const objective = parseObjectiveQuery(request.query)
-      if (objective) return { series: objective.flatMap(part => {
-        abort(signal)
-        // An increase over a window is the mean rate of the matching series times the window, read at the range's end.
-        const increase = (source: ReturnType<typeof parseMetric>) => {
-          const totals = new Map<string, number>()
-          for (const item of fixtureFor(source.metric, "metrics").series!) {
-            const labels: Record<string, string> = { ...item.labels, __name__: source.metric }
-            if (item.base === null || ![...source.labels].every(([key, match]) => labelMatches(match, labelOf(labels, key)))) continue
-            // A series without the label joins the group that has none, as a sum by that label would put it.
-            const group = part.groupBy ? labelOf(labels, part.groupBy) ?? "" : ""
-            const shaped = item.shape && seeds.get(item)
-            const samples = Math.min(2000, Math.max(2, Math.ceil(part.seconds / 60)))
-            const step = part.seconds / (samples - 1)
-            let sum = 0
-            for (let index = 0; index < samples; index++)
-              sum += shaped ? shapeValue(item.shape!, item.base, shaped, request.end - part.seconds + index * step, { step, offset: zone }) : item.base
-            totals.set(group, (totals.get(group) ?? 0) + sum / samples * part.seconds)
+      if (objective) {
+        // The card asks for one reading, at the range's end. Its page asks for one at each step.
+        const span = request.end - request.start
+        const count = request.step >= span ? 1 : Math.min(MAX_OBJECTIVE_STEPS, Math.floor(span / request.step + 1e-6) + 1)
+        const ends = Array.from({ length: count }, (_, index) => request.end - (count - 1 - index) * request.step)
+        return { series: objective.flatMap(part => {
+          abort(signal)
+          // An increase over a window is the mean rate of the matching series times the window, read at the window's end.
+          const increase = (source: ReturnType<typeof parseMetric>) => {
+            const totals = new Map<string, number[]>()
+            for (const item of fixtureFor(source.metric, "metrics").series!) {
+              const labels: Record<string, string> = { ...item.labels, __name__: source.metric }
+              if (item.base === null || ![...source.labels].every(([key, match]) => labelMatches(match, labelOf(labels, key)))) continue
+              // A series without the label joins the group that has none, as a sum by that label would put it.
+              const group = part.groupBy ? labelOf(labels, part.groupBy) ?? "" : ""
+              const shaped = item.shape && seeds.get(item)
+              const samples = Math.min(count === 1 ? 2000 : 200, Math.max(2, Math.ceil(part.seconds / 60)))
+              const step = part.seconds / (samples - 1)
+              const sums = totals.get(group) ?? ends.map(() => 0)
+              ends.forEach((end, at) => {
+                let sum = 0
+                for (let index = 0; index < samples; index++)
+                  sum += shaped ? shapeValue(item.shape!, item.base!, shaped, end - part.seconds + index * step, { step, offset: zone }) : item.base!
+                sums[at] += sum / samples * part.seconds
+              })
+              totals.set(group, sums)
+            }
+            return totals
           }
-          return totals
-        }
-        const total = increase(part.total), other = part.other ? increase(part.other) : undefined
-        return [...total].map(([group, value]) => {
-          const reading = part.part === "total" ? value : part.fromGood ? Math.max(0, value - (other?.get(group) ?? 0)) : other?.get(group) ?? 0
-          if (!Number.isFinite(reading)) throw new Error("Sample scaling produced a non-finite value.")
-          return { name: `${part.part} ${part.window}`, labels: { slo_part: part.part, slo_window: part.window, ...(part.groupBy && group ? { [part.groupBy]: group } : {}) }, points: [{ timestamp: request.end * 1000, value: reading }] }
-        })
-      }) }
+          const total = increase(part.total), other = part.other ? increase(part.other) : undefined
+          return [...total].map(([group, values]) => {
+            const points = values.map((value, at) => {
+              const against = other?.get(group)?.[at] ?? 0
+              const reading = part.part === "total" ? value : part.fromGood ? Math.max(0, value - against) : against
+              if (!Number.isFinite(reading)) throw new Error("Sample scaling produced a non-finite value.")
+              return { timestamp: ends[at] * 1000, value: reading }
+            })
+            return { name: `${part.part} ${part.window}`, labels: { slo_part: part.part, slo_window: part.window, ...(part.groupBy && group ? { [part.groupBy]: group } : {}) }, points }
+          })
+        }) }
+      }
       const parsed = parseMetric(request.query)
       const fixture = fixtureFor(parsed.metric, "metrics")
       const wanted = Math.ceil((request.end - request.start) / request.step) + 1
@@ -439,6 +453,7 @@ export function createExampleCatalogQuery(
 
 const WINDOW_SECONDS: Record<string, number> = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 }
 const MAX_OBJECTIVE_PARTS = 32
+const MAX_OBJECTIVE_STEPS = 200
 const MAX_OBJECTIVE_WINDOW = 366 * 86400
 
 /**

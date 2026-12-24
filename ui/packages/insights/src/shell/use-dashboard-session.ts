@@ -29,7 +29,7 @@ export function useDashboardSession(
   const widgetOpener = useRef<string | undefined>(undefined)
   const invalidWidgetSaveHintId = useId()
   const [panel, setPanel] = useState<
-    "add" | "source" | "ai" | "providers" | "widget" | "manage" | "examples" | "starters" | "history" | "events" | "events-drawer" | "alerts" | "logs" | "workbenches" | "dashboards" | null
+    "add" | "source" | "ai" | "providers" | "widget" | "manage" | "examples" | "starters" | "history" | "objective" | "events" | "events-drawer" | "alerts" | "logs" | "workbenches" | "dashboards" | null
   >(null)
   const [selected, setSelected] = useState<string>()
   const [message, setMessage] = useState("")

@@ -33,6 +33,7 @@ export function usePlace(
   initialPanel: AfterViewActions["initialPanel"],
   mode: AfterViewActions["mode"],
   navigateFromChart: AfterViewActions["navigateFromChart"],
+  objectiveTitle: string | undefined,
   onPlaceChange: AfterViewActions["onPlaceChange"],
   onRouteSync: AfterViewActions["onRouteSync"],
   openQueryExplorer: AfterViewActions["openQueryExplorer"],
@@ -114,9 +115,9 @@ export function usePlace(
     return [
       ...(dashboard.folder?.split("/").filter(Boolean) ?? []),
       dashboard.title,
-      ...(panel === "history" ? ["History"] : focusedWidget ? ["Edit chart"] : []),
+      ...(panel === "history" ? ["History"] : panel === "objective" && objectiveTitle ? [objectiveTitle] : focusedWidget ? ["Edit chart"] : []),
     ]
-  }, [ready, place, dashboard.folder, dashboard.title, panel, focusedWidget])
+  }, [ready, place, dashboard.folder, dashboard.title, panel, focusedWidget, objectiveTitle])
   useEffect(() => {
     if (ready) onPlaceChange?.({ panel: place, trail })
   }, [ready, onPlaceChange, place, trail])

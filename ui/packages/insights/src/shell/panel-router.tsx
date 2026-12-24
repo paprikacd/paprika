@@ -1,9 +1,11 @@
 import { Suspense } from "react"
-import { MAX_WIDGETS } from "../schema"
+import { MAX_WIDGETS, type Widget } from "../schema"
 import { LazyFailure, LazyPanelBoundary, MountSignal } from "../lazy-panel"
 import { WidgetLibrary } from "../widget-library"
 import styles from "../insights.module.css"
-import { DashboardHistory, DocumentEditor, ProviderManager, DashboardManager, AIBuilder, RepositoryGallery, StarterPicker, EventsManagerPanel } from "./lazy-panels"
+import { GammaButton } from "../gamma/button"
+import { LineState } from "../page/page"
+import { SloDetailView, DashboardHistory, DocumentEditor, ProviderManager, DashboardManager, AIBuilder, RepositoryGallery, StarterPicker, EventsManagerPanel } from "./lazy-panels"
 import type { Shell } from "./types"
 import type { ManagedRecord } from "../client"
 import type { PreflightSampleFetcher } from "../target-preflight"
@@ -29,6 +31,7 @@ export function renderPanelRouter(
   endGroup: Shell["endGroup"],
   enterEdit: Shell["enterEdit"],
   exploreProvider: Shell["exploreProvider"],
+  fetcher: Shell["fetcher"],
   importBundle: Shell["importBundle"],
   importingBundle: Shell["importingBundle"],
   managedRecord: ManagedRecord | undefined,
@@ -36,9 +39,11 @@ export function renderPanelRouter(
   markManageMounted: Shell["markManageMounted"],
   markProvidersMounted: Shell["markProvidersMounted"],
   markSourceMounted: Shell["markSourceMounted"],
+  objective: Widget | undefined,
   openBuilderPanel: Shell["openBuilderPanel"],
   panel: Shell["panel"],
   providers: Shell["providers"],
+  range: Shell["range"],
   refreshCatalog: Shell["refreshCatalog"],
   refreshSavedQueries: Shell["refreshSavedQueries"],
   reviewBundle: Shell["reviewBundle"],
@@ -50,6 +55,7 @@ export function renderPanelRouter(
   setQueryRevision: Shell["setQueryRevision"],
   setSourceRequest: Shell["setSourceRequest"],
   syncVariableDefinitions: Shell["syncVariableDefinitions"],
+  sourceContext: Shell["sourceContext"],
   unsupportedProviders: Shell["unsupportedProviders"],
   update: Shell["update"],
   variableCatalog: Shell["variableCatalog"],
@@ -203,6 +209,30 @@ export function renderPanelRouter(
               providers={providers}
               onClose={close}
               savedQueries={savedQueries}
+            />
+          </Suspense>
+        </LazyPanelBoundary>
+      )}
+      {panel === "objective" && !objective && (
+        <LineState kind="empty" title="This dashboard does not have that objective" entry actions={<GammaButton onClick={close}>Open the dashboard</GammaButton>} />
+      )}
+      {panel === "objective" && objective && (
+        <LazyPanelBoundary label="Objective" unsaved={dirty || widgetDraftDirty} onClose={close}>
+          <Suspense fallback={<p className={styles.loading} role="status">Loading the objective…</p>}>
+            <SloDetailView
+              key={`${dashboard.id}:${objective.id}`}
+              dashboard={dashboard}
+              widget={objective}
+              provider={providers.find((provider) => provider.id === objective.providerId)}
+              fetcher={fetcher}
+              range={range}
+              ready={sourceContext !== "pending" || providers.some((provider) => provider.id === objective.providerId)}
+              onClose={close}
+              onEdit={managedRecord ? undefined : () => selectWidget(objective.id)}
+              onOpenWindow={(window) => {
+                close()
+                selectDashboardTime(window)
+              }}
             />
           </Suspense>
         </LazyPanelBoundary>

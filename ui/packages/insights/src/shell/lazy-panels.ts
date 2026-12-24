@@ -5,6 +5,8 @@ export type RepositoryWorkspace = typeof RepositoryWorkspaceModule
 
 export const DashboardHistory = lazy(() => import("../dashboard-history").then(module => ({ default: module.DashboardHistory })))
 
+export const SloDetailView = lazy(() => import("../slo-detail-view").then(module => ({ default: module.SloDetailView })))
+
 export const Explorer = lazy(() => import("../explorer").then(module => ({ default: module.Explorer })))
 
 // The shortcut list opens only on request, so it loads then rather than with the first view.

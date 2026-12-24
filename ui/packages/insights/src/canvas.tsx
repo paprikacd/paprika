@@ -27,7 +27,7 @@ import { WidgetVisualization } from "./charts";
 import { sourceWaitMessage, useSourceStatus } from "./source-status";
 import { capabilitiesOf, getWidgetDefinition, useWidgetDefinitions } from "./widget-registry";
 import { WidgetDrilldownProvider } from "./widget-drilldown";
-import { useWidgetQuery, type QueryRetention, type RetainedQuery } from "./query";
+import { isSloWidget, useWidgetQuery, type QueryRetention, type RetainedQuery } from "./query";
 import type { WidgetSnapshots } from "./snapshot-store";
 import { ChartEntranceContext, type ChartEntranceSlot } from "./chart-entrance";
 import { TooltipQueryProvider } from "./tooltip-query";
@@ -358,6 +358,7 @@ const Tile = memo(function Tile({
   selected,
   onSelect,
   onDrilldown,
+  onOpenObjective,
   onSelection,
   onQueryFields,
   onQueryResult,
@@ -392,6 +393,7 @@ const Tile = memo(function Tile({
   selected: boolean;
   onSelect: (id: string) => void;
   onDrilldown?: (link: WidgetLink, context: DrilldownContext) => void;
+  onOpenObjective?: (id: string) => void;
   onSelection?: (widget: Widget, context: DrilldownContext) => void;
   onQueryFields?: (snapshot: QueryFieldSnapshot) => void;
   onQueryResult?: (snapshot: WidgetResultSnapshot) => void;
@@ -869,6 +871,11 @@ const Tile = memo(function Tile({
             }}
           />
         )}
+        {onOpenObjective && isSloWidget(widget) && (
+          <GammaButton size="sm" variant="quiet" aria-label={`Open ${widget.title}`} data-panel-opener="objective" onClick={() => onOpenObjective(widget.id)}>
+            Open <ArrowUpRight size={14} aria-hidden="true" />
+          </GammaButton>
+        )}
         {!!links.length && onDrilldown && (
           <GammaActionMenu
             label={`Open related dashboard from ${widget.title}`}
@@ -1012,6 +1019,7 @@ export function DashboardCanvas({
   onSelect,
   onLayout,
   onDrilldown,
+  onOpenObjective,
   onSelection,
   onQueryFields,
   onQueryResult,
@@ -1043,6 +1051,8 @@ export function DashboardCanvas({
   onSelect: (id: string) => void;
   onLayout: (layout: Layout) => void;
   onDrilldown?: (link: WidgetLink, context: DrilldownContext) => void;
+  /** Opens an objective on its own page. Offered on its card while the dashboard is read. */
+  onOpenObjective?: (id: string) => void;
   onSelection?: (widget: Widget, context: DrilldownContext) => void;
   onQueryFields?: (snapshot: QueryFieldSnapshot) => void;
   onQueryResult?: (snapshot: WidgetResultSnapshot) => void;
@@ -1185,11 +1195,12 @@ export function DashboardCanvas({
   // Host callbacks capture current routes/documents. Keep their tile-facing
   // identity stable so dropping one chart does not redraw every loaded chart,
   // while every interaction still reads the most recently committed state.
-  const interaction = useRef({ widgets: dashboard.widgets, layout, onLayout, onDrilldown, onSelection, onTimeRange, onDuplicate, onRemove, draggable });
+  const interaction = useRef({ widgets: dashboard.widgets, layout, onLayout, onDrilldown, onOpenObjective, onSelection, onTimeRange, onDuplicate, onRemove, draggable });
   useLayoutEffect(() => {
-    interaction.current = { widgets: dashboard.widgets, layout, onLayout, onDrilldown, onSelection, onTimeRange, onDuplicate, onRemove, draggable };
+    interaction.current = { widgets: dashboard.widgets, layout, onLayout, onDrilldown, onOpenObjective, onSelection, onTimeRange, onDuplicate, onRemove, draggable };
   });
   const openRelated = useCallback((link: WidgetLink, context: DrilldownContext) => interaction.current.onDrilldown?.(link, context), []);
+  const showObjective = useCallback((id: string) => interaction.current.onOpenObjective?.(id), []);
   const selectObservation = useCallback((widget: Widget, context: DrilldownContext) => interaction.current.onSelection?.(widget, context), []);
   const selectTime = useCallback((window: ObservationWindow) => interaction.current.onTimeRange?.(window), []);
   const duplicateWidget = useCallback((id: string) => interaction.current.onDuplicate?.(id), []);
@@ -1315,6 +1326,7 @@ export function DashboardCanvas({
                   selected={selected === widget.id}
                   onSelect={onSelect}
                   onDrilldown={onDrilldown ? openRelated : undefined}
+                  onOpenObjective={onOpenObjective && !editing ? showObjective : undefined}
                   onSelection={onSelection ? selectObservation : undefined}
                   onQueryFields={onQueryFields}
                   onQueryResult={onQueryResult}

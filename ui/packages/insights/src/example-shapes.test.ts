@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import { createExampleCatalogQuery, type FixtureDefinition } from "./example-catalog-query"
 import { episodeAt, incidentAt, incidentsBetween, releasesBetween, scenarioSeed, seedOf, shapeSeeds, shapeValue, siteSeed, surgesBetween, validateShape, type FixtureShape } from "./example-shapes"
 import { compileSloQuery } from "./slo"
+import { sloSpendQuery } from "./slo-history"
 
 // Tuesday 1 December 2026, 06:00 UTC. Tests read the day in UTC unless they say otherwise.
 const end = Date.UTC(2026, 11, 1, 6) / 1000
@@ -363,7 +364,7 @@ describe("incident records and objectives in the sample catalog", () => {
   it("answers an objective widget's compiled query with one reading per window and part", async () => {
     const config = { objective: 99.9, period: "30d" as const, total: 'paprika_example_requests{service="checkout"}', bad: 'paprika_example_failures{service="checkout"}' }
     const result = await engine.query({ providerId: "example-prometheus", kind: "metrics", query: compileSloQuery(config), ...day }, signal)
-    const reading = (part: string, window: string) => result.series!.find(series => series.labels.slo_part === part && series.labels.slo_window === window)!.points[0]
+    const reading = (part: string, window: string) => result.series!.find(series => series.labels.slo_part === part && series.labels.slo_window === window)!.points.at(-1)!
     expect(result.series).toHaveLength(16)
     expect(reading("total", "30d").timestamp).toBe(end * 1000)
     // Thirty days of requests at a few hundred a second, and a small share of them failed.
@@ -372,6 +373,17 @@ describe("incident records and objectives in the sample catalog", () => {
     const ratio = reading("bad", "30d").value! / reading("total", "30d").value!
     expect(ratio).toBeGreaterThan(.0003)
     expect(ratio).toBeLessThan(.02)
+  })
+
+  it("answers an objective's page with one reading for each day of the period", async () => {
+    const config = { objective: 99.9, period: "30d" as const, total: 'paprika_example_requests{service="checkout"}', bad: 'paprika_example_failures{service="checkout"}' }
+    const ask = sloSpendQuery(config, end)
+    const result = await engine.query({ providerId: "example-prometheus", kind: "metrics", ...ask }, signal)
+    expect(result.series).toHaveLength(2)
+    for (const series of result.series!) {
+      expect(series.points.map(point => point.timestamp)).toEqual(Array.from({ length: 30 }, (_, index) => (end - (29 - index) * 86400) * 1000))
+      expect(series.points.every(point => point.value! > 0)).toBe(true)
+    }
   })
 
   it("refuses an expression that only resembles an objective query", async () => {

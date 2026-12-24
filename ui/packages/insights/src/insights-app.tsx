@@ -757,6 +757,14 @@ function InsightsWorkspace({
     setPrevInitialAlertId(initialAlertId)
     setSelectedAlertId(initialAlertId ?? null)
   }
+  // The objective on its own page: a view of the open dashboard, so it goes when the dashboard or its widget does.
+  const [objectiveId, setObjectiveId] = useState<string>()
+  const objective = panel === "objective" ? dashboard.widgets.find((widget) => widget.id === objectiveId) : undefined
+  const objectiveTitle = objective?.title
+  const openObjective = (widgetId: string) => {
+    setObjectiveId(widgetId)
+    openBuilderPanel("objective")
+  }
   usePlace(
     backend,
     close,
@@ -771,6 +779,7 @@ function InsightsWorkspace({
     initialPanel,
     mode,
     navigateFromChart,
+    objectiveTitle,
     onPlaceChange,
     onRouteSync,
     openQueryExplorer,
@@ -856,9 +865,9 @@ function InsightsWorkspace({
     if (await openDashboard(item)) openBuilderPanel(next)
   }
   const notices = renderWorkspaceNotices(backend, bannerRetry, busy, client, dashboard, dashboards, error, fetcher, importingBundle, inspectingQueries, linkNotice, message, messageAction, openDashboard, reloadRemoteDashboard, remoteDashboard, retrySources, returnTo, saveFindings, scheduledFetcher, selectWidget, setError, setInspectingQueries, setLinkNotice, setMessage, setMessageAction, setReturnTo, sourceNoticeRef, sources, syncError)
-  const besideCanvas = panel === "history" || panel === "providers" || !fullView
+  const besideCanvas = panel === "history" || panel === "objective" || panel === "providers" || !fullView
   const builder = panel && panel !== "widget" && besideCanvas && !exploring
-    ? renderPanelRouter(acceptCatalog, addWidget, applyDocument, applyRestoredDocument, backend, builderPanel, busy, client, close, leaveView, dashboard, dashboards, deleteDashboard, dirty, duplicateDashboard, endGroup, enterEdit, exploreProvider, importBundle, importingBundle, managedRecord, markGalleryMounted, markManageMounted, markProvidersMounted, markSourceMounted, openBuilderPanel, panel, providers, refreshCatalog, refreshSavedQueries, reviewBundle, saved, savedQueries, selectDashboardTime, selectWidget, setLibraryRevision, setQueryRevision, setSourceRequest, syncVariableDefinitions, unsupportedProviders, update, variableCatalog, widePanel, widgetDraftDirty, workspace, workspaceFailed, applications, coveredApplications, onOpenApplication)
+    ? renderPanelRouter(acceptCatalog, addWidget, applyDocument, applyRestoredDocument, backend, builderPanel, busy, client, close, leaveView, dashboard, dashboards, deleteDashboard, dirty, duplicateDashboard, endGroup, enterEdit, exploreProvider, fetcher, importBundle, importingBundle, managedRecord, markGalleryMounted, markManageMounted, markProvidersMounted, markSourceMounted, objective, openBuilderPanel, panel, providers, range, refreshCatalog, refreshSavedQueries, reviewBundle, saved, savedQueries, selectDashboardTime, selectWidget, setLibraryRevision, setQueryRevision, setSourceRequest, syncVariableDefinitions, sourceContext, unsupportedProviders, update, variableCatalog, widePanel, widgetDraftDirty, workspace, workspaceFailed, applications, coveredApplications, onOpenApplication)
     : null
 
   return (
@@ -984,7 +993,7 @@ function InsightsWorkspace({
         {panel !== "dashboards" && notices}
         {!focusedWidget && <TimeLine range={range} live={!viewDashboard.customTimeRange} />}
         <div className={styles.workArea}>
-          {renderCanvasArea(alignedEnd, attention, autoTick, backend, builderClient, builderPanel, busy, canvasMode, client, close, compactShell, currentWidget, dashboard, dashboards, dense, dirty, drilldown, duplicateTile, editing, editingWidget, enterEdit, exitEdit, exploring, fetcher, finePointer, focusedWidget, importingBundle, latestDocument, layoutUpdate, leaveWidget, markEditorMounted, noticeWithUndo, openBuilderPanel, openDashboard, panel, phoneViewport, previewWidget, providers, queryFieldSnapshot, queryResultSnapshot, range, registerChartCommands, removeTile, save, saveDocument, saveLatest, scheduledFetcher, selectDashboardContext, selectDashboardTime, selectWidget, selected, setCanvasMode, setError, setMessage, setMessageAction, setQueryFieldSnapshot, setQueryResultSnapshot, setShortcutsOpen, setWidgetDraftDirty, setWidgetDraftValid, setWidgetPreview, update, variableValues, viewDashboard, widgetDraftDirty, widgetDraftValid, widgetOpener)}
+          {renderCanvasArea(alignedEnd, attention, autoTick, backend, builderClient, builderPanel, busy, canvasMode, client, close, compactShell, currentWidget, dashboard, dashboards, dense, dirty, drilldown, duplicateTile, editing, editingWidget, enterEdit, exitEdit, exploring, fetcher, finePointer, focusedWidget, importingBundle, latestDocument, layoutUpdate, leaveWidget, markEditorMounted, noticeWithUndo, openBuilderPanel, openDashboard, openObjective, panel, phoneViewport, previewWidget, providers, queryFieldSnapshot, queryResultSnapshot, range, registerChartCommands, removeTile, save, saveDocument, saveLatest, scheduledFetcher, selectDashboardContext, selectDashboardTime, selectWidget, selected, setCanvasMode, setError, setMessage, setMessageAction, setQueryFieldSnapshot, setQueryResultSnapshot, setShortcutsOpen, setWidgetDraftDirty, setWidgetDraftValid, setWidgetPreview, update, variableValues, viewDashboard, widgetDraftDirty, widgetDraftValid, widgetOpener)}
           {!fullView && builder}
         </div>
         </section>

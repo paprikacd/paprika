@@ -53,6 +53,7 @@ export function renderCanvasArea(
   noticeWithUndo: Shell["noticeWithUndo"],
   openBuilderPanel: Shell["openBuilderPanel"],
   openDashboard: Shell["openDashboard"],
+  openObjective: (widgetId: string) => void,
   panel: Shell["panel"],
   phoneViewport: Shell["phoneViewport"],
   previewWidget: Shell["previewWidget"],
@@ -222,6 +223,7 @@ export function renderCanvasArea(
           } : undefined}
           active={!exploring && !isFullView(panel)}
           onDrilldown={drilldown}
+          onOpenObjective={openObjective}
           onSelection={selectDashboardContext}
           variables={variableValues}
           onTimeRange={selectDashboardTime}
