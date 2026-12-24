@@ -2,6 +2,8 @@ package clusters
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -9,8 +11,10 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/runtime"
+	"k8s.io/client-go/kubernetes"
 	k8sfake "k8s.io/client-go/kubernetes/fake"
 	metadatafake "k8s.io/client-go/metadata/fake"
+	"k8s.io/client-go/rest"
 	k8stesting "k8s.io/client-go/testing"
 	"sigs.k8s.io/controller-runtime/pkg/event"
 
@@ -119,6 +123,38 @@ func TestCountMetadataFastUsesRemainingItemCount(t *testing.T) {
 	got, ok := countMetadataFast(context.Background(), metaCli, podsInventoryGVR)
 	if !ok || got != 250 {
 		t.Fatalf("countMetadataFast = (%d, %v), want (250, true)", got, ok)
+	}
+}
+
+func TestCountPodsTableFastUsesTableProjectionWithoutObjectPayload(t *testing.T) {
+	var gotAccept, gotFieldSel, gotRV, gotIncludeObj string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/api/v1/pods" {
+			http.NotFound(w, r)
+			return
+		}
+		gotAccept = r.Header.Get("Accept")
+		gotFieldSel = r.URL.Query().Get("fieldSelector")
+		gotRV = r.URL.Query().Get("resourceVersion")
+		gotIncludeObj = r.URL.Query().Get("includeObject")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"kind":"Table","apiVersion":"meta.k8s.io/v1","rows":[{"cells":["p1"]},{"cells":["p2"]},{"cells":["p3"]}]}`))
+	}))
+	defer srv.Close()
+
+	cli, err := kubernetes.NewForConfig(&rest.Config{Host: srv.URL})
+	if err != nil {
+		t.Fatalf("new clientset: %v", err)
+	}
+	got, ok := countPodsTableFast(context.Background(), cli)
+	if !ok || got != 3 {
+		t.Fatalf("countPodsTableFast = (%d, %v), want (3, true)", got, ok)
+	}
+	if gotAccept != k8sTableAcceptHeader {
+		t.Fatalf("Accept = %q, want %q", gotAccept, k8sTableAcceptHeader)
+	}
+	if gotFieldSel != "status.phase=Running" || gotRV != "0" || gotIncludeObj != "None" {
+		t.Fatalf("query params = (fieldSelector=%q, rv=%q, includeObject=%q)", gotFieldSel, gotRV, gotIncludeObj)
 	}
 }
 

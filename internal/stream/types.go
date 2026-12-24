@@ -278,26 +278,28 @@ type MetricReading struct {
 
 // Record is one immutable signal observation flowing through the stream engine.
 type Record struct {
-	Sequence        uint64
-	ID              string
-	Timestamp       time.Time
-	Signal          SignalKind
-	Severity        Severity
-	Entity          EntityKey
-	Source          string
-	WireEncoding    WireEncoding
-	Summary         string
-	Body            string
-	Labels          map[string]string
-	Object          map[string]any `json:"object,omitempty"`
-	Metric          *MetricReading
-	TraceID         string
-	SpanDurationMs  float64
-	ResourceVersion string
-	Fingerprint     string
-	CoalescedCount  uint32
-	AnomalyID       string
-	EstimatedBytes  int
+	Sequence         uint64
+	ID               string
+	Timestamp        time.Time
+	Signal           SignalKind
+	Severity         Severity
+	Entity           EntityKey
+	Source           string
+	WireEncoding     WireEncoding
+	Summary          string
+	Body             string
+	Labels           map[string]string
+	Object           map[string]any `json:"object,omitempty"`
+	Metric           *MetricReading
+	TraceID          string
+	SpanDurationMs   float64
+	ResourceVersion  string
+	Fingerprint      string
+	CoalescedCount   uint32
+	AnomalyID        string
+	EstimatedBytes   int
+	metadataEnriched bool
+	objectSanitized  bool
 }
 
 // Clone returns a deep copy safe for concurrent readers.

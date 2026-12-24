@@ -18,6 +18,7 @@ package clusters
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -187,17 +188,15 @@ func (r *ClusterReconciler) gatherInventory(
 	return nodeList.Items, nil
 }
 
+const k8sTableAcceptHeader = "application/json;as=Table;v=v1;g=meta.k8s.io"
+
+type k8sTableRowCount struct {
+	Rows []json.RawMessage `json:"rows"`
+}
+
 func countClusterPods(ctx context.Context, cli kubernetes.Interface, metaCli metadata.Interface) (total, running int, err error) {
-	if metaCli != nil {
-		if totalCount, ok := countMetadataFast(ctx, metaCli, podsInventoryGVR); ok {
-			runMeta, runErr := metaCli.Resource(podsInventoryGVR).List(ctx, metav1.ListOptions{
-				FieldSelector:   "status.phase=Running",
-				ResourceVersion: "0",
-			})
-			if runErr == nil {
-				return totalCount, len(runMeta.Items), nil
-			}
-		}
+	if totalCount, runCount, ok := countClusterPodsFast(ctx, cli, metaCli); ok {
+		return totalCount, runCount, nil
 	}
 	podList, err := cli.CoreV1().Pods("").List(ctx, metav1.ListOptions{ResourceVersion: "0"})
 	if err != nil {
@@ -209,6 +208,60 @@ func countClusterPods(ctx context.Context, cli kubernetes.Interface, metaCli met
 		}
 	}
 	return len(podList.Items), running, nil
+}
+
+func countClusterPodsFast(ctx context.Context, cli kubernetes.Interface, metaCli metadata.Interface) (total, running int, ok bool) {
+	if metaCli == nil {
+		return 0, 0, false
+	}
+	totalCount, totalOK := countMetadataFast(ctx, metaCli, podsInventoryGVR)
+	if !totalOK {
+		return 0, 0, false
+	}
+	if runCount, tableOK := countPodsTableFast(ctx, cli); tableOK {
+		return totalCount, runCount, true
+	}
+	runMeta, runErr := metaCli.Resource(podsInventoryGVR).List(ctx, metav1.ListOptions{
+		FieldSelector:   "status.phase=Running",
+		ResourceVersion: "0",
+	})
+	if runErr != nil {
+		return 0, 0, false
+	}
+	return totalCount, len(runMeta.Items), true
+}
+
+// countPodsTableFast counts Running pods using the server-side Table projection
+// with includeObject=None, omitting managedFields, labels, annotations, spec,
+// and status (~100x smaller wire and Go allocation footprint than
+// PartialObjectMetadata lists). Falls back cleanly on fake clients or servers
+// that reject Table media types.
+func countPodsTableFast(ctx context.Context, cli kubernetes.Interface) (int, bool) {
+	if cli == nil || cli.CoreV1() == nil {
+		return 0, false
+	}
+	restCli := cli.CoreV1().RESTClient()
+	if restCli == nil {
+		return 0, false
+	}
+	if rc, ok := restCli.(*rest.RESTClient); ok && rc == nil {
+		return 0, false
+	}
+	raw, err := restCli.Get().
+		AbsPath("/api/v1/pods").
+		SetHeader("Accept", k8sTableAcceptHeader).
+		Param("fieldSelector", "status.phase=Running").
+		Param("resourceVersion", "0").
+		Param("includeObject", "None").
+		DoRaw(ctx)
+	if err != nil || len(raw) == 0 {
+		return 0, false
+	}
+	var tbl k8sTableRowCount
+	if err := json.Unmarshal(raw, &tbl); err != nil || tbl.Rows == nil {
+		return 0, false
+	}
+	return len(tbl.Rows), true
 }
 
 func countClusterNamespaces(ctx context.Context, cli kubernetes.Interface, metaCli metadata.Interface) (int, error) {
@@ -226,12 +279,13 @@ func countClusterNamespaces(ctx context.Context, cli kubernetes.Interface, metaC
 
 // countMetadataFast counts cluster-wide objects using a Limit:1 metadata LIST
 // when the API server reports RemainingItemCount, transferring one metadata
-// envelope (~200 bytes) instead of the entire collection. Falls back to an
-// unpaginated metadata LIST if pagination omits RemainingItemCount.
+// envelope (~300 bytes) instead of the entire collection. ResourceVersion must
+// stay empty on the paginated probe because Kubernetes ignores Limit when
+// ResourceVersion="0" is served from the watch cache. Falls back to a watch-
+// cache metadata LIST if pagination omits RemainingItemCount.
 func countMetadataFast(ctx context.Context, metaCli metadata.Interface, gvr schema.GroupVersionResource) (int, bool) {
 	page, err := metaCli.Resource(gvr).List(ctx, metav1.ListOptions{
-		ResourceVersion: "0",
-		Limit:           1,
+		Limit: 1,
 	})
 	if err != nil {
 		return 0, false
