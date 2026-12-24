@@ -20,7 +20,6 @@ function source(read: (at: { window: string; part: "total" | "bad"; daysAgo: num
     const parts = [...request.query.matchAll(/"slo_part", "(total|bad)", "", ""\), "slo_window", "(\w+)"/g)]
     const count = Math.floor((request.end - request.start) / request.step) + 1
     return {
-      kind: "metrics",
       series: parts.flatMap(([, part, window]) => groups.map((group) => ({
         name: `${part} ${window}`,
         labels: { slo_part: part!, slo_window: window!, ...(group ? { service: group } : {}) },

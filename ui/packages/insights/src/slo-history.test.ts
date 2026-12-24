@@ -14,7 +14,7 @@ const series = (window: string, part: string, points: [number, number | null][],
   labels: { ...labels, slo_window: window, slo_part: part },
   points: points.map(([at, value]) => ({ timestamp: at * 1000, value })),
 })
-const answer = (...list: ReturnType<typeof series>[]): QueryResult => ({ kind: "metrics", series: list })
+const answer = (...list: ReturnType<typeof series>[]): QueryResult => ({ series: list })
 const days = (values: (number | null)[]): [number, number | null][] => values.map((value, index) => [END - (6 - index) * DAY, value])
 
 describe("sloSpendQuery", () => {
