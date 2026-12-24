@@ -19,7 +19,7 @@ esac
 
 shopt -s nullglob
 
-while IFS=' ' read -r import_path dir; do
+while IFS='|' read -r import_path imports; do
   [ -n "$import_path" ] || continue
   case "$import_path" in
     */e2e|*/e2e/*|*/node_modules|*/node_modules/*) continue ;;
@@ -29,10 +29,11 @@ while IFS=' ' read -r import_path dir; do
     continue
   fi
   is_envtest=0
-  test_files=("$dir"/*_test.go)
-  if [ "${#test_files[@]}" -gt 0 ] && grep -qE 'envtest|KUBEBUILDER_ASSETS' -- "${test_files[@]}"; then
-    is_envtest=1
-  fi
+  case ",$imports," in
+    *,sigs.k8s.io/controller-runtime/pkg/envtest,*)
+      is_envtest=1
+      ;;
+  esac
   if [ "$mode" = "fast" ] && [ "$is_envtest" -eq 0 ]; then
     printf '%s\n' "$import_path"
     continue
@@ -50,4 +51,4 @@ while IFS=' ' read -r import_path dir; do
   elif [ "$mode" = "core" ] && [ "$is_envtest" -eq 0 ] && [ "$is_insights" -eq 0 ]; then
     printf '%s\n' "$import_path"
   fi
-done < <(go list -f '{{.ImportPath}} {{.Dir}}' ./...)
+done < <(go list -f '{{.ImportPath}}|{{join .Imports ","}},{{join .TestImports ","}},{{join .XTestImports ","}}' ./...)

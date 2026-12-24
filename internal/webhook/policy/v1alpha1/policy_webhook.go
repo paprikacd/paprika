@@ -43,40 +43,21 @@ func SetupPolicyWebhookWithManager(mgr ctrl.Manager) error {
 	return nil
 }
 
-// TODO(user): EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
-
 // +kubebuilder:webhook:path=/mutate-policy-paprika-io-v1alpha1-policy,mutating=true,failurePolicy=fail,sideEffects=None,groups=policy.paprika.io,resources=policies,verbs=create;update,versions=v1alpha1,name=mpolicy-v1alpha1.kb.io,admissionReviewVersions=v1
 
-// PolicyCustomDefaulter struct is responsible for setting default values on the custom resource of the
-// Kind Policy when those are created or updated.
-//
-// NOTE: The +kubebuilder:object:generate=false marker prevents controller-gen from generating DeepCopy methods,
-// as it is used only for temporary operations and does not need to be deeply copied.
-type PolicyCustomDefaulter struct {
-	// TODO(user): Add more fields as needed for defaulting
-}
+// PolicyCustomDefaulter sets default values on Policy resources during admission.
+type PolicyCustomDefaulter struct{}
 
-// Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind Policy.
+// Default implements webhook.CustomDefaulter for Policy.
 func (d *PolicyCustomDefaulter) Default(_ context.Context, obj *policyv1alpha1.Policy) error {
 	policylog.Info("Defaulting for Policy", "name", obj.GetName())
-
-	// TODO(user): fill in your defaulting logic.
-
 	return nil
 }
 
-// TODO(user): change verbs to "verbs=create;update;delete" if you want to enable deletion validation.
-// NOTE: If you want to customise the 'path', use the flags '--defaulting-path' or '--validation-path'.
 // +kubebuilder:webhook:path=/validate-policy-paprika-io-v1alpha1-policy,mutating=false,failurePolicy=fail,sideEffects=None,groups=policy.paprika.io,resources=policies,verbs=create;update,versions=v1alpha1,name=vpolicy-v1alpha1.kb.io,admissionReviewVersions=v1
 
-// PolicyCustomValidator struct is responsible for validating the Policy resource
-// when it is created, updated, or deleted.
-//
-// NOTE: The +kubebuilder:object:generate=false marker prevents controller-gen from generating DeepCopy methods,
-// as this struct is used only for temporary operations and does not need to be deeply copied.
-type PolicyCustomValidator struct {
-	// TODO(user): Add more fields as needed for validation
-}
+// PolicyCustomValidator validates Policy resources during admission.
+type PolicyCustomValidator struct{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Policy.
 func (v *PolicyCustomValidator) ValidateCreate(_ context.Context, p *policyv1alpha1.Policy) (admission.Warnings, error) {

@@ -46,40 +46,21 @@ func SetupArtifactWebhookWithManager(mgr ctrl.Manager) error {
 	return nil
 }
 
-// TODO(user): EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
-
 // +kubebuilder:webhook:path=/mutate-pipelines-paprika-io-v1alpha1-artifact,mutating=true,failurePolicy=fail,sideEffects=None,groups=pipelines.paprika.io,resources=artifacts,verbs=create;update,versions=v1alpha1,name=martifact-v1alpha1.kb.io,admissionReviewVersions=v1
 
-// ArtifactCustomDefaulter struct is responsible for setting default values on the custom resource of the
-// Kind Artifact when those are created or updated.
-//
-// NOTE: The +kubebuilder:object:generate=false marker prevents controller-gen from generating DeepCopy methods,
-// as it is used only for temporary operations and does not need to be deeply copied.
-type ArtifactCustomDefaulter struct {
-	// TODO(user): Add more fields as needed for defaulting
-}
+// ArtifactCustomDefaulter sets default values on Artifact resources during admission.
+type ArtifactCustomDefaulter struct{}
 
-// Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind Artifact.
+// Default implements webhook.CustomDefaulter for Artifact.
 func (d *ArtifactCustomDefaulter) Default(_ context.Context, obj *pipelinesv1alpha1.Artifact) error {
 	artifactlog.Info("Defaulting for Artifact", "name", obj.GetName())
-
-	// TODO(user): fill in your defaulting logic.
-
 	return nil
 }
 
-// TODO(user): change verbs to "verbs=create;update;delete" if you want to enable deletion validation.
-// NOTE: If you want to customise the 'path', use the flags '--defaulting-path' or '--validation-path'.
 // +kubebuilder:webhook:path=/validate-pipelines-paprika-io-v1alpha1-artifact,mutating=false,failurePolicy=fail,sideEffects=None,groups=pipelines.paprika.io,resources=artifacts,verbs=create;update,versions=v1alpha1,name=vartifact-v1alpha1.kb.io,admissionReviewVersions=v1
 
-// ArtifactCustomValidator struct is responsible for validating the Artifact resource
-// when it is created, updated, or deleted.
-//
-// NOTE: The +kubebuilder:object:generate=false marker prevents controller-gen from generating DeepCopy methods,
-// as this struct is used only for temporary operations and does not need to be deeply copied.
-type ArtifactCustomValidator struct {
-	// TODO(user): Add more fields as needed for validation
-}
+// ArtifactCustomValidator validates Artifact resources during admission.
+type ArtifactCustomValidator struct{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type Artifact.
 func (v *ArtifactCustomValidator) ValidateCreate(_ context.Context, obj *pipelinesv1alpha1.Artifact) (admission.Warnings, error) {

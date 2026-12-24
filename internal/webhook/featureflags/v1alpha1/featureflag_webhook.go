@@ -45,40 +45,21 @@ func SetupFeatureFlagWebhookWithManager(mgr ctrl.Manager) error {
 	return nil
 }
 
-// TODO(user): EDIT THIS FILE!  THIS IS SCAFFOLDING FOR YOU TO OWN!
-
 // +kubebuilder:webhook:path=/mutate-featureflags-paprika-io-v1alpha1-featureflag,mutating=true,failurePolicy=fail,sideEffects=None,groups=featureflags.paprika.io,resources=featureflags,verbs=create;update,versions=v1alpha1,name=mfeatureflag-v1alpha1.kb.io,admissionReviewVersions=v1
 
-// FeatureFlagCustomDefaulter struct is responsible for setting default values on the custom resource of the
-// Kind FeatureFlag when those are created or updated.
-//
-// NOTE: The +kubebuilder:object:generate=false marker prevents controller-gen from generating DeepCopy methods,
-// as it is used only for temporary operations and does not need to be deeply copied.
-type FeatureFlagCustomDefaulter struct {
-	// TODO(user): Add more fields as needed for defaulting
-}
+// FeatureFlagCustomDefaulter sets default values on FeatureFlag resources during admission.
+type FeatureFlagCustomDefaulter struct{}
 
-// Default implements webhook.CustomDefaulter so a webhook will be registered for the Kind FeatureFlag.
+// Default implements webhook.CustomDefaulter for FeatureFlag.
 func (d *FeatureFlagCustomDefaulter) Default(_ context.Context, obj *featureflagsv1alpha1.FeatureFlag) error {
 	featureflaglog.Info("Defaulting for FeatureFlag", "name", obj.GetName())
-
-	// TODO(user): fill in your defaulting logic.
-
 	return nil
 }
 
-// TODO(user): change verbs to "verbs=create;update;delete" if you want to enable deletion validation.
-// NOTE: If you want to customise the 'path', use the flags '--defaulting-path' or '--validation-path'.
 // +kubebuilder:webhook:path=/validate-featureflags-paprika-io-v1alpha1-featureflag,mutating=false,failurePolicy=fail,sideEffects=None,groups=featureflags.paprika.io,resources=featureflags,verbs=create;update,versions=v1alpha1,name=vfeatureflag-v1alpha1.kb.io,admissionReviewVersions=v1
 
-// FeatureFlagCustomValidator struct is responsible for validating the FeatureFlag resource
-// when it is created, updated, or deleted.
-//
-// NOTE: The +kubebuilder:object:generate=false marker prevents controller-gen from generating DeepCopy methods,
-// as this struct is used only for temporary operations and does not need to be deeply copied.
-type FeatureFlagCustomValidator struct {
-	// TODO(user): Add more fields as needed for validation
-}
+// FeatureFlagCustomValidator validates FeatureFlag resources during admission.
+type FeatureFlagCustomValidator struct{}
 
 // ValidateCreate implements webhook.CustomValidator so a webhook will be registered for the type FeatureFlag.
 func (v *FeatureFlagCustomValidator) ValidateCreate(_ context.Context, obj *featureflagsv1alpha1.FeatureFlag) (admission.Warnings, error) {

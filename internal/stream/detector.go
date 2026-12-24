@@ -61,12 +61,13 @@ type rolloutContext struct {
 }
 
 type detectionCandidate struct {
-	detector   string
-	title      string
-	summary    string
-	severity   Severity
-	confidence float64
-	metadata   map[string]string
+	detector      string
+	title         string
+	summary       string
+	severity      Severity
+	confidence    float64
+	metadata      map[string]string
+	causalityHint string
 }
 
 type k8sIssueRule struct {
@@ -107,6 +108,8 @@ type Detector struct {
 	traces          *ShardedLRU[string, *traceBaseline]
 	rollouts        *ShardedLRU[string, rolloutContext]
 	dashboardMap    *ShardedLRU[string, string] // bounded lower(app) -> dashboardID
+	analyzers       atomic.Pointer[[]registeredAnalyzer]
+	analyzerMask    atomic.Uint32 // bitmask union of registered custom SignalAnalyzers
 }
 
 // NewDetector creates a bounded real-time anomaly detector and correlator
@@ -215,28 +218,129 @@ func (d *Detector) RegisterDashboardHint(app, dashboardID string) {
 	d.dashboardMap.Put(k, v, int64(len(k)+len(v)+32))
 }
 
+// RegisterAnalyzer installs or replaces a pluggable SignalAnalyzer by name.
+// Records whose SignalBit does not overlap any registered analyzer skip custom
+// dispatch with a single atomic bitmask check (zero locks, zero allocations).
+func (d *Detector) RegisterAnalyzer(a SignalAnalyzer) {
+	if d == nil || a == nil {
+		return
+	}
+	name := strings.TrimSpace(a.Name())
+	mask := a.Signals()
+	if name == "" || mask == 0 {
+		return
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	var next []registeredAnalyzer
+	if cur := d.analyzers.Load(); cur != nil {
+		next = make([]registeredAnalyzer, 0, len(*cur)+1)
+		for _, item := range *cur {
+			if item.name != name {
+				next = append(next, item)
+			}
+		}
+	}
+	next = append(next, registeredAnalyzer{name: name, mask: mask, analyzer: a})
+	d.storeAnalyzersLocked(next)
+}
+
+// UnregisterAnalyzer removes a previously registered SignalAnalyzer by name.
+func (d *Detector) UnregisterAnalyzer(name string) bool {
+	if d == nil || strings.TrimSpace(name) == "" {
+		return false
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	cur := d.analyzers.Load()
+	if cur == nil {
+		return false
+	}
+	next := make([]registeredAnalyzer, 0, len(*cur))
+	removed := false
+	for _, item := range *cur {
+		if item.name == name {
+			removed = true
+			continue
+		}
+		next = append(next, item)
+	}
+	if removed {
+		d.storeAnalyzersLocked(next)
+	}
+	return removed
+}
+
+func (d *Detector) storeAnalyzersLocked(list []registeredAnalyzer) {
+	var union SignalMask
+	for i := range list {
+		union |= list[i].mask
+	}
+	cp := list
+	d.analyzers.Store(&cp)
+	d.analyzerMask.Store(uint32(union))
+}
+
+func (d *Detector) hasCustomAnalyzerFor(kind SignalKind) bool {
+	mask := SignalMask(d.analyzerMask.Load())
+	return mask != 0 && (mask&SignalBit(kind)) != 0
+}
+
 // Process inspects rec inline, updates online baselines, and returns a newly
 // created or updated correlated AnomalyEvent if an anomaly or issue surfaced.
-// Stateless Kubernetes and Alert rule checks run outside d.mu so concurrent
-// multi-cluster workers never block on non-anomalous signals.
+// Stateless Kubernetes, Alert, and custom SignalAnalyzer checks run outside
+// d.mu so concurrent multi-cluster workers never block on non-anomalous signals.
 func (d *Detector) Process(rec *Record) *AnomalyEvent {
-	if shouldSkipDetection(rec) {
+	if rec == nil || rec.Signal == SignalAnomaly {
+		return nil
+	}
+	hasCustom := d.hasCustomAnalyzerFor(rec.Signal)
+	if !hasCustom && shouldSkipDetection(rec) {
 		return nil
 	}
 	now := rec.Timestamp
 	if now.IsZero() {
 		now = d.cfg.Now()
 	}
-	if handled, ev := d.processStatelessSignal(rec, now); handled {
-		return ev
+	if !hasCustom {
+		if handled, ev := d.processStatelessSignal(rec, now); handled {
+			return ev
+		}
 	}
 
 	focusKey := rec.Entity.FocusKey()
-	preNormSig := precomputeLogSignature(rec, focusKey)
+	candidate := d.evaluateCandidate(rec, focusKey, now, hasCustom)
+	if candidate == nil {
+		return nil
+	}
+	return d.commitCandidate(rec, focusKey, candidate, now)
+}
 
+func (d *Detector) evaluateCandidate(rec *Record, focusKey string, now time.Time, hasCustom bool) *detectionCandidate {
+	var candidate *detectionCandidate
+	if !shouldSkipDetection(rec) {
+		candidate = d.evaluateBuiltin(rec, focusKey, now)
+	}
+	if hasCustom {
+		if custom := d.evaluateCustomAnalyzers(rec, focusKey, now); custom != nil {
+			candidate = preferCandidate(candidate, custom)
+		}
+	}
+	return candidate
+}
+
+func (d *Detector) evaluateBuiltin(rec *Record, focusKey string, now time.Time) *detectionCandidate {
+	switch rec.Signal {
+	case SignalK8sEvent, SignalK8sResource:
+		return detectK8sIssue(rec)
+	case SignalAlert:
+		return detectAlertIssue(rec)
+	case SignalLog, SignalMetric, SignalTrace, SignalRollout, SignalAnomaly:
+	}
+
+	preNormSig := precomputeLogSignature(rec, focusKey)
 	d.mu.Lock()
 	defer d.mu.Unlock()
-
 	if rec.Signal == SignalRollout {
 		rc := rolloutContext{
 			summary:   rec.Summary,
@@ -245,16 +349,69 @@ func (d *Detector) Process(rec *Record) *AnomalyEvent {
 		}
 		d.rollouts.Put(focusKey, rc, int64(len(focusKey)+len(rc.summary)+len(rc.revision)+48))
 	}
+	return d.evaluateStatefulLocked(rec, focusKey, preNormSig, now)
+}
 
-	candidate := d.evaluateLocked(rec, focusKey, preNormSig, now)
-	if candidate == nil {
+func (d *Detector) evaluateCustomAnalyzers(rec *Record, focusKey string, now time.Time) *detectionCandidate {
+	listPtr := d.analyzers.Load()
+	if listPtr == nil || len(*listPtr) == 0 {
 		return nil
 	}
+	bit := SignalBit(rec.Signal)
+	actx := d.buildAnalysisContext(rec, focusKey, now)
+	var best *detectionCandidate
+	for _, entry := range *listPtr {
+		if (entry.mask & bit) == 0 {
+			continue
+		}
+		if cand := candidateFromPublic(entry.name, entry.analyzer.Analyze(actx)); cand != nil {
+			best = preferCandidate(best, cand)
+		}
+	}
+	return best
+}
 
-	ev := d.correlateLocked(rec, focusKey, candidate, now)
-	rec.AnomalyID = ev.ID
-	copied := ev.Clone()
-	return &copied
+func (d *Detector) buildAnalysisContext(rec *Record, focusKey string, now time.Time) *AnalysisContext {
+	actx := &AnalysisContext{
+		Record:   rec,
+		FocusKey: focusKey,
+		Now:      now,
+	}
+	if rc, ok := d.rollouts.Get(focusKey); ok && now.Sub(rc.timestamp) <= d.cfg.CorrelationWindow*2 {
+		actx.RecentRollout = &RolloutSummary{
+			Summary:   rc.summary,
+			Revision:  rc.revision,
+			Timestamp: rc.timestamp,
+		}
+	}
+	d.mu.RLock()
+	if id, ok := d.byEntity[focusKey]; ok {
+		if ev, exists := d.anomalies[id]; exists && ev.Status != AnomalyResolved {
+			actx.ActiveAnomaly = &AnomalySummary{
+				ID:              ev.ID,
+				Detector:        ev.Detector,
+				Severity:        ev.Severity,
+				Confidence:      ev.Confidence,
+				OccurrenceCount: ev.OccurrenceCount,
+				SignalCount:     len(ev.AffectedSignals),
+			}
+		}
+	}
+	d.mu.RUnlock()
+	return actx
+}
+
+func preferCandidate(a, b *detectionCandidate) *detectionCandidate {
+	if a == nil {
+		return b
+	}
+	if b == nil {
+		return a
+	}
+	if b.severity > a.severity || (b.severity == a.severity && b.confidence > a.confidence) {
+		return b
+	}
+	return a
 }
 
 func (d *Detector) processStatelessSignal(rec *Record, now time.Time) (handled bool, ev *AnomalyEvent) {
@@ -414,21 +571,17 @@ func shouldSkipDetection(rec *Record) bool {
 	}
 }
 
-func (d *Detector) evaluateLocked(rec *Record, focusKey, preNormSig string, now time.Time) *detectionCandidate {
+func (d *Detector) evaluateStatefulLocked(rec *Record, focusKey, preNormSig string, now time.Time) *detectionCandidate {
 	switch rec.Signal {
-	case SignalK8sEvent, SignalK8sResource:
-		return detectK8sIssue(rec)
 	case SignalRollout:
 		return detectRolloutIssue(rec)
-	case SignalAlert:
-		return detectAlertIssue(rec)
 	case SignalLog:
 		return d.detectLogAnomalyLocked(rec, focusKey, preNormSig, now)
 	case SignalMetric:
 		return d.detectMetricAnomalyLocked(rec, focusKey, now)
 	case SignalTrace:
 		return d.detectTraceAnomalyLocked(rec, focusKey, now)
-	case SignalAnomaly:
+	case SignalK8sEvent, SignalK8sResource, SignalAlert, SignalAnomaly:
 		return nil
 	default:
 		return nil
@@ -757,7 +910,7 @@ func (d *Detector) correlateLocked(rec *Record, focusKey string, c *detectionCan
 		AffectedSignals: []SignalKind{rec.Signal},
 		Evidence:        []EvidenceItem{evidenceFromRecord(rec, now)},
 		Metadata:        c.metadata,
-		CausalityHint:   d.causalityHintLocked(focusKey, now),
+		CausalityHint:   firstNonEmpty(c.causalityHint, d.causalityHintLocked(focusKey, now)),
 	}
 	ev.Drilldowns = d.buildDrilldownsLocked(ev)
 
@@ -776,7 +929,7 @@ func (d *Detector) mergeIntoAnomalyLocked(ev *AnomalyEvent, rec *Record, c *dete
 	escalateAnomalyIdentity(ev, rec, c)
 	mergeMetadata(ev, c.metadata)
 	if ev.CausalityHint == "" {
-		ev.CausalityHint = d.causalityHintLocked(focusKey, now)
+		ev.CausalityHint = firstNonEmpty(c.causalityHint, d.causalityHintLocked(focusKey, now))
 	}
 	enrichEntityFromRecord(&ev.Entity, &rec.Entity)
 	item := evidenceFromRecord(rec, now)
@@ -794,10 +947,15 @@ func escalateAnomalyIdentity(ev *AnomalyEvent, rec *Record, c *detectionCandidat
 		ev.Status = AnomalyEscalating
 	}
 	if !containsSignal(ev.AffectedSignals, rec.Signal) {
+		appendCorroboratedDetector(ev, c.detector)
 		ev.AffectedSignals = append(ev.AffectedSignals, rec.Signal)
 		ev.Detector = "correlated_incident"
-		ev.Confidence = math.Min(0.99, math.Round((ev.Confidence+0.06)*100)/100)
+		ev.Confidence = combineCorroboratedConfidence(ev.Confidence, c.confidence)
+		ev.Metadata["signal_count"] = strconv.Itoa(len(ev.AffectedSignals))
 		ev.Title = fmt.Sprintf("Correlated %s incident on %s (%d signals)", ev.Severity.String(), entityDisplayName(&ev.Entity), len(ev.AffectedSignals))
+	} else if c.detector != "" && c.detector != ev.Detector {
+		appendCorroboratedDetector(ev, c.detector)
+		ev.Confidence = combineCorroboratedConfidence(ev.Confidence, c.confidence)
 	} else if c.confidence > ev.Confidence {
 		ev.Confidence = math.Round(c.confidence*100) / 100
 	}
