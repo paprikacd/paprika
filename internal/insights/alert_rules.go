@@ -210,7 +210,7 @@ func (s *alertRuleStore) persistRules(rules map[string]AlertRule) error {
 			return fmt.Errorf("mirror alert rules: %w", err)
 		}
 	}
-	return writeAtomicEventFile(s.dir, s.path, data)
+	return writeAtomicFile(s.dir, s.path, ".alert-rules-*.tmp", 0o600, data, false)
 }
 
 func normalizeAlertRule(in *AlertRule, pathID string) (AlertRule, error) {

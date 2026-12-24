@@ -58,6 +58,7 @@ func TestDashboardBudgetHeaderBoundsTheRequestDeadline(t *testing.T) {
 // A slow backend ends at the caller's budget with the gateway timeout, not after
 // the 30 s default.
 func TestDashboardBudgetHeaderEndsASlowRequestAtItsBudget(t *testing.T) {
+	t.Parallel()
 	handler := dashboardHandler(nil, "test", func(ctx context.Context, _ http.ResponseWriter, _ *http.Request) error {
 		<-ctx.Done()
 		return contextError(ctx)
@@ -76,6 +77,7 @@ func TestDashboardBudgetHeaderEndsASlowRequestAtItsBudget(t *testing.T) {
 // past the budget, so the gateway deadline ends the request with its 504 and
 // not with a 200 carrying state Error.
 func TestPrometheusSlowQueryEndsAtTheBudgetWithGatewayTimeout(t *testing.T) {
+	t.Parallel()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		seconds, err := strconv.Atoi(strings.TrimSuffix(r.URL.Query().Get("timeout"), "s"))
 		if err != nil {

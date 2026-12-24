@@ -277,34 +277,70 @@ func (s *Store) mirrorDeleteRevisions(id string) {
 	}
 }
 
+// persistFsync controls whether atomic store writes flush file and directory
+// buffers to disk via fsync. Production always keeps this true; unit tests
+// disable it in TestMain (unless PAPRIKA_TEST_FSYNC=1) while keeping a
+// dedicated TestPersistFile_DurabilityFsync test that verifies real fsync.
+var persistFsync atomic.Bool
+
+func init() {
+	persistFsync.Store(true)
+}
+
 func persistFile(dir, id string, document []byte) error {
-	f, err := os.CreateTemp(dir, ".document-*")
+	return writeAtomicFile(dir, filepath.Join(dir, id+".json"), ".document-*", 0, document, true)
+}
+
+func writeAtomicFile(dir, targetPath, tempPattern string, mode os.FileMode, data []byte, syncDir bool) error {
+	f, err := os.CreateTemp(dir, tempPattern)
 	if err != nil {
-		return fmt.Errorf("create dashboard file: %w", err)
+		return fmt.Errorf("create temp file: %w", err)
 	}
-	defer func() {
-		// #nosec G703 -- This filename is created by os.CreateTemp in the configured store.
-		if removeErr := os.Remove(f.Name()); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
-			slog.Debug("could not remove temporary insights document")
+	tmpName := f.Name()
+	defer cleanupTempFile(tmpName)
+	if err := writeAndCloseTemp(f, mode, data); err != nil {
+		return err
+	}
+	if err := os.Rename(tmpName, targetPath); err != nil { //nolint:gosec // Callers validate IDs before persistence; dir is operator-configured.
+		return fmt.Errorf("replace store file: %w", err)
+	}
+	if syncDir {
+		return syncDirectory(dir)
+	}
+	return nil
+}
+
+func writeAndCloseTemp(f *os.File, mode os.FileMode, data []byte) error {
+	var err error
+	if mode != 0 {
+		err = f.Chmod(mode)
+	}
+	if err == nil {
+		if _, err = f.Write(data); err == nil && persistFsync.Load() {
+			err = f.Sync()
 		}
-	}()
-	if _, err = f.Write(document); err == nil {
-		err = f.Sync()
 	}
 	closeErr := f.Close()
 	if err != nil {
-		return fmt.Errorf("write dashboard file: %w", err)
+		return fmt.Errorf("write temp file: %w", err)
 	}
 	if closeErr != nil {
-		return fmt.Errorf("close dashboard file: %w", closeErr)
+		return fmt.Errorf("close temp file: %w", closeErr)
 	}
-	if err := os.Rename(f.Name(), filepath.Join(dir, id+".json")); err != nil { //nolint:gosec // Callers validate IDs before persistence; dir is operator-configured.
-		return fmt.Errorf("replace dashboard file: %w", err)
+	return nil
+}
+
+func cleanupTempFile(path string) {
+	// #nosec G703 -- filename created by os.CreateTemp inside operator-configured store dir.
+	if removeErr := os.Remove(path); removeErr != nil && !errors.Is(removeErr, os.ErrNotExist) {
+		slog.Debug("could not remove temporary insights file")
 	}
-	return syncDirectory(dir)
 }
 
 func syncDirectory(dir string) error {
+	if !persistFsync.Load() {
+		return nil
+	}
 	f, err := os.Open(dir) //nolint:gosec // The directory is the operator-configured persistent store, never a request path.
 	if err != nil {
 		return fmt.Errorf("open store directory: %w", err)

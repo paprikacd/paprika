@@ -246,7 +246,7 @@ func hydrateAlertRulesCM(dataDir string, cm *corev1.ConfigMap, state *bootstrapS
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("create alert rules directory: %w", err)
 	}
-	if err := writeAtomicEventFile(dir, filepath.Join(dir, kubeAlertRulesKey), []byte(raw)); err != nil {
+	if err := writeAtomicFile(dir, filepath.Join(dir, kubeAlertRulesKey), ".alert-rules-*.tmp", 0o600, []byte(raw), false); err != nil {
 		return fmt.Errorf("hydrate alert rules: %w", err)
 	}
 	state.alertRules = true
