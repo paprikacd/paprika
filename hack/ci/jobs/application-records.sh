@@ -45,11 +45,17 @@ docker exec "$CI_PG_CONTAINER" pg_isready -h 127.0.0.1 -p 5432 -U postgres -d po
 ci_npm_ci ui
 
 # ci.yml: Install Chromium (--with-deps is Linux only; on macOS the browser alone is installed)
-if [ "$(uname -s)" = Linux ]; then
-  (cd ui && npx playwright install --with-deps chromium)
-else
-  (cd ui && npx playwright install chromium)
-fi
+(
+  cd ui
+  chromium_bin="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
+  if [[ ! -x "$chromium_bin" ]] || (command -v ldd >/dev/null 2>&1 && ldd "$chromium_bin" 2>/dev/null | grep -q 'not found'); then
+    if [ "$(uname -s)" = Linux ]; then
+      npx playwright install --with-deps chromium
+    else
+      npx playwright install chromium
+    fi
+  fi
+)
 
 # ci.yml: Verify PostgreSQL reader boundaries against a real database
 export PAPRIKA_POSTGRES_TEST_DSN="postgres://postgres:paprika-local-test@127.0.0.1:${pg_port}/postgres?sslmode=disable"

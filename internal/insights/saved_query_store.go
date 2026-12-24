@@ -17,9 +17,10 @@ const maxSavedQueries = 256
 var errSavedQueryIdentity = errors.New("saved query provider and kind cannot change; create a new saved query instead")
 
 type savedQueryStore struct {
-	mu        sync.RWMutex
-	dir       string
-	documents map[string]json.RawMessage
+	mu         sync.RWMutex
+	dir        string
+	documents  map[string]json.RawMessage
+	maxQueries int
 	// quarantine holds the invalid saved queries openSavedQueryStore found. They move only in commitQuarantine.
 	quarantine []pendingQuarantine
 	// generation counts the puts and removals applied under mu. A collection tag built from it changes with the list.
@@ -28,7 +29,7 @@ type savedQueryStore struct {
 }
 
 func openSavedQueryStore(dataDir string) (*savedQueryStore, error) {
-	s := &savedQueryStore{dir: filepath.Join(dataDir, "saved-queries"), documents: map[string]json.RawMessage{}}
+	s := &savedQueryStore{dir: filepath.Join(dataDir, "saved-queries"), documents: map[string]json.RawMessage{}, maxQueries: maxSavedQueries}
 	if err := os.MkdirAll(s.dir, 0700); err != nil {
 		return nil, fmt.Errorf("create saved query store: %w", err)
 	}
@@ -52,7 +53,7 @@ func openSavedQueryStore(dataDir string) (*savedQueryStore, error) {
 		if err != nil {
 			return nil, err
 		}
-		if len(s.documents) >= maxSavedQueries {
+		if len(s.documents) >= s.capacityLimit() {
 			return nil, ErrCapacity
 		}
 		s.documents[id] = document
@@ -149,7 +150,7 @@ func (s *savedQueryStore) put(id string, document json.RawMessage, ifMatch, ifNo
 		if old.ProviderID != query.ProviderID || old.Kind != query.Kind {
 			return "", errSavedQueryIdentity
 		}
-	} else if len(s.documents) >= maxSavedQueries {
+	} else if len(s.documents) >= s.capacityLimit() {
 		return "", ErrCapacity
 	}
 	if err := s.persistDocument(id, document); err != nil {
@@ -158,6 +159,13 @@ func (s *savedQueryStore) put(id string, document json.RawMessage, ifMatch, ifNo
 	s.documents[id] = bytes.Clone(document)
 	s.generation++
 	return etag(document), nil
+}
+
+func (s *savedQueryStore) capacityLimit() int {
+	if s.maxQueries > 0 {
+		return s.maxQueries
+	}
+	return maxSavedQueries
 }
 
 func (s *savedQueryStore) persistDocument(id string, document []byte) error {

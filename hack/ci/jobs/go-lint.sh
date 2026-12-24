@@ -25,4 +25,4 @@ shellcheck .githooks/pre-commit .githooks/pre-push \
   hack/publish-helm-chart.sh hack/test-publish-helm-chart.sh \
   hack/verify-image-promotion.sh hack/test-verify-image-promotion.sh \
   hack/ci-phase-receipt.sh hack/test-ci-phase-receipt.sh \
-  hack/test-helm-upgrade-rollback.sh
+  hack/test-helm-upgrade-rollback.sh hack/test-perf-regressions.sh

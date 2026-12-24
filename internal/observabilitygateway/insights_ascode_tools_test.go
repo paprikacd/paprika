@@ -221,6 +221,7 @@ func TestPlanDashboardsTool(t *testing.T) {
 }
 
 func TestApplyDashboardsTool(t *testing.T) {
+	t.Parallel()
 	h := newAuthoringHarness(t)
 	writer := authoringPrincipal([]string{"editors"}, true)
 	_, err := h.call(t, writer, "create_dashboard", map[string]any{"document": authoringDocument(t, "dashboard", "Before")})

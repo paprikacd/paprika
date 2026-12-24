@@ -177,13 +177,17 @@ func NewEngine(cfg *Config) *Engine {
 
 	if eng.recorder != nil {
 		eng.recorder.SetDashboardResolver(eng.detector.DashboardHint)
-		eng.recorder.SetSweepHook(func() {
-			_ = eng.PurgeExpiredCaches()
-		})
 	}
 	eng.triggers = NewTriggerEngine(c.FlightRecorder.Dir, horizon, eng.recorder, c.Now)
 	eng.savedQueries = NewSavedQueryStore(c.FlightRecorder.Dir, c.Now)
 	eng.schema = NewSchemaCatalog(horizon, c.Now)
+	if eng.recorder != nil {
+		// The recorder's sweep is already running, so it gets this hook only once
+		// every part that PurgeExpiredCaches reads is in place.
+		eng.recorder.SetSweepHook(func() {
+			_ = eng.PurgeExpiredCaches()
+		})
+	}
 
 	if !c.DisableMetrics {
 		if inst, err := NewInstrumentation(c.Meter, eng.ResourceProfile, eng.baseStatsForMetrics, eng.recorderStatsForMetrics); err == nil {

@@ -100,8 +100,8 @@ func Bound(finding *insightsv1.CheckFinding) *insightsv1.CheckFinding {
 	if len(bounded.GetWidgetId()) > MaxWidgetIDBytes {
 		bounded.WidgetId = ""
 	}
-	bounded.Message = truncateRunes(bounded.GetMessage(), MaxMessageRunes)
-	bounded.Fix = truncateRunes(bounded.GetFix(), MaxMessageRunes)
+	bounded.Message = TruncateRunes(bounded.GetMessage(), MaxMessageRunes)
+	bounded.Fix = TruncateRunes(bounded.GetFix(), MaxMessageRunes)
 	return bounded
 }
 
@@ -121,11 +121,20 @@ func Printable(s string) string {
 	return b.String()
 }
 
-func truncateRunes(value string, limit int) string {
-	if utf8.RuneCountInString(value) <= limit {
-		return value
+// TruncateRunes returns value clipped to at most limit Unicode code points
+// without allocating a []rune slice.
+func TruncateRunes(value string, limit int) string {
+	if limit <= 0 {
+		return ""
 	}
-	return string([]rune(value)[:limit])
+	count := 0
+	for idx := range value {
+		if count == limit {
+			return value[:idx]
+		}
+		count++
+	}
+	return value
 }
 
 func truncateBytes(value string, limit int) string {

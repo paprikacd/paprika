@@ -88,15 +88,15 @@ fmt: ## Run go fmt against code.
 
 .PHONY: vet
 vet: ## Run go vet against code.
-	go vet ./...
+	go vet $$(bash hack/list-go-test-packages.sh all)
 
 .PHONY: test
 test: manifests generate fmt vet setup-envtest ## Run tests.
-	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test $$(go list ./... | grep -v /e2e) -coverprofile cover.out
+	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test $$(bash hack/list-go-test-packages.sh all) -coverprofile cover.out
 
 .PHONY: test-race
 test-race: manifests generate fmt vet setup-envtest ## Run tests with the race detector enabled.
-	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test -race $$(go list ./... | grep -v /e2e) -coverprofile cover.out
+	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test -race $$(bash hack/list-go-test-packages.sh all) -coverprofile cover.out
 
 .PHONY: verify-generated
 verify-generated: manifests generate ## Verify protobuf, CRDs/RBAC, DeepCopy, and mocks have zero tracked or untracked drift (#308 A3).
@@ -105,7 +105,7 @@ verify-generated: manifests generate ## Verify protobuf, CRDs/RBAC, DeepCopy, an
 
 .PHONY: test-race-only
 test-race-only: setup-envtest ## Run full Go race suite without re-running manifests/generate (#308 A3).
-	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test -race $$(go list ./... | grep -v /e2e) -coverprofile cover.out
+	KUBEBUILDER_ASSETS="$(shell "$(ENVTEST)" use $(ENVTEST_K8S_VERSION) --bin-dir "$(LOCALBIN)" -p path)" go test -race $$(bash hack/list-go-test-packages.sh all) -coverprofile cover.out
 
 .PHONY: test-race-core
 test-race-core: ## Run core non-envtest Go race tests (no codegen or envtest setup).

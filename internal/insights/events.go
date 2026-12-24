@@ -223,39 +223,7 @@ func (s *eventStore) persistLocked() error {
 	if err != nil {
 		return fmt.Errorf("encode events: %w", err)
 	}
-	return writeAtomicEventFile(s.dir, s.path, data)
-}
-
-func writeAtomicEventFile(dir, targetPath string, data []byte) error {
-	tmp, err := os.CreateTemp(dir, "events-*.tmp")
-	if err != nil {
-		return fmt.Errorf("create temp event file: %w", err)
-	}
-	tmpName := tmp.Name()
-	defer removeTempEventFile(tmpName)
-	if err = tmp.Chmod(0600); err == nil {
-		if _, err = tmp.Write(data); err == nil {
-			err = tmp.Sync()
-		}
-	}
-	closeErr := tmp.Close()
-	if err != nil {
-		return fmt.Errorf("write temp event file: %w", err)
-	}
-	if closeErr != nil {
-		return fmt.Errorf("close temp event file: %w", closeErr)
-	}
-	if err := os.Rename(tmpName, targetPath); err != nil {
-		return fmt.Errorf("commit event store: %w", err)
-	}
-	return nil
-}
-
-func removeTempEventFile(path string) {
-	// #nosec G703 -- filename created by os.CreateTemp inside operator-configured store dir.
-	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return
-	}
+	return writeAtomicFile(s.dir, s.path, "events-*.tmp", 0o600, data, false)
 }
 
 func normalizeEventInput(in *eventInput, fallbackID, defaultSource string, now time.Time) (StoredEvent, error) {

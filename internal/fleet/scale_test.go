@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"os"
 	"runtime"
-	"runtime/debug"
 	"sort"
 	"testing"
 	"time"
+
+	"github.com/benebsworth/paprika/internal/testutil"
 )
 
 const (
@@ -30,9 +31,7 @@ type fleetScaleQuery struct {
 func TestFleetAPIScaleGate(t *testing.T) {
 	gomaxprocs := runtime.GOMAXPROCS(0)
 	printFleetScaleEnvironment(gomaxprocs)
-	if fleetScaleRaceEnabled() {
-		t.Skip("fleet API latency and retained-heap gate is not meaningful under race instrumentation")
-	}
+	testutil.SkipIfRace(t, "fleet API latency and retained-heap gate is not meaningful under race instrumentation")
 	if os.Getenv(fleetScaleControlledEnvironment) == "1" && gomaxprocs != 4 {
 		t.Fatalf("controlled fleet scale gate requires GOMAXPROCS=4, got %d", gomaxprocs)
 	}
@@ -65,19 +64,6 @@ func TestFleetAPIScaleGate(t *testing.T) {
 
 func fleetScaleP95ExceedsLimit(p95 time.Duration) bool {
 	return p95 >= fleetScaleP95Limit
-}
-
-func fleetScaleRaceEnabled() bool {
-	buildInfo, ok := debug.ReadBuildInfo()
-	if !ok {
-		return false
-	}
-	for _, setting := range buildInfo.Settings {
-		if setting.Key == "-race" {
-			return setting.Value == "true"
-		}
-	}
-	return false
 }
 
 func runFleetScaleWorkload(t *testing.T, index *Index) (time.Duration, uint64, int) {

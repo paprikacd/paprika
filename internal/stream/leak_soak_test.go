@@ -70,11 +70,18 @@ func TestLeakProof_LongHorizonChurnAndHeapPlateau(t *testing.T) {
 		sinkCalls.Add(1)
 	})
 
+	waves := 5
+	eventsPerWave := 600
+	if os.Getenv("PAPRIKA_FULL_SOAK") == "1" {
+		waves = 10
+		eventsPerWave = 2500
+	}
+
 	runWave := func(wave int) {
 		sub := eng.Subscribe(&Filter{Search: fmt.Sprintf("cluster:wave-c-%d severity>=warning", wave%4)}, 0, false, 32)
 		defer sub.Close()
 
-		for i := range 2500 {
+		for i := range eventsPerWave {
 			clockNano.Add(int64(20 * time.Millisecond))
 			cluster := fmt.Sprintf("wave-c-%d", i%6)
 			ns := fmt.Sprintf("ns-%d", (wave*50+i)%400)
@@ -138,7 +145,7 @@ func TestLeakProof_LongHorizonChurnAndHeapPlateau(t *testing.T) {
 			}
 
 			// Periodically exercise Query Horizon DSL compilation cache.
-			if i%500 == 0 {
+			if i%200 == 0 {
 				_ = eng.CompileFilter(&Filter{Search: fmt.Sprintf("cluster:%s ns:%s severity>=warning", cluster, ns)})
 				eng.RegisterDashboardHint(app, "dash-"+app)
 			}
@@ -155,8 +162,8 @@ func TestLeakProof_LongHorizonChurnAndHeapPlateau(t *testing.T) {
 	var afterWarmup runtime.MemStats
 	runtime.ReadMemStats(&afterWarmup)
 
-	// Sustained soak waves (2-9): 20,000 more high-cardinality events.
-	for w := 2; w < 10; w++ {
+	// Sustained soak waves (2..waves-1) after warmup.
+	for w := 2; w < waves; w++ {
 		runWave(w)
 	}
 	runtime.GC()
@@ -235,11 +242,14 @@ func TestLeakProof_LongHorizonChurnAndHeapPlateau(t *testing.T) {
 	}
 
 	// 5. Idle TTL expiration: advance clock +2h and purge every bounded cache.
+	// The recorder's own sweep may reach them first on a busy machine, so what
+	// expired is counted from before and after, not from who removed it.
+	assert.Positive(t, eng.queryCache.Stats().Entries+eng.Detector().CacheStats().Entries, "the soak must leave cache entries to expire")
+	assert.Positive(t, stStats.StoredCapsules, "the soak must leave disk capsules to expire")
 	clockNano.Add(int64(2 * time.Hour))
-	purgedCaches := eng.PurgeExpiredCaches()
-	purgedDisk := fr.Store().SweepExpired()
-	assert.Greater(t, purgedCaches, 0, "PurgeExpiredCaches must reclaim idle TTL entries")
-	assert.Greater(t, purgedDisk, 0, "SweepExpired must evict expired disk capsules")
+	eng.PurgeExpiredCaches()
+	fr.Store().SweepExpired()
+	assert.Greater(t, fr.Store().Stats().EvictedCount, stStats.EvictedCount, "expired disk capsules must be evicted")
 	assert.Equal(t, int64(0), eng.queryCache.Stats().Entries)
 	assert.Equal(t, int64(0), eng.Detector().CacheStats().Entries)
 	assert.Equal(t, 0, fr.Store().Stats().StoredCapsules)
