@@ -32,6 +32,7 @@ import (
 // MCP (/observe/mcp): ListTools -> create_dashboard -> query_dashboard ->
 // render_dashboard (2x PNG + SVG) -> render_chart (2x PNG).
 func TestInsightsRenderEndToEndOverMCP(t *testing.T) {
+	t.Parallel()
 	ctx := t.Context()
 
 	now := time.Now().UTC().Truncate(time.Minute)
