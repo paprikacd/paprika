@@ -107,6 +107,21 @@ export async function fetchApplicationAlerts(
   })
 }
 
+export type FiringAlerts = { firing: number; critical: number }
+
+/**
+ * How many alert rules fire right now, across every application. Silenced and
+ * switched-off rules don't count. A failed read throws, so that nothing can take
+ * it for "none firing".
+ */
+export async function fetchFiringAlerts(signal?: AbortSignal): Promise<FiringAlerts> {
+  const response = await sessionFetch("/api/insights/alert-rules", { signal }, { replaySafe: true, redirectOnUnauthorized: false })
+  if (!response.ok) throw new Error(`Alert rules answered ${response.status}`)
+  const { rules = [] } = (await response.json()) as AlertRuleListResponse
+  const firing = rules.filter((rule) => rule.enabled && rule.state === "firing")
+  return { firing: firing.length, critical: firing.filter((rule) => rule.severity === "critical").length }
+}
+
 export function useApplicationAlerts(namespace: string, name: string) {
   return useQuery({
     queryKey: ["insights", "application-alerts", namespace, name],

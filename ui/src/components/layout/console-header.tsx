@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react"
 
+import { AlertsBell } from "@/components/layout/alerts-bell"
 import { ConsoleCommand } from "@/components/layout/console-command"
 import { navigationPosition } from "@/components/layout/navigation"
 import { usePublishedCrumbs } from "@/components/layout/page-crumbs"
@@ -211,6 +212,7 @@ export function ConsoleHeader() {
       ) : null}
       <ConsoleCommand />
       <ThemeToggle />
+      <AlertsBell />
     </header>
   )
 }
