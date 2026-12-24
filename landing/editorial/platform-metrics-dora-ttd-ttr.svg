@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Measuring Kubernetes platform engineering ROI with DORA, TTD, TTT, TTR, and navigation hops</title>
+<desc id="art-desc">Engineering scorecard diagram pairing DORA metrics with operational incident metrics: Time to Detect, Time to Triage, Time to Resolve, and navigation hops per incident across consolidated vs fragmented Kubernetes stacks.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1a3146"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#91d3bf" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">23 / PLATFORM ENGINEERING METRICS</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / RELIABILITY</text>
+
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#91d3bf">FOUR OPERATIONAL METRICS THAT EXPOSE TOOL-SPRAWL DRAG</text>
+
+ <!-- 4 Metric Cards -->
+ <rect x="64" y="182" width="248" height="304" fill="#172d40" stroke="#8bb4ce" stroke-width="1.8"/>
+ <text x="84" y="216" font-size="12.5" font-weight="700" letter-spacing="2" fill="#9cc4e0">METRIC 01</text>
+ <text x="84" y="250" font-size="23" font-weight="700" fill="#eef6fc">p50 / p90 TTD</text>
+ <path d="M84 270H292" stroke="#4d708c"/>
+ <text x="84" y="302" font-size="13.5" fill="#c0d7e8">First anomalous event or</text>
+ <text x="84" y="326" font-size="13.5" fill="#c0d7e8">SLO burn to alert ack.</text>
+ <text x="84" y="366" font-size="13" font-weight="700" fill="#91d3bf">Driven down by:</text>
+ <text x="84" y="392" font-size="13" fill="#b7d2e5">Protobuf Stream + CEL</text>
+ <text x="84" y="416" font-size="13" fill="#b7d2e5">CRD triggers + Guardian</text>
+ <text x="84" y="460" font-size="12" font-weight="700" fill="#9cc4e0">STOP LAGGING ALERTS</text>
+
+ <rect x="338" y="182" width="248" height="304" fill="#172d40" stroke="#e8b86d" stroke-width="1.8"/>
+ <text x="358" y="216" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f3d49b">METRIC 02</text>
+ <text x="358" y="250" font-size="23" font-weight="700" fill="#eef6fc">p50 / p90 TTT</text>
+ <path d="M358 270H566" stroke="#7d643d"/>
+ <text x="358" y="302" font-size="13.5" fill="#c0d7e8">Ack to verified commit</text>
+ <text x="358" y="326" font-size="13.5" fill="#c0d7e8">SHA, diff, or fault cause.</text>
+ <text x="358" y="366" font-size="13" font-weight="700" fill="#f3d49b">Driven down by:</text>
+ <text x="358" y="392" font-size="13" fill="#b7d2e5">Shared entity key +</text>
+ <text x="358" y="416" font-size="13" fill="#b7d2e5">covers boards &amp; exact_id</text>
+ <text x="358" y="460" font-size="12" font-weight="700" fill="#f3d49b">END COPY-PASTE TRIAGE</text>
+
+ <rect x="612" y="182" width="248" height="304" fill="#172d40" stroke="#91d3bf" stroke-width="1.8"/>
+ <text x="632" y="216" font-size="12.5" font-weight="700" letter-spacing="2" fill="#91d3bf">METRIC 03</text>
+ <text x="632" y="250" font-size="23" font-weight="700" fill="#eef6fc">p50 / p90 TTR</text>
+ <path d="M632 270H840" stroke="#4d708c"/>
+ <text x="632" y="302" font-size="13.5" fill="#c0d7e8">Detection to restored</text>
+ <text x="632" y="326" font-size="13.5" fill="#c0d7e8">SLO health in prod.</text>
+ <text x="632" y="366" font-size="13" font-weight="700" fill="#91d3bf">Driven down by:</text>
+ <text x="632" y="392" font-size="13" fill="#b7d2e5">Pinned SHA rollback +</text>
+ <text x="632" y="416" font-size="13" fill="#b7d2e5">zero auto-sync fights</text>
+ <text x="632" y="460" font-size="12" font-weight="700" fill="#91d3bf">DETERMINISTIC RECOVERY</text>
+
+ <rect x="886" y="182" width="250" height="304" fill="#211c22" stroke="#E94B2E" stroke-width="1.8"/>
+ <text x="906" y="216" font-size="12.5" font-weight="700" letter-spacing="2" fill="#F0603F">METRIC 04</text>
+ <text x="906" y="250" font-size="22" font-weight="700" fill="#eef6fc">Navigation Hops</text>
+ <path d="M906 270H1116" stroke="#7a4c42"/>
+ <text x="906" y="302" font-size="13.5" fill="#e6cdd0">Distinct UIs, logins, &amp;</text>
+ <text x="906" y="326" font-size="13.5" fill="#e6cdd0">kubeconfigs per Sev-2.</text>
+ <text x="906" y="366" font-size="13" font-weight="700" fill="#F0603F">Diagnostic signal:</text>
+ <text x="906" y="392" font-size="13" fill="#e6cdd0">5-6 hops = sprawl tax</text>
+ <text x="906" y="416" font-size="13" fill="#e6cdd0">1 line = unified control</text>
+ <text x="906" y="460" font-size="12" font-weight="700" fill="#F0603F">AUDIT EVERY POSTMORTEM</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">DORA + ERGONOMICS</text>
+  <text x="352" y="556">HONEST BASELINES</text>
+  <text x="642" y="556">ZERO VANITY SCORES</text>
+  <text x="916" y="556">MEASURED CONSOLIDATION</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">PLATFORM ENGINEERING / DORA / TTD / TTT / TTR / NAVIGATION HOPS</text>
+ <path d="M990 628H1136" stroke="#91d3bf" stroke-width="2"/>
+</g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">One Go binary across six Kubernetes deployments versus Helm and CRD operator sprawl</title>
+<desc id="art-desc">Architecture diagram showing one compiled Paprika Go binary running as six independently scaled Kubernetes deployments sharing one CRD schema and Helm chart, eliminating version skew across delivery, rendering, webhooks, streaming, gateway, and Insights.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1b3247"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#9bbbed" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">24 / MODULAR MONOLITH</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / DEPLOYMENT ROLES</text>
+
+ <text x="64" y="154" font-size="13" letter-spacing="3" fill="#9cc4e0">ONE VERSIONED GO BINARY &amp; HELM CHART · SIX ISOLATED KUBERNETES DEPLOYMENTS</text>
+
+ <!-- Shared top binary rail -->
+ <rect x="64" y="176" width="1072" height="52" fill="#183044" stroke="#91d3bf" stroke-width="2"/>
+ <circle cx="90" cy="202" r="6" fill="#E94B2E"/>
+ <text x="110" y="207" font-size="14" font-weight="700" letter-spacing="1.8" fill="#eef6fc">ghcr.io/paprikacd/paprika · ONE IMMUTABLE SHA256 DIGEST · ONE CRD SCHEMA (v1beta1)</text>
+
+ <!-- 6 Deployment Role Boxes (2 rows of 3) -->
+ <rect x="64" y="252" width="340" height="106" fill="#152b3d" stroke="#8bb4ce" stroke-width="1.6"/>
+ <text x="84" y="280" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">01 · --mode=operator</text>
+ <text x="84" y="308" font-size="18" font-weight="700" fill="#eef6fc">controller-manager</text>
+ <text x="84" y="336" font-size="13" fill="#c0d7e8">Leader-elected CRD reconciliation (~165 MiB)</text>
+
+ <rect x="430" y="252" width="340" height="106" fill="#152b3d" stroke="#8bb4ce" stroke-width="1.6"/>
+ <text x="450" y="280" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">02 · --mode=repo-server</text>
+ <text x="450" y="308" font-size="18" font-weight="700" fill="#eef6fc">repo-server</text>
+ <text x="450" y="336" font-size="13" fill="#c0d7e8">Isolated Git mirrors, Helm &amp; Kustomize (~53 MiB)</text>
+
+ <rect x="796" y="252" width="340" height="106" fill="#152b3d" stroke="#8bb4ce" stroke-width="1.6"/>
+ <text x="816" y="280" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">03 · --mode=webhook</text>
+ <text x="816" y="308" font-size="18" font-weight="700" fill="#eef6fc">webhook-receiver</text>
+ <text x="816" y="336" font-size="13" fill="#c0d7e8">Edge Git push ingestion isolated (~21 MiB)</text>
+
+ <rect x="64" y="378" width="340" height="106" fill="#152b3d" stroke="#e8b86d" stroke-width="1.6"/>
+ <text x="84" y="406" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3d49b">04 · --mode=api</text>
+ <text x="84" y="434" font-size="18" font-weight="700" fill="#eef6fc">api-server + Stream</text>
+ <text x="84" y="462" font-size="13" fill="#c0d7e8">One Line UI, RPC, Stream &amp; /mcp (~82 MiB)</text>
+
+ <rect x="430" y="378" width="340" height="106" fill="#152b3d" stroke="#91d3bf" stroke-width="1.6"/>
+ <text x="450" y="406" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">05 · --mode=observability-gateway</text>
+ <text x="450" y="434" font-size="18" font-weight="700" fill="#eef6fc">observability-gateway</text>
+ <text x="450" y="462" font-size="13" fill="#c0d7e8">Caller RBAC, Secret creds &amp; /observe/mcp</text>
+
+ <rect x="796" y="378" width="340" height="106" fill="#152b3d" stroke="#91d3bf" stroke-width="1.6"/>
+ <text x="816" y="406" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">06 · INSIGHTS SERVICE</text>
+ <text x="816" y="434" font-size="18" font-weight="700" fill="#eef6fc">insights + native render</text>
+ <text x="816" y="462" font-size="13" fill="#c0d7e8">36 charts, ETag store &amp; Go PNG (~31 MiB)</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">ZERO VERSION SKEW</text>
+  <text x="348" y="556">INDEPENDENT SCALING</text>
+  <text x="648" y="556">ONE HELM UPGRADE</text>
+  <text x="920" y="556">ISOLATED BLAST RADIUS</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">ARCHITECTURE / SINGLE BINARY / SIX DEPLOYMENT ROLES / KUBERNETES</text>
+ <path d="M990 628H1136" stroke="#9bbbed" stroke-width="2"/>
+</g>
+</svg>

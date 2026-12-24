@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Black-Box Flight Recorder for evicted Kubernetes pods and disappearing Events</title>
+<desc id="art-desc">Timeline diagram illustrating how Kubernetes evicts pods and expires Events while Paprika's Black-Box Flight Recorder freezes a T0 minus 120 second pre-window plus post-incident stderr logs and full YAML snapshots into a pin-safe gzip LRU capsule.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0F1115"/><stop offset=".6" stop-color="#171F2A"/><stop offset="1" stop-color="#0F1115"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".7" stroke-opacity=".12"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".4"/>
+<path d="M64 60H120M1088 60H1136" stroke="#E94B2E" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">22 / FORENSIC STREAMING</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / FLIGHT RECORDER</text>
+
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#F0603F">CAPTURE VANISHING POD LOGS &amp; K8S EVENTS BEFORE EVICTION</text>
+
+ <!-- Continuous horizontal timeline -->
+ <path d="M64 252H1136" stroke="#4d708c" stroke-width="2"/>
+ <rect x="144" y="216" width="356" height="72" fill="#162b3d" stroke="#8bb4ce" stroke-width="1.6"/>
+ <text x="166" y="246" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">PRE-WINDOW (T0 - 120s)</text>
+ <text x="166" y="272" font-size="14" fill="#eef6fc">Buffered Events, CRD status &amp; stderr</text>
+
+ <!-- T0 Trigger marker -->
+ <circle cx="548" cy="252" r="16" fill="#E94B2E" fill-opacity=".24"/>
+ <circle cx="548" cy="252" r="8" fill="#E94B2E"/>
+ <text x="548" y="204" font-size="12.5" font-weight="700" letter-spacing="1.5" text-anchor="middle" fill="#F0603F">T0 · OOM / CEL TRIGGER</text>
+
+ <rect x="596" y="216" width="268" height="72" fill="#162b3d" stroke="#e8b86d" stroke-width="1.6"/>
+ <text x="618" y="246" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3d49b">POST-WINDOW CAPTURE</text>
+ <text x="618" y="272" font-size="14" fill="#eef6fc">Final stderr + YAML snapshot</text>
+
+ <path d="M864 252H910" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+ <path d="M898 244l12 8-12 8" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+
+ <rect x="914" y="208" width="222" height="88" fill="#16332e" stroke="#91d3bf" stroke-width="2"/>
+ <text x="934" y="238" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">SEALED CAPSULE</text>
+ <text x="934" y="264" font-size="15.5" font-weight="700" fill="#eef6fc">~9.3x Gzip LRU</text>
+ <text x="934" y="284" font-size="12" fill="#b7e2d4">Pin-safe · UI / CLI / MCP</text>
+
+ <!-- Bottom contrast cards -->
+ <rect x="64" y="346" width="516" height="148" fill="#211a1e" stroke="#c97b63" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="88" y="378" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f0a891">WITHOUT A FLIGHT RECORDER</text>
+ <text x="88" y="410" font-size="14" fill="#e6cdd0">ReplicaSet scales down or node evicts crashing pod</text>
+ <text x="88" y="436" font-size="14" fill="#e6cdd0">kubectl logs --previous returns NotFound; Events expire in 1h</text>
+ <text x="88" y="464" font-size="13" font-weight="700" fill="#f0a891">Postmortems guess at root cause from incomplete logs</text>
+
+ <rect x="620" y="346" width="516" height="148" fill="#162b3d" stroke="#91d3bf" stroke-width="1.8"/>
+ <text x="644" y="378" font-size="12.5" font-weight="700" letter-spacing="2" fill="#91d3bf">WITH PAPRIKA FLIGHT RECORDER</text>
+ <text x="644" y="410" font-size="14" fill="#eef6fc">AttentionTracker attaches log tailing automatically on HOT spike</text>
+ <text x="644" y="436" font-size="14" fill="#eef6fc">OpenAPI v3 CEL triggers watch CRDs via lightweight metadata</text>
+ <text x="644" y="464" font-size="13" font-weight="700" fill="#91d3bf">Pinned capsule links directly to Release SHA &amp; Insights</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">HOT 5m · WARM 30m RING</text>
+  <text x="374" y="556">OPENAPI V3 CEL RULES</text>
+  <text x="676" y="556">PIN-AWARE GZIP LRU</text>
+  <text x="944" y="556">ZERO LOST STDERR</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">OPERATIONS / BLACK-BOX FLIGHT RECORDER / EVICTED POD FORENSICS</text>
+ <path d="M990 628H1136" stroke="#E94B2E" stroke-width="2"/>
+</g>
+</svg>
