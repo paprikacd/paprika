@@ -90,7 +90,7 @@ export function describe(chart: WallChart) {
 }
 
 /** The looks of the console's style studio, each with the first colours of its palette. */
-export const looks = STYLE_LOOKS.map(({ id, label, patch }) => ({ id, label, colours: [0, 1, 2].map(slot => seriesHex(slot, 'light', patch.palette)) }));
+export const looks = STYLE_LOOKS.map(({ id, label, patch }) => ({ id, label, colours: [0, 1, 2].map(slot => seriesHex(slot, 'light', patch.palette ?? undefined)) }));
 
 export { mountDashboard } from './dashboard';
 

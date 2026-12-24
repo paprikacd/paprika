@@ -186,10 +186,14 @@ async function switchTheme(page, theme) {
   await page.waitForFunction((expected) => document.documentElement.dataset.theme === expected, theme);
 }
 
-// Charts draw in the page after their code has arrived. None of them may end in an error.
+// Charts draw in the page after their code has arrived: a chart has drawn once its frame is no longer busy. None may end in an error.
 async function chartsDraw(scope, least) {
-  const drawn = scope.locator('[data-widget-id]').filter({ has: scope.page().locator('svg, table, li, canvas, strong') });
-  await drawn.nth(least - 1).waitFor({ state: 'visible', timeout: 30000 });
+  const frames = scope.locator('[data-widget-id]');
+  await frames.nth(least - 1).waitFor({ state: 'visible', timeout: 30000 });
+  const loading = scope.locator('[data-widget-id] [aria-busy="true"]');
+  const until = Date.now() + 30000;
+  while (await loading.count() && Date.now() < until) await scope.page().waitForTimeout(100);
+  assert.equal(await loading.count(), 0, 'Every chart finishes loading');
   assert.equal(await scope.getByText(/Widget plugin unavailable|Could not (load|draw|query)/).count(), 0, 'Every chart draws');
 }
 

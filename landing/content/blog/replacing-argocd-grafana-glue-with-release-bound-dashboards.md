@@ -71,7 +71,7 @@ Unify the read path first, then coexist cleanly beside Argo CD or Flux per names
 <Card eyebrow="Blog · Workbenches" title="Correlated logs, differential profiling & costs" href="truthful-investigation-workbenches-logs-profiles-and-costs.md" cta="Read article">
 See exact-ID Loki log pivots, Tempo span waterfalls, Pyroscope flamegraphs, and OpenCost windows.
 </Card>
-<Card eyebrow="Compare · Argo CD" title="Paprika vs Argo CD" href="../../compare/argocd/" cta="Compare tradeoffs">
+<Card eyebrow="Compare · Argo CD" title="Paprika vs Argo CD" href="/paprika/compare/argocd/" cta="Compare tradeoffs">
 Factual breakdown of diffing, built-in pipelines, progressive delivery, and integrated observability.
 </Card>
 </CardGrid>
