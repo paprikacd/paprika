@@ -1165,6 +1165,306 @@
         "alt": "Technical architecture artwork showing 100 Kubernetes clusters streaming protobuf built-ins and on-demand CRD metadata into Paprika's Activity Horizon, feeding the Black-Box Flight Recorder, CEL CRD triggers, Rollout Guardian, and a 60fps Web Worker console.",
         "caption": "Activity-driven multi-cluster streaming turns noisy cluster feeds into bounded forensic capsules, live CRD triggers, and real-time rollout safety."
       }
+    },
+    {
+      "slug": "the-case-for-monolith-platform-orchestration",
+      "title": "The case for monolith platform orchestration: why stitching six Kubernetes tools together breaks down",
+      "description": "Why a modular monolith Kubernetes control plane sharing one CRD model, RBAC boundary, and navigation graph beats stitched micro-tool sprawl without storage lock-in.",
+      "category": "Architecture",
+      "date": "2026-12-24T02:00:00Z",
+      "source": "landing/content/blog/the-case-for-monolith-platform-orchestration.md",
+      "image": {
+        "src": "article-images/unified-control-plane.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/unified-control-plane-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "One modular monolith control plane built on shared Kubernetes CRDs and six independently scaled roles connecting to open telemetry and traffic backends.",
+        "caption": "Consolidate delivery, streaming, and observability navigation on one CRD model while keeping Prometheus, Loki, Tempo, Pyroscope, OpenCost, and Istio open."
+      },
+      "cover": {
+        "src": "editorial/monolith-platform-orchestration.svg",
+        "alt": "Comparison of six stitched Kubernetes tools with duplicated RBAC and broken context against Paprika's modular monolith control plane sharing one CRD identity and navigation graph.",
+        "caption": "One Go codebase deployed as six focused roles eliminates cross-tool webhook glue, duplicated RBAC, and broken incident context."
+      }
+    },
+    {
+      "slug": "reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation",
+      "title": "Cutting TTD and TTR in Kubernetes: how consolidating delivery, alerts, and telemetry removes the navigation tax",
+      "description": "Eliminate the Kubernetes incident navigation tax and compress TTD and TTR by linking live stream anomalies, pinned releases, Flight Recorder capsules, and Insights dashboards.",
+      "category": "Operations",
+      "date": "2026-12-24T01:30:00Z",
+      "source": "landing/content/blog/reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation.md",
+      "image": {
+        "src": "article-images/ttd-ttr-incident-loop.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/ttd-ttr-incident-loop-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Unified Kubernetes incident response loop connecting activity-scored stream detection, pinned release diffs, correlated logs and dashboards, and deterministic rollback.",
+        "caption": "Shared entity identity removes copy-paste handoffs between alerts, terminal sessions, GitOps sync views, logs, and dashboards."
+      },
+      "cover": {
+        "src": "editorial/reducing-ttd-ttr-navigation.svg",
+        "alt": "Timeline comparing a fragmented six-tab Kubernetes incident triage flow against Paprika's four-step one-line navigation path from Stream anomaly to deterministic rollback.",
+        "caption": "Compressing TTD and TTR starts with preserving pre-incident evidence and cutting context switches across tools."
+      }
+    },
+    {
+      "slug": "our-journey-building-paprika-from-gitops-operator-to-unified-control-plane",
+      "title": "Building Paprika: our journey from a GitOps operator to a unified Kubernetes delivery and observability platform",
+      "description": "The engineering journey behind Paprika: separating health from drift, building 36 in-tree charts, split-audience MCP, 100-cluster protobuf streaming, and six live pprof optimization passes.",
+      "category": "Architecture",
+      "date": "2026-12-24T01:00:00Z",
+      "source": "landing/content/blog/our-journey-building-paprika-from-gitops-operator-to-unified-control-plane.md",
+      "image": {
+        "src": "article-images/platform-evolution.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/platform-evolution-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Three-stage evolution of Paprika from core GitOps delivery CRDs through truthful Insights observability and MCP to 100-cluster protobuf streaming and live pprof hardening.",
+        "caption": "Every layer in Paprika grew from a real operational gap observed on live clusters and verified with contract tests and production profiles."
+      },
+      "cover": {
+        "src": "editorial/paprika-engineering-journey.svg",
+        "alt": "Five-station engineering timeline illustrating Paprika's progression from GitOps Core and Insights through Split-Audience MCP, Paprika Stream, and live pprof hardening on One Line.",
+        "caption": "From core GitOps CRDs to six live pprof hardening passes and the One Line console."
+      }
+    },
+    {
+      "slug": "platform-engineering-tool-sprawl-consolidation-playbook",
+      "title": "The Kubernetes tool-sprawl consolidation playbook: unifying CD, rollouts, and observability without a risky big-bang rewrite",
+      "description": "A four-phase platform engineering playbook to audit navigation hops, unify read-only telemetry first, coexist safely beside Argo CD or Flux, and prove TTD and TTR gains.",
+      "category": "Operations",
+      "date": "2026-12-24T00:30:00Z",
+      "source": "landing/content/blog/platform-engineering-tool-sprawl-consolidation-playbook.md",
+      "image": {
+        "src": "article-images/unified-control-plane.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/unified-control-plane-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Phased consolidation onto one modular Kubernetes control plane while preserving existing telemetry stores and safe namespace boundaries.",
+        "caption": "Unify read-only observability and streaming first, then migrate delivery per namespace with opt-in pruning and measured TTD/TTR checkpoints."
+      },
+      "cover": {
+        "src": "editorial/tool-sprawl-consolidation-playbook.svg",
+        "alt": "Four-phase consolidation roadmap: audit navigation hops, unify the read path on existing stores, migrate delivery beside Argo CD or Flux, and measure TTD and TTR before retiring legacy UIs.",
+        "caption": "Consolidate Kubernetes tool sprawl incrementally without dual-reconciler fights or big-bang migration risk."
+      }
+    },
+    {
+      "slug": "kubernetes-mcp-security-split-audience-oauth-rbac",
+      "title": "Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens",
+      "description": "Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification.",
+      "category": "Security",
+      "date": "2026-12-24T04:00:00Z",
+      "source": "landing/content/blog/kubernetes-mcp-security-split-audience-oauth-rbac.md",
+      "image": {
+        "src": "article-images/split-audience-mcp.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/split-audience-mcp-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Split-audience OAuth 2.1 MCP security model separating Fleet /mcp and Observe /observe/mcp under caller-delegated Kubernetes RBAC.",
+        "caption": "Separate telemetry reads from cluster mutations at the OAuth audience layer so AI agents never outrun human RBAC."
+      },
+      "cover": {
+        "src": "editorial/kubernetes-mcp-security.svg",
+        "alt": "Security comparison contrasting a static cluster-admin agent token against Paprika's split-audience OAuth 2.1 PKCE MCP endpoints (/mcp and /observe/mcp) enforcing caller-delegated RBAC.",
+        "caption": "Prompts are not security boundaries: separate OAuth audiences and caller RBAC enforce least privilege by default."
+      }
+    },
+    {
+      "slug": "replacing-argocd-grafana-glue-with-release-bound-dashboards",
+      "title": "Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards",
+      "description": "Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place.",
+      "category": "Observability",
+      "date": "2026-12-24T03:30:00Z",
+      "source": "landing/content/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards.md",
+      "image": {
+        "src": "article-images/dashboard-authoring.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/dashboard-authoring-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Declarative chain from live provider discovery to saved queries, release-bound Insights dashboards, and automated freshness and layout verification.",
+        "caption": "Bind truthful dashboards directly to Applications with covers selectors and exact-ETag history without migrating away from Prometheus or Loki."
+      },
+      "cover": {
+        "src": "editorial/release-bound-dashboards.svg",
+        "alt": "Architecture flow linking Kubernetes Application and pinned Release SHA through covers selector rules to truthful Paprika Insights boards with 9 explicit coverage states and exact-ID correlation.",
+        "caption": "Declarative covers rules and explicit data coverage replace hand-maintained Grafana deep links and misleading flat zeroes."
+      }
+    },
+    {
+      "slug": "profiling-a-go-kubernetes-operator-six-pprof-passes",
+      "title": "Profiling a production Go Kubernetes operator: six live pprof passes that cut RSS by 70%",
+      "description": "Real production pprof lessons from hardening Paprika on live VKE: cutting controller RSS from 592-732 MiB to 165 MiB, zero-alloc diffing, >100x faster CEL probes, and fixing the ResourceVersion=0 Limit:1 trap.",
+      "category": "Architecture",
+      "date": "2026-12-24T03:00:00Z",
+      "source": "landing/content/blog/profiling-a-go-kubernetes-operator-six-pprof-passes.md",
+      "image": {
+        "src": "article-images/operator-pprof-hardening.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/operator-pprof-hardening-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Three-stage live pprof workflow for Go Kubernetes operators: measure steady-state allocations on live clusters, eliminate hot-path copies and pagination traps, and lock gains with benchmarks.",
+        "caption": "Live 50-minute pprof captures expose controller allocation traps that isolated synthetic microbenchmarks miss."
+      },
+      "cover": {
+        "src": "editorial/go-operator-pprof-hardening.svg",
+        "alt": "Measured performance scorecard across six live pprof passes showing 70 percent lower controller RSS, 79 percent lower allocation churn, over 100x faster CEL evaluation, zero-alloc diffing, and 98.1 percent fewer PNG render allocations.",
+        "caption": "Six live production pprof passes cut controller RSS by 70% and allocation churn by 79% on Omega VKE."
+      }
+    },
+    {
+      "slug": "isolated-kubernetes-sandboxes-for-ci-and-ai-agents",
+      "title": "Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents",
+      "description": "Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping.",
+      "category": "Operations",
+      "date": "2026-12-24T02:30:00Z",
+      "source": "landing/content/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents.md",
+      "image": {
+        "src": "article-images/sandbox-execution-fencing.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/sandbox-execution-fencing-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Opt-in isolated sandbox execution workflow showing AppProject policy and quotas, lease-fenced SandboxRun dispatch, and UID orphan sweeping while keeping Kubernetes Jobs as default.",
+        "caption": "Route untrusted CI and AI agent workloads into fenced sandboxes with fail-closed capability negotiation and spend caps."
+      },
+      "cover": {
+        "src": "editorial/isolated-kubernetes-sandboxes.svg",
+        "alt": "Architecture diagram of Paprika's opt-in Sandbox Execution Control Plane showing native Kubernetes Jobs as default alongside AppProject-governed, lease-fenced Sandbox and SandboxRun execution.",
+        "caption": "Opt-in annotations fence untrusted execution outside shared cluster nodes without slowing down routine Jobs."
+      }
+    },
+    {
+      "slug": "designing-one-line-operational-console-zero-card-clutter",
+      "title": "Designing an operational Kubernetes console as one line: why quiet UIs beat noisy card-grid dashboards",
+      "description": "How Paprika's Signal Line design system eliminates decorative card grids, keeps healthy workloads quiet, reserves paprika red for live state, and speeds up visual incident triage.",
+      "category": "Architecture",
+      "date": "2026-12-24T06:00:00Z",
+      "source": "landing/content/blog/designing-one-line-operational-console-zero-card-clutter.md",
+      "image": {
+        "src": "article-images/one-line-console.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/one-line-console-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Paprika One Line console design system: ink and paper surface, paprika red strictly for live state, shared Line components, and honest missing-data rendering.",
+        "caption": "Keep healthy workloads quiet on crisp horizontal rules so degraded releases and active rollouts stand out immediately."
+      },
+      "cover": {
+        "src": "editorial/one-line-console-design.svg",
+        "alt": "Signal Line diagram showing one continuous route from commit to healthy workload with one paprika red live stop and three rule-separated columns explaining quiet-when-well operational UX.",
+        "caption": "Signal Line tokens, shape-plus-colour-plus-word status marks, and zero card-shadow clutter cut cognitive load during incidents."
+      }
+    },
+    {
+      "slug": "canary-rollback-automation-gateway-api-istio-prometheus",
+      "title": "Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis",
+      "description": "Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks.",
+      "category": "Operations",
+      "date": "2026-12-24T05:30:00Z",
+      "source": "landing/content/blog/canary-rollback-automation-gateway-api-istio-prometheus.md",
+      "image": {
+        "src": "article-images/canary-rollback-gate.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/canary-rollback-gate-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Fail-closed Kubernetes canary rollout flow showing Gateway API and Istio weight shifting, Prometheus and live stream verification, and deterministic pinned-SHA rollback.",
+        "caption": "Treat missing Prometheus scrapes and zero-traffic windows as explicit halts instead of fake healthy passes."
+      },
+      "cover": {
+        "src": "editorial/canary-rollback-automation.svg",
+        "alt": "Progressive canary rollback workflow contrasting a healthy 10 percent step, a fail-closed 25 percent halt on error spike or empty metrics, and deterministic rollback to the pinned prior Release SHA.",
+        "caption": "Combine Istio or Gateway API traffic shifting with fail-closed Prometheus gates and streaming RolloutGuardian."
+      }
+    },
+    {
+      "slug": "multi-cluster-ring-promotions-without-blast-radius-contagion",
+      "title": "Multi-cluster Kubernetes ring promotions: shipping one pinned SHA across clusters without fleet-wide contagion",
+      "description": "Eliminate branch-per-cluster promotion skew and simultaneous fleet outages by advancing one immutable SHA-pinned Release across sequential cluster rings guarded by Fleet Contagion Radar.",
+      "category": "Operations",
+      "date": "2026-12-24T05:00:00Z",
+      "source": "landing/content/blog/multi-cluster-ring-promotions-without-blast-radius-contagion.md",
+      "image": {
+        "src": "article-images/ring-contagion-breaker.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/ring-contagion-breaker-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Multi-cluster promotion flow showing one pinned commit SHA advancing across dev, staging, and production rings protected by AppProject boundaries and Fleet Contagion Radar.",
+        "caption": "Pin the commit SHA once and isolate regional failure domains so anomalies halt downstream promotion rings early."
+      },
+      "cover": {
+        "src": "editorial/multi-cluster-ring-promotions.svg",
+        "alt": "Three-ring multi-cluster promotion topology across staging, prod Wave A, and multi-cloud VKE, GKE, EKS, and AKS clusters with an armed wave circuit-breaker preventing fleet contagion.",
+        "caption": "Advance one immutable SHA across direct and satellite clusters while Fleet Contagion Radar isolates blast radius."
+      }
+    },
+    {
+      "slug": "kubernetes-drift-detection-and-safe-opt-in-pruning",
+      "title": "Kubernetes GitOps drift detection and safe opt-in pruning: why auto-prune causes production outages",
+      "description": "How Paprika's API-group-qualified ScalableDiffEngine detects drift continuously at zero allocation while keeping syncOptions.prune false by default with explicit allowlists and annotation locks.",
+      "category": "Architecture",
+      "date": "2026-12-24T04:30:00Z",
+      "source": "landing/content/blog/kubernetes-drift-detection-and-safe-opt-in-pruning.md",
+      "image": {
+        "src": "article-images/deployment.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/deployment-mobile.png",
+          "width": 600,
+          "height": 910
+        },
+        "alt": "Kubernetes GitOps desired-vs-observed reconciliation loop comparing rendered manifests against live cluster resources before opt-in pruning.",
+        "caption": "Separate continuous API-group-qualified drift detection from explicit, previewed opt-in pruning to prevent accidental production deletions."
+      },
+      "cover": {
+        "src": "editorial/drift-detection-safe-pruning.svg",
+        "alt": "Comparison of blind auto-prune outage hazards against Paprika's four opt-in pruning guardrails: prune false default, label and annotation locks, API-group diff keys, and explicit cluster-scoped allowlist.",
+        "caption": "Opt-in pruning, paprika.io/prune locks, and cluster-scoped allowlists stop empty renders from wiping live clusters."
+      }
     }
   ],
   "comparisons": [

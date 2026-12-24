@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Monolith platform orchestration vs fragmented Kubernetes tool sprawl</title>
+<desc id="art-desc">Architecture comparison showing six disconnected Kubernetes tools with duplicated RBAC and broken context on the left versus Paprika's modular monolith control plane sharing one CRD identity model across delivery, observability, streaming, and MCP on the right.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1b3247"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#9bbbed" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">10 / PLATFORM ARCHITECTURE</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / ENGINEERING</text>
+
+ <!-- Left side: Fragmented 6-tool sprawl -->
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#f0a891">STITCHED MICRO-TOOL SPRAWL</text>
+
+ <rect x="64" y="176" width="184" height="84" fill="#1b2c3d" stroke="#c97b63" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="82" y="206" font-size="12" letter-spacing="1.5" fill="#f0a891">TOOL 01 · SYNC</text>
+ <text x="82" y="232" font-size="16" font-weight="700" fill="#eef6fc">GitOps Controller</text>
+ <text x="82" y="250" font-size="11.5" fill="#9eb8c9">Own RBAC · No telemetry</text>
+
+ <rect x="264" y="176" width="184" height="84" fill="#1b2c3d" stroke="#c97b63" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="282" y="206" font-size="12" letter-spacing="1.5" fill="#f0a891">TOOL 02 · ROLLOUTS</text>
+ <text x="282" y="232" font-size="16" font-weight="700" fill="#eef6fc">Canary Operator</text>
+ <text x="282" y="250" font-size="11.5" fill="#9eb8c9">Separate CRDs · Siloed UI</text>
+
+ <rect x="64" y="282" width="184" height="84" fill="#1b2c3d" stroke="#c97b63" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="82" y="312" font-size="12" letter-spacing="1.5" fill="#f0a891">TOOL 03 · CI RUNNER</text>
+ <text x="82" y="338" font-size="16" font-weight="700" fill="#eef6fc">Pipeline Engine</text>
+ <text x="82" y="356" font-size="11.5" fill="#9eb8c9">Webhook glue · No drift</text>
+
+ <rect x="264" y="282" width="184" height="84" fill="#1b2c3d" stroke="#c97b63" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="282" y="312" font-size="12" letter-spacing="1.5" fill="#f0a891">TOOL 04 · METRICS</text>
+ <text x="282" y="338" font-size="16" font-weight="700" fill="#eef6fc">Dashboard Silo</text>
+ <text x="282" y="356" font-size="11.5" fill="#9eb8c9">No pinned Release SHA</text>
+
+ <rect x="64" y="388" width="184" height="84" fill="#1b2c3d" stroke="#c97b63" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="82" y="418" font-size="12" letter-spacing="1.5" fill="#f0a891">TOOL 05 · LOGS</text>
+ <text x="82" y="444" font-size="16" font-weight="700" fill="#eef6fc">Ad-hoc Log Search</text>
+ <text x="82" y="462" font-size="11.5" fill="#9eb8c9">Copy-paste pod names</text>
+
+ <rect x="264" y="388" width="184" height="84" fill="#1b2c3d" stroke="#c97b63" stroke-width="1.5" stroke-dasharray="6 4"/>
+ <text x="282" y="418" font-size="12" letter-spacing="1.5" fill="#f0a891">TOOL 06 · SCRIPTS</text>
+ <text x="282" y="444" font-size="16" font-weight="700" fill="#eef6fc">Glue &amp; Alert Bots</text>
+ <text x="282" y="462" font-size="11.5" fill="#9eb8c9">6 auth domains · Fragile</text>
+
+ <!-- Tangled dashed connectors between silos -->
+ <path d="M248 218H264M156 260V282M356 260V282M248 324H264M156 366V388M356 366V388M248 430H264" fill="none" stroke="#c97b63" stroke-width="1.4" stroke-dasharray="4 4"/>
+ <text x="64" y="508" font-size="13" fill="#f0a891">6 auth models · 6 UIs · integration burden on on-call</text>
+
+ <!-- Center divider arrow -->
+ <path d="M478 324H544" fill="none" stroke="#e8b86d" stroke-width="2.6"/>
+ <path d="M532 314l13 10-13 10" fill="none" stroke="#e8b86d" stroke-width="2.6"/>
+
+ <!-- Right side: Paprika Modular Monolith -->
+ <text x="572" y="156" font-size="13" letter-spacing="3" fill="#91d3bf">PAPRIKA MODULAR MONOLITH CONTROL PLANE</text>
+ <rect x="572" y="176" width="564" height="310" fill="#1c354c" stroke="#91d3bf" stroke-width="2.2"/>
+ <path d="M572 224H1136" stroke="#6c93b0"/>
+ <circle cx="596" cy="200" r="5" fill="#91d3bf"/>
+ <text x="610" y="205" font-size="12.5" font-weight="700" letter-spacing="1.4" fill="#e9f5fd">ONE BINARY · ONE CRD SYSTEM OF RECORD · ONE RBAC MODEL</text>
+
+ <!-- 4 cohesive modules inside the modular monolith -->
+ <rect x="594" y="242" width="252" height="96" fill="#152b3d" stroke="#8bb4ce" stroke-width="1.5"/>
+ <text x="612" y="268" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">DELIVERY &amp; ROLLOUTS</text>
+ <text x="612" y="294" font-size="16" font-weight="700" fill="#eef6fc">Application · Release · Stage</text>
+ <text x="612" y="318" font-size="11.5" fill="#b7d2e5">Pinned SHAs · Canary · Blue-Green · Drift</text>
+
+ <rect x="862" y="242" width="252" height="96" fill="#152b3d" stroke="#91d3bf" stroke-width="1.5"/>
+ <text x="880" y="268" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">INSIGHTS &amp; GATEWAY</text>
+ <text x="880" y="294" font-size="16" font-weight="700" fill="#eef6fc">Dashboards &amp; Workbenches</text>
+ <text x="880" y="318" font-size="11.5" fill="#b7d2e5">36 charts · Exact-ID logs · Traces · Cost</text>
+
+ <rect x="594" y="354" width="252" height="96" fill="#152b3d" stroke="#e8b86d" stroke-width="1.5"/>
+ <text x="612" y="380" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3d49b">PAPRIKA STREAM</text>
+ <text x="612" y="406" font-size="16" font-weight="700" fill="#eef6fc">Protobuf + Flight Recorder</text>
+ <text x="612" y="430" font-size="12.5" fill="#b7d2e5">CEL CRD triggers · Rollout Guardian</text>
+
+ <rect x="862" y="354" width="252" height="96" fill="#152b3d" stroke="#8bb4ce" stroke-width="1.5"/>
+ <text x="880" y="380" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">GOVERNED MCP &amp; CONSOLE</text>
+ <text x="880" y="406" font-size="16" font-weight="700" fill="#eef6fc">One Line UI + Split OAuth</text>
+ <text x="880" y="430" font-size="11.5" fill="#b7d2e5">/mcp + /observe/mcp · Caller RBAC</text>
+
+ <!-- Open backend strip -->
+ <text x="572" y="514" font-size="13" fill="#91d3bf">Plugs into your open backends: Prometheus · Loki · Tempo · Pyroscope · OpenCost · Istio · Gateway API</text>
+
+ <!-- Bottom summary strip -->
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="558">ONE GO BINARY · 6 ROLES</text>
+  <text x="358" y="558">SHARED CRD IDENTITY</text>
+  <text x="652" y="558">ZERO DATA LOCK-IN</text>
+  <text x="904" y="558">ONE NAVIGATION GRAPH</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">ARCHITECTURE / MODULAR MONOLITH / PLATFORM ORCHESTRATION</text>
+ <path d="M990 628H1136" stroke="#9bbbed" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>

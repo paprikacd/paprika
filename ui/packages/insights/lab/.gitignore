@@ -4,3 +4,4 @@ dist/
 .openai/local/
 *.log
 coverage/
+dist-wall/

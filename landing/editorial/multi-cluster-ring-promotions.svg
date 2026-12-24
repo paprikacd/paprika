@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Multi-cluster Kubernetes ring promotions without fleet-wide contagion</title>
+<desc id="art-desc">Multi-cluster promotion pipeline showing one pinned Git commit SHA advancing sequentially through Ring 0 Dev, Ring 1 Staging, and Ring 2 Production clusters across Vultr, GKE, EKS, and AKS while Paprika Stream Fleet Contagion Radar trips a wave circuit-breaker before anomalies spread.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1b3247"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#91d3bf" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">20 / MULTI-CLUSTER RINGS</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / FLEET DELIVERY</text>
+
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#91d3bf">ONE PINNED COMMIT SHA · SEQUENTIAL FAILURE DOMAINS · WAVE CIRCUIT-BREAKERS</text>
+
+ <!-- Ring 0 -->
+ <rect x="64" y="182" width="318" height="296" fill="#172d40" stroke="#91d3bf" stroke-width="1.8"/>
+ <text x="86" y="214" font-size="12.5" font-weight="700" letter-spacing="2" fill="#91d3bf">RING 0 · CANARY CLUSTER</text>
+ <text x="86" y="246" font-size="21" font-weight="700" fill="#eef6fc">Staging / Internal</text>
+ <path d="M86 266H360" stroke="#4d708c"/>
+ <text x="86" y="298" font-size="13.5" fill="#c0d7e8">Pinned SHA: 3333f784</text>
+ <text x="86" y="324" font-size="13.5" fill="#c0d7e8">Mode: in-cluster / direct</text>
+ <text x="86" y="350" font-size="13.5" fill="#91d3bf">Health + Drift + SLO gate</text>
+ <text x="86" y="384" font-size="13" fill="#b7d2e5">No branch re-resolution on</text>
+ <text x="86" y="408" font-size="13" fill="#b7d2e5">promotion to downstream rings</text>
+ <rect x="86" y="428" width="274" height="32" fill="#112232" stroke="#91d3bf"/>
+ <text x="118" y="449" font-size="12" font-weight="700" fill="#91d3bf">GATE PASSED · PROMOTE SHA</text>
+
+ <!-- Arrow 1 -->
+ <path d="M382 330H434" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+ <path d="M422 322l12 8-12 8" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+
+ <!-- Ring 1 -->
+ <rect x="438" y="182" width="318" height="296" fill="#172d40" stroke="#e8b86d" stroke-width="1.8"/>
+ <text x="460" y="214" font-size="12.5" font-weight="700" letter-spacing="2" fill="#f3d49b">RING 1 · PROD WAVE A</text>
+ <text x="460" y="246" font-size="21" font-weight="700" fill="#eef6fc">Regional Cluster 1</text>
+ <path d="M460 266H734" stroke="#7d643d"/>
+ <text x="460" y="298" font-size="13.5" fill="#c0d7e8">Exact same SHA: 3333f784</text>
+ <text x="460" y="324" font-size="13.5" fill="#c0d7e8">Mode: direct / satellite agent</text>
+ <text x="460" y="350" font-size="13.5" fill="#f3d49b">AppProject tenancy quotas</text>
+ <text x="460" y="384" font-size="13" fill="#b7d2e5">Fleet Contagion Radar watches</text>
+ <text x="460" y="408" font-size="13" fill="#b7d2e5">live protobuf events &amp; logs</text>
+ <rect x="460" y="428" width="274" height="32" fill="#2a1d20" stroke="#E94B2E"/>
+ <text x="478" y="449" font-size="12" font-weight="700" fill="#F0603F">WAVE BREAKER ARMED ON ANOMALY</text>
+
+ <!-- Arrow 2 (gated) -->
+ <path d="M756 330H808" fill="none" stroke="#e8b86d" stroke-width="2.4" stroke-dasharray="6 4"/>
+ <path d="M796 322l12 8-12 8" fill="none" stroke="#e8b86d" stroke-width="2.4"/>
+
+ <!-- Ring 2 -->
+ <rect x="812" y="182" width="324" height="296" fill="#172d40" stroke="#8bb4ce" stroke-width="1.8"/>
+ <text x="834" y="214" font-size="12.5" font-weight="700" letter-spacing="2" fill="#9cc4e0">RING 2 · PROD FLEET</text>
+ <text x="834" y="246" font-size="21" font-weight="700" fill="#eef6fc">VKE · GKE · EKS · AKS</text>
+ <path d="M834 266H1114" stroke="#4d708c"/>
+ <text x="834" y="298" font-size="13.5" fill="#c0d7e8">Auto-detected cloud provider</text>
+ <text x="834" y="324" font-size="13.5" fill="#c0d7e8">Provider API enrichment never</text>
+ <text x="834" y="350" font-size="13.5" fill="#c0d7e8">blocks cluster health phase</text>
+ <text x="834" y="384" font-size="13" fill="#b7d2e5">Protected when Wave A trips</text>
+ <text x="834" y="408" font-size="13" fill="#b7d2e5">circuit-breaker or manual hold</text>
+ <rect x="834" y="428" width="280" height="32" fill="#112232" stroke="#8bb4ce"/>
+ <text x="858" y="449" font-size="12" font-weight="700" fill="#9cc4e0">BLAST RADIUS ISOLATED TO RING 1</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">IMMUTABLE SHA PINS</text>
+  <text x="352" y="556">DIRECT + SATELLITE</text>
+  <text x="646" y="556">CONTAGION RADAR</text>
+  <text x="920" y="556">MULTI-CLOUD CRDS</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">MULTI-CLUSTER / RING PROMOTIONS / BLAST-RADIUS ISOLATION</text>
+ <path d="M990 628H1136" stroke="#91d3bf" stroke-width="2"/>
+</g>
+</svg>

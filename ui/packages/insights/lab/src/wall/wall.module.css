@@ -1,0 +1,20 @@
+/* The product's shell fills a window; a chart on the wall fills its box. */
+.chart {
+  display: block;
+  height: 100%;
+  min-height: 0;
+  background: transparent;
+}
+.chart :global([data-testid="dashboard-canvas"]) {
+  height: 100%;
+}
+
+/* A dashboard on the page is as tall as its widgets: the page scrolls, not the viewer, and the page names it. */
+.board :global([data-insights-viewer]) {
+  height: auto !important;
+  overflow: visible !important;
+  background: transparent;
+}
+.board :global([data-density]) > header {
+  display: none;
+}

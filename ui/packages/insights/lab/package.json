@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:wall": "vite build --config vite.wall.config.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "fixtures:profiles": "node scripts/build-profile-fixtures.mjs",

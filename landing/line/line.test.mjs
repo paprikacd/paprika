@@ -1,14 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { gateFor, trailFor } from './agents.js';
-import { BOARDS } from './boards.js';
-import { coverCrop } from './breeze.js';
-import { TYPES, WALL, typeOf } from './catalogue.mjs';
-import { LOOKS, lookClass, readSeries, shortNumber } from './charts.js';
-import { renderBoards, renderTimeline, renderWall } from './render.mjs';
-import { WEIGHTS, poppyEdge, rolloutState } from './rollout.js';
-import { RANGES, clock, timelineState, valueAt, when } from './timeline.js';
+import { FIRST, GROUPS, WALL } from './catalogue.mjs';
+import { SCENES, prepare } from './fleet.js';
+import { renderWall } from './render.mjs';
+import { WEIGHTS, rolloutState, sharesSoFar } from './rollout.js';
+import { lanesAt, pack } from './wall.js';
 
 const page = (name) => readFileSync(new URL(`../${name}`, import.meta.url), 'utf8');
 
@@ -35,12 +33,29 @@ test('errors and an empty query both end in a rollback, never in a pass', () => 
   }
 });
 
-test('the poppies always have the same number of points, so the shapes can ease into each other', () => {
-  const points = (example, step) => poppyEdge(rolloutState(example, step).shares).split(',').length;
-  const sizes = new Set(['healthy', 'spike', 'empty'].flatMap((example) => WEIGHTS.map((_, step) => points(example, step))));
-  assert.equal(sizes.size, 1);
-  // The page is drawn with the same edge the script would draw first.
-  assert.ok(page('index.html').includes(`clip-path: ${poppyEdge(rolloutState('healthy', 2).shares)}`));
+test('the picture shows the canary at every step so far, and nothing of the steps to come', () => {
+  assert.deepEqual(sharesSoFar(rolloutState('healthy', 2)), [0, 0.1, 0.25, -1, -1]);
+  assert.deepEqual(sharesSoFar(rolloutState('healthy', 4)), [0, 0.1, 0.25, 0.5, 1]);
+  assert.deepEqual(sharesSoFar(rolloutState('spike', 2)), [0, 0.1, 0, -1, -1]);
+  // The page opens on the step the picture opens on.
+  assert.deepEqual(SCENES.share.share, sharesSoFar(rolloutState('healthy', 2)));
+});
+
+test('every picture on the page is a scene, with a still for each theme and screen', () => {
+  const html = page('index.html');
+  const used = [...html.matchAll(/data-fleet="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual([...used].sort(), Object.keys(SCENES).sort());
+  for (const name of used) {
+    for (const still of ['light', 'light-phone', 'dark', 'dark-phone']) {
+      const path = `line/art/fleet-${name}-${still}.webp`;
+      assert.ok(html.includes(`./${path}`) && existsSync(new URL(`../${path}`, import.meta.url)), path);
+    }
+    for (const phone of [false, true]) {
+      const [width, height] = phone ? SCENES[name].phone.size : SCENES[name].size;
+      const { toward } = prepare(name, width / height, phone);
+      assert.ok(toward.length > 2000 && toward.every(Number.isFinite), `${name} has blocks to draw`);
+    }
+  }
 });
 
 test('what the agent can do follows what it was allowed', () => {
@@ -58,65 +73,31 @@ test('what the agent can do follows what it was allowed', () => {
   for (const { text } of trailFor({ ...all, act: false })) assert.ok(page('index.html').includes(text), text);
 });
 
-test('the chart wall has a drawing, a name and a group for every chart, and no two the same', () => {
-  assert.equal(new Set(WALL.map((chart) => typeOf(chart.drawing))).size, WALL.length);
-  assert.equal(Object.keys(TYPES).length, WALL.length);
-  const used = new Set([...WALL, ...BOARDS.flatMap((board) => board.charts)].map((chart) => `${chart.drawing}.html`));
-  assert.deepEqual([...used].sort(), readdirSync(new URL('chart-drawings/', import.meta.url)).sort());
+test('the chart wall names every chart once, under a group you can filter to', () => {
+  assert.equal(new Set(WALL.map((chart) => chart.type)).size, WALL.length);
+  assert.equal(new Set(WALL.map((chart) => chart.name)).size, WALL.length);
+  assert.deepEqual([...new Set(WALL.map((chart) => chart.group))].sort(), GROUPS.map((group) => group.id).sort());
   const wall = renderWall();
-  assert.equal((wall.match(/data-enlarge/g) ?? []).length, WALL.length);
-  assert.ok(!/undefined|NaN/.test(wall + renderBoards() + renderTimeline()));
+  assert.equal((wall.match(/data-open-chart/g) ?? []).length, WALL.length);
+  assert.equal((wall.match(/data-late/g) ?? []).length, WALL.length - FIRST);
+  assert.doesNotMatch(wall, /undefined|NaN/);
 });
 
-test('drawings carry no ids or scripts that could clash when many share a page', () => {
-  for (const file of readdirSync(new URL('chart-drawings/', import.meta.url))) {
-    assert.doesNotMatch(readFileSync(new URL(`chart-drawings/${file}`, import.meta.url), 'utf8'), /\sid="|<script|\son\w+=/, file);
-  }
-});
-
-test('a colour look swaps the palette and the ramp and leaves the rest', () => {
-  const ember = LOOKS.find((look) => look.id === 'ember');
-  assert.equal(lookClass('ck pal-paprika rm-paprika sc-linear', ember), 'ck pal-ember rm-thermal sc-linear');
-  assert.equal(lookClass('ck pal-ocean fl-line', ember), 'ck pal-ember fl-line');
-});
-
-test('pointing at a chart reads the nearest sample, across midnight too', () => {
-  const series = [['p50', ' ms', [1, 2, 3]], ['p99', ' ms', [100.4, 1234.5, 30]]];
-  assert.deepEqual(readSeries(series, ['23:00', '00:00', '01:00'], 0.5), { title: '00:00', rows: [['p99', '1,235 ms'], ['p50', '2 ms']] });
-  assert.equal(readSeries(series, ['Q1', 'Q2', 'Q3'], 1).title, 'Q3');
-  assert.deepEqual([0.126, 12.4, 1234.5].map(shortNumber), ['0.13', '12', '1,235']);
-});
-
-test('the breeze crops a picture the way object-fit: cover does', () => {
-  assert.deepEqual(coverCrop(200, 100, 100, 100), [0, 0.25, 1, 0.5]);
-  assert.deepEqual(coverCrop(100, 100, 200, 100, 1), [0.5, 0, 0.5, 1]);
-});
-
-test('every signal stays inside its axis at every range, and last week has no event in it', () => {
-  for (const board of BOARDS) {
-    board.signals.forEach((signal, index) => {
-      for (const { minutes } of RANGES) {
-        for (let part = 0; part <= 50; part += 1) {
-          for (const lastWeek of [false, true]) {
-            const value = valueAt(board, index, part / 50 * minutes, { lastWeek });
-            assert.ok(Number.isFinite(value) && value >= (signal.floor ?? 0) && value <= signal.top, `${board.name}, ${signal.name}`);
-          }
+test('the wall hangs without overlaps, and nearly without gaps, at every width', () => {
+  assert.deepEqual([1264, 900, 350].map(lanesAt), [3, 2, 1]);
+  for (const lanes of [1, 2, 3]) {
+    for (const [name, charts, filled] of [['first', WALL.slice(0, FIRST), 0.95], ['all', WALL, 0.97]]) {
+      const { tiles, height } = pack(charts, lanes);
+      let area = 0;
+      tiles.forEach((tile, index) => {
+        assert.ok(tile.x >= 0 && tile.x + tile.width <= lanes && tile.height >= charts[index].height);
+        area += tile.width * (tile.height + 12);
+        for (const other of tiles.slice(0, index)) {
+          const apart = other.x >= tile.x + tile.width || tile.x >= other.x + other.width || other.y >= tile.y + tile.height || tile.y >= other.y + other.height;
+          assert.ok(apart, `${name}: ${charts[index].type} overlaps another chart`);
         }
-      }
-    });
+      });
+      assert.ok(area / (lanes * (height + 12)) > filled, `${name} in ${lanes} lanes has holes`);
+    }
   }
-  const [storefront] = BOARDS;
-  const during = (storefront.events[0].ago + storefront.events[1].ago) / 2;
-  assert.ok(valueAt(storefront, 1, during) > 300 && valueAt(storefront, 1, during, { lastWeek: true }) < 300);
-});
-
-test('the timeline shows only what happened in its range', () => {
-  const [storefront] = BOARDS;
-  assert.deepEqual(timelineState(storefront).events.map((event) => event.time), ['10:41', '14:20']);
-  assert.equal(timelineState(storefront, { range: 60 }).events.length, 0);
-  assert.match(timelineState(storefront, { range: 60 }).say, /Nothing changed in the last hour/);
-  assert.match(timelineState(storefront, { marks: false }).say, /hidden/);
-  assert.ok(timelineState(storefront, { compare: true }).signals.every((signal) => signal.lastWeek));
-  assert.equal(clock(0), '18:00');
-  assert.deepEqual([0, 1100, 2600].map((ago) => when(ago, 10080)), ['today', 'yesterday', '2 days ago']);
 });

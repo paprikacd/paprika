@@ -1,3 +1,5 @@
+import { steer } from './fleet.js';
+
 // The agent example: four switches, the gate in the picture, and what the agent can then find out and do.
 const DEFAULTS = { fleet: true, act: false, signals: true, boards: true };
 
@@ -49,7 +51,7 @@ export function initAgents() {
       card.querySelector('[role="switch"] span').textContent = on ? 'Allowed' : 'Off';
     }
     const gate = gateFor(scopes.act);
-    root.querySelector('[data-gate]').dataset.gate = gate.word;
+    steer('gate', { open: scopes.act ? 1 : 0 });
     root.querySelector('[data-gate-word]').textContent = gate.word;
     root.querySelector('[data-gate-note]').textContent = gate.note;
     root.querySelectorAll('[data-set-gate]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.setGate === gate.word)));
