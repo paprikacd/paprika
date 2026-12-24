@@ -344,11 +344,11 @@ func TestReleaseReconciler_runCanaryAnalysis(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name         string
-		checks       []pipelinesv1alpha1.AnalysisCheck
-		setupMock    func(m *releaseFakeAnalyzer)
-		wantRollback bool
-		wantErr      bool
+		name      string
+		checks    []pipelinesv1alpha1.AnalysisCheck
+		setupMock func(m *releaseFakeAnalyzer)
+		wantStop  bool
+		wantErr   bool
 	}{
 		{
 			name:   "no checks returns no rollback",
@@ -356,8 +356,8 @@ func TestReleaseReconciler_runCanaryAnalysis(t *testing.T) {
 			setupMock: func(m *releaseFakeAnalyzer) {
 				// no calls
 			},
-			wantRollback: false,
-			wantErr:      false,
+			wantStop: false,
+			wantErr:  false,
 		},
 		{
 			name: "all checks pass",
@@ -367,19 +367,19 @@ func TestReleaseReconciler_runCanaryAnalysis(t *testing.T) {
 			setupMock: func(m *releaseFakeAnalyzer) {
 				m.results = []analysis.Result{{Passed: true, Message: "OK"}}
 			},
-			wantRollback: false,
-			wantErr:      false,
+			wantStop: false,
+			wantErr:  false,
 		},
 		{
-			name: "failing check without rollback",
+			name: "failing dry-run check is only recorded",
 			checks: []pipelinesv1alpha1.AnalysisCheck{
-				{Type: "http", URL: "http://test"},
+				{Type: "http", URL: "http://test", DryRun: true},
 			},
 			setupMock: func(m *releaseFakeAnalyzer) {
-				m.results = []analysis.Result{{Passed: false, Message: "timeout"}}
+				m.results = []analysis.Result{{Passed: false, Message: "timeout", Evidence: &analysis.TypedEvidence{DryRun: true}}}
 			},
-			wantRollback: false,
-			wantErr:      false,
+			wantStop: false,
+			wantErr:  false,
 		},
 	}
 
@@ -402,13 +402,13 @@ func TestReleaseReconciler_runCanaryAnalysis(t *testing.T) {
 				},
 			}
 
-			gotRollback, err := r.runCanaryAnalysis(context.Background(), release, canaryCfg, nil, logr.Discard())
+			gotStop, err := r.runCanaryAnalysis(context.Background(), release, canaryCfg, nil, logr.Discard())
 			if (err != nil) != tc.wantErr {
 				t.Errorf("runCanaryAnalysis() error = %v, wantErr %v", err, tc.wantErr)
 				return
 			}
-			if gotRollback != tc.wantRollback {
-				t.Errorf("runCanaryAnalysis() rollback = %v, want %v", gotRollback, tc.wantRollback)
+			if gotStop != tc.wantStop {
+				t.Errorf("runCanaryAnalysis() stop = %v, want %v", gotStop, tc.wantStop)
 			}
 		})
 	}

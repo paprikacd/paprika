@@ -13,12 +13,9 @@ import { redirectToLogin, sessionFetch } from "@/lib/session-request"
 import { useHydrated } from "@/lib/use-hydrated"
 import { cn } from "@/lib/utils"
 
+import { areasAsked, canOfferChange, scopesFor, START, surfaceNamed } from "./access"
 import { AuthorizationApproved } from "./authorization-approved"
-import {
-  fetchPendingAuthz,
-  SCOPE_WRITE,
-  type ConsentRequestResult,
-} from "./consent-request"
+import { fetchPendingAuthz, type ConsentRequestResult } from "./consent-request"
 import { ConsentReview } from "./consent-review"
 
 /**
@@ -87,21 +84,19 @@ function ConsentHandler() {
   const loginTriggered = useRef(false)
   const submittingRef = useRef(false)
 
-  const [grantWrite, setGrantWrite] = useState(false)
+  const [levels, setLevels] = useState(START)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [pending, setPending] = useState<ConsentRequestResult | null>(null)
   const [attempt, setAttempt] = useState(0)
   const fetchedAttempt = useRef(-1)
   const [retrying, setRetrying] = useState(false)
-  const [approved, setApproved] = useState<{
-    redirectTo: string
-    writeGranted: boolean
-  } | null>(null)
+  const [approved, setApproved] = useState<{ redirectTo: string } | null>(null)
 
-  // /mcp/authorize redirects here with only an opaque `rid` — never the
-  // client_id/redirect_uri/etc themselves — so this is the only thing read
-  // from the URL directly.
+  // The authorize endpoints send the browser here with only an opaque `rid`,
+  // never the client_id/redirect_uri/etc themselves, and which of Paprika's
+  // surfaces it is for. Nothing else is read from the URL.
+  const { prefix, area } = surfaceNamed(searchParams.get("surface"))
   const rid = searchParams.get("rid") ?? ""
   const ridMissing = rid === ""
 
@@ -123,8 +118,8 @@ function ConsentHandler() {
   useEffect(() => {
     if (ridMissing || status !== "authenticated" || fetchedAttempt.current === attempt) return
     fetchedAttempt.current = attempt
-    void fetchPendingAuthz(rid, consentSessionFetch).then(setPending)
-  }, [ridMissing, status, rid, attempt])
+    void fetchPendingAuthz(prefix, rid, consentSessionFetch).then(setPending)
+  }, [ridMissing, status, prefix, rid, attempt])
 
   async function retryRequest() {
     setRetrying(true)
@@ -190,20 +185,20 @@ function ConsentHandler() {
     codeChallengeMethod,
     state,
     requestedScopes,
+    supportedScopes,
   } = pending.value
   // requestedScopes is a ceiling, never a floor. `null` means the client
   // sent no `scope` param at all — real clients have been observed doing
   // this — so there is no ceiling to respect and we offer the server's full
-  // supported set, write included as an opt-in default-off tick. When a
+  // supported set, changing included as a choice that starts off. When a
   // scope WAS requested, we never offer more than it named: e.g.
-  // `scope=paprika:read` must suppress the write control entirely, even
-  // though the client could ask for write next time.
-  const writeOffered =
-    requestedScopes === null || requestedScopes.includes(SCOPE_WRITE)
+  // `scope=paprika:read` must suppress the choice entirely, even though the
+  // client could ask for write next time.
+  const areas = areasAsked(area, requestedScopes, supportedScopes)
+  const choices = areas.map((one) => ({ area: one, changeOffered: canOfferChange(one, requestedScopes, supportedScopes) }))
 
-  // Allow and Deny both round-trip to the server. Approval presents a
-  // handoff screen; Deny returns directly. Both navigate only to the exact
-  // `redirectTo` the server returns. This is deliberate — the UI
+  // Allow and Deny both round-trip to the server, and both leave at once for
+  // the exact `redirectTo` it returns. This is deliberate — the UI
   // must never build a navigation target itself from the raw, unvalidated
   // redirect_uri a client supplied. The server re-validates client_id and
   // redirect_uri for a deny exactly as it does for an approve (see
@@ -217,7 +212,7 @@ function ConsentHandler() {
     setSubmitError(null)
 
     try {
-      const res = await sessionFetch("/mcp/authorize/consent", {
+      const res = await sessionFetch(`${prefix}/authorize/consent`, {
         method: "POST",
         cache: "no-store",
         referrerPolicy: "no-referrer",
@@ -257,11 +252,10 @@ function ConsentHandler() {
         throw new Error("The server did not return a redirect target")
       }
 
-      if (decision === "approve") {
-        setApproved({ redirectTo, writeGranted: scopes.includes(SCOPE_WRITE) })
-      } else {
-        window.location.href = redirectTo
-      }
+      if (decision === "approve") setApproved({ redirectTo })
+      // The exact validated callback, including the OAuth state and PKCE-bound
+      // code. Never put it in storage or markup.
+      window.location.href = redirectTo
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "That did not go through. Try once more.")
       submittingRef.current = false
@@ -269,29 +263,11 @@ function ConsentHandler() {
     }
   }
 
-  function handleDeny() {
-    void submitConsent("deny", [])
-  }
-
-  async function handleApprove() {
-    await submitConsent(
-      "approve",
-      grantWrite ? ["paprika:read", SCOPE_WRITE] : ["paprika:read"]
-    )
-  }
-
-  const account = user.email || user.name
-
   if (approved) {
     return (
       <AuthorizationApproved
         agent={clientName}
-        account={account}
-        instance={window.location.host ?? ""}
-        writeGranted={approved.writeGranted}
         onContinue={() => {
-          // Preserve the exact validated callback, including the OAuth
-          // state and PKCE-bound code. Never put it in storage or markup.
           window.location.href = approved.redirectTo
         }}
       />
@@ -302,13 +278,13 @@ function ConsentHandler() {
     <ConsentReview
       request={pending.value}
       user={user}
-      writeOffered={writeOffered}
-      grantWrite={grantWrite}
-      onGrantWrite={setGrantWrite}
+      choices={choices}
+      levels={levels}
+      onLevel={(id, next) => setLevels((now) => ({ ...now, [id]: next }))}
       isSubmitting={isSubmitting}
       error={submitError}
-      onAllow={() => void handleApprove()}
-      onDeny={handleDeny}
+      onAllow={() => void submitConsent("approve", scopesFor(areas, levels))}
+      onDeny={() => void submitConsent("deny", [])}
     />
   )
 }

@@ -168,6 +168,10 @@ export function allowedRequest(url, method, origin) {
     u.pathname.startsWith("/_next/") ||
     u.pathname.startsWith("/images/") ||
     u.pathname.startsWith("/assets/") ||
+    // The console's own marks: paprika's, and those of products and resources.
+    u.pathname.startsWith("/brand/") ||
+    u.pathname.startsWith("/brands/") ||
+    u.pathname.startsWith("/kubernetes/") ||
     u.pathname==="/auth/config" ||
     u.pathname==="/favicon.ico" ||
     u.pathname==="/icon.png")

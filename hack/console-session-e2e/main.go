@@ -26,7 +26,6 @@ import (
 	"time"
 
 	"github.com/benebsworth/paprika/internal/api/auth"
-	"github.com/benebsworth/paprika/internal/observabilitygateway"
 )
 
 const clientID = "console-session-e2e"
@@ -66,6 +65,7 @@ func run() error {
 	readyFile := flag.String("ready-file", "", "Private ready JSON file")
 	uiURL := flag.String("ui-url", "", "Optional loopback Next dev server")
 	uiDir := flag.String("ui-dir", "ui/out", "Built static UI")
+	oneAddress := flag.Bool("one-address", false, "Offer the signals tools at /mcp too, as mcp.includeSignals does")
 	flag.Parse()
 	if *readyFile == "" {
 		return errors.New("ready-file is required")
@@ -88,12 +88,9 @@ func run() error {
 		IssuerURL: issuer.URL, ClientID: clientID, ClientSecret: rand.Text(), RedirectURL: f.redirectURI,
 		Scopes: []string{"openid", "profile", "email", "offline_access"}, HTTPClient: issuer.Client(),
 	}}
-	authenticator, err := auth.NewOIDCAuthenticator(ctx, config.OIDC)
+	authenticator, err := sessionAuthenticator(ctx, &config)
 	if err != nil {
-		return fmt.Errorf("initialize fixture OIDC: %w", err)
-	}
-	if err = authenticator.EnableBrowserSessions(config.TokenSecret); err != nil {
-		return fmt.Errorf("enable fixture sessions: %w", err)
+		return err
 	}
 	mux.HandleFunc("/auth/config", auth.PublicConfigHandler(config, authenticator))
 	mux.HandleFunc("/auth/login", authenticator.LoginHandler())
@@ -124,9 +121,9 @@ func run() error {
 			respond(w, map[string]any{})
 		}
 	}))
-	// The browser suite exercises the real consent pages with a deterministic,
-	// authenticated pending-request response; no MCP credential is minted.
-	registerConsentFixtures(mux, f, authenticator, app.URL)
+	if err = registerAgentSurfaces(ctx, mux, &config, app.URL, *oneAddress); err != nil {
+		return err
+	}
 	mux.HandleFunc("/events", http.NotFound)
 	frontend, err := frontendHandler(*uiURL, *uiDir)
 	if err != nil {
@@ -141,21 +138,15 @@ func run() error {
 	return nil
 }
 
-func registerConsentFixtures(mux *http.ServeMux, f *fixture, authenticator *auth.OIDCAuthenticator, appURL string) {
-	mux.Handle("/observe/consent", observabilitygateway.ConsentHandler("/observe"))
-	for _, prefix := range []string{"/observe", "/mcp"} {
-		scope := "paprika:read"
-		if prefix == "/observe" {
-			scope = "paprika:observe"
-		}
-		mux.HandleFunc(prefix+"/authorize/pending", f.protect(authenticator, func(w http.ResponseWriter, _ *http.Request) {
-			respond(w, map[string]string{
-				"client_id": "fixture-client", "redirect_uri": appURL + "/__session_fixture/client-callback",
-				"code_challenge": "fixture-challenge", "code_challenge_method": "S256",
-				"state": "fixture-state", "scope": scope,
-			})
-		}))
+func sessionAuthenticator(ctx context.Context, config *auth.Config) (*auth.OIDCAuthenticator, error) {
+	authenticator, err := auth.NewOIDCAuthenticator(ctx, config.OIDC)
+	if err != nil {
+		return nil, fmt.Errorf("initialize fixture OIDC: %w", err)
 	}
+	if err = authenticator.EnableBrowserSessions(config.TokenSecret); err != nil {
+		return nil, fmt.Errorf("enable fixture sessions: %w", err)
+	}
+	return authenticator, nil
 }
 
 func (f *fixture) writeReady(filename, appURL string) error {

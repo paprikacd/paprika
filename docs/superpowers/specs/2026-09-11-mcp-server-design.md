@@ -356,11 +356,24 @@ validity signal. The consent page resolves it via an authenticated
 looked up, so only a signed-in console user can learn whether a given
 request was valid and what it contained.
 
-The consent page always shows `paprika:read` as already granted
-(non-optional) and, only when the client requested it, an explicit opt-in
-checkbox for `paprika:write` — off by default — with a warning naming all
-eleven write tools' effects (sync, approve or reject a gate, promote, roll
-back, abort, cancel, hold, resume, retry, or skip) before it can be ticked.
+The consent page asks one question with one choice: **Look** (`paprika:read`) or
+**Look and change** (adds `paprika:write`). It always starts on Look. The second
+choice exists only when the client's request leaves room for it, and choosing it
+puts what the write tools can do on the page before the button is pressed, and
+into the button's own words. After either answer the page leaves for the client at
+once; a button to go back stays on screen in case the browser does not follow.
+
+Observe asks on the same page. `GET /observe/consent` only redirects to
+`/mcp/consent/?rid=<opaque id>&surface=observe`, and the page maps that one known
+name to Observe's own `/observe/authorize/*` endpoints, scopes and audience.
+
+With `mcp.includeSignals` (off by default), this surface also grants Observe's
+scopes, and the page asks about the fleet and signals separately, each with
+**Nothing** beside the other two answers. This trades one property away: a single
+agent token can then reach both trust domains, as far as its person allowed. The
+audiences stay separate. `internal/api/mcp/signals.go` never forwards the agent's
+token; it mints a 30-second credential in the gateway's audience for each call,
+and the gateway enforces scopes, RBAC and budgets itself.
 
 `POST /mcp/authorize/consent` accepts `{client_id, redirect_uri,
 code_challenge, code_challenge_method, state, scopes, decision}`. Both

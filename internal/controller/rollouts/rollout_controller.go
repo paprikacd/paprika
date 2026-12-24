@@ -62,6 +62,9 @@ const (
 	rolloutFinalizer       = "rollouts.paprika.io/finalizer"
 	progressingCondition   = "RolloutProgressing"
 	defaultServicePortName = "http"
+	// canaryPromoteRequeue is how soon a canary that is being taken to everyone
+	// looks again at whether its new stable pods are ready.
+	canaryPromoteRequeue = 2 * time.Second
 )
 
 // TrafficRouter is the composed interface this controller needs from a traffic
@@ -247,13 +250,17 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 		// Non-fatal: continue with possibly-stale counts.
 	}
 	inputs := core.NewSyncInputs(r.Clock).WithReadyReplicas(ro.Status.StableReadyReplicas, ro.Status.CanaryReadyReplicas)
-	prePromoGate, ranPrePromo := r.evaluateBlueGreenPrePromotionAnalysis(ctx, &ro)
+	prePromoGate, ranPrePromo := r.evaluatePrePromotionAnalysis(ctx, &ro)
 	inputs = inputs.WithPrePromotionAnalysis(prePromoGate)
 
 	result, err := strategy.Sync(ctx, &ro, &ro.Status, inputs)
 	if err != nil {
 		r.failRollout(ctx, &ro, err, log)
 		return ctrl.Result{}, fmt.Errorf("strategy sync: %w", err)
+	}
+
+	if err := r.clearPromoteRequest(ctx, &ro, result); err != nil {
+		return ctrl.Result{}, err
 	}
 
 	if err := r.executeReplicaSetActions(ctx, &ro, result.ReplicaSets); err != nil {
@@ -271,8 +278,13 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 		return ctrl.Result{}, fmt.Errorf("ensuring services: %w", err)
 	}
 
-	r.reconcileTrafficAndAnalysis(ctx, &ro, result, prePromoGate, ranPrePromo, log)
+	routed := r.reconcileTrafficAndAnalysis(ctx, &ro, result, prePromoGate, ranPrePromo, log)
 	r.applyStreamGuardian(&ro, result, log)
+	if routed {
+		if err := r.retireReplacedReplicaSets(ctx, &ro, result); err != nil {
+			return ctrl.Result{}, err
+		}
+	}
 
 	r.updateStatusFromResult(&ro, result, prevStepIdx)
 
@@ -281,15 +293,74 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 	}
 	r.publishRolloutEvent(ctx, &ro)
 
-	if result.Action == core.ActionPause {
-		return ctrl.Result{RequeueAfter: 30 * time.Second}, nil
-	}
-	if result.Action == core.ActionStep {
-		return ctrl.Result{RequeueAfter: r.stepRequeueInterval(&ro)}, nil
-	}
-	return ctrl.Result{Requeue: true}, nil
+	return r.requeueAfterSync(&ro, result), nil
 }
 
+// requeueAfterSync says when to look at a rollout again.
+func (r *RolloutReconciler) requeueAfterSync(ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) ctrl.Result {
+	switch {
+	case result.Action == core.ActionPause:
+		return ctrl.Result{RequeueAfter: 30 * time.Second}
+	case result.Action == core.ActionStep:
+		return ctrl.Result{RequeueAfter: r.stepRequeueInterval(ro)}
+	case result.Action == core.ActionPromote && ro.Spec.Strategy.Type == "Canary":
+		return ctrl.Result{RequeueAfter: canaryPromoteRequeue}
+	default:
+		return ctrl.Result{Requeue: true}
+	}
+}
+
+// clearPromoteRequest removes the operator's promote annotation once a strategy
+// has acted on it. It runs before anything is applied: if the write loses a
+// race the reconcile starts over with nothing changed, and one press can never
+// move a rollout twice.
+func (r *RolloutReconciler) clearPromoteRequest(ctx context.Context, ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) error {
+	if !result.PromoteHandled || !core.PromoteRequested(ro) {
+		return nil
+	}
+	// The write answers with the stored object, so it goes through a copy: ro
+	// already carries defaults and status this reconcile has yet to save.
+	updated := ro.DeepCopy()
+	delete(updated.Annotations, core.PromoteAnnotation)
+	patch := client.MergeFromWithOptions(ro.DeepCopy(), client.MergeFromWithOptimisticLock{})
+	if err := r.Client.Patch(ctx, updated, patch); err != nil {
+		return fmt.Errorf("clearing promote request: %w", err)
+	}
+	ro.Annotations = updated.Annotations
+	ro.ResourceVersion = updated.ResourceVersion
+	return nil
+}
+
+// retireReplacedReplicaSets scales away the pods a finished canary replaced:
+// the canary's own, and any left on an earlier version. It does nothing until
+// the canary is complete.
+func (r *RolloutReconciler) retireReplacedReplicaSets(ctx context.Context, ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) error {
+	if result.Action != core.ActionComplete || ro.Spec.Strategy.Type != "Canary" {
+		return nil
+	}
+	list := &appsv1.ReplicaSetList{}
+	if err := r.workload().List(ctx, list, client.InNamespace(ro.Namespace), client.MatchingLabels{"rollouts.paprika.io/rollout": ro.Name}); err != nil {
+		return fmt.Errorf("listing replaced ReplicaSets: %w", err)
+	}
+	kept := make(map[string]bool, len(result.ReplicaSets))
+	for i := range result.ReplicaSets {
+		kept[result.ReplicaSets[i].Name] = true
+	}
+	for i := range list.Items {
+		rs := &list.Items[i]
+		if kept[rs.Name] || (rs.Spec.Replicas != nil && *rs.Spec.Replicas == 0) {
+			continue
+		}
+		rs.Spec.Replicas = ptr.To(int32(0))
+		if err := r.workload().Update(ctx, rs); err != nil {
+			return fmt.Errorf("retiring ReplicaSet %s: %w", rs.Name, err)
+		}
+		logf.FromContext(ctx).Info("Retired replaced ReplicaSet", "name", rs.Name)
+	}
+	return nil
+}
+
+// reconcileTrafficAndAnalysis reports whether traffic was routed as asked.
 func (r *RolloutReconciler) reconcileTrafficAndAnalysis(
 	ctx context.Context,
 	ro *rolloutsv1alpha1.Rollout,
@@ -297,8 +368,10 @@ func (r *RolloutReconciler) reconcileTrafficAndAnalysis(
 	prePromoGate core.AnalysisGateState,
 	ranPrePromo bool,
 	log logr.Logger,
-) {
+) bool {
+	routed := true
 	if err := r.configureTraffic(ctx, ro, result); err != nil {
+		routed = false
 		log.Error(err, "Failed to configure traffic")
 		setCondition(ro, progressingCondition, metav1.ConditionFalse, "TrafficConfigFailed", err.Error())
 	} else if !ranPrePromo || prePromoGate.Status != core.AnalysisGateFailed {
@@ -310,6 +383,7 @@ func (r *RolloutReconciler) reconcileTrafficAndAnalysis(
 			log.Error(err, "Analysis failed")
 		}
 	}
+	return routed
 }
 
 func rolloutClusterName(ro *rolloutsv1alpha1.Rollout) string {
@@ -654,6 +728,7 @@ func (r *RolloutReconciler) observeReadyReplicas(ctx context.Context, ro *rollou
 
 func (r *RolloutReconciler) executeReplicaSetActions(ctx context.Context, ro *rolloutsv1alpha1.Rollout, actions []core.ReplicaSetAction) error {
 	log := logf.FromContext(ctx)
+	desiredRevision := hash.Template(ro.Spec.Template.PodTemplateSpec())
 
 	for _, action := range actions {
 		var rs appsv1.ReplicaSet
@@ -717,7 +792,10 @@ func (r *RolloutReconciler) executeReplicaSetActions(ctx context.Context, ro *ro
 
 		rs.Spec.Replicas = desired.Spec.Replicas
 		rs.Labels = desired.Labels
-		if action.Template != nil {
+		// Strategies build every action from the Rollout's current template. Only
+		// the ReplicaSet of that revision may take it: a stable ReplicaSet that
+		// did would bring the new version up when an abort scales it back.
+		if action.Template != nil && labels["rollouts.paprika.io/revision"] == desiredRevision {
 			rs.Spec.Template = desired.Spec.Template
 		}
 		if err := r.workload().Update(ctx, &rs); err != nil {
@@ -970,10 +1048,20 @@ func (r *RolloutReconciler) configureTraffic(ctx context.Context, ro *rolloutsv1
 
 func (r *RolloutReconciler) configureCanaryTraffic(ctx context.Context, ro *rolloutsv1alpha1.Rollout, result *core.SyncResult, router traffic.WeightRouter) error {
 	switch result.Action {
-	case core.ActionPromote, core.ActionComplete, core.ActionAbort:
+	case core.ActionPromote:
+		// The new stable pods are still coming up. Traffic stays where the last
+		// step put it until they are ready and the rollout completes.
+		return nil
+	case core.ActionComplete, core.ActionAbort:
 		return router.RemoveCanary(ctx)
 	case core.ActionStep:
 		return router.SetWeight(ctx, ro.Status.CurrentStepWeight)
+	case core.ActionPause:
+		// A canary held for its checks needs its share of traffic, or a check on
+		// live requests could never pass. One with no ready pod gets none.
+		if ro.Status.CanaryReadyReplicas > 0 {
+			return router.SetWeight(ctx, ro.Status.CurrentStepWeight)
+		}
 	}
 	return nil
 }
@@ -1076,6 +1164,52 @@ func (r *RolloutReconciler) convertTrafficRouter(rt *rolloutsv1alpha1.TrafficRou
 		}
 	}
 	return out
+}
+
+// evaluatePrePromotionAnalysis runs the checks that decide whether the rollout
+// may move on, before its strategy decides. The second result reports whether
+// checks ran, in which case they aren't run again after the strategy.
+func (r *RolloutReconciler) evaluatePrePromotionAnalysis(ctx context.Context, ro *rolloutsv1alpha1.Rollout) (core.AnalysisGateState, bool) {
+	if ro.Spec.Strategy.Type == "Canary" {
+		return r.evaluateCanaryStepAnalysis(ctx, ro)
+	}
+	return r.evaluateBlueGreenPrePromotionAnalysis(ctx, ro)
+}
+
+// evaluateCanaryStepAnalysis runs the current step's checks against the canary
+// in flight. Without this a failed check was recorded and the canary went on.
+func (r *RolloutReconciler) evaluateCanaryStepAnalysis(ctx context.Context, ro *rolloutsv1alpha1.Rollout) (core.AnalysisGateState, bool) {
+	notConfigured := core.AnalysisGateState{Status: core.AnalysisGateNotConfigured}
+	cfg := ro.Spec.Strategy.Canary
+	idx := int(ro.Status.CurrentStepIndex)
+	if cfg == nil || idx >= len(cfg.Steps) || core.IsAborted(ro, &ro.Status) || !canaryInFlight(ro) {
+		return notConfigured, false
+	}
+	checks := cfg.Analysis
+	if cfg.Steps[idx].Analysis != nil {
+		checks = cfg.Steps[idx].Analysis
+	}
+	if checks == nil || len(checks.Checks) == 0 {
+		return notConfigured, false
+	}
+	if ro.Status.CanaryReadyReplicas == 0 {
+		return core.AnalysisGateState{Status: core.AnalysisGatePending, Message: "no canary pod is ready yet"}, false
+	}
+	if r.Analyzer == nil {
+		return core.AnalysisGateState{Status: core.AnalysisGatePending, Message: "analysis runner is not configured"}, false
+	}
+	if err := r.executeAnalysisChecks(ctx, ro, checks); err != nil {
+		return core.AnalysisGateState{Status: core.AnalysisGateFailed, Message: err.Error()}, true
+	}
+	return core.AnalysisGateState{Status: core.AnalysisGatePassed}, true
+}
+
+// canaryInFlight reports whether the canary on record runs the desired template
+// and has yet to replace a different stable version.
+func canaryInFlight(ro *rolloutsv1alpha1.Rollout) bool {
+	desired := hash.Template(ro.Spec.Template.PodTemplateSpec())
+	return ro.Status.CanaryRS != "" && revisionSuffix(ro.Status.CanaryRS) == desired &&
+		revisionSuffix(ro.Status.StableRS) != desired
 }
 
 func (r *RolloutReconciler) evaluateBlueGreenPrePromotionAnalysis(ctx context.Context, ro *rolloutsv1alpha1.Rollout) (core.AnalysisGateState, bool) {

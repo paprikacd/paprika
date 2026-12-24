@@ -173,6 +173,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "malformed registration request")
 		return
 	}
+	req.RedirectURIs = withoutPrivateSchemes(req.RedirectURIs)
 	if errText := req.validate(); errText != "" {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_client_metadata", errText)
 		return
@@ -242,6 +243,27 @@ const (
 	registrationRateBurst     = 10
 )
 
+// withoutPrivateSchemes leaves out the redirect URIs that belong to an app's
+// own scheme, such as cursor://, when the client also gives a web address.
+// Cursor registers all of its callbacks in one request and signs in through
+// whichever is registered, so refusing the whole request kept it out. RFC 7591
+// section 2 lets the server register less than it was asked, and the response
+// says what was kept. A left-out URI is not registered: no authorization code
+// is ever sent to it. A client with nothing else keeps its list, so validate
+// refuses it, and any plain-HTTP address off this computer is still refused.
+func withoutPrivateSchemes(uris []string) []string {
+	kept := make([]string, 0, len(uris))
+	for _, raw := range uris {
+		if u, err := url.Parse(raw); err != nil || u.Scheme == "http" || u.Scheme == "https" {
+			kept = append(kept, raw)
+		}
+	}
+	if len(kept) == 0 {
+		return uris
+	}
+	return kept
+}
+
 // redirectURIAllowedForRegistration restricts dynamically-registered
 // redirect URIs to loopback http(s) (any port — local clients bind
 // ephemeral listeners) or https:// on any host. Plain-HTTP off-box
@@ -262,10 +284,10 @@ func redirectURIAllowedForRegistration(raw string) bool {
 }
 
 // consentPath is documented on Server.consentPath: where a browser lacking a
-// console credential is redirected from GET <prefix>/authorize, and where
-// the consent page (the console SPA for the default surface, an embedded
-// page for the observability gateway) collects explicit user consent before
-// POSTing to <prefix>/authorize/consent.
+// console credential is redirected from GET <prefix>/authorize. The console
+// SPA's consent page serves every surface (the observability gateway hands over
+// to it) and collects explicit user consent before POSTing to
+// <prefix>/authorize/consent.
 
 // protectedResourceMetadata is the RFC 9728 document a client fetches after
 // receiving this server's 401 WWW-Authenticate challenge (writeUnauthenticated).
@@ -693,6 +715,9 @@ type pendingAuthzResponse struct {
 	CodeChallengeMethod string `json:"code_challenge_method"`
 	State               string `json:"state"`
 	Scope               string `json:"scope,omitempty"`
+	// ScopesSupported is what this surface can grant, so the page never offers
+	// a permission that approving would then refuse.
+	ScopesSupported []string `json:"scopes_supported"`
 }
 
 // handleAuthorizePending implements GET /mcp/authorize/pending?rid=...: the
@@ -753,6 +778,7 @@ func (s *Server) handleAuthorizePending(w http.ResponseWriter, r *http.Request) 
 		CodeChallengeMethod: rec.CodeChallengeMethod,
 		State:               rec.State,
 		Scope:               rec.Scope,
+		ScopesSupported:     s.scopesSupported(),
 	})
 }
 
@@ -925,9 +951,8 @@ type consentResponse struct {
 // carrying the victim's credential nor read the response. No separate CSRF
 // token is added for this reason.
 func (s *Server) handleAuthorizeConsent(w http.ResponseWriter, r *http.Request) {
-	// The JSON response can carry a one-time authorization code. Approval
-	// stays visible until the user continues, so neither an intermediary nor
-	// the browser should keep a cached copy of this handoff.
+	// The JSON response can carry a one-time authorization code, so neither an
+	// intermediary nor the browser should keep a cached copy of this handoff.
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Pragma", "no-cache")
 	if r.Method != http.MethodPost {

@@ -6,8 +6,8 @@ When a healthy system shouts in saturated green and boxed borders, **degraded sy
 
 When we rebuilt the Paprika console and public landing around **One Line**, we threw out decorative card grids and designed the entire operational interface around one rule: **keep healthy workloads quiet, draw the system as one continuous route from commit to live workload, and reserve paprika red strictly for what is live right now.**
 
-<Focus eyebrow="See the live design system" badge="Signal Line · Light & Dark" title="Explore Paprika's One Line product site and interactive charts" href="../../" cta="Open One Line overview">
-See how the continuous release line connects commits, canary traffic splits, latency hills, agent approval gates, and all 36 chart types on one page.
+<Focus eyebrow="See the live design system" badge="Signal Line · Light & Dark" title="Explore Paprika's One Line product site and interactive charts" href="/paprika/" cta="Open One Line overview">
+See how the continuous release line connects commits, fleet workload blocks, canary traffic splits, agent approval gates, and a live wall of all 36 chart types on one page.
 </Focus>
 
 ## Five principles behind an operational "One Line" console
@@ -54,7 +54,7 @@ How unified navigation from Stream anomaly to pinned release and correlated logs
 <Card eyebrow="Blog · Journey" title="From GitOps operator to unified control plane" href="our-journey-building-paprika-from-gitops-operator-to-unified-control-plane.md" cta="Read story">
 The six engineering stages that led from core GitOps CRDs to live pprof hardening and One Line.
 </Card>
-<Card eyebrow="Tour · Console" title="Take the five-step captured Fleet console tour" href="../../tour.html" cta="Launch console tour">
+<Card eyebrow="Tour · Console" title="Take the five-step captured Fleet console tour" href="/paprika/tour.html" cta="Launch console tour">
 Walk through an Application from fleet inventory and target health to resource hierarchy and workload logs.
 </Card>
 </CardGrid>

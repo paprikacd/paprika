@@ -109,7 +109,7 @@ type ServerConfig struct {
 	// ConsentPath is where handleAuthorize redirects browsers to collect
 	// explicit consent. Empty defaults to RoutePrefix+"/consent" (the console
 	// UI serves that page for the default surface). A component mounting its
-	// own prefix serves its own consent page at this path.
+	// own prefix answers at this path and hands over to the same page.
 	ConsentPath string
 
 	// Audience is the token audience this server mints access tokens for and
@@ -123,6 +123,11 @@ type ServerConfig struct {
 	// and advertises in discovery metadata. Empty defaults to read+write. The
 	// observability gateway grants ScopeObserve, plus optional ScopeInsightsWrite.
 	SupportedScopes []Scope
+
+	// Signals optionally offers the observability gateway's tools on this
+	// surface too, so that one connection covers both. Nil keeps them apart.
+	// See SignalsConfig.
+	Signals *SignalsConfig
 
 	// DisableConsoleResources suppresses registration of the interactive
 	// fleet-console resource and its companion tools (open_fleet,
@@ -223,9 +228,13 @@ type Server struct {
 	consentPath             string
 	audience                string
 	supportedScopes         []Scope
+	signals                 *signals
 	disableConsoleResources bool
 	registerResources       func(*sdkmcp.Server)
 	linkRequestCancellation bool
+	// keepCarrier keeps the HTTP request's own context at hand, for the tool
+	// handlers that link to it.
+	keepCarrier bool
 
 	// authorizeAuthenticator authenticates GET /mcp/authorize and POST
 	// /mcp/authorize/consent — see ServerConfig.ConsoleAuthenticator. The
@@ -287,7 +296,13 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 		disableConsoleResources: cfg.DisableConsoleResources,
 		registerResources:       cfg.RegisterResources,
 		linkRequestCancellation: cfg.LinkRequestCancellation,
+		keepCarrier:             cfg.LinkRequestCancellation || cfg.Signals != nil,
 		gzipLevel:               cfg.GzipLevel,
+	}
+	if cfg.Signals != nil {
+		if s.signals, err = newSignals(cfg.Signals); err != nil {
+			return nil, err
+		}
 	}
 	if s.identities == nil {
 		s.identities = NewIdentityStore(cfg.Cache, cfg.SignInMaxAge)
@@ -413,6 +428,9 @@ func resolveGrants(cfg *ServerConfig) (string, []Scope, error) {
 			return "", nil, fmt.Errorf("mcp: ServerConfig.SupportedScopes contains unknown scope %q", sc)
 		}
 	}
+	if cfg.Signals != nil {
+		supportedScopes = scopesWithSignals(supportedScopes, cfg.Signals)
+	}
 	audience := cfg.Audience
 	if audience == "" {
 		audience = MCPTokenAudience
@@ -509,6 +527,9 @@ func newStreamableHandler(s *Server, r *Registry) *sdkmcp.StreamableHTTPHandler 
 	if s.registerResources != nil {
 		s.registerResources(sdkSrv)
 	}
+	if s.signals != nil {
+		sdkSrv.AddReceivingMiddleware(s.withSignals)
+	}
 
 	return sdkmcp.NewStreamableHTTPHandler(
 		func(*http.Request) *sdkmcp.Server { return sdkSrv },
@@ -546,13 +567,18 @@ func (s *Server) toolAuthMeta(tool *Tool) sdkmcp.Meta {
 // Clients such as ChatGPT receive no skill text, so the dashboard rules travel in
 // this initialize response.
 func observeAuthoringInstructions() string {
-	return strings.Join([]string{
+	return strings.Join(append(observeQueryInstructions(),
+		"Workflow: "+strings.Join(guidance.MCPDashboardWorkflow(), " "),
+		"Composition: "+strings.Join(guidance.MCPDashboardComposition(), " ")+" Before authoring, call get_insights_schema (dashboard, widget, plugin, saved_query), list_starters/get_starter and list_insights_providers.",
+	), " ")
+}
+
+func observeQueryInstructions() []string {
+	return []string{
 		"Prefer query_dashboard when a dashboard covers the question: list_application_dashboards or list_dashboards finds its ID; a variables map and optional range set filters. One call collects all widget signals and runs identical queries once. Read structuredContent for exact values, states and ETags. Needs paprika:observe, not authoring consent.",
 		"Preserve errors, unavailable signals and truncation; empty results do not establish health. For standalone queries, discover authorized providers, metric names, labels and trace services; use namespace/name, short range and small limit.",
 		"Writes need paprika:insights:write and Insights write permission. Read current docs first (get_dashboard/get_saved_query), then create with a new ID or patch_saved_query/patch_dashboard (widget_edits + exact ETag). Revisions: list/get/restore_dashboard_revision. As-code: convert/plan/apply/release_dashboard.",
-		"Workflow: " + strings.Join(guidance.MCPDashboardWorkflow(), " "),
-		"Composition: " + strings.Join(guidance.MCPDashboardComposition(), " ") + " Before authoring, call get_insights_schema (dashboard, widget, plugin, saved_query), list_starters/get_starter and list_insights_providers.",
-	}, " ")
+	}
 }
 
 func serverDescriptionAndInstructions(disableConsoleResources bool, supportedScopes []Scope) (description, instructions string) {
@@ -723,7 +749,7 @@ func (s *Server) serveHTTP(w http.ResponseWriter, r *http.Request) {
 	// memory-DoS vector on an authenticated-but-untrusted surface.
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 	r = ensureStreamableAccept(r)
-	if s.linkRequestCancellation {
+	if s.keepCarrier {
 		// Legacy SDK contexts detach Done and Deadline, but retain values. Keep
 		// the authenticated carrier available without replacing the SDK context
 		// (which also carries protocol cancellation and request identity).

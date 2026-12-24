@@ -320,6 +320,7 @@ func promoteResult(ro *rolloutsv1alpha1.Rollout, status *rolloutsv1alpha1.Rollou
 				},
 			},
 		},
+		PromoteHandled: true,
 	}, nil
 }
 

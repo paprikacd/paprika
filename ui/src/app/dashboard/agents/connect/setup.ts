@@ -1,15 +1,32 @@
 import type { AgentSurface } from "../agent-access"
 
-export const AGENTS = ["Claude Code", "Codex", "ChatGPT", "Another agent"] as const
+export const AGENTS = ["Claude Code", "Codex", "Cursor", "VS Code", "ChatGPT", "Another agent"] as const
 
 export type Agent = (typeof AGENTS)[number]
 
 export interface Setup {
   title: string
   say: string
-  /** What to copy: commands for a terminal, or the address alone. */
+  /** A link that opens the agent with the connection filled in. */
+  install?: { label: string; href: string }
+  /** What to copy: commands for a terminal, a configuration, or the address alone. */
   text: string
   copy: string
+}
+
+/** Cursor's install link: https://cursor.com/docs/mcp/install-links */
+function cursorLink(name: string, address: string): string {
+  const query = new URLSearchParams({ name, config: btoa(JSON.stringify({ url: address })) })
+  return `cursor://anysphere.cursor-deeplink/mcp/install?${query}`
+}
+
+/**
+ * VS Code's own scheme: https://code.visualstudio.com/api/extension-guides/ai/mcp
+ * It also has a web address that forwards to this, which would tell that site
+ * where the console is.
+ */
+function vsCodeLink(name: string, address: string): string {
+  return `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, type: "http", url: address }))}`
 }
 
 /**
@@ -36,6 +53,22 @@ export function setupFor(agent: Agent, surface: AgentSurface["label"], consoleUR
       return {
         ...terminal,
         text: `codex mcp add ${name} --url ${address}\ncodex mcp login ${name}${signals ? " --scopes paprika:observe" : ""}`,
+      }
+    case "Cursor":
+      return {
+        title: "Add it",
+        say: "Cursor opens with the connection filled in. Install it there, then sign in when it asks.",
+        install: { label: "Add to Cursor", href: cursorLink(name, address) },
+        text: JSON.stringify({ mcpServers: { [name]: { url: address } } }, null, 2),
+        copy: "Copy for mcp.json",
+      }
+    case "VS Code":
+      return {
+        title: "Add it",
+        say: "VS Code opens with the connection filled in. Install it there, then sign in when it asks.",
+        install: { label: "Add to VS Code", href: vsCodeLink(name, address) },
+        text: JSON.stringify({ servers: { [name]: { type: "http", url: address } } }, null, 2),
+        copy: "Copy for mcp.json",
       }
     case "ChatGPT":
       return {

@@ -163,10 +163,12 @@ type agentAccess struct {
 }
 
 type agentListResponse struct {
-	Agents              []agentAccess `json:"agents"`
-	CanManageEveryone   bool          `json:"canManageEveryone"`
-	AccessTokenSeconds  int64         `json:"accessTokenSeconds"`
-	SignInMaxAgeSeconds int64         `json:"signInMaxAgeSeconds"`
+	Agents            []agentAccess `json:"agents"`
+	CanManageEveryone bool          `json:"canManageEveryone"`
+	// ScopesSupported tells the console what an agent can be let do here.
+	ScopesSupported     []string `json:"scopesSupported"`
+	AccessTokenSeconds  int64    `json:"accessTokenSeconds"`
+	SignInMaxAgeSeconds int64    `json:"signInMaxAgeSeconds"`
 }
 
 type agentEndedResponse struct {
@@ -261,6 +263,7 @@ func (s *Server) handleListAgents(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, agentListResponse{
 		Agents:              agents,
 		CanManageEveryone:   manages,
+		ScopesSupported:     s.scopesSupported(),
 		AccessTokenSeconds:  int64(s.accessTTL.Seconds()),
 		SignInMaxAgeSeconds: int64(s.identities.maxAge.Seconds()),
 	})

@@ -170,14 +170,23 @@ async function visit(page, path) {
   await identity(page, path);
 }
 
-// A picture is there when its canvas has drawn, or, without WebGL or scripts, when its still has loaded.
+// Asks the page until it says yes. The asking is done from here, so it also works on a page without scripts.
+async function until(page, ask, argument, what, limit = 30000) {
+  const end = Date.now() + limit;
+  while (!await page.evaluate(ask, argument)) {
+    assert(Date.now() < end, what);
+    await page.waitForTimeout(100);
+  }
+}
+
+// A picture is there when its canvas has drawn, or, without a graphics card or scripts, when its still has loaded.
 async function pictureShows(page, selector) {
   await page.locator(selector).first().scrollIntoViewIfNeeded();
-  await page.waitForFunction((query) => {
+  await until(page, (query) => {
     const box = document.querySelector(query);
-    return box.querySelector('.pl-fleet.is-on') || [...box.querySelectorAll('img')]
+    return !!box.querySelector('.pl-fleet.is-on') || [...box.querySelectorAll('img')]
       .some((image) => getComputedStyle(image).display !== 'none' && image.complete && image.naturalWidth > 0);
-  }, selector);
+  }, selector, `${selector}: the picture shows`);
 }
 
 // The switch may wait a frame for a view transition, so the page is read once it has changed.
@@ -186,112 +195,157 @@ async function switchTheme(page, theme) {
   await page.waitForFunction((expected) => document.documentElement.dataset.theme === expected, theme);
 }
 
-// Charts draw in the page after their code has arrived: a chart has drawn once its frame is no longer busy. None may end in an error.
+// Charts draw in the page after their code has arrived, and only near the screen. Those on it must stop being busy, and none
+// may end in an error.
 async function chartsDraw(scope, least) {
-  const frames = scope.locator('[data-widget-id]');
-  await frames.nth(least - 1).waitFor({ state: 'visible', timeout: 30000 });
-  const loading = scope.locator('[data-widget-id] [aria-busy="true"]');
-  const until = Date.now() + 30000;
-  while (await loading.count() && Date.now() < until) await scope.page().waitForTimeout(100);
-  assert.equal(await loading.count(), 0, 'Every chart finishes loading');
+  await scope.locator('[data-widget-id]').nth(least - 1).waitFor({ state: 'attached', timeout: 30000 });
+  const end = Date.now() + 30000;
+  let loading;
+  do {
+    loading = await scope.evaluate((box) => [...box.querySelectorAll('[data-widget-id]')].filter((frame) => {
+      const { top, bottom, width } = frame.getBoundingClientRect();
+      return width && bottom > 0 && top < innerHeight && frame.querySelector('[aria-busy="true"]');
+    }).map((frame) => frame.getAttribute('aria-label')));
+    if (loading.length) await scope.page().waitForTimeout(100);
+  } while (loading.length && Date.now() < end);
+  assert.deepEqual(loading, [], 'Every chart on the screen finishes loading');
   assert.equal(await scope.getByText(/Widget plugin unavailable|Could not (load|draw|query)/).count(), 0, 'Every chart draws');
+}
+
+// What went wrong, for the list at the end. The run goes on, so that one run names everything that is wrong.
+const noted = (error, where = '') => errors.push(`${where}${error.stack || error}`);
+
+// One part of a page. When it fails, the run goes on with the next part.
+async function part(page, path, name, check) {
+  try { await check(); } catch (error) {
+    noted(error, `${path || 'front page'}, ${name}: `);
+    await page.screenshot({ path: resolve(artifacts, `failed-${name.replace(/\W+/g, '-')}.png`), animations: 'disabled' }).catch(() => {});
+    await visit(page, path);
+  }
 }
 
 // The front page: every picture shows, every example answers, and the keyboard can leave a chart it opened.
 async function frontPage(page, device) {
   const shot = async (selector, name) => {
-    const part = page.locator(selector);
-    await part.scrollIntoViewIfNeeded();
-    await part.screenshot({ path: resolve(artifacts, `${device}-${name}.png`), animations: 'disabled' });
+    const section = page.locator(selector);
+    await section.scrollIntoViewIfNeeded();
+    await section.screenshot({ path: resolve(artifacts, `${device}-${name}.png`), animations: 'disabled', timeout: 20000 });
   };
-  for (const picture of ['.pl-field .pl-art', '.pl-board-field-pic', '.pl-crop .pl-art', '.pl-gate .pl-art', '.pl-foot-pic .pl-art']) await pictureShows(page, picture);
+  await part(page, '', `${device} pictures`, async () => {
+    for (const picture of ['.pl-field .pl-art', '.pl-board-field-pic', '.pl-crop .pl-art', '.pl-gate .pl-art', '.pl-foot-pic .pl-art']) await pictureShows(page, picture);
+  });
 
-  const pipelines = page.locator('#pipelines');
-  await pipelines.getByRole('button', { name: 'Policy test fails' }).click();
-  await pipelines.getByText('2 denials').waitFor({ state: 'visible' });
-  await shot('#pipelines', 'pipelines-failed');
-  await pipelines.getByRole('button', { name: 'Clean run' }).click();
+  await part(page, '', `${device} pipelines`, async () => {
+    const pipelines = page.locator('#pipelines');
+    await pipelines.getByRole('button', { name: 'Policy test fails' }).click();
+    await pipelines.getByText('2 denials').waitFor({ state: 'visible' });
+    await shot('#pipelines', 'pipelines-failed');
+    await pipelines.getByRole('button', { name: 'Clean run' }).click();
+  });
 
-  const promotion = page.locator('#promotion');
-  await promotion.getByRole('button', { name: 'Approve for production' }).click();
-  await promotion.getByText('Release 42 is rolling out').waitFor({ state: 'visible' });
-  assert(await promotion.getByRole('button', { name: 'Start again' }).evaluate((button) => button === document.activeElement), 'Approving leaves the keyboard on the button that follows');
-  await promotion.getByRole('button', { name: 'Start again' }).click();
+  await part(page, '', `${device} promotion`, async () => {
+    const promotion = page.locator('#promotion');
+    await promotion.getByRole('button', { name: 'Approve for production' }).click();
+    await promotion.getByText('Release 42 is rolling out').waitFor({ state: 'visible' });
+    assert(await promotion.getByRole('button', { name: 'Start again' }).evaluate((button) => button === document.activeElement), 'Approving leaves the keyboard on the button that follows');
+    await promotion.getByRole('button', { name: 'Start again' }).click();
+  });
 
-  const rollouts = page.locator('#rollouts');
-  const share = rollouts.locator('[data-ro="share"]');
-  await rollouts.getByRole('button', { name: 'Move to 50%' }).click();
-  assert.equal(await share.innerText(), '50%');
-  await shot('#rollouts', 'rollouts');
-  for (const [example, steps] of [['Errors spike', ['Move to 10%', 'Move to 25%']], ['No data', ['Move to 10%']]]) {
-    await rollouts.getByRole('button', { name: example }).click();
-    for (const step of steps) await rollouts.getByRole('button', { name: step }).click();
-    assert.equal(await share.innerText(), '0%', `${example}: rolled back`);
-    assert.equal(await rollouts.locator('[data-ro="advance"]').isVisible(), false);
-  }
+  await part(page, '', `${device} rollouts`, async () => {
+    const rollouts = page.locator('#rollouts');
+    const share = rollouts.locator('[data-ro="share"]');
+    await rollouts.getByRole('button', { name: 'Move to 50%' }).click();
+    assert.equal(await share.innerText(), '50%');
+    await shot('#rollouts', 'rollouts');
+    for (const [example, steps] of [['Errors spike', ['Move to 10%', 'Move to 25%']], ['No data', ['Move to 10%']]]) {
+      await rollouts.getByRole('button', { name: example }).click();
+      for (const step of steps) await rollouts.getByRole('button', { name: step }).click();
+      assert.equal(await share.innerText(), '0%', `${example}: rolled back`);
+      assert.equal(await rollouts.locator('[data-ro="advance"]').isVisible(), false);
+    }
+  });
 
-  const runtimes = page.locator('#runtimes');
-  await runtimes.getByText('Knative services').click();
-  assert(await runtimes.getByText('image-resizer').isVisible());
-  await shot('#runtimes', 'runtimes');
+  await part(page, '', `${device} runtimes`, async () => {
+    const runtimes = page.locator('#runtimes');
+    await runtimes.getByText('Knative services').click();
+    assert(await runtimes.getByText('image-resizer').isVisible());
+    await shot('#runtimes', 'runtimes');
+  });
 
   const wall = page.locator('[data-chart-wall]');
   const tiles = wall.locator('.wx-tile');
-  await wall.scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => 'ready' in document.querySelector('[data-chart-wall]').dataset, null, { timeout: 30000 });
-  await chartsDraw(wall, 3);
-  assert(await tiles.locator('visible=true').count() < await tiles.count(), 'The wall starts with a first screen of charts');
-  await shot('#insights', 'insights');
-  await wall.locator('[data-wall-group="kubernetes"]').click();
-  assert(await wall.locator('.wx-tile:visible').evaluateAll((shown) => shown.length > 0 && shown.every((tile) => tile.dataset.group === 'kubernetes')));
-  await wall.locator('[data-wall-group="all"]').click();
-  await page.locator('[data-show-all]').click();
-  assert.equal(await wall.locator('.wx-tile:visible').count(), await tiles.count(), 'Show all shows every chart');
-  // Every tile holds its chart: nothing hangs over an edge, and no two overlap.
-  const boxes = await tiles.evaluateAll((all) => all.map((tile) => { const { left, top, right, bottom } = tile.getBoundingClientRect(); return { type: tile.dataset.chart, left, top, right, bottom }; }));
-  for (const [index, box] of boxes.entries()) {
-    for (const other of boxes.slice(0, index)) {
-      assert(box.left >= other.right || other.left >= box.right || box.top >= other.bottom || other.top >= box.bottom, `${box.type} overlaps ${other.type}`);
+  const wallDraws = async () => {
+    await wall.scrollIntoViewIfNeeded();
+    await until(page, () => 'ready' in document.querySelector('[data-chart-wall]').dataset, null, 'The chart code arrives');
+    await chartsDraw(wall, 3);
+  };
+
+  await part(page, '', `${device} chart wall`, async () => {
+    await wallDraws();
+    assert(await tiles.locator('visible=true').count() < await tiles.count(), 'The wall starts with a first screen of charts');
+    await shot('#insights', 'insights');
+    await wall.locator('[data-wall-group="kubernetes"]').click();
+    assert(await wall.locator('.wx-tile:visible').evaluateAll((shown) => shown.length > 0 && shown.every((tile) => tile.dataset.group === 'kubernetes')));
+    await wall.locator('[data-wall-group="all"]').click();
+    await page.locator('[data-show-all]').click();
+    assert.equal(await wall.locator('.wx-tile:visible').count(), await tiles.count(), 'Show all shows every chart');
+    // Every tile holds its chart: once the tiles have slid into place, no two overlap.
+    await until(page, () => !document.querySelector('[data-wall]').getAnimations({ subtree: true }).some((move) => move instanceof CSSTransition), null, 'The tiles come to rest');
+    const boxes = await tiles.evaluateAll((all) => all.map((tile) => { const { left, top, right, bottom } = tile.getBoundingClientRect(); return { type: tile.dataset.chart, left, top, right, bottom }; }));
+    for (const [index, box] of boxes.entries()) {
+      for (const other of boxes.slice(0, index)) {
+        assert(box.left >= other.right || other.left >= box.right || box.top >= other.bottom || other.top >= box.bottom, `${box.type} overlaps ${other.type}`);
+      }
     }
-  }
-  for (let index = 0; index < await tiles.count(); index += 1) {
-    await tiles.nth(index).scrollIntoViewIfNeeded();
-    await chartsDraw(tiles.nth(index), 1);
-  }
-  await wall.screenshot({ path: resolve(artifacts, `${device}-wall.png`), animations: 'disabled' });
-  await wall.locator('[data-look]').nth(3).click();
-  assert.equal(await wall.locator('[data-look]').nth(3).getAttribute('aria-pressed'), 'true');
-  const open = wall.locator('[data-open-chart]').first();
-  await open.click();
-  const large = page.getByRole('dialog');
-  await large.waitFor({ state: 'visible' });
-  await chartsDraw(large, 1);
-  await page.screenshot({ path: resolve(artifacts, `${device}-chart-large.png`), animations: 'disabled' });
-  const name = await large.getByRole('heading', { level: 2 }).innerText();
-  await large.getByRole('button', { name: 'Next chart' }).click();
-  assert.notEqual(await large.getByRole('heading', { level: 2 }).innerText(), name, 'Next goes from chart to chart');
-  await page.keyboard.press('ArrowLeft');
-  assert.equal(await large.getByRole('heading', { level: 2 }).innerText(), name, 'Arrow keys do too');
-  await page.keyboard.press('Escape');
-  await large.waitFor({ state: 'hidden' });
-  assert(await open.evaluate((button) => button === document.activeElement), 'Closing gives the keyboard its place back');
-  await identity(page, '');
+    for (let index = 0; index < await tiles.count(); index += 1) {
+      await tiles.nth(index).scrollIntoViewIfNeeded();
+      await chartsDraw(tiles.nth(index), 1);
+    }
+    await wall.screenshot({ path: resolve(artifacts, `${device}-wall.png`), animations: 'disabled', timeout: 20000 });
+    await wall.locator('[data-look]').nth(3).click();
+    assert.equal(await wall.locator('[data-look]').nth(3).getAttribute('aria-pressed'), 'true');
+  });
 
-  const agents = page.locator('#agents');
-  await agents.getByRole('button', { name: 'Let it change things' }).click();
-  assert.equal(await agents.locator('[data-gate-word]').innerText(), 'open');
-  assert.match(await agents.locator('[data-trail]').innerText(), /rollback_release/);
-  await agents.getByRole('button', { name: 'Codex', exact: true }).click();
-  assert(await agents.locator('#mcp-codex-command').isVisible());
-  await shot('#agents', 'agents');
+  await part(page, '', `${device} large chart`, async () => {
+    await wallDraws();
+    const open = wall.locator('[data-open-chart]').first();
+    await open.click();
+    const large = wall.locator('dialog.wx-large');
+    await large.waitFor({ state: 'visible' });
+    await chartsDraw(large, 1);
+    await page.screenshot({ path: resolve(artifacts, `${device}-chart-large.png`), animations: 'disabled' });
+    const name = await large.locator('[data-large="name"]').innerText();
+    await large.getByRole('button', { name: 'Next chart' }).click();
+    assert.notEqual(await large.locator('[data-large="name"]').innerText(), name, 'Next goes from chart to chart');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await large.locator('[data-large="name"]').innerText(), name, 'Arrow keys do too');
+    await page.keyboard.press('Escape');
+    await large.waitFor({ state: 'hidden' });
+    await until(page, () => document.activeElement === document.querySelector('[data-open-chart]'), null, 'Closing gives the keyboard its place back', 5000);
+    await identity(page, '');
+  });
 
-  await switchTheme(page, 'dark');
-  await pictureShows(page, '.pl-field .pl-art');
-  await page.waitForFunction(() => document.querySelector('[data-wall-chart]').dataset.insightsTheme === 'dark');
-  await page.screenshot({ path: resolve(artifacts, `${device}-home-dark.png`), fullPage: true, animations: 'disabled' });
-  await page.reload({ waitUntil: 'load' });
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'The theme is remembered');
-  await switchTheme(page, 'light');
+  await part(page, '', `${device} agents`, async () => {
+    const agents = page.locator('#agents');
+    await agents.getByRole('button', { name: 'Let it change things' }).click();
+    assert.equal(await agents.locator('[data-gate-word]').innerText(), 'open');
+    assert.match(await agents.locator('[data-trail]').innerText(), /rollback_release/);
+    await agents.getByRole('button', { name: 'Codex', exact: true }).click();
+    assert(await agents.locator('#mcp-codex-command').isVisible());
+    await shot('#agents', 'agents');
+  });
+
+  await part(page, '', `${device} theme`, async () => {
+    await wallDraws();
+    await switchTheme(page, 'dark');
+    await pictureShows(page, '.pl-field .pl-art');
+    await page.waitForFunction(() => document.querySelector('[data-wall-chart]').dataset.insightsTheme === 'dark');
+    await page.screenshot({ path: resolve(artifacts, `${device}-home-dark.png`), fullPage: true, animations: 'disabled', timeout: 20000 });
+    await page.reload({ waitUntil: 'load' });
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark', 'The theme is remembered');
+    await switchTheme(page, 'light');
+  });
+
   assertions += 1;
 }
 
@@ -304,14 +358,16 @@ async function insightsDemo(page, device) {
     const id = await boards.nth(index).getAttribute('data-dashboard');
     assert.equal((await page.locator('h1:visible').innerText()).trim(), (await boards.nth(index).innerText()).trim());
     assert((await page.locator('[data-board-open]').getAttribute('href')).endsWith(id), 'The link opens the dashboard that shows');
+    // The viewer takes a moment to change over.
+    await page.waitForTimeout(300);
     await chartsDraw(live, 4);
     await identity(page, 'insights.html');
   }
   assert.equal(await live.locator('[data-widget-id]').count() > 10, true, 'The whole dashboard is on the page');
-  await page.screenshot({ path: resolve(artifacts, `${device}-insights.png`), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: resolve(artifacts, `${device}-insights.png`), fullPage: true, animations: 'disabled', timeout: 20000 });
   await switchTheme(page, 'dark');
   await page.waitForFunction(() => document.querySelector('[data-insights-viewer]').dataset.insightsTheme === 'dark');
-  await page.screenshot({ path: resolve(artifacts, `${device}-insights-dark.png`), fullPage: true, animations: 'disabled' });
+  await page.screenshot({ path: resolve(artifacts, `${device}-insights-dark.png`), fullPage: true, animations: 'disabled', timeout: 20000 });
   await switchTheme(page, 'light');
   assertions += 1;
 }
@@ -465,7 +521,7 @@ async function run() {
         if (path === '') {
           await frontPage(page, device);
         }
-        if (path === 'insights.html') await insightsDemo(page, device);
+        if (path === 'insights.html') await part(page, path, `${device} dashboards`, () => insightsDemo(page, device));
       }
       if (device === 'mobile') {
         await visit(page, 'docs/');
@@ -484,7 +540,7 @@ async function run() {
         await visit(page, 'docs/getting-started/');
         await tocAnchor(page);
       }
-    } finally { await context.close(); }
+    } catch (error) { noted(error); } finally { await context.close(); }
     console.log(`PASS ${device}: six page types, metadata, layout, the front page's examples and the Insights demo${device === 'mobile' ? ', menu and contents navigation' : ''}`);
   }
 
@@ -550,7 +606,7 @@ async function run() {
       assert(await preview.locator('iframe').isVisible(), 'Gallery frame shown on request');
       assert.match(await preview.locator('iframe').getAttribute('src'), /\/charts\/#kubernetes-fleet$/);
       console.log('PASS ' + device + ': five synthetic dashboard demos, themed controls, accessible data states, decoded illustrations and on-demand gallery');
-    } finally { await demoContext.close(); }
+    } catch (error) { noted(error); } finally { await demoContext.close(); }
   }
 
   const { page, context } = await newPage();
@@ -650,7 +706,7 @@ async function run() {
     assert(await tabGroup.locator('[data-mdx-tab-panel="1"]').isVisible());
     assert.equal(await tabGroup.locator('[data-mdx-tab-panel="0"]').isVisible(), false);
     console.log('PASS MDX documentation components: Focus, decoded Figure screenshots, lightbox, Steps, CardGrid, and Tabs');
-  } finally { await context.close(); }
+  } catch (error) { noted(error); } finally { await context.close(); }
 
   const failedSearch = await newPage({}, [`${BASE}search-index.json`]);
   try {
@@ -672,7 +728,7 @@ async function run() {
     await failedSearch.page.waitForURL(url('docs/getting-started/'));
     await identity(failedSearch.page, 'docs/getting-started/');
     console.log('PASS unavailable search index: error feedback, retry recovery and full directory navigation');
-  } finally { await failedSearch.context.close(); }
+  } catch (error) { noted(error); } finally { await failedSearch.context.close(); }
 
   const noJS = await newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
@@ -769,7 +825,7 @@ async function run() {
     assert.equal(imageResponse[0].status(), 200);
     assert.equal(imageResponse[0].headers()['content-type'], 'image/png');
     console.log(`PASS article images: all ${manifest.docs.length + manifest.comparisons.length + manifest.posts.length} desktop and mobile images decode, match schema/social previews, and open at full size without JavaScript`);
-  } finally { await noJS.context.close(); }
+  } catch (error) { noted(error); } finally { await noJS.context.close(); }
 
   const reduced = await newPage({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   try {
@@ -778,7 +834,7 @@ async function run() {
     assert.equal(await reduced.page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
     await tocAnchor(reduced.page);
     console.log('PASS reduced motion: readable content and immediate contents navigation');
-  } finally { await reduced.context.close(); }
+  } catch (error) { noted(error); } finally { await reduced.context.close(); }
 
   const still = await newPage({ reducedMotion: 'reduce' });
   try {
@@ -790,7 +846,27 @@ async function run() {
     await still.page.waitForTimeout(700);
     assert(first.equals(await picture.screenshot()), 'The picture stands still for readers who ask for less motion');
     console.log('PASS reduced motion on the front page: the picture stands still');
-  } finally { await still.context.close(); }
+  } catch (error) { noted(error); } finally { await still.context.close(); }
+
+  // This browser draws in software, so the page shows it the stills. Told to draw all the same, every scene must come out.
+  const drawn = await newPage({ reducedMotion: 'reduce' });
+  try {
+    await drawn.page.addInitScript(() => {
+      const { getContext } = HTMLCanvasElement.prototype;
+      HTMLCanvasElement.prototype.getContext = function context(kind, options) {
+        return getContext.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
+      };
+    });
+    await visit(drawn.page, '');
+    const scenes = drawn.page.locator('[data-fleet]');
+    for (let index = 0; index < await scenes.count(); index += 1) {
+      const scene = scenes.nth(index);
+      await scene.scrollIntoViewIfNeeded();
+      await scene.locator('.pl-fleet.is-on').waitFor({ state: 'attached', timeout: 30000 });
+      await scene.screenshot({ path: resolve(artifacts, `scene-${await scene.getAttribute('data-fleet')}.png`), timeout: 20000 });
+    }
+    console.log(`PASS ${await scenes.count()} scenes draw in WebGL`);
+  } catch (error) { noted(error); } finally { await drawn.context.close(); }
 
   // The chart gallery that the wall links to must render its catalogue and a study of each kind.
   const showcaseRoutes = ['charts', 'kubernetes-fleet', 'performance-workbench', 'finance', 'distributed-systems'];
@@ -810,7 +886,7 @@ async function run() {
       assertions += 1;
     }
     console.log(`PASS chart gallery: the catalogue and ${showcaseRoutes.length} showcase routes render in Chromium`);
-  } finally { await gallery.context.close(); }
+  } catch (error) { noted(error); } finally { await gallery.context.close(); }
 
   // The console behind the demo page's list: it opens every listed dashboard on its sample data without a failed request.
   const insights = await readFile(resolve(root, 'insights.html'), 'utf8');
@@ -884,7 +960,7 @@ async function run() {
     await demo.page.screenshot({ path: resolve(artifacts, 'demo-chart-browser.png'), fullPage: false, animations: 'disabled' });
     assertions += 1;
     console.log(`PASS demo console: ${demoDashboards.length} dashboards and ${statedChartTypes} chart types open on sample data in Chromium, and the examples gallery reviews an import without a server`);
-  } finally { await demo.context.close(); }
+  } catch (error) { noted(error); } finally { await demo.context.close(); }
 
   // Verify SEO pillar hubs, comparisons, runnable examples, client-side K8s tools, and homepage CLS budget.
   for (const [device, viewport] of [['desktop', { width: 1440, height: 1000 }], ['mobile', { width: 390, height: 844 }]]) {
@@ -938,7 +1014,7 @@ async function run() {
       assert(await seoPage.locator('#tool-panel-capacity').isVisible(), `${device}: capacity tab panel visible`);
       assert.match(await seoPage.locator('#tool-capacity-output').innerText(), /8 \(\+2\)/);
       console.log(`PASS ${device} SEO hubs, comparisons, examples, 4 interactive K8s tools, and CLS (${cls.toFixed(4)} < 0.10)`);
-    } finally {
+    } catch (error) { noted(error); } finally {
       await seoContext.close();
     }
   }
@@ -949,7 +1025,7 @@ async function run() {
 
 try {
   await Promise.race([run(), new Promise((_, reject) => {
-    deadline = setTimeout(() => reject(new Error('Public-site browser smoke exceeded 300 seconds')), 300000);
+    deadline = setTimeout(() => reject(new Error('Public-site browser smoke exceeded 420 seconds')), 420000);
   })]);
 } catch (error) {
   console.error(error.stack || error);

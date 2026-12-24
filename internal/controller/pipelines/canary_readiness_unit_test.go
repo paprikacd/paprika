@@ -114,7 +114,7 @@ func buildCanaryReadinessReconciler(t *testing.T, canaryCfg *pipelinesv1alpha1.C
 	c := fake.NewClientBuilder().
 		WithScheme(scheme).
 		WithObjects(stage, release, snapshot).
-		WithStatusSubresource(&pipelinesv1alpha1.Release{}).
+		WithStatusSubresource(&pipelinesv1alpha1.Release{}, &pipelinesv1alpha1.Application{}).
 		Build()
 
 	dynScheme := runtime.NewScheme()

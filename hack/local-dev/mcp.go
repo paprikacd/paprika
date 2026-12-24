@@ -200,7 +200,7 @@ func registerLocalObserveMCP(
 
 	mux.Handle(localObservePrefix+"/mcp", wrapObserve(srv.Handler()))
 	srv.RegisterOAuthRoutes(mux)
-	mux.Handle(localObservePrefix+"/consent", observabilitygateway.ConsentHandler(localObservePrefix))
+	mux.Handle(localObservePrefix+"/consent", observabilitygateway.ConsentHandler())
 
 	gatewayAPI := observabilitygateway.RequireObserveScope(observeAuth, publicURL, localObservePrefix)
 	mux.Handle("GET "+localObservePrefix+"/api/usage", wrapObserveAPI(gatewayAPI(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

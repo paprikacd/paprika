@@ -138,7 +138,8 @@ OAuth reconnection when the user wants to change granted scopes.
 - `rollback_release`: Release `name`, `namespace`; reverts using the previous
   available release. Read release evidence first.
 - `promote_rollout` / `abort_rollout`: Rollout `name`, `namespace`. Promotion
-  skips the current wait/analysis; abort reverts toward stable traffic.
+  skips the current wait/analysis and moves a canary on by one step; a Rolling
+  rollout has nothing to skip and is refused. Abort reverts toward stable traffic.
 - `retry_step` / `skip_step`: `pipeline_name`, `pipeline_namespace`, `step_name`.
   `cancel_pipeline`: Pipeline `name`, `namespace`.
 - `restart_workload`: application `name`, `namespace`, workload `kind`,

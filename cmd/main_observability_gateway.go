@@ -55,9 +55,10 @@ import (
 // observabilityGatewayRoutePrefix is the mount root of the gateway's public
 // surface: the MCP protocol endpoint is served at <prefix>/mcp, the OAuth
 // endpoints (authorize, consent, token, register, well-known metadata) at
-// <prefix>/…, and the embedded consent page at <prefix>/consent. It is a path
-// prefix on the deployment's shared public hostname (the api-server keeps
-// serving /mcp there), so no separate DNS name or TLS identity is needed.
+// <prefix>/…, and <prefix>/consent hands over to the console's consent page.
+// It is a path prefix on the deployment's shared public hostname (the
+// api-server keeps serving /mcp there), so no separate DNS name or TLS identity
+// is needed.
 const observabilityGatewayRoutePrefix = "/observe"
 
 // runObservabilityGatewayMode runs the observability gateway: the MCP
@@ -599,7 +600,7 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 
 // buildObservabilityMux mounts the gateway's public surface on one mux: the
 // MCP protocol handler, the OAuth routes (authorize/consent/token/register +
-// prefixed well-known metadata), the embedded consent page, the console's
+// prefixed well-known metadata), the hand-over to the consent page, the console's
 // API endpoints (the usage tracker snapshot, the provider-type catalog and
 // the prospective-provider validate probe — all three behind the shared
 // RequireObserveScope middleware, so no statistic, catalog entry or probe
@@ -611,7 +612,7 @@ func buildObservabilityMux(srv *mcp.Server, authenticator *auth.SelfSignedAuthen
 	mux := http.NewServeMux()
 	mux.Handle(observabilityGatewayRoutePrefix+"/mcp", srv.Handler())
 	srv.RegisterOAuthRoutes(mux)
-	mux.Handle(observabilityGatewayRoutePrefix+"/consent", observabilitygateway.ConsentHandler(observabilityGatewayRoutePrefix))
+	mux.Handle(observabilityGatewayRoutePrefix+"/consent", observabilitygateway.ConsentHandler())
 	// The console API endpoints answer the observability management page:
 	// the usage board, the provider-type library browser and the onboarding
 	// wizard's validation probe. All three are protected exactly like the
