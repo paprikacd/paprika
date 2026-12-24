@@ -1,10 +1,24 @@
 package engine
 
 import (
+	"runtime/debug"
 	"testing"
 
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
+
+func engineRaceEnabled() bool {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return false
+	}
+	for _, s := range info.Settings {
+		if s.Key == "-race" {
+			return s.Value == "true"
+		}
+	}
+	return false
+}
 
 func benchmarkDeploymentPair() (desired, live unstructured.Unstructured) {
 	base := func() unstructured.Unstructured {
@@ -162,6 +176,50 @@ func BenchmarkShouldIgnoreLiveResource(b *testing.B) {
 	for b.Loop() {
 		if shouldIgnoreLiveResource(&live) {
 			b.Fatal("expected non-ignored")
+		}
+	}
+}
+
+// TestDiffEngine_ZeroAllocRegression locks in the zero-allocation hot paths
+// verified across the diff engine's resource comparison, cache coverage, and
+// ignore-annotation checks.
+func TestDiffEngine_ZeroAllocRegression(t *testing.T) {
+	if engineRaceEnabled() {
+		t.Skip("allocation counts are not stable under -race instrumentation")
+	}
+
+	desiredDeploy, liveDeploy := benchmarkDeploymentPair()
+	desiredNP, liveNP := benchmarkNetworkPolicyPair()
+	cache := NewLiveResourceCacheWithLabelSelector(nil, ManagedByLabelKey+"="+ManagedByLabelValue)
+	selector := ManagedByAppSelector("api-server")
+
+	// Warm up one call per path before counting allocations.
+	if !resourceEqual(desiredDeploy, liveDeploy) {
+		t.Fatal("expected equal Deployment pair")
+	}
+	if !resourceEqual(desiredNP, liveNP) {
+		t.Fatal("expected equal NetworkPolicy pair")
+	}
+	if !cache.coversSelector(selector) {
+		t.Fatal("expected selector covered")
+	}
+	if shouldIgnoreLiveResource(&liveDeploy) {
+		t.Fatal("expected non-ignored Deployment")
+	}
+
+	cases := []struct {
+		name string
+		fn   func()
+	}{
+		{name: "resourceEqual/Deployment", fn: func() { _ = resourceEqual(desiredDeploy, liveDeploy) }},
+		{name: "resourceEqual/NetworkPolicy", fn: func() { _ = resourceEqual(desiredNP, liveNP) }},
+		{name: "coversSelector", fn: func() { _ = cache.coversSelector(selector) }},
+		{name: "shouldIgnoreLiveResource", fn: func() { _ = shouldIgnoreLiveResource(&liveDeploy) }},
+	}
+	for _, tc := range cases {
+		allocs := testing.AllocsPerRun(50, tc.fn)
+		if allocs != 0 {
+			t.Errorf("%s allocated %.1f allocs/run, want 0", tc.name, allocs)
 		}
 	}
 }

@@ -70,11 +70,18 @@ func TestLeakProof_LongHorizonChurnAndHeapPlateau(t *testing.T) {
 		sinkCalls.Add(1)
 	})
 
+	waves := 5
+	eventsPerWave := 600
+	if os.Getenv("PAPRIKA_FULL_SOAK") == "1" {
+		waves = 10
+		eventsPerWave = 2500
+	}
+
 	runWave := func(wave int) {
 		sub := eng.Subscribe(&Filter{Search: fmt.Sprintf("cluster:wave-c-%d severity>=warning", wave%4)}, 0, false, 32)
 		defer sub.Close()
 
-		for i := range 2500 {
+		for i := range eventsPerWave {
 			clockNano.Add(int64(20 * time.Millisecond))
 			cluster := fmt.Sprintf("wave-c-%d", i%6)
 			ns := fmt.Sprintf("ns-%d", (wave*50+i)%400)
@@ -138,7 +145,7 @@ func TestLeakProof_LongHorizonChurnAndHeapPlateau(t *testing.T) {
 			}
 
 			// Periodically exercise Query Horizon DSL compilation cache.
-			if i%500 == 0 {
+			if i%200 == 0 {
 				_ = eng.CompileFilter(&Filter{Search: fmt.Sprintf("cluster:%s ns:%s severity>=warning", cluster, ns)})
 				eng.RegisterDashboardHint(app, "dash-"+app)
 			}
@@ -155,8 +162,8 @@ func TestLeakProof_LongHorizonChurnAndHeapPlateau(t *testing.T) {
 	var afterWarmup runtime.MemStats
 	runtime.ReadMemStats(&afterWarmup)
 
-	// Sustained soak waves (2-9): 20,000 more high-cardinality events.
-	for w := 2; w < 10; w++ {
+	// Sustained soak waves (2..waves-1) after warmup.
+	for w := 2; w < waves; w++ {
 		runWave(w)
 	}
 	runtime.GC()

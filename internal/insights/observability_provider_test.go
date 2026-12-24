@@ -418,15 +418,17 @@ func TestObserveSavedQueryCatalogDoesNotBlockStoreWrites(t *testing.T) {
 	}
 }
 
-// A read that takes 18 s upstream (inside the 20 s operation bound and the uptime
-// connector's 20 s) completes. The header wait used to be 15 s, which reported a
-// timeout while the gateway kept running the same read.
+// A read that takes almost the full operation bound completes without being cut
+// short by an earlier ResponseHeaderTimeout (which used to be 15 s vs the 20 s
+// operation bound, reporting a timeout while the gateway kept running the read).
 func TestObserveSlowReadWithinOperationBoundCompletes(t *testing.T) {
 	t.Parallel()
-	if testing.Short() {
-		t.Skip("an 18 s upstream read")
+	upstream := 1050 * time.Millisecond
+	scaledBound := 1600 * time.Millisecond
+	fullSlow := os.Getenv("PAPRIKA_SLOW_TESTS") == "1"
+	if fullSlow {
+		upstream = 18 * time.Second
 	}
-	const upstream = 18 * time.Second
 	gateway := observeRESTTestGateway(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/list_observability_providers" {
 			writeJSON(w, 200, map[string]any{"providers": []observeCatalogProvider{{Name: "prod/prom", Namespace: "prod", Type: "prometheus"}}})
@@ -441,6 +443,25 @@ func TestObserveSlowReadWithinOperationBoundCompletes(t *testing.T) {
 	}))
 	defer gateway.Close()
 	s := observeTestService(t, gateway.URL)
+
+	// Guard the production default timeout invariants directly so a regression
+	// back to a shorter ResponseHeaderTimeout fails immediately.
+	transport, ok := s.observe.client.Transport.(*http.Transport)
+	require.True(t, ok, "observe gateway must use *http.Transport")
+	require.GreaterOrEqual(t, defaultObserveTimeouts.operation, 20*time.Second)
+	require.GreaterOrEqual(t, transport.ResponseHeaderTimeout, defaultObserveTimeouts.operation,
+		"response header timeout must not be shorter than the operation bound")
+	require.GreaterOrEqual(t, s.observe.client.Timeout, defaultObserveTimeouts.operation,
+		"client timeout must not be shorter than the operation bound")
+
+	if !fullSlow {
+		// Scale the per-operation bound down proportionally so the end-to-end
+		// slow-header round trip runs in ~180 ms instead of sleeping 18 s in CI.
+		s.observe.timeouts.operation = scaledBound
+		transport.ResponseHeaderTimeout = scaledBound
+		s.observe.client.Timeout = scaledBound
+	}
+
 	started := time.Now()
 	w := request(t, s.Handler(), http.MethodPost, "/api/query", observeQueryBody(t, "prod/prom", "metrics"), observeHeaders("alice"))
 	require.Equal(t, http.StatusOK, w.Code, w.Body.String())

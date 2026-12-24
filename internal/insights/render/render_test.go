@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 	"testing"
 	"time"
@@ -261,6 +262,76 @@ func TestRenderDashboardPNGAndSVG(t *testing.T) {
 				require.NoError(t, os.WriteFile(filepath.Join(outDir, tc.name+"."+ext), res.Data, 0o600)) //nolint:gosec // optional developer visual sample export directory
 			}
 		})
+	}
+}
+
+func renderRaceEnabled() bool {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return false
+	}
+	for _, s := range info.Settings {
+		if s.Key == "-race" {
+			return s.Value == "true"
+		}
+	}
+	return false
+}
+
+// TestRenderDashboardPNG_AllocRegression locks in the rasterizer allocation
+// budget (optimized down from ~225k allocs/board to ~3.4k allocs/board).
+func TestRenderDashboardPNG_AllocRegression(t *testing.T) {
+	if renderRaceEnabled() {
+		t.Skip("allocation counts are not stable under -race instrumentation")
+	}
+
+	doc := sampleShowcaseDashboard()
+	req := Request{
+		Width:      1512,
+		Theme:      "dark",
+		Chrome:     "canvas",
+		Scale:      1,
+		Format:     "png",
+		RangeLabel: "Last 1h",
+		Variables:  map[string]string{"cluster": "omega-vke", "env": "production"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Warning: 1},
+	}
+
+	// Warm up font/glyph/rasterizer caches.
+	res, err := Render(doc, req)
+	require.NoError(t, err)
+	require.NotEmpty(t, res.Data)
+
+	allocs := testing.AllocsPerRun(2, func() {
+		out, rerr := Render(doc, req)
+		if rerr != nil || len(out.Data) == 0 {
+			t.Fatalf("unexpected render failure: %v", rerr)
+		}
+	})
+	if allocs > 8000 {
+		t.Errorf("Render(PNG) allocated %.0f allocs/run, want <= 8000", allocs)
+	}
+}
+
+func BenchmarkRenderDashboardPNG(b *testing.B) {
+	doc := sampleShowcaseDashboard()
+	req := Request{
+		Width:      1512,
+		Theme:      "dark",
+		Chrome:     "canvas",
+		Scale:      1,
+		Format:     "png",
+		RangeLabel: "Last 1h",
+		Variables:  map[string]string{"cluster": "omega-vke", "env": "production"},
+		Attention:  &AttentionSummary{Widgets: len(doc.Widgets), Checked: len(doc.Widgets), Warning: 1},
+	}
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		res, err := Render(doc, req)
+		if err != nil || len(res.Data) == 0 {
+			b.Fatalf("render failed: %v", err)
+		}
 	}
 }
 

@@ -605,7 +605,7 @@ func TestPrincipalContext(t *testing.T) {
 
 func TestBasicAuthenticator(t *testing.T) {
 	t.Parallel()
-	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
+	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
 	require.NoError(t, err)
 	authn, err := NewBasicAuthenticator(BasicAuthConfig{
 		Username:     testUsername,
@@ -631,7 +631,7 @@ func TestBasicAuthenticator(t *testing.T) {
 
 func TestBasicAuthenticator_VerifyCache(t *testing.T) {
 	t.Parallel()
-	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
+	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
 	require.NoError(t, err)
 	authn, err := NewBasicAuthenticator(BasicAuthConfig{
 		Username:     testUsername,
@@ -683,7 +683,7 @@ func TestBasicAuthenticator_MissingUsername(t *testing.T) {
 
 func TestMultiAuthenticator(t *testing.T) {
 	t.Parallel()
-	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
+	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
 	require.NoError(t, err)
 	basic, _ := NewBasicAuthenticator(BasicAuthConfig{
 		Username:     testUsername,
@@ -808,7 +808,7 @@ func TestInterceptor_Disabled(t *testing.T) {
 
 func TestInterceptor_BasicAuth(t *testing.T) {
 	t.Parallel()
-	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
+	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
 	require.NoError(t, err)
 	interceptor, err := Interceptor(context.Background(), Config{
 		Enabled: true,
@@ -840,7 +840,7 @@ func TestInterceptor_BasicAuth(t *testing.T) {
 
 func TestInterceptor_Unauthenticated(t *testing.T) {
 	t.Parallel()
-	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
+	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
 	require.NoError(t, err)
 	interceptor, err := Interceptor(context.Background(), Config{
 		Enabled: true,
@@ -864,7 +864,8 @@ func TestInterceptor_Unauthenticated(t *testing.T) {
 }
 
 func TestFleetQueryInterceptorDefersProjectSetAuthorization(t *testing.T) {
-	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.DefaultCost)
+	t.Parallel()
+	ph, err := bcrypt.GenerateFromPassword([]byte(testPassword), bcrypt.MinCost)
 	require.NoError(t, err)
 	interceptor, err := Interceptor(context.Background(), Config{
 		Enabled: true,
