@@ -1365,6 +1365,106 @@
         "alt": "Architecture diagram of Paprika's opt-in Sandbox Execution Control Plane showing native Kubernetes Jobs as default alongside AppProject-governed, lease-fenced Sandbox and SandboxRun execution.",
         "caption": "Opt-in annotations fence untrusted execution outside shared cluster nodes without slowing down routine Jobs."
       }
+    },
+    {
+      "slug": "designing-one-line-operational-console-zero-card-clutter",
+      "title": "Designing an operational Kubernetes console as one line: why quiet UIs beat noisy card-grid dashboards",
+      "description": "How Paprika's Signal Line design system eliminates decorative card grids, keeps healthy workloads quiet, reserves paprika red for live state, and speeds up visual incident triage.",
+      "category": "Architecture",
+      "date": "2026-12-24T06:00:00Z",
+      "source": "landing/content/blog/designing-one-line-operational-console-zero-card-clutter.md",
+      "image": {
+        "src": "article-images/one-line-console.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/one-line-console-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Paprika One Line console design system: ink and paper surface, paprika red strictly for live state, shared Line components, and honest missing-data rendering.",
+        "caption": "Keep healthy workloads quiet on crisp horizontal rules so degraded releases and active rollouts stand out immediately."
+      },
+      "cover": {
+        "src": "editorial/one-line-console-design.svg",
+        "alt": "Signal Line diagram showing one continuous route from commit to healthy workload with one paprika red live stop and three rule-separated columns explaining quiet-when-well operational UX.",
+        "caption": "Signal Line tokens, shape-plus-colour-plus-word status marks, and zero card-shadow clutter cut cognitive load during incidents."
+      }
+    },
+    {
+      "slug": "canary-rollback-automation-gateway-api-istio-prometheus",
+      "title": "Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis",
+      "description": "Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks.",
+      "category": "Operations",
+      "date": "2026-12-24T05:30:00Z",
+      "source": "landing/content/blog/canary-rollback-automation-gateway-api-istio-prometheus.md",
+      "image": {
+        "src": "article-images/canary-rollback-gate.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/canary-rollback-gate-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Fail-closed Kubernetes canary rollout flow showing Gateway API and Istio weight shifting, Prometheus and live stream verification, and deterministic pinned-SHA rollback.",
+        "caption": "Treat missing Prometheus scrapes and zero-traffic windows as explicit halts instead of fake healthy passes."
+      },
+      "cover": {
+        "src": "editorial/canary-rollback-automation.svg",
+        "alt": "Progressive canary rollback workflow contrasting a healthy 10 percent step, a fail-closed 25 percent halt on error spike or empty metrics, and deterministic rollback to the pinned prior Release SHA.",
+        "caption": "Combine Istio or Gateway API traffic shifting with fail-closed Prometheus gates and streaming RolloutGuardian."
+      }
+    },
+    {
+      "slug": "multi-cluster-ring-promotions-without-blast-radius-contagion",
+      "title": "Multi-cluster Kubernetes ring promotions: shipping one pinned SHA across clusters without fleet-wide contagion",
+      "description": "Eliminate branch-per-cluster promotion skew and simultaneous fleet outages by advancing one immutable SHA-pinned Release across sequential cluster rings guarded by Fleet Contagion Radar.",
+      "category": "Operations",
+      "date": "2026-12-24T05:00:00Z",
+      "source": "landing/content/blog/multi-cluster-ring-promotions-without-blast-radius-contagion.md",
+      "image": {
+        "src": "article-images/ring-contagion-breaker.png",
+        "width": 1200,
+        "height": 675,
+        "mobile": {
+          "src": "article-images/ring-contagion-breaker-mobile.png",
+          "width": 600,
+          "height": 820
+        },
+        "alt": "Multi-cluster promotion flow showing one pinned commit SHA advancing across dev, staging, and production rings protected by AppProject boundaries and Fleet Contagion Radar.",
+        "caption": "Pin the commit SHA once and isolate regional failure domains so anomalies halt downstream promotion rings early."
+      },
+      "cover": {
+        "src": "editorial/multi-cluster-ring-promotions.svg",
+        "alt": "Three-ring multi-cluster promotion topology across staging, prod Wave A, and multi-cloud VKE, GKE, EKS, and AKS clusters with an armed wave circuit-breaker preventing fleet contagion.",
+        "caption": "Advance one immutable SHA across direct and satellite clusters while Fleet Contagion Radar isolates blast radius."
+      }
+    },
+    {
+      "slug": "kubernetes-drift-detection-and-safe-opt-in-pruning",
+      "title": "Kubernetes GitOps drift detection and safe opt-in pruning: why auto-prune causes production outages",
+      "description": "How Paprika's API-group-qualified ScalableDiffEngine detects drift continuously at zero allocation while keeping syncOptions.prune false by default with explicit allowlists and annotation locks.",
+      "category": "Architecture",
+      "date": "2026-12-24T04:30:00Z",
+      "source": "landing/content/blog/kubernetes-drift-detection-and-safe-opt-in-pruning.md",
+      "image": {
+        "src": "article-images/deployment.png",
+        "width": 1200,
+        "height": 620,
+        "mobile": {
+          "src": "article-images/deployment-mobile.png",
+          "width": 600,
+          "height": 910
+        },
+        "alt": "Kubernetes GitOps desired-vs-observed reconciliation loop comparing rendered manifests against live cluster resources before opt-in pruning.",
+        "caption": "Separate continuous API-group-qualified drift detection from explicit, previewed opt-in pruning to prevent accidental production deletions."
+      },
+      "cover": {
+        "src": "editorial/drift-detection-safe-pruning.svg",
+        "alt": "Comparison of blind auto-prune outage hazards against Paprika's four opt-in pruning guardrails: prune false default, label and annotation locks, API-group diff keys, and explicit cluster-scoped allowlist.",
+        "caption": "Opt-in pruning, paprika.io/prune locks, and cluster-scoped allowlists stop empty renders from wiping live clusters."
+      }
     }
   ],
   "comparisons": [

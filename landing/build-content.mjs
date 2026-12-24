@@ -605,6 +605,7 @@ function kubernetesHub() {
         ['../blog/kubernetes-deployment-strategies/', 'RollingUpdate, Blue-Green, and Canary strategies'],
         ['../blog/rollback-failed-kubernetes-deployment/', 'How to roll back a failed deployment safely'],
         ['../blog/debugging-stuck-kubernetes-rollouts/', 'Five-step checklist for stuck Kubernetes rollouts'],
+        ['../blog/designing-one-line-operational-console-zero-card-clutter/', 'Designing an operational Kubernetes console as one line'],
         ['../tools/', 'Deployment YAML generator & surge calculator'],
       ],
     },
@@ -616,6 +617,7 @@ function kubernetesHub() {
         ['../blog/gitops-for-kubernetes-practical-guide/', 'Practical GitOps for Kubernetes: desired state & security'],
         ['../blog/kubernetes-health-vs-drift/', 'Kubernetes health and drift answer different questions'],
         ['../blog/the-case-for-monolith-platform-orchestration/', 'The case for monolith platform orchestration'],
+        ['../blog/kubernetes-drift-detection-and-safe-opt-in-pruning/', 'GitOps drift detection and safe opt-in pruning'],
         ['../docs/drift-and-prune/', 'Inspect Kubernetes drift and opt-in pruning'],
         ['../docs/gitops-interoperability/', 'Coexist safely with Argo CD and Flux'],
       ],
@@ -638,6 +640,7 @@ function kubernetesHub() {
       summary: 'Route weighted Istio VirtualService and Gateway API traffic with Prometheus analysis that refuses to treat missing metrics as healthy.',
       links: [
         ['../blog/kubernetes-canary-deployments-istio/', 'Canary deployments with Istio and Gateway API'],
+        ['../blog/canary-rollback-automation-gateway-api-istio-prometheus/', 'Automated canary rollbacks with Gateway API & fail-closed metrics'],
         ['../docs/canary/', 'Configure canary steps, intervals, and analysis'],
         ['../compare/argo-rollouts/', 'Paprika vs Argo Rollouts'],
         ['../compare/flagger/', 'Paprika vs Flagger'],
@@ -662,6 +665,7 @@ function kubernetesHub() {
       summary: 'Isolate failure domains across staging and production rings, enforce AppProject tenancy quotas, and verify release provenance.',
       links: [
         ['../blog/multi-cluster-kubernetes-deployments/', 'Multi-cluster topologies, rings, and failure isolation'],
+        ['../blog/multi-cluster-ring-promotions-without-blast-radius-contagion/', 'Multi-cluster ring promotions without fleet contagion'],
         ['../blog/our-journey-building-paprika-from-gitops-operator-to-unified-control-plane/', 'Journey from GitOps operator to unified control plane'],
         ['../blog/kubernetes-mcp-security-split-audience-oauth-rbac/', 'Securing AI agents with split-audience OAuth MCP'],
         ['../blog/profiling-a-go-kubernetes-operator-six-pprof-passes/', 'Profiling a Go K8s operator: six live pprof passes'],

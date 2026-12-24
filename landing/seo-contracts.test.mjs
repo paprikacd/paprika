@@ -35,6 +35,10 @@ test('SEO pillar hub, comparisons, tools, examples, robots.txt, and sitemap cont
       'replacing-argocd-grafana-glue-with-release-bound-dashboards',
       'profiling-a-go-kubernetes-operator-six-pprof-passes',
       'isolated-kubernetes-sandboxes-for-ci-and-ai-agents',
+      'designing-one-line-operational-console-zero-card-clutter',
+      'canary-rollback-automation-gateway-api-istio-prometheus',
+      'multi-cluster-ring-promotions-without-blast-radius-contagion',
+      'kubernetes-drift-detection-and-safe-opt-in-pruning',
     ]) {
       assert.ok(manifest.posts.some((p) => p.slug === slug), `Missing blog post: ${slug}`);
       assert.ok(existsSync(join(destination, 'blog', slug, 'index.html')), `Unbuilt blog post: ${slug}`);

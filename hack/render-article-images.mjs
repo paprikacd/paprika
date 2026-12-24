@@ -122,6 +122,24 @@ const figures = [
       { label: 'Fenced dispatch', icon: 'routing', lines: ['Finalizer before call', 'UID + leaseEpoch lock', 'Block RunUnknown retry'] },
       { label: 'Clean teardown', icon: 'check', lines: ['Orphan sweeper by UID', 'Same-ns Artifact CRs', 'K8s Jobs stay default'] },
     ], note: ['Standard Kubernetes Jobs remain the default for trusted pipeline steps.', 'Opt-in annotations route untrusted execution through fenced Sandbox CRDs.'] },
+  { id: 'one-line-console', title: 'Draw the console as one line', subtitle: 'Keep healthy workloads quiet and reserve paprika red strictly for what is live.',
+    cards: [
+      { label: 'Signal Line', icon: 'routing', lines: ['Ink & paper surface', 'Red only for live state', '2px rules, zero cards'] },
+      { label: 'Shared parts', icon: 'dashboard', lines: ['PageHead + LineState', 'StatusPill + Station', 'Shape + colour + word'] },
+      { label: 'Honest values', icon: 'check', lines: ['State first, not fluff', 'Missing named missing', 'Real series only'] },
+    ], note: ['Healthy stays quiet so degraded releases and active rollouts stand out immediately.', 'Barlow Condensed, Barlow, and JetBrains Mono keep every screen legible at 1440px and 390px.'] },
+  { id: 'canary-rollback-gate', title: 'Fail closed on canary signals', subtitle: 'Shift Gateway API or Istio weights only when real telemetry proves health.',
+    cards: [
+      { label: 'Route traffic', icon: 'routing', lines: ['Istio VirtualService', 'Gateway API HTTPRoute', 'Step weight intervals'] },
+      { label: 'Verify signals', icon: 'metric', lines: ['Prometheus & CEL checks', 'Canary vs stable diff', 'Missing data != healthy'] },
+      { label: 'Safe recovery', icon: 'shield', lines: ['Auto-halt on breach', 'Pinned prior SHA', 'No auto-sync fight'] },
+    ], note: ['Zero-traffic or missing-scrape windows stay undefined instead of silently promoting.', 'Deterministic Rollback restores the previous pinned Release snapshot cleanly.'] },
+  { id: 'ring-contagion-breaker', title: 'Promote one SHA across rings', subtitle: 'Isolate failure domains across staging and production clusters with wave breakers.',
+    cards: [
+      { label: 'Pin once', icon: 'document', lines: ['Resolve commit SHA', 'Stamp Template spec', 'Zero rebuild skew'] },
+      { label: 'Advance rings', icon: 'cluster', lines: ['Dev -> Staging -> Prod', 'Direct or agent mode', 'AppProject boundaries'] },
+      { label: 'Stop contagion', icon: 'shield', lines: ['Multi-cluster stream', 'Fleet Contagion Radar', 'Trip wave breaker early'] },
+    ], note: ['Every ring deploys the exact same pinned commit SHA without re-resolving branches.', 'An anomaly in ring 1 halts downstream waves before prod rings are touched.'] },
 ];
 
 function renderFigure(figure, mobile) {
