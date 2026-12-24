@@ -149,6 +149,16 @@ describe("MCP consent page", () => {
     expect(screen.getByText(/choose their own names, and Paprika does not check them/)).toBeInTheDocument()
   })
 
+  it("shows markup in a client's name or ID as plain text", async () => {
+    navigation.search = `surface=observe&rid=${RID}`
+    installFetch({ pendingBody: { ...DEFAULT_PENDING, client_id: "<script>untrusted-client</script>", client_name: "<b>untrusted name</b>", scope: "paprika:observe", scopes_supported: ["paprika:observe"] } })
+    stubLocation()
+    render(<ConsentPage />)
+
+    expect(await screen.findByText("<script>untrusted-client</script>")).toBeInTheDocument()
+    expect(screen.getByText(/^It calls itself <b>untrusted name<\/b>/)).toBeInTheDocument()
+  })
+
   it("says nothing about a name when the client gave none", async () => {
     installFetch({ pendingBody: DEFAULT_PENDING })
     stubLocation()
