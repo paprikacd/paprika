@@ -54,6 +54,8 @@ Paprika as you, within the permissions you allowed. <strong>Connected agents</st
 console lists every agent you have let in and lets you end any of them.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/mcp-access-mobile.png" width="600" height="820"/><img src="../../article-images/mcp-access.png" alt="Configure an MCP client, complete native OAuth, then verify authorized fleet or Observe tools on the selected endpoint." width="1200" height="675" decoding="async"/></picture><figcaption><span>Choose /mcp for fleet operations or /observe/mcp for telemetry. Their audiences and permissions are separate; client setup does not grant server access.</span> <a href="../../article-images/mcp-access.png">Open full-size diagram</a></figcaption></figure>
 <p>Open it from <strong>Access</strong> in the console's sidebar, or go to <code>/dashboard/agents/</code>.</p>
 <h2 id="what-the-list-tells-you">What the list tells you</h2>
+<p>Each agent is a branch with a stop for each permission: filled is allowed, hollow
+is not. Choose an agent to see the rest.</p>
 <div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
 <thead>
 <tr>
@@ -79,7 +81,7 @@ console lists every agent you have let in and lets you end any of them.</p><figu
 <td>When the agent last renewed its access. An agent in use renews about once a day, so this can be up to a day behind its last use.</td>
 </tr>
 <tr>
-<td>Runs out if unused</td>
+<td>Runs out</td>
 <td>When its access ends by itself if it does not renew. This is 30 days after the last renewal by default.</td>
 </tr>
 <tr>
@@ -96,10 +98,11 @@ console lists every agent you have let in and lets you end any of them.</p><figu
 go by when you let it in and where it goes back to. End it if you do not
 recognize those. You can always connect a real one again.</p>
 <p>The list covers both agent endpoints: <code>/mcp</code> for your fleet and <code>/observe/mcp</code>
-for your signals. An agent connected to both has two entries.</p>
+for your signals. An agent connected to both has two entries. Where one address
+covers both (<code>mcp.includeSignals</code>), one entry shows what it may do with each.</p>
 <h2 id="end-an-agents-access">End an agent's access</h2>
 <ol>
-<li>Find the agent and choose <strong>End its access</strong>.</li>
+<li>Choose the agent, then <strong>End its access</strong>.</li>
 <li>Read what happens next, then choose <strong>End it</strong>.</li>
 </ol>
 <p>From then on the agent can't renew, and connecting it again asks for approval.</p>

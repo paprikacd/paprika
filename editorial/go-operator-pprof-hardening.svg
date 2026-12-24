@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Profiling a production Go Kubernetes operator across six live pprof passes</title>
+<desc id="art-desc">Measured production performance chart showing six live pprof optimization wins on Paprika: controller-manager RSS reduced by 70 percent, allocation rate reduced by 79 percent, CEL evaluation over 100 times faster, zero-allocation diff engine, 98.1 percent fewer PNG render allocations, and 59.5 percent fewer stream log ingest allocations.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1a3146"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#e8b86d" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">16 / PRODUCTION PERFORMANCE</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / GO + PPROF</text>
+
+ <text x="64" y="154" font-size="13" letter-spacing="3" fill="#f3d49b">SIX LIVE PPROF HARDENING PASSES · MEASURED ON OMEGA VKE &amp; GO BENCHMARKS</text>
+
+ <!-- 6 Horizontal metric reduction bars -->
+ <!-- Row 1 -->
+ <rect x="64" y="176" width="1072" height="48" fill="#152b3d" stroke="#3c5e78"/>
+ <text x="84" y="205" font-size="14" font-weight="700" fill="#eef6fc">Controller RSS</text>
+ <rect x="330" y="191" width="440" height="18" fill="#2c3e50"/>
+ <rect x="330" y="191" width="118" height="18" fill="#91d3bf"/>
+ <text x="794" y="205" font-size="13.5" fill="#c0d7e8">592-732 MiB → 165 MiB</text>
+ <text x="1116" y="205" font-size="13.5" font-weight="700" text-anchor="end" fill="#91d3bf">-70%</text>
+
+ <!-- Row 2 -->
+ <rect x="64" y="232" width="1072" height="48" fill="#152b3d" stroke="#3c5e78"/>
+ <text x="84" y="261" font-size="14" font-weight="700" fill="#eef6fc">Steady-state allocs</text>
+ <rect x="330" y="247" width="440" height="18" fill="#2c3e50"/>
+ <rect x="330" y="247" width="92" height="18" fill="#91d3bf"/>
+ <text x="794" y="261" font-size="13.5" fill="#c0d7e8">444 MB/min → 93 MB/min</text>
+ <text x="1116" y="261" font-size="13.5" font-weight="700" text-anchor="end" fill="#91d3bf">-79%</text>
+
+ <!-- Row 3 -->
+ <rect x="64" y="288" width="1072" height="48" fill="#152b3d" stroke="#3c5e78"/>
+ <text x="84" y="317" font-size="14" font-weight="700" fill="#eef6fc">CEL health eval</text>
+ <rect x="330" y="303" width="440" height="18" fill="#2c3e50"/>
+ <rect x="330" y="303" width="10" height="18" fill="#e8b86d"/>
+ <text x="794" y="317" font-size="13.5" fill="#c0d7e8">184 us / 994 allocs → 0.9 us / 5</text>
+ <text x="1116" y="317" font-size="13.5" font-weight="700" text-anchor="end" fill="#f3d49b">&gt;100x</text>
+
+ <!-- Row 4 -->
+ <rect x="64" y="344" width="1072" height="48" fill="#152b3d" stroke="#3c5e78"/>
+ <text x="84" y="373" font-size="14" font-weight="700" fill="#eef6fc">Diff engine equality</text>
+ <rect x="330" y="359" width="440" height="18" fill="#2c3e50"/>
+ <rect x="330" y="359" width="6" height="18" fill="#91d3bf"/>
+ <text x="794" y="373" font-size="13.5" fill="#c0d7e8">Deployment &amp; NetPol compare</text>
+ <text x="1116" y="373" font-size="13.5" font-weight="700" text-anchor="end" fill="#91d3bf">0 B/op</text>
+
+ <!-- Row 5 -->
+ <rect x="64" y="400" width="1072" height="48" fill="#152b3d" stroke="#3c5e78"/>
+ <text x="84" y="429" font-size="14" font-weight="700" fill="#eef6fc">Native PNG render</text>
+ <rect x="330" y="415" width="440" height="18" fill="#2c3e50"/>
+ <rect x="330" y="415" width="14" height="18" fill="#9cc4e0"/>
+ <text x="794" y="429" font-size="13.5" fill="#c0d7e8">225,499 → 4,184 allocs/board</text>
+ <text x="1116" y="429" font-size="13.5" font-weight="700" text-anchor="end" fill="#9cc4e0">-98.1%</text>
+
+ <!-- Row 6 -->
+ <rect x="64" y="456" width="1072" height="48" fill="#152b3d" stroke="#3c5e78"/>
+ <text x="84" y="485" font-size="14" font-weight="700" fill="#eef6fc">Stream log ingest</text>
+ <rect x="330" y="471" width="440" height="18" fill="#2c3e50"/>
+ <rect x="330" y="471" width="178" height="18" fill="#9cc4e0"/>
+ <text x="794" y="485" font-size="13.5" fill="#c0d7e8">4,004 B / 84 → 1,691 B / 34</text>
+ <text x="1116" y="485" font-size="13.5" font-weight="700" text-anchor="end" fill="#9cc4e0">-59.5%</text>
+
+ <!-- Bottom strip -->
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">LIVE VKE PROFILES</text>
+  <text x="352" y="556">PROTOBUF + TABLE COUNTS</text>
+  <text x="676" y="556">RAWPATCH STATUS TICKS</text>
+  <text x="954" y="556">ZERO GUESSWORK</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">PERFORMANCE / GO KUBERNETES OPERATOR / PPROF / MEMORY HARDENING</text>
+ <path d="M990 628H1136" stroke="#e8b86d" stroke-opacity=".8" stroke-width="2"/>
+</g>
+</svg>

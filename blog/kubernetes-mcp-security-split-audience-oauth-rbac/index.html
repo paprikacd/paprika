@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens · Paprika engineering</title>
+<meta name="description" content="Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens · Paprika engineering"/>
+<meta property="og:description" content="Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png"/>
+<meta property="og:image:alt" content="Split-audience OAuth 2.1 MCP security model separating Fleet /mcp and Observe /observe/mcp under caller-delegated Kubernetes RBAC."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-24T04:00:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens · Paprika engineering"/>
+<meta name="twitter:description" content="Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png"/>
+<meta name="twitter:image:alt" content="Split-audience OAuth 2.1 MCP security model separating Fleet /mcp and Observe /observe/mcp under caller-delegated Kubernetes RBAC."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#webpage","url":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/","name":"Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens · Paprika engineering","description":"Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens","item":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#article","headline":"Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens","description":"Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification.","url":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Security","datePublished":"2026-12-24T04:00:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/kubernetes-mcp-security-split-audience-oauth-rbac/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/split-audience-mcp.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Split-audience OAuth 2.1 MCP security model separating Fleet /mcp and Observe /observe/mcp under caller-delegated Kubernetes RBAC.","caption":"Separate telemetry reads from cluster mutations at the OAuth audience layer so AI agents never outrun human RBAC.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#why-blanket-kubernetes-mcp-servers-fail-security-review">Why blanket Kubernetes MCP servers fail security review</a></li><li class="toc-level-2"><a href="#split-audience-mcp-mcp-vs-observemcp">Split-audience MCP: /mcp vs. /observe/mcp</a></li><li class="toc-level-2"><a href="#native-oauth-21--pkce-one-press-on-one-page-never-pasted-tokens">Native OAuth 2.1 + PKCE: one press on one page, never pasted tokens</a></li><li class="toc-level-2"><a href="#how-caller-delegated-rbac-and-closed-loop-verification-work">How caller-delegated RBAC and closed-loop verification work</a></li><li class="toc-level-2"><a href="#where-to-go-next">Where to go next</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="securing-ai-agents-on-kubernetes-why-split-audience-oauth-mcp-beats-cluster-admin-tokens">Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens</h1><p class="article-description">Why blanket cluster-admin MCP tokens fail security review and how Paprika separates /mcp and /observe/mcp with OAuth 2.1 PKCE, caller-delegated RBAC, and exact-ETag verification.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Security</span><time datetime="2026-12-24T04:00:00Z">24 December 2026</time><span>5 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/kubernetes-mcp-security-split-audience-oauth-rbac.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/kubernetes-mcp-security.svg" alt="Security comparison contrasting a static cluster-admin agent token against Paprika&#39;s split-audience OAuth 2.1 PKCE MCP endpoints (/mcp and /observe/mcp) enforcing caller-delegated RBAC." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Prompts are not security boundaries: separate OAuth audiences and caller RBAC enforce least privilege by default.</figcaption></figure>
+<div class="prose"><p>Connecting AI coding and operations agents to production Kubernetes clusters via Model Context Protocol (MCP) can collapse incident triage from twenty minutes to two. It can also create the fastest privilege-escalation path your security team has ever seen—if you bolt a static kubeconfig or blanket bearer token onto a generic MCP server and hope prompt instructions enforce least privilege.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/split-audience-mcp-mobile.png" width="600" height="820"/><img src="../../article-images/split-audience-mcp.png" alt="Split-audience OAuth 2.1 MCP security model separating Fleet /mcp and Observe /observe/mcp under caller-delegated Kubernetes RBAC." width="1200" height="675" decoding="async"/></picture><figcaption><span>Separate telemetry reads from cluster mutations at the OAuth audience layer so AI agents never outrun human RBAC.</span> <a href="../../article-images/split-audience-mcp.png">Open full-size diagram</a></figcaption></figure>
+<p>Prompts are not security boundaries. If an agent investigating a degraded checkout service reads an untrusted pod log or GitHub issue containing a prompt injection, the <em>only</em> thing stopping that session from mutating production Deployments or exfiltrating unrelated namespace secrets is the authorization contract enforced by the server.</p>
+<p>Paprika separates AI-agent access into <strong>two distinct OAuth 2.1 + PKCE MCP audiences</strong> on the same control plane, enforcing the signed-in human operator's exact Kubernetes RBAC and Insights permissions on every tool call.</p>
+<section class="mdx-focus mdx-focus--steel" aria-label="Connect Codex, Claude Code, or ChatGPT to Paprika MCP"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Connect your client</span><span class="mdx-badge mdx-badge--steel">OAuth 2.1 + PKCE · Zero pasted tokens</span></div><p class="mdx-focus-title">Connect Codex, Claude Code, or ChatGPT to Paprika MCP</p><div class="mdx-focus-body"><p>Step-by-step native OAuth onboarding for Fleet delivery (<code>/mcp</code>) and Paprika Observe (<code>/observe/mcp</code>) without pasting bearer tokens into configs or chat prompts.</p>
+</div><div class="mdx-focus-actions"><a data-analytics-event="docs_open" class="mdx-focus-cta" href="../../docs/mcp-client-setup/">Read MCP setup guide <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="why-blanket-kubernetes-mcp-servers-fail-security-review">Why blanket Kubernetes MCP servers fail security review</h2>
+<p>Most early Kubernetes MCP setups share four structural flaws:</p>
+<ul>
+<li><strong>Single shared service account:</strong> The MCP process runs with a static <code>ClusterRoleBinding</code> (often <code>cluster-admin</code> or broad edit privileges) so every developer who talks to the assistant inherits the same blast radius regardless of their own RBAC.</li>
+<li><strong>No separation between reading telemetry and mutating workloads:</strong> The same session token that queries Prometheus metrics or Loki logs can also apply manifests, trigger rollbacks, or delete pods.</li>
+<li><strong>Static secrets in dotfiles or chats:</strong> Developers paste long-lived tokens into <code>.mcp.json</code> or environment variables that survive offboarding and leak across local machines.</li>
+<li><strong>Unverified writes:</strong> Agents generate dashboard JSON or manifest patches blindly without schema discovery, optimistic concurrency (<code>ETag</code>), or live verification.</li>
+</ul>
+<h2 id="split-audience-mcp-mcp-vs-observemcp">Split-audience MCP: <code>/mcp</code> vs. <code>/observe/mcp</code></h2>
+<p>Paprika hosts two independent remote HTTP MCP surfaces backed by separate OAuth audiences and scopes:</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Fleet MCP (<code>/mcp</code>)</th>
+<th>Paprika Observe MCP (<code>/observe/mcp</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Primary responsibility</strong></td>
+<td>Fleet health, desired-state drift, <code>Release</code> diffs, <code>Paprika Stream</code> capsules, and gated delivery actions</td>
+<td>Provider discovery, bounded Prometheus/Loki/Tempo/Pyroscope/OpenCost queries, and Insights dashboard authoring</td>
+</tr>
+<tr>
+<td><strong>OAuth audience</strong></td>
+<td>Dedicated Fleet audience</td>
+<td>Dedicated Observe audience (tokens are never interchangeable)</td>
+</tr>
+<tr>
+<td><strong>Granular scopes</strong></td>
+<td>Fleet read vs. controlled delivery mutations</td>
+<td><code>paprika:observe</code> (read-only telemetry) vs. <code>paprika:insights:write</code> (dashboard &amp; saved-query edits)</td>
+</tr>
+<tr>
+<td><strong>Effective permission ceiling</strong></td>
+<td>Signed-in human operator's Kubernetes RBAC</td>
+<td>Signed-in human operator's Insights &amp; provider RBAC</td>
+</tr>
+<tr>
+<td><strong>Blast radius if read session is compromised</strong></td>
+<td>Cannot exceed caller's read permissions</td>
+<td><strong>Zero cluster mutation capability</strong>—the Observe gateway holds no Kubernetes workload apply authority</td>
+</tr>
+</tbody>
+</table></div>
+<p>Because the audiences are distinct at the OAuth layer, a developer or SRE can grant an AI assistant persistent read-only telemetry access on <code>/observe/mcp</code> (<code>paprika:observe</code>) for daily incident investigation with cryptographic certainty that the token cannot deploy, sync, scale, or delete a single Kubernetes resource.</p>
+<p>For teams that prefer one MCP connection over strict token separation, administrators can optionally opt in to <code>mcp.includeSignals: true</code> in the Helm chart (off by default). Even then, Paprika's one-page consent screen asks about <strong>Your fleet</strong> and <strong>Your signals</strong> independently—<strong>Nothing</strong>, <strong>Look</strong>, or <strong>Look and change</strong>, always defaulting to <strong>Look</strong>—while <code>/observe/mcp</code> remains available with non-interchangeable tokens.</p>
+<h2 id="native-oauth-21--pkce-one-press-on-one-page-never-pasted-tokens">Native OAuth 2.1 + PKCE: one press on one page, never pasted tokens</h2>
+<p>Codex, Claude Code, Cursor (<strong>Add to Cursor</strong>), and VS Code (<strong>Add to VS Code</strong>) all connect through native browser OAuth from <strong>Connected agents → Connect an agent</strong> (<code>/dashboard/agents/connect/</code>) without pasting secrets:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh"># Fleet delivery surface
+codex mcp add paprika --url https://paprika.example.com/mcp
+codex mcp login paprika
+
+# Or install the Observe plugin with its bundled authoring skill
+npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client codex
+</code></pre></div>
+<p>Installing a CLI plugin or registering a URL does <strong>not</strong> grant cluster access. Every user completes the native OAuth 2.1 / PKCE sign-in flow, explicitly reviews the requested scopes, and authenticates as their own identity. Credentials for upstream Prometheus, Loki, Tempo, Pyroscope, and OpenCost backends stay locked inside server-side Kubernetes Secrets (<code>observability.paprika.io/credentials=true</code>)—never exposed to the MCP client or LLM context window.</p>
+<h2 id="how-caller-delegated-rbac-and-closed-loop-verification-work">How caller-delegated RBAC and closed-loop verification work</h2>
+<p>Even when a user intentionally grants <code>paprika:insights:write</code> on <code>/observe/mcp</code> to co-author a service dashboard, Paprika enforces a strict closed verification loop rather than blind JSON generation:</p>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Discover live schemas and providers first</p><p>The agent calls <code>list_observability_providers</code>, <code>list_metric_names</code>, <code>list_label_values</code>, and <code>get_insights_schema</code> so queries match real active Prometheus/OTel series rather than guessed metric names.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Write with exact-ETag optimistic concurrency</p><p>Every update to a saved query or Insights dashboard requires the exact current <code>ETag</code>, preventing two agents or a human editor and an agent from silently overwriting each other's changes. Every write records a 20-revision audit trail with semantic diffs.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Verify live data freshness separately from visual layout</p><p>After saving, the agent runs <code>query_dashboard</code> to verify live series freshness, error counts, and explicit coverage states (<code>no_data</code> vs <code>zero_valued</code>), then calls <code>render_dashboard</code> (backed by Paprika's 1:1 pure-Go native chart renderer or optional loopback Chromium worker) to inspect the rendered PNG before reporting success.</p>
+</div></li></ol>
+<aside class="mdx-callout mdx-callout--important" aria-label="Human approval stays in the loop for production writes"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Human approval stays in the loop for production writes</strong></div><div class="mdx-callout-body"><p>Read-only triage across <code>/observe/mcp</code> and read paths on <code>/mcp</code> lets agents correlate Flight Recorder capsules, pinned <code>Release</code> SHAs, exact-ID logs, and failing PromQL signals in seconds. Any production rollback, promotion, or cluster mutation remains gated behind explicit human RBAC and approval policies.</p>
+</div></aside>
+<h2 id="where-to-go-next">Where to go next</h2>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Architecture</span></div><p class="mdx-card-title">The case for monolith platform orchestration</p><div class="mdx-card-body"><p>Why unifying delivery and observability on one control plane simplifies RBAC for both humans and AI agents.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/the-case-for-monolith-platform-orchestration/">Read article <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Incident Response</span></div><p class="mdx-card-title">Cutting TTD and TTR by removing navigation tax</p><div class="mdx-card-body"><p>See the exact MCP triage loop from live Stream anomaly to verified root-cause brief.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/reducing-ttd-and-ttr-in-kubernetes-by-consolidating-navigation/">Read article <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Isolation</span></div><p class="mdx-card-title">Isolated Kubernetes sandboxes for CI &amp; AI agents</p><div class="mdx-card-body"><p>How Paprika fences untrusted agent and pipeline code execution outside your cluster nodes.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/">Read article <span aria-hidden="true">↗</span></a></div></article></div>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/platform-engineering-tool-sprawl-consolidation-playbook/" rel="prev"><span>Previous article</span><strong>The Kubernetes tool-sprawl consolidation playbook: unifying CD, rollouts, and observability without a risky big-bang rewrite</strong></a><a data-analytics-event="blog_open" href="../../blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/" rel="next"><span>Next article</span><strong>Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

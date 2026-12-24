@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents · Paprika engineering</title>
+<meta name="description" content="Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents · Paprika engineering"/>
+<meta property="og:description" content="Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/sandbox-execution-fencing.png"/>
+<meta property="og:image:alt" content="Opt-in isolated sandbox execution workflow showing AppProject policy and quotas, lease-fenced SandboxRun dispatch, and UID orphan sweeping while keeping Kubernetes Jobs as default."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-24T02:30:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents · Paprika engineering"/>
+<meta name="twitter:description" content="Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/sandbox-execution-fencing.png"/>
+<meta name="twitter:image:alt" content="Opt-in isolated sandbox execution workflow showing AppProject policy and quotas, lease-fenced SandboxRun dispatch, and UID orphan sweeping while keeping Kubernetes Jobs as default."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#webpage","url":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/","name":"Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents · Paprika engineering","description":"Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents","item":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#article","headline":"Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents","description":"Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping.","url":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Operations","datePublished":"2026-12-24T02:30:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/sandbox-execution-fencing.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/sandbox-execution-fencing.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Opt-in isolated sandbox execution workflow showing AppProject policy and quotas, lease-fenced SandboxRun dispatch, and UID orphan sweeping while keeping Kubernetes Jobs as default.","caption":"Route untrusted CI and AI agent workloads into fenced sandboxes with fail-closed capability negotiation and spend caps.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#why-standard-kubernetes-jobs-are-not-enough-for-untrusted-execution">Why standard Kubernetes Jobs are not enough for untrusted execution</a></li><li class="toc-level-2"><a href="#keep-kubernetes-jobs-as-default-opt-in-with-annotations">Keep Kubernetes Jobs as default; opt in with annotations</a></li><li class="toc-level-2"><a href="#five-control-plane-invariants-for-safe-sandbox-execution">Five control-plane invariants for safe sandbox execution</a></li><li class="toc-level-2"><a href="#verify-policy-warm-pool-budgets-and-pod-conformance-from-the-cli">Verify policy, warm-pool budgets, and Pod conformance from the CLI</a></li><li class="toc-level-2"><a href="#where-to-go-next">Where to go next</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="isolated-kubernetes-sandboxes-for-untrusted-ci-steps-and-ai-coding-agents">Isolated Kubernetes sandboxes for untrusted CI steps and AI coding agents</h1><p class="article-description">Keep native Kubernetes Jobs as default while routing untrusted CI steps and AI agents into AppProject-governed, lease-fenced Sandbox and SandboxRun CRDs with UID orphan sweeping.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operations</span><time datetime="2026-12-24T02:30:00Z">24 December 2026</time><span>4 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/isolated-kubernetes-sandboxes-for-ci-and-ai-agents.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/isolated-kubernetes-sandboxes.svg" alt="Architecture diagram of Paprika&#39;s opt-in Sandbox Execution Control Plane showing native Kubernetes Jobs as default alongside AppProject-governed, lease-fenced Sandbox and SandboxRun execution." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Opt-in annotations fence untrusted execution outside shared cluster nodes without slowing down routine Jobs.</figcaption></figure>
+<div class="prose"><p>Running trusted build scripts inside standard Kubernetes <code>Job</code> pods is fast, predictable, and well understood. Running <strong>untrusted code</strong>—third-party pull-request builds, dynamic package installs, or autonomous AI coding agents executing generated shell commands—on the same shared Kubernetes worker nodes is a completely different threat model.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/sandbox-execution-fencing-mobile.png" width="600" height="820"/><img src="../../article-images/sandbox-execution-fencing.png" alt="Opt-in isolated sandbox execution workflow showing AppProject policy and quotas, lease-fenced SandboxRun dispatch, and UID orphan sweeping while keeping Kubernetes Jobs as default." width="1200" height="675" decoding="async"/></picture><figcaption><span>Route untrusted CI and AI agent workloads into fenced sandboxes with fail-closed capability negotiation and spend caps.</span> <a href="../../article-images/sandbox-execution-fencing.png">Open full-size diagram</a></figcaption></figure>
+<p>A container escape, unrestricted outbound egress, or an orphaned remote VM left billing overnight turns a simple CI or agent experiment into a security and FinOps incident. Yet forcing <em>every</em> benign pipeline step onto heavy microVMs slows down routine builds and adds operational drag.</p>
+<p>Paprika solves this with an <strong>opt-in Sandbox Execution Control Plane</strong> (<code>sandboxes.paprika.io/v1alpha1</code>) that keeps native Kubernetes <code>Job</code>s as the fast default while routing untrusted CI steps and agent workloads into policy-enforced, lease-fenced, provider-backed sandboxes on demand.</p>
+<section class="mdx-focus mdx-focus--steel" aria-label="Inspect Paprika&#39;s Sandbox Execution Control Plane guide"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Review the Sandbox API</span><span class="mdx-badge mdx-badge--steel">sandboxes.paprika.io/v1alpha1</span></div><p class="mdx-focus-title">Inspect Paprika&#39;s Sandbox Execution Control Plane guide</p><div class="mdx-focus-body"><p>Review the <code>Sandbox</code> and <code>SandboxRun</code> CRD invariants, <code>AppProject</code> quotas, CLI verification commands, and restricted Virtual Kubelet conformance rules.</p>
+</div><div class="mdx-focus-actions"><a data-analytics-event="docs_open" class="mdx-focus-cta" href="../../docs/sandboxes/">Read Sandbox guide <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="why-standard-kubernetes-jobs-are-not-enough-for-untrusted-execution">Why standard Kubernetes Jobs are not enough for untrusted execution</h2>
+<p>Even with hardened <code>SecurityContext</code> settings and <code>NetworkPolicy</code>, shared Kubernetes nodes expose real blast-radius edges when running untrusted code:</p>
+<ul>
+<li><strong>Shared host kernel:</strong> Standard containers share the worker node's Linux kernel, making kernel vulnerabilities a direct path to neighboring pods and node credentials.</li>
+<li><strong>Retry double-execution hazards:</strong> When an external sandbox provider times out mid-dispatch, naive retry loops can spin up duplicate remote sandboxes or replay side-effecting commands blindly.</li>
+<li><strong>Orphaned cloud compute:</strong> If a <code>Job</code> or <code>Pipeline</code> is deleted mid-flight—or the controller restarts after a provider <code>Create</code> call returns a dropped TCP connection—remote sandboxes leak silently and burn budget.</li>
+<li><strong>Cross-namespace secret leakage:</strong> Giving a shared sandbox controller cluster-wide secret access risks letting one tenant reference another namespace's provider credentials.</li>
+</ul>
+<h2 id="keep-kubernetes-jobs-as-default-opt-in-with-annotations">Keep Kubernetes Jobs as default; opt in with annotations</h2>
+<p>Paprika never forces a binary choice between native Kubernetes <code>Job</code>s and remote sandboxes. By default, <code>Pipeline</code> steps continue executing as standard Kubernetes <code>Job</code>s with zero extra hops.</p>
+<p>When a specific step runs untrusted code—such as a PR test harness or an AI agent sandbox—opting in requires only two explicit annotations on the step:</p>
+<ul>
+<li><code>sandboxes.paprika.io/executor: sandbox</code></li>
+<li><code>sandboxes.paprika.io/project: &lt;app-project-name&gt;</code></li>
+</ul>
+<p>Paprika's pipeline bridge (<code>internal/sandboxes/pipeline_bridge.go</code>) translates that step into same-namespace <code>Sandbox</code> and <code>SandboxRun</code> CustomResources governed by the target <code>AppProject</code>.</p>
+<h2 id="five-control-plane-invariants-for-safe-sandbox-execution">Five control-plane invariants for safe sandbox execution</h2>
+<p>Every external execution boundary in Paprika is built to fail closed rather than assume happy-path provider APIs:</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Control-plane layer</th>
+<th>Implementation invariant</th>
+<th>What failure mode it prevents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Multi-tenancy &amp; <code>AppProject</code> policy</strong></td>
+<td>Enforces allowed namespaces, approved providers, egress modes (<code>restricted</code> / <code>deny</code>), concurrent/CPU/memory/spend caps, and <strong>same-namespace</strong> credential Secret isolation</td>
+<td>Prevents runaway spend, unrestricted internet exfiltration, and cross-namespace credential theft</td>
+</tr>
+<tr>
+<td><strong>Capability negotiation &amp; SPI</strong></td>
+<td>Negotiates provider capabilities via <code>compute.SandboxOffer</code> with a fail-closed <code>VerifiedAPISupport</code> gate, <code>Idempotency-Key</code> headers, and automatic secret redaction in logs/errors</td>
+<td>Refuses to dispatch workloads when a provider cannot prove required isolation or egress enforcement</td>
+</tr>
+<tr>
+<td><strong>Finalizer-first lifecycle &amp; Orphan Sweeper</strong></td>
+<td>Adds <code>sandboxes.paprika.io/finalizer</code> <em>before</em> any external provider call, recovers lost create responses via <code>ListOwnedSandboxes</code> keyed by Sandbox UID, and enforces <code>maxLifetimeSeconds</code> / <code>idleTTLSeconds</code></td>
+<td>Eliminates leaked remote VMs even across controller crashes or dropped HTTP responses</td>
+</tr>
+<tr>
+<td><strong>Execution fencing (<code>SandboxRun</code>)</strong></td>
+<td>Pins <code>status.sandboxUID</code>, <code>attempt</code>, <code>leaseEpoch</code>, and <code>executionID</code> before dispatch; inspects remote state before retrying; <strong>blocks blind replay on <code>RunUnknown</code></strong> (<code>exitCode == nil</code>)</td>
+<td>Prevents duplicate side-effecting executions after transient network partitions</td>
+</tr>
+<tr>
+<td><strong>Validated output artifacts &amp; telemetry</strong></td>
+<td>Exports only validated absolute paths into same-namespace <code>Artifact</code> CRs and emits OpenTelemetry metrics (<code>paprika_sandbox_*</code>); optional warm pools are feature-gated off by default and bounded by <code>MaxHourlyBudgetMicros</code></td>
+<td>Stops path-traversal artifact exfiltration and keeps warm-pool standby spend strictly capped</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="verify-policy-warm-pool-budgets-and-pod-conformance-from-the-cli">Verify policy, warm-pool budgets, and Pod conformance from the CLI</h2>
+<p>Before enabling sandboxes for a team or AI agent workflow, platform engineers can verify every guardrail deterministically using the <code>paprika sandboxes</code> CLI:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh"># Validate AppProject policy, egress mode, and provider capability negotiation
+paprika sandboxes check-policy \
+  --project team-alpha \
+  --ns alpha-ns \
+  --image alpine:3.20 \
+  --egress restricted \
+  -o json
+
+# Benchmark cold vs. warm pool latency under an explicit hourly budget cap
+paprika sandboxes benchmark \
+  --samples 10 \
+  --warm-enabled=true \
+  --target-size 2 \
+  --budget-micros 150000
+
+# Check a single-container Pod manifest against the restricted Virtual Kubelet subset
+paprika sandboxes vk-check ./pod.yaml
+</code></pre></div>
+<p>The restricted Virtual Kubelet projector (<code>internal/sandboxes/vk_projection.go</code>) also maintains an explicit rejection matrix for unsupported features—host networking, privileged containers, hostPath mounts, CNI/CSI assumptions, and DaemonSets—so callers receive an immediate, explicit rejection rather than silently degraded isolation.</p>
+<aside class="mdx-callout mdx-callout--important" aria-label="Isolation complements RBAC—it does not replace it"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><rect x="3" y="3" width="14" height="14"/><path d="M10 6.5v4.5"/><path d="M10 13.8h.01"/></svg></span><span class="mdx-callout-kind">Important</span><strong class="mdx-callout-title">Isolation complements RBAC—it does not replace it</strong></div><div class="mdx-callout-body"><p>Running untrusted code inside a fenced <code>Sandbox</code> protects your Kubernetes nodes and outbound network. Combine it with Paprika's split-audience OAuth MCP (<code>/mcp</code> vs. <code>/observe/mcp</code>) so that even if an AI agent invokes sandboxed execution, its control-plane permissions remain strictly bounded by the human operator's RBAC.</p>
+</div></aside>
+<h2 id="where-to-go-next">Where to go next</h2>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Security</span></div><p class="mdx-card-title">Securing AI agents with split-audience OAuth MCP</p><div class="mdx-card-body"><p>Keep telemetry reads and cluster mutations separated by OAuth audience and caller-delegated RBAC.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/kubernetes-mcp-security-split-audience-oauth-rbac/">Read article <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Docs · Sandboxes</span></div><p class="mdx-card-title">Sandbox Execution Control Plane reference</p><div class="mdx-card-body"><p>Full CRD table, provider SPI details, and CLI inspection commands.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="docs_open" class="mdx-card-link" href="../../docs/sandboxes/">Read reference <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Docs · Pipelines</span></div><p class="mdx-card-title">Configure Job-backed delivery Pipelines</p><div class="mdx-card-body"><p>Build multi-step Kubernetes delivery pipelines and opt specific steps into sandboxed execution.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="docs_open" class="mdx-card-link" href="../../docs/pipelines/">Read guide <span aria-hidden="true">↗</span></a></div></article></div>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/profiling-a-go-kubernetes-operator-six-pprof-passes/" rel="prev"><span>Previous article</span><strong>Profiling a production Go Kubernetes operator: six live pprof passes that cut RSS by 70%</strong></a><a data-analytics-event="blog_open" href="../../blog/designing-one-line-operational-console-zero-card-clutter/" rel="next"><span>Next article</span><strong>Designing an operational Kubernetes console as one line: why quiet UIs beat noisy card-grid dashboards</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

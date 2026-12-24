@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Cutting TTD and TTR in Kubernetes by removing the incident navigation tax</title>
+<desc id="art-desc">Timeline diagram comparing a fragmented 6-tool Kubernetes incident workflow against Paprika's unified navigation path from live anomaly detection through pinned release diff, correlated logs and dashboards, to deterministic rollback.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1b3349"/><stop offset="1" stop-color="#102232"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#e58f73" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">11 / INCIDENT NAVIGATION · TTD &amp; TTR</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / OPERATIONS</text>
+
+ <!-- Top Track: Fragmented Navigation Tax -->
+ <text x="64" y="154" font-size="13" letter-spacing="3" fill="#f0a891">FRAGMENTED 6-TAB TRIAGE (HIGH NAVIGATION TAX)</text>
+ <line x1="64" y1="226" x2="1136" y2="226" stroke="#c97b63" stroke-width="2" stroke-dasharray="7 5"/>
+
+ <rect x="64" y="176" width="160" height="84" fill="#1b2d3e" stroke="#c97b63" stroke-width="1.5"/>
+ <text x="80" y="202" font-size="11.5" font-weight="700" fill="#f0a891">T+00m · ALERT</text>
+ <text x="80" y="226" font-size="15" font-weight="700" fill="#eef6fc">Slack Page</text>
+ <text x="80" y="246" font-size="11.5" fill="#9eb8c9">No release context</text>
+
+ <rect x="248" y="176" width="164" height="84" fill="#1b2d3e" stroke="#c97b63" stroke-width="1.5"/>
+ <text x="264" y="202" font-size="11.5" font-weight="700" fill="#f0a891">T+04m · TERMINAL</text>
+ <text x="264" y="226" font-size="15" font-weight="700" fill="#eef6fc">Switch Kubeconfig</text>
+ <text x="264" y="246" font-size="11.5" fill="#9eb8c9">Manual kubectl loops</text>
+
+ <rect x="436" y="176" width="164" height="84" fill="#1b2d3e" stroke="#c97b63" stroke-width="1.5"/>
+ <text x="452" y="202" font-size="11.5" font-weight="700" fill="#f0a891">T+11m · LOGS</text>
+ <text x="452" y="226" font-size="15" font-weight="700" fill="#eef6fc">Evicted Pod</text>
+ <text x="452" y="246" font-size="11.5" fill="#9eb8c9">Last stderr gone</text>
+
+ <rect x="624" y="176" width="164" height="84" fill="#1b2d3e" stroke="#c97b63" stroke-width="1.5"/>
+ <text x="640" y="202" font-size="11.5" font-weight="700" fill="#f0a891">T+19m · METRICS</text>
+ <text x="640" y="226" font-size="15" font-weight="700" fill="#eef6fc">Hunt Dashboard</text>
+ <text x="640" y="246" font-size="11.5" fill="#9eb8c9">Rebuild time range</text>
+
+ <rect x="812" y="176" width="152" height="84" fill="#1b2d3e" stroke="#c97b63" stroke-width="1.5"/>
+ <text x="828" y="202" font-size="11.5" font-weight="700" fill="#f0a891">T+27m · GITOPS</text>
+ <text x="828" y="226" font-size="15" font-weight="700" fill="#eef6fc">Find Bad SHA</text>
+ <text x="828" y="246" font-size="11.5" fill="#9eb8c9">Cross-check CI</text>
+
+ <rect x="988" y="176" width="148" height="84" fill="#1b2d3e" stroke="#c97b63" stroke-width="1.5"/>
+ <text x="1004" y="202" font-size="11.5" font-weight="700" fill="#f0a891">T+35m · FIX</text>
+ <text x="1004" y="226" font-size="15" font-weight="700" fill="#eef6fc">Revert &amp; Wait</text>
+ <text x="1004" y="246" font-size="11.5" fill="#9eb8c9">Fight auto-sync</text>
+
+ <text x="64" y="288" font-size="12.5" fill="#f0a891">Context switches between Slack, terminal, GitOps UI, logs, metrics, and CI dominate TTD and TTR.</text>
+
+ <!-- Bottom Track: Paprika One-Line Incident Path -->
+ <text x="64" y="346" font-size="13" letter-spacing="3" fill="#91d3bf">PAPRIKA ONE-LINE NAVIGATION (SHARED ENTITY GRAPH)</text>
+ <line x1="64" y1="428" x2="1136" y2="428" stroke="#91d3bf" stroke-width="3"/>
+
+ <rect x="64" y="370" width="242" height="116" fill="#183247" stroke="#91d3bf" stroke-width="2"/>
+ <circle cx="86" cy="396" r="5" fill="#e58f73"/>
+ <text x="100" y="401" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">01 · DETECT (TTD)</text>
+ <text x="82" y="430" font-size="18" font-weight="700" fill="#eef6fc">Stream + Flight Recorder</text>
+ <text x="82" y="454" font-size="12.5" fill="#c0d7e8">Activity score spikes · CEL trigger</text>
+ <text x="82" y="472" font-size="12.5" fill="#91d3bf">Pre-window logs &amp; YAML frozen</text>
+
+ <path d="M306 428H342" fill="none" stroke="#91d3bf" stroke-width="2.5"/>
+ <path d="M332 420l10 8-10 8" fill="none" stroke="#91d3bf" stroke-width="2.5"/>
+
+ <rect x="346" y="370" width="242" height="116" fill="#183247" stroke="#8bb4ce" stroke-width="2"/>
+ <circle cx="368" cy="396" r="5" fill="#e8b86d"/>
+ <text x="382" y="401" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">02 · CORRELATE</text>
+ <text x="364" y="430" font-size="18" font-weight="700" fill="#eef6fc">Application &amp; Release</text>
+ <text x="364" y="454" font-size="12.5" fill="#c0d7e8">Exact pinned SHA · Drift vs health</text>
+ <text x="364" y="472" font-size="12.5" fill="#9cc4e0">1 click to covered dashboards</text>
+
+ <path d="M588 428H624" fill="none" stroke="#91d3bf" stroke-width="2.5"/>
+ <path d="M614 420l10 8-10 8" fill="none" stroke="#91d3bf" stroke-width="2.5"/>
+
+ <rect x="628" y="370" width="242" height="116" fill="#183247" stroke="#e8b86d" stroke-width="2"/>
+ <circle cx="650" cy="396" r="5" fill="#e8b86d"/>
+ <text x="664" y="401" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3d49b">03 · VERIFY CAUSE</text>
+ <text x="646" y="430" font-size="18" font-weight="700" fill="#eef6fc">Truthful Workbenches</text>
+ <text x="646" y="454" font-size="12.5" fill="#c0d7e8">Exact-ID Loki · Tempo waterfalls</text>
+ <text x="646" y="472" font-size="12.5" fill="#f3d49b">Pyroscope diffs · 9 coverage states</text>
+
+ <path d="M870 428H906" fill="none" stroke="#91d3bf" stroke-width="2.5"/>
+ <path d="M896 420l10 8-10 8" fill="none" stroke="#91d3bf" stroke-width="2.5"/>
+
+ <rect x="910" y="370" width="226" height="116" fill="#183247" stroke="#91d3bf" stroke-width="2"/>
+ <circle cx="932" cy="396" r="5" fill="#91d3bf"/>
+ <text x="946" y="401" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">04 · RESOLVE (TTR)</text>
+ <text x="928" y="430" font-size="18" font-weight="700" fill="#eef6fc">Guard &amp; Roll Back</text>
+ <text x="928" y="454" font-size="12.5" fill="#c0d7e8">Rollout Guardian auto-halt</text>
+ <text x="928" y="472" font-size="12.5" fill="#91d3bf">Restore verified snapshot</text>
+
+ <!-- Bottom summary strip -->
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="558">ZERO TAB HUNTING</text>
+  <text x="334" y="558">PRE-INCIDENT EVIDENCE FROZEN</text>
+  <text x="688" y="558">EXACT-ID CORRELATION</text>
+  <text x="962" y="558">DETERMINISTIC ROLLBACK</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">OPERATIONS / TTD &amp; TTR / CONSOLIDATED INCIDENT NAVIGATION</text>
+ <path d="M990 628H1136" stroke="#e58f73" stroke-opacity=".7" stroke-width="2"/>
+</g>
+</svg>

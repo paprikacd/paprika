@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Isolated Kubernetes sandboxes for untrusted CI steps and AI agents</title>
+<desc id="art-desc">Architecture diagram showing Paprika's opt-in Sandbox execution plane: Pipeline steps stay on native Kubernetes Jobs by default, while annotated steps route through AppProject policy and quotas into fenced Sandbox and SandboxRun CRDs with UID orphan sweeping and same-namespace Artifact CRs.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1b3247"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#9bbbed" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">17 / ISOLATED EXECUTION</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / SANDBOXES</text>
+
+ <text x="64" y="156" font-size="13" letter-spacing="3" fill="#9cc4e0">OPT-IN SANDBOX BRIDGE WITH EXECUTION FENCING &amp; ORPHAN SWEEPING</text>
+
+ <!-- Left: Pipeline split -->
+ <rect x="64" y="182" width="276" height="142" fill="#172d40" stroke="#8bb4ce" stroke-width="1.6"/>
+ <text x="84" y="212" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">DEFAULT PATH</text>
+ <text x="84" y="242" font-size="19" font-weight="700" fill="#eef6fc">Kubernetes Jobs</text>
+ <text x="84" y="272" font-size="13" fill="#c0d7e8">Trusted build &amp; deploy steps</text>
+ <text x="84" y="296" font-size="13" fill="#9eb8c9">Zero overhead by default</text>
+
+ <rect x="64" y="346" width="276" height="144" fill="#172d40" stroke="#e8b86d" stroke-width="1.8"/>
+ <text x="84" y="376" font-size="12" font-weight="700" letter-spacing="1.5" fill="#f3d49b">OPT-IN ANNOTATION</text>
+ <text x="84" y="406" font-size="19" font-weight="700" fill="#eef6fc">Untrusted CI &amp; Agents</text>
+ <text x="84" y="436" font-size="12.5" fill="#c0d7e8">executor: sandbox + project</text>
+ <text x="84" y="460" font-size="12.5" fill="#f3d49b">Same-namespace Secret scope</text>
+
+ <!-- Arrow to Policy Gate -->
+ <path d="M340 418H392" fill="none" stroke="#e8b86d" stroke-width="2.4"/>
+ <path d="M380 410l12 8-12 8" fill="none" stroke="#e8b86d" stroke-width="2.4"/>
+
+ <!-- Middle: AppProject Policy & Fencing -->
+ <rect x="396" y="182" width="336" height="308" fill="#172d40" stroke="#91d3bf" stroke-width="1.8"/>
+ <text x="418" y="216" font-size="12.5" font-weight="700" letter-spacing="2" fill="#91d3bf">CONTROL-PLANE FENCING</text>
+ <text x="418" y="248" font-size="20" font-weight="700" fill="#eef6fc">Policy, Quotas &amp; Leases</text>
+ <path d="M418 268H710" stroke="#4d708c"/>
+ <text x="418" y="300" font-size="13.5" fill="#c0d7e8">AppProject egress: restricted / deny</text>
+ <text x="418" y="326" font-size="13.5" fill="#c0d7e8">CPU, memory, concurrency &amp; spend caps</text>
+ <text x="418" y="352" font-size="13.5" fill="#91d3bf">Finalizer added before provider call</text>
+ <text x="418" y="388" font-size="13" fill="#b7d2e5">Pins sandboxUID + leaseEpoch + execID</text>
+ <text x="418" y="412" font-size="13" fill="#b7d2e5">Blocks replay on RunUnknown state</text>
+ <rect x="418" y="436" width="292" height="34" fill="#112232" stroke="#91d3bf"/>
+ <text x="440" y="458" font-size="12" font-weight="700" fill="#91d3bf">FAIL-CLOSED CAPABILITY CHECK</text>
+
+ <!-- Arrow to Provider SPI -->
+ <path d="M732 336H784" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+ <path d="M772 328l12 8-12 8" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+
+ <!-- Right: Isolated Provider & Cleanup -->
+ <rect x="788" y="182" width="348" height="308" fill="#172d40" stroke="#8bb4ce" stroke-width="1.8"/>
+ <text x="810" y="216" font-size="12.5" font-weight="700" letter-spacing="2" fill="#9cc4e0">PROVIDER SPI &amp; LIFECYCLE</text>
+ <text x="810" y="248" font-size="20" font-weight="700" fill="#eef6fc">Sandbox &amp; SandboxRun</text>
+ <path d="M810 268H1114" stroke="#4d708c"/>
+ <text x="810" y="300" font-size="13.5" fill="#c0d7e8">Idempotency-Key + secret redaction</text>
+ <text x="810" y="326" font-size="13.5" fill="#c0d7e8">maxLifetimeSeconds + idleTTLSeconds</text>
+ <text x="810" y="352" font-size="13.5" fill="#9cc4e0">Orphan sweeper via ListOwnedSandboxes</text>
+ <text x="810" y="388" font-size="13" fill="#b7d2e5">Validated outputs → Artifact CRs</text>
+ <text x="810" y="412" font-size="13" fill="#b7d2e5">Budget-capped optional warm pool</text>
+ <rect x="810" y="436" width="304" height="34" fill="#112232" stroke="#8bb4ce"/>
+ <text x="832" y="458" font-size="12" font-weight="700" fill="#9cc4e0">OTEL METRICS: paprika_sandbox_*</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">K8S JOBS BY DEFAULT</text>
+  <text x="348" y="556">LEASE-FENCED RUNS</text>
+  <text x="634" y="556">ORPHAN SWEEPER</text>
+  <text x="900" y="556">APPPROJECT QUOTAS</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">OPERATIONS / ISOLATED SANDBOXES / MULTI-TENANCY / EXECUTION FENCING</text>
+ <path d="M990 628H1136" stroke="#9bbbed" stroke-opacity=".8" stroke-width="2"/>
+</g>
+</svg>

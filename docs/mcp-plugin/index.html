@@ -131,11 +131,11 @@ in native OAuth consent; reconnect through the client when you need to change
 access. For an endpoint-only Codex connection that needs both scopes, use:</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 7"><code class="language-sh">codex mcp login paprika_hosted --scopes paprika:read,paprika:write
 </code></pre></div>
-<p>After approving access in Paprika, the capsicum screen shows <strong>add some spice</strong>,
-the account, deployment hostname, and granted access. Choose <strong>Continue to
-application</strong> to return to the client's validated callback and finish connecting.
-“Access approved” confirms the Paprika approval; the client confirms the final
-connection after exchanging the authorization code. The final localhost callback
+<p>After approving access in Paprika, the page says <strong>You let it in</strong> and shows the
+account, deployment hostname, and granted access. Choose <strong>Go back to</strong> your
+agent to return to the client's validated callback and finish connecting. The
+page confirms the Paprika approval; the client confirms the final connection
+after exchanging the authorization code. The final localhost callback
 page is owned by Codex or Claude and cannot be styled by the Paprika server.</p>
 <p>After sign-in, start with:</p>
 <blockquote>
@@ -342,7 +342,7 @@ Inspect state, reason, truncation and continuation fields. Provider-specific
 limitations and empty results remain visible. <code>validate_provider</code> is an offline
 configuration check; only a real bounded provider query validates connectivity.</p>
 <p>Paprika Insights can also consume this same Observe MCP endpoint as its data
-source. With the gateway configured for Insights, open <strong>Data sources</strong> to see
+source. With the gateway configured for Insights, open <strong>Insights → Sources</strong> to see
 the <strong>Paprika Observe MCP</strong> connection and discovered Prometheus/Tempo providers,
 then choose <strong>Explore</strong>. PromQL and TraceQL requests run through <code>query_metrics</code>
 and <code>query_traces</code>; dashboard variables, saved-query parameters and tooltip

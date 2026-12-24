@@ -87,7 +87,7 @@ endpoint: http://pyroscope.observability:4040
 #   name: pyroscope-credentials
 #   key: credentials
 </code></pre></div>
-</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Verify readiness and test from Insights</p><p>Confirm the gateway prober reports <code>OK</code>, then open <strong>Insights → Data sources</strong> and click <strong>Test connection</strong> (executes a bounded 5-minute <code>process_cpu:cpu:nanoseconds:cpu:nanoseconds{}</code> probe):</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Verify readiness and test from Insights</p><p>Confirm the gateway prober reports <code>OK</code>, then open <strong>Insights → Sources</strong> and click <strong>Test connection</strong> (executes a bounded 5-minute <code>process_cpu:cpu:nanoseconds:cpu:nanoseconds{}</code> probe):</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">kubectl get observabilityproviders -n observability
 </code></pre></div>
 </div></li></ol>

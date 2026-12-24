@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675" role="img" aria-labelledby="art-title art-desc">
+<title id="art-title">Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed analysis</title>
+<desc id="art-desc">Diagram showing progressive canary traffic weights (10 percent, 25 percent, 50 percent) across Istio VirtualService and Gateway API HTTPRoute, guarded by fail-closed Prometheus analysis and RolloutGuardian that automatically halt and roll back to the pinned prior Release SHA when errors spike or metrics go missing.</desc>
+<defs>
+ <linearGradient id="night" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0f2131"/><stop offset=".55" stop-color="#1a3146"/><stop offset="1" stop-color="#102131"/></linearGradient>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#81a6c1" stroke-width=".8" stroke-opacity=".13"/></pattern>
+</defs>
+<rect width="1200" height="675" fill="url(#night)"/>
+<rect width="1200" height="675" fill="url(#grid)"/>
+<path d="M0 116H1200M0 592H1200" stroke="#6f90a8" stroke-opacity=".45"/>
+<path d="M64 60H120M1088 60H1136" stroke="#E94B2E" stroke-width="4"/>
+
+<g font-family="Arial, Helvetica, sans-serif" fill="#dce9f2">
+ <text x="64" y="84" font-size="18" font-weight="700" letter-spacing="4">19 / PROGRESSIVE DELIVERY</text>
+ <text x="1136" y="84" font-size="13" letter-spacing="3" text-anchor="end" fill="#91afc4">PAPRIKA / CANARY SAFETY</text>
+
+ <text x="64" y="154" font-size="13" letter-spacing="3" fill="#91d3bf">GATEWAY API &amp; ISTIO TRAFFIC SHIFT WITH FAIL-CLOSED ANALYSIS</text>
+
+ <!-- Step 1: 10% pass -->
+ <rect x="64" y="182" width="240" height="190" fill="#172d40" stroke="#91d3bf" stroke-width="1.8"/>
+ <text x="84" y="212" font-size="12" font-weight="700" letter-spacing="1.5" fill="#91d3bf">STEP 01 · 10% CANARY</text>
+ <text x="84" y="242" font-size="20" font-weight="700" fill="#eef6fc">Baseline Check</text>
+ <text x="84" y="274" font-size="13" fill="#c0d7e8">Traffic: 90% stable / 10%</text>
+ <text x="84" y="298" font-size="13" fill="#c0d7e8">Prometheus samples present</text>
+ <text x="84" y="322" font-size="13" fill="#91d3bf">5xx &lt; 0.5% · p99 within SLO</text>
+ <text x="84" y="352" font-size="12" font-weight="700" fill="#91d3bf">ADVANCE →</text>
+
+ <path d="M304 276H340" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+ <path d="M330 268l10 8-10 8" fill="none" stroke="#91d3bf" stroke-width="2.4"/>
+
+ <!-- Step 2: 25% fail/missing -->
+ <rect x="344" y="182" width="268" height="190" fill="#231c23" stroke="#E94B2E" stroke-width="2"/>
+ <circle cx="366" cy="206" r="5" fill="#E94B2E"/>
+ <text x="380" y="212" font-size="12" font-weight="700" letter-spacing="1.5" fill="#F0603F">STEP 02 · 25% BREACH</text>
+ <text x="364" y="242" font-size="20" font-weight="700" fill="#eef6fc">Fail-Closed Halt</text>
+ <text x="364" y="274" font-size="13" fill="#e6cdd0">Canary error spike OR empty</text>
+ <text x="364" y="298" font-size="13" fill="#e6cdd0">Prometheus / zero traffic</text>
+ <text x="364" y="322" font-size="13" fill="#F0603F">RolloutGuardian flags diff</text>
+ <text x="364" y="352" font-size="12" font-weight="700" fill="#F0603F">PROMOTION BLOCKED</text>
+
+ <!-- Arrow down-right to rollback -->
+ <path d="M612 276H656" fill="none" stroke="#E94B2E" stroke-width="2.4"/>
+ <path d="M644 268l12 8-12 8" fill="none" stroke="#E94B2E" stroke-width="2.4"/>
+
+ <!-- Step 3: Deterministic Rollback -->
+ <rect x="660" y="182" width="476" height="190" fill="#172d40" stroke="#8bb4ce" stroke-width="1.8"/>
+ <text x="684" y="212" font-size="12" font-weight="700" letter-spacing="1.5" fill="#9cc4e0">STEP 03 · DETERMINISTIC RECOVERY</text>
+ <text x="684" y="242" font-size="20" font-weight="700" fill="#eef6fc">Restore Pinned Prior Release SHA</text>
+ <text x="684" y="274" font-size="13.5" fill="#c0d7e8">1. Shift VirtualService / HTTPRoute back to 100% stable</text>
+ <text x="684" y="300" font-size="13.5" fill="#c0d7e8">2. Seal Flight Recorder capsule (pre/post stderr + YAML)</text>
+ <text x="684" y="326" font-size="13.5" fill="#c0d7e8">3. Roll back to prior SHA without GitOps auto-sync fight</text>
+ <text x="684" y="354" font-size="12.5" font-weight="700" fill="#91d3bf">EXECUTION JOURNAL AUDITABLE · ZERO MANUAL REVERT RACE</text>
+
+ <!-- Bottom comparison bar -->
+ <rect x="64" y="400" width="1072" height="86" fill="#132536" stroke="#4d708c"/>
+ <text x="88" y="434" font-size="13" font-weight="700" letter-spacing="1.5" fill="#f3d49b">WHY FAIL-CLOSED MATTERS:</text>
+ <text x="326" y="434" font-size="14" fill="#eef6fc">An absent Prometheus sample is never 0% errors. Missing scrapes, zero traffic, and stale</text>
+ <text x="88" y="462" font-size="14" fill="#b7d2e5">exporters halt progression immediately instead of rubber-stamping a broken canary into 100% production traffic.</text>
+
+ <g font-size="14" font-weight="700" letter-spacing="1.5" fill="#d8e8f2">
+  <text x="64" y="556">GATEWAY API + ISTIO</text>
+  <text x="352" y="556">FAIL-CLOSED METRICS</text>
+  <text x="652" y="556">STREAM GUARDIAN</text>
+  <text x="920" y="556">PINNED SHA ROLLBACK</text>
+ </g>
+ <text x="64" y="632" font-size="13" letter-spacing="3" fill="#9eb8c9">PROGRESSIVE DELIVERY / CANARY ROLLBACKS / GATEWAY API / PROMETHEUS</text>
+ <path d="M990 628H1136" stroke="#E94B2E" stroke-width="2"/>
+</g>
+</svg>

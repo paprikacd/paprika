@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis · Paprika engineering</title>
+<meta name="description" content="Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis · Paprika engineering"/>
+<meta property="og:description" content="Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/canary-rollback-gate.png"/>
+<meta property="og:image:alt" content="Fail-closed Kubernetes canary rollout flow showing Gateway API and Istio weight shifting, Prometheus and live stream verification, and deterministic pinned-SHA rollback."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-24T05:30:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis · Paprika engineering"/>
+<meta name="twitter:description" content="Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/canary-rollback-gate.png"/>
+<meta name="twitter:image:alt" content="Fail-closed Kubernetes canary rollout flow showing Gateway API and Istio weight shifting, Prometheus and live stream verification, and deterministic pinned-SHA rollback."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#webpage","url":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/","name":"Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis · Paprika engineering","description":"Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis","item":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#article","headline":"Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis","description":"Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks.","url":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Operations","datePublished":"2026-12-24T05:30:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/canary-rollback-automation-gateway-api-istio-prometheus/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/canary-rollback-gate.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/canary-rollback-gate.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Fail-closed Kubernetes canary rollout flow showing Gateway API and Istio weight shifting, Prometheus and live stream verification, and deterministic pinned-SHA rollback.","caption":"Treat missing Prometheus scrapes and zero-traffic windows as explicit halts instead of fake healthy passes.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#why-fail-closed-analysis-is-non-negotiable">Why fail-closed analysis is non-negotiable</a></li><li class="toc-level-2"><a href="#layering-prometheus-metrics-with-live-streaming-rolloutguardian">Layering Prometheus metrics with live streaming RolloutGuardian</a></li><li class="toc-level-2"><a href="#comparing-stitched-rollouts-vs-unified-delivery-and-rollback">Comparing stitched rollouts vs. unified delivery and rollback</a></li><li class="toc-level-2"><a href="#where-to-go-next">Where to go next</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="automated-kubernetes-canary-rollbacks-with-gateway-api-istio-and-fail-closed-prometheus-analysis">Automated Kubernetes canary rollbacks with Gateway API, Istio, and fail-closed Prometheus analysis</h1><p class="article-description">Prevent broken canaries from promoting silently by combining Gateway API HTTPRoute or Istio VirtualService weights, fail-closed Prometheus analysis, RolloutGuardian, and pinned-SHA rollbacks.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Operations</span><time datetime="2026-12-24T05:30:00Z">24 December 2026</time><span>4 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/canary-rollback-automation-gateway-api-istio-prometheus.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/canary-rollback-automation.svg" alt="Progressive canary rollback workflow contrasting a healthy 10 percent step, a fail-closed 25 percent halt on error spike or empty metrics, and deterministic rollback to the pinned prior Release SHA." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Combine Istio or Gateway API traffic shifting with fail-closed Prometheus gates and streaming RolloutGuardian.</figcaption></figure>
+<div class="prose"><p>Canary deployments are supposed to make production releases boring: shift 10% of live traffic to the new revision, watch latency and 5xx rates, and either promote safely or roll back before 90% of users notice. Yet in practice, two classic failure modes turn automated canaries into false confidence:</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/canary-rollback-gate-mobile.png" width="600" height="820"/><img src="../../article-images/canary-rollback-gate.png" alt="Fail-closed Kubernetes canary rollout flow showing Gateway API and Istio weight shifting, Prometheus and live stream verification, and deterministic pinned-SHA rollback." width="1200" height="675" decoding="async"/></picture><figcaption><span>Treat missing Prometheus scrapes and zero-traffic windows as explicit halts instead of fake healthy passes.</span> <a href="../../article-images/canary-rollback-gate.png">Open full-size diagram</a></figcaption></figure>
+<ol>
+<li><strong>Fail-open metric checks:</strong> A broken Prometheus scrape, a renamed OTel metric, or an empty canary query returns zero series—and the analysis engine treats &quot;no errors found&quot; as a pass, blindly promoting broken code to 100% of production traffic.</li>
+<li><strong>GitOps auto-sync rollback fights:</strong> The canary controller rolls back traffic weights, only for a separate GitOps sync controller to fight the rollback or leave the cluster stranded in an inconsistent half-reverted state.</li>
+</ol>
+<p>Paprika combines <strong>Istio <code>VirtualService</code> and Kubernetes Gateway API <code>HTTPRoute</code> traffic shifting</strong>, <strong>fail-closed Prometheus and CEL analysis</strong>, <strong>real-time streaming <code>RolloutGuardian</code> comparison</strong>, and <strong>deterministic pinned-SHA rollbacks</strong> inside the same delivery control plane.</p>
+<section class="mdx-focus mdx-focus--steel" aria-label="Test canary traffic weights and fail-closed rollbacks in your browser"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Simulate a canary right now</span><span class="mdx-badge mdx-badge--steel">Client-Side · Zero Cluster Required</span></div><p class="mdx-focus-title">Test canary traffic weights and fail-closed rollbacks in your browser</p><div class="mdx-focus-body"><p>Run Paprika's strictly client-side canary rollout simulator to see how threshold breaches and zero-traffic intervals halt progression instead of promoting.</p>
+</div><div class="mdx-focus-actions"><a data-analytics-event="tool_open" class="mdx-focus-cta" href="../../tools/">Launch canary simulator <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="why-fail-closed-analysis-is-non-negotiable">Why fail-closed analysis is non-negotiable</h2>
+<p>In real Kubernetes clusters, telemetry fails in boring ways all the time: a ServiceMonitor label drifts, a Prometheus remote-write target lags, or a low-traffic staging service receives zero requests during a two-minute canary step.</p>
+<p>Paprika enforces two strict analysis invariants across both <code>AnalysisTemplate</code> checks and Insights dashboards:</p>
+<ul>
+<li><strong>An absent sample is never a zero:</strong> If Prometheus returns an empty vector or fails to respond during a canary gate, the check fails closed and halts promotion rather than assuming <code>0%</code> errors.</li>
+<li><strong>Zero-traffic windows stay undefined:</strong> Error ratios (<code>5xx / total_requests</code>) require observed traffic (<code>&gt; 0</code>). A canary that handled zero requests has <em>not</em> proven it works—it waits or halts instead of advancing automatically.</li>
+</ul>
+<h2 id="layering-prometheus-metrics-with-live-streaming-rolloutguardian">Layering Prometheus metrics with live streaming <code>RolloutGuardian</code></h2>
+<p>Prometheus scrape intervals and PromQL <code>rate()</code> windows are essential for SLO error-budget gates, but they naturally lag behind sudden container crashes by 30 to 90 seconds.</p>
+<p>Paprika pairs periodic metric gates with <strong><code>RolloutGuardian</code></strong> inside <code>Paprika Stream</code>:</p>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Shift weighted traffic through Gateway API or Istio</p><p>Your <code>Stage</code> drives standard <code>HTTPRoute</code> (Kubernetes Gateway API) or Istio <code>VirtualService</code> weights step by step (for example <code>10% → 25% → 50% → 100%</code>) using immutable SHA-pinned <code>Release</code> manifests.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Compare canary vs. stable pods live on the stream</p><p>While traffic splits, <code>RolloutGuardian</code> watches both the canary and stable pod cohorts over native protobuf informers and targeted log tailing. If canary containers crash-loop, <code>OOMKill</code>, or emit error signatures absent from the stable cohort, Paprika flags the divergence immediately—often before the first 1-minute PromQL window completes.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Freeze pre/post evidence and restore the pinned prior Release</p><p>When either Prometheus/CEL analysis fails closed or <code>RolloutGuardian</code> breaches its threshold, Paprika shifts routing back to 100% stable, seals a Black-Box Flight Recorder capsule with the crashing canary's final stderr logs and YAML snapshots, and restores the verified prior pinned <code>Release</code> commit SHA cleanly—with zero GitOps self-heal conflict.</p>
+</div></li></ol>
+<h2 id="comparing-stitched-rollouts-vs-unified-delivery-and-rollback">Comparing stitched rollouts vs. unified delivery and rollback</h2>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Canary lifecycle stage</th>
+<th>Separate GitOps + Rollout controller</th>
+<th>Paprika unified delivery &amp; Stream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Traffic router</strong></td>
+<td>Istio or Gateway API via separate <code>Rollout</code> CRD</td>
+<td>Standard Istio <code>VirtualService</code> or Gateway API <code>HTTPRoute</code> driven directly by <code>Stage</code> + <code>Release</code></td>
+</tr>
+<tr>
+<td><strong>Empty / broken Prometheus query</strong></td>
+<td>Often requires custom <code>inconclusiveLimit</code> tuning to avoid silent promotion</td>
+<td><strong>Fail-closed by default</strong>—empty or unreachable metric queries never pass a canary gate</td>
+</tr>
+<tr>
+<td><strong>Sub-minute pod crash detection</strong></td>
+<td>Waits for next PromQL evaluation window</td>
+<td>Real-time <code>RolloutGuardian</code> compares canary vs. stable events &amp; stderr logs on the live stream</td>
+</tr>
+<tr>
+<td><strong>Post-mortem evidence after rollback</strong></td>
+<td>Terminated canary pods vanish before engineers run <code>kubectl logs</code></td>
+<td>Flight Recorder freezes <code>T0 - 120s</code> pre-window + post-window stderr logs and K8s YAML into a gzip LRU capsule</td>
+</tr>
+<tr>
+<td><strong>Rollback execution</strong></td>
+<td>Must coordinate Git revert + rollout abort to avoid auto-sync loops</td>
+<td>Restores the prior SHA-pinned <code>Release</code> snapshot directly with execution-journal auditability</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="mdx-callout mdx-callout--tip" aria-label="Try an Istio canary rollback locally on Kind"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M10 2.5a5 5 0 0 0-3 9v2.2h6V11.5a5 5 0 0 0-3-9Z"/><path d="M7.5 16.5h5"/></svg></span><span class="mdx-callout-kind">Tip</span><strong class="mdx-callout-title">Try an Istio canary rollback locally on Kind</strong></div><div class="mdx-callout-body"><p>You can run a complete, reproducible Istio canary and rollback scenario locally using Paprika's verified Kind example repository under <a href="../../examples/">Examples → <code>02-canary-istio-rollback</code></a>.</p>
+</div></aside>
+<h2 id="where-to-go-next">Where to go next</h2>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Docs · Canary</span></div><p class="mdx-card-title">Configure canary steps, intervals &amp; analysis</p><div class="mdx-card-body"><p>Reference for <code>VirtualService</code> and <code>HTTPRoute</code> steps, Prometheus queries, and pause intervals.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="docs_open" class="mdx-card-link" href="../../docs/canary/">Read canary guide <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Multi-Cluster</span></div><p class="mdx-card-title">Multi-cluster ring promotions without contagion</p><div class="mdx-card-body"><p>Extend single-cluster canary gates into sequential multi-cluster promotion rings with wave circuit-breakers.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/multi-cluster-ring-promotions-without-blast-radius-contagion/">Read article <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Compare · Rollouts</span></div><p class="mdx-card-title">Paprika vs Argo Rollouts</p><div class="mdx-card-body"><p>Factual architecture comparison covering CRDs, traffic routers, analysis gates, and maturity.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="compare_open" class="mdx-card-link" href="../../compare/argo-rollouts/">Compare tradeoffs <span aria-hidden="true">↗</span></a></div></article></div>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/designing-one-line-operational-console-zero-card-clutter/" rel="prev"><span>Previous article</span><strong>Designing an operational Kubernetes console as one line: why quiet UIs beat noisy card-grid dashboards</strong></a><a data-analytics-event="blog_open" href="../../blog/multi-cluster-ring-promotions-without-blast-radius-contagion/" rel="next"><span>Next article</span><strong>Multi-cluster Kubernetes ring promotions: shipping one pinned SHA across clusters without fleet-wide contagion</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

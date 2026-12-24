@@ -79,7 +79,7 @@ endpoint: http://opencost.opencost:9003
 #   name: opencost-credentials
 #   key: credentials
 </code></pre></div>
-</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Verify readiness and run a bounded test query</p><p>Confirm the gateway prober reports <code>OK</code> (runs a bounded <code>1h</code> <code>/allocation/compute</code> probe), then test the connection under <strong>Insights → Data sources</strong>:</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Verify readiness and run a bounded test query</p><p>Confirm the gateway prober reports <code>OK</code> (runs a bounded <code>1h</code> <code>/allocation/compute</code> probe), then test the connection under <strong>Insights → Sources</strong>:</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 3"><code class="language-sh">kubectl get observabilityproviders -n observability
 </code></pre></div>
 </div></li></ol>

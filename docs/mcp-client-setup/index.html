@@ -45,7 +45,7 @@
 <div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="docs_open" href="../../docs/">Docs</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Connect an MCP client to Paprika</span></li></ol></nav></div>
 <div class="article-layout shell">
 <aside class="docs-sidebar"><nav aria-label="Documentation"><section><h2>Start</h2><ul><li><a data-analytics-event="get_started" href="../../docs/getting-started/">Install Paprika and deploy your first Application</a></li><li><a data-analytics-event="docs_open" href="../../docs/concepts/">Paprika concepts and feature guide</a></li><li><a data-analytics-event="docs_open" href="../../docs/cli/">Paprika CLI reference</a></li><li><a data-analytics-event="docs_open" href="../../docs/production-credibility/">Production credibility and verification gates</a></li><li><a data-analytics-event="docs_open" href="../../docs/v1-ga-readiness/">Paprika v1.0.0 GA readiness assessment</a></li></ul></section><section><h2>Operate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/crd-migration/">CRD upgrade and migration runbook (v1alpha1 to v1beta1 and v1)</a></li></ul></section><section><h2>Deliver</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/pipelines/">Run Kubernetes delivery pipelines</a></li><li><a data-analytics-event="docs_open" href="../../docs/environment-promotion/">Promote releases through dev, staging and production</a></li><li><a data-analytics-event="docs_open" href="../../docs/canary/">Configure Canary and Blue-Green deployments</a></li><li><a data-analytics-event="docs_open" href="../../docs/drift-and-prune/">Inspect Kubernetes drift and pruning</a></li><li><a data-analytics-event="docs_open" href="../../docs/multi-cluster/">Manage delivery across Kubernetes clusters</a></li><li><a data-analytics-event="docs_open" href="../../docs/sandboxes/">Run isolated provider-backed sandboxes</a></li><li><a data-analytics-event="docs_open" href="../../docs/gitops-interoperability/">Coexist safely with Argo CD and Flux</a></li><li><a data-analytics-event="docs_open" href="../../docs/releasing/">Release and versioning guide</a></li></ul></section><section><h2>Observe</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/growth-measurement/">Search Console, Flaggr, and adoption measurement</a></li><li><a data-analytics-event="docs_open" href="../../docs/observability-gateway/">Connect the observability gateway</a></li><li><a data-analytics-event="docs_open" href="../../docs/pyroscope-provider/">Configure Grafana Pyroscope profiling</a></li><li><a data-analytics-event="docs_open" href="../../docs/opencost-provider/">Configure OpenCost interval allocations</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards/">Build and query Paprika Insights dashboards</a></li><li><a data-analytics-event="docs_open" href="../../docs/insights-workbenches/">Use Insights investigation workbenches</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboards-as-code/">Manage Insights dashboards as code</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-examples/">Explore and adapt Insights dashboard examples</a></li><li><a data-analytics-event="docs_open" href="../../docs/trace-waterfalls/">Inspect trace waterfalls and span details</a></li><li><a data-analytics-event="docs_open" href="../../docs/dashboard-data-coverage/">Validate dashboard data coverage and freshness</a></li><li><a data-analytics-event="docs_open" href="../../docs/metrics/">Monitor Paprika metrics and alerts</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-browser-renderer/">Render dashboards for visual verification</a></li></ul></section><section><h2>Integrate</h2><ul><li><a data-analytics-event="docs_open" href="../../docs/mcp-client-setup/" aria-current="page">Connect an MCP client to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/connected-agents/">See and end agent access to Paprika</a></li><li><a data-analytics-event="docs_open" href="../../docs/mcp-plugin/">Use the Paprika fleet plugin</a></li><li><a data-analytics-event="docs_open" href="../../docs/observe-plugin/">Install and use Paprika Observe</a></li><li><a data-analytics-event="docs_open" href="../../docs/api/">Paprika API reference</a></li></ul></section></nav></aside>
-<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#connect-your-client">Connect your client</a></li><li class="toc-level-3"><a href="#codex">Codex</a></li><li class="toc-level-3"><a href="#claude-code">Claude Code</a></li><li class="toc-level-3"><a href="#other-remote-mcp-clients">Other remote MCP clients</a></li><li class="toc-level-2"><a href="#use-the-shipped-skill-and-plugin">Use the shipped skill and plugin</a></li><li class="toc-level-2"><a href="#install-observe-as-a-plugin-without-a-manual-clone">Install Observe as a plugin without a manual clone</a></li><li class="toc-level-2"><a href="#choose-access-deliberately">Choose access deliberately</a></li><li class="toc-level-2"><a href="#see-and-end-agent-access">See and end agent access</a></li><li class="toc-level-2"><a href="#requirements-for-a-self-hosted-endpoint">Requirements for a self-hosted endpoint</a></li><li class="toc-level-3"><a href="#registration-survives-a-server-replacement">Registration survives a server replacement</a></li><li class="toc-level-3"><a href="#persist-oauth-sessions-across-restarts">Persist OAuth sessions across restarts</a></li></ol></nav></details></aside>
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#connect-your-client">Connect your client</a></li><li class="toc-level-3"><a href="#codex">Codex</a></li><li class="toc-level-3"><a href="#claude-code">Claude Code</a></li><li class="toc-level-3"><a href="#cursor">Cursor</a></li><li class="toc-level-3"><a href="#vs-code">VS Code</a></li><li class="toc-level-3"><a href="#other-remote-mcp-clients">Other remote MCP clients</a></li><li class="toc-level-2"><a href="#use-the-shipped-skill-and-plugin">Use the shipped skill and plugin</a></li><li class="toc-level-2"><a href="#install-observe-as-a-plugin-without-a-manual-clone">Install Observe as a plugin without a manual clone</a></li><li class="toc-level-2"><a href="#choose-access-deliberately">Choose access deliberately</a></li><li class="toc-level-3"><a href="#one-address-for-the-fleet-and-its-signals">One address for the fleet and its signals</a></li><li class="toc-level-2"><a href="#see-and-end-agent-access">See and end agent access</a></li><li class="toc-level-2"><a href="#requirements-for-a-self-hosted-endpoint">Requirements for a self-hosted endpoint</a></li><li class="toc-level-3"><a href="#registration-survives-a-server-replacement">Registration survives a server replacement</a></li><li class="toc-level-3"><a href="#persist-oauth-sessions-across-restarts">Persist OAuth sessions across restarts</a></li></ol></nav></details></aside>
 <main id="main-content" class="article-main" tabindex="-1"><article>
 <header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Guides</span></div><h1 id="connect-an-agent-to-paprika">Connect an MCP client to Paprika</h1><p class="article-description">Configure Codex, Claude Code or another MCP client for your Paprika server and complete the native OAuth sign-in flow.</p><div class="article-meta"><span>Maintained by <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Integrate</span><a href="https://github.com/paprikacd/paprika/blob/master/docs/guides/mcp-client-setup.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
 
@@ -54,20 +54,40 @@ HTTP. An MCP client connects to an existing Paprika server; connecting does not
 install an operator or create a fleet.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/mcp-access-mobile.png" width="600" height="820"/><img src="../../article-images/mcp-access.png" alt="Configure an MCP client, complete native OAuth, then verify authorized fleet or Observe tools on the selected endpoint." width="1200" height="675" decoding="async"/></picture><figcaption><span>Choose /mcp for fleet operations or /observe/mcp for telemetry. Their audiences and permissions are separate; client setup does not grant server access.</span> <a href="../../article-images/mcp-access.png">Open full-size diagram</a></figcaption></figure>
 <p>In this guide, <strong><code>https://paprika.example.com/mcp</code> is a placeholder</strong>. Replace it
 with the MCP endpoint supplied by the administrator of your Paprika installation.</p>
+<p>The console has the same steps with its own address filled in: open <strong>Connected
+agents</strong>, then <strong>Connect an agent</strong> (<code>/dashboard/agents/connect/</code>). Leave that
+page open, and it says when your agent is in.</p>
+<p><img src="../../content-assets/docs/images/agent-sign-in.png" alt="Four steps: add Paprika to your agent, say what it may do, land back in the agent, ask it something" loading="lazy" decoding="async"></p>
 <h2 id="connect-your-client">Connect your client</h2>
 <h3 id="codex">Codex</h3>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 1"><code class="language-sh">codex mcp add paprika --url https://paprika.example.com/mcp
 codex mcp login paprika
 </code></pre></div>
-<p>Complete the native browser OAuth flow, review the requested scopes, then start
-a new chat. Ask for a read first: “Show fleet status and any unhealthy
+<p>Your browser opens Paprika. Choose what Codex may do, and you are back in your
+terminal. Then start a new chat and ask for a read first: “Show fleet status and any unhealthy
 applications.”</p>
 <h3 id="claude-code">Claude Code</h3>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">claude mcp add --scope user --transport http paprika https://paprika.example.com/mcp
 claude mcp login paprika
 </code></pre></div>
-<p>Complete the native browser OAuth flow and review the requested scopes before
-asking for fleet status.</p>
+<p>Your browser opens Paprika. Choose what Claude Code may do, and you are back in
+your terminal.</p>
+<h3 id="cursor">Cursor</h3>
+<p>Press <strong>Add to Cursor</strong> on the console's <strong>Connect an agent</strong> page, or add this to
+<code>~/.cursor/mcp.json</code>:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">json</span></div><pre tabindex="0" aria-label="json code example 3"><code class="language-json">{
+  &quot;mcpServers&quot;: {
+    &quot;paprika&quot;: { &quot;url&quot;: &quot;https://paprika.example.com/mcp&quot; }
+  }
+}
+</code></pre></div>
+<p>Then sign in when Cursor asks. Cursor offers several return addresses when it
+registers, one of them on its own <code>cursor://</code> scheme. Paprika never sends a code
+to a private scheme, so it leaves that one out and keeps the others.</p>
+<h3 id="vs-code">VS Code</h3>
+<p>Press <strong>Add to VS Code</strong> on the same page, or run:</p>
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">code --add-mcp &#39;{&quot;name&quot;:&quot;paprika&quot;,&quot;type&quot;:&quot;http&quot;,&quot;url&quot;:&quot;https://paprika.example.com/mcp&quot;}&#39;
+</code></pre></div>
 <h3 id="other-remote-mcp-clients">Other remote MCP clients</h3>
 <p>Add a remote HTTP MCP server using your installation's <code>/mcp</code> endpoint. The
 client needs to support Paprika's OAuth 2.1 / PKCE flow. Follow its native sign-in
@@ -90,7 +110,7 @@ an MCP server definition.</p>
 installation; it is not an endpoint for a newly created personal fleet. See the
 <a href="https://github.com/paprikacd/paprika/blob/master/plugins/paprika/README.md">connector README</a> for its documented client
 commands. For Claude Code, a local repository checkout can load the plugin with:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 3"><code class="language-sh">claude --plugin-dir /absolute/path/to/paprika/plugins/paprika
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 5"><code class="language-sh">claude --plugin-dir /absolute/path/to/paprika/plugins/paprika
 </code></pre></div>
 <p>For your own installation, use the direct MCP routes above. If adapting a local
 plugin copy, review both <a href="https://github.com/paprikacd/paprika/blob/master/plugins/paprika/.mcp.json"><code>.mcp.json</code></a> and the
@@ -98,7 +118,7 @@ skill's endpoint instructions so they point to the same intended server.</p>
 <h2 id="install-observe-as-a-plugin-without-a-manual-clone">Install Observe as a plugin without a manual clone</h2>
 <p>With Node.js 20+ and the selected agent CLI installed, use the GitHub-backed
 npx installer:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 4"><code class="language-sh">npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client codex
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 6"><code class="language-sh">npx --yes --package=github:paprikacd/paprika -- paprika-plugins install observe --client codex
 # For Claude Code: use --client claude
 </code></pre></div>
 <p>This installs <code>paprika-observe@paprika</code> with its skill and registers the
@@ -119,13 +139,31 @@ Cost queries require a configured cost source.</li>
 rollout controls, pipeline retry/skip/cancel and workload restart. It does
 <strong>not</strong> include read access; grant both scopes if both are needed.</li>
 </ul>
-<p>Read access never grants write access. To change granted scopes, use the
+<p>The consent page puts these as <strong>Look</strong> and <strong>Look and change</strong>. It always starts
+on Look, also when the agent asks for both, and it never offers more than the agent
+asked for. Read access never grants write access. To change granted scopes, use the
 client's native reconnect/consent flow. Rollback, rollout promotion that skips
 wait or analysis, abort, pipeline skip/cancel and workload restart require a
 second confirmation bound to the exact action arguments. Only confirm actions
 you intend to perform. See the <a href="https://github.com/paprikacd/paprika/blob/master/internal/api/mcp/scope.go">scope rules</a>,
 <a href="https://github.com/paprikacd/paprika/blob/master/internal/api/mcp/tools_write.go">action definitions</a> and
 <a href="https://github.com/paprikacd/paprika/blob/master/internal/api/mcp/confirm.go">confirmation implementation</a>.</p>
+<h3 id="one-address-for-the-fleet-and-its-signals">One address for the fleet and its signals</h3>
+<p>By default the fleet (<code>/mcp</code>) and Observe (<code>/observe/mcp</code>) are two connections with
+a sign-in each. An administrator can set <code>mcp.includeSignals: true</code> in the chart, and
+<code>/mcp</code> then offers the Observe tools as well. Connecting once is enough, and the
+consent page asks about <strong>Your fleet</strong> and <strong>Your signals</strong> separately: <strong>Nothing</strong>,
+<strong>Look</strong> or <strong>Look and change</strong>. Both start on Look.</p>
+<ul>
+<li>What you allow is what one agent token can reach. With two addresses, no single
+token reaches both. Leave it off where that separation matters to you.</li>
+<li>Agents that are already connected keep what they had. To give one signals,
+connect it again.</li>
+<li>An agent allowed both sees about 80 tools in one list. Where that is too many,
+answer Nothing for one of them.</li>
+<li><code>/observe/mcp</code> keeps working, and its tokens and the fleet's are still not
+interchangeable.</li>
+</ul>
 <h2 id="see-and-end-agent-access">See and end agent access</h2>
 <p><strong>Connected agents</strong> in the console lists every agent you have let in, on both
 <code>/mcp</code> and <code>/observe/mcp</code>, and ends the access of any you no longer want. See

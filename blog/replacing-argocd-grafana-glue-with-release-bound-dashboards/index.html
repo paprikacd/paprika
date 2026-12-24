@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards · Paprika engineering</title>
+<meta name="description" content="Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place."/>
+
+<link rel="canonical" href="https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/"/>
+<link rel="icon" type="image/png" href="../../paprika-mark.png"/>
+<meta name="theme-color" content="#1d2d3d"/>
+<meta property="og:site_name" content="Paprika"/>
+<meta property="og:type" content="article"/>
+<meta property="og:title" content="Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards · Paprika engineering"/>
+<meta property="og:description" content="Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place."/>
+<meta property="og:url" content="https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/"/>
+<meta property="og:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
+<meta property="og:image:alt" content="Declarative chain from live provider discovery to saved queries, release-bound Insights dashboards, and automated freshness and layout verification."/>
+<meta property="og:image:width" content="1200"/><meta property="og:image:height" content="675"/><meta property="og:image:type" content="image/png"/>
+<meta property="article:published_time" content="2026-12-24T03:30:00Z"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards · Paprika engineering"/>
+<meta name="twitter:description" content="Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place."/>
+<meta name="twitter:image" content="https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png"/>
+<meta name="twitter:image:alt" content="Declarative chain from live provider discovery to saved queries, release-bound Insights dashboards, and automated freshness and layout verification."/>
+<link rel="alternate" type="application/rss+xml" title="Paprika engineering blog" href="../../feed.xml"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="../../site.css?v=public-content-1"/>
+<link rel="stylesheet" href="../../content.css?v=mdx-components-1"/>
+<link rel="stylesheet" href="../../article-demos.css?v=editorial-lab-1"/>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://paprikacd.github.io/paprika/#maintainers","name":"Paprika maintainers","url":"https://github.com/paprikacd/paprika","logo":"https://paprikacd.github.io/paprika/paprika-mark.png"},{"@type":"WebSite","@id":"https://paprikacd.github.io/paprika/#website","name":"Paprika","url":"https://paprikacd.github.io/paprika/","publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"SoftwareSourceCode","@id":"https://paprikacd.github.io/paprika/#software","name":"Paprika","url":"https://paprikacd.github.io/paprika/","description":"Open source Kubernetes application delivery operator","codeRepository":"https://github.com/paprikacd/paprika","license":"https://www.apache.org/licenses/LICENSE-2.0","programmingLanguage":"Go","runtimePlatform":"Kubernetes","author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"}},{"@type":"WebPage","@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#webpage","url":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/","name":"Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards · Paprika engineering","description":"Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place.","inLanguage":"en","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"about":{"@id":"https://paprikacd.github.io/paprika/#software"},"breadcrumb":{"@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#breadcrumb"},"mainEntity":{"@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#article"},"primaryImageOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#primaryimage"}},{"@type":"BreadcrumbList","@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Paprika","item":"https://paprikacd.github.io/paprika/"},{"@type":"ListItem","position":2,"name":"Blog","item":"https://paprikacd.github.io/paprika/blog/"},{"@type":"ListItem","position":3,"name":"Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards","item":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/"}]},{"@type":"Blog","@id":"https://paprikacd.github.io/paprika/blog/#blog","name":"Paprika engineering blog","url":"https://paprikacd.github.io/paprika/blog/","isPartOf":{"@id":"https://paprikacd.github.io/paprika/#website"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en"},{"@type":"BlogPosting","@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#article","headline":"Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards","description":"Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place.","url":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/","mainEntityOfPage":{"@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#webpage"},"author":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"publisher":{"@id":"https://paprikacd.github.io/paprika/#maintainers"},"inLanguage":"en","about":{"@id":"https://paprikacd.github.io/paprika/#software"},"isPartOf":{"@id":"https://paprikacd.github.io/paprika/blog/#blog"},"articleSection":"Observability","datePublished":"2026-12-24T03:30:00Z","image":{"@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#primaryimage"}},{"@type":"ImageObject","@id":"https://paprikacd.github.io/paprika/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards/#primaryimage","url":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","contentUrl":"https://paprikacd.github.io/paprika/article-images/dashboard-authoring.png","width":1200,"height":675,"encodingFormat":"image/png","description":"Declarative chain from live provider discovery to saved queries, release-bound Insights dashboards, and automated freshness and layout verification.","caption":"Bind truthful dashboards directly to Applications with covers selectors and exact-ETag history without migrating away from Prometheus or Loki.","representativeOfPage":true}]}</script>
+<script src="../../content.js?v=mdx-components-1" defer></script>
+<script src="../../article-demos.js?v=editorial-lab-1" type="module"></script>
+
+<!-- paprika-analytics:start -->
+<link rel="stylesheet" href="../../cookie-banner.css?v=consent-1"/>
+<script src="../../analytics-config.js?v=consent-1" defer></script>
+<script src="../../google-analytics.js?v=consent-1" defer></script>
+<script id="paprika-analytics" defer src="../../analytics.js?v=flaggr-2" data-site-id="site_80bcab2402b475bbc6bd267a"></script>
+<!-- paprika-analytics:end -->
+</head><body class="content-page">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<header class="masthead nav"><div class="masthead-inner shell"><a href="../../" class="wordmark" aria-label="Paprika home"><img src="../../paprika-mark.png" width="35" height="35" alt=""/><span>Paprika</span></a><nav class="nav-links" aria-label="Main navigation"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a><details class="mobile-menu"><summary>Menu</summary><div class="mobile-menu-links"><a href="../../#deployment">Product</a><a data-analytics-event="docs_open" href="../../docs/">Docs</a><a href="../../#dashboards">Dashboards</a><a href="../../charts/#charts">Charts</a><a data-analytics-event="blog_open" href="../../blog/" aria-current="page">Blog</a><a data-analytics-event="get_started" href="../../docs/getting-started/">Get started</a></div></details><a href="https://github.com/paprikacd/paprika" class="nav-action">GitHub <span aria-hidden="true">↗</span></a></nav></div></header>
+<div class="shell article-breadcrumbs"><nav class="breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="../../">Paprika</a><span aria-hidden="true">/</span></li><li><a data-analytics-event="blog_open" href="../../blog/">Blog</a><span aria-hidden="true">/</span></li><li><span aria-current="page">Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards</span></li></ol></nav></div>
+<div class="article-layout article-layout--blog shell">
+
+<aside class="article-toc"><details><summary>On this page</summary><nav aria-label="On this page"><ol><li class="toc-level-2"><a href="#why-argo-cd--grafana-glue-breaks-down-over-time">Why Argo CD + Grafana glue breaks down over time</a></li><li class="toc-level-2"><a href="#declarative-covers-selectors-bind-telemetry-to-the-application">Declarative covers selectors: bind telemetry to the Application</a></li><li class="toc-level-2"><a href="#keep-your-existing-prometheus-loki-tempo-pyroscope-and-opencost">Keep your existing Prometheus, Loki, Tempo, Pyroscope, and OpenCost</a></li><li class="toc-level-2"><a href="#how-to-verify-dashboards-continuously-in-ci-not-during-an-outage">How to verify dashboards continuously in CI (not during an outage)</a></li><li class="toc-level-2"><a href="#where-to-go-next">Where to go next</a></li></ol></nav></details></aside>
+<main id="main-content" class="article-main" tabindex="-1"><article>
+<header class="article-header"><div class="editorial-eyebrow"><img src="../../paprika-mark.png" alt="" width="24" height="24"/><span>Paprika / Engineering</span></div><h1 id="replacing-argo-cd--grafana-glue-with-release-bound-kubernetes-dashboards">Replacing Argo CD + Grafana glue with release-bound Kubernetes dashboards</h1><p class="article-description">Eliminate brittle CD-to-Grafana annotation glue by binding truthful Insights dashboards directly to Kubernetes Applications via covers rules while keeping Prometheus, Loki, and Tempo in place.</p><div class="article-meta"><span>By <a rel="author" href="https://github.com/paprikacd/paprika">Paprika maintainers</a></span><span class="article-section">Observability</span><time datetime="2026-12-24T03:30:00Z">24 December 2026</time><span>5 min read</span><a href="https://github.com/paprikacd/paprika/blob/master/landing/content/blog/replacing-argocd-grafana-glue-with-release-bound-dashboards.md">View source on GitHub <span aria-hidden="true">↗</span></a></div></header>
+<figure class="editorial-cover"><img src="../../editorial/release-bound-dashboards.svg" alt="Architecture flow linking Kubernetes Application and pinned Release SHA through covers selector rules to truthful Paprika Insights boards with 9 explicit coverage states and exact-ID correlation." width="1200" height="675" decoding="async" fetchpriority="high"/><figcaption>Declarative covers rules and explicit data coverage replace hand-maintained Grafana deep links and misleading flat zeroes.</figcaption></figure>
+<div class="prose"><p>Almost every mature Kubernetes team builds the same fragile bridge sooner or later: an Argo CD or Flux installation for GitOps sync on one side, a Grafana instance for Prometheus and Loki dashboards on the other, and a growing pile of annotation templates, deep-link URL generators, and folder-permission scripts trying to connect the two.</p><figure class="article-figure"><picture><source media="(max-width: 600px)" srcset="../../article-images/dashboard-authoring-mobile.png" width="600" height="820"/><img src="../../article-images/dashboard-authoring.png" alt="Declarative chain from live provider discovery to saved queries, release-bound Insights dashboards, and automated freshness and layout verification." width="1200" height="675" decoding="async"/></picture><figcaption><span>Bind truthful dashboards directly to Applications with covers selectors and exact-ETag history without migrating away from Prometheus or Loki.</span> <a href="../../article-images/dashboard-authoring.png">Open full-size diagram</a></figcaption></figure>
+<p>It looks harmless until the third time a service renames its Prometheus <code>job</code> label, a scrape target stalls and draws a reassuring flat <code>0%</code> error line during an outage, or an on-call engineer spends ten minutes hunting through nested Grafana folders to find the board that actually covers the failing canary.</p>
+<p>Replacing brittle CD-to-dashboard glue does <strong>not</strong> mean throwing away Prometheus, Loki, or Tempo. It means binding truthful, release-aware dashboards directly to your Kubernetes <code>Application</code> and <code>Release</code> model—and letting your existing telemetry stores do what they do best.</p>
+<section class="mdx-focus mdx-focus--steel" aria-label="Review Paprika&#39;s dashboard data coverage guide"><div class="mdx-focus-meta"><span class="mdx-focus-eyebrow">Check data coverage rules</span><span class="mdx-badge mdx-badge--steel">9 Coverage States · Zero Fake Zeroes</span></div><p class="mdx-focus-title">Review Paprika&#39;s dashboard data coverage guide</p><div class="mdx-focus-body"><p>Learn how Paprika separates reachable providers from real telemetry coverage, handles mixed OTel HTTP schemas, and validates live boards automatically.</p>
+</div><div class="mdx-focus-actions"><a data-analytics-event="docs_open" class="mdx-focus-cta" href="../../docs/dashboard-data-coverage/">Read coverage guide <span aria-hidden="true">↗</span></a></div></section>
+<h2 id="why-argo-cd--grafana-glue-breaks-down-over-time">Why Argo CD + Grafana glue breaks down over time</h2>
+<p>When your delivery controller and your dashboard layer know nothing about each other's schemas, four operational leaks appear in every cluster:</p>
+<ol>
+<li><strong>Broken deep links and drifted variables:</strong> Annotation-based URLs (<code>link.argocd.argoproj.io/...</code>) hardcode dashboard UIDs and query parameters (<code>var-namespace</code>, <code>var-service</code>). Rename a dashboard or switch from legacy <code>http_request_count_total</code> to stable OpenTelemetry <code>http_server_request_duration_seconds_bucket</code>, and links silently land on empty panels.</li>
+<li><strong>Reachability mistaken for coverage:</strong> Standard dashboards happily render <code>0% error rate</code> or <code>0 ms</code> when a Prometheus exporter stops scraping, a ServiceMonitor selector drifts, or a canary receives zero traffic. During a rollout, a fake zero is far worse than an explicit error.</li>
+<li><strong>Siloed signals across tools:</strong> Jumping from a RED metric spike to Tempo traces, Loki logs, Pyroscope profiles, and OpenCost spend requires manually carrying time windows and trace IDs across separate query builders—often resulting in overly broad namespace log queries when trace IDs are absent.</li>
+<li><strong>No ETag or schema discipline for edits:</strong> Shared dashboards suffer from silent last-write-wins overwrites and unvalidated PromQL edits that only surface as broken panels during the next incident.</li>
+</ol>
+<h2 id="declarative-covers-selectors-bind-telemetry-to-the-application">Declarative <code>covers</code> selectors: bind telemetry to the Application</h2>
+<p>In <strong>Paprika Insights</strong>, dashboards are not orphaned JSON files living in unrelated folders. Every dashboard can declare declarative <strong><code>covers</code> selector rules</strong> matching Kubernetes namespaces, <code>Application</code> names, or glob patterns and binding template variables (<code>$namespace</code>, <code>$service</code>, <code>$cluster</code>) directly to the workload.</p>
+<p>When an engineer opens an <code>Application</code> page—or an AI assistant calls <code>list_application_dashboards</code>—Paprika resolves every covering dashboard automatically alongside the active pinned <code>Release</code> commit SHA, live desired-state diff, and resource health.</p>
+<div class="table-scroll" role="region" aria-label="Table 1, scroll horizontally if needed" tabindex="0"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Stitched Argo CD + Grafana glue</th>
+<th>Paprika Insights (release-bound)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Service-to-dashboard link</strong></td>
+<td>Hand-maintained annotations &amp; hardcoded dashboard UIDs</td>
+<td>Declarative <code>covers</code> selector rules resolved live per <code>Application</code></td>
+</tr>
+<tr>
+<td><strong>Release context</strong></td>
+<td>External webhook annotations or manual timestamp matching</td>
+<td>Same control plane knows exact pinned <code>Release</code> SHA, canary weights, and health vs. drift</td>
+</tr>
+<tr>
+<td><strong>Missing telemetry behavior</strong></td>
+<td>Often coalesced to <code>0</code> (<code>or vector(0)</code>) hiding broken scrapes</td>
+<td><strong>9 explicit coverage states</strong> (<code>zero_valued</code>, <code>no_data</code>, <code>missing_expected</code>, <code>partial</code>, <code>sampled</code>, <code>stale</code>, <code>uninstrumented</code>, <code>failed</code>, complete)</td>
+</tr>
+<tr>
+<td><strong>Log &amp; trace correlation</strong></td>
+<td>Copy-paste trace IDs or broad namespace fallback</td>
+<td><code>exact_id</code> Loki/Tempo correlation that fails closed instead of widening silently</td>
+</tr>
+<tr>
+<td><strong>Dashboard editing safety</strong></td>
+<td>Last-write-wins JSON overwrites</td>
+<td>Exact-ETag writes, 20-revision history with semantic diff, and CLI/CI lint gates</td>
+</tr>
+<tr>
+<td><strong>Charting &amp; snapshot fidelity</strong></td>
+<td>Heavy browser bundles; separate screenshot plugins</td>
+<td><strong>36 in-tree SVG chart types</strong> synced 1:1 with a pure-Go native renderer (<code>internal/insights/render</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="keep-your-existing-prometheus-loki-tempo-pyroscope-and-opencost">Keep your existing Prometheus, Loki, Tempo, Pyroscope, and OpenCost</h2>
+<p>Consolidating the dashboard and navigation layer does not require re-ingesting a single byte of telemetry. Paprika's <strong>Observability Gateway</strong> connects directly to the backends you already operate via <code>ObservabilityProvider</code> resources:</p>
+<ul>
+<li><strong>Dedicated read credentials:</strong> Keep write-only OTLP ingestion tokens separate from <code>metrics:read</code> query credentials, stored strictly inside Kubernetes Secrets labeled <code>observability.paprika.io/credentials=true</code>.</li>
+<li><strong>Mixed OTel schema discipline:</strong> Query legacy custom counters (<code>http_request_count_total</code>) and stable OTel histograms (<code>http_server_request_duration_seconds_bucket</code>) cleanly without summing incompatible metric families together.</li>
+<li><strong>Strict empty-vs-zero semantics:</strong> An absent error-class series becomes <code>0</code> <em>only</em> against observed request traffic (<code>&gt; 0</code>). Zero-traffic error ratios and quantiles remain explicitly undefined (<code>N/A</code>), never <code>0%</code> or <code>0 ms</code>.</li>
+</ul>
+<h2 id="how-to-verify-dashboards-continuously-in-ci-not-during-an-outage">How to verify dashboards continuously in CI (not during an outage)</h2>
+<p>Most dashboard regressions go unnoticed until someone is paged. Paprika treats dashboards as testable engineering contracts:</p>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Lint schemas and starters in CI</p><p>Run <code>go run ./cmd/paprika-insights lint</code> against your starter catalogs and saved dashboards so invalid chart types, broken variable references, or unguarded zero-fill patterns fail pull requests before deployment.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Patch queries with exact-ETag receipts</p><p>When migrating PromQL across a fleet of services (such as adopting stable OTel HTTP conventions), preview and apply patches using exact-ETag verification (<code>hack/insights-patch/</code> and <code>hack/service-overview/</code>) so concurrent human edits are never clobbered.</p>
+</div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Verify live data coverage across real variables</p><p>Use <code>query_dashboard</code> (or <code>ui/e2e/insights-service-overview.e2e.mjs</code>) across at least two real services or namespaces to confirm finite chart history, stat precision, matching Tempo trace services, and light/dark visual rendering.</p>
+</div></li></ol>
+<aside class="mdx-callout mdx-callout--tip" aria-label="Start read-only without touching Argo CD"><div class="mdx-callout-head"><span class="mdx-callout-icon"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M10 2.5a5 5 0 0 0-3 9v2.2h6V11.5a5 5 0 0 0-3-9Z"/><path d="M7.5 16.5h5"/></svg></span><span class="mdx-callout-kind">Tip</span><strong class="mdx-callout-title">Start read-only without touching Argo CD</strong></div><div class="mdx-callout-body"><p>You do not need to replace Argo CD or Flux to retire dashboard glue. Deploy Paprika's Observability Gateway and Insights against your existing Prometheus, Loki, and Tempo backends first, bind starter boards (<code>service-overview</code>, <code>slo-burn-rate</code>, <code>namespace-capacity</code>), and experience truthful release-aware navigation before migrating a single delivery namespace.</p>
+</div></aside>
+<h2 id="where-to-go-next">Where to go next</h2>
+<div class="mdx-card-grid mdx-card-grid--3"><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Playbook</span></div><p class="mdx-card-title">The tool-sprawl consolidation playbook</p><div class="mdx-card-body"><p>Unify the read path first, then coexist cleanly beside Argo CD or Flux per namespace.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/platform-engineering-tool-sprawl-consolidation-playbook/">Read playbook <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Blog · Workbenches</span></div><p class="mdx-card-title">Correlated logs, differential profiling &amp; costs</p><div class="mdx-card-body"><p>See exact-ID Loki log pivots, Tempo span waterfalls, Pyroscope flamegraphs, and OpenCost windows.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="blog_open" class="mdx-card-link" href="../../blog/truthful-investigation-workbenches-logs-profiles-and-costs/">Read article <span aria-hidden="true">↗</span></a></div></article><article class="mdx-card mdx-card--linked"><div class="mdx-card-meta"><span class="mdx-card-eyebrow">Compare · Argo CD</span></div><p class="mdx-card-title">Paprika vs Argo CD</p><div class="mdx-card-body"><p>Factual breakdown of diffing, built-in pipelines, progressive delivery, and integrated observability.</p>
+</div><div class="mdx-card-footer"><a data-analytics-event="compare_open" class="mdx-card-link" href="../../compare/argocd/">Compare tradeoffs <span aria-hidden="true">↗</span></a></div></article></div>
+</div>
+</article>
+<nav class="article-next" aria-label="More engineering articles"><a data-analytics-event="blog_open" href="../../blog/kubernetes-mcp-security-split-audience-oauth-rbac/" rel="prev"><span>Previous article</span><strong>Securing AI agents on Kubernetes: why split-audience OAuth MCP beats cluster-admin tokens</strong></a><a data-analytics-event="blog_open" href="../../blog/profiling-a-go-kubernetes-operator-six-pprof-passes/" rel="next"><span>Next article</span><strong>Profiling a production Go Kubernetes operator: six live pprof passes that cut RSS by 70%</strong></a></nav>
+</main></div>
+<footer class="content-footer"><div class="shell"><a href="../../" class="footer-brand"><img src="../../paprika-mark.png" alt="" width="34" height="34"/><span>Paprika</span></a><p>Open source Kubernetes delivery and observability.</p><nav aria-label="Footer"><a href="../../kubernetes/">Kubernetes</a><a data-analytics-event="compare_open" href="../../compare/">Compare</a><a data-analytics-event="tool_open" href="../../tools/">Tools</a><a href="../../examples/">Examples</a><a data-analytics-event="docs_open" href="../../docs/">Documentation</a><a data-analytics-event="blog_open" href="../../blog/">Engineering blog</a><a href="../../feed.xml">RSS feed</a><a href="https://github.com/paprikacd/paprika">GitHub</a><a href="https://github.com/paprikacd/paprika/blob/master/LICENSE">Apache 2.0</a></nav></div></footer>
+</body></html>

@@ -70,8 +70,8 @@ acceptance, see <a href="https://github.com/paprikacd/paprika/blob/master/docs/g
                      ▼
        Deployment/&lt;release&gt;-observability-gateway
                      │  mcp.Server (RoutePrefix /observe, ScopeObserve + optional authoring,
-                     │  console resource extensions disabled, own embedded
-                     │  consent page at /observe/consent)
+                     │  console resource extensions disabled; /observe/consent
+                     │  hands over to the console&#39;s consent page)
                      ▼
        internal/observabilitygateway.Backend
                      │  per call: get ObservabilityProvider CR
@@ -904,9 +904,17 @@ discovery all work exactly like the fleet MCP surface, under <code>/observe/*</c
 and <code>/observe/.well-known/oauth-authorization-server</code> (the 401 challenge's
 <code>resource_metadata</code> points there; the host-root well-knowns remain the
 console surface's).</li>
-<li>Consent: browsers are redirected to <code>/observe/consent</code>, a minimal
-self-contained page embedded in the gateway binary. Unifying it with the
-branded console consent page is follow-up work.</li>
+<li>Consent: browsers are redirected through <code>/observe/consent</code> to the console's
+own consent page, <code>/mcp/consent/?surface=observe</code>, the same one the fleet
+surface uses. It offers <strong>Look</strong> (<code>paprika:observe</code>) and, where authoring is
+configured and the agent asks for it, <strong>Look and change</strong> (adds
+<code>paprika:insights:write</code>). It always starts on Look.</li>
+<li>One address: with <code>mcp.includeSignals: true</code> the API server also offers these
+tools at <code>/mcp</code>. It calls the gateway's <code>/observe/mcp</code> for each request with a
+30-second credential for the same person and groups, in the gateway's own
+audience, holding only the Observe scopes that agent was given. The gateway
+authorizes, budgets and rate-limits it like any other caller. An agent's own
+token is never passed on.</li>
 <li>Agent access: <code>GET /observe/agents</code> lists and <code>DELETE /observe/agents/{id}</code>
 ends the access people have given agents here. The console's <strong>Connected
 agents</strong> page uses both. See <a data-analytics-event="docs_open" href="../../docs/connected-agents/">Connected agents</a>.</li>
@@ -1255,22 +1263,22 @@ status shows what a query would experience right now; <code>kubectl get observab
 fields.</p>
 <h2 id="managing-providers-in-the-console">Managing providers in the console</h2>
 <p>The dashboard's <strong>Observability</strong> page (<code>/dashboard/observability/</code>, listed
-under <em>Sources</em> in the sidebar) renders three boards:</p>
+under <em>Sources</em> in the sidebar) has three parts:</p>
 <ul>
-<li><strong>Provider library</strong> — every provider type the gateway can connect to
+<li><strong>Yours</strong>: every <code>ObservabilityProvider</code> (name, type, signals,
+endpoint, state). A provider that was discovered says &quot;found by itself&quot;.
+States map to the console's status tones.</li>
+<li><strong>Kinds</strong>: every provider type the gateway can connect to
 (OSS + GCP + AWS), served from the gateway's catalog: vendor, category,
-signals, and a one-line summary per type.</li>
-<li><strong>Providers</strong> — every <code>ObservabilityProvider</code> (name, type, signals,
-endpoint, state, discovery provenance). Discovered providers carry a
-DISCOVERED pill; states map to the console's status tones.</li>
-<li><strong>Tool usage</strong> — per-tool call/error counters maintained by the gateway's
+signals, and a one-line summary per type. <strong>Add a source</strong> opens it.</li>
+<li><strong>What agents asked</strong>: per-tool call/error counters maintained by the gateway's
 usage tracker and served from its authenticated <code>/observe/api/usage</code>
 endpoint. The api-server proxies it over <code>GetObservabilityUsage</code> (minting
 a short-lived <code>paprika-observability</code> token per call); when the gateway is
 not deployed the board renders the canonical &quot;not configured&quot; sentence
 instead of zeros.</li>
 </ul>
-<p>Selecting <strong>Set up</strong> on a library card opens the onboarding wizard. Its
+<p>Selecting <strong>Set up</strong> beside a kind opens its form. Its
 <strong>Validate configuration</strong> action calls <code>ValidateObservabilityProvider</code> for offline
 syntax checks and does not establish backend access. <strong>Create provider</strong> is a
 separate administrative operation that creates the provider CR and, when explicitly
