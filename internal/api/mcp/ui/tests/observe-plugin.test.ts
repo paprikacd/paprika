@@ -265,13 +265,13 @@ test("observe skill examples match real gateway schemas and preserve secure hand
 
 test("Observe consent renders only requested scopes and keeps legacy requests read-only", async () => {
   const source = await readFile(new URL("internal/observabilitygateway/consent.go", root), "utf8");
-  const start = source.indexOf("function render(rec) {");
+  const start = source.indexOf("function returnPlace(address) {");
   const end = source.indexOf("function checkedScopes()", start);
   assert.ok(start > 0 && end > start);
   for (const requested of ["", "paprika:observe", "paprika:observe paprika:insights:write"]) {
     function element() {
       return { children: [] as any[], textContent: "", type: "", name: "", value: "", checked: false,
-        appendChild(child: any) { this.children.push(child); }, addEventListener() {} };
+        appendChild(child: any) { this.children.push(child); }, addEventListener() {}, setAttribute() {} };
     }
     const nodes = new Map<string, ReturnType<typeof element>>();
     const get = (id: string) => { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id)!; };
@@ -280,6 +280,9 @@ test("Observe consent renders only requested scopes and keeps legacy requests re
     runInNewContext(source.slice(start, end) + "\nrender(rec);", {
       rec: { client_id: "<script>untrusted-client</script>", scope: requested }, consentEl: { hidden: true }, statusEl, railEl,
       document: { createElement: element, createTextNode: (textContent: string) => ({ textContent }), getElementById: get },
+      URL, consoleToken: () => "", tokenPayload: () => null,
+      renderHead(title: string, say: string) { get("title").textContent = title; get("say").textContent = say; },
+      checkedScopes: () => get("scopes").children.map(label => label.children[0]).filter(box => box.checked).map(box => box.value),
     });
     // The request is on screen, so the waiting line and the rail are gone.
     assert.equal(statusEl.textContent, "");
@@ -287,12 +290,13 @@ test("Observe consent renders only requested scopes and keeps legacy requests re
     const checkboxes = get("scopes").children.map(label => label.children[0]);
     assert.deepEqual(checkboxes.map(box => box.value), requested ? requested.split(" ") : ["paprika:observe"]);
     assert.ok(checkboxes.every(box => box.checked));
-    const description = get("access-description").textContent;
+    const words = get("scopes").children.map(label => label.children.map((child: any) => child.textContent).join(" "));
     if (requested.includes("paprika:insights:write")) {
-      assert.match(description, /create and update saved queries and dashboards/);
-      assert.match(description, /cannot configure providers or change fleet applications/);
+      assert.match(words[1], /^ ?Make dashboards And change them, and saved searches/);
+      assert.match(words[1], /Never sources or applications\./);
     } else {
-      assert.match(description, /cannot create or update/);
+      assert.equal(words.length, 1);
+      assert.match(get("access-description").textContent, /It can only read/);
     }
     assert.equal(get("client-line").children[0].textContent, "<script>untrusted-client</script>");
   }
