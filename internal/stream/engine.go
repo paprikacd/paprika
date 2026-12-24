@@ -403,6 +403,17 @@ func (e *Engine) RegisterDashboardHint(app, dashboardID string) {
 	e.detector.RegisterDashboardHint(app, dashboardID)
 }
 
+// RegisterAnalyzer installs or replaces a pluggable SignalAnalyzer on the
+// engine's anomaly detector.
+func (e *Engine) RegisterAnalyzer(a SignalAnalyzer) {
+	e.detector.RegisterAnalyzer(a)
+}
+
+// UnregisterAnalyzer removes a previously registered SignalAnalyzer by name.
+func (e *Engine) UnregisterAnalyzer(name string) bool {
+	return e.detector.UnregisterAnalyzer(name)
+}
+
 // SetAttachedClusters records the sorted list of Kubernetes clusters currently
 // attached to K8sStreamer so they appear immediately in ObservedClusters facets.
 func (e *Engine) SetAttachedClusters(clusters []string) {

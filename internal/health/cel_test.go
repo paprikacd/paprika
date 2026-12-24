@@ -373,12 +373,60 @@ func TestCELEvaluator_FastPath_AllocRegression(t *testing.T) {
 	if status, _ := eval.evalExpression(jsonExpr, app, httpRes); status != paprikav1.HealthHealthy {
 		t.Fatalf("unexpected json warmup status: %s", status)
 	}
+	appExpr := `app.strategy == "Canary" && status.sourceHash != ""`
+	if status, _ := eval.evalExpression(appExpr, app, nil); status != paprikav1.HealthHealthy {
+		t.Fatalf("unexpected app/status warmup status: %s", status)
+	}
+	failedHTTP := &HTTPResult{
+		StatusCode: 503,
+		Body:       `{"status":"unhealthy","components":{"database":{"status":"down"}}}`,
+		Headers:    map[string]string{"Content-Type": "application/json"},
+	}
 
 	testutil.AssertMaxAllocs(t, 50, 12, "http.statusCode fast path", func() {
 		_, _ = eval.evalExpression("http.statusCode == 200", app, httpRes)
 	})
-	// Parsing http.bodyJson must still skip marshaling app.Spec and app.Status (~340+ allocs when unused).
+	// Short-circuited http.bodyJson branch must perform zero JSON unmarshaling on non-200 probes.
+	testutil.AssertMaxAllocs(t, 50, 12, "http.bodyJson short-circuit on 503", func() {
+		_, _ = eval.evalExpression(jsonExpr, app, failedHTTP)
+	})
+	// Parsing http.bodyJson must still skip marshaling app.Spec and app.Status.
 	testutil.AssertMaxAllocs(t, 50, 45, "http.bodyJson CEL evaluation", func() {
 		_, _ = eval.evalExpression(jsonExpr, app, httpRes)
 	})
+	// Native lazy app/status activation must avoid JSON-marshaling ApplicationSpec/Status (was ~343 allocs).
+	testutil.AssertMaxAllocs(t, 50, 16, "app/status native lazy activation", func() {
+		_, _ = eval.evalExpression(appExpr, app, nil)
+	})
+}
+
+func TestCELEvaluator_LazyActivationParity(t *testing.T) {
+	t.Parallel()
+	eval := NewCELEvaluator()
+	app := benchmarkHealthApp()
+	httpRes := &HTTPResult{
+		StatusCode: 200,
+		Body:       `{"status":"healthy"}`,
+		Headers:    map[string]string{"Content-Type": "application/json"},
+	}
+
+	cases := []struct {
+		name       string
+		expr       string
+		wantStatus paprikav1.HealthStatus
+	}{
+		{name: "app fast fields", expr: `app.project == "platform" && app.strategy == "Canary" && app.source.type == "git" && app.source.revision == "main"`, wantStatus: paprikav1.HealthHealthy},
+		{name: "app parameters map", expr: `app.parameters["environment"] == "production"`, wantStatus: paprikav1.HealthHealthy},
+		{name: "status fast fields", expr: `status.phase == "Healthy" && status.synced == true && status.sourceHash != ""`, wantStatus: paprikav1.HealthHealthy},
+		{name: "status nested fallback", expr: `size(status.resources) == 20`, wantStatus: paprikav1.HealthHealthy},
+		{name: "omitempty absent field", expr: `!has(app.canary) && !has(status.lastReleaseError)`, wantStatus: paprikav1.HealthHealthy},
+		{name: "http headers and bodyJson", expr: `http.headers["Content-Type"] == "application/json" && http.json.status == "healthy"`, wantStatus: paprikav1.HealthHealthy},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, msg := eval.evalExpression(tc.expr, app, httpRes)
+			require.Equal(t, tc.wantStatus, got, "expr=%q msg=%q", tc.expr, msg)
+		})
+	}
 }
