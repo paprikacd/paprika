@@ -276,7 +276,7 @@ func (s *PaprikaServer) authorizeApplication(ctx context.Context, action auth.Ac
 	if project == "" {
 		project = defaultProjectName
 	}
-	return s.authorizeProject(ctx, action, auth.ResourceApplications, app.Namespace, project)
+	return s.authorizeProject(auth.WithApplication(ctx, app.Name), action, auth.ResourceApplications, app.Namespace, project)
 }
 
 // authorizeProjectFromLabels reports whether the caller may read an object in
@@ -291,6 +291,9 @@ func (s *PaprikaServer) authorizeLabeledProject(ctx context.Context, action auth
 	project := obj.GetLabels()[projectLabelKey]
 	if project == "" {
 		project = defaultProjectName
+	}
+	if app := obj.GetLabels()[engine.ApplicationNameLabelKey]; app != "" {
+		ctx = auth.WithApplication(ctx, app)
 	}
 	return s.authorizeProject(ctx, action, resource, obj.GetNamespace(), project)
 }

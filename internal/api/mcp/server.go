@@ -666,13 +666,14 @@ const consoleCredentialTTL = 30 * time.Second
 // credential could be mistaken for a grant it does not carry.
 func (s *Server) mintConsoleCredential(p *auth.Principal) (string, error) {
 	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-		Subject:  p.Subject,
-		Email:    p.Email,
-		Name:     p.Name,
-		Groups:   append([]string{}, p.Groups...),
-		Audience: auth.ConsoleAPIAudience,
-		TTL:      consoleCredentialTTL,
-		Secret:   s.secret,
+		Subject:       p.Subject,
+		Email:         p.Email,
+		EmailVerified: p.EmailVerified,
+		Name:          p.Name,
+		Groups:        append([]string{}, p.Groups...),
+		Audience:      auth.ConsoleAPIAudience,
+		TTL:           consoleCredentialTTL,
+		Secret:        s.secret,
 	})
 	if err != nil {
 		return "", fmt.Errorf("mcp: mint internal console credential: %w", err)

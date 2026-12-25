@@ -79,9 +79,10 @@ func insightsGlobalAuthConfig(cfg auth.Config) auth.Config {
 	// the ordinary authorizer's empty-project fallback.
 	globalConfig := cfg
 	globalConfig.RBACRules = nil
-	for _, rule := range cfg.RBACRules {
+	for i := range cfg.RBACRules {
+		rule := &cfg.RBACRules[i]
 		if len(rule.Projects) == 0 || slices.Contains(rule.Projects, "*") {
-			globalConfig.RBACRules = append(globalConfig.RBACRules, rule)
+			globalConfig.RBACRules = append(globalConfig.RBACRules, *rule)
 		}
 	}
 	return globalConfig
@@ -247,8 +248,9 @@ func insightsProxyRequestHandler(proxy http.Handler, cfg auth.Config, issuer str
 			}
 			delegated, err := auth.IssueTokenWithOptions(auth.TokenOptions{
 				Subject: principal.Subject, Email: principal.Email, Name: principal.Name,
-				Groups:   append([]string{}, principal.Groups...),
-				Audience: "paprika-observability", Issuer: issuer, Scope: "paprika:observe",
+				EmailVerified: principal.EmailVerified,
+				Groups:        append([]string{}, principal.Groups...),
+				Audience:      "paprika-observability", Issuer: issuer, Scope: "paprika:observe",
 				TTL: 30 * time.Second, Secret: cfg.TokenSecret,
 			})
 			if err != nil {

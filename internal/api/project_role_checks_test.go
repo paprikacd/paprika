@@ -282,3 +282,31 @@ func TestBreakerResetIsCheckedWhereTheBreakerIs(t *testing.T) {
 	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(reset(elsewhere.ID)))
 	require.NoError(t, reset(here.ID))
 }
+
+// applicationRecorder allows everything and notes what each check was about.
+type applicationRecorder struct {
+	auth.AllowAllAuthorizer
+	applications []string
+}
+
+func (r *applicationRecorder) Authorize(ctx context.Context, _ *auth.Principal, _ auth.Action, _ auth.Resource, _, _ string) error {
+	r.applications = append(r.applications, auth.ApplicationFromContext(ctx))
+	return nil
+}
+
+// A role can be given for some applications only, so a check says which one.
+func TestChecksNameTheApplication(t *testing.T) {
+	t.Parallel()
+	c := newRoleTestCase(t, nil,
+		roleTestApplication("web", roleTestWritable),
+		&pipelinesv1alpha1.Release{ObjectMeta: roleTestMeta("web-1", roleTestWritable, "web")},
+		&rolloutsv1alpha1.Rollout{ObjectMeta: roleTestMeta("web", roleTestWritable, "gone")},
+	)
+	recorder := &applicationRecorder{}
+	c.srv.authorizer = recorder
+	require.NoError(t, c.rollback())
+	require.Contains(t, recorder.applications, "web")
+	recorder.applications = nil
+	require.NoError(t, c.abort())
+	require.Equal(t, []string{"gone"}, recorder.applications)
+}

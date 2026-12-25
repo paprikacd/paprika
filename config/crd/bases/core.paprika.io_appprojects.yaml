@@ -77,7 +77,19 @@ spec:
                       items:
                         type: string
                       type: array
+                    applications:
+                      items:
+                        type: string
+                      type: array
                     name:
+                      type: string
+                    role:
+                      enum:
+                      - viewer
+                      - deployer
+                      - approver
+                      - maintainer
+                      - owner
                       type: string
                     subjects:
                       items:
@@ -212,7 +224,19 @@ spec:
                       items:
                         type: string
                       type: array
+                    applications:
+                      items:
+                        type: string
+                      type: array
                     name:
+                      type: string
+                    role:
+                      enum:
+                      - viewer
+                      - deployer
+                      - approver
+                      - maintainer
+                      - owner
                       type: string
                     subjects:
                       items:
@@ -347,7 +371,19 @@ spec:
                       items:
                         type: string
                       type: array
+                    applications:
+                      items:
+                        type: string
+                      type: array
                     name:
+                      type: string
+                    role:
+                      enum:
+                      - viewer
+                      - deployer
+                      - approver
+                      - maintainer
+                      - owner
                       type: string
                     subjects:
                       items:

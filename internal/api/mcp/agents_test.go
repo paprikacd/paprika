@@ -338,6 +338,41 @@ func TestRenewalUsesTheOwnersCurrentGroups(t *testing.T) {
 	})
 }
 
+// An agent's email counts as verified only while the last sign-in vouched for
+// that same email.
+func TestAgentsCarryAVerifiedEmail(t *testing.T) {
+	eachAgentSurface(t, func(t *testing.T, s *agentSurface) {
+		now := time.Now()
+		s.identities.now = func() time.Time { return now }
+		verified := func(accessToken string) bool {
+			principal, err := s.authenticator.Authenticate(ctxWithBearer(accessToken))
+			require.NoError(t, err)
+			require.Equal(t, "alice@example.com", principal.Email)
+			return principal.EmailVerified
+		}
+		pair := s.connect(t, signedIn(t, "alice"))
+		assert.False(t, verified(pair.AccessToken), "nobody verified it")
+
+		for _, step := range []struct {
+			email    string
+			verified bool
+			want     bool
+		}{
+			{"alice@example.com", true, true},
+			{"alice@example.com", false, false},
+			{"other@example.com", true, false},
+			{"Alice@example.com", true, true},
+		} {
+			now = now.Add(time.Hour)
+			require.NoError(t, s.identities.Record(t.Context(), &auth.Principal{Subject: "alice", Email: step.email, EmailVerified: step.verified, IssuedAt: now}))
+			response := s.renew(t, s.clientID, pair.RefreshToken)
+			require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+			pair = decodePair(t, response)
+			assert.Equal(t, step.want, verified(pair.AccessToken), "%+v", step)
+		}
+	})
+}
+
 func TestRenewalNeedsARecentSignIn(t *testing.T) {
 	eachAgentSurface(t, func(t *testing.T, s *agentSurface) {
 		now := time.Now()

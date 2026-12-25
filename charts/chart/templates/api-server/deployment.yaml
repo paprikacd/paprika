@@ -262,6 +262,12 @@ spec:
               name: {{ include "paprika.resourceName" (dict "suffix" "auth-rbac" "context" .) }}
               key: rbac.json
         {{- end }}
+        {{- if and .Values.auth.enabled (ne (((.Values.auth).authorization).mode | default "legacy") "legacy") }}
+        - name: PAPRIKA_AUTH_AUTHORIZATION_MODE
+          value: {{ .Values.auth.authorization.mode | quote }}
+        - name: PAPRIKA_AUTH_AUTHORIZATION_OWNERS
+          value: {{ .Values.auth.authorization.owners | default list | toJson | quote }}
+        {{- end }}
         {{- if .Values.mtls.enabled }}
         - name: PAPRIKA_MTLS_ENABLED
           value: "true"

@@ -142,6 +142,10 @@ linters:
           - gocritic
           - errcheck
           - staticcheck
+      # auth.Config is 80 bytes and is passed by value once, at startup.
+      - text: 'hugeParam: (authCfg|cfg|fullCfg|globalCfg) is heavy \(80 bytes\)'
+        linters:
+          - gocritic
       - path: _test\.go
         regex: true
         text: dot-imports

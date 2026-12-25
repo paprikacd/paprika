@@ -1,7 +1,7 @@
 # Application Authorization Design
 
 **Date:** 2026-12-25
-**Status:** Proposed. Step 1 (the permission list) is implemented. Nothing here is switched on by default.
+**Status:** Proposed. Step 1 (the permission list) and `report` from step 2 are implemented. Nothing here is switched on by default.
 
 ## 1. Overview
 
@@ -62,7 +62,7 @@ spec:
       subjects: ["group:payments-leads"]
 ```
 
-- `role` and `applications` are new and optional. `actions` keeps its meaning.
+- `role` and `applications` are new and optional. `actions` keeps its meaning until enforcement, and after it only in an entry without a `role`.
 - No `applications` list means the whole project, including applications added later.
 - Access is not written on the Application. Its manifest is often changed by the people it would limit. The application's page shows who has access and where each grant comes from.
 
@@ -153,11 +153,11 @@ Two alternatives were set aside. A policy language such as Casbin or OPA is more
 Each step is a pull request that is useful alone and changes nobody's access in `legacy`.
 
 1. **Permission list.** Each API method, agent tool and HTTP route declares a permission. Today's read, write and resource are derived from it, and a golden test proves they are unchanged. A new method without a permission fails the build.
-2. **Roles and modes.** The two new fields, email and CI subjects, the evaluator, `report` and `enforce`, owners.
-3. **Every way in.** The same evaluator decides everywhere. Agent identity and ceiling. Records.
+2. **Roles and `report`.** The two new fields, email subjects, the evaluator, `report` and owners.
+3. **Every way in, and `enforce`.** The same evaluator decides everywhere. Agent identity and ceiling. Records.
 4. **Console.** `GetMyAccess`, disabled actions with a reason, an Access tab on applications and projects, the report list for admins.
 5. **CLI and docs.** `paprika access check`, `paprika access list`, the setup and move-over guides.
-6. **CI identity.** Exchange a GitHub Actions identity token for a ten-minute Paprika token.
+6. **CI identity.** The `ci:` subject. Exchange a GitHub Actions identity token for a ten-minute Paprika token.
 
 ## 12. Tests
 

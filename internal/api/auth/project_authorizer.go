@@ -109,6 +109,29 @@ func (a *ProjectAuthorizer) appProject(ctx context.Context, namespace, name stri
 	return &ap, nil
 }
 
+// appProjects returns the AppProjects in namespace, or all of them when it is
+// empty. The objects are only ever read; see appProject.
+func (a *ProjectAuthorizer) appProjects(ctx context.Context, namespace string) ([]*corev1alpha1.AppProject, error) {
+	if shared, ok := a.appProjectInformer(ctx); ok && shared.HasSynced() {
+		var projects []*corev1alpha1.AppProject
+		for _, obj := range shared.GetStore().List() {
+			if ap, ok := obj.(*corev1alpha1.AppProject); ok && (namespace == "" || ap.Namespace == namespace) {
+				projects = append(projects, ap)
+			}
+		}
+		return projects, nil
+	}
+	var list corev1alpha1.AppProjectList
+	if err := a.client.List(ctx, &list, client.InNamespace(namespace)); err != nil {
+		return nil, fmt.Errorf("list appprojects in %q: %w", namespace, err)
+	}
+	projects := make([]*corev1alpha1.AppProject, len(list.Items))
+	for i := range list.Items {
+		projects[i] = &list.Items[i]
+	}
+	return projects, nil
+}
+
 // appProjectInformer resolves the AppProject SharedIndexInformer once and
 // reuses it — GetInformer itself allocates (GVK resolution, options) on every
 // call, and this lookup runs dozens of times per authorized request. A

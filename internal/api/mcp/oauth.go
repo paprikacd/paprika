@@ -389,6 +389,8 @@ type authCodeRecord struct {
 	// approved the client, both in Unix seconds.
 	GroupsAsOf int64 `json:"groups_as_of,omitempty"`
 	ApprovedAt int64 `json:"approved_at,omitempty"`
+	// EmailVerified is what the sign-in provider said about Email.
+	EmailVerified bool `json:"email_verified,omitempty"`
 }
 
 // handleAuthorize implements the authorization_code + PKCE authorization
@@ -1273,7 +1275,7 @@ func scopesToString(scopes []Scope) string {
 func (s *Server) approveClient(ctx context.Context, rec *authCodeRecord, principal *auth.Principal) (string, error) {
 	identity := s.identities.identityOf(principal)
 	rec.Subject, rec.Email, rec.Name = principal.Subject, principal.Email, principal.Name
-	rec.Groups, rec.GroupsAsOf = identity.Groups, identity.AsOf
+	rec.Groups, rec.GroupsAsOf, rec.EmailVerified = identity.Groups, identity.AsOf, identity.verifies(rec.Email)
 	rec.ApprovedAt = time.Now().Unix()
 	// Other grants of this person renew by what this sign-in says, too. The new
 	// grant carries it either way, so a failure here does not stop the approval.
@@ -1334,6 +1336,8 @@ type refreshRecord struct {
 	AccessUntil int64 `json:"access_until,omitempty"`
 	// GroupsAsOf is when Groups were current.
 	GroupsAsOf int64 `json:"groups_as_of,omitempty"`
+	// EmailVerified is what the sign-in provider said about Email.
+	EmailVerified bool `json:"email_verified,omitempty"`
 }
 
 func refreshKey(token string) string {
@@ -1457,7 +1461,7 @@ func (s *Server) handleAuthorizationCodeGrant(w http.ResponseWriter, r *http.Req
 	}
 	s.issueTokenPair(r.Context(), w, &refreshRecord{
 		ClientID: rec.ClientID, Subject: rec.Subject, Email: rec.Email, Name: rec.Name,
-		Groups: rec.Groups, GroupsAsOf: rec.GroupsAsOf, Scope: rec.Scope,
+		Groups: rec.Groups, GroupsAsOf: rec.GroupsAsOf, EmailVerified: rec.EmailVerified, Scope: rec.Scope,
 		GrantID: grantID, ApprovedAt: rec.ApprovedAt,
 		ClientName: s.clientName(r.Context(), rec.ClientID), ReturnsTo: redirectOrigin(rec.RedirectURI),
 	})
@@ -1536,12 +1540,12 @@ func (s *Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Request)
 		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "refresh token was not issued to this client")
 		return
 	}
-	identity, err := s.identities.current(ctx, rec.Subject, identityRecord{Groups: rec.Groups, AsOf: rec.GroupsAsOf})
+	identity, err := s.identities.current(ctx, rec.Subject, identityRecord{Groups: rec.Groups, AsOf: rec.GroupsAsOf, VerifiedEmail: verifiedEmail(rec.Email, rec.EmailVerified)})
 	if err != nil {
 		writeGrantError(w, err, missing)
 		return
 	}
-	rec.Groups, rec.GroupsAsOf = identity.Groups, identity.AsOf
+	rec.Groups, rec.GroupsAsOf, rec.EmailVerified = identity.Groups, identity.AsOf, identity.verifies(rec.Email)
 	rec.GrantID = rec.grantID(presented)
 
 	pair, successor, err := s.prepareTokenPair(rec)
@@ -1602,15 +1606,16 @@ func (s *Server) issueTokenPair(ctx context.Context, w http.ResponseWriter, gran
 func (s *Server) prepareTokenPair(grant *refreshRecord) (tokenResponse, []byte, error) {
 	now := time.Now()
 	access, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-		Subject:  grant.Subject,
-		Email:    grant.Email,
-		Name:     grant.Name,
-		Groups:   grant.Groups,
-		Audience: s.audience,
-		Issuer:   s.publicURL,
-		Scope:    grant.Scope,
-		TTL:      s.accessTTL,
-		Secret:   s.secret,
+		Subject:       grant.Subject,
+		Email:         grant.Email,
+		EmailVerified: grant.EmailVerified,
+		Name:          grant.Name,
+		Groups:        grant.Groups,
+		Audience:      s.audience,
+		Issuer:        s.publicURL,
+		Scope:         grant.Scope,
+		TTL:           s.accessTTL,
+		Secret:        s.secret,
 	})
 	if err != nil {
 		return tokenResponse{}, nil, fmt.Errorf("mcp: mint access token: %w", err)

@@ -76,9 +76,7 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	if err != nil {
 		return err
 	}
-	authCfg, err := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
-		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,
-		cfg.AuthTokenSecret, cfg.AuthRBACRules)
+	authCfg, err := authConfigFrom(cfg)
 	if err != nil {
 		return err
 	}

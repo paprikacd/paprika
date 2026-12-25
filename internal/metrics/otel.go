@@ -77,6 +77,9 @@ var (
 
 	AuthzDecisions = mustCounter(meter, "paprika.authz.decisions",
 		"Number of authorization decisions made")
+
+	AuthzReportRefusals = mustCounter(meter, "paprika.authz.report.refusals",
+		"Number of allowed calls that roles would refuse once enforced")
 )
 
 // API list metrics

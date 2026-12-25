@@ -210,6 +210,64 @@ not influence aggregates. A principal with an empty authorized project set
 receives a successful empty result rather than learning that hidden projects
 exist.
 
+### Roles (report only)
+
+Instead of actions and resources, an entry can give one of five ready-made
+roles, for a whole project or for some applications in it:
+
+| Role | Can |
+|---|---|
+| `viewer` | See status, history, logs, dashboards and manifests |
+| `deployer` | Also sync, restart, scale, run workflows, control rollouts and roll back |
+| `approver` | View, and approve or reject gates |
+| `maintainer` | All of the above, and change applications and pipelines, skip steps and override breakers |
+| `owner` | Also delete applications and manage access |
+
+```yaml
+apiVersion: core.paprika.io/v1alpha1
+kind: AppProject
+metadata:
+  name: checkout
+  namespace: production
+spec:
+  roles:
+    - name: team
+      role: deployer
+      subjects: ["group:checkout", "user:sam@example.com"]
+    - name: payments-leads
+      role: approver
+      applications: ["payments-*"]
+      subjects: ["group:payments-leads"]
+```
+
+`user:<email>` matches a sign-in whose provider says the email is verified (the
+standard `email_verified` claim). It works for roles only, not for `actions`.
+In `auth.rbac`, `role` also accepts `admin`, for everything in the install, and
+needs `subjects` and `namespaces`.
+
+**Roles don't decide access yet.** Today's `actions` still do. To see what roles
+would change, turn the report on:
+
+```yaml
+auth:
+  authorization:
+    mode: report
+    owners: ["group:platform"]
+```
+
+Every allowed call that roles would refuse is then logged once an hour as `Roles
+would refuse this call`, with the person, the permission and the least role that
+has it, and counted in `paprika.authz.report.refusals`. Nothing is refused. The
+report judges an entry that has only `actions` by the nearest role: `read` as
+`viewer`, `write` as `maintainer` and `admin` as `owner`. `auth.rbac` entries
+without a role limit what project roles can give, as they do today. `owners` are
+always admins.
+
+The report covers calls to the API, from the console, the CLI and agents. It
+doesn't yet cover plain HTTP routes or the observability gateway. An agent
+connected before the report was available shows no verified email until its owner
+signs in again and the agent renews.
+
 ## Mixed authentication
 
 Basic, OIDC, and Paprika-signed bearer authenticators can be enabled together.

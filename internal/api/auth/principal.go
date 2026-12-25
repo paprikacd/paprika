@@ -11,10 +11,13 @@ import (
 type Principal struct {
 	Subject string
 	Email   string
-	Name    string
-	Groups  []string
-	Scopes  []string
-	Claims  map[string]interface{}
+	// EmailVerified means the sign-in provider says Email belongs to this
+	// person. Only then can a role given to user:<email> match.
+	EmailVerified bool
+	Name          string
+	Groups        []string
+	Scopes        []string
+	Claims        map[string]interface{}
 	// IssuedAt is when the credential behind this principal was issued, so when
 	// its groups were current. Zero means the authenticator did not say.
 	IssuedAt time.Time
