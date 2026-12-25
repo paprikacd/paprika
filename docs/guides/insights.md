@@ -2,13 +2,13 @@
 
 Paprika Insights is the observability workspace built into the Paprika console at `/dashboard/insights`. It composes metrics, distributed traces, logs, profiles, interval costs, and typed records from authorized `ObservabilityProvider` sources into versioned dashboards you can author visually in the browser, programmatically as code (YAML, JSON, TypeScript, or Terraform), or interactively through an AI agent over Observe MCP.
 
-<Focus eyebrow="Interactive Demo Explorer" badge="39 dashboards · 36 chart types" title="Try Paprika Insights without deploying a cluster" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service" cta="Launch Demo Explorer">
+<Focus eyebrow="Interactive Demo Explorer" badge="27 dashboards · 36 chart types" title="Try Paprika Insights without deploying a cluster" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service" cta="Launch Demo Explorer">
 Every installation includes an offline sample workspace at `/dashboard/insights/?example=1`, and the public documentation site runs the exact same static console build in your browser on labelled synthetic fixtures. Nothing leaves your browser until you connect a live provider in a cluster.
 </Focus>
 
 ## Try the live workspace without a cluster
 
-Open the [live Demo Explorer](https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service) to interact with 39 sample dashboards—switching variables, brushing time ranges, toggling Compact and Light/Dark modes, inspecting queries, and opening the YAML/JSON source panel—or jump straight to the [36 Chart Types browser](https://paprikacd.github.io/paprika/demo/dashboard/insights/?view=charts).
+Open the [live Demo Explorer](https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service) to interact with 27 sample dashboards—switching variables, brushing time ranges, toggling Compact and Light/Dark modes, inspecting queries, and opening the YAML/JSON source panel—or jump straight to the [36 Chart Types browser](https://paprikacd.github.io/paprika/demo/dashboard/insights/?view=charts).
 
 <Figure title="Paprika Insights · Storefront Service Health" badge="Demo Explorer · Sample data" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service" cta="Open in Demo Explorer" caption="Synchronized time range, shared service variable, KPI sparklines, status-class throughput, latency distribution heatmap, and 30-day SLO availability objective.">
 
@@ -137,8 +137,8 @@ Correlated Loki logs, rule dry-runs, synthetic journeys, profiling, cost ledgers
 <Card eyebrow="Author" title="Dashboards as code" href="dashboards-as-code.md" cta="Read guide">
 YAML `rows`, TypeScript SDK, Terraform provider, CLI `plan`/`apply`, and managed ownership locks.
 </Card>
-<Card eyebrow="Explore" title="Dashboard examples" href="dashboard-repository-examples.md" cta="Browse 39 examples">
-Launch all 39 live demo dashboards and learn how to map their queries to real cluster providers.
+<Card eyebrow="Explore" title="Dashboard examples" href="dashboard-repository-examples.md" cta="Browse 27 examples">
+Launch all 27 live demo dashboards and learn how to map their queries to real cluster providers.
 </Card>
 <Card eyebrow="Connect" title="Observability Gateway" href="observability-gateway.md" cta="Read guide">
 `ObservabilityProvider` CRDs, all connectors, capacity budgets, RBAC delegation, and MCP tools.

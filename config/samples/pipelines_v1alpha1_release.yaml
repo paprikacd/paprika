@@ -10,7 +10,7 @@ spec:
     - type: smoke-test
       endpoint: https://app.example.com/healthz
       timeout: 60
-  on_failure:
+  onFailure:
     action: rollback
     notify:
       - "slack:#alerts"

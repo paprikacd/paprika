@@ -934,8 +934,8 @@ spec:
     project: default
     source:
       type: git
-      repoURL: https://github.com/example/checkout
-      targetRevision: main
+      repoUrl: https://github.com/example/checkout
+      revision: main
       path: deploy
     stages:
       - name: "{{.name}}"

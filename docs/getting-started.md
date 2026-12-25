@@ -68,23 +68,24 @@ tracks `master`; newer features can require a newer operator than a pinned relea
 
 ### Install a published release
 
-This example pins the [0.4.7 release](https://github.com/paprikacd/paprika/releases/tag/v0.4.7)
+This example pins the [1.0.1 release](https://github.com/paprikacd/paprika/releases/tag/v1.0.1)
 and uses its published OCI chart and server image. That server image supports
 `linux/amd64` nodes; the CLI's separate `arm64` downloads do not imply an ARM
 server image. This route does not require local Go, Docker, or a registry push.
 
-Set the image repository explicitly: the chart's source default is the
-placeholder `controller`, including in this release. Keep the chart version and
-server image version together.
+Set the image repository explicitly: charts up to and including this release
+default to the placeholder `controller`, which no registry serves. Later charts
+default to the published image. Keep the chart version and server image version
+together.
 
 ```sh
 kubectl config current-context
 helm install paprika oci://ghcr.io/paprikacd/charts/paprika \
-  --version 0.4.7 \
+  --version 1.0.1 \
   --namespace paprika-system \
   --create-namespace \
   --set manager.image.repository=ghcr.io/paprikacd/paprika \
-  --set manager.image.tag=0.4.7 \
+  --set manager.image.tag=1.0.1 \
   --wait --timeout 5m
 kubectl get pods -n paprika-system
 ```

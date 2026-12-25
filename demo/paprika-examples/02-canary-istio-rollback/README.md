@@ -2,6 +2,13 @@
 
 **Pinned versions:** Kind `v0.32.0`, Istio `1.24.0`, Paprika `pipelines.paprika.io/v1alpha1`.
 
+## Before you start
+
+You need Paprika and Istio on the cluster, Prometheus at `http://prometheus.istio-system:9090`, and in the
+`paprika-canary` namespace a `VirtualService` named `payments-vsvc`, services `payments-stable` and
+`payments-canary`, and a `Template` named `payments-api` that renders your app. The
+[canary guide](../../../docs/guides/canary.md) shows each of them.
+
 ## Apply
 
 ```sh
@@ -13,17 +20,16 @@ kubectl apply -f demo/paprika-examples/02-canary-istio-rollback/stage-canary.yam
 
 ```text
 stage.pipelines.paprika.io/prod-canary created
-# Traffic advances: 10% -> 25% -> 50% -> 100% only when Prometheus error-rate gate < 1%
+# Each Release into this stage moves 10% -> 25% -> 50% -> 100%, and only while the error rate stays under 1%
 ```
 
 ## Failure Injection & Automatic Rollback
 
 ```sh
-# Inject 5xx errors against the canary service during the 10% step:
-kubectl -n paprika-canary set env deployment/payments-canary FAIL_RATE=0.15
-# Expected: AnalysisRun transitions to Failed, Rollout aborts, VirtualService weight returns to 0% canary / 100% stable,
-# and a typed decision receipt is persisted on the Release/Rollout status.
-paprika rollouts status payments -n paprika-canary
+# Release a version of payments-api that answers more than 1% of requests with a 5xx, and send traffic to it.
+# Expected at the 10% step: the error-rate-slo check fails, traffic returns to payments-stable, and the Release
+# ends RolledBack. This needs onFailure.action: rollback on the Release and an earlier version to go back to.
+paprika releases list -n paprika-canary
 ```
 
 ## Teardown

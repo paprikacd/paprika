@@ -71,8 +71,6 @@ set. It is **opt-in** and runs after every successful release apply.
 Set `syncOptions.prune: true` on the Application:
 
 ```yaml
-apiVersion: pipelines.paprika.io/v1alpha1
-kind: Application
 spec:
   syncOptions:
     prune: true

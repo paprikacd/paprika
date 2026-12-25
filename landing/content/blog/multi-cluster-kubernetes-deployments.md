@@ -27,8 +27,9 @@ spec:
   templates:
     - storefront
   approvalGates:
-    - type: manual
-      requiredApprovals: 1
+    - name: prod-eu-approval
+      type: manual
+      required: true
 ```
 
 ## Failure Modes and Operational Boundaries

@@ -7,12 +7,17 @@ spec:
   project: default
   source:
     type: git
-    repoURL: https://github.com/paprikacd/paprika.git
-    targetRevision: master
-    path: demo/manifests
+    repoUrl: https://github.com/paprikacd/paprika.git
+    revision: master
+    # The repository's own demo chart. It runs a public, unprivileged nginx image.
+    path: charts/demo-app
   syncOptions:
     prune: false
-    selfHeal: false
   stages:
     - name: dev
       ring: 1
+  strategy: Rolling
+  # Drift is reported and left alone: selfHeal.autoSyncOnDrift is off by default.
+  syncPolicy: Auto
+  parameters:
+    replicaCount: "2"

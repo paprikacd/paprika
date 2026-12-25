@@ -6,4 +6,10 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: policy-sample
 spec:
-  # TODO(user): Add fields here
+  description: Deployments run at least two replicas.
+  severity: warning
+  defaultAction: warn
+  match:
+    apiGroups: ["apps"]
+    kinds: ["Deployment"]
+  expression: object.spec.replicas >= 2

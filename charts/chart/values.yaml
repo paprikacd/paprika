@@ -62,7 +62,7 @@ manager:
   automountServiceAccountToken: true
 
   image:
-    repository: controller
+    repository: ghcr.io/paprikacd/paprika
     ## Image tag (defaults to Chart.appVersion if not set)
     ##
     # tag: ""
@@ -315,7 +315,7 @@ apiServer:
   logStreamLimit: null
 
   image:
-    repository: controller
+    repository: ghcr.io/paprikacd/paprika
     ## Image tag (defaults to Chart.appVersion if not set)
     ##
     # tag: ""
@@ -485,7 +485,7 @@ webhookReceiver:
   replicas: 2
 
   image:
-    repository: controller
+    repository: ghcr.io/paprikacd/paprika
     ## Image tag (defaults to Chart.appVersion if not set)
     ##
     # tag: ""
@@ -703,7 +703,7 @@ repoServer:
       mountPath: /tmp/paprika-repo
 
   image:
-    repository: controller
+    repository: ghcr.io/paprikacd/paprika
     ## Image tag (defaults to Chart.appVersion if not set)
     ##
     # tag: ""
@@ -933,7 +933,7 @@ observabilityGateway:
   additionalCACertificates: {}
 
   image:
-    repository: controller
+    repository: ghcr.io/paprikacd/paprika
     ## Image tag (defaults to Chart.appVersion if not set)
     ##
     # tag: ""
@@ -1036,7 +1036,7 @@ agent:
     caSecret: ""
 
   image:
-    repository: controller
+    repository: ghcr.io/paprikacd/paprika
     ## Image tag (defaults to Chart.appVersion if not set)
     ##
     # tag: ""

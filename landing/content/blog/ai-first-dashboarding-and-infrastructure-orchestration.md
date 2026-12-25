@@ -4,8 +4,8 @@ Most infrastructure tools treat AI as a sidebar bolted onto an interface designe
 
 We are building Paprika around a different premise: **AI agents and human engineers should operate Kubernetes delivery and observability through the exact same declarative contracts, authorization boundaries, and verification loops.** That is what it takes to become the best AI-first dashboarding and infrastructure orchestration platform—not a chat box layered over legacy silos, but an operational control plane designed from the ground up for safe, verifiable human-and-agent co-operation.
 
-<Focus eyebrow="Try it live" badge="39 dashboards · 36 chart types" title="Explore Paprika Insights in your browser" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-control-plane" cta="Open Control Plane in Demo Explorer">
-Inspect Paprika's own GitOps delivery and control-plane telemetry board—or switch across 39 interactive sample dashboards and 36 chart types—directly in your browser with zero cluster setup.
+<Focus eyebrow="Try it live" badge="27 dashboards · 36 chart types" title="Explore Paprika Insights in your browser" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-control-plane" cta="Open Control Plane in Demo Explorer">
+Inspect Paprika's own GitOps delivery and control-plane telemetry board—or switch across 27 interactive sample dashboards and 36 chart types—directly in your browser with zero cluster setup.
 </Focus>
 
 ## Why bolted-on AI fails in production operations
@@ -96,7 +96,7 @@ Governed MCP tools, schema validation, and rendered snapshots make delivery and 
 
 ## Where to go next
 
-You can explore all 36 chart renderers on synthetic data in the [public Chart Showcase](/paprika/#charts), open any of the 39 live boards in the [Demo Explorer](https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service), or dive into the guides behind this architecture:
+You can explore all 36 chart renderers on synthetic data in the [public Chart Showcase](/paprika/#charts), open any of the 27 live boards in the [Demo Explorer](https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service), or dive into the guides behind this architecture:
 
 <CardGrid cols="3">
 <Card eyebrow="Blog · Workbenches" title="Correlated logs, profiles & costs" href="truthful-investigation-workbenches-logs-profiles-and-costs.md" cta="Read article">

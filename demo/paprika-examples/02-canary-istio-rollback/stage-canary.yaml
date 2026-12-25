@@ -9,21 +9,24 @@ spec:
   templates:
     - payments-api
   trafficRouter:
+    provider: istio
     istio:
       virtualService: payments-vsvc
       stableService: payments-stable
       canaryService: payments-canary
   canary:
-    steps:
-      - weight: 10
-        pauseSeconds: 120
-      - weight: 25
-        pauseSeconds: 180
-      - weight: 50
-        pauseSeconds: 300
+    steps: [10, 25, 50, 100]
+    intervalSeconds: 120
     analysis:
+      intervalSeconds: 30
+      rollbackOnFail: true
       checks:
+        # An empty result fails the check, so a canary with no traffic never passes.
         - name: error-rate-slo
           type: prometheus
-          successThreshold: "99"
-          timeoutSeconds: 60
+          address: http://prometheus.istio-system:9090
+          query: |
+            sum(rate(istio_requests_total{destination_service_name="payments-canary",response_code=~"5.."}[2m]) or vector(0))
+              / sum(rate(istio_requests_total{destination_service_name="payments-canary"}[2m]))
+          successCondition: result[0].value < 0.01
+          timeoutSeconds: 10

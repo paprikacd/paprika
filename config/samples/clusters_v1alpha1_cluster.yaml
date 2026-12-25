@@ -6,4 +6,5 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: cluster-sample
 spec:
-  # TODO(user): Add fields here
+  displayName: Control plane cluster
+  mode: in-cluster

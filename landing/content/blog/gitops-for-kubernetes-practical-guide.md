@@ -21,12 +21,16 @@ spec:
   project: commerce
   source:
     type: git
-    repoURL: https://github.com/example/storefront-deploy.git
-    targetRevision: main
-    path: overlays/staging
+    repoUrl: https://github.com/example/storefront-deploy.git
+    revision: main
+    path: charts/storefront
+  stages:
+    - name: staging
+      ring: 1
+  selfHeal:
+    autoSyncOnDrift: false
   syncOptions:
     prune: false
-    selfHeal: false
 ```
 
 Inspect desired vs observed YAML differences safely in your browser with the [Kubernetes Manifest Diff Tool](/paprika/tools/).
