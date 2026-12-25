@@ -279,15 +279,39 @@ func (s *PaprikaServer) authorizeApplication(ctx context.Context, action auth.Ac
 	return s.authorizeProject(ctx, action, auth.ResourceApplications, app.Namespace, project)
 }
 
+// authorizeProjectFromLabels reports whether the caller may read an object in
+// the project its label names. Use authorizeLabeledProject for anything else.
 func (s *PaprikaServer) authorizeProjectFromLabels(ctx context.Context, obj client.Object, resource auth.Resource) bool {
+	return s.authorizeLabeledProject(ctx, auth.ActionRead, resource, obj) == nil
+}
+
+// authorizeLabeledProject authorizes action on resource in the project an
+// object's label names, or the default project without one.
+func (s *PaprikaServer) authorizeLabeledProject(ctx context.Context, action auth.Action, resource auth.Resource, obj client.Object) error {
 	project := obj.GetLabels()[projectLabelKey]
 	if project == "" {
 		project = defaultProjectName
 	}
-	if err := s.authorizeProject(ctx, auth.ActionRead, resource, obj.GetNamespace(), project); err != nil {
-		return false
+	return s.authorizeProject(ctx, action, resource, obj.GetNamespace(), project)
+}
+
+// owningApplication reads the application an object's label names. It returns
+// nil when the label is missing or the application no longer exists. Any other
+// read error is returned, so a caller never decides access without the answer.
+func (s *PaprikaServer) owningApplication(ctx context.Context, obj client.Object) (*pipelinesv1alpha1.Application, error) {
+	name := obj.GetLabels()[engine.ApplicationNameLabelKey]
+	if name == "" {
+		return nil, nil
 	}
-	return true
+	var app pipelinesv1alpha1.Application
+	err := s.client.Get(ctx, client.ObjectKey{Namespace: obj.GetNamespace(), Name: name}, &app)
+	if apierrors.IsNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("getting application %s/%s: %w", obj.GetNamespace(), name, err)
+	}
+	return &app, nil
 }
 
 func (s *PaprikaServer) authorizeProject(ctx context.Context, action auth.Action, resource auth.Resource, namespace, project string) error {
@@ -699,6 +723,9 @@ func (s *PaprikaServer) ListNotificationConfigs(
 	}
 	configs := make([]*paprikav1.NotificationConfig, 0, len(list.Items))
 	for i := range list.Items {
+		if !s.authorizeProjectFromLabels(ctx, &list.Items[i], auth.ResourceApplications) {
+			continue
+		}
 		configs = append(configs, convertNotificationConfig(&list.Items[i]))
 	}
 	recordAPIList(ctx, "notificationconfigs", started, len(configs), nil)
@@ -771,6 +798,9 @@ func (s *PaprikaServer) GetApplicationSet(
 	var set pipelinesv1alpha1.ApplicationSet
 	if err := s.client.Get(ctx, client.ObjectKey{Namespace: req.Msg.Namespace, Name: req.Msg.Name}, &set); err != nil {
 		return nil, fmt.Errorf("getting applicationset: %w", err)
+	}
+	if err := s.authorizeLabeledProject(ctx, auth.ActionRead, auth.ResourceApplications, &set); err != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
 	return connect.NewResponse(&paprikav1.GetApplicationSetResponse{
 		Applicationset: convertApplicationSet(&set),
@@ -996,18 +1026,23 @@ func (s *PaprikaServer) authorizeReleaseRollbackWrite(
 	ctx context.Context,
 	release *pipelinesv1alpha1.Release,
 ) (*pipelinesv1alpha1.Application, error) {
-	appName := release.Labels[engine.ApplicationNameLabelKey]
-	if appName == "" {
-		return nil, nil
+	app, err := s.owningApplication(ctx, release)
+	if err != nil {
+		if s.authorizer == nil {
+			// Nothing to decide, so a rollback doesn't wait for the answer.
+			return nil, nil
+		}
+		return nil, err
 	}
-	var found pipelinesv1alpha1.Application
-	if err := s.client.Get(ctx, client.ObjectKey{Namespace: release.Namespace, Name: appName}, &found); err != nil {
-		return nil, nil
+	if app == nil {
+		err = s.authorizeLabeledProject(ctx, auth.ActionWrite, auth.ResourceReleases, release)
+	} else {
+		err = s.authorizeApplication(ctx, auth.ActionWrite, app)
 	}
-	if err := s.authorizeApplication(ctx, auth.ActionWrite, &found); err != nil {
+	if err != nil {
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
-	return &found, nil
+	return app, nil
 }
 
 func (s *PaprikaServer) stampRollbackRequest(release *pipelinesv1alpha1.Release, bound *engine.RollbackBinding) error {
@@ -1097,7 +1132,7 @@ func (s *PaprikaServer) PromoteRollout(
 		return nil, fmt.Errorf("getting rollout: %w", err)
 	}
 	if err := s.authorizeRolloutWrite(ctx, &ro); err != nil {
-		return nil, connect.NewError(connect.CodePermissionDenied, err)
+		return nil, err
 	}
 	if err := validatePromoteReauthorization(&ro); err != nil {
 		return nil, err
@@ -1142,7 +1177,7 @@ func (s *PaprikaServer) AbortRollout(
 		return nil, fmt.Errorf("getting rollout: %w", err)
 	}
 	if err := s.authorizeRolloutWrite(ctx, &ro); err != nil {
-		return nil, connect.NewError(connect.CodePermissionDenied, err)
+		return nil, err
 	}
 	actor := principalSubject(ctx)
 	if ro.Annotations == nil {
@@ -1170,16 +1205,23 @@ func (s *PaprikaServer) AbortRollout(
 	return connect.NewResponse(&paprikav1.AbortRolloutResponse{Rollout: convertRollout(&refreshed)}), nil
 }
 
+// authorizeRolloutWrite returns a ready connect error: a denial, or the failure
+// to read the application that decides.
 func (s *PaprikaServer) authorizeRolloutWrite(ctx context.Context, ro *rolloutsv1alpha1.Rollout) error {
-	appName := ro.Labels[engine.ApplicationNameLabelKey]
-	if appName != "" {
-		var app pipelinesv1alpha1.Application
-		if err := s.client.Get(ctx, client.ObjectKey{Namespace: ro.Namespace, Name: appName}, &app); err == nil {
-			return s.authorizeApplication(ctx, auth.ActionWrite, &app)
-		}
+	if s.authorizer == nil {
+		return nil
 	}
-	if !s.authorizeProjectFromLabels(ctx, ro, auth.ResourceRollouts) {
-		return auth.ErrUnauthorized
+	app, err := s.owningApplication(ctx, ro)
+	if err != nil {
+		return err
+	}
+	if app == nil {
+		err = s.authorizeLabeledProject(ctx, auth.ActionWrite, auth.ResourceRollouts, ro)
+	} else {
+		err = s.authorizeApplication(ctx, auth.ActionWrite, app)
+	}
+	if err != nil {
+		return connect.NewError(connect.CodePermissionDenied, err)
 	}
 	return nil
 }

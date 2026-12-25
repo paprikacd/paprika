@@ -123,17 +123,37 @@ func testConfigEnvDefaultAndOverride(
 func TestBuildAuthConfigCopiesOIDCRedirectURL(t *testing.T) {
 	const redirectURL = "https://paprika.example.com/auth/callback"
 
-	cfg := buildAuthConfig(
+	cfg, err := buildAuthConfig(
 		true,
 		"", "", "",
 		"https://issuer.example.com", "client-id", "client-secret-marker", redirectURL,
-		"", "", logr.Discard(),
+		"", "",
 	)
+	if err != nil {
+		t.Fatalf("buildAuthConfig: %v", err)
+	}
 	if cfg.OIDC == nil {
 		t.Fatal("OIDC config is nil")
 	}
 	if cfg.OIDC.RedirectURL != redirectURL {
 		t.Fatalf("OIDC RedirectURL = %q, want %q", cfg.OIDC.RedirectURL, redirectURL)
+	}
+}
+
+func TestBuildAuthConfigRefusesUnreadableRules(t *testing.T) {
+	t.Parallel()
+
+	const broken = `[{"Subjects": ["alice"], "Actions": "read"}]`
+	if _, err := buildAuthConfig(true, "", "", "", "", "", "", "", "", broken); err == nil {
+		t.Fatal("buildAuthConfig started without the access rules it was given")
+	}
+	if _, err := buildAuthConfig(false, "", "", "", "", "", "", "", "", broken); err != nil {
+		t.Fatalf("rules are not used while auth is off: %v", err)
+	}
+	const rules = `[{"Subjects": ["alice"], "Actions": ["read"]}]`
+	cfg, err := buildAuthConfig(true, "", "", "", "", "", "", "", "", rules)
+	if err != nil || len(cfg.RBACRules) != 1 {
+		t.Fatalf("rules = %+v, err = %v", cfg.RBACRules, err)
 	}
 }
 
