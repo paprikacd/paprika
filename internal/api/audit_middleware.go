@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"time"
+	"unicode"
 
 	"connectrpc.com/connect"
 
@@ -13,8 +14,8 @@ import (
 )
 
 // auditVerbs maps a mutating RPC verb prefix to the audit Action it produces.
-// RPCs whose method name does not begin with one of these verbs are treated as
-// read-only (List/Get/Resolve/Render) and are not audited.
+// A method that begins with none of these is audited when the permission it
+// needs changes something, under its own verb.
 var auditVerbs = map[string]string{
 	"Sync":      "update",
 	"Apply":     "apply",
@@ -107,6 +108,14 @@ func classifyAudit(procedure string) (action, resource string, mutating bool) {
 		if strings.HasPrefix(method, verb) {
 			return act, strings.TrimPrefix(method, verb), true
 		}
+	}
+	if required, ok := auth.PermissionFor(procedure); ok && !required.Permission.ReadOnly() {
+		// A change whose verb has no action of its own, such as UpsertSavedQuery.
+		verb := method
+		if end := strings.IndexFunc(method[1:], unicode.IsUpper); end >= 0 {
+			verb = method[:end+1]
+		}
+		return strings.ToLower(verb), strings.TrimPrefix(method, verb), true
 	}
 	return "", "", false
 }

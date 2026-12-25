@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -196,11 +197,8 @@ func (s *StreamServer) SetStreamFocus(
 ) (*connect.Response[streamv1.SetStreamFocusResponse], error) {
 	msg := req.Msg
 	ns := strings.TrimSpace(msg.GetNamespace())
-	if ns != "" && s.authorizer != nil {
-		action, resource := auth.ActionFor(streamv1connect.StreamServiceSetStreamFocusProcedure)
-		if err := s.authorizeProject(ctx, action, resource, ns, ""); err != nil {
-			return nil, streamAuthzError(err)
-		}
+	if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceSetStreamFocusProcedure, newStreamScope(ns, msg.GetApplication())); err != nil {
+		return nil, err
 	}
 	var hotWindow time.Duration
 	if sec := msg.GetHotWindowSeconds(); sec > 0 {
@@ -232,13 +230,14 @@ func (s *StreamServer) AcknowledgeAnomaly(
 	if s.authorizer != nil {
 		anomalies := eng.Detector().Anomalies(nil)
 		for i := range anomalies {
-			if anomalies[i].ID == id && anomalies[i].Entity.Namespace != "" {
-				action, resource := auth.ActionFor(streamv1connect.StreamServiceAcknowledgeAnomalyProcedure)
-				if err := s.authorizeProject(ctx, action, resource, anomalies[i].Entity.Namespace, ""); err != nil {
-					return nil, streamAuthzError(err)
-				}
-				break
+			if anomalies[i].ID != id {
+				continue
 			}
+			scope := newStreamScope(anomalies[i].Entity.Namespace, anomalies[i].Entity.Application)
+			if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceAcknowledgeAnomalyProcedure, scope); err != nil {
+				return nil, err
+			}
+			break
 		}
 	}
 	ev, ok := eng.AcknowledgeAnomaly(id, req.Msg.GetResolve())
@@ -289,7 +288,7 @@ func (s *StreamServer) GetIncidentCapsule(
 	if !found || capObj == nil {
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("incident capsule %q not found", id))
 	}
-	if !s.canSeeStreamNamespace(ctx, capObj.Summary.Entity.Namespace) {
+	if !s.newStreamViewer().canSee(ctx, capObj.Summary.Entity.Namespace, capObj.Summary.Entity.Application) {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("permission denied for capsule namespace"))
 	}
 	protoCap := streamCapsuleToProto(capObj)
@@ -308,11 +307,8 @@ func (s *StreamServer) TriggerFlightCapture(
 ) (*connect.Response[streamv1.TriggerFlightCaptureResponse], error) {
 	msg := req.Msg
 	ns := strings.TrimSpace(msg.GetNamespace())
-	if ns != "" && s.authorizer != nil {
-		action, resource := auth.ActionFor(streamv1connect.StreamServiceTriggerFlightCaptureProcedure)
-		if err := s.authorizeProject(ctx, action, resource, ns, ""); err != nil {
-			return nil, streamAuthzError(err)
-		}
+	if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceTriggerFlightCaptureProcedure, newStreamScope(ns, msg.GetApplication())); err != nil {
+		return nil, err
 	}
 	eng := s.ensureStreamEngine()
 	var preWin, postWin time.Duration
@@ -359,10 +355,10 @@ func (s *StreamServer) SetCapsulePin(
 	}
 	eng := s.ensureStreamEngine()
 	if s.authorizer != nil {
-		if existing, found, getErr := eng.FlightRecorder().Get(id); getErr == nil && found && existing != nil && existing.Summary.Entity.Namespace != "" {
-			action, resource := auth.ActionFor(streamv1connect.StreamServiceSetCapsulePinProcedure)
-			if err := s.authorizeProject(ctx, action, resource, existing.Summary.Entity.Namespace, ""); err != nil {
-				return nil, streamAuthzError(err)
+		if existing, found, getErr := eng.FlightRecorder().Get(id); getErr == nil && found && existing != nil {
+			scope := newStreamScope(existing.Summary.Entity.Namespace, existing.Summary.Entity.Application)
+			if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceSetCapsulePinProcedure, scope); err != nil {
+				return nil, err
 			}
 		}
 	}
@@ -405,11 +401,8 @@ func (s *StreamServer) StartRolloutGuard(
 	if ns == "" || (app == "" && rolloutName == "") {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("namespace and application or rollout_name are required"))
 	}
-	if s.authorizer != nil {
-		action, resource := auth.ActionFor(streamv1connect.StreamServiceStartRolloutGuardProcedure)
-		if err := s.authorizeProject(ctx, action, resource, ns, ""); err != nil {
-			return nil, streamAuthzError(err)
-		}
+	if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceStartRolloutGuardProcedure, newStreamScope(ns, app)); err != nil {
+		return nil, err
 	}
 	var ttl time.Duration
 	if sec := msg.GetTtlSeconds(); sec > 0 {
@@ -439,11 +432,8 @@ func (s *StreamServer) OverrideWaveBreaker(
 ) (*connect.Response[streamv1.OverrideWaveBreakerResponse], error) {
 	msg := req.Msg
 	ns := strings.TrimSpace(msg.GetNamespace())
-	if ns != "" && s.authorizer != nil {
-		action, resource := auth.ActionFor(streamv1connect.StreamServiceOverrideWaveBreakerProcedure)
-		if err := s.authorizeProject(ctx, action, resource, ns, ""); err != nil {
-			return nil, streamAuthzError(err)
-		}
+	if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceOverrideWaveBreakerProcedure, newStreamScope(ns, msg.GetApplication())); err != nil {
+		return nil, err
 	}
 	eng := s.ensureStreamEngine()
 	if msg.GetTrip() {
@@ -469,19 +459,16 @@ func (s *StreamServer) OverrideWaveBreaker(
 	return connect.NewResponse(&streamv1.OverrideWaveBreakerResponse{Breaker: streamWaveBreakerToProto(&wb)}), nil
 }
 
-// authorizeBreakerReset authorizes a reset in the namespace the breaker guards,
-// whatever namespace the request names.
+// authorizeBreakerReset authorizes a reset where the breaker is, whatever
+// namespace and application the request names.
 func (s *StreamServer) authorizeBreakerReset(ctx context.Context, breakers []stream.WaveBreaker, id string) error {
-	if s.authorizer == nil {
-		return nil
-	}
-	action, resource := auth.ActionFor(streamv1connect.StreamServiceOverrideWaveBreakerProcedure)
 	for i := range breakers {
-		if breakers[i].ID != id || breakers[i].Namespace == "" {
+		if breakers[i].ID != id {
 			continue
 		}
-		if err := s.authorizeProject(ctx, action, resource, breakers[i].Namespace, ""); err != nil {
-			return streamAuthzError(err)
+		scope := newStreamScope(breakers[i].Namespace, breakers[i].Application)
+		if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceOverrideWaveBreakerProcedure, scope); err != nil {
+			return err
 		}
 	}
 	return nil
@@ -502,9 +489,10 @@ func (s *StreamServer) ListRecordingTriggers(
 	ns := strings.TrimSpace(msg.GetNamespace())
 	app := strings.TrimSpace(msg.GetApplication())
 	out := make([]*streamv1.RecordingTriggerRule, 0, len(rules))
+	viewer := s.newStreamViewer()
 	for i := range rules {
 		r := &rules[i]
-		if !s.canSeeStreamNamespace(ctx, r.Namespace) {
+		if !viewer.canSee(ctx, r.Namespace, r.Application) {
 			continue
 		}
 		if !matchesTriggerListFilter(r, cluster, ns, app) {
@@ -538,7 +526,7 @@ func (s *StreamServer) UpsertRecordingTrigger(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("trigger is required"))
 	}
 	eng := s.ensureStreamEngine()
-	if err := s.authorizeTriggerWrite(ctx, eng, protoRule.GetId(), protoRule.GetNamespace(), streamv1connect.StreamServiceUpsertRecordingTriggerProcedure); err != nil {
+	if err := s.authorizeTriggerWrite(ctx, eng, protoRule.GetId(), newStreamScope(protoRule.GetNamespace(), protoRule.GetApplication()), streamv1connect.StreamServiceUpsertRecordingTriggerProcedure); err != nil {
 		return nil, err
 	}
 	saved, err := eng.RecordingTriggers().Upsert(protoRecordingTriggerToStream(protoRule))
@@ -560,7 +548,7 @@ func (s *StreamServer) DeleteRecordingTrigger(
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("trigger_id is required"))
 	}
 	eng := s.ensureStreamEngine()
-	if err := s.authorizeTriggerWrite(ctx, eng, id, "", streamv1connect.StreamServiceDeleteRecordingTriggerProcedure); err != nil {
+	if err := s.authorizeTriggerWrite(ctx, eng, id, streamScope{}, streamv1connect.StreamServiceDeleteRecordingTriggerProcedure); err != nil {
 		return nil, err
 	}
 	deleted := eng.RecordingTriggers().Delete(id)
@@ -570,24 +558,17 @@ func (s *StreamServer) DeleteRecordingTrigger(
 	return connect.NewResponse(&streamv1.DeleteRecordingTriggerResponse{Deleted: true}), nil
 }
 
-func (s *StreamServer) authorizeTriggerWrite(ctx context.Context, eng *stream.Engine, id, targetNS, proc string) error {
-	if s.authorizer == nil {
+// authorizeTriggerWrite authorizes a change to a trigger both where it is now
+// and where the request puts it.
+func (s *StreamServer) authorizeTriggerWrite(ctx context.Context, eng *stream.Engine, id string, target streamScope, proc string) error {
+	if err := s.authorizeStreamProcedure(ctx, proc, target); err != nil {
+		return err
+	}
+	existing, ok := eng.RecordingTriggers().Get(strings.TrimSpace(id))
+	if !ok {
 		return nil
 	}
-	action, resource := auth.ActionFor(proc)
-	if cleanNS := strings.TrimSpace(targetNS); cleanNS != "" {
-		if err := s.authorizeProject(ctx, action, resource, cleanNS, ""); err != nil {
-			return streamAuthzError(err)
-		}
-	}
-	if cleanID := strings.TrimSpace(id); cleanID != "" {
-		if existing, ok := eng.RecordingTriggers().Get(cleanID); ok && existing.Namespace != "" {
-			if err := s.authorizeProject(ctx, action, resource, existing.Namespace, ""); err != nil {
-				return streamAuthzError(err)
-			}
-		}
-	}
-	return nil
+	return s.authorizeStreamProcedure(ctx, proc, newStreamScope(existing.Namespace, existing.Application))
 }
 
 // TestRecordingTrigger validates a CEL expression and dry-run evaluates it
@@ -598,7 +579,7 @@ func (s *StreamServer) TestRecordingTrigger(
 ) (*connect.Response[streamv1.TestRecordingTriggerResponse], error) {
 	msg := req.Msg
 	ns := strings.TrimSpace(msg.GetNamespace())
-	if ns != "" && !s.canSeeStreamNamespace(ctx, ns) {
+	if !s.newStreamViewer().canSee(ctx, ns, msg.GetApplication()) {
 		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("permission denied for namespace"))
 	}
 	eng := s.ensureStreamEngine()
@@ -660,16 +641,13 @@ func (s *StreamServer) GetRecordingTriggerSchema(
 }
 
 func (s *StreamServer) filterSchemaResponseNamespaces(ctx context.Context, resp *streamv1.GetRecordingTriggerSchemaResponse) {
-	if s.authorizer == nil || resp.GetRuntimeValues() == nil {
+	values := resp.GetRuntimeValues()
+	if s.authorizer == nil || values == nil {
 		return
 	}
-	allowed := make([]string, 0, len(resp.GetRuntimeValues().GetNamespaces()))
-	for _, ns := range resp.GetRuntimeValues().GetNamespaces() {
-		if s.canSeeStreamNamespace(ctx, ns) {
-			allowed = append(allowed, ns)
-		}
-	}
-	resp.RuntimeValues.Namespaces = allowed
+	viewer := s.newStreamViewer()
+	values.Applications = slices.DeleteFunc(values.GetApplications(), func(app string) bool { return !viewer.canSeeAny(ctx, values.GetNamespaces(), app) })
+	values.Namespaces = slices.DeleteFunc(values.GetNamespaces(), func(ns string) bool { return !viewer.canSee(ctx, ns, "") })
 }
 
 // ListSavedQueries returns reusable named stream filters/views authorized for
@@ -993,32 +971,21 @@ func (s *StreamServer) canSeeStreamNamespace(ctx context.Context, namespace stri
 	return s.authorizeProject(ctx, auth.ActionRead, auth.ResourceApplications, namespace, "") == nil
 }
 
-type streamNSAuthCache struct {
-	epoch   uint64
-	allowed map[string]bool
+// watchViewer is a streamViewer that forgets its answers each time the stream's
+// caller is checked again.
+type watchViewer struct {
+	*streamViewer
+	epoch uint64
 }
 
-func (c *streamNSAuthCache) canSee(ctx context.Context, s *StreamServer, epoch *atomic.Uint64, namespace string) bool {
-	if s.authorizer == nil || namespace == "" {
-		return true
-	}
-	curEpoch := uint64(0)
+func (v *watchViewer) canSee(ctx context.Context, epoch *atomic.Uint64, entity *stream.EntityKey) bool {
 	if epoch != nil {
-		curEpoch = epoch.Load()
+		if current := epoch.Load(); current != v.epoch {
+			v.forget()
+			v.epoch = current
+		}
 	}
-	if curEpoch != c.epoch {
-		clear(c.allowed)
-		c.epoch = curEpoch
-	}
-	if ok, cached := c.allowed[namespace]; cached {
-		return ok
-	}
-	ok := s.canSeeStreamNamespace(ctx, namespace)
-	if len(c.allowed) >= 256 {
-		clear(c.allowed)
-	}
-	c.allowed[namespace] = ok
-	return ok
+	return v.streamViewer.canSee(ctx, entity.Namespace, entity.Application)
 }
 
 func (s *StreamServer) runWatchStreamLoop(
@@ -1042,7 +1009,7 @@ func (s *StreamServer) runWatchStreamLoop(
 	flushTicker := time.NewTicker(streamBatchFlushInterval)
 	defer flushTicker.Stop()
 
-	nsCache := &streamNSAuthCache{allowed: make(map[string]bool, 16)}
+	viewer := &watchViewer{streamViewer: s.newStreamViewer()}
 	batch := make([]*streamv1.StreamRecord, 0, streamBatchMaxSize)
 	flush := func() error {
 		if len(batch) == 0 {
@@ -1064,7 +1031,7 @@ func (s *StreamServer) runWatchStreamLoop(
 	}
 
 	for {
-		done, loopErr := s.stepWatchStream(ctx, eng, sub, query, hbTicker.C, telTicker.C, flushTicker.C, &batch, &lastSeq, nsCache, authEpoch, flush, sink)
+		done, loopErr := s.stepWatchStream(ctx, eng, sub, query, hbTicker.C, telTicker.C, flushTicker.C, &batch, &lastSeq, viewer, authEpoch, flush, sink)
 		if loopErr != nil || done {
 			return loopErr
 		}
@@ -1086,7 +1053,7 @@ func (s *StreamServer) stepWatchStream(
 	hbC, telC, flushC <-chan time.Time,
 	batch *[]*streamv1.StreamRecord,
 	lastSeq *uint64,
-	nsCache *streamNSAuthCache,
+	viewer *watchViewer,
 	authEpoch *atomic.Uint64,
 	flush func() error,
 	sink streamResponseSink,
@@ -1111,7 +1078,7 @@ func (s *StreamServer) stepWatchStream(
 		if !ok {
 			return true, flush()
 		}
-		return s.enqueueStreamRecord(ctx, &rec, batch, lastSeq, nsCache, authEpoch, flush)
+		return s.enqueueStreamRecord(ctx, &rec, batch, lastSeq, viewer, authEpoch, flush)
 	}
 }
 
@@ -1120,7 +1087,7 @@ func (s *StreamServer) enqueueStreamRecord(
 	rec *stream.Record,
 	batch *[]*streamv1.StreamRecord,
 	lastSeq *uint64,
-	nsCache *streamNSAuthCache,
+	viewer *watchViewer,
 	authEpoch *atomic.Uint64,
 	flush func() error,
 ) (bool, error) {
@@ -1130,7 +1097,7 @@ func (s *StreamServer) enqueueStreamRecord(
 	if rec.Sequence > *lastSeq {
 		*lastSeq = rec.Sequence
 	}
-	if !nsCache.canSee(ctx, s, authEpoch, rec.Entity.Namespace) {
+	if !viewer.canSee(ctx, authEpoch, &rec.Entity) {
 		return false, nil
 	}
 	*batch = append(*batch, streamRecordToProto(rec))
@@ -1262,7 +1229,7 @@ func (s *StreamServer) filterHorizonStatsToProto(ctx context.Context, stats *str
 }
 
 func (s *StreamServer) maybeSendAnomaly(ctx context.Context, ev *stream.AnomalyEvent, sink streamResponseSink) error {
-	if !s.canSeeStreamNamespace(ctx, ev.Entity.Namespace) {
+	if !s.newStreamViewer().canSee(ctx, ev.Entity.Namespace, ev.Entity.Application) {
 		return nil
 	}
 	if err := sink.Send(&streamv1.WatchStreamResponse{
@@ -1279,8 +1246,9 @@ func (s *StreamServer) maybeSendAnomaly(ctx context.Context, ev *stream.AnomalyE
 
 func (s *StreamServer) filterRecordsToProto(ctx context.Context, records []stream.Record) []*streamv1.StreamRecord {
 	out := make([]*streamv1.StreamRecord, 0, len(records))
+	viewer := s.newStreamViewer()
 	for i := range records {
-		if s.canSeeStreamNamespace(ctx, records[i].Entity.Namespace) {
+		if viewer.canSee(ctx, records[i].Entity.Namespace, records[i].Entity.Application) {
 			out = append(out, streamRecordToProto(&records[i]))
 		}
 	}
@@ -1289,8 +1257,9 @@ func (s *StreamServer) filterRecordsToProto(ctx context.Context, records []strea
 
 func (s *StreamServer) filterAnomaliesToProto(ctx context.Context, anomalies []stream.AnomalyEvent) []*streamv1.AnomalyEvent {
 	out := make([]*streamv1.AnomalyEvent, 0, len(anomalies))
+	viewer := s.newStreamViewer()
 	for i := range anomalies {
-		if s.canSeeStreamNamespace(ctx, anomalies[i].Entity.Namespace) {
+		if viewer.canSee(ctx, anomalies[i].Entity.Namespace, anomalies[i].Entity.Application) {
 			out = append(out, streamAnomalyToProto(&anomalies[i]))
 		}
 	}
@@ -1299,8 +1268,9 @@ func (s *StreamServer) filterAnomaliesToProto(ctx context.Context, anomalies []s
 
 func (s *StreamServer) filterFocusTargetsToProto(ctx context.Context, targets []stream.FocusTarget) []*streamv1.FocusTarget {
 	out := make([]*streamv1.FocusTarget, 0, len(targets))
+	viewer := s.newStreamViewer()
 	for i := range targets {
-		if s.canSeeStreamNamespace(ctx, targets[i].Namespace) {
+		if viewer.canSee(ctx, targets[i].Namespace, targets[i].Application) {
 			out = append(out, streamFocusTargetToProto(&targets[i]))
 		}
 	}
@@ -1309,27 +1279,33 @@ func (s *StreamServer) filterFocusTargetsToProto(ctx context.Context, targets []
 
 func (s *StreamServer) filterCapsulesToProto(ctx context.Context, capsules []stream.IncidentCapsuleSummary) []*streamv1.IncidentCapsuleSummary {
 	out := make([]*streamv1.IncidentCapsuleSummary, 0, len(capsules))
+	viewer := s.newStreamViewer()
 	for i := range capsules {
-		if s.canSeeStreamNamespace(ctx, capsules[i].Entity.Namespace) {
+		if viewer.canSee(ctx, capsules[i].Entity.Namespace, capsules[i].Entity.Application) {
 			out = append(out, streamCapsuleSummaryToProto(&capsules[i]))
 		}
 	}
 	return out
 }
 
+// filterContagionsToProto leaves out the clusters, namespaces and applications
+// of an alert the caller can't see, and an alert with nothing left.
 func (s *StreamServer) filterContagionsToProto(ctx context.Context, alerts []stream.ContagionAlert) []*streamv1.ContagionAlert {
 	out := make([]*streamv1.ContagionAlert, 0, len(alerts))
+	viewer := s.newStreamViewer()
 	for i := range alerts {
 		a := alerts[i].Clone()
 		if s.authorizer != nil {
+			a.AffectedClusters = slices.DeleteFunc(a.AffectedClusters, func(hit stream.ContagionClusterHit) bool {
+				return !viewer.canSeeHit(ctx, &hit)
+			})
 			for j := range a.AffectedClusters {
-				allowedNS := make([]string, 0, len(a.AffectedClusters[j].Namespaces))
-				for _, ns := range a.AffectedClusters[j].Namespaces {
-					if s.canSeeStreamNamespace(ctx, ns) {
-						allowedNS = append(allowedNS, ns)
-					}
-				}
-				a.AffectedClusters[j].Namespaces = allowedNS
+				hit := &a.AffectedClusters[j]
+				hit.Apps = slices.DeleteFunc(hit.Apps, func(app string) bool { return !viewer.canSeeAny(ctx, hit.Namespaces, app) })
+				hit.Namespaces = slices.DeleteFunc(hit.Namespaces, func(ns string) bool { return !viewer.canSee(ctx, ns, "") })
+			}
+			if len(a.AffectedClusters) == 0 {
+				continue
 			}
 		}
 		out = append(out, streamContagionToProto(&a))
@@ -1339,8 +1315,9 @@ func (s *StreamServer) filterContagionsToProto(ctx context.Context, alerts []str
 
 func (s *StreamServer) filterRolloutGuardsToProto(ctx context.Context, guards []stream.RolloutGuardStatus) []*streamv1.RolloutGuardStatus {
 	out := make([]*streamv1.RolloutGuardStatus, 0, len(guards))
+	viewer := s.newStreamViewer()
 	for i := range guards {
-		if s.canSeeStreamNamespace(ctx, guards[i].Namespace) {
+		if viewer.canSee(ctx, guards[i].Namespace, guards[i].Application) {
 			out = append(out, streamRolloutGuardToProto(&guards[i]))
 		}
 	}
@@ -1349,8 +1326,9 @@ func (s *StreamServer) filterRolloutGuardsToProto(ctx context.Context, guards []
 
 func (s *StreamServer) filterWaveBreakersToProto(ctx context.Context, breakers []stream.WaveBreaker) []*streamv1.WaveBreaker {
 	out := make([]*streamv1.WaveBreaker, 0, len(breakers))
+	viewer := s.newStreamViewer()
 	for i := range breakers {
-		if s.canSeeStreamNamespace(ctx, breakers[i].Namespace) {
+		if viewer.canSee(ctx, breakers[i].Namespace, breakers[i].Application) {
 			out = append(out, streamWaveBreakerToProto(&breakers[i]))
 		}
 	}
@@ -1359,8 +1337,9 @@ func (s *StreamServer) filterWaveBreakersToProto(ctx context.Context, breakers [
 
 func (s *StreamServer) filterRecordingTriggersToProto(ctx context.Context, triggers []stream.RecordingTriggerRule) []*streamv1.RecordingTriggerRule {
 	out := make([]*streamv1.RecordingTriggerRule, 0, len(triggers))
+	viewer := s.newStreamViewer()
 	for i := range triggers {
-		if s.canSeeStreamNamespace(ctx, triggers[i].Namespace) {
+		if viewer.canSee(ctx, triggers[i].Namespace, triggers[i].Application) {
 			out = append(out, streamRecordingTriggerToProto(&triggers[i]))
 		}
 	}

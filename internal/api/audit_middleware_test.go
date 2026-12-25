@@ -1,6 +1,8 @@
 package apiserver
 
 import (
+	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -56,6 +58,10 @@ func TestClassifyAuditCoversAllMutatingVerbs(t *testing.T) {
 		"/paprika.v1.PaprikaService/ResumeRollout":      "resume",
 		"/paprika.v1.PaprikaService/RetryStep":          "retry",
 		"/paprika.v1.PaprikaService/SkipStep":           "skip",
+
+		"/paprika.stream.v1.StreamService/OverrideWaveBreaker":          "override",
+		"/paprika.stream.v1.StreamService/UpsertSavedQuery":             "upsert",
+		"/paprika.workflows.v1.WorkflowPlatformService/ForkWorkflowRun": "fork",
 	}
 	for procedure, wantAction := range cases {
 		t.Run(procedure, func(t *testing.T) {
@@ -64,6 +70,20 @@ func TestClassifyAuditCoversAllMutatingVerbs(t *testing.T) {
 			assert.Equal(t, wantAction, action)
 			assert.NotEmpty(t, resource)
 		})
+	}
+}
+
+// Every method whose permission changes something is audited.
+func TestEveryChangeIsAudited(t *testing.T) {
+	list, err := os.ReadFile("auth/testdata/procedure_actions.tsv")
+	require.NoError(t, err)
+	for _, line := range strings.Split(strings.TrimSpace(string(list)), "\n") {
+		procedure, _, _ := strings.Cut(line, "\t")
+		required, declared := auth.PermissionFor(procedure)
+		require.True(t, declared, procedure)
+		if _, _, mutating := classifyAudit(procedure); !required.Permission.ReadOnly() {
+			assert.True(t, mutating, procedure)
+		}
 	}
 }
 
