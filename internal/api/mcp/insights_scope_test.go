@@ -227,12 +227,13 @@ func TestConsoleCredentialRetainsExactGroups(t *testing.T) {
 	srv := newTestServer(t)
 	for _, groups := range [][]string{nil, {}, {"insights-editors", "metrics-readers"}} {
 		t.Run(strings.Join(groups, ","), func(t *testing.T) {
-			token, err := srv.mintConsoleCredential(&auth.Principal{Subject: "author", Groups: groups})
+			token, err := srv.mintConsoleCredential(&auth.Principal{Subject: "author", Email: "author@example.com", EmailVerified: len(groups) > 0, Groups: groups})
 			require.NoError(t, err)
 			verifier := mustAudienceAuthenticator(t, testSecret, auth.ConsoleAPIAudience, "")
 			principal, err := verifier.Authenticate(ctxWithBearer(token))
 			require.NoError(t, err)
 			assert.Equal(t, append([]string{}, groups...), principal.Groups)
+			assert.Equal(t, len(groups) > 0, principal.EmailVerified)
 			assert.Empty(t, principal.Scopes, "the console hop must not forward MCP scope claims")
 		})
 	}

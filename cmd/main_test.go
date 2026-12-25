@@ -157,6 +157,25 @@ func TestBuildAuthConfigRefusesUnreadableRules(t *testing.T) {
 	}
 }
 
+func TestAuthConfigReadsRoleSettings(t *testing.T) {
+	t.Parallel()
+
+	const rules = `[{"subjects": ["user:sam@example.com"], "role": "deployer", "namespaces": ["prod"]}]`
+	cfg, err := authConfigFrom(&cliConfig{
+		AuthEnabled: true, AuthRBACRules: rules,
+		AuthAuthorizationMode: "report", AuthAuthorizationOwners: `["group:platform"]`,
+	})
+	if err != nil {
+		t.Fatalf("authConfigFrom: %v", err)
+	}
+	if cfg.Roles.Mode != auth.ModeReport || len(cfg.Roles.Owners) != 1 || cfg.Roles.Refusals == nil || cfg.RBACRules[0].Role != auth.RoleDeployer {
+		t.Fatalf("role settings = %+v", cfg)
+	}
+	if _, err := authConfigFrom(&cliConfig{AuthEnabled: true, AuthAuthorizationOwners: "group:platform"}); err == nil {
+		t.Fatal("authConfigFrom started without the owners it was given")
+	}
+}
+
 func TestStandaloneEventsRouteDisabled(t *testing.T) {
 	t.Parallel()
 

@@ -87,6 +87,7 @@ is in the block below the table.
 | `paprika_auth_failures_total` | `paprika.auth.failures` | Counter | `method` | Number of authentication failures | — | — |
 | `paprika_authz_decisions_total` | `paprika.authz.decisions` | Counter | `decision` | Number of authorization decisions made | — | — |
 | `paprika_authz_denials_total` | `paprika.authz.denials` | Counter | `action`, `resource` | Number of authorization denials | — | — |
+| `paprika_authz_report_refusals_total` | `paprika.authz.report.refusals` | Counter | `permission` | Number of allowed calls that roles would refuse once enforced | — | — |
 | `paprika_build_info` | `paprika_build_info` | Gauge | `version`, `commit`, `go_version` | Build identity of the running paprika binary (version, commit, go toolchain) | — | — |
 | `paprika_canary_step_total` | `paprika_canary_step_total` | Counter | `release`, `namespace`, `stage` | Number of canary weight step transitions | — | — |
 | `paprika_canary_weight_current` | `paprika_canary_weight_current` | Gauge | `release`, `namespace`, `stage` | Current canary traffic weight percentage | — | — |

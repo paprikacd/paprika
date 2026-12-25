@@ -29,6 +29,20 @@ type Config struct {
 	OIDC        *OIDCConfig
 	TokenSecret []byte
 	RBACRules   []RBACRule
+	// Roles says how far roles decide access. Nil means ModeLegacy.
+	Roles *RoleConfig
+}
+
+// RoleConfig is the auth.authorization settings.
+type RoleConfig struct {
+	// Mode is empty for ModeLegacy.
+	Mode Mode
+	// Owners are subjects who are admins of the whole install in the role
+	// model. They come from the server's own settings, never from the cluster.
+	Owners []string
+	// Refusals is what ModeReport logs through. BuildAuthorizer makes one when
+	// it is nil; share one so that a refusal is logged once per process.
+	Refusals *RefusalReport
 }
 
 // Interceptor builds the connect.Interceptor that enforces auth config.
@@ -78,10 +92,12 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		}
 
 		ctx = WithPrincipal(ctx, principal)
-		if _, declared := PermissionFor(proc); !declared {
+		required, declared := PermissionFor(proc)
+		if !declared {
 			return nil, connect.NewError(connect.CodePermissionDenied,
 				fmt.Errorf("procedure %s declares no permission: %w", proc, ErrUnauthorized))
 		}
+		ctx = withPermission(ctx, required.Permission)
 		if handlerAuthorizesProject(proc) {
 			return next(ctx, req)
 		}
@@ -134,6 +150,10 @@ func (a *authInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc
 			))
 			return connect.NewError(connect.CodePermissionDenied,
 				fmt.Errorf("streaming procedure %s is not authorized: %w", proc, ErrUnauthorized))
+		}
+
+		if required, ok := PermissionFor(proc); ok {
+			ctx = withPermission(ctx, required.Permission)
 		}
 
 		// The handler re-runs this check on its own schedule while the stream
@@ -283,21 +303,58 @@ func BuildAuthenticator(ctx context.Context, cfg Config) (Authenticator, error) 
 
 // BuildAuthorizer creates the composed authorizer from config and a Kubernetes reader.
 func BuildAuthorizer(cfg Config, reader client.Reader) (Authorizer, error) {
-	var authorizers []Authorizer
-	if len(cfg.RBACRules) > 0 {
-		authorizers = append(authorizers, NewRBACAuthorizer(cfg.RBACRules))
-	}
+	var projects *ProjectAuthorizer
 	if reader != nil {
-		authorizers = append(authorizers, NewProjectAuthorizer(reader))
+		projects = NewProjectAuthorizer(reader)
+	}
+	legacy := buildLegacyAuthorizer(&cfg, projects)
+
+	roles := cfg.Roles
+	if roles == nil {
+		roles = &RoleConfig{}
+	}
+	switch roles.Mode {
+	case "", ModeLegacy:
+		return legacy, nil
+	case ModeReport:
+		if err := validateRoles(cfg.RBACRules, roles.Owners); err != nil {
+			return nil, err
+		}
+		report := roles.Refusals
+		if report == nil {
+			report = NewRefusalReport()
+		}
+		return &reportingAuthorizer{next: legacy, model: newRoleModel(cfg.RBACRules, roles.Owners, projects), report: report}, nil
+	default:
+		return nil, fmt.Errorf("unknown auth.authorization.mode %q: use %s or %s", roles.Mode, ModeLegacy, ModeReport)
+	}
+}
+
+// buildLegacyAuthorizer combines auth.rbac actions with AppProject actions.
+func buildLegacyAuthorizer(cfg *Config, projects *ProjectAuthorizer) Authorizer {
+	var authorizers []Authorizer
+	// An entry that only gives a role says nothing here. Counting it would turn
+	// "no rules" into "rules that allow nobody".
+	rules := make([]RBACRule, 0, len(cfg.RBACRules))
+	for i := range cfg.RBACRules {
+		if cfg.RBACRules[i].Role == "" || len(cfg.RBACRules[i].Actions) > 0 {
+			rules = append(rules, cfg.RBACRules[i])
+		}
+	}
+	if len(rules) > 0 {
+		authorizers = append(authorizers, NewRBACAuthorizer(rules))
+	}
+	if projects != nil {
+		authorizers = append(authorizers, projects)
 	}
 	if len(authorizers) == 0 {
 		// This should never happen when auth is enabled — the caller should
 		// have configured at least RBAC rules or a project-scoped authorizer.
 		// Fall back to a DenyAll authorizer so that silence does not mean
 		// "allow".
-		return &DenyAllAuthorizer{}, nil
+		return &DenyAllAuthorizer{}
 	}
-	return &multiAuthorizer{authorizers: authorizers}, nil
+	return &multiAuthorizer{authorizers: authorizers}
 }
 
 type multiAuthorizer struct {

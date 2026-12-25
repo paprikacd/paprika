@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/benebsworth/paprika/internal/api/auth"
@@ -33,6 +34,8 @@ var errSignInRequired = errors.New("the owner of this grant must sign in to Papr
 type identityRecord struct {
 	Groups []string `json:"groups"`
 	AsOf   int64    `json:"as_of"` // Unix seconds; 0 means it was never recorded
+	// VerifiedEmail is the person's email if the sign-in provider verified it.
+	VerifiedEmail string `json:"verified_email,omitempty"`
 }
 
 // IdentityStore remembers the groups each person had when they last signed in.
@@ -63,7 +66,23 @@ func (s *IdentityStore) identityOf(p *auth.Principal) identityRecord {
 	if !p.IssuedAt.IsZero() && p.IssuedAt.Before(now) {
 		asOf = p.IssuedAt
 	}
-	return identityRecord{Groups: append([]string{}, p.Groups...), AsOf: asOf.Unix()}
+	return identityRecord{
+		Groups: append([]string{}, p.Groups...), AsOf: asOf.Unix(),
+		VerifiedEmail: verifiedEmail(p.Email, p.EmailVerified),
+	}
+}
+
+func verifiedEmail(email string, verified bool) string {
+	if !verified {
+		return ""
+	}
+	return email
+}
+
+// verifies reports whether email is the one the last sign-in vouched for. A
+// grant keeps the email it was approved with, so a later one doesn't count.
+func (r *identityRecord) verifies(email string) bool {
+	return email != "" && strings.EqualFold(r.VerifiedEmail, email)
 }
 
 // Record saves the groups p signed in with. An older credential never replaces
@@ -77,14 +96,8 @@ func (s *IdentityStore) Record(ctx context.Context, p *auth.Principal) error {
 	if err != nil {
 		return err
 	}
-	if found {
-		if next.AsOf < previous.AsOf {
-			return nil
-		}
-		fresh := time.Duration(next.AsOf-previous.AsOf)*time.Second < identityRewriteInterval
-		if fresh && slices.Equal(next.Groups, previous.Groups) {
-			return nil
-		}
+	if found && !next.replaces(&previous) {
+		return nil
 	}
 	payload, err := json.Marshal(next)
 	if err != nil {
@@ -94,6 +107,17 @@ func (s *IdentityStore) Record(ctx context.Context, p *auth.Principal) error {
 		return fmt.Errorf("store signed-in identity: %w", err)
 	}
 	return nil
+}
+
+// replaces reports whether r is worth storing over previous: it is no older,
+// and says something new or refreshes a record that has aged.
+func (r *identityRecord) replaces(previous *identityRecord) bool {
+	if r.AsOf < previous.AsOf {
+		return false
+	}
+	fresh := time.Duration(r.AsOf-previous.AsOf)*time.Second < identityRewriteInterval
+	same := r.VerifiedEmail == previous.VerifiedEmail && slices.Equal(r.Groups, previous.Groups)
+	return !fresh || !same
 }
 
 func (s *IdentityStore) lookup(ctx context.Context, subject string) (identityRecord, bool, error) {

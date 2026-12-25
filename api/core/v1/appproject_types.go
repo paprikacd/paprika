@@ -79,7 +79,20 @@ type AppProjectDestination struct {
 type AppProjectRole struct {
 	Name     string   `json:"name"`
 	Subjects []string `json:"subjects,omitempty"`
-	Actions  []string `json:"actions,omitempty"`
+	// Actions are read, write and admin. They decide until role enforcement is
+	// switched on, and after that only in an entry without a Role.
+	Actions []string `json:"actions,omitempty"`
+
+	// Role gives the subjects one of the ready-made roles. It has no effect
+	// until roles are reported on or enforced (auth.authorization.mode).
+	// +kubebuilder:validation:Enum=viewer;deployer;approver;maintainer;owner
+	// +optional
+	Role string `json:"role,omitempty"`
+
+	// Applications limits Role to applications whose name matches one of these,
+	// where * matches any part of a name. Empty means the whole project.
+	// +optional
+	Applications []string `json:"applications,omitempty"`
 }
 
 // AppProjectStatus defines the observed state of AppProject.

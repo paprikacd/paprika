@@ -33,15 +33,17 @@ var jwtHeader = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"HS256","typ
 
 // selfSignedClaims are the claims embedded in a self-signed token.
 type selfSignedClaims struct {
-	Subject  string    `json:"sub"`
-	Email    string    `json:"email"`
-	Name     string    `json:"name"`
-	Issuer   string    `json:"iss,omitempty"`
-	Audience string    `json:"aud,omitempty"`
-	Scope    string    `json:"scope,omitempty"`
-	Groups   *[]string `json:"groups,omitempty"`
-	IAT      int64     `json:"iat"`
-	Exp      int64     `json:"exp"`
+	Subject string `json:"sub"`
+	Email   string `json:"email"`
+	// EmailVerified carries what the sign-in provider said about Email.
+	EmailVerified bool      `json:"email_verified,omitempty"` //nolint:tagliatelle // OpenID Connect names this claim.
+	Name          string    `json:"name"`
+	Issuer        string    `json:"iss,omitempty"`
+	Audience      string    `json:"aud,omitempty"`
+	Scope         string    `json:"scope,omitempty"`
+	Groups        *[]string `json:"groups,omitempty"`
+	IAT           int64     `json:"iat"`
+	Exp           int64     `json:"exp"`
 }
 
 // SelfSignedAuthenticator validates self-signed HMAC-SHA256 tokens.
@@ -127,12 +129,13 @@ func principalFromClaims(claims *selfSignedClaims) *Principal {
 		groups = append([]string{}, (*claims.Groups)...)
 	}
 	return &Principal{
-		Subject:  claims.Subject,
-		Email:    claims.Email,
-		Name:     claims.Name,
-		Groups:   groups,
-		Scopes:   strings.Fields(claims.Scope),
-		IssuedAt: time.Unix(claims.IAT, 0),
+		Subject:       claims.Subject,
+		Email:         claims.Email,
+		EmailVerified: claims.EmailVerified,
+		Name:          claims.Name,
+		Groups:        groups,
+		Scopes:        strings.Fields(claims.Scope),
+		IssuedAt:      time.Unix(claims.IAT, 0),
 		Claims: map[string]interface{}{
 			"sub":    claims.Subject,
 			"email":  claims.Email,
@@ -217,6 +220,8 @@ func issueLegacyAudlessToken(subject, email, name string, secret []byte) (string
 // TokenOptions configures a self-signed token minted via IssueTokenWithOptions.
 type TokenOptions struct {
 	Subject, Email, Name string
+	// EmailVerified passes on Principal.EmailVerified for a delegated caller.
+	EmailVerified bool
 	// Groups preserves a delegated caller exactly. Nil retains legacy login behavior; an empty slice grants no groups.
 	Groups   []string
 	Audience string
@@ -239,15 +244,16 @@ func IssueTokenWithOptions(opts TokenOptions) (string, error) { //nolint:gocriti
 		groups = &clonedGroups
 	}
 	return encodeClaims(selfSignedClaims{
-		Groups:   groups,
-		Subject:  opts.Subject,
-		Email:    opts.Email,
-		Name:     opts.Name,
-		Issuer:   opts.Issuer,
-		Audience: opts.Audience,
-		Scope:    opts.Scope,
-		IAT:      now.Unix(),
-		Exp:      now.Add(ttl).Unix(),
+		Groups:        groups,
+		Subject:       opts.Subject,
+		Email:         opts.Email,
+		EmailVerified: opts.EmailVerified,
+		Name:          opts.Name,
+		Issuer:        opts.Issuer,
+		Audience:      opts.Audience,
+		Scope:         opts.Scope,
+		IAT:           now.Unix(),
+		Exp:           now.Add(ttl).Unix(),
 	}, opts.Secret)
 }
 

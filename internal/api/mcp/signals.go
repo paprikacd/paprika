@@ -282,15 +282,16 @@ func (s *Server) mintSignalsCredential(p *auth.Principal) (string, error) {
 		}
 	}
 	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-		Subject:  p.Subject,
-		Email:    p.Email,
-		Name:     p.Name,
-		Groups:   append([]string{}, p.Groups...),
-		Audience: ObservabilityTokenAudience,
-		Issuer:   s.publicURL,
-		Scope:    scopesToString(held),
-		TTL:      consoleCredentialTTL,
-		Secret:   s.secret,
+		Subject:       p.Subject,
+		Email:         p.Email,
+		EmailVerified: p.EmailVerified,
+		Name:          p.Name,
+		Groups:        append([]string{}, p.Groups...),
+		Audience:      ObservabilityTokenAudience,
+		Issuer:        s.publicURL,
+		Scope:         scopesToString(held),
+		TTL:           consoleCredentialTTL,
+		Secret:        s.secret,
 	})
 	if err != nil {
 		return "", fmt.Errorf("mcp: mint signals credential: %w", err)

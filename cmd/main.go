@@ -225,6 +225,8 @@ type cliConfig struct {
 	SatelliteStreamEnabled        bool          `mapstructure:"satellite-stream-enabled"`
 	WebhookSecret                 string        `mapstructure:"webhook-secret"`
 	AuthRBACRules                 string        `mapstructure:"auth-rbac-rules"`
+	AuthAuthorizationMode         string        `mapstructure:"auth-authorization-mode"`
+	AuthAuthorizationOwners       string        `mapstructure:"auth-authorization-owners"`
 	CacheBackend                  string        `mapstructure:"cache-backend"`
 	CacheRedisAddr                string        `mapstructure:"cache-redis-addr"`
 	CacheRedisPassword            string        `mapstructure:"cache-redis-password"`
@@ -738,6 +740,8 @@ func newManagerViper() *viper.Viper {
 	for _, key := range []string{
 		"webhook-secret",
 		"auth-rbac-rules",
+		"auth-authorization-mode",
+		"auth-authorization-owners",
 		"cache-backend",
 		"audit-enabled",
 		"shard-id",
@@ -1423,9 +1427,7 @@ func buildAPIClients(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 		return nil, err
 	}
 
-	authCfg, err := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
-		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,
-		cfg.AuthTokenSecret, cfg.AuthRBACRules)
+	authCfg, err := authConfigFrom(cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -2474,6 +2476,23 @@ func newCacheFromConfig(ctx context.Context, cacheCfg cache.Config, setupLog log
 		return c, nil
 	}
 	return c, nil
+}
+
+// authConfigFrom reads the auth settings every server mode shares.
+func authConfigFrom(cfg *cliConfig) (auth.Config, error) {
+	authCfg, err := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
+		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,
+		cfg.AuthTokenSecret, cfg.AuthRBACRules)
+	if err != nil || !authCfg.Enabled {
+		return authCfg, err
+	}
+	authCfg.Roles = &auth.RoleConfig{Mode: auth.Mode(cfg.AuthAuthorizationMode), Refusals: auth.NewRefusalReport()}
+	if cfg.AuthAuthorizationOwners != "" {
+		if err := json.Unmarshal([]byte(cfg.AuthAuthorizationOwners), &authCfg.Roles.Owners); err != nil {
+			return auth.Config{}, fmt.Errorf("parse auth.authorization.owners: %w", err)
+		}
+	}
+	return authCfg, nil
 }
 
 func buildAuthConfig(enabled bool, basicUsername, basicPassword, basicPasswordHash, oidcIssuerURL, oidcClientID, oidcClientSecret, oidcRedirectURL, tokenSecret, rbacRules string) (auth.Config, error) {

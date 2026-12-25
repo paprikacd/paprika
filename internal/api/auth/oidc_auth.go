@@ -140,6 +140,8 @@ func (o *OIDCAuthenticator) principalFromIDToken(token *oidc.IDToken) (*Principa
 
 	if v, ok := claims[o.emailClaim].(string); ok {
 		principal.Email = v
+		// The claim speaks for the standard email claim only.
+		principal.EmailVerified = o.emailClaim == "email" && claims["email_verified"] == true
 	}
 	if v, ok := claims[o.nameClaim].(string); ok {
 		principal.Name = v

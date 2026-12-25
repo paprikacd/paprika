@@ -71,6 +71,10 @@ type RBACRule struct {
 	Namespaces []string
 	// Projects allowed. Use * for all. Empty means apply regardless of project.
 	Projects []string `json:"projects,omitempty"`
+	// Role gives Subjects a ready-made role in Namespaces and Projects. It has
+	// no effect in ModeLegacy. Actions and Resources keep their meaning there
+	// and are ignored once Role counts.
+	Role Role `json:"role,omitempty"`
 }
 
 // ScopeDigester is implemented by an authorizer whose decisions for a principal

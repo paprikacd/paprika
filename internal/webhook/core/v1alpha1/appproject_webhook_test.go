@@ -63,3 +63,23 @@ func TestAppProjectCustomDefaulter_Default(t *testing.T) {
 	p := &corev1alpha1.AppProject{ObjectMeta: metav1.ObjectMeta{Name: "p"}}
 	require.NoError(t, d.Default(context.Background(), p))
 }
+
+func TestAppProjectValidator_Roles(t *testing.T) {
+	v := &AppProjectCustomValidator{}
+	validate := func(role corev1alpha1.AppProjectRole) error {
+		role.Name = "r"
+		return v.validateAppProject(&corev1alpha1.AppProject{
+			ObjectMeta: metav1.ObjectMeta{Name: "p"},
+			Spec:       corev1alpha1.AppProjectSpec{Roles: []corev1alpha1.AppProjectRole{role}},
+		})
+	}
+	require.NoError(t, validate(corev1alpha1.AppProjectRole{}), "entries from before roles stay valid")
+	require.NoError(t, validate(corev1alpha1.AppProjectRole{Subjects: []string{"a"}, Actions: []string{"read"}}))
+	require.NoError(t, validate(corev1alpha1.AppProjectRole{Subjects: []string{"a"}, Role: "deployer", Applications: []string{"payments-*", "web"}}))
+
+	require.Error(t, validate(corev1alpha1.AppProjectRole{Role: "deployer"}), "a role for nobody")
+	require.Error(t, validate(corev1alpha1.AppProjectRole{Subjects: []string{"a"}, Actions: []string{"write"}, Applications: []string{"web"}}), "actions can't be limited to applications")
+	for _, pattern := range []string{"", "[", "web-[a"} {
+		require.Error(t, validate(corev1alpha1.AppProjectRole{Subjects: []string{"a"}, Role: "deployer", Applications: []string{pattern}}), pattern)
+	}
+}

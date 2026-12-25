@@ -19,6 +19,7 @@ package v1alpha1
 import (
 	"context"
 	"fmt"
+	"path"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -87,6 +88,8 @@ func (v *AppProjectCustomValidator) validateAppProject(project *corev1alpha1.App
 	allErrs = append(allErrs, validateNoEmptyItems(project.Spec.ClusterResourceWhitelist, specPath.Child("clusterResourceWhitelist"), "kind")...)
 	allErrs = append(allErrs, validateNoEmptyItems(project.Spec.ClusterResourceBlacklist, specPath.Child("clusterResourceBlacklist"), "kind")...)
 
+	allErrs = append(allErrs, validateRoles(project.Spec.Roles, specPath.Child("roles"))...)
+
 	if len(allErrs) == 0 {
 		return nil
 	}
@@ -95,6 +98,30 @@ func (v *AppProjectCustomValidator) validateAppProject(project *corev1alpha1.App
 		project.Name,
 		allErrs,
 	)
+}
+
+// validateRoles checks what only an entry with a role uses. Entries that use
+// actions alone are as valid as they always were.
+func validateRoles(roles []corev1alpha1.AppProjectRole, rolesPath *field.Path) field.ErrorList {
+	var errs field.ErrorList
+	for i := range roles {
+		entry, entryPath := &roles[i], rolesPath.Index(i)
+		if entry.Role == "" {
+			if len(entry.Applications) > 0 {
+				errs = append(errs, field.Forbidden(entryPath.Child("applications"), "limits a role, not actions, which always cover the whole project; set role too"))
+			}
+			continue
+		}
+		if len(entry.Subjects) == 0 {
+			errs = append(errs, field.Required(entryPath.Child("subjects"), "a role needs someone to give it to"))
+		}
+		for j, pattern := range entry.Applications {
+			if _, err := path.Match(pattern, ""); err != nil || pattern == "" {
+				errs = append(errs, field.Invalid(entryPath.Child("applications").Index(j), pattern, "must be an application name or a pattern such as payments-*"))
+			}
+		}
+	}
+	return errs
 }
 
 func validateDestinations(destinations []corev1alpha1.AppProjectDestination, path *field.Path) field.ErrorList {

@@ -23,13 +23,18 @@ const (
 	PermissionApplicationsRestart Permission = "applications.restart"
 	// PermissionApplicationsPatch covers any other change to a live resource
 	// outside Git.
-	PermissionApplicationsPatch Permission = "applications.patch"
-	PermissionApplicationsEdit  Permission = "applications.edit"
-	PermissionGatesApprove      Permission = "gates.approve"
-	PermissionReleasesRollback  Permission = "releases.rollback"
-	PermissionRolloutsControl   Permission = "rollouts.control"
-	PermissionRolloutsOverride  Permission = "rollouts.override"
-	PermissionPipelinesEdit     Permission = "pipelines.edit"
+	PermissionApplicationsPatch  Permission = "applications.patch"
+	PermissionApplicationsEdit   Permission = "applications.edit"
+	PermissionApplicationsDelete Permission = "applications.delete"
+	// PermissionAccessManage covers giving and removing roles.
+	PermissionAccessManage Permission = "access.manage"
+	// PermissionAgentsManage covers seeing and ending other people's agents.
+	PermissionAgentsManage     Permission = "agents.manage"
+	PermissionGatesApprove     Permission = "gates.approve"
+	PermissionReleasesRollback Permission = "releases.rollback"
+	PermissionRolloutsControl  Permission = "rollouts.control"
+	PermissionRolloutsOverride Permission = "rollouts.override"
+	PermissionPipelinesEdit    Permission = "pipelines.edit"
 	// PermissionRecordsWrite covers plans, runbooks and casebooks: notes about
 	// an application that change nothing running.
 	PermissionRecordsWrite   Permission = "records.write"
