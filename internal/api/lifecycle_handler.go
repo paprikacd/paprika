@@ -35,32 +35,19 @@ func (s *PaprikaServer) lifecycleDataSourceStatus(unavailableReason string) *pap
 	}
 }
 
-// GetApplicationLifecycle returns how far an application's current version has
-// come, from its source to a checked release, read from what the controllers
-// recorded. A step nothing reports on is UNKNOWN, never a guess.
-func (s *PaprikaServer) GetApplicationLifecycle(
-	ctx context.Context,
-	req *connect.Request[paprikav1.GetApplicationLifecycleRequest],
-) (*connect.Response[paprikav1.GetApplicationLifecycleResponse], error) {
-	if req == nil || req.Msg == nil {
-		return nil, fleetInvalidArgument("request is required")
-	}
-	if err := s.beginObjectScopedStub(ctx, req.Msg.Namespace, req.Msg.Name, "name"); err != nil {
-		return nil, err
-	}
-	records, err := s.lifecycleRecords(ctx, req.Msg.Namespace, req.Msg.Name)
+// applicationLifecycle works out an application's steps from its records. On a
+// server that can't read them every step is UNKNOWN and nothing is timestamped.
+func (s *PaprikaServer) applicationLifecycle(ctx context.Context, namespace, name string) (*paprikav1.ApplicationLifecycle, error) {
+	records, err := s.lifecycleRecords(ctx, namespace, name)
 	if err != nil {
 		return nil, err
 	}
 	steps := fleet.DeriveLifecycle(records)
-	lifecycle := &paprikav1.ApplicationLifecycle{
-		Application: &paprikav1.FleetObjectKey{Namespace: req.Msg.Namespace, Name: req.Msg.Name},
-		Phases:      lifecycleStepsToProto(&steps, s.now()),
-	}
+	lifecycle := detailLifecycle(namespace, name, lifecycleStepsToProto(&steps, s.now()))
 	if records.Application != nil {
 		lifecycle.ObservedAtUnixMs = s.now().UnixMilli()
 	}
-	return connect.NewResponse(&paprikav1.GetApplicationLifecycleResponse{Lifecycle: lifecycle}), nil
+	return lifecycle, nil
 }
 
 // lifecycleRecords reads the application and the records its status names. A

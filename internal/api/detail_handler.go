@@ -189,6 +189,28 @@ func (s *PaprikaServer) ListDriftDetails(
 	return s.listDriftDetails(ctx, req)
 }
 
+// GetApplicationLifecycle returns how far an application's current version has
+// come, from its source to a checked release, read from what the controllers
+// recorded. A step nothing reports on is UNKNOWN, never a guess.
+func (s *PaprikaServer) GetApplicationLifecycle(
+	ctx context.Context,
+	req *connect.Request[paprikav1.GetApplicationLifecycleRequest],
+) (*connect.Response[paprikav1.GetApplicationLifecycleResponse], error) {
+	if req == nil || req.Msg == nil {
+		return nil, fleetInvalidArgument("request is required")
+	}
+	if err := s.beginObjectScopedStub(ctx, req.Msg.Namespace, req.Msg.Name, "name"); err != nil {
+		return nil, err
+	}
+	lifecycle, err := s.applicationLifecycle(ctx, req.Msg.Namespace, req.Msg.Name)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewResponse(&paprikav1.GetApplicationLifecycleResponse{
+		Lifecycle: lifecycle,
+	}), nil
+}
+
 // GetRolloutHold reports the absence of a hold. That is literally true while
 // holds are unimplemented, and the console still gates the Hold and Resume
 // affordances on FLEET_CAPABILITY_ROLLOUT_HOLD rather than on this response.
@@ -701,6 +723,15 @@ func matchResourceSelectors(selectors []*paprikav1.ResourceSelector, resources [
 func selectorMatchesResource(sel *paprikav1.ResourceSelector, r *pipelinesv1alpha1.ResourceSync) bool {
 	return sel.Kind == r.Kind && sel.Name == r.Name &&
 		(sel.Namespace == "" || sel.Namespace == r.Namespace)
+}
+
+// detailLifecycle wraps the six-entry lifecycle vector. The entry count and
+// order are contractual, so callers can index by LifecyclePhase without a lookup.
+func detailLifecycle(namespace, name string, phases []*paprikav1.LifecyclePhaseStatus) *paprikav1.ApplicationLifecycle {
+	return &paprikav1.ApplicationLifecycle{
+		Application: &paprikav1.FleetObjectKey{Namespace: namespace, Name: name},
+		Phases:      phases,
+	}
 }
 
 // detailNotImplemented refuses a mutation this control plane cannot perform yet.
