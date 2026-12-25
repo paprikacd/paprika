@@ -121,12 +121,13 @@ func (s *PaprikaServer) resolveDataSourceStatus(
 		return s.rolloutHistoryDataSourceStatus(ctx, namespace, source.reason)
 	case paprikav1.DataClass_DATA_CLASS_SOURCE_EVENTS, paprikav1.DataClass_DATA_CLASS_PIPELINE_RUNS:
 		return s.executionJournalDataSourceStatus(source.class, source.reason)
+	case paprikav1.DataClass_DATA_CLASS_LIFECYCLE:
+		return s.lifecycleDataSourceStatus(source.reason)
 	case paprikav1.DataClass_DATA_CLASS_UNSPECIFIED,
 		paprikav1.DataClass_DATA_CLASS_CLUSTER_INVENTORY,
 		paprikav1.DataClass_DATA_CLASS_APPLICATION_SIGNALS,
 		paprikav1.DataClass_DATA_CLASS_COST,
-		paprikav1.DataClass_DATA_CLASS_COMMIT_METADATA,
-		paprikav1.DataClass_DATA_CLASS_LIFECYCLE:
+		paprikav1.DataClass_DATA_CLASS_COMMIT_METADATA:
 		return &paprikav1.DataSourceStatus{
 			DataClass:         source.class,
 			State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
@@ -186,25 +187,6 @@ func (s *PaprikaServer) ListDriftDetails(
 	req *connect.Request[paprikav1.ListDriftDetailsRequest],
 ) (*connect.Response[paprikav1.ListDriftDetailsResponse], error) {
 	return s.listDriftDetails(ctx, req)
-}
-
-// GetApplicationLifecycle returns the full six-phase vector with every phase
-// UNKNOWN. UNKNOWN, not NOT_APPLICABLE: the control plane does not yet know
-// which stages an application has, and claiming a stage is absent would be as
-// wrong as claiming it failed.
-func (s *PaprikaServer) GetApplicationLifecycle(
-	ctx context.Context,
-	req *connect.Request[paprikav1.GetApplicationLifecycleRequest],
-) (*connect.Response[paprikav1.GetApplicationLifecycleResponse], error) {
-	if req == nil || req.Msg == nil {
-		return nil, fleetInvalidArgument("request is required")
-	}
-	if err := s.beginObjectScopedStub(ctx, req.Msg.Namespace, req.Msg.Name, "name"); err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&paprikav1.GetApplicationLifecycleResponse{
-		Lifecycle: detailUnknownLifecycle(req.Msg.Namespace, req.Msg.Name),
-	}), nil
 }
 
 // GetRolloutHold reports the absence of a hold. That is literally true while
@@ -719,23 +701,6 @@ func matchResourceSelectors(selectors []*paprikav1.ResourceSelector, resources [
 func selectorMatchesResource(sel *paprikav1.ResourceSelector, r *pipelinesv1alpha1.ResourceSync) bool {
 	return sel.Kind == r.Kind && sel.Name == r.Name &&
 		(sel.Namespace == "" || sel.Namespace == r.Namespace)
-}
-
-// detailUnknownLifecycle builds the six-entry lifecycle vector with every phase
-// UNKNOWN and every timestamp zero. The entry count and order are contractual,
-// so callers can index by LifecyclePhase without a lookup.
-func detailUnknownLifecycle(namespace, name string) *paprikav1.ApplicationLifecycle {
-	phases := make([]*paprikav1.LifecyclePhaseStatus, 0, len(detailLifecyclePhases))
-	for _, phase := range detailLifecyclePhases {
-		phases = append(phases, &paprikav1.LifecyclePhaseStatus{
-			Phase: phase,
-			State: paprikav1.LifecyclePhaseState_LIFECYCLE_PHASE_STATE_UNKNOWN,
-		})
-	}
-	return &paprikav1.ApplicationLifecycle{
-		Application: &paprikav1.FleetObjectKey{Namespace: namespace, Name: name},
-		Phases:      phases,
-	}
 }
 
 // detailNotImplemented refuses a mutation this control plane cannot perform yet.

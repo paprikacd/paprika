@@ -154,20 +154,24 @@ type ApplicationSummary struct {
 	SatelliteOnly bool
 	// LogicalIdentityName is an optional namespace-scoped identity label. The
 	// central Application keeps its physical Identity for action routing.
-	LogicalIdentityName          string
-	Project                      ProjectKey
-	Targets                      []StageTargetSummary
-	CurrentStage                 string
-	CurrentCluster               ClusterKey
-	CurrentClusterLabel          string
-	SourceType                   SourceType
-	SourceRevision               string
-	Health                       Health
-	Sync                         SyncState
-	DriftCount                   uint32
-	MissingResourceCount         uint32
-	ReleaseState                 ReleaseState
-	RolloutState                 RolloutState
+	LogicalIdentityName  string
+	Project              ProjectKey
+	Targets              []StageTargetSummary
+	CurrentStage         string
+	CurrentCluster       ClusterKey
+	CurrentClusterLabel  string
+	SourceType           SourceType
+	SourceRevision       string
+	Health               Health
+	Sync                 SyncState
+	DriftCount           uint32
+	MissingResourceCount uint32
+	ReleaseState         ReleaseState
+	RolloutState         RolloutState
+	// Lifecycle is how far the current version has come from its source to a
+	// checked release. Zero for a satellite's application, whose records are
+	// not read here.
+	Lifecycle                    LifecycleVector
 	ResourceCount                uint32
 	Repository                   types.NamespacedName
 	RepositoryConnection         ConnectionState

@@ -80,9 +80,6 @@ var fixtureDataClassProfiles = map[paprikav1.DataClass]fixtureDataClassProfile{
 	paprikav1.DataClass_DATA_CLASS_DRIFT_DETAIL: {
 		provider: "fixture-diff-engine", stalenessBudgetMs: observedBudgetMs, realistic: true,
 	},
-	paprikav1.DataClass_DATA_CLASS_LIFECYCLE: {
-		provider: "fixture-pipeline-projection", stalenessBudgetMs: observedBudgetMs, realistic: true,
-	},
 }
 
 // applyFixtureDataSource promotes one entry to OK when the mode publishes it.
