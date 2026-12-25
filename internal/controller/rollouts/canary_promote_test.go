@@ -22,8 +22,8 @@ import (
 	"github.com/benebsworth/paprika/internal/rollout/hash"
 )
 
-// canaryHarness reconciles one canary Rollout against a fake cluster in which
-// every pod that is asked for becomes ready.
+// canaryHarness reconciles one Rollout against a fake cluster in which every pod
+// that is asked for becomes ready.
 type canaryHarness struct {
 	t   *testing.T
 	c   client.Client
@@ -34,22 +34,27 @@ type canaryHarness struct {
 
 func newCanaryHarness(t *testing.T) *canaryHarness {
 	t.Helper()
+	tenMinutes := &metav1.Duration{Duration: 10 * time.Minute}
+	return newRolloutHarness(t, rolloutsv1alpha1.RolloutStrategy{
+		Type: "Canary",
+		Canary: &rolloutsv1alpha1.CanaryStrategy{Steps: []rolloutsv1alpha1.CanaryStep{
+			{SetWeight: 25, Duration: tenMinutes},
+			{SetWeight: 50, Duration: tenMinutes},
+		}},
+	})
+}
+
+func newRolloutHarness(t *testing.T, strategy rolloutsv1alpha1.RolloutStrategy) *canaryHarness {
+	t.Helper()
 	scheme := runtime.NewScheme()
 	require.NoError(t, corev1.AddToScheme(scheme))
 	require.NoError(t, appsv1.AddToScheme(scheme))
 	require.NoError(t, rolloutsv1alpha1.AddToScheme(scheme))
-	tenMinutes := &metav1.Duration{Duration: 10 * time.Minute}
 	ro := &rolloutsv1alpha1.Rollout{
 		ObjectMeta: metav1.ObjectMeta{Name: "shop", Namespace: "prod", Finalizers: []string{rolloutFinalizer}},
 		Spec: rolloutsv1alpha1.RolloutSpec{
 			Replicas: ptr.To(int32(4)),
-			Strategy: rolloutsv1alpha1.RolloutStrategy{
-				Type: "Canary",
-				Canary: &rolloutsv1alpha1.CanaryStrategy{Steps: []rolloutsv1alpha1.CanaryStep{
-					{SetWeight: 25, Duration: tenMinutes},
-					{SetWeight: 50, Duration: tenMinutes},
-				}},
-			},
+			Strategy: strategy,
 			Template: bgPodTemplate("v1"),
 		},
 	}

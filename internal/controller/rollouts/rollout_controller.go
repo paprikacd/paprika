@@ -303,7 +303,7 @@ func (r *RolloutReconciler) requeueAfterSync(ro *rolloutsv1alpha1.Rollout, resul
 		return ctrl.Result{RequeueAfter: 30 * time.Second}
 	case result.Action == core.ActionStep:
 		return ctrl.Result{RequeueAfter: r.stepRequeueInterval(ro)}
-	case result.Action == core.ActionPromote && ro.Spec.Strategy.Type == "Canary":
+	case result.Action == core.ActionPromote && runsBesideStable(ro):
 		return ctrl.Result{RequeueAfter: canaryPromoteRequeue}
 	default:
 		return ctrl.Result{Requeue: true}
@@ -331,11 +331,23 @@ func (r *RolloutReconciler) clearPromoteRequest(ctx context.Context, ro *rollout
 	return nil
 }
 
-// retireReplacedReplicaSets scales away the pods a finished canary replaced:
-// the canary's own, and any left on an earlier version. It does nothing until
-// the canary is complete.
+// runsBesideStable reports whether the rollout's strategy runs a new version in
+// a canary ReplicaSet beside the stable one. BlueGreen and Rolling retire what
+// they replace themselves.
+func runsBesideStable(ro *rolloutsv1alpha1.Rollout) bool {
+	switch ro.Spec.Strategy.Type {
+	case "Canary", "ABTest", "Mirror":
+		return true
+	default:
+		return false
+	}
+}
+
+// retireReplacedReplicaSets scales away the pods a finished canary, A/B test or
+// mirror replaced: the canary's own, and any left on an earlier version. It does
+// nothing until the rollout is complete.
 func (r *RolloutReconciler) retireReplacedReplicaSets(ctx context.Context, ro *rolloutsv1alpha1.Rollout, result *core.SyncResult) error {
-	if result.Action != core.ActionComplete || ro.Spec.Strategy.Type != "Canary" {
+	if result.Action != core.ActionComplete || !runsBesideStable(ro) {
 		return nil
 	}
 	list := &appsv1.ReplicaSetList{}
@@ -1078,7 +1090,12 @@ func (r *RolloutReconciler) configureABTestTraffic(ctx context.Context, ro *roll
 		setCondition(ro, progressingCondition, metav1.ConditionFalse, "HeaderRoutingNotSupported", "Gateway API does not support header routing")
 		return nil
 	}
-	if result.Action == core.ActionPromote || result.Action == core.ActionComplete || result.Action == core.ActionAbort {
+	if result.Action == core.ActionPromote {
+		// The new stable pods are still coming up. Matching requests stay with
+		// the version they had until those are ready and the rollout completes.
+		return nil
+	}
+	if result.Action == core.ActionComplete || result.Action == core.ActionAbort {
 		for _, route := range ro.Spec.Strategy.ABTest.Routes {
 			if err := router.RemoveHeaderRoute(ctx, route.Name); err != nil {
 				logf.FromContext(ctx).Error(err, "Failed to remove header route", "route", route.Name)
