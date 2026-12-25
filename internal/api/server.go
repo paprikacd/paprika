@@ -896,7 +896,7 @@ func (s *PaprikaServer) ApproveGate(
 	for i, g := range app.Status.Gates {
 		if g.Name == req.Msg.Gate {
 			app.Status.Gates[i].Status = pipelinesv1alpha1.GateStatusApproved
-			app.Status.Gates[i].ApprovedBy = "api"
+			app.Status.Gates[i].ApprovedBy = gateApprover(ctx)
 			found = true
 			break
 		}
@@ -917,6 +917,19 @@ func (s *PaprikaServer) ApproveGate(
 	return connect.NewResponse(&paprikav1.ApproveGateResponse{
 		Application: convertApplication(&refreshed),
 	}), nil
+}
+
+// gateApprover names the person approving a gate the way people recognise them:
+// a sign-in provider's subject is often only a number.
+func gateApprover(ctx context.Context) string {
+	p := auth.PrincipalFromContext(ctx)
+	if p == nil {
+		return "api"
+	}
+	if p.EmailVerified && p.Email != "" {
+		return p.Email
+	}
+	return firstNonEmpty(p.Subject, "api")
 }
 
 // ListGateStatus returns the approval gate statuses for an application.
