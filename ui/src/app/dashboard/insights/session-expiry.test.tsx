@@ -90,7 +90,7 @@ describe("a catalog 401 in the real console host", () => {
     fireEvent.click(screen.getByRole("button", { name: "Edit" }))
     const titleInput = screen.getByLabelText("Dashboard title")
     fireEvent.change(titleInput, { target: { value: "Unsaved title" } })
-    expect(addListener.mock.calls.some(([type]) => type === "beforeunload")).toBe(true)
+    expect(addListener.mock.calls.some(([type]) => String(type) === "beforeunload")).toBe(true)
     const epoch = getSessionSnapshot().identityEpoch
     const before = requests.length
 
