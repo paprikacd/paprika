@@ -5,17 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"connectrpc.com/connect"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
-	"github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1/intelligencev1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/stream/v1/streamv1connect"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
-	"github.com/benebsworth/paprika/internal/api/paprika/workflows/v1/workflowsv1connect"
 	"github.com/benebsworth/paprika/internal/metrics"
 )
 
@@ -81,6 +78,10 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		}
 
 		ctx = WithPrincipal(ctx, principal)
+		if _, declared := PermissionFor(proc); !declared {
+			return nil, connect.NewError(connect.CodePermissionDenied,
+				fmt.Errorf("procedure %s declares no permission: %w", proc, ErrUnauthorized))
+		}
 		if handlerAuthorizesProject(proc) {
 			return next(ctx, req)
 		}
@@ -410,18 +411,6 @@ func (r *httpRequest) Header() http.Header {
 	return r.headers
 }
 
-var resourceKeywords = map[string]Resource{
-	"compute":     ResourceCompute,
-	"workload":    ResourceWorkloads,
-	"application": ResourceApplications,
-	"pipeline":    ResourcePipelines,
-	"release":     ResourceReleases,
-	"stage":       ResourceStages,
-	"template":    ResourceTemplates,
-	"artifact":    ResourceArtifacts,
-	"rollout":     ResourceRollouts,
-}
-
 // ActionFor returns the action and resource the unary classifier requires for a
 // procedure. Streaming handlers use it so their own checks are at least as
 // strict as the unary path.
@@ -429,132 +418,15 @@ func ActionFor(procedure string) (Action, Resource) {
 	return classify(procedure)
 }
 
-type procedureClassification struct {
-	action   Action
-	resource Resource
-}
-
-var explicitProcedureClassifications = map[string]procedureClassification{
-	v1connect.PaprikaServiceInvestigateProcedure:                                          {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceStreamResourceLogsProcedure:                                   {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceStreamPipelineEventsProcedure:                                 {ActionRead, ResourcePipelines},
-	v1connect.PaprikaServiceStreamFleetEventsProcedure:                                    {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceValidatePipelineYAMLProcedure:                                 {ActionRead, ResourcePipelines},
-	v1connect.PaprikaServiceApplyPipelineYAMLProcedure:                                    {ActionWrite, ResourcePipelines},
-	v1connect.PaprikaServiceGetArtifactComposerProcedure:                                  {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceReviewArtifactPublicationProcedure:                            {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceGetDeploymentExecutionJournalProcedure:                        {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceListReleaseTrainPlansProcedure:                                {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceGetReleaseTrainPlanProcedure:                                  {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceReviewReleaseTrainPlanProcedure:                               {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceListRunbookChecklistsProcedure:                                {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceGetRunbookChecklistProcedure:                                  {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceRunChecklistDiagnosticReadProcedure:                           {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceGetClusterCapacityScenariosProcedure:                          {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceListInvestigationCasebooksProcedure:                           {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceGetInvestigationCasebookProcedure:                             {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceCompareCasebookWithCurrentProcedure:                           {ActionRead, ResourceApplications},
-	v1connect.PaprikaServiceGetIncidentReplayProcedure:                                    {ActionRead, ResourceApplications},
-	v1connect.PaprikaServicePublishVersionedArtifactProcedure:                             {ActionWrite, ResourceApplications},
-	v1connect.PaprikaServiceSaveReleaseTrainPlanProcedure:                                 {ActionWrite, ResourceApplications},
-	v1connect.PaprikaServiceSaveRunbookChecklistProcedure:                                 {ActionWrite, ResourceApplications},
-	v1connect.PaprikaServiceCreateInvestigationCasebookProcedure:                          {ActionWrite, ResourceApplications},
-	v1connect.PaprikaServiceSaveInvestigationCasebookNotesProcedure:                       {ActionWrite, ResourceApplications},
-	v1connect.PaprikaServiceListWorkflowActionsProcedure:                                  {ActionRead, ResourcePipelines},
-	v1connect.PaprikaServiceGetWorkflowActionProcedure:                                    {ActionRead, ResourcePipelines},
-	v1connect.PaprikaServiceTestWorkflowActionFixtureProcedure:                            {ActionRead, ResourcePipelines},
-	v1connect.PaprikaServiceSaveWorkflowActionDraftProcedure:                              {ActionWrite, ResourcePipelines},
-	v1connect.PaprikaServicePublishWorkflowActionVersionProcedure:                         {ActionWrite, ResourcePipelines},
-	v1connect.PaprikaServiceListWorkflowRunsProcedure:                                     {ActionRead, ResourcePipelines},
-	v1connect.PaprikaServiceGetWorkflowRunProcedure:                                       {ActionRead, ResourcePipelines},
-	v1connect.PaprikaServiceCreateWorkflowRunProcedure:                                    {ActionWrite, ResourcePipelines},
-	v1connect.PaprikaServiceHoldWorkflowRunProcedure:                                      {ActionWrite, ResourcePipelines},
-	v1connect.PaprikaServiceResumeWorkflowRunProcedure:                                    {ActionWrite, ResourcePipelines},
-	v1connect.PaprikaServiceResumeWorkflowWaitProcedure:                                   {ActionWrite, ResourcePipelines},
-	v1connect.PaprikaServiceCancelWorkflowRunProcedure:                                    {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceListAgentTasksProcedure:                     {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceGetAgentTaskProcedure:                       {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceEvaluateAgentFixtureProcedure:               {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceCreateAgentTaskProcedure:                    {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceContinueAgentTaskProcedure:                  {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceCancelAgentTaskProcedure:                    {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceListWorkflowDefinitionsProcedure:            {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceGetWorkflowDefinitionProcedure:              {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceValidateWorkflowDraftProcedure:              {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceTestWorkflowDraftProcedure:                  {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceSaveWorkflowDraftProcedure:                  {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServicePublishWorkflowVersionProcedure:             {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceProposeWorkflowDiffProcedure:                {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceListEffectInvocationsProcedure:              {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceGetEffectInvocationProcedure:                {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceEvaluateEffectSafetyScenarioProcedure:       {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceCreateEffectIntentProcedure:                 {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceRevalidateEffectTargetProcedure:             {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceReconcileEffectInvocationProcedure:          {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceRecordEffectVerificationProcedure:           {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceGetRunInspectorProcedure:                    {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceTestRunRecordedInputsProcedure:              {ActionRead, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServiceForkWorkflowRunProcedure:                    {ActionWrite, ResourcePipelines},
-	workflowsv1connect.WorkflowPlatformServicePromoteRunToTemplateDraftProcedure:          {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceListIncidentCasesProcedure:                   {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceGetIncidentCaseProcedure:                     {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceEvaluateIncidentIntelligenceFixtureProcedure: {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceUpsertIncidentCaseProcedure:                  {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceDispatchHypothesisTestProcedure:              {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceRecordHypothesisTestOutcomeProcedure:         {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceGetTemporalSystemAtlasProcedure:              {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceGetRecoveryRehearsalProcedure:                {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServicePrepareRecoveryHandoffProcedure:              {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceGetAgentOpsBoardProcedure:                    {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceCreateSamplingWindowComparisonProcedure:      {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceSteerAgentOpsProcedure:                       {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceGetIncidentMemoryProcedure:                   {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServicePromotePrecedentTemplateDraftProcedure:       {ActionWrite, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceCompileMissionDashboardProcedure:             {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceGetResilienceRiskWorkspaceProcedure:          {ActionRead, ResourcePipelines},
-	intelligencev1connect.IntelligenceServiceGetAIWorkloadTraceFixtureProcedure:           {ActionRead, ResourcePipelines},
-	streamv1connect.StreamServiceWatchStreamProcedure:                                     {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceGetStreamSnapshotProcedure:                               {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceSetStreamFocusProcedure:                                  {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceAcknowledgeAnomalyProcedure:                              {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceListIncidentCapsulesProcedure:                            {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceGetIncidentCapsuleProcedure:                              {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceTriggerFlightCaptureProcedure:                            {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceSetCapsulePinProcedure:                                   {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceGetRolloutGuardianProcedure:                              {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceStartRolloutGuardProcedure:                               {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceOverrideWaveBreakerProcedure:                             {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceListRecordingTriggersProcedure:                           {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceUpsertRecordingTriggerProcedure:                          {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceDeleteRecordingTriggerProcedure:                          {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceTestRecordingTriggerProcedure:                            {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceGetRecordingTriggerSchemaProcedure:                       {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceListSavedQueriesProcedure:                                {ActionRead, ResourceApplications},
-	streamv1connect.StreamServiceUpsertSavedQueryProcedure:                                {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceDeleteSavedQueryProcedure:                                {ActionWrite, ResourceApplications},
-	streamv1connect.StreamServiceTailStreamProcedure:                                      {ActionRead, ResourceApplications},
-}
-
+// classify returns the action and resource auth.rbac rules and AppProject
+// actions are matched against. The interceptor refuses a procedure without a
+// declared permission before it gets here, so the last line only keeps a
+// missing entry from reading as harmless.
 func classify(procedure string) (Action, Resource) {
-	if c, ok := explicitProcedureClassifications[procedure]; ok {
-		return c.action, c.resource
+	if p, ok := PermissionFor(procedure); ok {
+		return p.Action, p.Resource
 	}
-	lower := strings.ToLower(procedure)
-
-	resource := ResourceApplications
-	for keyword, res := range resourceKeywords {
-		if strings.Contains(lower, keyword) {
-			resource = res
-			break
-		}
-	}
-
-	action := ActionWrite
-	if strings.Contains(lower, "list") || strings.Contains(lower, "get") {
-		action = ActionRead
-	}
-
-	return action, resource
+	return ActionWrite, ResourceApplications
 }
 
 func namespaceFromRequest(req connect.AnyRequest) string {
