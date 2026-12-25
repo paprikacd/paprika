@@ -146,9 +146,11 @@ OAuth reconnection when the user wants to change granted scopes.
   `resource_name`, and optional `resource_namespace`. Only app-managed
   Deployment, StatefulSet, and DaemonSet workloads can be restarted.
 
-`hold_rollout` and `resume_rollout` are registered but their current backend
-handlers report unimplemented. Do not claim a rollout was paused or resumed
-after an unavailable/unimplemented result.
+- `hold_rollout` / `resume_rollout`: Rollout `name`, `namespace`, optional
+  `reason`; hold also takes `expires_at_unix_ms`. A held rollout keeps its pods
+  and traffic share and moves no further; its checks don't run. Abort still
+  works. Promote is refused until it is resumed. A rollout that is paused by
+  `spec.paused` can only be resumed in its manifest.
 
 The server requires confirmation for `rollback_release`, `promote_rollout`,
 `abort_rollout`, `skip_step`, `cancel_pipeline`, and `restart_workload`. The

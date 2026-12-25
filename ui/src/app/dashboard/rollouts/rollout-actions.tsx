@@ -104,10 +104,9 @@ export function ActionStatus({
 }
 
 /**
- * Promote and abort are implemented. Hold and resume may not be: a control
- * plane without them answers `Unimplemented`. The button still exists, because
- * hiding it would misstate the product, but pressing it says plainly that
- * nothing happened, and from then on it is off.
+ * An older control plane answers hold and resume with `Unimplemented`. The
+ * button is still there, but pressing it says plainly that nothing happened,
+ * and from then on it is off. A held rollout is resumed before it is promoted.
  *
  * Going back asks once more in place, since it moves everyone's traffic.
  */
@@ -200,7 +199,7 @@ export function RolloutActions({
               >
                 {holdLabel}
               </ConsoleButton>
-              {canSwitchBack || !canPromote(rollout) ? null : (
+              {canSwitchBack || rollout.paused || !canPromote(rollout) ? null : (
                 <ConsoleButton
                   tone="primary"
                   disabled={busy}

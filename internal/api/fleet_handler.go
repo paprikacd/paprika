@@ -845,6 +845,8 @@ func fleetCapabilityToProto(value fleet.Capability) paprikav1.FleetCapability {
 		return paprikav1.FleetCapability_FLEET_CAPABILITY_GATE_APPROVE
 	case fleet.CapabilityPipelineRetry:
 		return paprikav1.FleetCapability_FLEET_CAPABILITY_PIPELINE_RETRY
+	case fleet.CapabilityRolloutHold:
+		return paprikav1.FleetCapability_FLEET_CAPABILITY_ROLLOUT_HOLD
 	case fleet.CapabilityResourcePatch:
 		return paprikav1.FleetCapability_FLEET_CAPABILITY_RESOURCE_PATCH
 	case fleet.CapabilityDriftIgnore:

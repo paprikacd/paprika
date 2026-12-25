@@ -240,6 +240,8 @@ paprika rollouts promote checkout-bg -n payments --yes  # promote step or cut ov
 paprika rollouts switchback checkout-bg -n payments     # preview warm PreviousActiveRS target
 paprika rollouts switchback checkout-bg -n payments --yes
 paprika rollouts abort checkout-canary -n payments --yes
+paprika rollouts hold checkout-canary -n payments --reason "error rate looks odd" --duration 30m
+paprika rollouts resume checkout-canary -n payments
 paprika rollouts evidence checkout-api -n payments [--receipt ID]
 ```
 

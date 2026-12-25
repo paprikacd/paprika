@@ -110,8 +110,8 @@ For targeted debugging use `get_resource_tree` (`name`, `namespace`,
 `detailed=true`), then `investigate` or bounded `get_logs` on the selected resource.
 Logs are fetched on demand. The [operational skill](skills/paprika/SKILL.md)
 documents exact arguments, pagination, scopes, confirmation, and verification.
-Current backend limitations include unavailable detailed drift/run-history sources
-and unimplemented rollout hold/resume handlers; report their actual data states.
+Detailed drift and run-history sources can be unavailable; report their actual
+data states.
 
 ## Build and verify
 

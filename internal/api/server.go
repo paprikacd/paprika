@@ -1102,6 +1102,10 @@ func (s *PaprikaServer) PromoteRollout(
 	if err := validatePromoteReauthorization(&ro); err != nil {
 		return nil, err
 	}
+	if rolloutPaused(&ro, s.now()) {
+		// The request would sit there and move the rollout on the moment it resumed.
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the rollout is held or paused; resume it before promoting it"))
+	}
 	actor := principalSubject(ctx)
 	if ro.Annotations == nil {
 		ro.Annotations = make(map[string]string)
@@ -1247,7 +1251,7 @@ func convertRollout(r *rolloutsv1alpha1.Rollout) *paprikav1.Rollout {
 		Message:               r.Status.Message,
 		TargetKind:            r.Spec.Target.Kind,
 		TargetName:            r.Spec.Target.Name,
-		Paused:                r.Spec.Paused,
+		Paused:                rolloutPaused(r, time.Now()),
 		Abort:                 r.Status.Abort,
 		StableReadyReplicas:   r.Status.StableReadyReplicas,
 		CanaryReadyReplicas:   r.Status.CanaryReadyReplicas,

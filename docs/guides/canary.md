@@ -312,6 +312,31 @@ step. From the last step it finishes the rollout. **Abort** sends all traffic
 back to the old version and scales its pods up again. A `Rolling` rollout has no
 steps or checks to skip, so promoting one is refused.
 
+### Holding a Rollout
+
+A hold keeps a `Rollout` where it is, with its pods and its share of traffic,
+while you look into something:
+
+```sh
+paprika rollouts hold checkout-api -n payments --reason "error rate looks odd"
+paprika rollouts hold checkout-api -n payments --duration 30m
+paprika rollouts resume checkout-api -n payments
+```
+
+The console's **Hold** and **Resume** buttons and the `hold_rollout` and
+`resume_rollout` agent tools do the same. While a rollout is held:
+
+- It moves no further and its checks don't run. The time it stands still is not
+  counted against the current step, so a step with four minutes left still has
+  four minutes left when you resume.
+- **Abort** works at once and ends the hold. **Promote** is refused until you resume.
+- A hold with a duration lifts by itself.
+
+The hold is kept in the `paprika.io/hold` annotation, apart from the manifest, so
+a sync doesn't undo it. A rollout paused by `spec.paused: true` is resumed by
+changing the manifest. Holds apply to `Rollout` resources; a Stage's own `canary`
+steps have none, so abort or roll back the release instead.
+
 ## Blue-Green Deployments, Preview Service & Fast Switchback
 
 In addition to weighted Canary steps, Paprika's `Rollout` CRD (`rollouts.paprika.io/v1alpha1`)

@@ -215,18 +215,13 @@ func (r *RolloutReconciler) reconcileLoaded(ctx context.Context, loaded *rollout
 		return r.handleDeletion(ctx, &ro)
 	}
 
-	if ro.Spec.Paused {
-		ro.Status.Phase = rolloutsv1alpha1.RolloutPhasePaused
-		if err := r.patchStatus(ctx, &ro); err != nil {
-			return ctrl.Result{}, err
-		}
-		r.publishRolloutEvent(ctx, &ro)
-		return ctrl.Result{}, nil
-	}
-
 	// Latch abort state durably from the annotation; clear only when the
 	// annotation is removed AND the pod template has changed.
 	r.latchAbort(&ro)
+
+	if waiting, result, err := r.reconcilePause(ctx, &ro); waiting || err != nil {
+		return result, err
+	}
 
 	if err := r.applyDefaults(&ro); err != nil {
 		return ctrl.Result{}, fmt.Errorf("applying defaults: %w", err)

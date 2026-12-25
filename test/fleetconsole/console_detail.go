@@ -200,10 +200,8 @@ func driftedFields(include bool, path, desired, live string) []*paprikav1.Drifte
 }
 
 // GetRolloutHold reports a hold on the applications the seed leaves blocked
-// behind a manual gate. The mutations that place and lift a hold stay
-// unimplemented in every mode (see the mutation note in console.go), so this is
-// a hold placed by something other than the console, which is exactly the case
-// an operator most needs the badge for.
+// behind a manual gate. It is a hold placed by something other than the
+// console, which is exactly the case an operator most needs the badge for.
 func (c *consoleServer) GetRolloutHold(
 	ctx context.Context,
 	req *connect.Request[paprikav1.GetRolloutHoldRequest],

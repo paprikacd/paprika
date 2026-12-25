@@ -38,6 +38,7 @@ func TestFleetCapabilitiesNilAuthorizerAcceptsActualCandidates(t *testing.T) {
 		fleet.CapabilityReleaseRollback,
 		fleet.CapabilityGateApprove,
 		fleet.CapabilityPipelineRetry,
+		fleet.CapabilityRolloutHold,
 		fleet.CapabilityResourcePatch,
 		fleet.CapabilityDriftIgnore,
 	}
@@ -91,6 +92,7 @@ func TestFleetCapabilitiesIntersectsAuthorizedProjectsByFullIdentity(t *testing.
 		fleet.CapabilityApplicationSync,
 		fleet.CapabilityReleaseRollback,
 		fleet.CapabilityGateApprove,
+		fleet.CapabilityRolloutHold,
 		fleet.CapabilityResourcePatch,
 		fleet.CapabilityDriftIgnore,
 	}, scope.SortedCapabilities(projects[1]))
@@ -138,6 +140,7 @@ func TestFleetCapabilitiesRemainNamespacedAcrossMixedGrants(t *testing.T) {
 	require.Equal(t, []fleet.Capability{
 		fleet.CapabilityApplicationSync,
 		fleet.CapabilityPipelineRetry,
+		fleet.CapabilityRolloutHold,
 		fleet.CapabilityResourcePatch,
 		fleet.CapabilityDriftIgnore,
 	}, scope.SortedCapabilities(projectA))
