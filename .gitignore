@@ -56,3 +56,9 @@ __pycache__/
 
 # Local deploy settings (task deploy): holds PAPRIKA_DEPLOY_KUBECONFIG only; never commit.
 .env.deploy
+
+# Exported coding-agent sessions can hold tokens, logs and local paths; never commit them.
+/kimi-export-session_*
+/session-ses_*.md
+/session_*.zip
+*.pid
