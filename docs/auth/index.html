@@ -190,7 +190,9 @@ command turns this response into explicit relogin guidance.</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 8"><code class="language-sh">paprika --token &quot;${PAPRIKA_TOKEN}&quot; apps list
 </code></pre></div>
 <h2 id="authorization">Authorization</h2>
-<p>Paprika classifies <code>List*</code> and <code>Get*</code> RPCs as <code>read</code>; other RPCs are generally
+<p>Each API method declares the permission it needs in
+<code>internal/api/auth/permissions.go</code>, with the action and resource your rules are
+matched against. Most <code>List*</code> and <code>Get*</code> RPCs are <code>read</code> and most others are
 <code>write</code>. <code>write</code> permission implies <code>read</code>, and <code>admin</code> implies every action.
 Resources include <code>applications</code>, <code>pipelines</code>, <code>releases</code>, <code>stages</code>,
 <code>templates</code>, <code>artifacts</code>, and <code>rollouts</code>. <code>agents</code> is the access people have
