@@ -205,9 +205,9 @@ func TestConsoleReadStubsReportNotConfiguredWithZeroedNumerics(t *testing.T) {
 					&paprikav1.GetApplicationLifecycleRequest{Namespace: "tenant", Name: "checkout"},
 				)))
 			},
-			// Lifecycle phases carry LifecyclePhaseState, not DataState: the
-			// control plane does not know the phases yet, which is UNKNOWN rather
-			// than NOT_CONFIGURED.
+			// Lifecycle phases carry LifecyclePhaseState, not DataState: a server
+			// that can't read its records knows none of them, which is UNKNOWN
+			// rather than NOT_CONFIGURED.
 			wantNotConfigured: 0,
 		},
 		"GetRolloutHold": {

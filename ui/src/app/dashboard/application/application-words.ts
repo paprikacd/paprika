@@ -80,7 +80,7 @@ export const LIFECYCLE_LABELS: Record<number, string> = {
 export function lifecycleStateLabel(state: LifecyclePhaseState): string {
   switch (state) {
     case LifecyclePhaseState.NOT_APPLICABLE:
-      return "Not needed"
+      return "Not used"
     case LifecyclePhaseState.PENDING:
       return "Still to come"
     case LifecyclePhaseState.RUNNING:

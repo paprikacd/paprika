@@ -571,6 +571,7 @@ func fleetApplicationResultToProto(result *fleet.ApplicationQueryResult) *paprik
 		ObservabilityConnection:      fleetConnectionToProto(summary.ObservabilityConnection),
 		BlockedGateCount:             summary.BlockedGateCount,
 		LastTransitionUnixMs:         summary.LastTransitionUnixMS,
+		Lifecycle:                    lifecycleVectorToProto(summary.Lifecycle),
 		AttentionLabel:               summary.AttentionLabel,
 		AttentionDetail:              summary.AttentionDetail,
 		AttentionResource:            summary.AttentionResource,

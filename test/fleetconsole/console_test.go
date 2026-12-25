@@ -61,7 +61,6 @@ func TestDataSourceModesSelectExactlyTheDocumentedClasses(t *testing.T) {
 		paprikav1.DataClass_DATA_CLASS_COMMIT_METADATA,
 		paprikav1.DataClass_DATA_CLASS_OWNERSHIP,
 		paprikav1.DataClass_DATA_CLASS_DRIFT_DETAIL,
-		paprikav1.DataClass_DATA_CLASS_LIFECYCLE,
 	}
 
 	for _, testCase := range []struct {
@@ -77,6 +76,10 @@ func TestDataSourceModesSelectExactlyTheDocumentedClasses(t *testing.T) {
 			t.Parallel()
 
 			byClass := dataSourceStates(t, newTestService(t, testCase.mode, 24))
+			// Worked out from the control plane's own records, so every install
+			// has it, whatever else it collects.
+			lifecycle := byClass[paprikav1.DataClass_DATA_CLASS_LIFECYCLE]
+			require.Equal(t, paprikav1.DataState_DATA_STATE_OK, lifecycle.GetState())
 			for _, class := range testCase.wantOK {
 				source := byClass[class]
 				require.Equal(t, paprikav1.DataState_DATA_STATE_OK, source.GetState(), class.String())

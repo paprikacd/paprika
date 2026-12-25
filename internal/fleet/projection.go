@@ -98,6 +98,7 @@ func projectApplication(input *projectionInput) (ApplicationSummary, ProjectionR
 	)
 	result.ProjectionErrorCount += optionalResult.ProjectionErrorCount
 
+	lifecycle := LifecycleRecords{Application: app}
 	currentRelease, releaseFound, releaseAmbiguous := findCurrentRelease(app, input.releases)
 	if releaseAmbiguous {
 		result.ProjectionErrorCount++
@@ -106,9 +107,13 @@ func projectApplication(input *projectionInput) (ApplicationSummary, ProjectionR
 			result.ProjectionErrorCount++
 		} else {
 			summary.ReleaseState = mapReleaseState(currentRelease.Status.Phase)
-			projectCurrentRollout(&summary, &result, app, currentRelease, input.rollouts)
+			lifecycle.Release = currentRelease
+			lifecycle.Rollout = projectCurrentRollout(&summary, &result, app, currentRelease, input.rollouts)
 		}
 	}
+
+	steps := DeriveLifecycle(lifecycle)
+	summary.Lifecycle = steps.Vector()
 
 	summary.CurrentStage = app.Status.CurrentStage
 	if summary.CurrentStage == "" && releaseFound && !releaseAmbiguous && validReleaseAssociation(currentRelease, app) {
@@ -601,29 +606,32 @@ func mapReleaseState(phase pipelinesv1alpha1.ReleasePhase) ReleaseState {
 	}
 }
 
+// projectCurrentRollout puts the release's rollout on the summary and returns it,
+// or nil when there is none that can be trusted.
 func projectCurrentRollout(
 	summary *ApplicationSummary,
 	result *ProjectionResult,
 	app *pipelinesv1alpha1.Application,
 	release *pipelinesv1alpha1.Release,
 	rollouts []*rolloutsv1alpha1.Rollout,
-) {
+) *rolloutsv1alpha1.Rollout {
 	if release.Status.RolloutRef == "" {
-		return
+		return nil
 	}
 	current, ambiguous := findCurrentRollout(release, rollouts)
 	if ambiguous {
 		result.ProjectionErrorCount++
-		return
+		return nil
 	}
 	if current == nil {
-		return
+		return nil
 	}
 	if !validRolloutAssociation(current, app, release) {
 		result.ProjectionErrorCount++
-		return
+		return nil
 	}
 	summary.RolloutState = mapRolloutState(current.Status.Phase)
+	return current
 }
 
 func findCurrentRollout(
