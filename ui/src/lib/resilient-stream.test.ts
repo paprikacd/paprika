@@ -386,7 +386,7 @@ describe("ResilientStream", () => {
   it("explicitly calls reader.return() on stop() to release underlying iterators and streams", async () => {
     const { session } = makeSession()
     const returnSpy = vi.fn(async () => ({ value: undefined as unknown as { seq: number }, done: true as const }))
-    let pushNext: ((val: { seq: number }) => void) | null = null
+    const push: { next?: (val: { seq: number }) => void } = {}
 
     const handle = createResilientStream<{ seq: number }>({
       session,
@@ -399,7 +399,7 @@ describe("ResilientStream", () => {
                 return Promise.reject(new DOMException("Aborted", "AbortError"))
               }
               return new Promise((resolve, reject) => {
-                pushNext = (val) => resolve({ value: val, done: false })
+                push.next = (val) => resolve({ value: val, done: false })
                 signal.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), {
                   once: true,
                 })
@@ -413,7 +413,7 @@ describe("ResilientStream", () => {
     })
 
     handle.start()
-    pushNext?.({ seq: 1 })
+    push.next?.({ seq: 1 })
     await vi.advanceTimersByTimeAsync(0)
     expect(handle.getStatus()).toBe("live")
 

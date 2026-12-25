@@ -28,7 +28,7 @@ python -m pip install -r hack/agent37-node/requirements-telemetry.txt
 export PAPRIKA_NODE_OTLP_ENDPOINT=http://127.0.0.1:4318
 ```
 
-Run the [hosted lifecycle or attach command](local-sandbox.md#sailbox-worker-nodes) in that environment. Use HTTPS for a remote Collector, and configure any Collector authentication on the host. Leaving the endpoint unset preserves the dependency-free bridge and its existing metrics stream. With tracing enabled, `deployment-receipt.json` contains a W3C `traceparent` at the root and for each rollout step. The 32 hex characters after `00-` are the trace ID.
+Run the [hosted lifecycle or attach command](compute-console.md) in that environment. Use HTTPS for a remote Collector, and configure any Collector authentication on the host. Leaving the endpoint unset preserves the dependency-free bridge and its existing metrics stream. With tracing enabled, `deployment-receipt.json` contains a W3C `traceparent` at the root and for each rollout step. The 32 hex characters after `00-` are the trace ID.
 
 ## Omega HA and the Paprika tenant
 

@@ -280,7 +280,7 @@ Integrate with existing `Pipeline` only via an explicit optional sandbox executo
 
 ### P5 worker reliability backlog
 
-- [x] Run multiple containers on one Agent37 worker with Micropod. The hosted template revision 3 test scaled from one to three Ready replicas, rolled forward and back, and confirmed container and VM cleanup. See the [worker acceptance procedure](../guides/local-sandbox.md#micropod-as-the-node-runtime).
+- [x] Run multiple containers on one Agent37 worker with Micropod. The hosted template revision 3 test scaled from one to three Ready replicas, rolled forward and back, and confirmed container and VM cleanup. See the [worker acceptance procedure](../guides/compute-console.md).
 - [x] Keep publishing peer Pod readiness when a Node or Pod status write races another Kubernetes update. Confirm cleanup of terminating Pods by UID and tolerate a concurrent deletion or replacement. Verified against a private Kubernetes API with Micropod.
 - [x] Recover after a lost worker reply or a planned bridge restart. The local fault-injection run lost the reply after a guest mutation, then recovered all three original container IDs. Restarting the bridge preserved those IDs, and explicit drain emptied its inventory.
 - [x] Run Go build, changed-package lint and Next.js Jobs on a Boat worker using native Micropod caches. Verify reuse in fresh containers and capture cache and volume startup spans. [Benchmark](../guides/compute-console.md#boat-benchmark-on-5-december-2026)

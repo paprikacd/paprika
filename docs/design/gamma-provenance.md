@@ -24,12 +24,9 @@ no Gamma source, build output, font, icon, or asset is imported.
 | --- | --- | --- |
 | MorphTabs | [`ui/src/components/ui/morph-tabs.tsx`](../../ui/src/components/ui/morph-tabs.tsx) | Application detail and resource-inspector tabs: measured moving underline, roving tabindex, Arrow/Home/End selection, directional 180ms panel reveal |
 | CopyField | [`ui/src/components/ui/copy-field.tsx`](../../ui/src/components/ui/copy-field.tsx) | Source identifiers: read-only value, 22px copy control, success check, retryable failure, polite live announcement |
-| EmptyState | [`ui/src/components/ui/empty-state.tsx`](../../ui/src/components/ui/empty-state.tsx) | Sync & diff workbench and resource-inspector no-diff state: context sentence plus one action, never invented data |
 | BreadcrumbTrail | [`ui/src/components/ui/breadcrumb-trail.tsx`](../../ui/src/components/ui/breadcrumb-trail.tsx) | Application, pipeline, and rollout detail ancestry: wrapping crumbs, linked scope, `aria-current="page"` on the current record |
 | ActionMenu | [`ui/src/components/ui/action-menu.tsx`](../../ui/src/components/ui/action-menu.tsx) | Rollouts table row actions: one visible trigger per row, grouped entries, danger state, arrow/Home/End walking that skips disabled entries |
-| SplitButton | [`ui/src/components/ui/split-button.tsx`](../../ui/src/components/ui/split-button.tsx) | Rollout detail actions: `Promote to X%` stays one click away, Hold/Resume and Abort & roll back live behind the fused toggle, viewport-clamped panel |
 | SearchField | [`ui/src/components/ui/search-field.tsx`](../../ui/src/components/ui/search-field.tsx) | Console header fleet search: labelled native search input, clear action that returns focus to the field, optional explicit search on Enter |
-| DisclosureStack | [`ui/src/components/ui/disclosure-stack.tsx`](../../ui/src/components/ui/disclosure-stack.tsx) | Application detail gates: pending gates start open, settled ones collapse to a summary row, panels stay in the DOM so `aria-controls` always resolves |
 | Tooltip | [`ui/src/components/ui/tooltip.tsx`](../../ui/src/components/ui/tooltip.tsx) | Truncated values that need their full text: the observability provider endpoint, the console's polling cadence. Hover opens after a delay, focus opens at once, Escape closes it without moving focus |
 | QuickCommand | [`ui/src/components/ui/quick-command.tsx`](../../ui/src/components/ui/quick-command.tsx) | The console's command palette: one search field, grouped results, a roving selection, and ⌘/Ctrl K from anywhere. The fleet index answers the application half; the console's own pages are always offered |
 | ResizablePanes | [`ui/src/components/ui/resizable-panes.tsx`](../../ui/src/components/ui/resizable-panes.tsx) | The application detail split: a focusable separator that states the ratio, moves with the arrow keys or a pointer drag, clamps between bounds, and remembers the operator's rail width |
@@ -41,16 +38,16 @@ name when the dense rail truncates it. The diff and inspector empty states
 carry the same rule as the boards: a missing source is hidden or explained, not
 filled with a plausible zero.
 
-ActionMenu and SplitButton share one keyboard contract
+ActionMenu keeps one keyboard contract
 ([`ui/src/components/ui/menu-behaviour.ts`](../../ui/src/components/ui/menu-behaviour.ts)):
 the trigger owns the panel, Enter/Space/ArrowDown opens and focuses the first
 enabled entry, ArrowUp/ArrowDown walk it, Home/End jump, Escape and Tab close
 and return focus to the trigger, a pointer landing outside closes without
 stealing focus, and a printable key selects the entry whose hint it matches.
 That last rule is why a shortcut hint is only rendered where it actually
-works. Neither menu is a home for a single action or an object's primary
+works. The menu is no home for a single action or an object's primary
 decision: Promote stays a visible control in both rollout surfaces, and only
-secondary or destructive work moves behind the toggle or the row trigger.
+secondary or destructive work moves behind the row trigger.
 
 The Tooltip is an annotation, not a panel: it names a truncated value or a
 piece of console vocabulary, opens on hover after a delay and at once on
