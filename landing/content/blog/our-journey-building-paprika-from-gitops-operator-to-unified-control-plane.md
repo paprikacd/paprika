@@ -4,7 +4,7 @@ Paprika did not start out as an attempt to build an all-in-one platform. It star
 
 Over dozens of releases and months of dogfooding Paprika against our own live VKE cluster (`omega`), every major subsystem in Paprika grew directly out of an operational gap we hit in production. This is the honest engineering story of how a focused Kubernetes operator evolved into a unified delivery, streaming, and observability control plane—including the architectural bets that paid off and the profiling battles that kept it lean.
 
-<Focus eyebrow="Try what we built" badge="39 dashboards · 36 chart types" title="Explore Paprika Insights in the live Demo Explorer" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-control-plane" cta="Open Demo Explorer">
+<Focus eyebrow="Try what we built" badge="27 dashboards · 36 chart types" title="Explore Paprika Insights in the live Demo Explorer" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-control-plane" cta="Open Demo Explorer">
 Inspect the real Insights console running in fixture mode in your browser—or follow the five-step captured Fleet console tour to see an Application from inventory to pod logs.
 </Focus>
 

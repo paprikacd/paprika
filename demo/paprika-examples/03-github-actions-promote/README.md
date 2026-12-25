@@ -10,7 +10,7 @@ Copy [workflow.yaml](./workflow.yaml) into `.github/workflows/deliver.yaml` and 
 
 ```text
 # 1. Immutable image pushed as ghcr.io/<org>/<app>@sha256:<digest>
-# 2. paprika apps sync orders --revision <git-sha>
+# 2. paprika apps sync orders -n prod starts a sync of the revision the Application names
 # 3. paprika releases list -n prod shows pinned revision and Healthy phase
 ```
 
@@ -18,8 +18,10 @@ Copy [workflow.yaml](./workflow.yaml) into `.github/workflows/deliver.yaml` and 
 
 ```sh
 # Supply an unreachable commit SHA to verify immutable release pinning fails closed:
-paprika apps sync orders --revision 0000000000000000000000000000000000000000
-# Expected: non-zero exit with "remote has no such commit"; previous Healthy release remains live.
+kubectl -n prod patch applications.pipelines.paprika.io orders --type merge \
+  -p '{"spec":{"source":{"revision":"0000000000000000000000000000000000000000"}}}'
+paprika apps get orders -n prod
+# Expected: the source fails to resolve with "the remote has no such commit" and the previous Healthy release stays live.
 ```
 
 ## Teardown

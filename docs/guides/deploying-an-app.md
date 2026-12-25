@@ -23,10 +23,12 @@ metadata:
 spec:
   source:
     type: git
-    git:
-      repoUrl: https://github.com/example-org/checkout-api.git
-      revision: main
-      path: deploy/helm
+    repoUrl: https://github.com/example-org/checkout-api.git
+    revision: main
+    path: deploy/helm
+  stages:
+    - name: prod
+      ring: 1
   strategy: Rolling
   syncPolicy: Auto
   syncOptions:
@@ -49,8 +51,8 @@ Apply the manifest or create it directly from the CLI or web console:
 
 ```sh
 kubectl apply -f checkout-api.yaml
-# Or watch the live status from the Paprika CLI
-paprika apps get checkout-api -n prod-checkout --watch
+# Start a sync from the Paprika CLI and watch it to the end
+paprika apps sync checkout-api -n prod-checkout --watch
 ```
 
 ## Step 2: How Paprika pins and renders your first Release
@@ -67,7 +69,7 @@ After apply completes, verify four concrete signals in the **Application** conso
 
 <Steps>
 <Step title="Confirm the active pinned Release SHA">
-Inspect `status.currentRelease` and verify the resolved commit SHA matches the intended revision in Git.
+Inspect `status.revision` and verify the resolved commit SHA matches the intended revision in Git.
 </Step>
 <Step title="Confirm zero desired-state drift">
 Check `status.outOfSync == 0` alongside `status.health == Healthy`. Remember that health and drift answer separate questions: a healthy service can still carry manual `kubectl edit` drift.

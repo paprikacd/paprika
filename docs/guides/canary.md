@@ -153,7 +153,6 @@ analysis:
   checks:
     - type: http
       url: http://my-app-canary/metrics
-      method: GET
       httpHeaders:
         Accept: application/json
       successThreshold: "95"
@@ -350,10 +349,10 @@ metadata:
   name: checkout-api
   namespace: payments
 spec:
+  # Deployment to take the pod template from. Leave the name out to use the template below.
+  target:
+    kind: Deployment
   replicas: 3
-  selector:
-    matchLabels:
-      app: checkout-api
   template:
     metadata:
       labels:

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Validates all runnable examples in demo/paprika-examples/ (#250):
 // Ensures pinned versions, expected outputs, failure injection, teardown steps,
-// and valid manifest metadata are present across all 4 examples.
+// and valid manifest metadata are present across all 4 examples. Whether the cluster would accept the
+// manifests, and whether the CLI has the commands, is checked by TestPublishedSamplesApply
+// (internal/cicontract) and TestDocumentedCommandsExist (cmd/paprika).
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -12,7 +14,7 @@ const examples = [
   { dir: "01-kind-gitops-drift", manifest: "application.yaml", kind: "Application" },
   { dir: "02-canary-istio-rollback", manifest: "stage-canary.yaml", kind: "Stage" },
   { dir: "03-github-actions-promote", manifest: "workflow.yaml", kind: "Build Promote Verify" },
-  { dir: "04-multi-cluster-recovery", manifest: "stages.yaml", kind: "Stage" },
+  { dir: "04-multi-cluster-recovery", manifest: "stages.yaml", kind: "Application" },
 ];
 
 for (const ex of examples) {

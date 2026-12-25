@@ -6,6 +6,7 @@
 
 ```sh
 kind create cluster --name paprika-ex01 --image kindest/node:v1.31.2
+# Install Paprika first: docs/getting-started.md, "Install the operator".
 kubectl create namespace paprika-demo
 kubectl apply -f demo/paprika-examples/01-kind-gitops-drift/application.yaml
 ```
@@ -22,7 +23,7 @@ application.pipelines.paprika.io/checkout-demo created
 
 ```sh
 # Mutate live replicas out-of-band to trigger drift detection without killing workload availability:
-kubectl -n paprika-demo scale deployment/checkout-demo --replicas=1
+kubectl -n paprika-demo scale deployment -l app.kubernetes.io/name=demo-app --replicas=1
 # Expected: Workload health stays Healthy (1/1 ready) while sync status reports OutOfSync.
 paprika apps get checkout-demo -n paprika-demo
 ```

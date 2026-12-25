@@ -6,4 +6,13 @@ metadata:
     app.kubernetes.io/managed-by: kustomize
   name: application-sample
 spec:
-  # TODO(user): Add fields here
+  # The demo chart that ships inside the Paprika image.
+  source:
+    type: helm
+    chart:
+      path: /charts/demo-app
+  stages:
+  - name: dev
+    ring: 1
+  strategy: Rolling
+  syncPolicy: Auto

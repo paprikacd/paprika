@@ -122,8 +122,12 @@ Every tagged release publishes a versioned OCI Helm chart to GitHub Container Re
 helm install paprika oci://ghcr.io/paprikacd/charts/paprika \
   --version <VERSION> \
   --namespace paprika-system \
-  --create-namespace
+  --create-namespace \
+  --set manager.image.repository=ghcr.io/paprikacd/paprika
 ```
+
+Put a number from the [releases page](https://github.com/paprikacd/paprika/releases) where it says `<VERSION>`, without
+the `v`. The published server image runs on `linux/amd64` nodes.
 
 See the [getting started guide](docs/getting-started.md) to configure authentication, enable the Observability Gateway and Insights workspace, and deploy your first `Application`.
 

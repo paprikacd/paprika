@@ -59,7 +59,7 @@ rows:
 Preview exact diffs against your live Paprika server before writing anything, then apply atomically with exact ETags and optional managed ownership locks:
 
 ```sh
-paprika insights convert checkout.yaml --to json
+paprika-insights convert checkout.yaml --to json
 paprika insights plan ./dashboards/
 paprika insights apply ./dashboards/ --source git:platform-dashboards
 ```

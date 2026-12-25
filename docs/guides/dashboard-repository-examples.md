@@ -1,8 +1,8 @@
 # Paprika Insights dashboard examples
 
-Explore **39 interactive dashboards** and **36 chart types** directly in your browser without deploying a cluster. The public Demo Explorer runs the real Paprika Insights console against deterministic sample data—tooltips, variables, drag-zoom, Compact mode, Explore, and Dashboard-as-Code all work identically to a cluster installation.
+Explore **27 interactive dashboards** and **36 chart types** directly in your browser without deploying a cluster. The public Demo Explorer runs the real Paprika Insights console against deterministic sample data—tooltips, variables, drag-zoom, Compact mode, Explore, and Dashboard-as-Code all work identically to a cluster installation.
 
-<Focus eyebrow="Interactive Demo Explorer" badge="39 dashboards · 36 chart types" title="Try Paprika Insights live in your browser" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service" cta="Launch Demo Explorer">
+<Focus eyebrow="Interactive Demo Explorer" badge="27 dashboards · 36 chart types" title="Try Paprika Insights live in your browser" href="https://paprikacd.github.io/paprika/demo/dashboard/insights/?example=1&dashboard=example-paprika-storefront-service" cta="Launch Demo Explorer">
 Every example runs locally in your browser on labelled sample fixtures—no sign-in required and no network requests leave your machine. Open any dashboard below to inspect panels, switch variables, drag-zoom time windows, or copy JSON, YAML, TypeScript, and Terraform snippets.
 </Focus>
 
