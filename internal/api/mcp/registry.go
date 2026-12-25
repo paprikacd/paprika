@@ -9,6 +9,7 @@ import (
 
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 )
 
@@ -27,9 +28,11 @@ type Tool struct {
 	Destructive  bool
 	InputSchema  json.RawMessage
 	OutputSchema json.RawMessage
-	Meta         sdkmcp.Meta
-	Icons        []sdkmcp.Icon
-	Invoke       InvokeFunc
+	// Permission is filled in by Register from toolPermissions when empty.
+	Permission auth.Permission
+	Meta       sdkmcp.Meta
+	Icons      []sdkmcp.Icon
+	Invoke     InvokeFunc
 }
 
 // Registry holds the tools exposed over MCP.
@@ -42,6 +45,12 @@ func NewRegistry() *Registry {
 }
 
 func (r *Registry) Register(t Tool) error { //nolint:gocritic
+	if t.Permission == "" {
+		t.Permission = toolPermissions[t.Name]
+	}
+	if err := checkToolPermission(&t); err != nil {
+		return err
+	}
 	switch {
 	case t.Name == "":
 		return errors.New("tool name is required")
@@ -58,6 +67,21 @@ func (r *Registry) Register(t Tool) error { //nolint:gocritic
 		return fmt.Errorf("tool %q already registered", t.Name)
 	}
 	r.tools[t.Name] = t
+	return nil
+}
+
+// checkToolPermission refuses a tool that declares no permission, or one whose
+// scope and permission disagree about whether it changes anything.
+func checkToolPermission(t *Tool) error {
+	if t.Name == "" || !isKnownScope(t.Scope) {
+		return nil // Register reports these itself.
+	}
+	if t.Permission == "" {
+		return fmt.Errorf("tool %q: add the permission it needs to toolPermissions", t.Name)
+	}
+	if changes := t.Scope == ScopeWrite || t.Scope == ScopeInsightsWrite; changes == t.Permission.ReadOnly() {
+		return fmt.Errorf("tool %q: scope %q and permission %q disagree about whether it changes anything", t.Name, t.Scope, t.Permission)
+	}
 	return nil
 }
 

@@ -779,7 +779,7 @@ func TestClassify(t *testing.T) {
 	assert.Equal(t, ResourceApplications, resource)
 
 	action, _ = classify("/paprika.v1.PaprikaService/InvestigateAndSyncApplication")
-	assert.Equal(t, ActionWrite, action, "unknown RPCs must not inherit the exact read exception")
+	assert.Equal(t, ActionWrite, action, "an undeclared RPC must not read as harmless")
 }
 
 func TestNamespaceFromRequest(t *testing.T) {
@@ -805,6 +805,14 @@ func TestInterceptor_Disabled(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, resp)
 }
+
+// procedureRequest is a request that arrived for a procedure.
+type procedureRequest struct {
+	connect.AnyRequest
+	procedure string
+}
+
+func (r procedureRequest) Spec() connect.Spec { return connect.Spec{Procedure: r.procedure} }
 
 func TestInterceptor_BasicAuth(t *testing.T) {
 	t.Parallel()
@@ -834,8 +842,12 @@ func TestInterceptor_BasicAuth(t *testing.T) {
 	ctx := WithRequest(context.Background(), req)
 
 	ns := testNS
-	_, err = wrapped(ctx, connect.NewRequest(&paprikav1.ListApplicationsRequest{Namespace: &ns}))
+	call := connect.NewRequest(&paprikav1.ListApplicationsRequest{Namespace: &ns})
+	_, err = wrapped(ctx, procedureRequest{call, v1connect.PaprikaServiceListApplicationsProcedure})
 	require.NoError(t, err)
+
+	_, err = wrapped(ctx, procedureRequest{call, "/paprika.v1.PaprikaService/NotDeclared"})
+	assert.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err), "a method without a permission is refused, whatever the rules allow")
 }
 
 func TestInterceptor_Unauthenticated(t *testing.T) {

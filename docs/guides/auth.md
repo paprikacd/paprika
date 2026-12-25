@@ -167,7 +167,9 @@ paprika --token "${PAPRIKA_TOKEN}" apps list
 
 ## Authorization
 
-Paprika classifies `List*` and `Get*` RPCs as `read`; other RPCs are generally
+Each API method declares the permission it needs in
+`internal/api/auth/permissions.go`, with the action and resource your rules are
+matched against. Most `List*` and `Get*` RPCs are `read` and most others are
 `write`. `write` permission implies `read`, and `admin` implies every action.
 Resources include `applications`, `pipelines`, `releases`, `stages`,
 `templates`, `artifacts`, and `rollouts`. `agents` is the access people have
