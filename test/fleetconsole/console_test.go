@@ -199,12 +199,11 @@ func TestGetPipelineRunRefusesUnknownAndCrossNamespaceNames(t *testing.T) {
 	}
 }
 
-// TestMutationsStayRefusedInEveryMode: --data-sources selects what is readable
-// and must never grant a write. The RPCs that are still stubs keep refusing
-// with CodeUnimplemented in every mode; the implemented mutations must behave
-// exactly like production (validation/authz errors, never a fabricated
+// TestMutationsAnswerLikeProductionInEveryMode: --data-sources selects what is
+// readable and must never grant a write. The mutations must behave exactly like
+// production (validation, authorization and state errors, never a fabricated
 // refusal) so the fixture can't drift from the real contract.
-func TestMutationsStayRefusedInEveryMode(t *testing.T) {
+func TestMutationsAnswerLikeProductionInEveryMode(t *testing.T) {
 	t.Parallel()
 
 	for _, mode := range []dataSourceMode{dataSourcesNone, dataSourcesRealistic, dataSourcesAll} {
@@ -214,19 +213,11 @@ func TestMutationsStayRefusedInEveryMode(t *testing.T) {
 			service := newTestService(t, mode, 12)
 			namespace := fixtureNamespace(0)
 			name := fixtureApplicationName(0)
-			stubbed := map[string]error{}
-			_, stubbed["HoldRollout"] = service.HoldRollout(t.Context(),
-				connect.NewRequest(&paprikav1.HoldRolloutRequest{Namespace: namespace, Name: name}))
-			_, stubbed["ResumeRollout"] = service.ResumeRollout(t.Context(),
-				connect.NewRequest(&paprikav1.ResumeRolloutRequest{Namespace: namespace, Name: name}))
-			for rpc, err := range stubbed {
-				require.Error(t, err, rpc)
-				require.Equal(t, connect.CodeUnimplemented, connect.CodeOf(err), rpc)
-			}
-
-			// Implemented mutations are live now — the fixture must answer
-			// like production, i.e. validation/authz errors, not refusal.
 			implemented := map[string]error{}
+			_, implemented["HoldRollout"] = service.HoldRollout(t.Context(),
+				connect.NewRequest(&paprikav1.HoldRolloutRequest{Namespace: namespace, Name: name}))
+			_, implemented["ResumeRollout"] = service.ResumeRollout(t.Context(),
+				connect.NewRequest(&paprikav1.ResumeRolloutRequest{Namespace: namespace, Name: name}))
 			_, implemented["IgnoreDriftedField"] = service.IgnoreDriftedField(t.Context(),
 				connect.NewRequest(&paprikav1.IgnoreDriftedFieldRequest{Namespace: namespace, Name: name}))
 			_, implemented["ApplyResourcePatch"] = service.ApplyResourcePatch(t.Context(),

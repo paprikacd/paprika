@@ -29,6 +29,9 @@ var fleetCapabilityGrants = [...]fleetCapabilityGrant{
 			// affordance bits the console gates their buttons on.
 			fleet.CapabilityResourcePatch,
 			fleet.CapabilityDriftIgnore,
+			// HoldRollout and ResumeRollout authorize write on the application
+			// that owns the rollout.
+			fleet.CapabilityRolloutHold,
 		},
 	},
 	{

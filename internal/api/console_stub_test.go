@@ -216,8 +216,8 @@ func TestConsoleReadStubsReportNotConfiguredWithZeroedNumerics(t *testing.T) {
 					&paprikav1.GetRolloutHoldRequest{Namespace: "tenant", Name: "checkout"},
 				)))
 			},
-			// A hold carries no DataState: "not held" is literally true while
-			// holds are unimplemented, so there is nothing to degrade.
+			// A hold carries no DataState: a rollout that can't be read isn't
+			// held by anyone, so there is nothing to degrade.
 			wantNotConfigured: 0,
 		},
 	}
@@ -236,40 +236,6 @@ func TestConsoleReadStubsReportNotConfiguredWithZeroedNumerics(t *testing.T) {
 				require.Equal(t, uint64(consoleStubGeneration), response.Get(generation).Uint(),
 					"a stub must report the snapshot generation it authorized against")
 			}
-		})
-	}
-}
-
-func TestConsoleMutationStubsRefuseInsteadOfReportingSuccess(t *testing.T) {
-	t.Parallel()
-
-	tests := map[string]struct {
-		call func(context.Context, *PaprikaServer) (proto.Message, error)
-	}{
-		"HoldRollout": {
-			call: func(ctx context.Context, server *PaprikaServer) (proto.Message, error) {
-				return consoleStubMessage(server.HoldRollout(ctx, connect.NewRequest(
-					&paprikav1.HoldRolloutRequest{Namespace: "tenant", Name: "checkout", Reason: "incident"},
-				)))
-			},
-		},
-		"ResumeRollout": {
-			call: func(ctx context.Context, server *PaprikaServer) (proto.Message, error) {
-				return consoleStubMessage(server.ResumeRollout(ctx, connect.NewRequest(
-					&paprikav1.ResumeRolloutRequest{Namespace: "tenant", Name: "checkout"},
-				)))
-			},
-		},
-	}
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			server := consoleStubServer(t)
-			message, err := test.call(context.Background(), server)
-			require.Equal(t, connect.CodeUnimplemented, connect.CodeOf(err),
-				"a mutation that changed nothing must never be mistakable for one that succeeded")
-			require.Nil(t, message, "a refused mutation must not carry a response body")
-			require.ErrorContains(t, err, name, "the refusal must name the RPC that refused")
 		})
 	}
 }

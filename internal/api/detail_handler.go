@@ -207,40 +207,6 @@ func (s *PaprikaServer) GetApplicationLifecycle(
 	}), nil
 }
 
-// GetRolloutHold reports the absence of a hold. That is literally true while
-// holds are unimplemented, and the console still gates the Hold and Resume
-// affordances on FLEET_CAPABILITY_ROLLOUT_HOLD rather than on this response.
-func (s *PaprikaServer) GetRolloutHold(
-	ctx context.Context,
-	req *connect.Request[paprikav1.GetRolloutHoldRequest],
-) (*connect.Response[paprikav1.GetRolloutHoldResponse], error) {
-	if req == nil || req.Msg == nil {
-		return nil, fleetInvalidArgument("request is required")
-	}
-	if err := s.beginObjectScopedStub(ctx, req.Msg.Namespace, req.Msg.Name, "name"); err != nil {
-		return nil, err
-	}
-	return connect.NewResponse(&paprikav1.GetRolloutHoldResponse{
-		Hold: &paprikav1.RolloutHold{},
-	}), nil
-}
-
-// HoldRollout refuses instead of reporting a hold it did not place.
-func (s *PaprikaServer) HoldRollout(
-	_ context.Context,
-	_ *connect.Request[paprikav1.HoldRolloutRequest],
-) (*connect.Response[paprikav1.HoldRolloutResponse], error) {
-	return nil, detailNotImplemented("HoldRollout")
-}
-
-// ResumeRollout refuses instead of reporting a resume it did not perform.
-func (s *PaprikaServer) ResumeRollout(
-	_ context.Context,
-	_ *connect.Request[paprikav1.ResumeRolloutRequest],
-) (*connect.Response[paprikav1.ResumeRolloutResponse], error) {
-	return nil, detailNotImplemented("ResumeRollout")
-}
-
 // IgnoreDriftedField adds or removes scoped ignoreDifferences rules on the
 // Application (Argo CD's ignore-differences management). Rules match on
 // group/kind/name/resource_namespace and carry the operator's reason and
@@ -736,13 +702,4 @@ func detailUnknownLifecycle(namespace, name string) *paprikav1.ApplicationLifecy
 		Application: &paprikav1.FleetObjectKey{Namespace: namespace, Name: name},
 		Phases:      phases,
 	}
-}
-
-// detailNotImplemented refuses a mutation this control plane cannot perform yet.
-// CodeUnimplemented plus an explicit "no change was made" is the contract: a
-// stub must never be mistakable for a completed action.
-func detailNotImplemented(rpc string) error {
-	return connect.NewError(connect.CodeUnimplemented, fmt.Errorf(
-		"%s is not implemented on this control plane; no change was made", rpc,
-	))
 }

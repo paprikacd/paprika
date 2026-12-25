@@ -533,8 +533,8 @@ bound to the principal, tool, and arguments and are single-use.
 `sync_application` requests reconciliation of the configured source; it does not
 upload a new manifest or image. Re-read state after every write and verify
 release/rollout completion, resource health/sync, and checks before reporting
-deployment success. Registered hold/resume tools currently report unimplemented;
-their presence in discovery does not imply they changed a rollout.
+deployment success. `hold_rollout` and `resume_rollout` act on `Rollout`
+resources; see [holding a rollout](canary.md#holding-a-rollout).
 
 ## Build, deployment, and verification
 

@@ -203,7 +203,7 @@ describe("RolloutDetailView", () => {
     expect(log[1]).toHaveTextContent("Weight advanced 10% to 25%")
   })
 
-  it("reports that Hold is not implemented rather than appearing to succeed", async () => {
+  it("reports a control plane without holds rather than appearing to succeed", async () => {
     const client = makeClient({
       resumeRollout: vi.fn(async () => {
         throw new ConnectError(
@@ -226,11 +226,26 @@ describe("RolloutDetailView", () => {
   })
 
   it("labels the promote control with the weight it would move to", async () => {
-    render(<RolloutDetailView client={makeClient()} />, { wrapper })
+    const client = makeClient({
+      getRollout: vi.fn(
+        async () =>
+          new GetRolloutResponse({ rollout: heldRollout({ paused: false }) }),
+      ),
+    })
+    render(<RolloutDetailView client={client} />, { wrapper })
 
     expect(
       await screen.findByRole("button", { name: "Promote to 50%" }),
     ).toBeInTheDocument()
+  })
+
+  it("offers Resume, not Promote, while the rollout is held", async () => {
+    render(<RolloutDetailView client={makeClient()} />, { wrapper })
+
+    await screen.findByRole("button", { name: "Resume" })
+    expect(
+      screen.queryByRole("button", { name: /promote/i }),
+    ).not.toBeInTheDocument()
   })
 
   it("omits the analysis board entirely when the rollout declares no checks", async () => {
