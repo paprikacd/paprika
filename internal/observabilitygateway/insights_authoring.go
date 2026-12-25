@@ -2,6 +2,7 @@ package observabilitygateway
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -135,7 +136,7 @@ func (c *InsightsAuthoringClient) credential(ctx context.Context, write bool) (s
 	if write && !hasInsightsWriteScope(p) {
 		return "", connect.NewError(connect.CodePermissionDenied, errors.New("paprika:insights:write is required"))
 	}
-	credential, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: p.Subject, Email: p.Email, EmailVerified: p.EmailVerified, Name: p.Name, Groups: append([]string{}, p.Groups...), Audience: auth.ConsoleAPIAudience, Issuer: c.publicURL, TTL: 30 * time.Second, Secret: c.secret})
+	credential, err := auth.IssueTokenWithOptions(auth.TokenOptions{Subject: p.Subject, Email: p.Email, EmailVerified: p.EmailVerified, Name: p.Name, Groups: append([]string{}, p.Groups...), Agent: cmp.Or(p.Agent, "agent"), Audience: auth.ConsoleAPIAudience, Issuer: c.publicURL, TTL: 30 * time.Second, Secret: c.secret})
 	if err != nil {
 		return "", connect.NewError(connect.CodeInternal, errors.New("could not authorize Insights request"))
 	}

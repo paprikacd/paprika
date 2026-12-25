@@ -931,7 +931,8 @@ func (s *StreamServer) authorizeStreamNamespaces(ctx context.Context, namespaces
 		if clean == "" {
 			continue
 		}
-		if err := s.authorizeProject(ctx, action, resource, clean, ""); err != nil {
+		// Each record is checked on its own before it is sent.
+		if err := s.authorizeProject(auth.WithFirstCheck(ctx), action, resource, clean, ""); err != nil {
 			return streamAuthzError(err)
 		}
 	}
@@ -957,7 +958,8 @@ func (s *StreamServer) recheckStreamAuth(ctx context.Context, namespaces []strin
 		if clean == "" {
 			continue
 		}
-		if err := s.authorizeProject(ctx, action, resource, clean, ""); err != nil {
+		// Each record is checked on its own before it is sent.
+		if err := s.authorizeProject(auth.WithFirstCheck(ctx), action, resource, clean, ""); err != nil {
 			return streamAuthzError(err)
 		}
 	}

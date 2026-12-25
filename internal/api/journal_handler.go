@@ -191,7 +191,7 @@ func (s *PaprikaServer) authorizeJournalRecord(ctx context.Context, rec *journal
 		return true
 	}
 	project := firstNonEmpty(rec.Project, auth.DefaultProjectName)
-	return s.authorizeNamespaceProject(ctx, rec.Namespace, project, auth.ActionRead, auth.ResourceApplications) == nil
+	return s.authorizeNamespaceProject(auth.WithApplication(ctx, rec.Application), rec.Namespace, project, auth.ActionRead, auth.ResourceApplications) == nil
 }
 
 func (s *PaprikaServer) authorizeNamespaceProject(

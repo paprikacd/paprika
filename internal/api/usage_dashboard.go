@@ -70,7 +70,7 @@ func usageDashboardHandler(authenticator auth.Authenticator, authorizer auth.Aut
 			http.Error(w, "Sign in to view usage", http.StatusUnauthorized)
 			return
 		}
-		if authErr := authorizer.Authorize(ctx, principal, auth.ActionRead, auth.ResourceObservabilityProviders, namespace, ""); authErr != nil {
+		if authErr := authorizer.Authorize(auth.WithPermission(ctx, auth.PermissionProvidersView), principal, auth.ActionRead, auth.ResourceObservabilityProviders, namespace, ""); authErr != nil {
 			http.Error(w, "Observability access required", http.StatusForbidden)
 			return
 		}

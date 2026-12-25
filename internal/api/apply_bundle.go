@@ -84,10 +84,6 @@ func (s *PaprikaServer) ApplyBundle(
 		project = defaultProjectName
 	}
 
-	if err := s.ensureNamespace(ctx, namespace); err != nil {
-		return nil, fmt.Errorf("ensure namespace: %w", err)
-	}
-
 	bundle, err := s.prepareBundle(req.Msg.Manifests, namespace)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("prepare bundle: %w", err))
@@ -98,6 +94,15 @@ func (s *PaprikaServer) ApplyBundle(
 		if err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("derive application name: %w", err))
 		}
+	}
+	// The first check knows only the project. A role can be for some of its
+	// applications, so the one being created or replaced is checked by name.
+	target := s.buildApplication(appName, namespace, "", project)
+	if authErr := s.authorizeApplication(ctx, auth.ActionWrite, target); authErr != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
+	}
+	if err = s.ensureNamespace(ctx, namespace); err != nil {
+		return nil, fmt.Errorf("ensure namespace: %w", err)
 	}
 	if preflightErr := s.preflightBundleApplication(ctx, namespace, appName); preflightErr != nil {
 		return nil, preflightErr

@@ -1,6 +1,7 @@
 package apiserver
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -399,6 +400,9 @@ func (s *PaprikaServer) prepareResourcePatch(ctx context.Context, req *paprikav1
 	if err := s.client.Get(ctx, client.ObjectKey{Namespace: req.Namespace, Name: req.Name}, &app); err != nil {
 		return nil, "", nil, fmt.Errorf("getting application: %w", err)
 	}
+	if !restartsOrScales([]byte(req.Patch)) {
+		ctx = auth.WithPermission(ctx, auth.PermissionApplicationsPatch)
+	}
 	if err := s.authorizeApplication(ctx, auth.ActionWrite, &app); err != nil {
 		return nil, "", nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
@@ -503,6 +507,40 @@ func patchTargetNamespace(req *paprikav1.ApplyResourcePatchRequest) string {
 		return req.ResourceNamespace
 	}
 	return req.Namespace
+}
+
+const restartedAtAnnotation = "kubectl.kubernetes.io/restartedAt"
+
+// restartsOrScales reports whether patch sets nothing but the number of
+// replicas, or the annotation that kubectl rollout restart sets.
+func restartsOrScales(patch []byte) bool {
+	var root map[string]any
+	var given bytes.Buffer
+	if json.Unmarshal(patch, &root) != nil || json.Compact(&given, patch) != nil {
+		return false
+	}
+	// A key written twice reads as its last value here. Don't rely on the
+	// cluster reading it the same way.
+	if read, err := json.Marshal(root); err != nil || !bytes.Equal(read, given.Bytes()) {
+		return false
+	}
+	spec := onlyField(root, "spec")
+	if _, scales := onlyField(spec, "replicas").(float64); scales {
+		return true
+	}
+	annotations := onlyField(onlyField(onlyField(spec, "template"), "metadata"), "annotations")
+	_, restarts := onlyField(annotations, restartedAtAnnotation).(string)
+	return restarts
+}
+
+// onlyField returns object[key] when object is a JSON object with no other
+// field, and nil otherwise.
+func onlyField(object any, key string) any {
+	fields, ok := object.(map[string]any)
+	if !ok || len(fields) != 1 {
+		return nil
+	}
+	return fields[key]
 }
 
 // resolvePatchTarget validates the request and resolves the live resource

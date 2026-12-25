@@ -203,8 +203,9 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "mode": {"type": "string", "enum": ["legacy", "report"]},
-            "owners": {"type": "array", "items": {"type": "string", "minLength": 1, "not": {"const": "*"}}}
+            "mode": {"type": "string", "enum": ["legacy", "report", "enforce"]},
+            "owners": {"type": "array", "items": {"type": "string", "minLength": 1, "not": {"const": "*"}}},
+            "agentRole": {"type": "string", "enum": ["viewer", "deployer", "approver", "maintainer"]}
           }
         },
         "tokenSecret": {"type": ["string", "null"]},

@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -671,6 +672,7 @@ func (s *Server) mintConsoleCredential(p *auth.Principal) (string, error) {
 		EmailVerified: p.EmailVerified,
 		Name:          p.Name,
 		Groups:        append([]string{}, p.Groups...),
+		Agent:         cmp.Or(p.Agent, unnamedAgent),
 		Audience:      auth.ConsoleAPIAudience,
 		TTL:           consoleCredentialTTL,
 		Secret:        s.secret,

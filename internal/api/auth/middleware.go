@@ -40,6 +40,12 @@ type RoleConfig struct {
 	// Owners are subjects who are admins of the whole install in the role
 	// model. They come from the server's own settings, never from the cluster.
 	Owners []string
+	// AgentRole is the most an agent may do, whoever it acts for. Empty means
+	// DefaultAgentRole.
+	AgentRole Role
+	// Refused, when set, is told of every call the interceptor refuses. The
+	// context carries the principal.
+	Refused func(ctx context.Context, req connect.AnyRequest, err error)
 	// Refusals is what ModeReport logs through. BuildAuthorizer makes one when
 	// it is nil; share one so that a refusal is logged once per process.
 	Refusals *RefusalReport
@@ -67,13 +73,18 @@ func Interceptor(ctx context.Context, cfg Config, reader client.Reader) (connect
 		return nil, err
 	}
 
-	return &authInterceptor{authn: authn, authz: authz}, nil
+	interceptor := &authInterceptor{authn: authn, authz: authz}
+	if cfg.Roles != nil {
+		interceptor.refused = cfg.Roles.Refused
+	}
+	return interceptor, nil
 }
 
 // authInterceptor enforces authentication and authorization on connect RPCs.
 type authInterceptor struct {
-	authn Authenticator
-	authz Authorizer
+	authn   Authenticator
+	authz   Authorizer
+	refused func(ctx context.Context, req connect.AnyRequest, err error)
 }
 
 // WrapUnary authenticates, then authorizes, a unary request.
@@ -104,13 +115,20 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 
 		action, resource := classify(proc)
 		namespace := namespaceFromRequest(req)
-		project := projectFromRequest(req)
+		project, named := projectFromRequest(req)
 
-		if err := a.authz.Authorize(ctx, principal, action, resource, namespace, project); err != nil {
+		checkCtx := withFirstCheck(ctx, named)
+		if onlyCheckedHere[proc] {
+			checkCtx = ctx
+		}
+		if err := a.authz.Authorize(checkCtx, principal, action, resource, namespace, project); err != nil {
 			metrics.AuthzDenials.Add(ctx, 1, metric.WithAttributes(
 				attribute.String("action", string(action)),
 				attribute.String("resource", string(resource)),
 			))
+			if a.refused != nil {
+				a.refused(ctx, req, err)
+			}
 			return nil, connect.NewError(connect.CodePermissionDenied, err)
 		}
 		metrics.AuthzDecisions.Add(ctx, 1, metric.WithAttributes(attribute.String("decision", "allow")))
@@ -313,21 +331,24 @@ func BuildAuthorizer(cfg Config, reader client.Reader) (Authorizer, error) {
 	if roles == nil {
 		roles = &RoleConfig{}
 	}
-	switch roles.Mode {
-	case "", ModeLegacy:
+	if roles.Mode == "" || roles.Mode == ModeLegacy {
 		return legacy, nil
-	case ModeReport:
-		if err := validateRoles(cfg.RBACRules, roles.Owners); err != nil {
-			return nil, err
-		}
-		report := roles.Refusals
-		if report == nil {
-			report = NewRefusalReport()
-		}
-		return &reportingAuthorizer{next: legacy, model: newRoleModel(cfg.RBACRules, roles.Owners, projects), report: report}, nil
-	default:
-		return nil, fmt.Errorf("unknown auth.authorization.mode %q: use %s or %s", roles.Mode, ModeLegacy, ModeReport)
 	}
+	if err := validateRoles(cfg.RBACRules, roles); err != nil {
+		return nil, err
+	}
+	model := newRoleModel(cfg.RBACRules, roles.Owners, projects)
+	if roles.AgentRole != "" {
+		model.agentRole = roles.AgentRole
+	}
+	if roles.Mode == ModeEnforce {
+		return &enforcingAuthorizer{model: model}, nil
+	}
+	report := roles.Refusals
+	if report == nil {
+		report = NewRefusalReport()
+	}
+	return &reportingAuthorizer{next: legacy, model: model, report: report}, nil
 }
 
 // buildLegacyAuthorizer combines auth.rbac actions with AppProject actions.
@@ -413,7 +434,18 @@ func intersectProjectRefs(input, allowed []ProjectRef) []ProjectRef {
 	return intersection
 }
 
-func projectFromRequest(req connect.AnyRequest) string {
+// onlyCheckedHere lists the methods whose handler checks nothing more, though
+// they return what belongs to a namespace or the install. Someone needs their
+// permission for all of it, not for something in it.
+var onlyCheckedHere = map[string]bool{
+	v1connect.PaprikaServiceGetApplicationSetProcedure:       true,
+	v1connect.PaprikaServiceListNotificationConfigsProcedure: true,
+	v1connect.PaprikaServiceGetObservabilityUsageProcedure:   true,
+}
+
+// projectFromRequest returns the project a request is about, and whether the
+// request itself names it.
+func projectFromRequest(req connect.AnyRequest) (project string, named bool) {
 	type projectGetter interface {
 		GetProject() string
 	}
@@ -424,11 +456,11 @@ func projectFromRequest(req connect.AnyRequest) string {
 		// omit project to skip the AppProject check entirely (the authorizer
 		// treats "" as "no project constraint").
 		if p := g.GetProject(); p != "" {
-			return p
+			return p, true
 		}
-		return DefaultProjectName
+		return DefaultProjectName, false
 	}
-	return ""
+	return "", false
 }
 
 func requestFromSpec(req connect.AnyRequest) *httpRequest {

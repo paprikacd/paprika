@@ -641,11 +641,7 @@ func (s *PaprikaServer) ListApplications(
 	applications := make([]*paprikav1.Application, 0, len(list.Items))
 	for i := range list.Items {
 		app := &list.Items[i]
-		project := app.Spec.Project
-		if project == "" {
-			project = defaultProjectName
-		}
-		if err := s.authorizeProject(ctx, auth.ActionRead, auth.ResourceApplications, app.Namespace, project); err != nil {
+		if err := s.authorizeApplication(ctx, auth.ActionRead, app); err != nil {
 			continue
 		}
 		applications = append(applications, convertApplication(app))

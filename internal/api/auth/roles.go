@@ -7,6 +7,11 @@ import "slices"
 // See docs/superpowers/specs/2026-12-25-application-authorization-design.md.
 type Role string
 
+// DefaultAgentRole is the most an agent may do unless the install says
+// otherwise: it can deploy and roll back, but not approve or change what an
+// application is.
+const DefaultAgentRole = RoleDeployer
+
 const (
 	RoleViewer     Role = "viewer"
 	RoleDeployer   Role = "deployer"
@@ -38,7 +43,7 @@ var maintainerPermissions = []Permission{
 
 var ownerPermissions = []Permission{PermissionApplicationsDelete, PermissionAccessManage}
 
-var adminPermissions = []Permission{PermissionDashboardsEdit, PermissionProvidersManage, PermissionAgentsManage}
+var adminPermissions = []Permission{PermissionDashboardsEdit, PermissionProvidersManage, PermissionAgentsManage, PermissionInstallView}
 
 // rolePermissions spells out what each role holds. Deployer and Approver are
 // separate on purpose: a team can require one person to release and another to

@@ -166,7 +166,7 @@ func (s *PaprikaServer) authorizeLogStreamTarget(
 	if s.authorizer != nil && req.Msg.Follow && auth.StreamReauthenticatorFromContext(ctx) == nil {
 		return nil, connect.NewError(connect.CodeUnauthenticated, errors.New("log follow has no re-authenticator"))
 	}
-	if err := s.authorizeProject(ctx, action, resource, req.Msg.ApplicationNamespace, ""); err != nil {
+	if err := s.authorizeProject(auth.WithFirstCheck(ctx), action, resource, req.Msg.ApplicationNamespace, ""); err != nil {
 		return nil, streamAuthzError(err)
 	}
 	key := client.ObjectKey{Namespace: req.Msg.ApplicationNamespace, Name: req.Msg.ApplicationName}

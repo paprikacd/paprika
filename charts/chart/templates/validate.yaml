@@ -2,3 +2,4 @@
 {{- include "paprika.validateRequiredArgs" . -}}
 {{- include "paprika.validateRepoServerCache" . -}}
 {{- include "paprika.validateExecutionJournal" . -}}
+{{- include "paprika.validateAuthorization" . -}}

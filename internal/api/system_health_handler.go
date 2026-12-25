@@ -139,7 +139,7 @@ func (s *PaprikaServer) systemHealthApplications(
 		if project == "" {
 			project = "default"
 		}
-		if _, authorized := scope.Projects[fleet.ProjectKey{Namespace: app.Namespace, Name: project}]; !authorized {
+		if !scope.Authorizes(fleet.ProjectKey{Namespace: app.Namespace, Name: project}, app.Name) {
 			continue
 		}
 		result.authorized[types.NamespacedName{Namespace: app.Namespace, Name: app.Name}] = struct{}{}

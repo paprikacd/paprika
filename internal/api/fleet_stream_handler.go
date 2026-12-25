@@ -144,7 +144,8 @@ func (s *PaprikaServer) authorizeFleetStreamOpen(ctx context.Context, namespace 
 	}
 	if namespace != "" {
 		action, resource := auth.ActionFor(v1connect.PaprikaServiceStreamFleetEventsProcedure)
-		if err := s.authorizeProject(ctx, action, resource, namespace, ""); err != nil {
+		// Each event is checked on its own before it is sent.
+		if err := s.authorizeProject(auth.WithFirstCheck(ctx), action, resource, namespace, ""); err != nil {
 			return streamAuthzError(err)
 		}
 	}
@@ -166,7 +167,8 @@ func (s *PaprikaServer) recheckFleetStream(ctx context.Context, namespace string
 	ctx = auth.WithPrincipal(ctx, principal)
 	if namespace != "" {
 		action, resource := auth.ActionFor(v1connect.PaprikaServiceStreamFleetEventsProcedure)
-		if err := s.authorizeProject(ctx, action, resource, namespace, ""); err != nil {
+		// Each event is checked on its own before it is sent.
+		if err := s.authorizeProject(auth.WithFirstCheck(ctx), action, resource, namespace, ""); err != nil {
 			return streamAuthzError(err)
 		}
 	}

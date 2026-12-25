@@ -92,7 +92,7 @@ An agent acts for a person. What it may do is the smallest of three things:
 
 1. what the person may do on that application,
 2. what the person approved for the agent (look, or look and change),
-3. the install's ceiling for agents, `mcp.agentRole`.
+3. the install's ceiling for agents, `auth.authorization.agentRole`.
 
 The ceiling is Deployer by default. So an agent can sync or roll back when its person can, and can't approve a gate, change an application's definition or give access. An install can lower the ceiling to Viewer, or raise it as far as Maintainer. An agent never manages access.
 

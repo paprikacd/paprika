@@ -29,6 +29,9 @@ import (
 const (
 	// maxClientNameRunes bounds the name a client gives itself at registration.
 	maxClientNameRunes = 64
+	// unnamedAgent stands for an agent whose access is older than its name in
+	// the token.
+	unnamedAgent = "agent"
 
 	// maxEndGrantPasses bounds how often ending a grant follows it to the
 	// successor of a renewal that won the race. Two passes settle a real race.
@@ -209,7 +212,7 @@ func (s *Server) describeGrant(g *liveGrant, viewer *auth.Principal) agentAccess
 // project does not qualify.
 func (s *Server) managesEveryone(ctx context.Context, p *auth.Principal) bool {
 	return s.agentAuthorizer != nil &&
-		s.agentAuthorizer.Authorize(ctx, p, auth.ActionAdmin, auth.ResourceAgents, "*", "*") == nil
+		s.agentAuthorizer.Authorize(auth.WithPermission(ctx, auth.PermissionAgentsManage), p, auth.ActionAdmin, auth.ResourceAgents, "*", "*") == nil
 }
 
 // consoleOnly serves next to a signed-in console user, within the per-person

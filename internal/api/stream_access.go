@@ -27,9 +27,9 @@ func newStreamScope(namespace, application string) streamScope {
 
 // authorizeStreamScope authorizes action in the project of the application the
 // scope names. A scope that names no known application is authorized for its
-// namespace, and one without a namespace is about no project at all.
+// namespace.
 func (s *StreamServer) authorizeStreamScope(ctx context.Context, action auth.Action, resource auth.Resource, scope streamScope) error {
-	if s.authorizer == nil || scope.namespace == "" {
+	if s.authorizer == nil || (scope.namespace == "" && !s.rolesDecide()) {
 		return nil
 	}
 	app, err := s.streamApplication(ctx, scope)
@@ -42,8 +42,15 @@ func (s *StreamServer) authorizeStreamScope(ctx context.Context, action auth.Act
 	return s.authorizeApplication(ctx, action, app)
 }
 
+// rolesDecide reports whether access comes from roles. A record that names no
+// namespace is then for people with a role on the whole install.
+func (s *StreamServer) rolesDecide() bool {
+	_, ok := s.authorizer.(auth.ApplicationScoper)
+	return ok
+}
+
 func (s *StreamServer) streamApplication(ctx context.Context, scope streamScope) (*pipelinesv1alpha1.Application, error) {
-	if scope.application == "" || s.client == nil {
+	if scope.namespace == "" || scope.application == "" || s.client == nil {
 		return nil, nil
 	}
 	var app pipelinesv1alpha1.Application
@@ -83,7 +90,7 @@ func (s *StreamServer) newStreamViewer() *streamViewer {
 
 func (v *streamViewer) canSee(ctx context.Context, namespace, application string) bool {
 	scope := newStreamScope(namespace, application)
-	if v.server.authorizer == nil || scope.namespace == "" {
+	if v.server.authorizer == nil || (scope.namespace == "" && !v.server.rolesDecide()) {
 		return true
 	}
 	if ok, known := v.allowed[scope]; known {
@@ -122,7 +129,7 @@ func (v *streamViewer) canSeeAny(ctx context.Context, namespaces []string, appli
 // about one cluster. A hit that names no namespace is about none.
 func (v *streamViewer) canSeeHit(ctx context.Context, hit *stream.ContagionClusterHit) bool {
 	if len(hit.Namespaces) == 0 {
-		return true
+		return v.canSee(ctx, "", "")
 	}
 	if len(hit.Apps) == 0 {
 		return v.canSeeAny(ctx, hit.Namespaces, "")

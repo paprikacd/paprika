@@ -104,7 +104,7 @@ func applicationQueryCapabilities(scope QueryScope, app *ApplicationSummary) []C
 	if app.SatelliteOnly {
 		return nil
 	}
-	return scope.SortedCapabilities(app.Project)
+	return scope.ApplicationCapabilities(app)
 }
 
 func seekApplicationPage(entries []applicationPageEntry, query *ApplicationQuery, cursor string) (int, error) {
