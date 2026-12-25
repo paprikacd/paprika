@@ -44,6 +44,12 @@ type AppProjectSpec struct {
 	// KindsDeny denies matching kinds.
 	KindsDeny []string `json:"kindsDeny,omitempty"`
 
+	// ManagesAccess lets applications in this project deploy AppProjects, and
+	// so give access. It is needed once roles are enforced
+	// (auth.authorization.mode).
+	// +optional
+	ManagesAccess bool `json:"managesAccess,omitempty"`
+
 	// ClusterResourceWhitelist permits cluster-scoped resources.
 	ClusterResourceWhitelist []string `json:"clusterResourceWhitelist,omitempty"`
 
