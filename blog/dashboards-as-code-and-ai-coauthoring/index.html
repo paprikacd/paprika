@@ -94,7 +94,7 @@ query: sum by (route) (rate(http_requests_total{service=&quot;checkout&quot;}[5m
 unit: req/s
 </code></pre></div>
 </div></section><section class="mdx-tab-panel" role="tabpanel" id="mdx-tabs-1-panel-2" aria-labelledby="mdx-tabs-1-tab-2" data-mdx-tab-panel="1"><p class="mdx-tab-heading">CLI plan &amp; apply</p><div class="mdx-tab-content"><p>Preview exact diffs against your live Paprika server before writing anything, then apply atomically with exact ETags and optional managed ownership locks:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">paprika insights convert checkout.yaml --to json
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">paprika-insights convert checkout.yaml --to json
 paprika insights plan ./dashboards/
 paprika insights apply ./dashboards/ --source git:platform-dashboards
 </code></pre></div>

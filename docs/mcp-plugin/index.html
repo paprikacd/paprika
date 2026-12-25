@@ -535,8 +535,8 @@ bound to the principal, tool, and arguments and are single-use.</p>
 <p><code>sync_application</code> requests reconciliation of the configured source; it does not
 upload a new manifest or image. Re-read state after every write and verify
 release/rollout completion, resource health/sync, and checks before reporting
-deployment success. Registered hold/resume tools currently report unimplemented;
-their presence in discovery does not imply they changed a rollout.</p>
+deployment success. <code>hold_rollout</code> and <code>resume_rollout</code> act on <code>Rollout</code>
+resources; see <a data-analytics-event="docs_open" href="../../docs/canary/#holding-a-rollout">holding a rollout</a>.</p>
 <h2 id="build-deployment-and-verification">Build, deployment, and verification</h2>
 <p>From the repository root:</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 14"><code class="language-sh">make build-mcp-ui

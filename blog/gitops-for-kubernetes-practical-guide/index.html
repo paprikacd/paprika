@@ -67,12 +67,16 @@ spec:
   project: commerce
   source:
     type: git
-    repoURL: https://github.com/example/storefront-deploy.git
-    targetRevision: main
-    path: overlays/staging
+    repoUrl: https://github.com/example/storefront-deploy.git
+    revision: main
+    path: charts/storefront
+  stages:
+    - name: staging
+      ring: 1
+  selfHeal:
+    autoSyncOnDrift: false
   syncOptions:
     prune: false
-    selfHeal: false
 </code></pre></div>
 <p>Inspect desired vs observed YAML differences safely in your browser with the <a data-analytics-event="tool_open" href="../../tools/">Kubernetes Manifest Diff Tool</a>.</p>
 <h2 id="failure-modes-security-pitfalls-and-recovery">Failure Modes, Security Pitfalls, and Recovery</h2>

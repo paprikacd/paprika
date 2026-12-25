@@ -94,20 +94,21 @@ paprika status
 <p>Choose a published release or build the current source. The source documentation
 tracks <code>master</code>; newer features can require a newer operator than a pinned release.</p>
 <h3 id="install-a-published-release">Install a published release</h3>
-<p>This example pins the <a href="https://github.com/paprikacd/paprika/releases/tag/v0.4.7">0.4.7 release</a>
+<p>This example pins the <a href="https://github.com/paprikacd/paprika/releases/tag/v1.0.1">1.0.1 release</a>
 and uses its published OCI chart and server image. That server image supports
 <code>linux/amd64</code> nodes; the CLI's separate <code>arm64</code> downloads do not imply an ARM
 server image. This route does not require local Go, Docker, or a registry push.</p>
-<p>Set the image repository explicitly: the chart's source default is the
-placeholder <code>controller</code>, including in this release. Keep the chart version and
-server image version together.</p>
+<p>Set the image repository explicitly: charts up to and including this release
+default to the placeholder <code>controller</code>, which no registry serves. Later charts
+default to the published image. Keep the chart version and server image version
+together.</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 6"><code class="language-sh">kubectl config current-context
 helm install paprika oci://ghcr.io/paprikacd/charts/paprika \
-  --version 0.4.7 \
+  --version 1.0.1 \
   --namespace paprika-system \
   --create-namespace \
   --set manager.image.repository=ghcr.io/paprikacd/paprika \
-  --set manager.image.tag=0.4.7 \
+  --set manager.image.tag=1.0.1 \
   --wait --timeout 5m
 kubectl get pods -n paprika-system
 </code></pre></div>

@@ -92,8 +92,9 @@ spec:
   templates:
     - storefront
   approvalGates:
-    - type: manual
-      requiredApprovals: 1
+    - name: prod-eu-approval
+      type: manual
+      required: true
 </code></pre></div>
 <h2 id="failure-modes-and-operational-boundaries">Failure Modes and Operational Boundaries</h2>
 <ul>

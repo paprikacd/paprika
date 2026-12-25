@@ -67,10 +67,12 @@ metadata:
 spec:
   source:
     type: git
-    git:
-      repoUrl: https://github.com/example-org/checkout-api.git
-      revision: main
-      path: deploy/helm
+    repoUrl: https://github.com/example-org/checkout-api.git
+    revision: main
+    path: deploy/helm
+  stages:
+    - name: prod
+      ring: 1
   strategy: Rolling
   syncPolicy: Auto
   syncOptions:
@@ -88,8 +90,8 @@ spec:
 </div></aside>
 <p>Apply the manifest or create it directly from the CLI or web console:</p>
 <div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">sh</span></div><pre tabindex="0" aria-label="sh code example 2"><code class="language-sh">kubectl apply -f checkout-api.yaml
-# Or watch the live status from the Paprika CLI
-paprika apps get checkout-api -n prod-checkout --watch
+# Start a sync from the Paprika CLI and watch it to the end
+paprika apps sync checkout-api -n prod-checkout --watch
 </code></pre></div>
 <h2 id="step-2-how-paprika-pins-and-renders-your-first-release">Step 2: How Paprika pins and renders your first Release</h2>
 <p>When the <code>Application</code> controller detects a new commit or chart version:</p>
@@ -100,7 +102,7 @@ paprika apps get checkout-api -n prod-checkout --watch
 </ol>
 <h2 id="step-3-verify-health-drift-resources-and-pod-logs">Step 3: Verify health, drift, resources, and pod logs</h2>
 <p>After apply completes, verify four concrete signals in the <strong>Application</strong> console view or CLI:</p>
-<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Confirm the active pinned Release SHA</p><p>Inspect <code>status.currentRelease</code> and verify the resolved commit SHA matches the intended revision in Git.</p>
+<ol class="mdx-steps"><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">01</span><div class="mdx-step-body"><p class="mdx-step-title">Confirm the active pinned Release SHA</p><p>Inspect <code>status.revision</code> and verify the resolved commit SHA matches the intended revision in Git.</p>
 </div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">02</span><div class="mdx-step-body"><p class="mdx-step-title">Confirm zero desired-state drift</p><p>Check <code>status.outOfSync == 0</code> alongside <code>status.health == Healthy</code>. Remember that health and drift answer separate questions: a healthy service can still carry manual <code>kubectl edit</code> drift.</p>
 </div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">03</span><div class="mdx-step-body"><p class="mdx-step-title">Inspect the Kubernetes resource tree and pod logs</p><p>Open the resource hierarchy on the Application page to traverse <code>Deployment → ReplicaSet → Pod</code> and stream container logs directly without switching kubeconfigs.</p>
 </div></li><li class="mdx-step"><span class="mdx-step-num" aria-hidden="true">04</span><div class="mdx-step-body"><p class="mdx-step-title">Verify bound telemetry and health checks</p><p>Confirm <code>status.healthChecks</code> reports fresh passing observations and open any automatically matched Insights dashboards via <code>covers</code> selectors.</p>

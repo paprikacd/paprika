@@ -136,9 +136,7 @@ stripped before comparison.</li>
 set. It is <strong>opt-in</strong> and runs after every successful release apply.</p>
 <h3 id="enabling-prune">Enabling Prune</h3>
 <p>Set <code>syncOptions.prune: true</code> on the Application:</p>
-<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">apiVersion: pipelines.paprika.io/v1alpha1
-kind: Application
-spec:
+<div class="code-block" data-code-block><div class="code-toolbar"><span class="code-language">yaml</span></div><pre tabindex="0" aria-label="yaml code example 1"><code class="language-yaml">spec:
   syncOptions:
     prune: true
 </code></pre></div>
