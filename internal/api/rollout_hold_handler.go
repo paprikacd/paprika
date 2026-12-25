@@ -141,7 +141,7 @@ func (s *PaprikaServer) writableRollout(ctx context.Context, namespace, name str
 		return nil, fmt.Errorf("getting rollout: %w", err)
 	}
 	if err := s.authorizeRolloutWrite(ctx, ro); err != nil {
-		return nil, connect.NewError(connect.CodePermissionDenied, err)
+		return nil, err
 	}
 	return ro, nil
 }

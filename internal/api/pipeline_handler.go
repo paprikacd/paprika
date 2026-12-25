@@ -22,6 +22,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/api/events"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
+	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/engine"
 )
 
@@ -48,6 +49,20 @@ func checkTerminalPipelinePhase(phase pipelinesv1alpha1.PipelinePhase) bool {
 		phase == pipelinesv1alpha1.PipelineCancelled
 }
 
+// getPipelineForWrite reads a pipeline and authorizes procedure in the
+// pipeline's own project.
+func (s *PaprikaServer) getPipelineForWrite(ctx context.Context, procedure, namespace, name string) (*pipelinesv1alpha1.Pipeline, error) {
+	pipeline, err := s.getPipeline(ctx, namespace, name)
+	if err != nil {
+		return nil, err
+	}
+	action, resource := auth.ActionFor(procedure)
+	if err := s.authorizeLabeledProject(ctx, action, resource, pipeline); err != nil {
+		return nil, connect.NewError(connect.CodePermissionDenied, err)
+	}
+	return pipeline, nil
+}
+
 // GetPipeline returns a single pipeline by name and namespace.
 func (s *PaprikaServer) GetPipeline(
 	ctx context.Context,
@@ -68,7 +83,7 @@ func (s *PaprikaServer) RetryStep(
 	ctx context.Context,
 	req *connect.Request[paprikav1.RetryStepRequest],
 ) (*connect.Response[paprikav1.RetryStepResponse], error) {
-	pipeline, err := s.getPipeline(ctx, req.Msg.PipelineNamespace, req.Msg.PipelineName)
+	pipeline, err := s.getPipelineForWrite(ctx, v1connect.PaprikaServiceRetryStepProcedure, req.Msg.PipelineNamespace, req.Msg.PipelineName)
 	if err != nil {
 		return nil, err
 	}
@@ -193,7 +208,7 @@ func (s *PaprikaServer) SkipStep(
 	ctx context.Context,
 	req *connect.Request[paprikav1.SkipStepRequest],
 ) (*connect.Response[paprikav1.SkipStepResponse], error) {
-	pipeline, err := s.getPipeline(ctx, req.Msg.PipelineNamespace, req.Msg.PipelineName)
+	pipeline, err := s.getPipelineForWrite(ctx, v1connect.PaprikaServiceSkipStepProcedure, req.Msg.PipelineNamespace, req.Msg.PipelineName)
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +245,7 @@ func (s *PaprikaServer) CancelPipeline(
 	ctx context.Context,
 	req *connect.Request[paprikav1.CancelPipelineRequest],
 ) (*connect.Response[paprikav1.CancelPipelineResponse], error) {
-	pipeline, err := s.getPipeline(ctx, req.Msg.Namespace, req.Msg.Name)
+	pipeline, err := s.getPipelineForWrite(ctx, v1connect.PaprikaServiceCancelPipelineProcedure, req.Msg.Namespace, req.Msg.Name)
 	if err != nil {
 		return nil, err
 	}

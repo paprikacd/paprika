@@ -1388,6 +1388,7 @@ type apiClients struct {
 	fleetReader fleet.Reader
 }
 
+//nolint:cyclop // Each client the API needs is built, and can fail, in turn.
 func buildAPIClients(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, setupLog logr.Logger) (*apiClients, error) {
 	if err := validateAPINamespace(cfg.APINamespace); err != nil {
 		return nil, err
@@ -1422,9 +1423,12 @@ func buildAPIClients(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 		return nil, err
 	}
 
-	authCfg := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
+	authCfg, err := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
 		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,
-		cfg.AuthTokenSecret, cfg.AuthRBACRules, setupLog)
+		cfg.AuthTokenSecret, cfg.AuthRBACRules)
+	if err != nil {
+		return nil, err
+	}
 	// Prefer the informer cache for authorization reads so ProjectAuthorizer
 	// can resolve AppProjects straight from the informer store instead of a
 	// deep copy per check — this lookup runs per candidate per request.
@@ -2472,12 +2476,12 @@ func newCacheFromConfig(ctx context.Context, cacheCfg cache.Config, setupLog log
 	return c, nil
 }
 
-func buildAuthConfig(enabled bool, basicUsername, basicPassword, basicPasswordHash, oidcIssuerURL, oidcClientID, oidcClientSecret, oidcRedirectURL, tokenSecret, rbacRules string, log logr.Logger) auth.Config {
+func buildAuthConfig(enabled bool, basicUsername, basicPassword, basicPasswordHash, oidcIssuerURL, oidcClientID, oidcClientSecret, oidcRedirectURL, tokenSecret, rbacRules string) (auth.Config, error) {
 	cfg := auth.Config{
 		Enabled: enabled,
 	}
 	if !enabled {
-		return cfg
+		return cfg, nil
 	}
 	if tokenSecret != "" {
 		cfg.TokenSecret = []byte(tokenSecret)
@@ -2508,10 +2512,11 @@ func buildAuthConfig(enabled bool, basicUsername, basicPassword, basicPasswordHa
 	if rbacRules != "" {
 		var rules []auth.RBACRule
 		if err := json.Unmarshal([]byte(rbacRules), &rules); err != nil {
-			log.Error(err, "Failed to parse RBAC rules, ignoring")
-		} else {
-			cfg.RBACRules = rules
+			// Running without the rules would decide access from project roles
+			// alone, which is not what the operator asked for.
+			return auth.Config{}, fmt.Errorf("parse --auth-rbac-rules: %w", err)
 		}
+		cfg.RBACRules = rules
 	}
-	return cfg
+	return cfg, nil
 }

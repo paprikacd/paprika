@@ -455,6 +455,9 @@ func (s *StreamServer) OverrideWaveBreaker(
 	if id == "" {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("breaker_id is required to reset a wave circuit-breaker"))
 	}
+	if err := s.authorizeBreakerReset(ctx, eng.WaveBreakers().List(), id); err != nil {
+		return nil, err
+	}
 	actor := "operator"
 	if p := auth.PrincipalFromContext(ctx); p != nil && p.Subject != "" {
 		actor = p.Subject
@@ -464,6 +467,24 @@ func (s *StreamServer) OverrideWaveBreaker(
 		return nil, connect.NewError(connect.CodeNotFound, fmt.Errorf("wave breaker %q not found", id))
 	}
 	return connect.NewResponse(&streamv1.OverrideWaveBreakerResponse{Breaker: streamWaveBreakerToProto(&wb)}), nil
+}
+
+// authorizeBreakerReset authorizes a reset in the namespace the breaker guards,
+// whatever namespace the request names.
+func (s *StreamServer) authorizeBreakerReset(ctx context.Context, breakers []stream.WaveBreaker, id string) error {
+	if s.authorizer == nil {
+		return nil
+	}
+	action, resource := auth.ActionFor(streamv1connect.StreamServiceOverrideWaveBreakerProcedure)
+	for i := range breakers {
+		if breakers[i].ID != id || breakers[i].Namespace == "" {
+			continue
+		}
+		if err := s.authorizeProject(ctx, action, resource, breakers[i].Namespace, ""); err != nil {
+			return streamAuthzError(err)
+		}
+	}
+	return nil
 }
 
 // ListRecordingTriggers returns configured CEL-based recording trigger rules

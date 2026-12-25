@@ -186,8 +186,8 @@ func (s *PaprikaServer) fetchExistingPipelineForApply(
 	if err != nil {
 		return nil, false, fmt.Errorf("fetching existing pipeline %s/%s: %w", namespace, name, err)
 	}
-	if !s.authorizeProjectFromLabels(ctx, &existing, auth.ResourcePipelines) {
-		return nil, false, connect.NewError(connect.CodePermissionDenied, auth.ErrUnauthorized)
+	if err := s.authorizeLabeledProject(ctx, auth.ActionWrite, auth.ResourcePipelines, &existing); err != nil {
+		return nil, false, connect.NewError(connect.CodePermissionDenied, err)
 	}
 	return &existing, true, nil
 }

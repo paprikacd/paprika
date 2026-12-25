@@ -157,7 +157,16 @@ func (s *PaprikaServer) preflightBundleApplication(ctx context.Context, namespac
 		}
 		return fmt.Errorf("inspect existing bundle Application: %w", err)
 	}
-	return validateLegacyBundleApplication(&app)
+	return s.checkBundleTarget(ctx, &app)
+}
+
+// checkBundleTarget refuses a bundle that may not replace app. The caller needs
+// write in the application's own project, whatever project the request names.
+func (s *PaprikaServer) checkBundleTarget(ctx context.Context, app *pipelinesv1alpha1.Application) error {
+	if err := s.authorizeApplication(ctx, auth.ActionWrite, app); err != nil {
+		return connect.NewError(connect.CodePermissionDenied, err)
+	}
+	return validateLegacyBundleApplication(app)
 }
 
 func validateLegacyBundleApplication(app *pipelinesv1alpha1.Application) error {
@@ -616,7 +625,7 @@ func (s *PaprikaServer) createOrUpdateApplication(
 		if getErr := s.client.Get(ctx, client.ObjectKey{Namespace: namespace, Name: appName}, &existing); getErr != nil {
 			return fmt.Errorf("get application for update: %w", getErr)
 		}
-		if err := validateLegacyBundleApplication(&existing); err != nil {
+		if err := s.checkBundleTarget(ctx, &existing); err != nil {
 			return err
 		}
 		existing.Spec = app.Spec

@@ -68,15 +68,20 @@ const observabilityGatewayRoutePrefix = "/observe"
 // over the connector backend and the MCP server verifies the
 // paprika-observability audience so console or fleet-MCP tokens can never be
 // replayed against this surface.
+//
+//nolint:cyclop // Gateway startup builds each collaborator, and can fail, in turn.
 func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, setupLog logr.Logger) error {
 	memlimit.Apply(setupLog.Info)
 	capacity, err := prepareObservabilityGateway(cfg, setupLog)
 	if err != nil {
 		return err
 	}
-	authCfg := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
+	authCfg, err := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
 		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,
-		cfg.AuthTokenSecret, cfg.AuthRBACRules, setupLog)
+		cfg.AuthTokenSecret, cfg.AuthRBACRules)
+	if err != nil {
+		return err
+	}
 
 	cacheClient, err := newCacheFromConfig(ctx, cfg.cacheConfig(), setupLog)
 	if err != nil {
