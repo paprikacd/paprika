@@ -389,6 +389,11 @@ lag and release-liveness view that those generic metrics cannot express.</p>
 <td>Authorization denials from the interceptor. The <code>StreamResourceLogs</code> handler checks (its first check and each follow re-check) do not increment it</td>
 </tr>
 <tr>
+<td><code>paprika_authz_report_refusals_total</code></td>
+<td>Counter</td>
+<td>Allowed calls that roles would refuse, by <code>permission</code>. Only with <code>auth.authorization.mode: report</code>; one request can count more than once, because the server checks it at several points</td>
+</tr>
+<tr>
 <td><code>paprika_sse_connections</code></td>
 <td>UpDownCounter</td>
 <td>Active SSE connections</td>
