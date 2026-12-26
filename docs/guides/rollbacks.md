@@ -9,7 +9,7 @@ A rollback in Paprika is deterministic: because every `Release` stamps the exact
 | Rollback mode | Trigger | Behavior |
 | --- | --- | --- |
 | **Manual operator rollback** | Web console **Rollback** action, CLI, Connect-RPC API, or confirmed MCP write | Restores the selected prior `Release` snapshot and records every step in the durable execution journal |
-| **Automatic health rollback** | `spec.selfHeal.autoRevertOnHealthFailure: true` after `healthFailureThreshold` consecutive fresh failed probes | Requests rollback cleanly while respecting `cooldown`, sync windows, and management policies |
+| **Automatic health rollback** | `spec.selfHeal.autoRevertOnHealthFailure: true` after `healthFailureThreshold` consecutive fresh failed probes, within `healthRevertWindow` (10 minutes by default) of the release completing | Requests rollback cleanly while respecting `cooldown`, sync windows, and management policies |
 | **Canary / Analysis rollback** | Fail-closed `AnalysisTemplate` breach (`onFailure.action: rollback`), missing/zero-traffic canary metric, or `RolloutGuardian` stream divergence | Shifts Istio `VirtualService` / Gateway API `HTTPRoute` traffic back to 100% stable and seals a Flight Recorder capsule |
 
 ## Step-by-step manual rollback
