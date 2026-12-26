@@ -69,6 +69,7 @@ describe("AppShell navigation", () => {
       ["Templates", "/dashboard/templates/"],
       ["Clusters", "/dashboard/clusters/"],
       ["Observability", "/dashboard/observability/"],
+      ["Your access", "/dashboard/access/"],
       ["Connected agents", "/dashboard/agents/"],
     ])
     // next/link normalises the trailing slash here; `trailingSlash: true`

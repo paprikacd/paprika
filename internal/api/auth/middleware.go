@@ -110,7 +110,7 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		}
 		ctx = withPermission(ctx, required.Permission)
 		if handlerAuthorizesProject(proc) {
-			return next(ctx, req)
+			return a.explained(ctx, req, next)
 		}
 
 		action, resource := classify(proc)
@@ -121,7 +121,7 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		if onlyCheckedHere[proc] {
 			checkCtx = ctx
 		}
-		if err := a.authz.Authorize(checkCtx, principal, action, resource, namespace, project); err != nil {
+		if err = a.authz.Authorize(checkCtx, principal, action, resource, namespace, project); err != nil {
 			metrics.AuthzDenials.Add(ctx, 1, metric.WithAttributes(
 				attribute.String("action", string(action)),
 				attribute.String("resource", string(resource)),
@@ -129,12 +129,18 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 			if a.refused != nil {
 				a.refused(ctx, req, err)
 			}
-			return nil, connect.NewError(connect.CodePermissionDenied, err)
+			return nil, explainRefusal(ctx, a.authz, connect.NewError(connect.CodePermissionDenied, err))
 		}
 		metrics.AuthzDecisions.Add(ctx, 1, metric.WithAttributes(attribute.String("decision", "allow")))
 
-		return next(ctx, req)
+		return a.explained(ctx, req, next)
 	}
+}
+
+// explained calls the handler, and says why when it refuses because of roles.
+func (a *authInterceptor) explained(ctx context.Context, req connect.AnyRequest, next connect.UnaryFunc) (connect.AnyResponse, error) {
+	resp, err := next(ctx, req)
+	return resp, explainRefusal(ctx, a.authz, err)
 }
 
 // WrapStreamingClient is a pass-through: this interceptor guards servers only.
@@ -183,7 +189,7 @@ func (a *authInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc
 			}
 			return a.authenticate(context.WithValue(ctx, requestContextKey{}, httpReq))
 		})
-		return next(ctx, conn)
+		return explainRefusal(ctx, a.authz, next(ctx, conn))
 	}
 }
 
@@ -242,7 +248,9 @@ func handlerAuthorizesProject(procedure string) bool {
 		v1connect.PaprikaServiceQueryFleetMapProcedure,
 		v1connect.PaprikaServiceQueryFleetMatrixProcedure,
 		v1connect.PaprikaServiceGetSystemStatusProcedure,
-		v1connect.PaprikaServiceGetSystemHealthProcedure:
+		v1connect.PaprikaServiceGetSystemHealthProcedure,
+		// Someone without any role may ask too, and learns that they have none.
+		v1connect.PaprikaServiceGetMyAccessProcedure:
 		return true
 	default:
 		return false

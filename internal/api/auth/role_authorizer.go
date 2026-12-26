@@ -126,12 +126,17 @@ func (m *roleModel) installGrants(p *Principal, n *need) bool {
 	}
 	for i := range m.install {
 		rule := &m.install[i]
-		if rule.Role.Allows(n.Permission) && roleSubjectMatches(rule.Subjects, p) &&
-			inScope(rule.Namespaces, n.Namespace, n.Possible) && (len(rule.Projects) == 0 || inScope(rule.Projects, n.Project, n.Possible)) {
+		if rule.Role.Allows(n.Permission) && roleSubjectMatches(rule.Subjects, p) && ruleCovers(rule, n) {
 			return true
 		}
 	}
 	return false
+}
+
+// ruleCovers reports whether an install rule reaches where n is about.
+func ruleCovers(rule *RBACRule, n *need) bool {
+	return inScope(rule.Namespaces, n.Namespace, n.Possible) &&
+		(len(rule.Projects) == 0 || inScope(rule.Projects, n.Project, n.Possible))
 }
 
 // inScope reports whether a grant's scope covers name. An empty name is all of

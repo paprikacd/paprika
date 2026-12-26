@@ -266,6 +266,11 @@ export const NAVIGATION: readonly NavigationSection[] = [
     label: "Access",
     items: [
       {
+        label: "Your access",
+        href: "/dashboard/access/",
+        description: "Your roles, and what they let you do",
+      },
+      {
         label: "Connected agents",
         href: "/dashboard/agents/",
         description: "Agents that use Paprika as you, and ending their access",

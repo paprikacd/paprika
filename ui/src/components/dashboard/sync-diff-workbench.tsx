@@ -17,6 +17,7 @@ import {
   serializeFleetQuery,
   type FleetQueryState,
 } from "@/lib/fleet-query"
+import { ApplicationAccessProvider } from "@/lib/access"
 import { useRouter } from "@/lib/console-router"
 
 export { ruleMatchesResource } from "@/components/dashboard/drift/model"
@@ -112,14 +113,18 @@ export function SyncDiffWorkbench({
       />
     )
   }
+  const namespace = searchParams.get("namespace") ?? ""
+  const name = searchParams.get("name") ?? ""
   return (
-    <ApplicationDiff
-      client={client}
-      namespace={searchParams.get("namespace") ?? ""}
-      name={searchParams.get("name") ?? ""}
-      applications={applications}
-      scopeSwitch={scopeSwitch}
-      onPick={pick}
-    />
+    <ApplicationAccessProvider namespace={namespace} name={name}>
+      <ApplicationDiff
+        client={client}
+        namespace={namespace}
+        name={name}
+        applications={applications}
+        scopeSwitch={scopeSwitch}
+        onPick={pick}
+      />
+    </ApplicationAccessProvider>
   )
 }

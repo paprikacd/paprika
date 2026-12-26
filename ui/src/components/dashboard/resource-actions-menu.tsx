@@ -14,6 +14,7 @@ import {
   type ApplyResourcePatchRequest,
   type ApplyResourcePatchResponse,
 } from "@/gen/paprika/v1/api_pb"
+import { refusalIn, useRefusal } from "@/lib/access"
 import { createTransport } from "@/lib/transport"
 
 const defaultClient = createPromiseClient(PaprikaService, createTransport())
@@ -132,7 +133,7 @@ export function buildActionPatch(
 function formatActionError(error: unknown): string {
   const err = ConnectError.from(error)
   if (err.code === Code.PermissionDenied) {
-    return "Action refused: you do not have write permission for this application."
+    return refusalIn(err) ?? "Action refused: you do not have write permission for this application."
   }
   if (err.code === Code.Unimplemented) {
     return "Resource patching is not enabled on this control plane."
@@ -160,6 +161,8 @@ export function ResourceActionsMenu({
   client?: ResourceActionsClient
 }) {
   const actions = useMemo(() => actionsForResourceKind(resourceKind), [resourceKind])
+  const restartRefusal = useRefusal("applications.restart")
+  const patchRefusal = useRefusal("applications.patch")
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeAction, setActiveAction] = useState<ResourceActionSpec | null>(null)
   const [replicasInput, setReplicasInput] = useState("1")
@@ -293,25 +296,29 @@ export function ResourceActionsMenu({
             aria-label={`${resourceKind} ${resourceName} actions`}
             className="absolute left-0 z-20 mt-1 w-64 max-w-[calc(100vw-6rem)] rounded-[6px] border border-rule bg-popover p-2 shadow-popover"
           >
-            {actions.map((action) => (
-              <button
-                key={action.id}
-                type="button"
-                role="menuitem"
-                onClick={() => selectAction(action)}
-                className="flex w-full cursor-pointer items-start gap-2.5 rounded-[4px] px-2.5 py-[7px] text-left hover:bg-inset focus-visible:bg-inset focus-visible:outline-none"
-              >
-                <ActionIcon id={action.id} />
-                <span className="min-w-0">
-                  <span className="block font-medium">
-                    {action.label}
+            {actions.map((action) => {
+              const refusal = action.id === "restart" || action.id === "scale" ? restartRefusal : patchRefusal
+              return (
+                <button
+                  key={action.id}
+                  type="button"
+                  role="menuitem"
+                  aria-disabled={refusal ? true : undefined}
+                  onClick={refusal ? undefined : () => selectAction(action)}
+                  className="flex w-full cursor-pointer items-start gap-2.5 rounded-[4px] px-2.5 py-[7px] text-left hover:bg-inset focus-visible:bg-inset focus-visible:outline-none aria-disabled:cursor-not-allowed"
+                >
+                  <ActionIcon id={action.id} />
+                  <span className="min-w-0">
+                    <span className={refusal ? "block font-medium text-muted-foreground" : "block font-medium"}>
+                      {action.label}
+                    </span>
+                    <span className="block text-note text-muted-foreground">
+                      {refusal ?? action.description}
+                    </span>
                   </span>
-                  <span className="block text-note text-muted-foreground">
-                    {action.description}
-                  </span>
-                </span>
-              </button>
-            ))}
+                </button>
+              )
+            })}
           </div>
         ) : null}
       </div>

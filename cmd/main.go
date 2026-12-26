@@ -2497,7 +2497,6 @@ func newCacheFromConfig(ctx context.Context, cacheCfg cache.Config, setupLog log
 	return c, nil
 }
 
-// authConfigFrom reads the auth settings every server mode shares.
 // protectsAccess reports whether applications need their project's leave to
 // deploy AppProjects. The controller has no auth settings of its own in split
 // mode, so the chart tells it separately.
@@ -2505,6 +2504,7 @@ func (cfg *cliConfig) protectsAccess() bool {
 	return cfg.AuthProtectAccess || (cfg.AuthEnabled && auth.Mode(cfg.AuthAuthorizationMode) == auth.ModeEnforce)
 }
 
+// authConfigFrom reads the auth settings every server mode shares.
 func authConfigFrom(cfg *cliConfig) (auth.Config, error) {
 	authCfg, err := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
 		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,

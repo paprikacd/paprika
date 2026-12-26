@@ -67,6 +67,7 @@
 /paprika.v1.PaprikaService/GetFleetDriftReview	read	applications
 /paprika.v1.PaprikaService/GetIncidentReplay	read	applications
 /paprika.v1.PaprikaService/GetInvestigationCasebook	read	applications
+/paprika.v1.PaprikaService/GetMyAccess	read	applications
 /paprika.v1.PaprikaService/GetObservabilityProviderType	read	applications
 /paprika.v1.PaprikaService/GetObservabilityUsage	read	applications
 /paprika.v1.PaprikaService/GetPipeline	read	pipelines

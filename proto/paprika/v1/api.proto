@@ -2639,6 +2639,9 @@ service PaprikaService {
 
   // Authorized, resumable, heartbeated live fleet update stream filtered per event by caller RBAC.
   rpc StreamFleetEvents(StreamFleetEventsRequest) returns (stream FleetEvent);
+  // GetMyAccess says what the caller may do, for the console to explain itself.
+  // Any signed-in caller may ask, about themselves only.
+  rpc GetMyAccess(GetMyAccessRequest) returns (GetMyAccessResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -5399,4 +5402,67 @@ message ApplyPipelineYAMLResponse {
   ValidatePipelineYAMLResponse validation = 4;
   string diff = 5;
   Pipeline pipeline = 6;
+}
+
+message GetMyAccessRequest {
+  // Empty asks about everything the caller has been given.
+  string namespace = 1;
+  // An application in namespace. One the caller can't see is not found.
+  string application = 2;
+}
+
+message GetMyAccessResponse {
+  // "off" (no sign-in), "legacy", "report" or "enforce". Roles decide only
+  // under "enforce"; under "report" the rest says what they would decide.
+  string mode = 1;
+  string subject = 2;
+  string email = 3;
+  // The agent acting for the caller, if any.
+  string agent = 4;
+  // The most an agent may do, whoever it acts for. Empty under "off" and
+  // "legacy".
+  string agent_role = 5;
+  // Where the caller has been given a role. Only without an application.
+  repeated AccessGrant grants = 6;
+  // The caller's roles on the application. Empty when they have none.
+  repeated string roles = 7;
+  // Every permission on the application, held or not.
+  repeated AccessPermission permissions = 8;
+  // Up to three people or groups who can give a role there.
+  repeated string owners = 9;
+}
+
+message AccessGrant {
+  string role = 1;
+  // Empty means every namespace.
+  repeated string namespaces = 2;
+  // Empty means every project.
+  repeated string projects = 3;
+  // Name patterns in the project. Empty means every application.
+  repeated string applications = 4;
+  // An install rule without a role allows less than this role does.
+  bool limited = 5;
+}
+
+message AccessPermission {
+  // For example "releases.rollback".
+  string permission = 1;
+  // The same in words, for example "Rolling back a release".
+  string label = 2;
+  bool allowed = 3;
+  // The least role that allows it.
+  string role = 4;
+  // Why it isn't allowed and who can change that, in whole sentences.
+  string reason = 5;
+}
+
+// AccessRefusal is the error detail of a refusal by roles.
+message AccessRefusal {
+  string permission = 1;
+  // The least role that allows it.
+  string role = 2;
+  // The caller's roles there.
+  repeated string roles = 3;
+  // Up to three people or groups who can give the role.
+  repeated string owners = 4;
 }

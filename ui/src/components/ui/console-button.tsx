@@ -8,7 +8,7 @@ export function consoleButtonClass(tone: ConsoleButtonTone = "secondary") {
     "inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-[4px] border px-3.5",
     "font-sans text-label leading-[18px] font-medium whitespace-nowrap no-underline hover:no-underline",
     "pointer-coarse:h-11 pointer-coarse:px-4",
-    "disabled:cursor-not-allowed disabled:opacity-45",
+    "disabled:cursor-not-allowed disabled:opacity-45 aria-disabled:cursor-not-allowed aria-disabled:opacity-45",
     tone === "primary" &&
       "border-action bg-action text-on-action hover:border-action-hover hover:bg-action-hover hover:text-on-action",
     tone === "secondary" &&

@@ -297,6 +297,21 @@ signs in again and the agent renews.
 - An application can deploy AppProjects only when its own project has
   `managesAccess: true`.
 
+#### What people see
+
+**Your access** in the console's sidebar lists someone's own roles and where they
+count. Under `report` it lists what they would have. Under `enforce`, an action on
+an application that they have no role for stays in place, switched off, and says
+why. A refused call says the same to the console, the CLI and agents:
+
+> You're a Viewer on application prod/web. Rolling back a release needs Deployer.
+> Ask sam@example.com or the group checkout-leads.
+
+It names up to three owners, from the project first and then from
+`auth.authorization.owners`, and only to someone who has a role there. Clients
+can read the parts from the `paprika.v1.AccessRefusal` error detail, and ask
+`GetMyAccess` before they offer an action.
+
 #### Agents
 
 An agent can do what its person can, up to `agentRole`: `viewer`, `deployer` (the

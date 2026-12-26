@@ -22,9 +22,11 @@ import { useHealthClock } from "@/components/dashboard/use-health-clock"
 import { Facts, Section } from "@/components/line/section"
 import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { CopyField } from "@/components/ui/copy-field"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import { ResizablePanes } from "@/components/ui/resizable-panes"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { Application, CommitInfo, LifecyclePhaseStatus, Ownership, Release } from "@/gen/paprika/v1/api_pb"
+import { useRefusal } from "@/lib/access"
 import type { FleetApplicationSummary } from "@/lib/fleet-client"
 import { cn } from "@/lib/utils"
 
@@ -222,10 +224,11 @@ function needsOf({
   busyAction,
   onGateAction,
   onOpenTab,
+  canApprove,
 }: Pick<
   React.ComponentProps<typeof Side>,
   "application" | "release" | "differing" | "busyAction" | "onGateAction" | "onOpenTab"
->): Need[] {
+> & { canApprove: boolean }): Need[] {
   const needs: Need[] = []
   const open = (tab: ApplicationTab, label: string) => (
     <ConsoleButton className={SMALL_BUTTON} onClick={() => onOpenTab(tab)}>
@@ -238,17 +241,17 @@ function needsOf({
     const busy = busyAction === `gate:${gate.name}`
     needs.push({
       key: `gate-${gate.name}`,
-      title: `${gate.name} waits for you`,
+      title: canApprove ? `${gate.name} waits for you` : `${gate.name} waits for an approver`,
       detail: [gate.stage, gate.type, gate.message].filter(Boolean).join(", ") || "This gate reported no detail.",
       below: true,
       action: (
         <>
-          <ConsoleButton tone="primary" className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "approve")}>
+          <GuardedButton needs="gates.approve" tone="primary" className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "approve")}>
             {busy ? "Working" : "Approve"}
-          </ConsoleButton>
-          <ConsoleButton className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "reject")}>
+          </GuardedButton>
+          <GuardedButton needs="gates.approve" className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "reject")}>
             Reject
-          </ConsoleButton>
+          </GuardedButton>
         </>
       ),
     })
@@ -346,7 +349,8 @@ function Side({
   onOpenTab: (tab: ApplicationTab) => void
 }) {
   const [view, setView] = useState<"needs" | "about">("needs")
-  const needs = needsOf({ application, release, differing, busyAction, onGateAction, onOpenTab })
+  const canApprove = !useRefusal("gates.approve")
+  const needs = needsOf({ application, release, differing, busyAction, onGateAction, onOpenTab, canApprove })
 
   return (
     <Section>

@@ -7,6 +7,7 @@ import {
   type IgnoredFieldRule,
   type ResourceDriftDetail,
 } from "@/gen/paprika/v1/api_pb"
+import { refusalIn } from "@/lib/access"
 import { STATUS_TONES, toneRank, type StatusTone } from "@/lib/status-tone"
 
 export type DriftFilter = "all" | "drifted" | "missing" | "degraded" | "pruned"
@@ -210,7 +211,8 @@ export function refusal(action: string, error: unknown): { tone: "refused"; mess
     }
   }
   if (connect.code === Code.PermissionDenied) {
-    return { tone: "refused", message: `${action} was refused: you are not permitted to do this.` }
+    const why = refusalIn(connect) ?? "You are not permitted to do this."
+    return { tone: "refused", message: `${action} was refused. ${why}` }
   }
   return { tone: "refused", message: `${action} failed; no change was made.` }
 }

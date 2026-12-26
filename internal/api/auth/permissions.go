@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"maps"
 	"slices"
 
 	"github.com/benebsworth/paprika/internal/api/paprika/intelligence/v1/intelligencev1connect"
@@ -66,6 +67,9 @@ var readOnlyPermissions = []Permission{
 
 // ReadOnly reports whether p lets its holder look and change nothing.
 func (p Permission) ReadOnly() bool { return slices.Contains(readOnlyPermissions, p) }
+
+// Permissions returns every permission in alphabetical order.
+func Permissions() []Permission { return slices.Sorted(maps.Keys(permissionLabels)) }
 
 // ProcedurePermission is what one API method needs. Action and Resource are
 // what auth.rbac rules and AppProject actions are matched against.
@@ -150,6 +154,7 @@ var procedurePermissions = map[string]ProcedurePermission{
 	v1connect.PaprikaServiceListApplicationsProcedure:                                     {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceListPoliciesProcedure:                                         {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceListApplicationSetsProcedure:                                  {PermissionApplicationsView, ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetMyAccessProcedure:                                          {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetApplicationSetProcedure:                                    {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceListNotificationConfigsProcedure:                              {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetApplicationProcedure:                                       {PermissionApplicationsView, ActionRead, ResourceApplications},

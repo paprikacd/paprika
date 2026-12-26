@@ -8,7 +8,8 @@ import { LineRule } from "@/components/line/line-link"
 import { LineState } from "@/components/line/line-state"
 import { PageHead } from "@/components/line/page-head"
 import { Section } from "@/components/line/section"
-import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
+import { consoleButtonClass } from "@/components/ui/console-button"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import {
   MorphTabList,
   MorphTabPanel,
@@ -277,7 +278,8 @@ export function ApplicationDiff({
         actions={
           <>
             {scopeSwitch}
-            <ConsoleButton
+            <GuardedButton
+              needs="applications.sync"
               tone="primary"
               disabled={toPutBack.length === 0}
               onClick={putBack}
@@ -290,7 +292,7 @@ export function ApplicationDiff({
                     ? `Put ${toPutBack[0].name} back`
                     : "Put back"}
               </span>
-            </ConsoleButton>
+            </GuardedButton>
           </>
         }
       />
