@@ -4,7 +4,8 @@ const navigation = vi.hoisted(() => ({ search: "", router: { replace: vi.fn() } 
 const auth = vi.hoisted(() => ({ consumeReturnTo: vi.fn<() => string | null>(), exchange: vi.fn() }))
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(navigation.search), useRouter: () => navigation.router }))
 vi.mock("@/lib/auth-context", () => ({ consumeReturnTo: auth.consumeReturnTo }))
-vi.mock("@/lib/browser-session", () => ({ exchangeAuthorizationCode: auth.exchange, getSessionSnapshot: () => ({ user: { sub: "ada", email: "ada@example.test", name: "Ada Lovelace" } }) }))
+vi.mock("@/lib/browser-session", async (original) => ({ AccountRefusedError: (await original<typeof import("@/lib/browser-session")>()).AccountRefusedError, exchangeAuthorizationCode: auth.exchange, getSessionSnapshot: () => ({ user: { sub: "ada", email: "ada@example.test", name: "Ada Lovelace" } }) }))
+import { AccountRefusedError } from "@/lib/browser-session"
 import CallbackPage from "./page"
 const originalLocation = window.location
 beforeEach(() => {
@@ -48,6 +49,11 @@ describe("callback", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/missing authorization code or state/i)
     expect(auth.exchange).not.toHaveBeenCalled()
     expect(screen.getByRole("link", { name: "Back to sign in" })).toBeVisible()
+  })
+  it.each([["", "from this tab"], ["clear", "from the server flow cookie"]])("says why an account isn't let in%s, %s", async (storage) => {
+    if (storage) sessionStorage.clear()
+    auth.exchange.mockRejectedValue(new AccountRefusedError("This account isn't on the list.")); render(<CallbackPage />)
+    expect(await screen.findByRole("alert")).toHaveTextContent("This account isn't on the list.")
   })
   it("rejects a state mismatch without exchanging credentials", async () => {
     navigation.search = "code=code&state=wrong"; render(<CallbackPage />)

@@ -656,6 +656,26 @@ Refuse to let roles decide with nobody sure to get in.
 {{- if and (.Values.auth).enabled (eq ($authorization.mode | default "legacy") "enforce") (not $authorization.owners) -}}
 {{- fail "auth.authorization.mode: enforce requires auth.authorization.owners, so that someone can always get in" -}}
 {{- end -}}
+{{- $allowed := (.Values.auth).allowedSubjects -}}
+{{- if and $allowed (not (.Values.auth).enabled) -}}
+{{- fail "auth.allowedSubjects has no effect while auth.enabled is false: everyone can get in" -}}
+{{- end -}}
+{{- if and $allowed (not (kindIs "slice" $allowed)) -}}
+{{- fail "auth.allowedSubjects must be a list, such as [\"user:sam@example.com\"]" -}}
+{{- end -}}
+{{- range $allowed -}}
+{{- if or (contains "*" (toString .)) (and (contains "@" (toString .)) (not (hasPrefix "user:" (toString .)))) -}}
+{{- fail (printf "auth.allowedSubjects: %q must name one person or group, as user:<email> or group:<name>" (toString .)) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
+Everyone who may sign in, as JSON. Owners are always among them, so that a
+mistake in the list can't keep them out.
+*/}}
+{{- define "paprika.allowedSubjects" -}}
+{{- concat .Values.auth.allowedSubjects (((.Values.auth).authorization).owners | default list) | uniq | toJson -}}
 {{- end -}}
 
 {{/*

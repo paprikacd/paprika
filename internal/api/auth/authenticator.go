@@ -35,6 +35,9 @@ func (m *MultiAuthenticator) Authenticate(ctx context.Context) (*Principal, erro
 		if err == nil {
 			return p, nil
 		}
+		if errors.Is(err, ErrNotOnSignInList) {
+			return nil, err //nolint:wrapcheck // The credential is good, so this says more than what the others make of it.
+		}
 		lastErr = err
 	}
 	if lastErr != nil {

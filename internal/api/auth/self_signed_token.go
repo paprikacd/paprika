@@ -52,6 +52,7 @@ type SelfSignedAuthenticator struct {
 	secret   []byte
 	audience string // when non-empty, aud must match exactly
 	issuer   string // when non-empty, iss must match exactly
+	signIns  *SignInList
 
 	// Verified principals are cached by token hash until the token's exp —
 	// the per-request unmarshal + claims-map build dominated request allocs
@@ -88,6 +89,13 @@ func NewSelfSignedAuthenticatorForAudience(secret []byte, audience, issuer strin
 	return &SelfSignedAuthenticator{secret: secret, audience: audience, issuer: issuer, cache: map[[32]byte]cachedPrincipal{}}, nil
 }
 
+// Only makes s accept tokens of people on list alone, whenever they were issued.
+// Call during setup, before serving requests.
+func (s *SelfSignedAuthenticator) Only(list *SignInList) *SelfSignedAuthenticator {
+	s.signIns = list
+	return s
+}
+
 // Authenticate validates a Bearer token signed with the server's secret.
 func (s *SelfSignedAuthenticator) Authenticate(ctx context.Context) (*Principal, error) {
 	req, err := requestFromContext(ctx)
@@ -118,6 +126,9 @@ func (s *SelfSignedAuthenticator) Authenticate(ctx context.Context) (*Principal,
 	}
 
 	p := principalFromClaims(claims)
+	if err := s.signIns.Check(p); err != nil {
+		return nil, err
+	}
 	s.storePrincipal(key, p, claims.Exp)
 	return p, nil
 }

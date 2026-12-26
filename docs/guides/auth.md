@@ -22,6 +22,38 @@ least one authenticator:
 Authentication success does not grant authorization by itself. See
 [Authorization](#authorization) before enabling auth in production.
 
+## Who may sign in
+
+`auth.allowedSubjects` lists the people who may use this install at all. It is empty
+by default, which lets in everyone your identity provider signs in. With a provider
+that anyone can join, such as Google, set it, unless the provider's own app already
+admits only your people.
+
+```yaml
+auth:
+  enabled: true
+  allowedSubjects:
+    - user:sam@example.com
+    - group:platform
+```
+
+`user:<email>` matches an email that the provider says is verified. `group:<name>`
+matches a group in its token, which Google doesn't send. Anything else is compared
+with the provider's own subject.
+
+- It holds for the console, the CLI, agents, Observe and the live stream. Sessions,
+  tokens and agents that someone already has stop working once the setting is
+  deployed.
+- Being on the list gives no access by itself. The [rules and roles](#authorization)
+  below still decide what someone can do.
+- `auth.authorization.owners` are always let in, and so is the `auth.basic` user,
+  who has a password of their own.
+- An entry that couldn't match, such as an email without `user:`, stops the deploy.
+  To get back in after a mistake, fix the setting and deploy again.
+
+Someone who isn't on the list is told so when they sign in. An agent whose owner last
+signed in before Paprika kept verified emails asks to be connected again.
+
 ## HTTP Basic authentication
 
 ### Operator flags

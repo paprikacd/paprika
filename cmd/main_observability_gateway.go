@@ -542,6 +542,7 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("build authenticator: %w", err)
 	}
+	authenticator.Only(authCfg.SignIns().Letting(auth.APIServerSubject))
 	consoleAuthenticator, err := auth.BuildAuthenticator(ctx, authCfg)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("build console authenticator: %w", err)
@@ -582,6 +583,7 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 		RefreshTTL:                   cfg.MCPRefreshTokenTTL,
 		Identities:                   identities,
 		SignInMaxAge:                 cfg.MCPSignInMaxAge,
+		SignIns:                      authCfg.SignIns(),
 		AgentAuthorizer:              authorizer,
 		DynamicClientRegistry:        clientRegistry,
 		RoutePrefix:                  observabilityGatewayRoutePrefix,

@@ -222,7 +222,7 @@ func executeLogin(ctx context.Context, writer io.Writer, dependencies loginDepen
 				if ctx.Err() != nil {
 					return fmt.Errorf("login canceled: %w", ctx.Err())
 				}
-				return errAuthenticationFailed
+				return exchangeErr
 			}
 			expiresAt, identity, parseErr := parseLoginIDToken(token.IDToken, dependencies.now())
 			if parseErr != nil {
