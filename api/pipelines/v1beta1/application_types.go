@@ -227,9 +227,17 @@ type SelfHealConfig struct {
 	// +optional
 	AutoSyncOnDrift bool `json:"autoSyncOnDrift,omitempty"`
 
-	// AutoRevertOnHealthFailure rolls back the current release when the application becomes Degraded.
+	// AutoRevertOnHealthFailure rolls back the current release when the
+	// application becomes Degraded within HealthRevertWindow of the release completing.
 	// +optional
 	AutoRevertOnHealthFailure bool `json:"autoRevertOnHealthFailure,omitempty"`
+
+	// HealthRevertWindow is how long after a release completes a health failure
+	// may still roll it back. A later failure marks the application Degraded and
+	// leaves the release in place, because something else broke it. "0s" removes
+	// the limit. Defaults to 10m.
+	// +optional
+	HealthRevertWindow string `json:"healthRevertWindow,omitempty"`
 
 	// HealthFailureThreshold is the number of consecutive, distinct Degraded
 	// observations of one current health check required before automatic rollback.

@@ -450,6 +450,7 @@ func (r *ReleaseReconciler) handleResyncAnnotation(ctx context.Context, release 
 		release.Status.CanaryWeight = 0
 		release.Status.CanaryStepIndex = 0
 		release.Status.CanaryStepStartedAt = nil
+		release.Status.CompletedAt = nil
 		// A new attempt must run its hooks again. Carrying Succeeded skips
 		// migration; carrying Failed makes every explicit retry fail immediately.
 		release.Status.HookStatuses = nil
@@ -857,6 +858,8 @@ func (r *ReleaseReconciler) handleVerifyingPhase(ctx context.Context, release *p
 func (r *ReleaseReconciler) completeRelease(ctx context.Context, release *paprikav1.Release, result *string) (ctrl.Result, error) {
 	oldPhase := release.Status.Phase
 	release.Status.Phase = paprikav1.ReleaseComplete
+	completedAt := metav1.NewTime(r.now())
+	release.Status.CompletedAt = &completedAt
 	metrics.ReleasePhaseTotal.WithLabelValues(release.Name, release.Namespace, "Complete").Inc()
 	if len(release.Status.PromotionHistory) > 0 {
 		release.Status.PromotionHistory[len(release.Status.PromotionHistory)-1].Result = "Passed"

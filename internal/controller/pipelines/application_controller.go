@@ -3650,13 +3650,19 @@ func releaseAutoRetriesExhausted(app *paprikav1.Application, release *paprikav1.
 // active release's automatic retry budget is spent and tells the operator how
 // to proceed.
 func setReleaseRetriesExhaustedCondition(app *paprikav1.Application, release *paprikav1.Release) {
+	outcome := fmt.Sprintf("failed %d automatic retries", releaseAutoRetryCount(release))
+	if release.Status.Phase == paprikav1.ReleaseRolledBack {
+		// A rollback spends the whole budget at once (markRolledBack), so the
+		// count says nothing about how often the release was tried.
+		outcome = "was rolled back and is not retried automatically"
+	}
 	meta.SetStatusCondition(&app.Status.Conditions, metav1.Condition{
 		Type:   releaseRetriesExhaustedCondition,
 		Status: metav1.ConditionTrue,
 		Reason: "AutoRetryLimitReached",
 		Message: fmt.Sprintf(
-			"release %s failed %d automatic retries for source hash %q; fix the source and push a new revision, or annotate the Application with %s to retry manually",
-			release.Name, releaseAutoRetryCount(release), app.Status.SourceHash, manualSyncAnnotation),
+			"release %s %s for source hash %q; fix the source and push a new revision, or annotate the Application with %s to retry manually",
+			release.Name, outcome, app.Status.SourceHash, manualSyncAnnotation),
 		LastTransitionTime: metav1.Now(),
 	})
 }

@@ -443,6 +443,8 @@ spec:
                     maximum: 10
                     minimum: 1
                     type: integer
+                  healthRevertWindow:
+                    type: string
                 type: object
               source:
                 properties:
@@ -1808,6 +1810,8 @@ spec:
                         maximum: 10
                         minimum: 1
                         type: integer
+                      healthRevertWindow:
+                        type: string
                     type: object
                   source:
                     properties:
@@ -3621,6 +3625,8 @@ spec:
                     maximum: 10
                     minimum: 1
                     type: integer
+                  healthRevertWindow:
+                    type: string
                 type: object
               source:
                 properties:
@@ -4986,6 +4992,8 @@ spec:
                         maximum: 10
                         minimum: 1
                         type: integer
+                      healthRevertWindow:
+                        type: string
                     type: object
                   source:
                     properties:
@@ -6799,6 +6807,8 @@ spec:
                     maximum: 10
                     minimum: 1
                     type: integer
+                  healthRevertWindow:
+                    type: string
                 type: object
               source:
                 properties:
@@ -8164,6 +8174,8 @@ spec:
                         maximum: 10
                         minimum: 1
                         type: integer
+                      healthRevertWindow:
+                        type: string
                     type: object
                   source:
                     properties:

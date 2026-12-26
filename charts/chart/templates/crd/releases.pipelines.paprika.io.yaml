@@ -135,6 +135,9 @@ spec:
                 type: string
               canaryWeight:
                 type: integer
+              completedAt:
+                format: date-time
+                type: string
               conditions:
                 items:
                   properties:
@@ -403,6 +406,9 @@ spec:
                 type: string
               canaryWeight:
                 type: integer
+              completedAt:
+                format: date-time
+                type: string
               conditions:
                 items:
                   properties:
@@ -671,6 +677,9 @@ spec:
                 type: string
               canaryWeight:
                 type: integer
+              completedAt:
+                format: date-time
+                type: string
               conditions:
                 items:
                   properties:

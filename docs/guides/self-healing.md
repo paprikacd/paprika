@@ -52,6 +52,37 @@ Application Degraded while the controller waits for enough consecutive
 observations to act. The cooldown limits how often an action is requested; it
 does not require repeated failures and is not a substitute for the threshold.
 
+## Only a recent release is rolled back
+
+A health failure rolls a release back only while the release is new enough to be
+the cause: by default, within 10 minutes of completing. A release that has run
+well for longer didn't cause a failure that starts now. A node, a dependency or
+the network is a more likely reason, and the previous version wouldn't repair it.
+
+Set `healthRevertWindow` to change the limit, for example for a fault that only
+shows under a day's traffic:
+
+```yaml
+selfHeal:
+  autoRevertOnHealthFailure: true
+  healthFailureThreshold: 3
+  healthRevertWindow: 24h
+```
+
+The window has to be longer than `healthFailureThreshold` times the check
+interval, because it is compared when the threshold is reached. `"0s"` removes
+the limit, so a failure rolls back a release of any age.
+
+After the window, the Application still becomes `Degraded` straight away. The
+`SelfHealed` condition gives the reason `ReleaseSettled`, a
+`SelfHealReleaseSettled` event is recorded, and the release stays in place. You
+can still roll back by hand. The Release records when it completed in
+`status.completedAt`; a retry starts the window again. For a release that
+completed before Paprika recorded this, the creation time counts.
+
+The window doesn't look at nodes. A node failure within it can still roll a
+release back, so run more than one replica of anything a health check watches.
+
 ## Inspect the current evidence
 
 Read the Application's configured checks, results, recent failed observations,

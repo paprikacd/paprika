@@ -2502,6 +2502,10 @@ func (in *ReleaseStatus) DeepCopyInto(out *ReleaseStatus) {
 		*out = make([]ReleasePolicyResult, len(*in))
 		copy(*out, *in)
 	}
+	if in.CompletedAt != nil {
+		in, out := &in.CompletedAt, &out.CompletedAt
+		*out = (*in).DeepCopy()
+	}
 	if in.CanaryStepStartedAt != nil {
 		in, out := &in.CanaryStepStartedAt, &out.CanaryStepStartedAt
 		*out = (*in).DeepCopy()

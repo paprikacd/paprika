@@ -17,7 +17,9 @@ import (
 const (
 	selfHealConditionType   = "SelfHealed"
 	defaultSelfHealCooldown = 5 * time.Minute
-	rollbackAction          = "rollback"
+	// defaultHealthRevertWindow applies when spec.selfHeal.healthRevertWindow is omitted.
+	defaultHealthRevertWindow = 10 * time.Minute
+	rollbackAction            = "rollback"
 )
 
 func (r *ApplicationReconciler) currentTime() time.Time {
@@ -211,6 +213,10 @@ func (r *ApplicationReconciler) selfHealHealthRevert(ctx context.Context, app *p
 	if !releaseAllowsHealthRevert(&release) {
 		return nil
 	}
+	if window, settled := r.releaseSettled(app, &release); settled {
+		r.keepSettledRelease(app, &release, window)
+		return nil
+	}
 	if _, pending := release.Annotations[resyncAnnotation]; pending {
 		r.setSelfHealCondition(app, metav1.ConditionFalse, "ActionPending", "A re-sync request is already pending for this release")
 		return nil
@@ -237,6 +243,49 @@ func (r *ApplicationReconciler) selfHealHealthRevert(ctx context.Context, app *p
 
 func releaseAllowsHealthRevert(release *paprikav1.Release) bool {
 	return release.Status.Phase == paprikav1.ReleaseComplete && release.Spec.OnFailure != nil && release.Spec.OnFailure.Action == rollbackAction
+}
+
+// releaseSettled reports whether the release completed longer ago than the
+// health revert window. A release that has run well for that long didn't cause a
+// failure that starts now: a node, a dependency or the network did. Putting the
+// previous version back wouldn't repair it, and would undo a good deployment.
+func (r *ApplicationReconciler) releaseSettled(app *paprikav1.Application, release *paprikav1.Release) (time.Duration, bool) {
+	window := healthRevertWindow(app)
+	if window == 0 {
+		return 0, false
+	}
+	completed := release.Status.CompletedAt
+	if completed == nil {
+		// Releases that completed before completedAt was recorded. Creation is
+		// never later than completion, so this can only keep a release longer.
+		completed = &release.CreationTimestamp
+	}
+	if completed.IsZero() {
+		return window, false
+	}
+	return window, r.currentTime().Sub(completed.Time) > window
+}
+
+func healthRevertWindow(app *paprikav1.Application) time.Duration {
+	raw := app.Spec.SelfHeal.HealthRevertWindow
+	if raw == "" {
+		return defaultHealthRevertWindow
+	}
+	if d, err := time.ParseDuration(raw); err == nil && d >= 0 {
+		return d
+	}
+	return defaultHealthRevertWindow
+}
+
+// keepSettledRelease says once that a failure was noticed and why nothing was
+// rolled back. It takes no action, so it starts no cooldown.
+func (r *ApplicationReconciler) keepSettledRelease(app *paprikav1.Application, release *paprikav1.Release, window time.Duration) {
+	message := fmt.Sprintf("Health failed more than %s after release %s completed, so the release was not rolled back", window, release.Name)
+	previous := meta.FindStatusCondition(app.Status.Conditions, selfHealConditionType)
+	if previous == nil || previous.Reason != "ReleaseSettled" {
+		r.recordEvent(app, "Warning", "SelfHealReleaseSettled", message)
+	}
+	r.setSelfHealCondition(app, metav1.ConditionFalse, "ReleaseSettled", message)
 }
 
 func (r *ApplicationReconciler) setSelfHealCondition(app *paprikav1.Application, status metav1.ConditionStatus, reason, message string) {
