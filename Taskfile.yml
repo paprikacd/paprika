@@ -93,6 +93,17 @@ tasks:
     cmds:
       - go run ./hack/local-dev {{.CLI_ARGS}}
 
+  local:up:
+    desc: Start the local Paprika stack on a fresh machine, installing locked packages and building the console and a Kubernetes API server when they are missing (pass -- --prepare to stop before starting).
+    cmds:
+      - bash hack/local-stack.sh {{.CLI_ARGS}}
+
+  local:check:
+    desc: Open every console page of the running local stack without a browser and report failed requests, errors, unreadable values and unnamed controls (pass -- --phone or -- --theme dark).
+    dir: ui
+    cmds:
+      - node e2e/walk-console.mjs {{.CLI_ARGS}}
+
   stream:tui:
     desc: Launch the interactive Paprika Stream TUI against the local demo (override with PAPRIKA_SERVER=..., pass extra flags after --).
     interactive: true

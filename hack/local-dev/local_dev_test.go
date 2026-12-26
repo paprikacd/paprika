@@ -190,7 +190,7 @@ func TestTelemetryMockCorrelatesWithSimState(t *testing.T) {
 	t.Parallel()
 
 	sim := newInitialSimState("http://127.0.0.1:3100", "/tmp/paprika-local/kubeconfig")
-	srv, err := startLocalTelemetryServer(context.Background(), sim)
+	srv, err := startLocalTelemetryServer(context.Background(), sim, http.NotFoundHandler())
 	require.NoError(t, err)
 	defer func() { _ = srv.Close() }()
 

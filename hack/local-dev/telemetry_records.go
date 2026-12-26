@@ -112,7 +112,7 @@ func (t *localTelemetryServer) buildSpanOperationsFrame() map[string]any {
 		[]frameCol{
 			{"operation", "string"}, {"service", "string"}, {"status", "string"},
 			{"error_pct", "number"}, {"p95_ms", "number"}, {"calls_per_sec", "number"},
-			{"trace_id", "string"}, {"trend", "string"}, {"observed_at", "string"}, {"duration_ms", "number"},
+			{"trace_id", "string"}, {"trend", "string"}, {"observed_at", "timestamp"}, {"duration_ms", "number"},
 		},
 		[][]any{
 			{"pgxpool.Acquire (orders)", "checkout-api", checkoutStatus, checkout.ErrorRatePct, checkout.P99LatencyMs * 0.84, checkout.BaseRPS * 0.98, "4bf92f3577b34da6a3ce929d0e0e4736", mustTimedSparklineJSON(now, []float64{42, 48, 95, 290, 480, checkout.P99LatencyMs * 0.84}), now.Add(-2 * time.Minute).Format(time.RFC3339), checkout.P99LatencyMs},

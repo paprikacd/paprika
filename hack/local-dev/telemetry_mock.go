@@ -29,7 +29,7 @@ type localTelemetryServer struct {
 	server *http.Server
 }
 
-func startLocalTelemetryServer(ctx context.Context, sim *SimState) (*localTelemetryServer, error) {
+func startLocalTelemetryServer(ctx context.Context, sim *SimState, observeMCP http.Handler) (*localTelemetryServer, error) {
 	t := &localTelemetryServer{sim: sim}
 	mux := http.NewServeMux()
 
@@ -60,6 +60,8 @@ func startLocalTelemetryServer(ctx context.Context, sim *SimState) (*localTeleme
 	mux.HandleFunc("/observe/api/providers", t.handleObserveProviders)
 	mux.HandleFunc("/observe/api/query", t.handleObserveQuery)
 	mux.HandleFunc("/observe/api/explore", t.handleObserveExplore)
+	// Insights reads its shared connection over MCP. That answer comes from the real Observe server of this stack.
+	mux.Handle("/observe/mcp", observeMCP)
 
 	// Local Alert Webhook Receiver (captures HMAC-SHA256 deliveries from Insights Alert Evaluator)
 	mux.HandleFunc("/local-webhook/alerts", t.handleAlertWebhook)
@@ -104,6 +106,13 @@ func (t *localTelemetryServer) ServePodLogs(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.WriteHeader(http.StatusOK)
+
+	if strings.Contains(podName, stepPodMarker) {
+		if err := writeStepLog(w, podName); err != nil {
+			slog.Debug("step log write failed", "pod", podName, "error", err)
+		}
+		return
+	}
 
 	flusher, canFlush := w.(http.Flusher)
 	if !writeHistoricalPodLogs(w, &app, podName, opts, isCanary) {

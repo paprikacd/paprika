@@ -88,7 +88,7 @@ func runLocalEnv(ctx context.Context, cfg localConfig) error {
 	simState := newInitialSimState(listenURL, kubeconfigPath)
 
 	// 1. Start live mock telemetry backend (Prometheus, Tempo, Observe Gateway Loki/Pyroscope, Alert Webhook Sink).
-	telemetrySrv, err := startLocalTelemetryServer(ctx, simState)
+	telemetrySrv, err := startLocalTelemetryServer(ctx, simState, newLocalObserveMCPProxy(listenURL))
 	if err != nil {
 		return fmt.Errorf("start telemetry mock: %w", err)
 	}

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -47,7 +49,7 @@ func seedLocalKubernetesCluster(
 		return err
 	}
 	seedExecutionJournal(jStore, now)
-	return nil
+	return seedPipelineRuns(ctx, c, jStore, now)
 }
 
 func createAndUpdateStatus(ctx context.Context, c client.Client, obj client.Object) error {
@@ -548,6 +550,12 @@ func seedCasebooksAndWorkflows(ctx context.Context, c client.Client, now time.Ti
 	return seedWorkflowRun(ctx, c, now)
 }
 
+// casebookConfigMapName is the name the API server reads a casebook back by.
+func casebookConfigMapName(appName, caseID string) string {
+	sum := sha256.Sum256([]byte(appName + "/" + caseID))
+	return "paprika-casebook-" + hex.EncodeToString(sum[:8])
+}
+
 func seedSearchInvestigationCasebook(ctx context.Context, c client.Client, now time.Time) error {
 	cb, err := investigator.BuildCasebookRecord(&investigator.CasebookBuildInput{
 		Namespace:          "search",
@@ -593,7 +601,7 @@ func seedSearchInvestigationCasebook(ctx context.Context, c client.Client, now t
 	}
 	cbCM := &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:        "paprika-casebook-" + cb.CaseID,
+			Name:        casebookConfigMapName("search-indexer", cb.CaseID),
 			Namespace:   "search",
 			Labels:      map[string]string{"paprika.io/kind": "investigation-casebook", "app.paprika.io/name": "search-indexer", "paprika.io/project": "search"},
 			Annotations: map[string]string{"paprika.io/casebook-id": cb.CaseID},
@@ -647,7 +655,7 @@ func seedInvestigationCasebook(ctx context.Context, c client.Client, now time.Ti
 	}
 	cbCM := &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:      "paprika-casebook-" + cb.CaseID,
+			Name:      casebookConfigMapName("checkout-api", cb.CaseID),
 			Namespace: "commerce",
 			Labels: map[string]string{
 				"paprika.io/kind":     "investigation-casebook",

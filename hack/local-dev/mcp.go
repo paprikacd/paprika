@@ -64,15 +64,19 @@ func registerLocalMCP(
 	if err != nil {
 		return fmt.Errorf("init local MCP memory cache: %w", err)
 	}
-	consoleAuth, err := auth.BuildAuthenticator(ctx, authCfg)
+	signedIn, err := auth.BuildAuthenticator(ctx, authCfg)
 	if err != nil {
 		return fmt.Errorf("init local MCP console authenticator: %w", err)
 	}
+	consoleAuth := localConsoleAuthenticator{signedIn: signedIn}
 
 	if fleetErr := registerLocalFleetMCP(mux, publicURL, secret, consoleAuth, mcpCache, connectHandler); fleetErr != nil {
 		return fleetErr
 	}
-	return registerLocalObserveMCP(ctx, mux, publicURL, insightsURL, authCfg, consoleAuth, mcpCache, k8sClient)
+	if observeErr := registerLocalObserveMCP(ctx, mux, publicURL, insightsURL, authCfg, consoleAuth, mcpCache, k8sClient); observeErr != nil {
+		return observeErr
+	}
+	return seedLocalAgents(ctx, mux, publicURL)
 }
 
 func registerLocalFleetMCP(
@@ -104,6 +108,7 @@ func registerLocalFleetMCP(
 		Registry:                     registry,
 		Authenticator:                fleetAuth,
 		ConsoleAuthenticator:         consoleAuth,
+		AgentAuthorizer:              auth.NewRBACAuthorizer(localMCPAuthConfig().RBACRules),
 		Confirmer:                    mcp.NewConfirmer(mcpCache, localMCPConfirmTTL),
 		Auditor:                      audit.NoopAuditor{},
 		Cache:                        mcpCache,
@@ -170,6 +175,7 @@ func registerLocalObserveMCP(
 		Registry:                     registry,
 		Authenticator:                observeAuth,
 		ConsoleAuthenticator:         consoleAuth,
+		AgentAuthorizer:              auth.NewRBACAuthorizer(localMCPAuthConfig().RBACRules),
 		Confirmer:                    mcp.NewConfirmer(mcpCache, localMCPConfirmTTL),
 		Auditor:                      audit.NoopAuditor{},
 		Cache:                        mcpCache,

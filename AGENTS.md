@@ -82,6 +82,8 @@ are served by `get_insights_schema` and the observe server instructions; this fi
 - Visual matrix: `ui/e2e/insights-visual-matrix-linux.sh` (Docker; `--update` records the baseline).
 - Playground: `cd ui && npm run insights:lab` (hot-reloading, synthetic fixtures).
 - Dev loop (unit tests, lint, browser suites and tags, visual matrix): `docs/guides/insights-dev-loop.md`.
+- Whole stack with mock data on one machine: `hack/local-stack.sh`, then `task local:check` opens every console page without a browser
+  (`docs/guides/local-stack.md`).
 - Local loop: `docs/guides/local-dashboard-polish.md`. `render_dashboard` and `render_chart` work out of the box via the
   pure-Go native engine (`internal/insights/render`, enforced 1:1 against the published schemas by
   `docs/design/insights/native-renderer-contract.md`); browser DOM QA (`engine="browser"` / `checks_only`) needs
