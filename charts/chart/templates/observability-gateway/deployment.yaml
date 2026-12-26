@@ -304,6 +304,10 @@ spec:
         - name: PAPRIKA_AUTH_RBAC_RULES
           value: {{ .Values.auth.rbac | toJson | quote }}
         {{- end }}
+        {{- if and .Values.auth.enabled (.Values.auth).allowedSubjects }}
+        - name: PAPRIKA_AUTH_ALLOWED_SUBJECTS
+          value: {{ include "paprika.allowedSubjects" . | quote }}
+        {{- end }}
         {{- if and .Values.auth.enabled (ne (((.Values.auth).authorization).mode | default "legacy") "legacy") }}
         - name: PAPRIKA_AUTH_AUTHORIZATION_MODE
           value: {{ .Values.auth.authorization.mode | quote }}

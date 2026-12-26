@@ -246,6 +246,11 @@ export class SessionUnavailableError extends Error {
   constructor() { super("We couldn’t reconnect to Paprika. Check your connection and retry."); this.name = "SessionUnavailableError" }
 }
 
+/** The sign-in worked, but this Paprika doesn't let the account in. The message is the server's. */
+export class AccountRefusedError extends Error {
+  constructor(message: string) { super(message || "This Paprika doesn’t let this account in. Ask whoever runs it to add you."); this.name = "AccountRefusedError" }
+}
+
 async function withSessionLock<T>(work: () => Promise<T>): Promise<T> {
   if (typeof navigator !== "undefined" && navigator.locks?.request) return navigator.locks.request("paprika-browser-session", work)
   // Best-effort lease for older browsers. Web Locks provide atomic coordination
@@ -407,6 +412,7 @@ export async function exchangeAuthorizationCode(
       ...(body.state ? { state: body.state } : {}),
     }
     const response = await fetch("/auth/token", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-Paprika-Session": "1" }, body: JSON.stringify(payload), signal: AbortSignal.timeout(12_000) })
+    if (response.status === 403 && response.headers.get("X-Paprika-Refused")) throw new AccountRefusedError((await response.text()).trim().slice(0, 300))
     if (!response.ok) throw new Error("Token exchange failed. Please sign in again.")
     const data = await response.json() as { idToken: string; sessionRefreshAvailable?: boolean; returnTo?: string; provider?: string }
     if (snapshot.identityEpoch !== epoch || readState().revision !== fence) throw new Error("Sign-in was cancelled because the session changed. Please sign in again.")

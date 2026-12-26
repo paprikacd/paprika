@@ -71,7 +71,7 @@ func (o *OIDCAuthenticator) TokenHandler() http.HandlerFunc {
 
 		rawIDToken, tokenResp, err := o.exchangeAndValidate(r.Context(), req)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusUnauthorized)
+			writeExchangeError(w, err)
 			return
 		}
 
@@ -96,6 +96,15 @@ func (o *OIDCAuthenticator) TokenHandler() http.HandlerFunc {
 			http.Error(w, fmt.Sprintf("encode response: %v", err), http.StatusInternalServerError)
 		}
 	}
+}
+
+func writeExchangeError(w http.ResponseWriter, err error) {
+	if errors.Is(err, ErrNotOnSignInList) {
+		w.Header().Set(refusedHeader, "sign-in-list")
+		http.Error(w, notOnSignInList, http.StatusForbidden)
+		return
+	}
+	http.Error(w, err.Error(), http.StatusUnauthorized)
 }
 
 func decodeTokenRequest(w http.ResponseWriter, r *http.Request) (*TokenRequest, error) {
@@ -171,7 +180,11 @@ func (o *OIDCAuthenticator) exchangeAndValidate(ctx context.Context, req *TokenR
 	if err != nil {
 		return "", nil, errors.New("id_token validation failed")
 	}
-	o.signedIn(ctx, verified)
+	principal, err := o.admit(verified)
+	if err != nil {
+		return "", nil, err
+	}
+	o.signedIn(ctx, principal)
 
 	return rawIDToken, token, nil
 }

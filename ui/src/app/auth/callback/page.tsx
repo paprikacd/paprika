@@ -7,7 +7,7 @@ import { EntryAlert, entryButtonClass, EntryFrame, EntryProgress, firstName, typ
 import { consoleButtonClass } from "@/components/ui/console-button"
 import { authReturnDestination, isConnectionReturn, readAuthReturnTo } from "@/lib/auth-return-to"
 import { consumeReturnTo } from "@/lib/auth-context"
-import { exchangeAuthorizationCode, getSessionSnapshot, type AuthUser } from "@/lib/browser-session"
+import { AccountRefusedError, exchangeAuthorizationCode, getSessionSnapshot, type AuthUser } from "@/lib/browser-session"
 import { cn } from "@/lib/utils"
 
 type Phase = "securing" | "opening"
@@ -79,7 +79,7 @@ function CallbackHandler() {
       if (destination.startsWith("/dashboard/")) router.replace(destination)
       else window.location.href = destination
     }).catch((failure: unknown) => {
-      if (usedServerFlowFallback) {
+      if (usedServerFlowFallback && !(failure instanceof AccountRefusedError)) {
         setError("Login session not found. Please try signing in again.")
         return
       }

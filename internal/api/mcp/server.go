@@ -78,6 +78,9 @@ type ServerConfig struct {
 	// SignInMaxAge applies only when Identities is nil. Zero selects
 	// DefaultSignInMaxAge.
 	SignInMaxAge time.Duration
+	// SignIns says whose agents may renew. Authenticator and
+	// ConsoleAuthenticator check it for themselves. Nil lets everyone in.
+	SignIns *auth.SignInList
 	// AgentAuthorizer decides who may see and end other people's agents. Nil
 	// means nobody; everyone can always manage their own.
 	AgentAuthorizer auth.Authorizer
@@ -210,6 +213,7 @@ type Server struct {
 	clientRegistry DynamicClientRegistry
 
 	identities      *IdentityStore
+	signIns         *auth.SignInList
 	agentAuthorizer auth.Authorizer
 	auditor         audit.Auditor
 
@@ -281,6 +285,7 @@ func NewServer(cfg ServerConfig) (*Server, error) {
 		dynClients:              map[string][]string{},
 		dynClientNames:          map[string]string{},
 		identities:              cfg.Identities,
+		signIns:                 cfg.SignIns,
 		agentAuthorizer:         cfg.AgentAuthorizer,
 		auditor:                 cfg.Auditor,
 		clientRegistry:          cfg.DynamicClientRegistry,

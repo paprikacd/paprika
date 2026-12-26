@@ -347,7 +347,7 @@ func (s *PaprikaServer) callObservabilityGateway(
 	body, out any,
 ) error {
 	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
-		Subject:  "paprika-api-server",
+		Subject:  auth.APIServerSubject,
 		Audience: observabilityTokenAudience,
 		Issuer:   s.observabilityGatewayIssuer,
 		Scope:    observabilityScopeObserve,
