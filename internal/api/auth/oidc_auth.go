@@ -43,6 +43,7 @@ type OIDCAuthenticator struct {
 	emailClaim   string
 	nameClaim    string
 	onSignIn     SignInObserver
+	signIns      *SignInList
 }
 
 // NewOIDCAuthenticator creates a new OIDC authenticator.
@@ -122,7 +123,30 @@ func (o *OIDCAuthenticator) Authenticate(ctx context.Context) (*Principal, error
 		return nil, errors.Join(err, ErrUnauthenticated)
 	}
 
-	return o.principalFromIDToken(token)
+	return o.admit(token)
+}
+
+// Only makes o let in people on list alone, at sign-in, at renewal and for ID
+// tokens they already hold. Call during setup, before serving requests.
+func (o *OIDCAuthenticator) Only(list *SignInList) *OIDCAuthenticator {
+	if list != nil {
+		// The others are not this provider's to name.
+		list = &SignInList{subjects: list.subjects}
+	}
+	o.signIns = list
+	return o
+}
+
+// admit reads who a verified ID token names, if they may use this install.
+func (o *OIDCAuthenticator) admit(token *oidc.IDToken) (*Principal, error) {
+	principal, err := o.principalFromIDToken(token)
+	if err != nil {
+		return nil, err
+	}
+	if err := o.signIns.Check(principal); err != nil {
+		return nil, err
+	}
+	return principal, nil
 }
 
 // principalFromIDToken reads the identity a verified ID token carries.
@@ -161,11 +185,8 @@ func (o *OIDCAuthenticator) ObserveSignIns(fn SignInObserver) {
 
 // signedIn reports a verified login or renewal. Recording who signed in never
 // fails the sign-in itself.
-func (o *OIDCAuthenticator) signedIn(ctx context.Context, token *oidc.IDToken) {
-	if o.onSignIn == nil {
-		return
-	}
-	if principal, err := o.principalFromIDToken(token); err == nil {
+func (o *OIDCAuthenticator) signedIn(ctx context.Context, principal *Principal) {
+	if o.onSignIn != nil {
 		o.onSignIn(ctx, principal)
 	}
 }

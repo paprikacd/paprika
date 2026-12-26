@@ -1265,6 +1265,11 @@ auth:
   # using apiServer.extraEnv (avoid putting secrets in values.yaml).
   # tokenSecret: ""
 
+  # -- Who may use this install at all: "user:<email>" for an email the sign-in
+  # provider has verified, "group:<name>", or the provider's own subject. Empty
+  # lets in everyone the provider does. authorization.owners are always let in.
+  allowedSubjects: []
+
   ## RBAC authorization rules
   ## Subjects may be user names or "group:<group-name>".
   ## Actions: read, write, admin (or * for all).

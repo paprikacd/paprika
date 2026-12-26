@@ -1373,3 +1373,25 @@ func resetLoginGlobals(t *testing.T) {
 	globalToken = ""
 	globalOutput = ""
 }
+
+func TestLoginSaysWhenTheAccountIsNotLetIn(t *testing.T) {
+	resetLoginGlobals(t)
+	server := newLoginTestServer(t, "expected-state", "verifier-marker", func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "server-text-marker", http.StatusForbidden)
+	})
+	defer server.Close()
+	path, before := writeLoginConfig(t, &Config{Server: server.URL, Token: "old-token-marker"})
+	globalConfigPath = path
+	browserPage := make(chan string, 1)
+	dependencies := defaultLoginDependencies()
+	dependencies.callbackTimeout = time.Second
+	dependencies.openBrowser = callbackBrowser("/callback?code=code&state=expected-state", browserPage)
+	var output strings.Builder
+
+	err := executeLogin(context.Background(), &output, dependencies)
+	if !errors.Is(err, errNotLetIn) {
+		t.Fatalf("executeLogin() error = %v, want errNotLetIn", err)
+	}
+	assertNoMarkers(t, err.Error()+output.String()+receiveString(t, browserPage), "server-text-marker", "verifier-marker", "old-token-marker")
+	assertConfigSnapshot(t, path, before)
+}

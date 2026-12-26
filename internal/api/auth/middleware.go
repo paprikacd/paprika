@@ -33,6 +33,14 @@ type Config struct {
 	Roles *RoleConfig
 }
 
+// SignIns says who may use this install at all.
+func (c *Config) SignIns() *SignInList {
+	if c.Roles == nil {
+		return nil
+	}
+	return c.Roles.SignIns
+}
+
 // RoleConfig is the auth.authorization settings.
 type RoleConfig struct {
 	// Mode is empty for ModeLegacy.
@@ -49,6 +57,9 @@ type RoleConfig struct {
 	// Refusals is what ModeReport logs through. BuildAuthorizer makes one when
 	// it is nil; share one so that a refusal is logged once per process.
 	Refusals *RefusalReport
+	// SignIns is auth.allowedSubjects with Owners. Nil lets in everyone the
+	// sign-in provider does.
+	SignIns *SignInList
 }
 
 // Interceptor builds the connect.Interceptor that enforces auth config.
@@ -301,7 +312,7 @@ func BuildAuthenticator(ctx context.Context, cfg Config) (Authenticator, error) 
 		if err != nil {
 			return nil, fmt.Errorf("oidc auth: %w", err)
 		}
-		authenticators = append(authenticators, oidcAuth)
+		authenticators = append(authenticators, oidcAuth.Only(cfg.SignIns()))
 	}
 
 	if len(cfg.TokenSecret) > 0 {
@@ -317,7 +328,7 @@ func BuildAuthenticator(ctx context.Context, cfg Config) (Authenticator, error) 
 		if err != nil {
 			return nil, fmt.Errorf("self-signed auth: %w", err)
 		}
-		authenticators = append(authenticators, selfSigned)
+		authenticators = append(authenticators, selfSigned.Only(cfg.SignIns()))
 	}
 
 	if len(authenticators) == 0 {

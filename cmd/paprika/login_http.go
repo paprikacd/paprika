@@ -89,6 +89,10 @@ func requestLogin(ctx context.Context, client *http.Client, server, redirectURI 
 	return &response, nil
 }
 
+// errNotLetIn means that the provider knows this person, but the server's
+// sign-in list doesn't.
+var errNotLetIn = errors.New("this Paprika doesn't let this account in; ask whoever runs it to add you to its sign-in list, or sign in with another account")
+
 func exchangeLoginCode(ctx context.Context, client *http.Client, server string, request tokenRequest) (*tokenResponse, error) {
 	body, err := json.Marshal(request)
 	if err != nil {
@@ -105,6 +109,9 @@ func exchangeLoginCode(ctx context.Context, client *http.Client, server string, 
 	req.Header.Set("Content-Type", "application/json")
 
 	responseBody, status, err := doBoundedRequest(client, req)
+	if err == nil && status == http.StatusForbidden {
+		return nil, errNotLetIn
+	}
 	if err != nil || status != http.StatusOK {
 		return nil, errAuthenticationFailed
 	}

@@ -226,6 +226,7 @@ type cliConfig struct {
 	WebhookSecret                 string        `mapstructure:"webhook-secret"`
 	AuthRBACRules                 string        `mapstructure:"auth-rbac-rules"`
 	AuthAuthorizationMode         string        `mapstructure:"auth-authorization-mode"`
+	AuthAllowedSubjects           string        `mapstructure:"auth-allowed-subjects"`
 	AuthAuthorizationOwners       string        `mapstructure:"auth-authorization-owners"`
 	AuthAuthorizationAgentRole    string        `mapstructure:"auth-authorization-agent-role"`
 	AuthProtectAccess             bool          `mapstructure:"auth-protect-access"`
@@ -742,6 +743,7 @@ func newManagerViper() *viper.Viper {
 	for _, key := range []string{
 		"webhook-secret",
 		"auth-rbac-rules",
+		"auth-allowed-subjects",
 		"auth-authorization-mode",
 		"auth-authorization-owners",
 		"auth-authorization-agent-role",
@@ -1670,7 +1672,7 @@ func buildConsoleOIDCAuthenticator(ctx context.Context, authCfg auth.Config) (*a
 	if err := oidcAuth.EnableBrowserSessions(authCfg.TokenSecret); err != nil {
 		return nil, fmt.Errorf("configure browser sessions: %w", err)
 	}
-	return oidcAuth, nil
+	return oidcAuth.Only(authCfg.SignIns()), nil
 }
 
 func buildGitHubActionsTokenExchangeHandlers(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface) ([]func(*http.ServeMux), error) {
@@ -1854,8 +1856,9 @@ func buildMCPHandlers(
 	srv, err := mcp.NewServer(mcp.ServerConfig{
 		Signals:               signals,
 		Registry:              registry,
-		Authenticator:         authenticator,
+		Authenticator:         authenticator.Only(authCfg.SignIns()),
 		ConsoleAuthenticator:  consoleAuthenticator,
+		SignIns:               authCfg.SignIns(),
 		Confirmer:             mcp.NewConfirmer(mcpCache, mcpConfirmationTTL),
 		Auditor:               mcpAuditor(cfg),
 		Cache:                 mcpCache,
@@ -2519,11 +2522,33 @@ func authConfigFrom(cfg *cliConfig) (auth.Config, error) {
 		authCfg.Roles.Refused = apiserver.AuditRefusals(audit.NewLogAuditor())
 	}
 	if cfg.AuthAuthorizationOwners != "" {
-		if err := json.Unmarshal([]byte(cfg.AuthAuthorizationOwners), &authCfg.Roles.Owners); err != nil {
+		if err = json.Unmarshal([]byte(cfg.AuthAuthorizationOwners), &authCfg.Roles.Owners); err != nil {
 			return auth.Config{}, fmt.Errorf("parse auth.authorization.owners: %w", err)
 		}
 	}
+	if authCfg.Roles.SignIns, err = signInListFrom(cfg.AuthAllowedSubjects, &authCfg); err != nil {
+		return auth.Config{}, err
+	}
 	return authCfg, nil
+}
+
+func signInListFrom(allowed string, authCfg *auth.Config) (*auth.SignInList, error) {
+	if allowed == "" {
+		return nil, nil
+	}
+	var subjects []string
+	if err := json.Unmarshal([]byte(allowed), &subjects); err != nil {
+		// Starting without the list would let everyone in.
+		return nil, fmt.Errorf("parse auth.allowedSubjects: %w", err)
+	}
+	list, err := auth.NewSignInList(subjects, authCfg.Roles.Owners)
+	if err != nil {
+		return nil, fmt.Errorf("read the sign-in list: %w", err)
+	}
+	if authCfg.BasicAuth != nil {
+		list = list.Letting(authCfg.BasicAuth.Username)
+	}
+	return list, nil
 }
 
 func buildAuthConfig(enabled bool, basicUsername, basicPassword, basicPasswordHash, oidcIssuerURL, oidcClientID, oidcClientSecret, oidcRedirectURL, tokenSecret, rbacRules string) (auth.Config, error) {

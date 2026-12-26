@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { deleteInsightsSnapshots } from "@paprika/insights-ui/core"
-import { AUTH_TOKEN_KEY, LOGIN_PREFERENCE_KEY, SessionUnavailableError, bootstrapSession, clearRejectedSession, completeSession, ensureValidSession, exchangeAuthorizationCode, exchangePasswordForSession, forgetLoginPreference, getAuthConfiguration, getSessionSnapshot, hasSessionHint, logoutSession, peekAuthConfiguration, readBrowserStorage, readLoginPreference, recoverUnauthorized, resetBrowserSessionForTests, syncSessionFromStorage, writeBrowserStorage } from "./browser-session"
+import { AUTH_TOKEN_KEY, AccountRefusedError, LOGIN_PREFERENCE_KEY, SessionUnavailableError, bootstrapSession, clearRejectedSession, completeSession, ensureValidSession, exchangeAuthorizationCode, exchangePasswordForSession, forgetLoginPreference, getAuthConfiguration, getSessionSnapshot, hasSessionHint, logoutSession, peekAuthConfiguration, readBrowserStorage, readLoginPreference, recoverUnauthorized, resetBrowserSessionForTests, syncSessionFromStorage, writeBrowserStorage } from "./browser-session"
 const cache = vi.hoisted(() => ({ clear: vi.fn() }))
 vi.mock("@/lib/query-provider", () => ({ clearBrowserQueryCache: cache.clear }))
 vi.mock("@paprika/insights-ui/core", () => ({ deleteInsightsSnapshots: vi.fn() }))
@@ -166,6 +166,14 @@ describe("browser sessions", () => {
     body.resolve({ idToken: token() })
     await expect(pending).rejects.toThrow(/cancelled/)
     expect(getSessionSnapshot().status).toBe("anonymous")
+  })
+  it("passes on why an account isn't let in, and nothing else a 403 says", async () => {
+    const exchange = () => exchangeAuthorizationCode({ code: "c", codeVerifier: "v", redirectUri: "https://console.test/auth/callback" }, "google")
+    fetchMock.mockImplementation(async () => new Response("Not on the list.\n", { status: 403, headers: { "X-Paprika-Refused": "sign-in-list" } }))
+    await expect(exchange()).rejects.toEqual(new AccountRefusedError("Not on the list."))
+    fetchMock.mockImplementation(async () => new Response("<html>proxy</html>", { status: 403 }))
+    await expect(exchange()).rejects.toThrow("Token exchange failed")
+    expect(getSessionSnapshot().status).not.toBe("authenticated")
   })
   it("fences password sign-in and removes the previous OIDC cookie before accepting a different account", async () => {
     const basicToken = token({ sub: "basic-user" })

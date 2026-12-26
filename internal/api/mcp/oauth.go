@@ -1541,12 +1541,10 @@ func (s *Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Request)
 		writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "refresh token was not issued to this client")
 		return
 	}
-	identity, err := s.identities.current(ctx, rec.Subject, identityRecord{Groups: rec.Groups, AsOf: rec.GroupsAsOf, VerifiedEmail: verifiedEmail(rec.Email, rec.EmailVerified)})
-	if err != nil {
+	if err = s.updateOwner(ctx, rec); err != nil {
 		writeGrantError(w, err, missing)
 		return
 	}
-	rec.Groups, rec.GroupsAsOf, rec.EmailVerified = identity.Groups, identity.AsOf, identity.verifies(rec.Email)
 	rec.GrantID = rec.grantID(presented)
 
 	pair, successor, err := s.prepareTokenPair(rec)
@@ -1564,6 +1562,20 @@ func (s *Server) handleRefreshTokenGrant(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeJSON(w, http.StatusOK, pair)
+}
+
+// updateOwner gives rec what its owner's last sign-in said about them, and
+// refuses an owner who may no longer use this install.
+func (s *Server) updateOwner(ctx context.Context, rec *refreshRecord) error {
+	identity, err := s.identities.current(ctx, rec.Subject, identityRecord{Groups: rec.Groups, AsOf: rec.GroupsAsOf, VerifiedEmail: verifiedEmail(rec.Email, rec.EmailVerified)})
+	if err != nil {
+		return err
+	}
+	rec.Groups, rec.GroupsAsOf, rec.EmailVerified = identity.Groups, identity.AsOf, identity.verifies(rec.Email)
+	if s.signIns.Check(&auth.Principal{Subject: rec.Subject, Email: rec.Email, EmailVerified: rec.EmailVerified, Groups: rec.Groups}) != nil {
+		return errSignInRequired
+	}
+	return nil
 }
 
 // loadRefreshRecord reads what token resolves to, along with the exact stored
