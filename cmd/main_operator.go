@@ -441,6 +441,9 @@ func newOperatorGovernance(mgr ctrl.Manager, cfg *cliConfig, setupLog logr.Logge
 
 	resolver := governance.NewProjectResolver(mgr.GetClient())
 	projectValidator := governance.NewProjectValidator(resolver, governance.NewClusterResolver(mgr.GetClient()), mgr.GetRESTMapper())
+	if cfg.protectsAccess() {
+		projectValidator.ProtectAccess()
+	}
 	policyEvaluator := governance.NewPolicyEvaluator(mgr.GetClient())
 
 	authz, err := buildOperatorAuthorizer(authCfg, mgr.GetCache())

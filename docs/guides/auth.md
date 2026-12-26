@@ -294,6 +294,8 @@ signs in again and the agent renews.
   people with a role in every project of its namespace, or on the whole install
   when it has no namespace.
 - Dashboards need `viewer` to see and `admin` to change.
+- An application can deploy AppProjects only when its own project has
+  `managesAccess: true`.
 
 #### Agents
 

@@ -228,6 +228,7 @@ type cliConfig struct {
 	AuthAuthorizationMode         string        `mapstructure:"auth-authorization-mode"`
 	AuthAuthorizationOwners       string        `mapstructure:"auth-authorization-owners"`
 	AuthAuthorizationAgentRole    string        `mapstructure:"auth-authorization-agent-role"`
+	AuthProtectAccess             bool          `mapstructure:"auth-protect-access"`
 	CacheBackend                  string        `mapstructure:"cache-backend"`
 	CacheRedisAddr                string        `mapstructure:"cache-redis-addr"`
 	CacheRedisPassword            string        `mapstructure:"cache-redis-password"`
@@ -744,6 +745,7 @@ func newManagerViper() *viper.Viper {
 		"auth-authorization-mode",
 		"auth-authorization-owners",
 		"auth-authorization-agent-role",
+		"auth-protect-access",
 		"cache-backend",
 		"audit-enabled",
 		"shard-id",
@@ -1469,6 +1471,9 @@ type connectBundle struct {
 func buildConnectHandler(ctx context.Context, apiClient client.Client, k8sClient kubernetes.Interface, restConfig *rest.Config, broker *events.Broker, fleetReader fleet.Reader, authCfg auth.Config, authzReader client.Reader, authInterceptor connect.Interceptor, cfg *cliConfig, setupLog logr.Logger) (*connectBundle, error) {
 	resolver := governance.NewProjectResolver(apiClient)
 	projectValidator := governance.NewProjectValidator(resolver, governance.NewClusterResolver(apiClient), nil)
+	if cfg.protectsAccess() {
+		projectValidator.ProtectAccess()
+	}
 	policyEvaluator := governance.NewPolicyEvaluator(apiClient)
 
 	opts, err := buildAPIServerOptions(authCfg, authzReader, k8sClient, cfg.AuditLogEnabled, projectValidator, policyEvaluator, restConfig)
@@ -2493,6 +2498,13 @@ func newCacheFromConfig(ctx context.Context, cacheCfg cache.Config, setupLog log
 }
 
 // authConfigFrom reads the auth settings every server mode shares.
+// protectsAccess reports whether applications need their project's leave to
+// deploy AppProjects. The controller has no auth settings of its own in split
+// mode, so the chart tells it separately.
+func (cfg *cliConfig) protectsAccess() bool {
+	return cfg.AuthProtectAccess || (cfg.AuthEnabled && auth.Mode(cfg.AuthAuthorizationMode) == auth.ModeEnforce)
+}
+
 func authConfigFrom(cfg *cliConfig) (auth.Config, error) {
 	authCfg, err := buildAuthConfig(cfg.AuthEnabled, cfg.AuthBasicUsername, cfg.AuthBasicPassword, cfg.AuthBasicPasswordHash,
 		cfg.AuthOIDCIssuerURL, cfg.AuthOIDCClientID, cfg.AuthOIDCClientSecret, cfg.AuthOIDCRedirectURL,

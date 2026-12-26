@@ -17,6 +17,19 @@ type ProjectValidator struct {
 	resolver        *ProjectResolver
 	clusterResolver ClusterResolver
 	restMapper      meta.RESTMapper
+	protectAccess   bool
+}
+
+// ProtectAccess makes v refuse AppProjects among the manifests an application
+// deploys, unless its own project says managesAccess.
+func (v *ProjectValidator) ProtectAccess() {
+	v.protectAccess = true
+}
+
+// givesAccess reports whether deploying m can change who may do what.
+func givesAccess(m *unstructured.Unstructured) bool {
+	kind := m.GroupVersionKind()
+	return kind.Group == corev1alpha1.GroupVersion.Group && (kind.Kind == "AppProject" || kind.Kind == "AppProjectList")
 }
 
 func NewProjectValidator(resolver *ProjectResolver, clusterResolver ClusterResolver, restMapper meta.RESTMapper) *ProjectValidator {
@@ -125,6 +138,13 @@ func (v *ProjectValidator) validateManifests(project *corev1alpha1.AppProject, m
 	var violations Violations
 	for _, m := range manifests {
 		kind := m.GetKind()
+		if v.protectAccess && givesAccess(m) && !project.Spec.ManagesAccess {
+			violations = append(violations, Violation{
+				Rule:    "project",
+				Message: fmt.Sprintf("%s %q gives access, and project %s does not have managesAccess", kind, m.GetName(), project.Name),
+				Action:  PolicyActionEnforce,
+			})
+		}
 		if kind != "" {
 			if err := CheckDenyList(project.Spec.KindsDeny, kind, GlobMatch, "kind %q denied by project %s", kind, project.Name); err != nil {
 				violations = append(violations, Violation{Rule: "project", Message: err.Error(), Action: PolicyActionEnforce})

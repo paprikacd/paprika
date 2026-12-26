@@ -134,6 +134,11 @@ spec:
               name: {{ include "paprika.resourceName" (dict "suffix" "auth-rbac" "context" .) }}
               key: rbac.json
         {{- end }}
+        {{- if and .Values.auth.enabled (eq (((.Values.auth).authorization).mode | default "legacy") "enforce") }}
+        # Applications need their project's leave to deploy AppProjects.
+        - name: PAPRIKA_AUTH_PROTECT_ACCESS
+          value: "true"
+        {{- end }}
         {{- if and .Values.auth.enabled (ne (((.Values.auth).authorization).mode | default "legacy") "legacy") }}
         - name: PAPRIKA_AUTH_AUTHORIZATION_MODE
           value: {{ .Values.auth.authorization.mode | quote }}

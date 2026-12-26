@@ -69,6 +69,8 @@ spec:
                   maxReleases:
                     type: integer
                 type: object
+              managesAccess:
+                type: boolean
               repositories:
                 items:
                   type: string
@@ -216,6 +218,8 @@ spec:
                   maxReleases:
                     type: integer
                 type: object
+              managesAccess:
+                type: boolean
               repositories:
                 items:
                   type: string
@@ -363,6 +367,8 @@ spec:
                   maxReleases:
                     type: integer
                 type: object
+              managesAccess:
+                type: boolean
               repositories:
                 items:
                   type: string
