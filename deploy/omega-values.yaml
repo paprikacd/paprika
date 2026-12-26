@@ -17,6 +17,13 @@ auth:
   # Everyone who may sign in to omega. Add people here, as user:<email>.
   allowedSubjects:
     - user:ben.ebsworth@gmail.com
+  # Roles decide nothing yet. The API server and the Observe gateway log each
+  # allowed call that they would refuse.
+  authorization:
+    mode: report
+    owners:
+      - user:ben.ebsworth@gmail.com
+    agentRole: deployer
 
 # Preserve OAuth grants across the normal image rollout for both MCP surfaces.
 mcp:
