@@ -339,6 +339,19 @@ when it has no namespace.</li>
 <li>An application can deploy AppProjects only when its own project has
 <code>managesAccess: true</code>.</li>
 </ul>
+<h4 id="what-people-see">What people see</h4>
+<p><strong>Your access</strong> in the console's sidebar lists someone's own roles and where they
+count. Under <code>report</code> it lists what they would have. Under <code>enforce</code>, an action on
+an application that they have no role for stays in place, switched off, and says
+why. A refused call says the same to the console, the CLI and agents:</p>
+<blockquote>
+<p>You're a Viewer on application prod/web. Rolling back a release needs Deployer.
+Ask sam@example.com or the group checkout-leads.</p>
+</blockquote>
+<p>It names up to three owners, from the project first and then from
+<code>auth.authorization.owners</code>, and only to someone who has a role there. Clients
+can read the parts from the <code>paprika.v1.AccessRefusal</code> error detail, and ask
+<code>GetMyAccess</code> before they offer an action.</p>
 <h4 id="agents">Agents</h4>
 <p>An agent can do what its person can, up to <code>agentRole</code>: <code>viewer</code>, <code>deployer</code> (the
 default), <code>approver</code> or <code>maintainer</code>. It can never manage access. Changing
