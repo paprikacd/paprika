@@ -118,6 +118,9 @@ type ReleaseStatus struct {
 	// RolledBackTo records the release name that a rolled-back release re-applied.
 	// +optional
 	RolledBackTo string `json:"rolledBackTo,omitempty"`
+	// CompletedAt is when this release last finished successfully. A retry clears it.
+	// +optional
+	CompletedAt *metav1.Time `json:"completedAt,omitempty"`
 	// Current canary traffic weight (0-100)
 	CanaryWeight int `json:"canaryWeight,omitempty"`
 	// Index into the canary steps array

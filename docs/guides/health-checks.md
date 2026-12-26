@@ -35,6 +35,7 @@ Key runtime invariants:
 - **High-performance evaluation:** Compiled CEL environments and fast-path HTTP status probes (`http.statusCode == 200`) run in under `2 µs` with minimal allocations so frequent intervals stay lightweight on `controller-manager`.
 - **Fresh streak tracking:** Only newly executed checks increment `consecutiveFailures` (cached observations never double-count). Missing or stale observations cannot satisfy a `healthFailureThreshold` above `1`, and a passing check resets the streak immediately.
 - **Immediate visibility:** The first failed probe can mark the Application `Degraded` immediately while the controller waits for `healthFailureThreshold` consecutive failures before requesting an automatic rollback.
+- **Recent releases only:** A failure rolls a release back only within `selfHeal.healthRevertWindow` (10 minutes by default) of the release completing. Later failures mark the Application `Degraded` and leave the release in place.
 
 ## Layer 3: Continuous & canary `AnalysisTemplate` checks
 

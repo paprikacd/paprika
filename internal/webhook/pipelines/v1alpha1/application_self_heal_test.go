@@ -56,3 +56,22 @@ func TestApplicationSelfHealHealthFailureThreshold(t *testing.T) {
 		})
 	}
 }
+
+func TestApplicationSelfHealHealthRevertWindow(t *testing.T) {
+	for window, valid := range map[string]bool{
+		"": true, "10m": true, "0s": true, "1h30m": true,
+		"-5m": false, "10": false, "soon": false,
+	} {
+		t.Run(window, func(t *testing.T) {
+			app := triggerTestApplication("service", "default")
+			app.Spec.SelfHeal = &api.SelfHealConfig{HealthRevertWindow: window}
+			_, err := (&ApplicationCustomValidator{}).ValidateCreate(t.Context(), app)
+			if valid {
+				require.NoError(t, err)
+				return
+			}
+			require.True(t, apierrors.IsInvalid(err))
+			require.Contains(t, err.Error(), "spec.selfHeal.healthRevertWindow")
+		})
+	}
+}
