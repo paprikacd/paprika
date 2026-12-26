@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -287,6 +288,7 @@ func (s *Server) mintSignalsCredential(p *auth.Principal) (string, error) {
 		EmailVerified: p.EmailVerified,
 		Name:          p.Name,
 		Groups:        append([]string{}, p.Groups...),
+		Agent:         cmp.Or(p.Agent, unnamedAgent),
 		Audience:      ObservabilityTokenAudience,
 		Issuer:        s.publicURL,
 		Scope:         scopesToString(held),

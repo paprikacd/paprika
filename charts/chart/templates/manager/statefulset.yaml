@@ -139,6 +139,10 @@ spec:
           value: {{ .Values.auth.authorization.mode | quote }}
         - name: PAPRIKA_AUTH_AUTHORIZATION_OWNERS
           value: {{ .Values.auth.authorization.owners | default list | toJson | quote }}
+        {{- with .Values.auth.authorization.agentRole }}
+        - name: PAPRIKA_AUTH_AUTHORIZATION_AGENT_ROLE
+          value: {{ . | quote }}
+        {{- end }}
         {{- end }}
         {{- include "paprika.otelEnv" . | nindent 8 }}
         {{- include "paprika.downwardEnv" . | nindent 8 }}

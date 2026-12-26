@@ -1281,8 +1281,8 @@ auth:
   #   actions: ["read"]
   #   resources: ["applications"]
   #   namespaces: ["default"]
-  # An entry can name a role instead of actions and resources. It has no effect
-  # while authorization.mode is legacy.
+  # An entry can name a role instead of actions and resources. It gives access
+  # only with authorization.mode enforce.
   # - subjects: ["user:sam@example.com"]
   #   role: maintainer
   #   namespaces: ["production"]
@@ -1293,10 +1293,14 @@ auth:
   authorization:
     # -- legacy: roles have no effect. report: roles still have no effect, and
     # the server logs and counts each allowed call that they would refuse.
+    # enforce: roles decide, and owners must not be empty. Run report first.
     mode: legacy
     # -- Subjects who are always admins of this install once roles count, such
     # as "user:you@example.com" or "group:platform".
     owners: []
+    # -- The most an agent may do once roles count, whoever it acts for: viewer,
+    # deployer, approver or maintainer.
+    agentRole: deployer
 
 ## MCP (Model Context Protocol) server: serves Paprika's fleet API to MCP
 ## clients (e.g. an LLM agent) over OAuth 2.1.

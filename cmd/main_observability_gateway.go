@@ -528,11 +528,14 @@ func buildObservabilityServer(ctx context.Context, cfg *cliConfig, authCfg auth.
 	// Kubernetes/cloud visibility. Namespace access follows explicit RBAC;
 	// an empty rule set denies access rather than the project compatibility
 	// authorizer's empty-project allowance.
-	authorizer := auth.NewRBACAuthorizer(authCfg.RBACRules)
+	authorizer, err := auth.BuildInstallAuthorizer(&authCfg)
+	if err != nil {
+		return nil, nil, nil, nil, fmt.Errorf("build authorizer: %w", err)
+	}
 	backend := observabilitygateway.NewAuthorizedBackendWithBudget(k8sClient, authorizer, budget, appOnly...)
 	registry := mcp.NewRegistry()
 	usage := observabilitygateway.NewUsageTracker()
-	if err := observabilitygateway.RegisterTools(registry, backend, usage); err != nil {
+	if err = observabilitygateway.RegisterTools(registry, backend, usage); err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("register observability tools: %w", err)
 	}
 	authenticator, err := auth.NewSelfSignedAuthenticatorForAudience(authCfg.TokenSecret, mcp.ObservabilityTokenAudience, cfg.MCPPublicURL)

@@ -227,6 +227,7 @@ type cliConfig struct {
 	AuthRBACRules                 string        `mapstructure:"auth-rbac-rules"`
 	AuthAuthorizationMode         string        `mapstructure:"auth-authorization-mode"`
 	AuthAuthorizationOwners       string        `mapstructure:"auth-authorization-owners"`
+	AuthAuthorizationAgentRole    string        `mapstructure:"auth-authorization-agent-role"`
 	CacheBackend                  string        `mapstructure:"cache-backend"`
 	CacheRedisAddr                string        `mapstructure:"cache-redis-addr"`
 	CacheRedisPassword            string        `mapstructure:"cache-redis-password"`
@@ -742,6 +743,7 @@ func newManagerViper() *viper.Viper {
 		"auth-rbac-rules",
 		"auth-authorization-mode",
 		"auth-authorization-owners",
+		"auth-authorization-agent-role",
 		"cache-backend",
 		"audit-enabled",
 		"shard-id",
@@ -1284,7 +1286,7 @@ func buildAPIExtraMuxHandlers(
 	if err != nil {
 		return nil, mcpCache, err
 	}
-	extraMuxHandlers, err := buildAuthHandlers(apiCtx, clients.authCfg, cfg, recordSignIns(identities))
+	extraMuxHandlers, err := buildAuthHandlers(apiCtx, clients.authCfg, clients.authzReader, cfg, recordSignIns(identities))
 	if err != nil {
 		return nil, mcpCache, err
 	}
@@ -1607,7 +1609,7 @@ func buildTautauDashboardHandler(ctx context.Context, cfg auth.Config, reader cl
 }
 
 // onSignIn, when set, is told of every completed login and session renewal.
-func buildAuthHandlers(ctx context.Context, authCfg auth.Config, cfg *cliConfig, onSignIn auth.SignInObserver) ([]func(*http.ServeMux), error) {
+func buildAuthHandlers(ctx context.Context, authCfg auth.Config, reader client.Reader, cfg *cliConfig, onSignIn auth.SignInObserver) ([]func(*http.ServeMux), error) {
 	var handlers []func(*http.ServeMux)
 	issuer := ""
 	if cfg.ObservabilityGatewayAddr != "" {
@@ -1616,7 +1618,7 @@ func buildAuthHandlers(ctx context.Context, authCfg auth.Config, cfg *cliConfig,
 			return nil, errors.New("insights observability integration requires --mcp-public-url matching the gateway issuer")
 		}
 	}
-	insightsHandler, err := apiserver.NewInsightsProxy(ctx, authCfg, os.Getenv("PAPRIKA_INSIGHTS_URL"), os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), apiserver.InsightsProxyOptions{ObservabilityIssuer: issuer})
+	insightsHandler, err := apiserver.NewInsightsProxy(ctx, authCfg, os.Getenv("PAPRIKA_INSIGHTS_URL"), os.Getenv("PAPRIKA_INSIGHTS_TOKEN"), apiserver.InsightsProxyOptions{ObservabilityIssuer: issuer, Projects: reader})
 	if err != nil {
 		return nil, fmt.Errorf("configure Insights proxy: %w", err)
 	}
@@ -1822,12 +1824,9 @@ func buildMCPHandlers(
 		return nil, fmt.Errorf("mcp: build console authenticator: %w", err)
 	}
 
-	registry := mcp.NewRegistry()
-	if regErr := mcp.RegisterReadTools(registry); regErr != nil {
-		return nil, fmt.Errorf("mcp: register read tools: %w", regErr)
-	}
-	if regErr := mcp.RegisterWriteTools(registry); regErr != nil {
-		return nil, fmt.Errorf("mcp: register write tools: %w", regErr)
+	agentAuthorizer, err := auth.BuildInstallAuthorizer(&authCfg)
+	if err != nil {
+		return nil, fmt.Errorf("mcp: build authorizer: %w", err)
 	}
 
 	// mcpClient re-enters connectHandler — the SAME otel -> auth -> audit ->
@@ -1837,8 +1836,9 @@ func buildMCPHandlers(
 	inProcHTTP := &http.Client{Transport: mcp.NewInProcessTransport(connectHandler)}
 	mcpClient := v1connect.NewPaprikaServiceClient(inProcHTTP, "http://mcp-in-process")
 	streamClient := streamv1connect.NewStreamServiceClient(inProcHTTP, "http://mcp-in-process")
-	if regErr := mcp.RegisterStreamTools(registry, streamClient); regErr != nil {
-		return nil, fmt.Errorf("mcp: register stream tools: %w", regErr)
+	registry, err := fleetToolRegistry(streamClient)
+	if err != nil {
+		return nil, err
 	}
 
 	signals, err := mcpSignals(cfg)
@@ -1862,7 +1862,7 @@ func buildMCPHandlers(
 		RefreshTTL:            cfg.MCPRefreshTokenTTL,
 		Identities:            identities,
 		SignInMaxAge:          cfg.MCPSignInMaxAge,
-		AgentAuthorizer:       auth.NewRBACAuthorizer(authCfg.RBACRules),
+		AgentAuthorizer:       agentAuthorizer,
 		DynamicClientRegistry: clientRegistry,
 		Client:                mcpClient,
 	})
@@ -1876,6 +1876,20 @@ func buildMCPHandlers(
 		},
 		srv.RegisterOAuthRoutes,
 	}, nil
+}
+
+func fleetToolRegistry(streamClient streamv1connect.StreamServiceClient) (*mcp.Registry, error) {
+	registry := mcp.NewRegistry()
+	if err := mcp.RegisterReadTools(registry); err != nil {
+		return nil, fmt.Errorf("mcp: register read tools: %w", err)
+	}
+	if err := mcp.RegisterWriteTools(registry); err != nil {
+		return nil, fmt.Errorf("mcp: register write tools: %w", err)
+	}
+	if err := mcp.RegisterStreamTools(registry, streamClient); err != nil {
+		return nil, fmt.Errorf("mcp: register stream tools: %w", err)
+	}
+	return registry, nil
 }
 
 func buildWebhookCacheInvalidator(ctx context.Context, cacheCfg cache.Config, setupLog logr.Logger) *cache.Invalidator {
@@ -2486,7 +2500,12 @@ func authConfigFrom(cfg *cliConfig) (auth.Config, error) {
 	if err != nil || !authCfg.Enabled {
 		return authCfg, err
 	}
-	authCfg.Roles = &auth.RoleConfig{Mode: auth.Mode(cfg.AuthAuthorizationMode), Refusals: auth.NewRefusalReport()}
+	authCfg.Roles = &auth.RoleConfig{
+		Mode: auth.Mode(cfg.AuthAuthorizationMode), AgentRole: auth.Role(cfg.AuthAuthorizationAgentRole), Refusals: auth.NewRefusalReport(),
+	}
+	if cfg.AuditLogEnabled {
+		authCfg.Roles.Refused = apiserver.AuditRefusals(audit.NewLogAuditor())
+	}
 	if cfg.AuthAuthorizationOwners != "" {
 		if err := json.Unmarshal([]byte(cfg.AuthAuthorizationOwners), &authCfg.Roles.Owners); err != nil {
 			return auth.Config{}, fmt.Errorf("parse auth.authorization.owners: %w", err)

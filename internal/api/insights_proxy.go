@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"sigs.k8s.io/controller-runtime/pkg/client"
+
 	"github.com/benebsworth/paprika/internal/api/auth"
 	"github.com/benebsworth/paprika/internal/insights"
 	"github.com/benebsworth/paprika/internal/insights/revisionsource"
@@ -23,6 +25,9 @@ const InsightsPrefix = "/api/insights"
 // The issuer must match that gateway's configured public URL.
 type InsightsProxyOptions struct {
 	ObservabilityIssuer string
+	// Projects finds the AppProjects whose roles open dashboards. Without it
+	// only auth.rbac does.
+	Projects client.Reader
 }
 
 type insightsObserveTokenKey struct{}
@@ -37,8 +42,9 @@ func NewInsightsProxy(ctx context.Context, cfg auth.Config, endpoint, token stri
 		}), nil
 	}
 	var issuer string
+	var projects client.Reader
 	if len(options) > 0 {
-		issuer = options[0].ObservabilityIssuer
+		issuer, projects = options[0].ObservabilityIssuer, options[0].Projects
 	}
 	if issuer != "" && (!cfg.Enabled || len(cfg.TokenSecret) == 0) {
 		return nil, errors.New("insights observability integration requires authentication and a signing secret")
@@ -47,7 +53,7 @@ func NewInsightsProxy(ctx context.Context, cfg auth.Config, endpoint, token stri
 	if err != nil {
 		return nil, err
 	}
-	middleware, err := auth.HTTPMiddlewareWithProjectScope(ctx, cfg, insightsGlobalAuthConfig(cfg), insightsRequestPermissionScoped)
+	middleware, err := auth.HTTPMiddlewareWithProjectScope(ctx, cfg, insightsGlobalAuthConfig(cfg), projects, insightsRoute)
 	if err != nil {
 		return nil, fmt.Errorf("configure insights authentication: %w", err)
 	}
@@ -88,10 +94,12 @@ func insightsGlobalAuthConfig(cfg auth.Config) auth.Config {
 	return globalConfig
 }
 
-func insightsRequestPermissionScoped(r *http.Request) (action auth.Action, resource auth.Resource, allowProjectScope bool) {
-	action, resource = insightsRequestPermission(r)
-	allowProjectScope = insightsProjectScopedDashboardRoute(r.URL.Path)
-	return action, resource, allowProjectScope
+func insightsRoute(r *http.Request) auth.HTTPRoute {
+	action, resource := insightsRequestPermission(r)
+	return auth.HTTPRoute{
+		Action: action, Resource: resource, Permission: auth.PermissionOf(action, resource),
+		PerProject: insightsProjectScopedDashboardRoute(r.URL.Path),
+	}
 }
 
 // insightsProjectScopedDashboardRoute reports whether a request targets
@@ -250,6 +258,7 @@ func insightsProxyRequestHandler(proxy http.Handler, cfg auth.Config, issuer str
 				Subject: principal.Subject, Email: principal.Email, Name: principal.Name,
 				EmailVerified: principal.EmailVerified,
 				Groups:        append([]string{}, principal.Groups...),
+				Agent:         principal.Agent,
 				Audience:      "paprika-observability", Issuer: issuer, Scope: "paprika:observe",
 				TTL: 30 * time.Second, Secret: cfg.TokenSecret,
 			})

@@ -108,7 +108,7 @@ func authorizedClusterReferences(
 			if !known {
 				continue
 			}
-			if _, authorized := scope.Projects[summary.Project]; !authorized {
+			if !scope.Authorizes(summary.Project, id.Name) {
 				continue
 			}
 			counted.applications++

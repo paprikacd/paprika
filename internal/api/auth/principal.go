@@ -17,7 +17,11 @@ type Principal struct {
 	Name          string
 	Groups        []string
 	Scopes        []string
-	Claims        map[string]interface{}
+	// Agent names the agent acting for this person, or is empty when they act
+	// themselves. It is what the agent calls itself, so only its presence counts
+	// for access.
+	Agent  string
+	Claims map[string]interface{}
 	// IssuedAt is when the credential behind this principal was issued, so when
 	// its groups were current. Zero means the authenticator did not say.
 	IssuedAt time.Time

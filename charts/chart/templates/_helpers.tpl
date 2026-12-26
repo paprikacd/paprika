@@ -649,6 +649,16 @@ Secret name holding the shared split-mode execution journal ingest bearer token.
 {{- end -}}
 
 {{/*
+Refuse to let roles decide with nobody sure to get in.
+*/}}
+{{- define "paprika.validateAuthorization" -}}
+{{- $authorization := (.Values.auth).authorization | default dict -}}
+{{- if and (.Values.auth).enabled (eq ($authorization.mode | default "legacy") "enforce") (not $authorization.owners) -}}
+{{- fail "auth.authorization.mode: enforce requires auth.authorization.owners, so that someone can always get in" -}}
+{{- end -}}
+{{- end -}}
+
+{{/*
 Validate single-writer execution journal topology invariants.
 The append-oriented POSIX execution journal store requires exactly one writer
 pod (api-server in split mode; controller-manager in monolith mode) and a

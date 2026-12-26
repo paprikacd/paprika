@@ -63,6 +63,7 @@ type RefusalReport struct {
 
 type refusal struct {
 	subject string
+	agent   bool
 	need    need
 }
 
@@ -120,39 +121,37 @@ func (r *reportingAuthorizer) AuthorizedProjects(
 ) ([]ProjectRef, error) {
 	allowed, err := r.next.AuthorizedProjects(ctx, p, action, resource, candidates)
 	if err == nil {
+		// A role for some applications shows those, so the project isn't hidden.
+		firstCheck := withFirstCheck(ctx, true)
 		for _, project := range allowed {
-			r.compare(ctx, p, action, resource, project.Namespace, project.Name)
+			r.compare(firstCheck, p, action, resource, project.Namespace, project.Name)
 		}
 	}
 	return allowed, err //nolint:wrapcheck // the answer is next's own, word for word
 }
 
 func (r *reportingAuthorizer) compare(ctx context.Context, p *Principal, action Action, resource Resource, namespace, project string) {
-	permission, ok := ctx.Value(permissionKey{}).(Permission)
-	if !ok || p == nil {
-		return // Not an API method. Those routes get a permission of their own later.
-	}
-	if permission.ReadOnly() && action != ActionRead {
-		return // A page asking what it may offer, not someone doing it.
-	}
-	application := ApplicationFromContext(ctx)
-	n := need{
-		Permission: permission, Action: action, Resource: resource,
-		Namespace: namespace, Project: project, Application: application,
+	n, asked := needFor(ctx, action, resource, namespace, project)
+	if !asked || p == nil {
+		return
 	}
 	allowed, err := r.model.allows(ctx, p, &n)
 	if err != nil {
 		logf.FromContext(ctx).V(1).Info("Could not work out what roles would decide", "error", err.Error())
 		return
 	}
-	if allowed {
-		return
+	if !allowed {
+		r.report.record(ctx, p, &n)
 	}
-	metrics.AuthzReportRefusals.Add(ctx, 1, metric.WithAttributes(attribute.String("permission", string(permission))))
-	if !r.report.first(&refusal{subject: p.Subject, need: n}) {
+}
+
+// record counts a call that roles would refuse, and logs it once in a while.
+func (l *RefusalReport) record(ctx context.Context, p *Principal, n *need) {
+	metrics.AuthzReportRefusals.Add(ctx, 1, metric.WithAttributes(attribute.String("permission", string(n.Permission))))
+	if !l.first(&refusal{subject: p.Subject, agent: p.Agent != "", need: *n}) {
 		return
 	}
 	logf.FromContext(ctx).Info("Roles would refuse this call",
-		"subject", p.Subject, "permission", permission, "role", leastRole(permission),
-		"namespace", namespace, "project", project, "application", application)
+		"subject", p.Subject, "agent", p.Agent, "permission", n.Permission, "role", leastRole(n.Permission),
+		"namespace", n.Namespace, "project", n.Project, "application", n.Application)
 }

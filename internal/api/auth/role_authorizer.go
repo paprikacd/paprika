@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
 	"slices"
 	"strings"
 
@@ -17,14 +16,16 @@ import (
 type need struct {
 	Permission Permission
 	// Action and Resource are what rules without a role are matched against.
-	Action    Action
-	Resource  Resource
-	Namespace string
-	Project   string
-	// Application is empty when the caller has not said which application the
-	// call is about. A grant limited to some applications then counts, because
-	// it may be one of them.
+	Action      Action
+	Resource    Resource
+	Namespace   string
+	Project     string
 	Application string
+	// Possible asks whether the caller could be allowed, before it is known
+	// what the call leads to: an empty Namespace, Project or Application may be
+	// any. Without it an empty one means all of them, so only a grant that
+	// covers all of them counts.
+	Possible bool
 }
 
 // roleModel decides access from roles:
@@ -35,14 +36,16 @@ type need struct {
 //
 // Nothing is denied by a rule, so the order of rules never matters.
 type roleModel struct {
-	owners   []string
-	install  []RBACRule      // auth.rbac entries with a role
-	limit    *RBACAuthorizer // auth.rbac entries without one; nil when there are none
-	projects *ProjectAuthorizer
+	// agentRole is the most an agent may do, whoever it acts for.
+	agentRole Role
+	owners    []string
+	install   []RBACRule      // auth.rbac entries with a role
+	limit     *RBACAuthorizer // auth.rbac entries without one; nil when there are none
+	projects  *ProjectAuthorizer
 }
 
 func newRoleModel(rules []RBACRule, owners []string, projects *ProjectAuthorizer) *roleModel {
-	m := &roleModel{owners: owners, projects: projects}
+	m := &roleModel{agentRole: DefaultAgentRole, owners: owners, projects: projects}
 	var limits []RBACRule
 	for i := range rules {
 		if rules[i].Role != "" {
@@ -59,30 +62,62 @@ func newRoleModel(rules []RBACRule, owners []string, projects *ProjectAuthorizer
 
 // allows reports whether p may do n. An error means the answer is unknown.
 func (m *roleModel) allows(ctx context.Context, p *Principal, n *need) (bool, error) {
+	projects, installWide, err := m.grants(ctx, p, n)
+	if err != nil || installWide {
+		return installWide, err
+	}
+	covers := func(entries []*corev1alpha1.AppProjectRole) bool {
+		return slices.ContainsFunc(entries, func(entry *corev1alpha1.AppProjectRole) bool { return coversApplication(entry, n) })
+	}
+	if n.Project != "" || n.Possible {
+		return slices.ContainsFunc(projects, covers), nil
+	}
+	// About a whole namespace, or something in it that no project claims. A
+	// role in each of its projects covers that; a role in one of them doesn't.
+	return n.Namespace != "" && len(projects) > 0 &&
+		!slices.ContainsFunc(projects, func(entries []*corev1alpha1.AppProjectRole) bool { return !covers(entries) }), nil
+}
+
+// grants returns, for each project n may be about, the entries that give p the
+// permission there, whichever applications they are for. installWide means p
+// has it without them.
+func (m *roleModel) grants(ctx context.Context, p *Principal, n *need) (projects [][]*corev1alpha1.AppProjectRole, installWide bool, err error) {
+	if !m.agentMay(p, n.Permission) {
+		return nil, false, nil
+	}
 	if m.installGrants(p, n) {
-		return true, nil
+		return nil, true, nil
 	}
 	if m.limit != nil {
-		err := m.limit.Authorize(ctx, p, n.Action, n.Resource, n.Namespace, n.Project)
+		err = m.limit.Authorize(ctx, p, n.Action, n.Resource, n.Namespace, n.Project)
 		if errors.Is(err, ErrUnauthorized) {
-			return false, nil
+			return nil, false, nil
 		}
 		if err != nil {
-			return false, err
+			return nil, false, err
 		}
 	}
-	projects, err := m.candidateProjects(ctx, n)
+	candidates, err := m.candidateProjects(ctx, n)
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
-	for _, project := range projects {
-		for i := range project.Spec.Roles {
-			if projectRoleGrants(&project.Spec.Roles[i], p, n) {
-				return true, nil
+	projects = make([][]*corev1alpha1.AppProjectRole, len(candidates))
+	for i, project := range candidates {
+		for j := range project.Spec.Roles {
+			if projectRoleGrants(&project.Spec.Roles[j], p, n) {
+				projects[i] = append(projects[i], &project.Spec.Roles[j])
 			}
 		}
 	}
-	return false, nil
+	return projects, false, nil
+}
+
+// agentMay reports whether permission is within what agents may do. A person
+// acting themselves has no such limit. Dashboards are not an application's, and
+// an agent needs its own consent to change them, so there the person's own
+// access decides.
+func (m *roleModel) agentMay(p *Principal, permission Permission) bool {
+	return p.Agent == "" || m.agentRole.Allows(permission) || permission == PermissionDashboardsEdit
 }
 
 func (m *roleModel) installGrants(p *Principal, n *need) bool {
@@ -92,17 +127,23 @@ func (m *roleModel) installGrants(p *Principal, n *need) bool {
 	for i := range m.install {
 		rule := &m.install[i]
 		if rule.Role.Allows(n.Permission) && roleSubjectMatches(rule.Subjects, p) &&
-			inScope(rule.Namespaces, n.Namespace) && (len(rule.Projects) == 0 || inScope(rule.Projects, n.Project)) {
+			inScope(rule.Namespaces, n.Namespace, n.Possible) && (len(rule.Projects) == 0 || inScope(rule.Projects, n.Project, n.Possible)) {
 			return true
 		}
 	}
 	return false
 }
 
-// inScope reports whether a grant's scope covers name. A call that names none
-// is covered by any scope, because it may be about that one.
-func inScope(scope []string, name string) bool {
-	return len(scope) > 0 && (name == "" || slices.Contains(scope, "*") || slices.Contains(scope, name))
+// inScope reports whether a grant's scope covers name. An empty name is all of
+// them, or with possible any of them.
+func inScope(scope []string, name string, possible bool) bool {
+	if slices.Contains(scope, "*") {
+		return true
+	}
+	if name == "" {
+		return possible && len(scope) > 0
+	}
+	return slices.Contains(scope, name)
 }
 
 // candidateProjects returns the project n names, or every project it may be
@@ -126,8 +167,7 @@ func (m *roleModel) candidateProjects(ctx context.Context, n *need) ([]*corev1al
 
 func projectRoleGrants(entry *corev1alpha1.AppProjectRole, p *Principal, n *need) bool {
 	role := projectRole(entry)
-	return role != RoleAdmin && role.Allows(n.Permission) &&
-		coversApplication(entry, n.Application) && roleSubjectMatches(entry.Subjects, p)
+	return role != RoleAdmin && role.Allows(n.Permission) && roleSubjectMatches(entry.Subjects, p)
 }
 
 // projectRole is the role a project entry gives. An entry from before roles
@@ -147,14 +187,15 @@ func projectRole(entry *corev1alpha1.AppProjectRole) Role {
 	}
 }
 
-func coversApplication(entry *corev1alpha1.AppProjectRole, application string) bool {
-	if entry.Role == "" || len(entry.Applications) == 0 || application == "" {
+func coversApplication(entry *corev1alpha1.AppProjectRole, n *need) bool {
+	if entry.Role == "" || len(entry.Applications) == 0 {
 		return true
 	}
-	return slices.ContainsFunc(entry.Applications, func(pattern string) bool {
-		matched, err := path.Match(pattern, application)
-		return err == nil && matched
-	})
+	if n.Application == "" {
+		return n.Possible
+	}
+	scope := ApplicationScope{Patterns: entry.Applications}
+	return scope.Covers(n.Application)
 }
 
 // roleSubjectMatches reports whether p is one of subjects. Unlike rules without
@@ -180,9 +221,9 @@ func roleSubjectMatches(subjects []string, p *Principal) bool {
 
 // validateRoles refuses settings the role model can't act on, so that a typing
 // mistake stops the server instead of quietly giving nobody access.
-func validateRoles(rules []RBACRule, owners []string) error {
-	if slices.Contains(owners, "*") {
-		return errors.New("auth.authorization.owners can't be everyone; name people or groups")
+func validateRoles(rules []RBACRule, config *RoleConfig) error {
+	if err := validateRoleConfig(config); err != nil {
+		return err
 	}
 	for i := range rules {
 		rule := &rules[i]
@@ -197,6 +238,25 @@ func validateRoles(rules []RBACRule, owners []string) error {
 		case len(rule.Namespaces) == 0:
 			return fmt.Errorf("auth.rbac entry %d: role %q names no namespaces; use \"*\" for all", i, rule.Role)
 		}
+	}
+	return nil
+}
+
+func validateRoleConfig(config *RoleConfig) error {
+	switch {
+	case config.Mode != ModeReport && config.Mode != ModeEnforce:
+		return fmt.Errorf("unknown auth.authorization.mode %q: use %s, %s or %s", config.Mode, ModeLegacy, ModeReport, ModeEnforce)
+	case config.Mode == ModeEnforce && len(config.Owners) == 0:
+		return errors.New("auth.authorization.mode enforce needs auth.authorization.owners, so that someone can always get in")
+	case slices.Contains(config.Owners, "*"):
+		return errors.New("auth.authorization.owners can't be everyone; name people or groups")
+	}
+	switch config.AgentRole {
+	case "", RoleViewer, RoleDeployer, RoleApprover, RoleMaintainer:
+	case RoleOwner, RoleAdmin:
+		return fmt.Errorf("auth.authorization.agentRole can't be %q: an agent never manages access", config.AgentRole)
+	default:
+		return fmt.Errorf("auth.authorization.agentRole: unknown role %q", config.AgentRole)
 	}
 	return nil
 }

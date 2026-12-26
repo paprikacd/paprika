@@ -94,7 +94,7 @@ func (s *Snapshot) QueryStatus(
 	result.Attention = make([]ApplicationQueryResult, 0, end)
 	for _, entry := range attention[:end] {
 		summary := s.Applications[entry.identity]
-		capabilities := scope.SortedCapabilities(summary.Project)
+		capabilities := scope.ApplicationCapabilities(&summary)
 		if summary.SatelliteOnly {
 			capabilities = nil
 		}

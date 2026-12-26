@@ -52,6 +52,7 @@ func TestRolePermissions(t *testing.T) {
 		PermissionDashboardsEdit:        {admin},
 		PermissionProvidersManage:       {admin},
 		PermissionAgentsManage:          {admin},
+		PermissionInstallView:           {admin},
 	}
 	for permission, roles := range want {
 		for role := range rolePermissions {
@@ -135,13 +136,20 @@ func TestRoleModel(t *testing.T) {
 		"the application matches":                             {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234", "payments-*")}, need: sync, want: true},
 		"another application":                                 {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234", "web")}, need: sync},
 		"a pattern that can't be read covers nothing":         {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234", "[")}, need: sync},
-		"an application the call didn't name":                 {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234", "web")}, need: with(func(n *need) { n.Application = "" }), want: true},
+		"one application is not the whole project":            {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234", "web")}, need: with(func(n *need) { n.Application = "" })},
+		"one application could be the one":                    {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234", "web")}, need: with(func(n *need) { n.Application, n.Possible = "", true }), want: true},
 		"an unknown role gives nothing":                       {roles: []corev1alpha1.AppProjectRole{give("superuser", "1234")}, need: view},
 		"a project can't give admin":                          {roles: []corev1alpha1.AppProjectRole{give("admin", "1234")}, need: view},
 		"another project":                                     {roles: []corev1alpha1.AppProjectRole{give("owner", "1234")}, need: with(func(n *need) { n.Project = "bank" })},
 		"the same project name in another namespace":          {roles: []corev1alpha1.AppProjectRole{give("owner", "1234")}, need: with(func(n *need) { n.Namespace = "test" })},
-		"a call that names no project, with a role in one":    {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234")}, need: with(func(n *need) { n.Project = "" }), want: true},
-		"a call that names no project, with a role elsewhere": {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234")}, need: with(func(n *need) { n.Project, n.Namespace = "", "test" })},
+		"a call that names no project, with a role in one":    {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234")}, need: with(func(n *need) { n.Project, n.Possible = "", true }), want: true},
+		"a call that names no project, with a role elsewhere": {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234")}, need: with(func(n *need) { n.Project, n.Namespace, n.Possible = "", "test", true })},
+		"a namespace, with a role in its only project":        {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234")}, need: with(func(n *need) { n.Project, n.Application = "", "" }), want: true},
+		"a namespace, with a role in one of its projects":     {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234")}, need: with(func(n *need) { n.Project, n.Application, n.Namespace = "", "", "shared" })},
+		"a namespace, with a role for one application":        {roles: []corev1alpha1.AppProjectRole{give("deployer", "1234", "web")}, need: with(func(n *need) { n.Project, n.Application = "", "" })},
+		"the whole install, with a role in a project":         {roles: []corev1alpha1.AppProjectRole{give("owner", "1234")}, need: with(func(n *need) { n.Project, n.Application, n.Namespace = "", "", "" })},
+		"the whole install, with a role in a namespace":       {rules: []RBACRule{install(RoleOwner, []string{"prod"}, nil)}, need: with(func(n *need) { n.Project, n.Application, n.Namespace = "", "", "" })},
+		"the whole install, with a role everywhere":           {rules: []RBACRule{install(RoleOwner, []string{"*"}, nil)}, need: with(func(n *need) { n.Project, n.Application, n.Namespace = "", "", "" }), want: true},
 		"read actions are a viewer":                           {roles: []corev1alpha1.AppProjectRole{old("read")}, need: sync},
 		"write actions are a maintainer":                      {roles: []corev1alpha1.AppProjectRole{old("write")}, need: approve, want: true},
 		"write actions are no owner":                          {roles: []corev1alpha1.AppProjectRole{old("write")}, need: with(func(n *need) { n.Permission = PermissionAccessManage })},
@@ -164,7 +172,8 @@ func TestRoleModel(t *testing.T) {
 			if who == nil {
 				who = sam
 			}
-			model := newRoleModel(tc.rules, tc.owners, NewProjectAuthorizer(roleReader(t, roleProject("prod", "checkout", tc.roles...), roleProject("test", "other"))))
+			model := newRoleModel(tc.rules, tc.owners, NewProjectAuthorizer(roleReader(t, roleProject("prod", "checkout", tc.roles...), roleProject("test", "other"),
+				roleProject("shared", "checkout", tc.roles...), roleProject("shared", "bank"))))
 			got, err := model.allows(context.Background(), who, &tc.need)
 			require.NoError(t, err)
 			require.Equal(t, tc.want, got)
@@ -180,13 +189,16 @@ func TestValidateRoles(t *testing.T) {
 		return Config{Roles: &RoleConfig{Mode: ModeReport}, RBACRules: []RBACRule{rule}}
 	}
 	good := entry(func(*RBACRule) {})
-	require.NoError(t, validateRoles(good.RBACRules, nil))
+	require.NoError(t, validateRoles(good.RBACRules, good.Roles))
 	for name, cfg := range map[string]Config{
 		"unknown role":  entry(func(r *RBACRule) { r.Role = "boss" }),
 		"no subjects":   entry(func(r *RBACRule) { r.Subjects = nil }),
 		"no namespaces": entry(func(r *RBACRule) { r.Namespaces = nil }),
 		"everyone owns": {Roles: &RoleConfig{Mode: ModeReport, Owners: []string{"*"}}},
-		"mode to come":  {Roles: &RoleConfig{Mode: "enforce"}},
+		"agents own":    {Roles: &RoleConfig{Mode: ModeReport, AgentRole: RoleOwner}},
+		"agents rule":   {Roles: &RoleConfig{Mode: ModeReport, AgentRole: RoleAdmin}},
+		"agents guess":  {Roles: &RoleConfig{Mode: ModeReport, AgentRole: "boss"}},
+		"nobody owns":   {Roles: &RoleConfig{Mode: ModeEnforce}},
 		"misspelt mode": {Roles: &RoleConfig{Mode: "reprot"}},
 	} {
 		_, err := BuildAuthorizer(cfg, roleReader(t))

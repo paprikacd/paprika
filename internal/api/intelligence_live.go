@@ -98,7 +98,7 @@ func (s *IntelligenceServer) listAuthorizedAppsForIntel(ctx context.Context, ns,
 		if proj != "" && appProj != proj {
 			continue
 		}
-		if s.authorizeNamespaceProject(ctx, app.Namespace, appProj, auth.ActionRead, auth.ResourcePipelines) != nil {
+		if s.authorizeNamespaceProject(auth.WithApplication(ctx, app.Name), app.Namespace, appProj, auth.ActionRead, auth.ResourcePipelines) != nil {
 			continue
 		}
 		out = append(out, app)

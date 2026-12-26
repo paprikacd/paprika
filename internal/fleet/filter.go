@@ -1,6 +1,7 @@
 package fleet
 
 import (
+	"slices"
 	"sort"
 
 	"k8s.io/apimachinery/pkg/types"
@@ -32,6 +33,45 @@ type CapabilitySet map[Capability]struct{}
 type QueryScope struct {
 	Projects              ProjectSet
 	CapabilitiesByProject map[ProjectKey]CapabilitySet
+	// Limits narrows a project to some of its applications. A project without
+	// an entry is authorized whole.
+	Limits map[ProjectKey]ApplicationLimit
+}
+
+// ApplicationLimit is what a caller may see and do in a project they were not
+// given whole. Both are asked for an application's name.
+type ApplicationLimit struct {
+	Visible      func(name string) bool
+	Capabilities map[Capability]func(name string) bool
+}
+
+// Authorizes reports whether the caller may see the application called name in
+// project.
+func (s QueryScope) Authorizes(project ProjectKey, name string) bool {
+	if _, authorized := s.Projects[project]; !authorized {
+		return false
+	}
+	limit, limited := s.Limits[project]
+	return !limited || limit.Visible(name)
+}
+
+// ApplicationCapabilities is SortedCapabilities for one application.
+func (s QueryScope) ApplicationCapabilities(app *ApplicationSummary) []Capability {
+	limit, limited := s.Limits[app.Project]
+	if !limited {
+		return s.SortedCapabilities(app.Project)
+	}
+	capabilities := make([]Capability, 0, len(limit.Capabilities))
+	if !s.Authorizes(app.Project, app.Identity.Name) {
+		return capabilities
+	}
+	for capability, allows := range limit.Capabilities {
+		if allows(app.Identity.Name) {
+			capabilities = append(capabilities, capability)
+		}
+	}
+	slices.Sort(capabilities)
+	return capabilities
 }
 
 // SortedCapabilities returns a stable copy of the capabilities for an
@@ -121,6 +161,13 @@ func (s *Snapshot) FilterApplications(
 
 func (s *Snapshot) authorizedSearch(scope QueryScope, search string) (FilterResult, error) {
 	authorized := unionPostings(s.ByProject, sortedProjectSet(scope.Projects))
+	for project := range scope.Limits {
+		for id := range s.ByProject[project] {
+			if !scope.Authorizes(project, id.Name) {
+				delete(authorized, id)
+			}
+		}
+	}
 	matches, err := s.Search(search, authorized)
 	if err != nil {
 		return FilterResult{}, err

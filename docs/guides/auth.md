@@ -210,7 +210,7 @@ not influence aggregates. A principal with an empty authorized project set
 receives a successful empty result rather than learning that hidden projects
 exist.
 
-### Roles (report only)
+### Roles
 
 Instead of actions and resources, an entry can give one of five ready-made
 roles, for a whole project or for some applications in it:
@@ -245,28 +245,65 @@ standard `email_verified` claim). It works for roles only, not for `actions`.
 In `auth.rbac`, `role` also accepts `admin`, for everything in the install, and
 needs `subjects` and `namespaces`.
 
-**Roles don't decide access yet.** Today's `actions` still do. To see what roles
-would change, turn the report on:
+**Roles decide access only once you switch them on.** `auth.authorization.mode`
+says how far they count:
+
+| Mode | What decides |
+|---|---|
+| `legacy` (default) | `actions`, as above. Roles do nothing |
+| `report` | `actions` still decide. Each allowed call that roles would refuse is logged and counted |
+| `enforce` | Roles decide |
 
 ```yaml
 auth:
   authorization:
     mode: report
     owners: ["group:platform"]
+    agentRole: deployer
 ```
 
-Every allowed call that roles would refuse is then logged once an hour as `Roles
-would refuse this call`, with the person, the permission and the least role that
-has it, and counted in `paprika.authz.report.refusals`. Nothing is refused. The
-report judges an entry that has only `actions` by the nearest role: `read` as
-`viewer`, `write` as `maintainer` and `admin` as `owner`. `auth.rbac` entries
-without a role limit what project roles can give, as they do today. `owners` are
-always admins.
+To move over: set `owners`, switch to `report`, give people roles, wait until the
+report holds nothing you didn't expect, then switch to `enforce`. Setting the
+mode back needs no other change.
 
-The report covers calls to the API, from the console, the CLI and agents. It
-doesn't yet cover plain HTTP routes or the observability gateway. An agent
+`owners` are always admins. They come from this setting only, never from the
+cluster, so there is always a way back in. `enforce` doesn't start without them.
+
+#### What the report shows
+
+Each refusal-to-be is logged once an hour as `Roles would refuse this call`, with
+the person, whether an agent acted for them, the permission and the least role
+that has it, and is counted in `paprika.authz.report.refusals`. An agent
 connected before the report was available shows no verified email until its owner
 signs in again and the agent renews.
+
+#### What changes under `enforce`
+
+- Without a role someone sees and does nothing, in the `default` project too.
+- An entry that has only `actions` gives the nearest role: `read` is `viewer`,
+  `write` is `maintainer` and `admin` is `owner`. The `default` projects that
+  Paprika creates give `read` and `write` to everyone who can sign in, so narrow
+  those before you switch.
+- `auth.rbac` entries without a role still limit what project roles give. They
+  give nothing themselves, so people who rely on one need a role, in a project or
+  in `auth.rbac`. Observability providers and their metrics, logs and traces take
+  a role in `auth.rbac`, because they belong to no project.
+- A role for some applications shows only those, in lists, counts, the live stream
+  and the console's actions.
+- Something that belongs to no known project, such as a node event, is shown to
+  people with a role in every project of its namespace, or on the whole install
+  when it has no namespace.
+- Dashboards need `viewer` to see and `admin` to change.
+
+#### Agents
+
+An agent can do what its person can, up to `agentRole`: `viewer`, `deployer` (the
+default), `approver` or `maintainer`. It can never manage access. Changing
+dashboards needs its own consent, so there the person's own access decides. The
+scope and the confirmation of destructive tools stay as they are.
+
+The audit log names the agent next to the person. It also records changes that
+were refused.
 
 ## Mixed authentication
 

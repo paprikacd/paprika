@@ -1,6 +1,7 @@
 package fleet
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -105,4 +106,48 @@ func newQuerySnapshot(t *testing.T, applications ...ApplicationSummary) *Snapsho
 	}
 	snapshot.rebuildSearchIndex()
 	return snapshot
+}
+
+// A caller with access to some applications of a project sees and may act on
+// those only, in results, counts and capabilities alike.
+func TestFilterLimitsAProjectToSomeApplications(t *testing.T) {
+	t.Parallel()
+
+	limited, whole := fleetID("prod", "checkout"), fleetID("prod", "docs")
+	web := ApplicationSummary{Identity: fleetID("prod", "web"), Project: limited, Health: HealthFailed}
+	api := ApplicationSummary{Identity: fleetID("prod", "api"), Project: limited, Health: HealthFailed}
+	guide := ApplicationSummary{Identity: fleetID("prod", "guide"), Project: whole, Health: HealthFailed}
+	snapshot := newQuerySnapshot(t, web, api, guide)
+	only := func(names ...string) func(string) bool {
+		return func(name string) bool { return slices.Contains(names, name) }
+	}
+	scope := QueryScope{
+		Projects:              ProjectSet{limited: {}, whole: {}},
+		CapabilitiesByProject: map[ProjectKey]CapabilitySet{whole: {CapabilityApplicationSync: {}}},
+		Limits: map[ProjectKey]ApplicationLimit{limited: {
+			Visible: only("web"),
+			Capabilities: map[Capability]func(string) bool{
+				CapabilityReleaseRollback: only("web", "api"), CapabilityApplicationSync: only("web"), CapabilityGateApprove: only("other"),
+			},
+		}},
+	}
+
+	for _, search := range []string{"", "a"} {
+		result, err := snapshot.FilterApplications(scope, ApplicationFilter{}, search)
+		require.NoError(t, err)
+		require.NotContains(t, result.IDs, api.Identity)
+	}
+	result, err := snapshot.FilterApplications(scope, ApplicationFilter{}, "")
+	require.NoError(t, err)
+	require.Equal(t, idSet(web.Identity, guide.Identity), result.IDs)
+	require.Len(t, snapshot.ByProject[limited], 2, "the shared snapshot keeps every application")
+
+	status, err := snapshot.QueryStatus(scope, StatusQuery{})
+	require.NoError(t, err)
+	require.EqualValues(t, 2, status.AttentionTotal)
+
+	require.Equal(t, []Capability{CapabilityApplicationSync, CapabilityReleaseRollback}, scope.ApplicationCapabilities(&web))
+	require.Empty(t, scope.ApplicationCapabilities(&api), "no capability on an application the caller can't see")
+	require.Equal(t, []Capability{CapabilityApplicationSync}, scope.ApplicationCapabilities(&guide))
+	require.False(t, scope.Authorizes(fleetID("prod", "other"), "web"))
 }

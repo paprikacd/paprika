@@ -42,6 +42,7 @@ type selfSignedClaims struct {
 	Audience      string    `json:"aud,omitempty"`
 	Scope         string    `json:"scope,omitempty"`
 	Groups        *[]string `json:"groups,omitempty"`
+	Agent         string    `json:"agent,omitempty"`
 	IAT           int64     `json:"iat"`
 	Exp           int64     `json:"exp"`
 }
@@ -135,6 +136,7 @@ func principalFromClaims(claims *selfSignedClaims) *Principal {
 		Name:          claims.Name,
 		Groups:        groups,
 		Scopes:        strings.Fields(claims.Scope),
+		Agent:         claims.Agent,
 		IssuedAt:      time.Unix(claims.IAT, 0),
 		Claims: map[string]interface{}{
 			"sub":    claims.Subject,
@@ -223,7 +225,9 @@ type TokenOptions struct {
 	// EmailVerified passes on Principal.EmailVerified for a delegated caller.
 	EmailVerified bool
 	// Groups preserves a delegated caller exactly. Nil retains legacy login behavior; an empty slice grants no groups.
-	Groups   []string
+	Groups []string
+	// Agent passes on Principal.Agent.
+	Agent    string
 	Audience string
 	Issuer   string
 	Scope    string
@@ -249,6 +253,7 @@ func IssueTokenWithOptions(opts TokenOptions) (string, error) { //nolint:gocriti
 		Email:         opts.Email,
 		EmailVerified: opts.EmailVerified,
 		Name:          opts.Name,
+		Agent:         opts.Agent,
 		Issuer:        opts.Issuer,
 		Audience:      opts.Audience,
 		Scope:         opts.Scope,

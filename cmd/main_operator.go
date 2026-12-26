@@ -722,7 +722,7 @@ func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sC
 	}
 	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer, connectOpts...)
 
-	authHandlers, err := buildOperatorAuthHandlers(ctx, cfg, k8sClient, authCfg)
+	authHandlers, err := buildOperatorAuthHandlers(ctx, cfg, k8sClient, mgr.GetCache(), authCfg)
 	if err != nil {
 		return nil, err
 	}
@@ -789,8 +789,8 @@ func buildOperatorAPIServerOptions(
 	return opts
 }
 
-func buildOperatorAuthHandlers(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface, authCfg auth.Config) ([]func(*http.ServeMux), error) {
-	handlers, err := buildAuthHandlers(ctx, authCfg, cfg, nil)
+func buildOperatorAuthHandlers(ctx context.Context, cfg *cliConfig, k8sClient kubernetes.Interface, reader client.Reader, authCfg auth.Config) ([]func(*http.ServeMux), error) {
+	handlers, err := buildAuthHandlers(ctx, authCfg, reader, cfg, nil)
 	if err != nil {
 		return nil, err
 	}

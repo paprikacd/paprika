@@ -58,21 +58,7 @@ func NewAuditInterceptor(a audit.Auditor, broker *events.Broker) connect.UnaryIn
 
 			resp, err := next(ctx, req)
 
-			event := audit.Event{
-				Timestamp: time.Now().UTC().Format(time.RFC3339),
-				Action:    action,
-				Resource:  resource,
-				Name:      nameFromRequest(req),
-				Namespace: namespaceFromRequest(req),
-				Success:   err == nil,
-				Extra:     map[string]string{"method": procedure},
-			}
-			if p := auth.PrincipalFromContext(ctx); p != nil {
-				event.Principal = principalString(p)
-			}
-			if err != nil {
-				event.Error = err.Error()
-			}
+			event := auditEvent(ctx, req, action, resource, err)
 			a.Record(ctx, event)
 
 			if broker != nil {
@@ -92,6 +78,39 @@ func NewAuditInterceptor(a audit.Auditor, broker *events.Broker) connect.UnaryIn
 			}
 
 			return resp, err
+		}
+	}
+}
+
+// auditEvent describes one call and who made it.
+func auditEvent(ctx context.Context, req connect.AnyRequest, action, resource string, err error) audit.Event {
+	event := audit.Event{
+		Timestamp: time.Now().UTC().Format(time.RFC3339),
+		Action:    action,
+		Resource:  resource,
+		Name:      nameFromRequest(req),
+		Namespace: namespaceFromRequest(req),
+		Success:   err == nil,
+		Extra:     map[string]string{"method": req.Spec().Procedure},
+	}
+	if p := auth.PrincipalFromContext(ctx); p != nil {
+		event.Principal = principalString(p)
+		if p.Agent != "" {
+			event.Extra["agent"] = p.Agent
+		}
+	}
+	if err != nil {
+		event.Error = err.Error()
+	}
+	return event
+}
+
+// AuditRefusals returns a function that records each refused change. The audit
+// interceptor runs after the one that refuses, so it never sees them.
+func AuditRefusals(a audit.Auditor) func(context.Context, connect.AnyRequest, error) {
+	return func(ctx context.Context, req connect.AnyRequest, err error) {
+		if action, resource, mutating := classifyAudit(req.Spec().Procedure); mutating {
+			a.Record(ctx, auditEvent(ctx, req, action, resource, err))
 		}
 	}
 }

@@ -52,13 +52,16 @@ const (
 	PermissionSignalsQuery    Permission = "signals.query"
 	PermissionProvidersView   Permission = "providers.view"
 	PermissionProvidersManage Permission = "providers.manage"
+	// PermissionInstallView covers what belongs to no project, such as clusters
+	// that no application deploys to.
+	PermissionInstallView Permission = "install.view"
 )
 
 // readOnlyPermissions change nothing. Everything else does.
 var readOnlyPermissions = []Permission{
 	PermissionApplicationsView, PermissionApplicationsLogs, PermissionApplicationsManifests,
 	PermissionWorkflowsView, PermissionWorkloadsView, PermissionStreamView, PermissionClustersView,
-	PermissionDashboardsView, PermissionSignalsQuery, PermissionProvidersView,
+	PermissionDashboardsView, PermissionSignalsQuery, PermissionProvidersView, PermissionInstallView,
 }
 
 // ReadOnly reports whether p lets its holder look and change nothing.
@@ -199,7 +202,7 @@ var procedurePermissions = map[string]ProcedurePermission{
 	v1connect.PaprikaServiceHoldRolloutProcedure:                                          {PermissionRolloutsControl, ActionWrite, ResourceRollouts},
 	v1connect.PaprikaServiceResumeRolloutProcedure:                                        {PermissionRolloutsControl, ActionWrite, ResourceRollouts},
 	v1connect.PaprikaServiceIgnoreDriftedFieldProcedure:                                   {PermissionApplicationsEdit, ActionWrite, ResourceApplications},
-	v1connect.PaprikaServiceApplyResourcePatchProcedure:                                   {PermissionApplicationsPatch, ActionWrite, ResourceApplications},
+	v1connect.PaprikaServiceApplyResourcePatchProcedure:                                   {PermissionApplicationsRestart, ActionWrite, ResourceApplications}, // Its handler asks for PermissionApplicationsPatch unless the patch only restarts or scales.
 	v1connect.PaprikaServiceSyncResourcesProcedure:                                        {PermissionApplicationsSync, ActionWrite, ResourceApplications},
 	v1connect.PaprikaServiceListObservabilityProvidersProcedure:                           {PermissionProvidersView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetObservabilityUsageProcedure:                                {PermissionProvidersView, ActionRead, ResourceApplications},

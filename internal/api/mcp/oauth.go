@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -1611,6 +1612,7 @@ func (s *Server) prepareTokenPair(grant *refreshRecord) (tokenResponse, []byte, 
 		EmailVerified: grant.EmailVerified,
 		Name:          grant.Name,
 		Groups:        grant.Groups,
+		Agent:         cmp.Or(grant.ClientName, grant.ClientID, unnamedAgent),
 		Audience:      s.audience,
 		Issuer:        s.publicURL,
 		Scope:         grant.Scope,

@@ -55,6 +55,7 @@ func (b *authorizedBackend) authorize(ctx context.Context, provider string) erro
 	if !found || namespace == "" || name == "" || strings.Contains(name, "/") {
 		return connect.NewError(connect.CodeInvalidArgument, errors.New("provider must be namespace/name"))
 	}
+	ctx = auth.WithPermission(ctx, auth.PermissionSignalsQuery)
 	if err := b.authorizer.Authorize(ctx, p, auth.ActionRead, auth.ResourceObservabilityProviders, namespace, ""); err != nil {
 		return connect.NewError(connect.CodePermissionDenied, errors.New("observability provider access is not authorized"))
 	}
