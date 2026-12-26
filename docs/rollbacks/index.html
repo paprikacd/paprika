@@ -68,7 +68,7 @@
 </tr>
 <tr>
 <td><strong>Automatic health rollback</strong></td>
-<td><code>spec.selfHeal.autoRevertOnHealthFailure: true</code> after <code>healthFailureThreshold</code> consecutive fresh failed probes</td>
+<td><code>spec.selfHeal.autoRevertOnHealthFailure: true</code> after <code>healthFailureThreshold</code> consecutive fresh failed probes, within <code>healthRevertWindow</code> (10 minutes by default) of the release completing</td>
 <td>Requests rollback cleanly while respecting <code>cooldown</code>, sync windows, and management policies</td>
 </tr>
 <tr>

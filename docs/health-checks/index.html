@@ -79,6 +79,7 @@
 <li><strong>High-performance evaluation:</strong> Compiled CEL environments and fast-path HTTP status probes (<code>http.statusCode == 200</code>) run in under <code>2 µs</code> with minimal allocations so frequent intervals stay lightweight on <code>controller-manager</code>.</li>
 <li><strong>Fresh streak tracking:</strong> Only newly executed checks increment <code>consecutiveFailures</code> (cached observations never double-count). Missing or stale observations cannot satisfy a <code>healthFailureThreshold</code> above <code>1</code>, and a passing check resets the streak immediately.</li>
 <li><strong>Immediate visibility:</strong> The first failed probe can mark the Application <code>Degraded</code> immediately while the controller waits for <code>healthFailureThreshold</code> consecutive failures before requesting an automatic rollback.</li>
+<li><strong>Recent releases only:</strong> A failure rolls a release back only within <code>selfHeal.healthRevertWindow</code> (10 minutes by default) of the release completing. Later failures mark the Application <code>Degraded</code> and leave the release in place.</li>
 </ul>
 <h2 id="layer-3-continuous--canary-analysistemplate-checks">Layer 3: Continuous &amp; canary <code>AnalysisTemplate</code> checks</h2>
 <p>For Prometheus SLIs (<code>5xx</code> rate, p99 latency), pod metrics (<code>errorRate</code>, <code>latencyP99</code>, <code>restartRate</code>), or parameterized HTTP checks shared across services, attach reusable <code>AnalysisTemplate</code> objects:</p>
