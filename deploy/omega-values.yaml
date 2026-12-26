@@ -14,6 +14,9 @@
 auth:
   basic:
     enabled: false
+  # Everyone who may sign in to omega. Add people here, as user:<email>.
+  allowedSubjects:
+    - user:ben.ebsworth@gmail.com
 
 # Preserve OAuth grants across the normal image rollout for both MCP surfaces.
 mcp:
