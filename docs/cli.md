@@ -144,6 +144,36 @@ successful zero-valued view.
 
 For the equivalent Connect JSON request, see the [API reference](api.md#getsystemstatus).
 
+## `paprika access`
+
+```sh
+paprika access list                               # your roles and where they count
+paprika access check web -n production            # every permission on one application
+paprika access check web releases.rollback -n production
+```
+
+These answer about the person signed in, never about anyone else. With one
+permission, `check` says yes or no, and a no names the role you need and who can
+give it:
+
+```text
+no: You're a Viewer on application production/web. Rolling back a release needs Deployer. Ask sam@example.com or the group checkout-leads.
+```
+
+Its exit code lets a script ask before it acts:
+
+| Code | Meaning |
+|------|---------|
+| `0` | Your roles allow it. |
+| `1` | It couldn't check: no sign-in, no such application or permission, or no server. |
+| `2` | Your roles don't allow it. |
+| `3` | This Paprika doesn't use roles, so they can't say. |
+
+Under `report`, roles don't decide yet. The answer and its code are what they would
+be under `enforce`. An application you can't see is not found. `-o json` and
+`-o yaml` give the same answer as data. See
+[Roles](guides/auth.md#roles) for what each role allows and how to give one.
+
 ## `paprika version`
 
 ```text
