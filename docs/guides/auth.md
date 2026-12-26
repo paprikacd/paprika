@@ -262,9 +262,20 @@ auth:
     agentRole: deployer
 ```
 
-To move over: set `owners`, switch to `report`, give people roles, wait until the
-report holds nothing you didn't expect, then switch to `enforce`. Setting the
-mode back needs no other change.
+To move over:
+
+1. Set `owners` and `mode: report`, and deploy. Nobody's access changes.
+2. Give people roles, in each project's `AppProject` or in `auth.rbac` for the whole
+   install. Leave the old `actions` in place, since they decide until step 5. Where an
+   entry gives everyone `read` and `write`, as in the `default` projects, add
+   `role: viewer` beside them: the report and `enforce` then go by the role.
+3. Ask a few people to run `paprika access list`, and `paprika access check` on an
+   application they work on. Your access in the console shows the same.
+4. Wait until [the report](#what-the-report-shows) holds nothing you didn't expect. A
+   week usually covers the jobs that run rarely.
+5. Set `mode: enforce` and deploy.
+
+Setting the mode back needs no other change.
 
 `owners` are always admins. They come from this setting only, never from the
 cluster, so there is always a way back in. `enforce` doesn't start without them.
@@ -282,8 +293,8 @@ signs in again and the agent renews.
 - Without a role someone sees and does nothing, in the `default` project too.
 - An entry that has only `actions` gives the nearest role: `read` is `viewer`,
   `write` is `maintainer` and `admin` is `owner`. The `default` projects that
-  Paprika creates give `read` and `write` to everyone who can sign in, so narrow
-  those before you switch.
+  Paprika creates give `read` and `write` to everyone who can sign in, so give
+  those entries a `role` before you switch.
 - `auth.rbac` entries without a role still limit what project roles give. They
   give nothing themselves, so people who rely on one need a role, in a project or
   in `auth.rbac`. Observability providers and their metrics, logs and traces take
@@ -299,10 +310,11 @@ signs in again and the agent renews.
 
 #### What people see
 
-**Your access** in the console's sidebar lists someone's own roles and where they
-count. Under `report` it lists what they would have. Under `enforce`, an action on
-an application that they have no role for stays in place, switched off, and says
-why. A refused call says the same to the console, the CLI and agents:
+**Your access** in the console's sidebar, and `paprika access list`, list someone's
+own roles and where they count. Under `report` they list what someone would have.
+Under `enforce`, an action on an application that they have no role for stays in
+place, switched off, and says why. A refused call says the same to the console, the
+CLI and agents:
 
 > You're a Viewer on application prod/web. Rolling back a release needs Deployer.
 > Ask sam@example.com or the group checkout-leads.
@@ -310,7 +322,8 @@ why. A refused call says the same to the console, the CLI and agents:
 It names up to three owners, from the project first and then from
 `auth.authorization.owners`, and only to someone who has a role there. Clients
 can read the parts from the `paprika.v1.AccessRefusal` error detail, and ask
-`GetMyAccess` before they offer an action.
+`GetMyAccess` before they offer an action. A script can ask with
+[`paprika access check`](../cli.md#paprika-access), whose exit code is the answer.
 
 #### Agents
 

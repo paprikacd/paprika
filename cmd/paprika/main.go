@@ -168,6 +168,7 @@ func registerRootCommands(
 		newStatusCmd(ctx, clientFn, nsFn, &globalOutput),
 		newHealthCmd(ctx, clientFn, &globalOutput),
 		newVersionCmd(ctx, clientFn),
+		newAccessCmd(ctx, clientFn, nsFn, &globalOutput),
 		newAppsCmd(ctx, clientFn, nsFn, &globalOutput),
 		newAppSetsCmd(ctx, clientFn, nsFn, &globalOutput),
 		newClustersCmd(ctx, clientFn, nsFn, &globalOutput),
