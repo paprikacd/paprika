@@ -27,7 +27,8 @@ func EnsureDefaultAppProject(ctx context.Context, c client.Client, namespace str
 			},
 			Kinds: []string{"*"},
 			Roles: []corev1alpha1.AppProjectRole{
-				{Name: "default", Subjects: []string{"*"}, Actions: []string{"read", "write"}},
+				// Until roles are enforced the actions decide, and after that the role.
+				{Name: "default", Subjects: []string{"*"}, Actions: []string{"read", "write"}, Role: "viewer"},
 			},
 		},
 	}

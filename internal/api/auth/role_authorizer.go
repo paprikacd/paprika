@@ -176,16 +176,26 @@ func projectRoleGrants(entry *corev1alpha1.AppProjectRole, p *Principal, n *need
 }
 
 // projectRole is the role a project entry gives. An entry from before roles
-// gets the nearest one to its actions.
+// gets the nearest one to its actions, but one for everyone gives viewer at
+// most: more than that for everyone has to be written as a role.
 func projectRole(entry *corev1alpha1.AppProjectRole) Role {
-	switch {
-	case entry.Role != "":
+	if entry.Role != "" {
 		return Role(entry.Role)
-	case actionAllowed(entry.Actions, ActionAdmin):
+	}
+	role := roleForActions(entry.Actions)
+	if role != "" && slices.Contains(entry.Subjects, "*") {
+		return RoleViewer
+	}
+	return role
+}
+
+func roleForActions(actions []string) Role {
+	switch {
+	case actionAllowed(actions, ActionAdmin):
 		return RoleOwner
-	case actionAllowed(entry.Actions, ActionWrite):
+	case actionAllowed(actions, ActionWrite):
 		return RoleMaintainer
-	case actionAllowed(entry.Actions, ActionRead):
+	case actionAllowed(actions, ActionRead):
 		return RoleViewer
 	default:
 		return ""

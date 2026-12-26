@@ -298,9 +298,7 @@ To move over:
 
 1. Set `owners` and `mode: report`, and deploy. Nobody's access changes.
 2. Give people roles, in each project's `AppProject` or in `auth.rbac` for the whole
-   install. Leave the old `actions` in place, since they decide until step 5. Where an
-   entry gives everyone `read` and `write`, as in the `default` projects, add
-   `role: viewer` beside them: the report and `enforce` then go by the role.
+   install. Leave the old `actions` in place, since they decide until step 5.
 3. Ask a few people to run `paprika access list`, and `paprika access check` on an
    application they work on. Your access in the console shows the same.
 4. Wait until [the report](#what-the-report-shows) holds nothing you didn't expect. A
@@ -324,9 +322,9 @@ signs in again and the agent renews.
 
 - Without a role someone sees and does nothing, in the `default` project too.
 - An entry that has only `actions` gives the nearest role: `read` is `viewer`,
-  `write` is `maintainer` and `admin` is `owner`. The `default` projects that
-  Paprika creates give `read` and `write` to everyone who can sign in, so give
-  those entries a `role` before you switch.
+  `write` is `maintainer` and `admin` is `owner`. An entry for everyone (`*`) gives
+  `viewer` at most, as in the `default` projects that Paprika creates. To give
+  everyone more, set its `role`.
 - `auth.rbac` entries without a role still limit what project roles give. They
   give nothing themselves, so people who rely on one need a role, in a project or
   in `auth.rbac`. Observability providers and their metrics, logs and traces take
