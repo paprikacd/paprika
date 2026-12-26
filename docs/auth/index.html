@@ -335,9 +335,18 @@ says how far they count:</p>
     owners: [&quot;group:platform&quot;]
     agentRole: deployer
 </code></pre></div>
-<p>To move over: set <code>owners</code>, switch to <code>report</code>, give people roles, wait until the
-report holds nothing you didn't expect, then switch to <code>enforce</code>. Setting the
-mode back needs no other change.</p>
+<p>To move over:</p>
+<ol>
+<li>Set <code>owners</code> and <code>mode: report</code>, and deploy. Nobody's access changes.</li>
+<li>Give people roles, in each project's <code>AppProject</code> or in <code>auth.rbac</code> for the whole
+install. Leave the old <code>actions</code> in place, since they decide until step 5.</li>
+<li>Ask a few people to run <code>paprika access list</code>, and <code>paprika access check</code> on an
+application they work on. Your access in the console shows the same.</li>
+<li>Wait until <a href="#what-the-report-shows">the report</a> holds nothing you didn't expect. A
+week usually covers the jobs that run rarely.</li>
+<li>Set <code>mode: enforce</code> and deploy.</li>
+</ol>
+<p>Setting the mode back needs no other change.</p>
 <p><code>owners</code> are always admins. They come from this setting only, never from the
 cluster, so there is always a way back in. <code>enforce</code> doesn't start without them.</p>
 <h4 id="what-the-report-shows">What the report shows</h4>
@@ -350,9 +359,9 @@ signs in again and the agent renews.</p>
 <ul>
 <li>Without a role someone sees and does nothing, in the <code>default</code> project too.</li>
 <li>An entry that has only <code>actions</code> gives the nearest role: <code>read</code> is <code>viewer</code>,
-<code>write</code> is <code>maintainer</code> and <code>admin</code> is <code>owner</code>. The <code>default</code> projects that
-Paprika creates give <code>read</code> and <code>write</code> to everyone who can sign in, so narrow
-those before you switch.</li>
+<code>write</code> is <code>maintainer</code> and <code>admin</code> is <code>owner</code>. An entry for everyone (<code>*</code>) gives
+<code>viewer</code> at most, as in the <code>default</code> projects that Paprika creates. To give
+everyone more, set its <code>role</code>.</li>
 <li><code>auth.rbac</code> entries without a role still limit what project roles give. They
 give nothing themselves, so people who rely on one need a role, in a project or
 in <code>auth.rbac</code>. Observability providers and their metrics, logs and traces take
@@ -367,10 +376,11 @@ when it has no namespace.</li>
 <code>managesAccess: true</code>.</li>
 </ul>
 <h4 id="what-people-see">What people see</h4>
-<p><strong>Your access</strong> in the console's sidebar lists someone's own roles and where they
-count. Under <code>report</code> it lists what they would have. Under <code>enforce</code>, an action on
-an application that they have no role for stays in place, switched off, and says
-why. A refused call says the same to the console, the CLI and agents:</p>
+<p><strong>Your access</strong> in the console's sidebar, and <code>paprika access list</code>, list someone's
+own roles and where they count. Under <code>report</code> they list what someone would have.
+Under <code>enforce</code>, an action on an application that they have no role for stays in
+place, switched off, and says why. A refused call says the same to the console, the
+CLI and agents:</p>
 <blockquote>
 <p>You're a Viewer on application prod/web. Rolling back a release needs Deployer.
 Ask sam@example.com or the group checkout-leads.</p>
@@ -378,7 +388,8 @@ Ask sam@example.com or the group checkout-leads.</p>
 <p>It names up to three owners, from the project first and then from
 <code>auth.authorization.owners</code>, and only to someone who has a role there. Clients
 can read the parts from the <code>paprika.v1.AccessRefusal</code> error detail, and ask
-<code>GetMyAccess</code> before they offer an action.</p>
+<code>GetMyAccess</code> before they offer an action. A script can ask with
+<a data-analytics-event="docs_open" href="../../docs/cli/#paprika-access"><code>paprika access check</code></a>, whose exit code is the answer.</p>
 <h4 id="agents">Agents</h4>
 <p>An agent can do what its person can, up to <code>agentRole</code>: <code>viewer</code>, <code>deployer</code> (the
 default), <code>approver</code> or <code>maintainer</code>. It can never manage access. Changing
