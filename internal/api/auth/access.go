@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -246,52 +247,60 @@ func (r Role) includes(other Role) bool {
 // is about: the project's own owners first, then the install's.
 func (m *roleModel) ownersAt(ctx context.Context, n *need) ([]string, error) {
 	at := *n
-	at.Permission = PermissionAccessManage
+	at.Possible = false // Someone who may be an owner elsewhere is no one to ask.
+	n = &at
+	projects, err := m.namedProject(ctx, n)
+	if err != nil {
+		return nil, err
+	}
 	var subjects []string
-	if n.Project != "" {
-		projects, err := m.candidateProjects(ctx, n)
-		if err != nil {
-			return nil, err
-		}
-		for _, project := range projects {
-			for i := range project.Spec.Roles {
-				entry := &project.Spec.Roles[i]
-				if projectRole(entry) == RoleOwner && coversApplication(entry, &at) {
-					subjects = append(subjects, entry.Subjects...)
-				}
+	for _, project := range projects {
+		for i := range project.Spec.Roles {
+			if entry := &project.Spec.Roles[i]; projectRole(entry) == RoleOwner && coversApplication(entry, n) {
+				subjects = append(subjects, entry.Subjects...)
 			}
 		}
 	}
 	for i := range m.install {
-		rule := &m.install[i]
-		if rule.Role.Allows(PermissionAccessManage) && inScope(rule.Namespaces, n.Namespace, false) &&
-			(len(rule.Projects) == 0 || inScope(rule.Projects, n.Project, false)) {
+		if rule := &m.install[i]; rule.Role.Allows(PermissionAccessManage) && ruleCovers(rule, n) {
 			subjects = append(subjects, rule.Subjects...)
 		}
 	}
 	return ownerNames(append(subjects, m.owners...)), nil
 }
 
+// namedProject is candidateProjects for a need that must name its project.
+func (m *roleModel) namedProject(ctx context.Context, n *need) ([]*corev1alpha1.AppProject, error) {
+	if n.Project == "" {
+		return nil, nil
+	}
+	return m.candidateProjects(ctx, n)
+}
+
 func ownerNames(subjects []string) []string {
 	var names []string
 	for _, subject := range subjects {
-		kind, name, qualified := strings.Cut(subject, ":")
-		switch {
-		case subject == "" || subject == "*" || kind == "ci":
-			continue
-		case qualified && kind == "group":
-			name = "the group " + name
-		case !qualified || kind != "user":
-			name = subject
-		}
-		if !slices.Contains(names, name) {
+		name := ownerName(subject)
+		if name != "" && !slices.Contains(names, name) {
 			names = append(names, name)
 		}
-		if len(names) == maxOwners {
-			break
-		}
 	}
-	return names
+	return names[:min(len(names), maxOwners)]
+}
+
+// ownerName is a subject as a sentence would name it, or "" for one that is
+// nobody to ask.
+func ownerName(subject string) string {
+	switch kind, name, _ := strings.Cut(subject, ":"); kind {
+	case "*", "ci":
+		return ""
+	case "user":
+		return name
+	case "group":
+		return "the group " + name
+	default:
+		return subject
+	}
 }
 
 // Grant is a role someone was given. An empty list means all of them.
@@ -397,17 +406,22 @@ func (m *roleModel) grantsOf(ctx context.Context, p *Principal) ([]Grant, error)
 			grants = append(grants, Grant{Role: rule.Role, Namespaces: named(rule.Namespaces), Projects: named(rule.Projects)})
 		}
 	}
+	inProjects, err := m.projectGrants(ctx, p)
+	return append(grants, inProjects...), err
+}
+
+func (m *roleModel) projectGrants(ctx context.Context, p *Principal) ([]Grant, error) {
 	if m.projects == nil {
-		return grants, nil
+		return nil, nil
 	}
 	projects, err := m.projects.appProjects(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	projects = slices.Clone(projects)
-	slices.SortFunc(projects, func(a, b *corev1alpha1.AppProject) int {
-		return strings.Compare(a.Namespace+"/"+a.Name, b.Namespace+"/"+b.Name)
+	projects = slices.SortedFunc(slices.Values(projects), func(a, b *corev1alpha1.AppProject) int {
+		return cmp.Or(strings.Compare(a.Namespace, b.Namespace), strings.Compare(a.Name, b.Name))
 	})
+	var grants []Grant
 	for _, project := range projects {
 		for i := range project.Spec.Roles {
 			entry := &project.Spec.Roles[i]

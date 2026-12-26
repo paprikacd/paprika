@@ -110,8 +110,7 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		}
 		ctx = withPermission(ctx, required.Permission)
 		if handlerAuthorizesProject(proc) {
-			resp, err := next(ctx, req)
-			return resp, explainRefusal(ctx, a.authz, err)
+			return a.explained(ctx, req, next)
 		}
 
 		action, resource := classify(proc)
@@ -122,7 +121,7 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		if onlyCheckedHere[proc] {
 			checkCtx = ctx
 		}
-		if err := a.authz.Authorize(checkCtx, principal, action, resource, namespace, project); err != nil {
+		if err = a.authz.Authorize(checkCtx, principal, action, resource, namespace, project); err != nil {
 			metrics.AuthzDenials.Add(ctx, 1, metric.WithAttributes(
 				attribute.String("action", string(action)),
 				attribute.String("resource", string(resource)),
@@ -134,9 +133,14 @@ func (a *authInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 		}
 		metrics.AuthzDecisions.Add(ctx, 1, metric.WithAttributes(attribute.String("decision", "allow")))
 
-		resp, err := next(ctx, req)
-		return resp, explainRefusal(ctx, a.authz, err)
+		return a.explained(ctx, req, next)
 	}
+}
+
+// explained calls the handler, and says why when it refuses because of roles.
+func (a *authInterceptor) explained(ctx context.Context, req connect.AnyRequest, next connect.UnaryFunc) (connect.AnyResponse, error) {
+	resp, err := next(ctx, req)
+	return resp, explainRefusal(ctx, a.authz, err)
 }
 
 // WrapStreamingClient is a pass-through: this interceptor guards servers only.
