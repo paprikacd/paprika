@@ -7,6 +7,8 @@ import { GetMyAccessResponse } from "@/gen/paprika/v1/api_pb"
 const client = vi.hoisted(() => ({ getMyAccess: vi.fn() }))
 vi.mock("@/lib/use-application-data", () => ({ applicationClient: client }))
 
+import { hasNoRole } from "@/lib/access"
+
 import { AccessView } from "./access-view"
 
 function show(answer: ConstructorParameters<typeof GetMyAccessResponse>[0]) {
@@ -38,6 +40,13 @@ describe("AccessView", () => {
     )
     expect(screen.getByText("sam@example.com")).toBeVisible()
     expect(screen.getByText(/up to Deployer/)).toBeVisible()
+  })
+
+  it("shows someone without a role why the console is empty", () => {
+    expect(hasNoRole(new GetMyAccessResponse({ mode: "enforce" }))).toBe(true)
+    expect(hasNoRole(new GetMyAccessResponse({ mode: "enforce", grants: [{ role: "viewer" }] }))).toBe(false)
+    expect(hasNoRole(new GetMyAccessResponse({ mode: "report" }))).toBe(false)
+    expect(hasNoRole(undefined)).toBe(false)
   })
 
   it("tells someone without a role what to ask for", async () => {

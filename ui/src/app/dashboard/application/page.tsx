@@ -1,6 +1,5 @@
 "use client"
 
-import { ConnectError } from "@connectrpc/connect"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
@@ -32,8 +31,8 @@ import { ActionMenu } from "@/components/ui/action-menu"
 import { consoleButtonClass } from "@/components/ui/console-button"
 import { GuardedButton } from "@/components/ui/guarded-button"
 import { MorphTabPanel, type MorphTabDirection } from "@/components/ui/morph-tabs"
-import { AccessRefusal, DataClass, DataState } from "@/gen/paprika/v1/api_pb"
-import { ApplicationAccessProvider } from "@/lib/access"
+import { DataClass, DataState } from "@/gen/paprika/v1/api_pb"
+import { ApplicationAccessProvider, refusalIn } from "@/lib/access"
 import { useConnection } from "@/lib/connection-context"
 import { FOCUSED_REFRESH_INTERVAL_MS, useFocusedRefresh } from "@/lib/fleet-refresh"
 import { applicationClient as client, isApplicationNotFound, useApplicationData } from "@/lib/use-application-data"
@@ -87,10 +86,11 @@ function ApplicationDetail() {
   const ownership = application?.operations ?? queries.ownership.data?.ownership
   const lifecycle = queries.lifecycle.data?.lifecycle?.phases
   const loading = queries.application.isPending || (observationOnly && queries.observation.isPending)
+  const refused = refusalIn(queries.application.error)
   const error = queries.application.isError
     ? application
       ? "Could not refresh this application. Showing the last available observation."
-      : "Could not load this application. Check your access and connection, then retry."
+      : (refused ?? "Could not load this application. Check your access and connection, then retry.")
     : null
   const refreshedAt = (observationOnly ? queries.observation.dataUpdatedAt : queries.application.dataUpdatedAt) || undefined
   const fetchData = queries.refresh
@@ -174,8 +174,7 @@ function ApplicationDetail() {
         setNotice(`${label} accepted.`)
       } catch (err) {
         console.error(err)
-        const refused = err instanceof ConnectError && err.findDetails(AccessRefusal).length > 0
-        setNotice(refused ? err.rawMessage : `${label} failed.`)
+        setNotice(refusalIn(err) ?? `${label} failed.`)
         setBusyAction(null)
         return
       }

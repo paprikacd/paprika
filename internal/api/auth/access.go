@@ -141,19 +141,23 @@ func (m *roleModel) explain(ctx context.Context, p *Principal, n *need) (*Explan
 		return nil, err
 	}
 	why.Roles = roles
-	place := "here"
+	holds := "You have no role yet"
 	if len(roles) > 0 {
 		// Only someone with a role there learns its name or who runs it.
-		place = n.place()
-		if why.Owners, err = m.ownersAt(ctx, n); err != nil {
+		holds = fmt.Sprintf("You're %s %s", roleList(roles), n.place())
+		if why.Owners, err = m.ownersAt(ctx, p, n); err != nil {
 			return nil, err
 		}
+	} else if anywhere, err := m.rolesAt(ctx, p, &need{Possible: true}); err != nil {
+		return nil, err
+	} else if len(anywhere) > 0 {
+		holds = "Your roles don't cover this"
 	}
-	why.Reason = m.reason(p, n, why, place)
+	why.Reason = m.reason(p, n, why, holds)
 	return why, nil
 }
 
-func (m *roleModel) reason(p *Principal, n *need, why *Explanation, place string) string {
+func (m *roleModel) reason(p *Principal, n *need, why *Explanation, holds string) string {
 	label := n.Permission.Label()
 	if !m.agentMay(p, n.Permission) {
 		return fmt.Sprintf("%s is more than an agent may do. Agents stop at %s, whoever they work for.", label, m.agentRole.Title())
@@ -163,11 +167,7 @@ func (m *roleModel) reason(p *Principal, n *need, why *Explanation, place string
 		ask = "Ask " + listOr(why.Owners) + "."
 	}
 	if slices.ContainsFunc(why.Roles, func(role Role) bool { return role.Allows(n.Permission) }) {
-		return fmt.Sprintf("You're %s %s, but an older rule of this install allows less. %s", roleList(why.Roles), place, ask)
-	}
-	holds := "You have no role " + place
-	if len(why.Roles) > 0 {
-		holds = fmt.Sprintf("You're %s %s", roleList(why.Roles), place)
+		return fmt.Sprintf("%s, but an older rule of this install allows less. %s", holds, ask)
 	}
 	return fmt.Sprintf("%s. %s needs %s. %s", holds, label, n.Permission.LeastRole().Title(), ask)
 }
@@ -245,14 +245,14 @@ func (r Role) includes(other Role) bool {
 
 // ownersAt returns up to maxOwners people or groups who can give a role where n
 // is about: the project's own owners first, then the install's.
-func (m *roleModel) ownersAt(ctx context.Context, n *need) ([]string, error) {
-	at := *n
-	at.Possible = false // Someone who may be an owner elsewhere is no one to ask.
-	n = &at
-	projects, err := m.namedProject(ctx, n)
+func (m *roleModel) ownersAt(ctx context.Context, p *Principal, n *need) ([]string, error) {
+	projects, err := m.projectsToAsk(ctx, p, n)
 	if err != nil {
 		return nil, err
 	}
+	at := *n
+	at.Possible = false // Someone who may be an owner elsewhere is no one to ask.
+	n = &at
 	var subjects []string
 	for _, project := range projects {
 		for i := range project.Spec.Roles {
@@ -269,12 +269,24 @@ func (m *roleModel) ownersAt(ctx context.Context, n *need) ([]string, error) {
 	return ownerNames(append(subjects, m.owners...)), nil
 }
 
-// namedProject is candidateProjects for a need that must name its project.
-func (m *roleModel) namedProject(ctx context.Context, n *need) ([]*corev1alpha1.AppProject, error) {
-	if n.Project == "" {
+// projectsToAsk returns the project n names. When a call is refused before its
+// project is known, it returns the ones in its namespace where p has a role.
+func (m *roleModel) projectsToAsk(ctx context.Context, p *Principal, n *need) ([]*corev1alpha1.AppProject, error) {
+	if n.Project != "" {
+		return m.candidateProjects(ctx, n)
+	}
+	if n.Namespace == "" || !n.Possible {
 		return nil, nil
 	}
-	return m.candidateProjects(ctx, n)
+	projects, err := m.candidateProjects(ctx, n)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(slices.Clone(projects), func(project *corev1alpha1.AppProject) bool {
+		return !slices.ContainsFunc(project.Spec.Roles, func(entry corev1alpha1.AppProjectRole) bool {
+			return projectRole(&entry).Allows(PermissionApplicationsView) && roleSubjectMatches(entry.Subjects, p)
+		})
+	}), nil
 }
 
 func ownerNames(subjects []string) []string {
@@ -392,7 +404,7 @@ func (m *roleModel) accessAt(ctx context.Context, p *Principal, project ProjectR
 	if access.Roles, err = m.rolesAt(ctx, p, &at); err != nil || len(access.Roles) == 0 {
 		return access, err
 	}
-	access.Owners, err = m.ownersAt(ctx, &at)
+	access.Owners, err = m.ownersAt(ctx, p, &at)
 	return access, err
 }
 

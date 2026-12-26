@@ -26,6 +26,7 @@ import { GuardedButton } from "@/components/ui/guarded-button"
 import { ResizablePanes } from "@/components/ui/resizable-panes"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { Application, CommitInfo, LifecyclePhaseStatus, Ownership, Release } from "@/gen/paprika/v1/api_pb"
+import { useRefusal } from "@/lib/access"
 import type { FleetApplicationSummary } from "@/lib/fleet-client"
 import { cn } from "@/lib/utils"
 
@@ -223,10 +224,11 @@ function needsOf({
   busyAction,
   onGateAction,
   onOpenTab,
+  canApprove,
 }: Pick<
   React.ComponentProps<typeof Side>,
   "application" | "release" | "differing" | "busyAction" | "onGateAction" | "onOpenTab"
->): Need[] {
+> & { canApprove: boolean }): Need[] {
   const needs: Need[] = []
   const open = (tab: ApplicationTab, label: string) => (
     <ConsoleButton className={SMALL_BUTTON} onClick={() => onOpenTab(tab)}>
@@ -239,7 +241,7 @@ function needsOf({
     const busy = busyAction === `gate:${gate.name}`
     needs.push({
       key: `gate-${gate.name}`,
-      title: `${gate.name} waits for you`,
+      title: canApprove ? `${gate.name} waits for you` : `${gate.name} waits for an approver`,
       detail: [gate.stage, gate.type, gate.message].filter(Boolean).join(", ") || "This gate reported no detail.",
       below: true,
       action: (
@@ -347,7 +349,8 @@ function Side({
   onOpenTab: (tab: ApplicationTab) => void
 }) {
   const [view, setView] = useState<"needs" | "about">("needs")
-  const needs = needsOf({ application, release, differing, busyAction, onGateAction, onOpenTab })
+  const canApprove = !useRefusal("gates.approve")
+  const needs = needsOf({ application, release, differing, busyAction, onGateAction, onOpenTab, canApprove })
 
   return (
     <Section>

@@ -1,10 +1,14 @@
+import { Code, ConnectError } from "@connectrpc/connect"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render as rtlRender, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { AccessRefusal } from "@/gen/paprika/v1/api_pb"
+
 const mockClient = vi.hoisted(() => ({
   getApplication: vi.fn(),
+  getMyAccess: vi.fn(),
   queryApplications: vi.fn(),
   listReleases: vi.fn(),
   getResourceTreeDetailed: vi.fn(),
@@ -51,8 +55,8 @@ vi.mock("@/lib/insights-coverage", () => ({
   useApplicationAlerts: () => ({ data: mockCoverage.alerts }),
 }))
 
-vi.mock("@connectrpc/connect", () => ({
-  Code: {NotFound: 5},
+vi.mock("@connectrpc/connect", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@connectrpc/connect")>()),
   createPromiseClient: vi.fn(() => mockClient),
 }))
 
@@ -240,6 +244,27 @@ describe("ApplicationDetailPage", () => {
         gate: "manual-approval",
       })
     )
+  })
+
+  it("leaves a gate to its approvers when roles don't let the reader decide", async () => {
+    const reason = "You're a Deployer on application payments/checkout-api. Approving or rejecting a gate needs Approver."
+    mockClient.getMyAccess.mockResolvedValue({ mode: "enforce", permissions: [{ permission: "gates.approve", allowed: false, reason }] })
+    mockClient.getApplication.mockResolvedValue({
+      application: { ...APPLICATION, gates: [{ name: "go-live", status: "Pending", stage: "prod-eu-1", type: "Manual", message: "" }] },
+    })
+    render(<ApplicationDetailPage />)
+    expect(await screen.findByText("go-live waits for an approver")).toBeVisible()
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }))
+    expect(screen.getByRole("tooltip")).toHaveTextContent(reason)
+    expect(mockClient.approveGate).not.toHaveBeenCalled()
+    expect(screen.getByRole("button", { name: "Sync now" })).not.toHaveAttribute("aria-disabled")
+  })
+
+  it("says which role someone lacks when the application is refused", async () => {
+    const reason = "You have no role yet. Seeing an application needs Viewer. Ask whoever runs this Paprika."
+    mockClient.getApplication.mockRejectedValue(new ConnectError(reason, Code.PermissionDenied, undefined, [new AccessRefusal({ role: "viewer" })]))
+    render(<ApplicationDetailPage />)
+    expect(await screen.findByText(reason)).toBeVisible()
   })
 
   it("opens satellite-only applications as read-only observations with cluster placement health", async () => {

@@ -4,21 +4,25 @@ import (
 	"context"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"testing"
 
 	"connectrpc.com/connect"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	corev1alpha1 "github.com/benebsworth/paprika/api/core/v1alpha1"
 	pipelinesv1alpha1 "github.com/benebsworth/paprika/api/pipelines/v1alpha1"
+	rolloutsv1alpha1 "github.com/benebsworth/paprika/api/rollouts/v1alpha1"
 	"github.com/benebsworth/paprika/internal/api/auth"
 	streamv1 "github.com/benebsworth/paprika/internal/api/paprika/stream/v1"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/audit"
+	"github.com/benebsworth/paprika/internal/engine"
 	"github.com/benebsworth/paprika/internal/fleet"
 	"github.com/benebsworth/paprika/internal/stream"
 )
@@ -87,6 +91,29 @@ func TestEnforceShowsApplicationsByRole(t *testing.T) {
 	require.NotContains(t, dee["web"], paprikav1.FleetCapability_FLEET_CAPABILITY_GATE_APPROVE, "someone who deploys doesn't approve")
 	require.Empty(t, dee["docs"])
 	require.Equal(t, []paprikav1.FleetCapability{paprikav1.FleetCapability_FLEET_CAPABILITY_GATE_APPROVE}, capabilities("ann")["ledger"])
+}
+
+// A Rollout from someone's own manifests names its application and no project.
+// Whoever may see the application sees it too.
+func TestEnforceFindsTheProjectOfAnUnlabeledObject(t *testing.T) {
+	t.Parallel()
+	c, as := newEnforceCase(t)
+	for _, name := range []string{"web", "ledger"} {
+		require.NoError(t, c.cl.Create(t.Context(), &rolloutsv1alpha1.Rollout{ObjectMeta: metav1.ObjectMeta{
+			Name: name + "-own", Namespace: roleTestNamespace, Labels: map[string]string{engine.ApplicationNameLabelKey: name},
+		}}))
+	}
+	for who, want := range map[string][]string{"dee": {"web-own"}, "ann": {"ledger-own", "web-own"}, "stranger": {}} {
+		listed, err := c.srv.ListRollouts(as(who), connect.NewRequest(&paprikav1.ListRolloutsRequest{}))
+		require.NoError(t, err)
+		var own []string
+		for _, name := range collect(listed.Msg.Rollouts, (*paprikav1.Rollout).GetName) {
+			if strings.HasSuffix(name, "-own") {
+				own = append(own, name)
+			}
+		}
+		require.ElementsMatch(t, want, own, who)
+	}
 }
 
 // A bundle can only create or replace an application the caller has a role for.

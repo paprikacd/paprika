@@ -289,6 +289,17 @@ func (s *PaprikaServer) authorizeProjectFromLabels(ctx context.Context, obj clie
 // object's label names, or the default project without one.
 func (s *PaprikaServer) authorizeLabeledProject(ctx context.Context, action auth.Action, resource auth.Resource, obj client.Object) error {
 	project := obj.GetLabels()[projectLabelKey]
+	if _, byRole := s.authorizer.(auth.ApplicationScoper); byRole && project == "" {
+		// An object from someone's own manifests carries its application's name
+		// only. Rules without roles keep reading it as the default project.
+		app, err := s.owningApplication(ctx, obj)
+		if err != nil {
+			return err
+		}
+		if app != nil {
+			project = app.Spec.Project
+		}
+	}
 	if project == "" {
 		project = defaultProjectName
 	}

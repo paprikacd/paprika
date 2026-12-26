@@ -1,6 +1,5 @@
 "use client"
 
-import { useQuery } from "@tanstack/react-query"
 import Link from "next/link"
 
 import { docsHref, DocsLink } from "@/components/line/docs-link"
@@ -11,7 +10,7 @@ import { Facts, Section } from "@/components/line/section"
 import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { CopyField } from "@/components/ui/copy-field"
 import type { AccessGrant, GetMyAccessResponse } from "@/gen/paprika/v1/api_pb"
-import { applicationClient } from "@/lib/use-application-data"
+import { useMyAccess } from "@/lib/access"
 
 import { accessSentence, roleName, ROLES, whatRoleCan, whereItCounts } from "./access-words"
 
@@ -19,12 +18,7 @@ const TITLE = "Your access"
 
 /** What the person looking at it has been given, and what that lets them do. */
 export function AccessView() {
-  const query = useQuery({
-    queryKey: ["console", "my-access"],
-    queryFn: ({ signal }) => applicationClient.getMyAccess({}, { signal }),
-    // Someone opens this page to see a change, so never show an old answer.
-    staleTime: 0,
-  })
+  const query = useMyAccess()
   const access = query.data
 
   if (query.isPending) {

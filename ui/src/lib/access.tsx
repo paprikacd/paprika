@@ -1,9 +1,10 @@
 "use client"
 
+import { ConnectError } from "@connectrpc/connect"
 import { useQuery } from "@tanstack/react-query"
 import { createContext, useContext, type ReactNode } from "react"
 
-import type { GetMyAccessResponse } from "@/gen/paprika/v1/api_pb"
+import { AccessRefusal, type GetMyAccessResponse } from "@/gen/paprika/v1/api_pb"
 import { applicationClient } from "@/lib/use-application-data"
 
 /** The permissions a control asks about. The server's own list is longer. */
@@ -24,6 +25,25 @@ export function refusalOf(access: GetMyAccessResponse | undefined, permission: P
   if (access?.mode !== "enforce") return undefined
   const asked = access.permissions.find((one) => one.permission === permission)
   return asked && !asked.allowed ? asked.reason : undefined
+}
+
+/** What a refusal by roles says, or undefined for any other error. */
+export function refusalIn(error: unknown): string | undefined {
+  return error instanceof ConnectError && error.findDetails(AccessRefusal).length > 0 ? error.rawMessage : undefined
+}
+
+/** Everything the caller was given. The answer is undefined until it loads. */
+export function useMyAccess() {
+  return useQuery({
+    queryKey: ["console", "my-access"],
+    queryFn: ({ signal }) => applicationClient.getMyAccess({}, { signal }),
+    retry: false,
+  })
+}
+
+/** Whether roles decide and the caller has none, so there is nothing to show. */
+export function hasNoRole(access: GetMyAccessResponse | undefined): boolean {
+  return access?.mode === "enforce" && access.grants.length === 0
 }
 
 const Access = createContext<GetMyAccessResponse | undefined>(undefined)

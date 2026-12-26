@@ -53,10 +53,35 @@ func TestARefusalSaysWhatIsMissingAndWhoToAsk(t *testing.T) {
 			RBACRule{Subjects: []string{"*"}, Actions: []string{"read"}, Resources: []string{"*"}, Namespaces: []string{"*"}}))
 
 	// Someone with no role there isn't told where it is or who owns it.
-	for _, stranger := range []string{"stranger", "one"} {
-		require.Equal(t, "You have no role here. Rolling back a release needs Deployer. Ask whoever runs this Paprika.",
-			explain(&Principal{Subject: stranger}, PermissionReleasesRollback, "api"))
+	// Everyone here has a role on another application.
+	for _, who := range []string{"stranger", "one"} {
+		require.Equal(t, "Your roles don't cover this. Rolling back a release needs Deployer. Ask whoever runs this Paprika.",
+			explain(&Principal{Subject: who}, PermissionReleasesRollback, "api"))
 	}
+}
+
+// The interceptor refuses before it knows the project. The people to ask are
+// still those of the projects the caller belongs to, and no others.
+func TestARefusalBeforeTheProjectIsKnown(t *testing.T) {
+	t.Parallel()
+	authorizer := enforce(t, roleReader(t,
+		roleProject("prod", "checkout", giveRole("viewer", "vic"), giveRole("owner", "user:sam@example.com")),
+		roleProject("prod", "secret", giveRole("viewer", "bo"), giveRole("owner", "user:hidden@example.com")),
+	))
+	explain := func(who, namespace string, first bool) string {
+		p := &Principal{Subject: who}
+		ctx := WithPrincipal(withPermission(context.Background(), PermissionApplicationsSync), p)
+		if first {
+			ctx = WithFirstCheck(ctx)
+		}
+		var refused *connect.Error
+		require.ErrorAs(t, explainRefusal(ctx, authorizer, connect.NewError(connect.CodePermissionDenied,
+			authorizer.Authorize(ctx, p, ActionWrite, ResourceApplications, namespace, ""))), &refused)
+		return refused.Message()
+	}
+	require.Equal(t, "You're a Viewer in namespace prod. Syncing needs Deployer. Ask sam@example.com or root@example.com.", explain("vic", "prod", true))
+	require.Equal(t, "You have no role yet. Syncing needs Deployer. Ask whoever runs this Paprika.", explain("stranger", "prod", true))
+	require.Equal(t, "Your roles don't cover this. Syncing needs Deployer. Ask whoever runs this Paprika.", explain("vic", "", false))
 }
 
 func TestOnlyARefusalByRolesIsExplained(t *testing.T) {

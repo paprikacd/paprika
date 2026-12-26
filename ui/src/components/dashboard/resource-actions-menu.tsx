@@ -10,12 +10,11 @@ import { ConsoleButton } from "@/components/ui/console-button"
 import { StatusGlyph } from "@/components/ui/status-chip"
 import { PaprikaService } from "@/gen/paprika/v1/api_connect"
 import {
-  AccessRefusal,
   PatchType,
   type ApplyResourcePatchRequest,
   type ApplyResourcePatchResponse,
 } from "@/gen/paprika/v1/api_pb"
-import { useRefusal } from "@/lib/access"
+import { refusalIn, useRefusal } from "@/lib/access"
 import { createTransport } from "@/lib/transport"
 
 const defaultClient = createPromiseClient(PaprikaService, createTransport())
@@ -134,9 +133,7 @@ export function buildActionPatch(
 function formatActionError(error: unknown): string {
   const err = ConnectError.from(error)
   if (err.code === Code.PermissionDenied) {
-    return err.findDetails(AccessRefusal).length > 0
-      ? err.rawMessage
-      : "Action refused: you do not have write permission for this application."
+    return refusalIn(err) ?? "Action refused: you do not have write permission for this application."
   }
   if (err.code === Code.Unimplemented) {
     return "Resource patching is not enabled on this control plane."

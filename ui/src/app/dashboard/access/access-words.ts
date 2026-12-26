@@ -3,10 +3,10 @@ import type { AccessGrant, GetMyAccessResponse } from "@/gen/paprika/v1/api_pb"
 /** The roles, from the least to the most, and what each lets someone do. */
 export const ROLES = [
   { role: "viewer", can: "See applications, their history, logs, dashboards and manifests." },
-  { role: "deployer", can: "Also sync, restart, scale, run workflows, move rollouts along and roll back." },
-  { role: "approver", can: "See the same as a Viewer, and approve or reject gates." },
-  { role: "maintainer", can: "Everything above, and change applications, pipelines and live resources." },
-  { role: "owner", can: "Everything above, and delete applications and give people roles." },
+  { role: "deployer", can: "See everything, sync, restart, scale, run workflows, move rollouts along and roll back." },
+  { role: "approver", can: "See everything, and approve or reject gates." },
+  { role: "maintainer", can: "Do what a Deployer and an Approver may, and change applications, pipelines and live resources." },
+  { role: "owner", can: "Do what a Maintainer may, and delete applications and give people roles." },
 ] as const
 
 export function roleName(role: string): string {
@@ -39,7 +39,9 @@ export function accessSentence({ mode, grants }: GetMyAccessResponse): string {
   const count = grants.length === 1 ? "one role" : `${grants.length} roles`
   switch (mode) {
     case "enforce":
-      return grants.length ? `You have ${count}. They decide what you may do.` : "You have no role yet, so there is nothing for you to see."
+      return grants.length
+        ? `You have ${count}. ${grants.length === 1 ? "It decides" : "They decide"} what you may do.`
+        : "Roles decide what people may see and do here."
     case "report":
       return "Roles don't decide anything yet. This is what they would give you."
     case "off":
