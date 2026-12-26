@@ -28,6 +28,7 @@ import {
 } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 import { ResourceKindIcon } from "@/components/dashboard/resource-kind-icon"
+import { ResourceName } from "@/components/dashboard/resource-name"
 
 const NODE_WIDTH = 216
 const NODE_HEIGHT = 48
@@ -124,9 +125,7 @@ const ResourceFlowNode = memo(function ResourceFlowNode({ data }: { data: Resour
         <span className="block text-meta leading-4 text-muted-foreground">
           {data.kind}
         </span>
-        <span className="block truncate font-cond text-console font-semibold">
-          {data.name}
-        </span>
+        <ResourceName name={data.name} className="font-cond text-console font-semibold" />
       </span>
       {data.badge ? (
         <span

@@ -253,8 +253,15 @@ function Inspector({ widget, observation, peers, extra, footer, events, pinned, 
   </ObservationTooltip>;
 }
 
-function timeTicks(timestamps: number[], width: number) {
-  const count = width < 360 ? 3 : 5;
+/** The tick type is 12px; its digits and capitals average a little under this. */
+const TICK_CHARACTER_WIDTH = 6;
+const TICK_GAP = 8;
+
+/** The samples to name on the time axis: up to five, as many as fit side by side. The first and last names sit inside the plot's edges, so the ones beside them need one and a half names of room. */
+function timeTicks(timestamps: number[], width: number, label: (timestamp: number) => string) {
+  const name = Math.max(0, ...[timestamps[0], timestamps[timestamps.length - 1]].map(timestamp => label(timestamp).length)) * TICK_CHARACTER_WIDTH;
+  const most = width < 360 ? 3 : 5;
+  const count = [5, 4, 3].find(ticks => ticks <= most && width / (ticks - 1) >= 1.5 * name + TICK_GAP) ?? 2;
   return [...new Set(Array.from({ length: Math.min(count, timestamps.length) }, (_, index) => Math.round(index * (timestamps.length - 1) / Math.max(1, Math.min(count, timestamps.length) - 1))))];
 }
 
@@ -417,6 +424,8 @@ function DistributionHeatmapPlot(props: WidgetRendererProps & { config: Distribu
   const axisStride = Math.max(1, Math.ceil(16 / cellHeight));
   const axisRows = new Set(data.rows.map((_, index) => index).filter(index => index % axisStride === 0));
   const timeStart = data.timestamps[0] ?? 0, timeSpan = (data.timestamps.at(-1) ?? timeStart) - timeStart;
+  // The gridlines stand at the times the axis names.
+  const namedTimes = timeTicks(data.timestamps, plotWidth, timestamp => formatTimeTick(timestamp, timeSpan, timeZone));
   const columnX = (timestamp: number) => left + cellWidth / 2 + (timeSpan ? (timestamp - timeStart) / timeSpan : .5) * Math.max(0, plotWidth - cellWidth);
   const cursorTime = inspection.enabled && sharedCursor && sharedCursor.timestamp >= timeStart && sharedCursor.timestamp <= timeStart + timeSpan ? sharedCursor.timestamp : undefined;
   // Zero is the empty fill and a gap is hatched; neither takes a density colour.
@@ -533,7 +542,7 @@ function DistributionHeatmapPlot(props: WidgetRendererProps & { config: Distribu
         onClick={event => { const value = locate(event as unknown as PointerEvent<SVGSVGElement>); if (value) inspection.togglePin(value); }}>
         <PlotHatchDefs id={id} />
         <rect x={left} y={top} width={plotWidth} height={plotHeight} className={heatmapStyles.plotBackground} aria-hidden="true" />
-        {timeTicks(data.timestamps, plotWidth).map(index => <line key={index} x1={columnX(data.timestamps[index])} x2={columnX(data.timestamps[index])} y1={top} y2={top + plotHeight} className={heatmapStyles.gridLine} aria-hidden="true" />)}
+        {namedTimes.map(index => <line key={index} x1={columnX(data.timestamps[index])} x2={columnX(data.timestamps[index])} y1={top} y2={top + plotHeight} className={heatmapStyles.gridLine} aria-hidden="true" />)}
         {gaps.map((gap, index) => <rect key={index} x={gap.left} y={top} width={Math.max(0, gap.right - gap.left)} height={plotHeight} fill={plotHatchFill(id)} pointerEvents="none" aria-hidden="true" data-heatmap-gap />)}
         {showAxis && <g>{data.rows.map((_, rowIndex) => axisRows.has(rowIndex) && <text key={rowIndex} data-value-axis x={left - 8} y={top + (data.rows.length - rowIndex - .5) * cellHeight} textAnchor="end" dominantBaseline="middle" className={styles.tick}>{tickLabels[rowIndex]}</text>)}</g>}
         {/* One entering group per plot. The value-axis labels sit outside it and never move; the cells, the p95 line and its chevrons draw in as one clip. */}
@@ -567,7 +576,7 @@ function DistributionHeatmapPlot(props: WidgetRendererProps & { config: Distribu
           <line x1={columnX(cursorTime)} x2={columnX(cursorTime)} y1={top} y2={height - bottom} stroke="var(--widget-background, var(--gamma-bg))" strokeWidth={3} pointerEvents="none" aria-hidden="true" />
           <line x1={columnX(cursorTime)} x2={columnX(cursorTime)} y1={top} y2={height - bottom} className={styles.crosshair} data-shared-cursor={cursorTime} />
         </>}
-        {showAxis && timeTicks(data.timestamps, plotWidth).map(index => <text key={index} x={columnX(data.timestamps[index])} y={height - 8} textAnchor={index === 0 ? "start" : index === data.timestamps.length - 1 ? "end" : "middle"} className={styles.tick}>{formatTimeTick(data.timestamps[index], timeSpan, timeZone)}</text>)}
+        {showAxis && namedTimes.map(index => <text key={index} x={columnX(data.timestamps[index])} y={height - 8} textAnchor={index === 0 ? "start" : index === data.timestamps.length - 1 ? "end" : "middle"} className={styles.tick}>{formatTimeTick(data.timestamps[index], timeSpan, timeZone)}</text>)}
       </svg>
       {/* The region's panel is pinned beside the region, like an inspector, so it never takes height from the plot. While a
           region is open it replaces the cell inspector; clearing the region brings the pinned cell back. */}
@@ -928,7 +937,7 @@ function MetricPlot(props: WidgetRendererProps & { directional: boolean }) {
           <circle cx={x(event.at)} cy={top + 4} r={3} className={styles.annotationMarker} data-severity={event.severity ?? "unclassified"} pointerEvents="none" /></>}
         </g>)}
         {cursorTime !== undefined && <line x1={x(cursorTime)} x2={x(cursorTime)} y1={top} y2={height - bottom} className={styles.crosshair} data-shared-cursor={cursorTime} />}
-        {showAxis && timeTicks(displayTimes, plotWidth).map(index => <text key={index} x={x(displayTimes[index])} y={height - 8} textAnchor={index === 0 ? "start" : index === displayTimes.length - 1 ? "end" : "middle"} className={styles.tick}>{formatTimeTick(displayTimes[index], span, timeZone)}</text>)}
+        {showAxis && timeTicks(displayTimes, plotWidth, timestamp => formatTimeTick(timestamp, span, timeZone)).map(index => <text key={index} x={x(displayTimes[index])} y={height - 8} textAnchor={index === 0 ? "start" : index === displayTimes.length - 1 ? "end" : "middle"} className={styles.tick}>{formatTimeTick(displayTimes[index], span, timeZone)}</text>)}
       </svg>}
       {brush.preview && (() => {
         const bLeft = Math.min(brush.preview.x1, brush.preview.x2);

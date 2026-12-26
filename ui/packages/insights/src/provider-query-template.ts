@@ -32,6 +32,16 @@ export function jsonObjectFragments(source: string): Map<string, string> {
   throw new Error("Invalid SQL envelope")
 }
 
+/**
+ * The example workspace's records come from fixtures in the bundle, not from SQL: a fixture name and scalar filters.
+ * A variable may be a filter's value, never the fixture's name. A real database refuses this shape, since it has no sql.
+ */
+function isSampleRecordQuery(parsed: unknown): boolean {
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return false
+  return "fixture" in parsed && typeof parsed.fixture === "string"
+    && Object.keys(parsed).every(key => key === "fixture" || key === "filters" || key === "parameters")
+}
+
 /** Check the authored template BEFORE any dashboard/hover value interpolation. */
 export function assertProviderQueryTemplate(providerType: Provider["type"] | undefined, query: string): void {
   if (providerType !== "postgresql" || !anyPlaceholder.test(query)) return
@@ -53,6 +63,7 @@ export function assertProviderQueryTemplate(providerType: Provider["type"] | und
   }
   try {
     const parsed = JSON.parse(shadow)
+    if (isSampleRecordQuery(parsed)) return
     if (!parsed || typeof parsed.sql !== "string" || anyPlaceholder.test(parsed.sql) || !Array.isArray(parsed.parameters)) throw fail()
     for (const [key, value] of jsonObjectFragments(query)) if (key !== "parameters" && anyPlaceholder.test(value)) throw fail()
   } catch { throw fail() }

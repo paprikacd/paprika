@@ -34,7 +34,7 @@ export function CasebookLine({
       className="mt-5 lg:-ml-2 lg:grid lg:grid-cols-[116px_minmax(0,1fr)_116px]"
     >
       <End className="lg:pl-2" time={clock(start)} word={day(start)} arrives />
-      <div className="relative max-lg:py-4 lg:h-[calc(var(--above)+var(--depth)+30px)]">
+      <div className="@container relative max-lg:py-4 lg:h-[calc(var(--above)+var(--depth)+30px)]">
         {/* The brackets, and the line through them. */}
         <i aria-hidden="true" className="absolute top-0 left-0 h-[194px] w-[22px] border-y-[5px] border-l-[5px] border-line max-lg:hidden" />
         <i aria-hidden="true" className="absolute top-0 right-0 h-[194px] w-[22px] border-y-[5px] border-r-[5px] border-line max-lg:hidden" />
@@ -48,7 +48,7 @@ export function CasebookLine({
             return (
               <li
                 key={item.evidenceId}
-                style={vars({ "--x": `${at * 100}%`, "--drop": `${drop}px`, "--room": `calc((100vw - 500px) * ${1 - at} + 100px)` })}
+                style={vars({ "--x": `${at * 100}%`, "--drop": `${drop}px`, "--room": `calc(100cqw * ${1 - at} - 28px)` })}
                 className="relative max-lg:border-b max-lg:border-rule lg:absolute lg:top-[calc(var(--above)-8px)] lg:left-(--x)"
               >
                 <i

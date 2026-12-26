@@ -4,9 +4,13 @@
   min-height: 0;
   padding-bottom: 40px;
 }
+/* The console's page has edges of its own. Without it, in an embed or the public example, the browser brings them. */
+.page[data-embedded],
+.page[data-standalone] {
+  padding: 20px max(24px, env(safe-area-inset-right, 0px)) 40px max(24px, env(safe-area-inset-left, 0px));
+}
 .page[data-embedded] {
   height: 100%;
-  padding: 20px max(24px, env(safe-area-inset-right, 0px)) 40px max(24px, env(safe-area-inset-left, 0px));
   overflow-y: auto;
 }
 .quiet.quiet {

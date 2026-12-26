@@ -88,8 +88,9 @@ RAMPED = {'heatmap', 'record-treemap', 'record-matrix', 'distribution-heatmap', 
 # figures the network. Any other stat takes the next icon in turn, by its place among the dashboard's stats.
 ICONS = [('shield', r'error|block|uptime|alert|not ready|availab|corrupt'), ('target', r'latency|p95'), ('network', r'\bpods?\b|\bnet\b')]
 ICON_TURN = ['activity', 'target', 'shield', 'network']
-# A change is good when it goes down for errors, failures, blocks and latency, and up for everything else.
-GOOD_DOWN = r'error|fail|block|latency'
+# A change is good when it goes down for errors, failures, blocks, latency, recovery time and anything that counts trouble
+# (alerts, issues, warnings, pods and nodes that are not where they should be), and up for everything else.
+GOOD_DOWN = r'error|fail|block|latency|recover|alert|critical|warning|not ready|waiting|below desired'
 
 def family(widget): return widget.get('pluginId') or widget['type']
 

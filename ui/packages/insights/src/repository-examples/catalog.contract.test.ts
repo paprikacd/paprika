@@ -3,6 +3,7 @@ import { createExampleCatalogQuery } from "../example-catalog-query"
 import { parseDashboardBundle, serializeDashboardBundle, requiredBundleProviders } from "../workspace-transfer"
 import { resolveSavedQueryReference } from "../saved-queries"
 import { interpolateQuery } from "../drilldown"
+import { assertProviderQueryTemplate } from "../provider-query-template"
 import { effectiveWidgetRequest } from "../query"
 import { timeRanges, widgetKind, type Dashboard, type SavedQuery, type Widget } from "../schema"
 import { singleValueText } from "../variable-values"
@@ -27,6 +28,17 @@ function widgetQuery(dashboard: Dashboard, widget: Widget, savedQueries: SavedQu
 }
 
 describe("source-derived repository example library", () => {
+  it("passes the check the console runs on every authored query before it asks", () => {
+    const providerType = (id: string) => repositoryExampleProviders.find(provider => provider.id === id)?.type
+    const refused: string[] = []
+    for (const { sample } of repositoryExamples) {
+      for (const query of [...sample.dashboards.flatMap(dashboard => dashboard.widgets.map(widget => ({ name: `${dashboard.id}/${widget.id}`, providerId: widget.providerId, query: widget.query }))), ...(sample.savedQueries ?? []).map(query => ({ name: query.id, providerId: query.providerId, query: query.query }))]) {
+        try { assertProviderQueryTemplate(providerType(query.providerId), query.query) } catch { refused.push(query.name) }
+      }
+    }
+    expect(refused).toEqual([])
+  })
+
   it("keeps all Paprika and Uptime collections with unique dashboard ids", () => {
     expect(repositoryExamples).toHaveLength(10)
     expect(new Set(repositoryExamples.map(entry => entry.id)).size).toBe(10)

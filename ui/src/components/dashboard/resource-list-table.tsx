@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react"
 import { useCallback, useMemo, useRef, useState } from "react"
 
+import { ResourceName } from "@/components/dashboard/resource-name"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { StatusTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
@@ -480,14 +481,10 @@ function ResourceRow({
             style={{ left: row.depth * 28 - 20 }}
           />
         ) : null}
-        <span
-          className={cn(
-            "min-w-0 truncate",
-            row.depth === 0 ? "font-cond text-count leading-6 font-semibold" : "font-medium"
-          )}
-        >
-          {n.name}
-        </span>
+        <ResourceName
+          name={n.name}
+          className={row.depth === 0 ? "font-cond text-count leading-6 font-semibold" : "font-medium"}
+        />
         <span className="flex-none text-note text-muted-foreground">{n.kind}</span>
       </span>
       <span
