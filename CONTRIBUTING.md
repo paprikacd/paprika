@@ -46,6 +46,9 @@ go mod download
 # Run the focused Go tests required for controller work
 go test ./internal/engine ./internal/controller/pipelines -count=1
 
+# Run all of Paprika with mock data on http://127.0.0.1:3100 (see docs/guides/local-stack.md)
+hack/local-stack.sh
+
 # Run the linter before a code PR
 make lint
 
