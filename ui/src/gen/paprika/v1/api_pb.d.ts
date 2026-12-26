@@ -26199,3 +26199,267 @@ export declare class ApplyPipelineYAMLResponse extends Message<ApplyPipelineYAML
   static equals(a: ApplyPipelineYAMLResponse | PlainMessage<ApplyPipelineYAMLResponse> | undefined, b: ApplyPipelineYAMLResponse | PlainMessage<ApplyPipelineYAMLResponse> | undefined): boolean;
 }
 
+/**
+ * @generated from message paprika.v1.GetMyAccessRequest
+ */
+export declare class GetMyAccessRequest extends Message<GetMyAccessRequest> {
+  /**
+   * Empty asks about everything the caller has been given.
+   *
+   * @generated from field: string namespace = 1;
+   */
+  namespace: string;
+
+  /**
+   * An application in namespace. One the caller can't see is not found.
+   *
+   * @generated from field: string application = 2;
+   */
+  application: string;
+
+  constructor(data?: PartialMessage<GetMyAccessRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetMyAccessRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyAccessRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyAccessRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyAccessRequest;
+
+  static equals(a: GetMyAccessRequest | PlainMessage<GetMyAccessRequest> | undefined, b: GetMyAccessRequest | PlainMessage<GetMyAccessRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetMyAccessResponse
+ */
+export declare class GetMyAccessResponse extends Message<GetMyAccessResponse> {
+  /**
+   * "off" (no sign-in), "legacy", "report" or "enforce". Roles decide only
+   * under "enforce"; under "report" the rest says what they would decide.
+   *
+   * @generated from field: string mode = 1;
+   */
+  mode: string;
+
+  /**
+   * @generated from field: string subject = 2;
+   */
+  subject: string;
+
+  /**
+   * @generated from field: string email = 3;
+   */
+  email: string;
+
+  /**
+   * The agent acting for the caller, if any.
+   *
+   * @generated from field: string agent = 4;
+   */
+  agent: string;
+
+  /**
+   * The most an agent may do, whoever it acts for. Empty under "off" and
+   * "legacy".
+   *
+   * @generated from field: string agent_role = 5;
+   */
+  agentRole: string;
+
+  /**
+   * Where the caller has been given a role. Only without an application.
+   *
+   * @generated from field: repeated paprika.v1.AccessGrant grants = 6;
+   */
+  grants: AccessGrant[];
+
+  /**
+   * The caller's roles on the application. Empty when they have none.
+   *
+   * @generated from field: repeated string roles = 7;
+   */
+  roles: string[];
+
+  /**
+   * Every permission on the application, held or not.
+   *
+   * @generated from field: repeated paprika.v1.AccessPermission permissions = 8;
+   */
+  permissions: AccessPermission[];
+
+  /**
+   * Up to three people or groups who can give a role there.
+   *
+   * @generated from field: repeated string owners = 9;
+   */
+  owners: string[];
+
+  constructor(data?: PartialMessage<GetMyAccessResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetMyAccessResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetMyAccessResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetMyAccessResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetMyAccessResponse;
+
+  static equals(a: GetMyAccessResponse | PlainMessage<GetMyAccessResponse> | undefined, b: GetMyAccessResponse | PlainMessage<GetMyAccessResponse> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.AccessGrant
+ */
+export declare class AccessGrant extends Message<AccessGrant> {
+  /**
+   * @generated from field: string role = 1;
+   */
+  role: string;
+
+  /**
+   * Empty means every namespace.
+   *
+   * @generated from field: repeated string namespaces = 2;
+   */
+  namespaces: string[];
+
+  /**
+   * Empty means every project.
+   *
+   * @generated from field: repeated string projects = 3;
+   */
+  projects: string[];
+
+  /**
+   * Name patterns in the project. Empty means every application.
+   *
+   * @generated from field: repeated string applications = 4;
+   */
+  applications: string[];
+
+  /**
+   * An install rule without a role allows less than this role does.
+   *
+   * @generated from field: bool limited = 5;
+   */
+  limited: boolean;
+
+  constructor(data?: PartialMessage<AccessGrant>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.AccessGrant";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AccessGrant;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AccessGrant;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AccessGrant;
+
+  static equals(a: AccessGrant | PlainMessage<AccessGrant> | undefined, b: AccessGrant | PlainMessage<AccessGrant> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.AccessPermission
+ */
+export declare class AccessPermission extends Message<AccessPermission> {
+  /**
+   * For example "releases.rollback".
+   *
+   * @generated from field: string permission = 1;
+   */
+  permission: string;
+
+  /**
+   * The same in words, for example "Rolling back a release".
+   *
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * @generated from field: bool allowed = 3;
+   */
+  allowed: boolean;
+
+  /**
+   * The least role that allows it.
+   *
+   * @generated from field: string role = 4;
+   */
+  role: string;
+
+  /**
+   * Why it isn't allowed and who can change that, in whole sentences.
+   *
+   * @generated from field: string reason = 5;
+   */
+  reason: string;
+
+  constructor(data?: PartialMessage<AccessPermission>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.AccessPermission";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AccessPermission;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AccessPermission;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AccessPermission;
+
+  static equals(a: AccessPermission | PlainMessage<AccessPermission> | undefined, b: AccessPermission | PlainMessage<AccessPermission> | undefined): boolean;
+}
+
+/**
+ * AccessRefusal is the error detail of a refusal by roles.
+ *
+ * @generated from message paprika.v1.AccessRefusal
+ */
+export declare class AccessRefusal extends Message<AccessRefusal> {
+  /**
+   * @generated from field: string permission = 1;
+   */
+  permission: string;
+
+  /**
+   * The least role that allows it.
+   *
+   * @generated from field: string role = 2;
+   */
+  role: string;
+
+  /**
+   * The caller's roles there.
+   *
+   * @generated from field: repeated string roles = 3;
+   */
+  roles: string[];
+
+  /**
+   * Up to three people or groups who can give the role.
+   *
+   * @generated from field: repeated string owners = 4;
+   */
+  owners: string[];
+
+  constructor(data?: PartialMessage<AccessRefusal>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.AccessRefusal";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AccessRefusal;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AccessRefusal;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AccessRefusal;
+
+  static equals(a: AccessRefusal | PlainMessage<AccessRefusal> | undefined, b: AccessRefusal | PlainMessage<AccessRefusal> | undefined): boolean;
+}
+

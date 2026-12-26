@@ -15,7 +15,7 @@ import (
 var knownReadOnlyRPCs = map[string]bool{
 	"GetAnalysisRun": true, "GetApplication": true, "GetApplicationLifecycle": true,
 	"GetApplicationOwnership": true, "GetApplicationSet": true, "GetArtifact": true,
-	"GetCluster": true, "GetDataSources": true, "GetObservabilityProviderType": true,
+	"GetCluster": true, "GetMyAccess": true, "GetDataSources": true, "GetObservabilityProviderType": true,
 	"GetObservabilityUsage": true, "GetPipeline": true,
 	"GetPipelineRun": true, "GetResource": true, "GetResourceLogs": true,
 	"GetResourceTree": true, "GetResourceTreeDetailed": true, "GetRevisionInfo": true,

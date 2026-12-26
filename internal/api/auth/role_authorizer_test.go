@@ -58,7 +58,7 @@ func TestRolePermissions(t *testing.T) {
 		for role := range rolePermissions {
 			require.Equal(t, contains(roles, role), role.Allows(permission), "%s: %s", role, permission)
 		}
-		require.Contains(t, roles, leastRole(permission))
+		require.Contains(t, roles, permission.LeastRole())
 	}
 	for procedure, needs := range procedurePermissions {
 		require.Contains(t, want, needs.Permission, procedure)

@@ -72,6 +72,7 @@ var optedOutRPCs = map[string]string{
 
 	// --- too narrow: discovery / introspection, not fleet state ---
 	"ListInvestigatorPlugins": "static list of investigator plugin names/types; capability discovery, not fleet state, too narrow to justify a schema budget.",
+	"GetMyAccess":             "answers for the console page about a person's own roles; a refused tool call already says which role it needs.",
 	"GetDataSources":          "reports which observability data classes are configured; operational introspection, not investigative fleet data, too narrow to justify a schema budget.",
 
 	// --- too narrow: overlaps existing query tools ---

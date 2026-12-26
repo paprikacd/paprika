@@ -387,6 +387,9 @@ const (
 	// PaprikaServiceStreamFleetEventsProcedure is the fully-qualified name of the PaprikaService's
 	// StreamFleetEvents RPC.
 	PaprikaServiceStreamFleetEventsProcedure = "/paprika.v1.PaprikaService/StreamFleetEvents"
+	// PaprikaServiceGetMyAccessProcedure is the fully-qualified name of the PaprikaService's
+	// GetMyAccess RPC.
+	PaprikaServiceGetMyAccessProcedure = "/paprika.v1.PaprikaService/GetMyAccess"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -538,6 +541,9 @@ type PaprikaServiceClient interface {
 	ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error)
 	// Authorized, resumable, heartbeated live fleet update stream filtered per event by caller RBAC.
 	StreamFleetEvents(context.Context, *connect.Request[v1.StreamFleetEventsRequest]) (*connect.ServerStreamForClient[v1.FleetEvent], error)
+	// GetMyAccess says what the caller may do, for the console to explain itself.
+	// Any signed-in caller may ask, about themselves only.
+	GetMyAccess(context.Context, *connect.Request[v1.GetMyAccessRequest]) (*connect.Response[v1.GetMyAccessResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1259,6 +1265,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("StreamFleetEvents")),
 			connect.WithClientOptions(opts...),
 		),
+		getMyAccess: connect.NewClient[v1.GetMyAccessRequest, v1.GetMyAccessResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetMyAccessProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetMyAccess")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1382,6 +1394,7 @@ type paprikaServiceClient struct {
 	validatePipelineYAML                  *connect.Client[v1.ValidatePipelineYAMLRequest, v1.ValidatePipelineYAMLResponse]
 	applyPipelineYAML                     *connect.Client[v1.ApplyPipelineYAMLRequest, v1.ApplyPipelineYAMLResponse]
 	streamFleetEvents                     *connect.Client[v1.StreamFleetEventsRequest, v1.FleetEvent]
+	getMyAccess                           *connect.Client[v1.GetMyAccessRequest, v1.GetMyAccessResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1975,6 +1988,11 @@ func (c *paprikaServiceClient) StreamFleetEvents(ctx context.Context, req *conne
 	return c.streamFleetEvents.CallServerStream(ctx, req)
 }
 
+// GetMyAccess calls paprika.v1.PaprikaService.GetMyAccess.
+func (c *paprikaServiceClient) GetMyAccess(ctx context.Context, req *connect.Request[v1.GetMyAccessRequest]) (*connect.Response[v1.GetMyAccessResponse], error) {
+	return c.getMyAccess.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -2122,6 +2140,9 @@ type PaprikaServiceHandler interface {
 	ApplyPipelineYAML(context.Context, *connect.Request[v1.ApplyPipelineYAMLRequest]) (*connect.Response[v1.ApplyPipelineYAMLResponse], error)
 	// Authorized, resumable, heartbeated live fleet update stream filtered per event by caller RBAC.
 	StreamFleetEvents(context.Context, *connect.Request[v1.StreamFleetEventsRequest], *connect.ServerStream[v1.FleetEvent]) error
+	// GetMyAccess says what the caller may do, for the console to explain itself.
+	// Any signed-in caller may ask, about themselves only.
+	GetMyAccess(context.Context, *connect.Request[v1.GetMyAccessRequest]) (*connect.Response[v1.GetMyAccessResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2839,6 +2860,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("StreamFleetEvents")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetMyAccessHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetMyAccessProcedure,
+		svc.GetMyAccess,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetMyAccess")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -3077,6 +3104,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceApplyPipelineYAMLHandler.ServeHTTP(w, r)
 		case PaprikaServiceStreamFleetEventsProcedure:
 			paprikaServiceStreamFleetEventsHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetMyAccessProcedure:
+			paprikaServiceGetMyAccessHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3556,6 +3585,10 @@ func (UnimplementedPaprikaServiceHandler) ApplyPipelineYAML(context.Context, *co
 
 func (UnimplementedPaprikaServiceHandler) StreamFleetEvents(context.Context, *connect.Request[v1.StreamFleetEventsRequest], *connect.ServerStream[v1.FleetEvent]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.StreamFleetEvents is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetMyAccess(context.Context, *connect.Request[v1.GetMyAccessRequest]) (*connect.Response[v1.GetMyAccessResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetMyAccess is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.

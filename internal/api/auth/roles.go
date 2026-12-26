@@ -68,9 +68,9 @@ func (r Role) Known() bool {
 	return ok
 }
 
-// leastRole returns the role with the fewest permissions that holds p.
-func leastRole(p Permission) Role {
-	for _, role := range []Role{RoleViewer, RoleDeployer, RoleApprover, RoleMaintainer, RoleOwner, RoleAdmin} {
+// LeastRole returns the role with the fewest permissions that holds p.
+func (p Permission) LeastRole() Role {
+	for _, role := range roleOrder {
 		if role.Allows(p) {
 			return role
 		}

@@ -8044,3 +8044,75 @@ export const ApplyPipelineYAMLResponse = /*@__PURE__*/ proto3.makeMessageType(
   ],
 );
 
+/**
+ * @generated from message paprika.v1.GetMyAccessRequest
+ */
+export const GetMyAccessRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetMyAccessRequest",
+  () => [
+    { no: 1, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.GetMyAccessResponse
+ */
+export const GetMyAccessResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetMyAccessResponse",
+  () => [
+    { no: 1, name: "mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "email", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "agent", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "agent_role", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "grants", kind: "message", T: AccessGrant, repeated: true },
+    { no: 7, name: "roles", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 8, name: "permissions", kind: "message", T: AccessPermission, repeated: true },
+    { no: 9, name: "owners", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.AccessGrant
+ */
+export const AccessGrant = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.AccessGrant",
+  () => [
+    { no: 1, name: "role", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "namespaces", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 3, name: "projects", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 4, name: "applications", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 5, name: "limited", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * @generated from message paprika.v1.AccessPermission
+ */
+export const AccessPermission = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.AccessPermission",
+  () => [
+    { no: 1, name: "permission", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "allowed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "role", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "reason", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
+ * AccessRefusal is the error detail of a refusal by roles.
+ *
+ * @generated from message paprika.v1.AccessRefusal
+ */
+export const AccessRefusal = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.AccessRefusal",
+  () => [
+    { no: 1, name: "permission", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "role", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "roles", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+    { no: 4, name: "owners", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+

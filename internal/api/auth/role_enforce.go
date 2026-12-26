@@ -133,8 +133,8 @@ var (
 	_ ApplicationScoper = (*enforcingAuthorizer)(nil)
 )
 
-// Authorize returns nil, or an error that wraps ErrUnauthorized and names the
-// role the caller would need.
+// Authorize returns nil, or a *Refusal that names the role the caller would
+// need.
 func (e *enforcingAuthorizer) Authorize(ctx context.Context, p *Principal, action Action, resource Resource, namespace, project string) error {
 	if p == nil {
 		return fmt.Errorf("no signed-in person: %w", ErrUnauthorized)
@@ -147,10 +147,11 @@ func (e *enforcingAuthorizer) Authorize(ctx context.Context, p *Principal, actio
 	if allowed {
 		return nil
 	}
+	refusal := &Refusal{need: n}
 	if !e.model.agentMay(p, n.Permission) {
-		return fmt.Errorf("%s is beyond the %s role, the most an agent may do here: %w", n.Permission, e.model.agentRole, ErrUnauthorized)
+		refusal.agentRole = e.model.agentRole
 	}
-	return fmt.Errorf("%s needs the %s role%s: %w", n.Permission, leastRole(n.Permission), n.where(), ErrUnauthorized)
+	return refusal
 }
 
 // where names the narrowest thing n is about.

@@ -152,6 +152,6 @@ func (l *RefusalReport) record(ctx context.Context, p *Principal, n *need) {
 		return
 	}
 	logf.FromContext(ctx).Info("Roles would refuse this call",
-		"subject", p.Subject, "agent", p.Agent, "permission", n.Permission, "role", leastRole(n.Permission),
+		"subject", p.Subject, "agent", p.Agent, "permission", n.Permission, "role", n.Permission.LeastRole(),
 		"namespace", n.Namespace, "project", n.Project, "application", n.Application)
 }
