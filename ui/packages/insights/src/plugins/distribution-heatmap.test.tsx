@@ -14,6 +14,19 @@ describe("distribution heatmap", () => {
     expect(ticks).toContain("≤ 10 ms");
     expect(ticks.some(text => /\.00 ms/.test(text))).toBe(false);
   });
+  it.each([260, 368, 460, 640, 1200])("names only as many times as fit side by side at %i px", width => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ x: 0, y: 0, width, height: 220, left: 0, right: width, top: 0, bottom: 220, toJSON() {} }));
+    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+    const day: QueryResult = { series: [{ name: "bucket", labels: { le: "1" }, points: Array.from({ length: 289 }, (_, index) => ({ timestamp: Date.UTC(2026, 11, 24, 23, 45) + index * 300_000, value: 1 })) }] };
+    const { container } = render(<DistributionHeatmap widget={widget} result={day} />);
+    const names = [...container.querySelectorAll("svg text")].filter(node => /^Dec /.test(node.textContent ?? "")).map(node => {
+      const x = Number(node.getAttribute("x")), length = node.textContent!.length * 5.5, anchor = node.getAttribute("text-anchor");
+      const start = anchor === "end" ? x - length : anchor === "middle" ? x - length / 2 : x;
+      return { start, end: start + length };
+    });
+    expect(names.length).toBeGreaterThan(1);
+    names.slice(1).forEach((name, index) => expect(name.start).toBeGreaterThan(names[index].end));
+  });
   it("does not label a nonzero color-domain maximum as zero at fixed display precision", () => {
     const tiny: QueryResult = { series: [{ name: "bucket", labels: { le: "1" }, points: [{ timestamp: 1000, value: 1e-12 }] }] };
     const { rerender } = render(<DistributionHeatmap widget={{ ...widget, options: { decimals: 2 } }} result={tiny} />);

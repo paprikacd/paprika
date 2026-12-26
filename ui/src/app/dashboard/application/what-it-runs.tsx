@@ -13,6 +13,7 @@ import {
   type FlatTreeNode,
 } from "@/components/dashboard/resource-list-table"
 import type { InspectedResource } from "@/components/dashboard/resource-detail-panel"
+import { ResourceName } from "@/components/dashboard/resource-name"
 import { Section } from "@/components/line/section"
 import { Seg } from "@/components/ui/seg"
 import { StatusPill } from "@/components/ui/status-chip"
@@ -119,14 +120,10 @@ export function WhatItRuns({
                   style={{ paddingLeft: row.depth * 26 }}
                 >
                   {row.depth > 0 ? <Elbow left={row.depth * 26 - 19} /> : null}
-                  <span
-                    className={cn(
-                      "min-w-0 truncate",
-                      row.depth === 0 ? "font-cond text-[17px] leading-[22px] font-semibold" : "font-medium",
-                    )}
-                  >
-                    {row.node.name}
-                  </span>
+                  <ResourceName
+                    name={row.node.name}
+                    className={row.depth === 0 ? "font-cond text-[17px] leading-[22px] font-semibold" : "font-medium"}
+                  />
                   <span className="mr-auto flex-none text-note text-muted-foreground">{row.node.kind}</span>
                   <StatusPill tone={state.tone} label={state.label} className="flex-none" />
                 </button>

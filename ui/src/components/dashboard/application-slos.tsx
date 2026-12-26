@@ -109,7 +109,7 @@ export function ApplicationSLOs({ application }: { application: Application }) {
           </p>
           <p className="text-(--text-secondary)">
             {observed
-              ? `${percentage(result!.errorBudgetRemainingPercentage)} of the room for failure is left. ${Number(result!.unhealthy).toLocaleString()} of ${observed.toLocaleString()} probes failed. `
+              ? `${roomForFailure(result!.errorBudgetRemainingPercentage)} ${Number(result!.unhealthy).toLocaleString()} of ${observed.toLocaleString()} probes failed. `
               : ""}
             {objective.explanation}
           </p>
@@ -122,6 +122,12 @@ export function ApplicationSLOs({ application }: { application: Application }) {
       <HowWeCount objective={objective} />
     </section>
   )
+}
+
+/** What is left of the failures the goal allows. Past the goal, a percentage below zero says nothing, so count how far past. */
+function roomForFailure(left: number): string {
+  if (left >= 0) return `${percentage(left)} of the room for failure is left.`
+  return `The room for failure is used up, ${((100 - left) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 })} times over.`
 }
 
 /** Everything behind the figure, for whoever wants to check it. */

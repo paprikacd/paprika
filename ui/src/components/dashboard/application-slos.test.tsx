@@ -30,6 +30,11 @@ describe("availability objectives", () => {
     await userEvent.click(screen.getByText("How we count"))
     expect(screen.getByRole("table",{name:"Availability observations grouped by time"})).toBeVisible()
   })
+  it("counts how far past the goal it is instead of a share below zero", () => {
+    render(<ApplicationSLOs application={new Application({healthCheckDefinitions:[{name:"deepcheck",slo:{targetPercentage:99.9,window:"24h"}}],healthChecks:[{name:"deepcheck",slo:{state:"Collecting",healthy:BigInt(92),unhealthy:BigInt(28),availabilityPercentage:76.667,errorBudgetRemainingPercentage:-872.222}}]})} />)
+    expect(screen.getByText(/The room for failure is used up, 9.7 times over\. 28 of 120 probes failed/)).toBeInTheDocument()
+    expect(screen.queryByText(/-872/)).not.toBeInTheDocument()
+  })
   it("rejects unsafe operational link schemes and credentials",()=>{
     expect(safeOperationalLink("https://grafana.example/d/sfh")).toBe(true)
     expect(safeOperationalLink("javascript:alert(1)")).toBe(false)

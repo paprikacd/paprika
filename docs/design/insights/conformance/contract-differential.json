@@ -2228,7 +2228,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {
@@ -2479,7 +2479,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {
@@ -2654,7 +2654,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {
@@ -2681,7 +2681,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {
@@ -3092,7 +3092,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {
@@ -3157,7 +3157,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {
@@ -3634,7 +3634,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {
@@ -4604,7 +4604,7 @@
        "w": 5,
        "h": 5
       },
-      "description": "Darker cells hold more requests. A rush or an incident pushes the band up.",
+      "description": "Brighter cells hold more requests. A rush or an incident pushes the band up.",
       "pluginId": "distribution-heatmap",
       "dataKind": "metrics",
       "config": {
@@ -5112,7 +5112,7 @@
        "sparklinePlacement": "background",
        "compare": {
         "window": "previous",
-        "good": "up"
+        "good": "down"
        }
       },
       "layout": {

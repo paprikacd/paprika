@@ -29,6 +29,15 @@ describe("PostgreSQL authored templates", () => {
     expect(() => assertProviderQueryTemplate("postgresql", query)).toThrow(/parameters array/)
   })
 
+  it("lets a variable filter the example workspace's records, but never choose the fixture or join SQL", () => {
+    expect(() => assertProviderQueryTemplate("postgresql", '{"fixture":"events","filters":{"service":{{service}},"kind":"incident"}}')).not.toThrow()
+    for (const query of [
+      '{"fixture":{{service}},"filters":{}}',
+      '{"fixture":"{{service}}","filters":{}}',
+      '{"fixture":"events","filters":{"service":{{service}}},"sql":"SELECT 1"}',
+    ]) expect(() => assertProviderQueryTemplate("postgresql", query)).toThrow(/parameters array/)
+  })
+
   it("does not reject other provider languages or native SQL without interpolation", () => {
     expect(() => assertProviderQueryTemplate("prometheus", 'up{service={{service}}}')).not.toThrow()
     expect(() => assertProviderQueryTemplate("uptime", '{"args":{"serviceId":{{service}}}}')).not.toThrow()

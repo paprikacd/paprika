@@ -46,7 +46,8 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const router = useChartRouter()
   const { route, memory, open } = router
   // Embedded with no onNavigate there is nowhere to go back to, so there is no back link.
-  const canLeave = hostLinksNavigate(useHostBridge())
+  const bridge = useHostBridge()
+  const canLeave = hostLinksNavigate(bridge)
   const [workspace, setWorkspace] = useState<RepositoryWorkspace>()
   const [failed, setFailed] = useState(false)
   // The source form is one choice for the whole browser: it holds as the visitor moves between examples and chart types.
@@ -107,7 +108,7 @@ export function ChartBrowser({ dashboardsHref, exampleHref, loadWorkspace = load
   const titleProps = { ref: heading, tabIndex: -1 }
 
   return (
-    <div className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="" data-embedded={memory || undefined}>
+    <div className={`${styles.root} ${gammaTheme.scope} ${css.page}`} data-insights-theme={resolvedTheme} data-chart-browser="" data-embedded={memory || undefined} data-standalone={(!memory && !bridge.hostMenu) || undefined}>
       {route.guide ? (
         <PageHead title="How charts are drawn" titleProps={titleProps} say="Every part has one job and one rule. Press a part to read its rule." actions={actions} />
       ) : selected && family ? (

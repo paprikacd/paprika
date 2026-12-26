@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { parse } from "yaml"
 import { registerDefaultWidgetPlugins } from "../plugins/threshold-gauge"
 import type { RepositoryWorkspace } from "../shell/lazy-panels"
+import { HostBridgeProvider } from "../platform/host-bridge"
 import { ChartBrowser } from "./chart-browser"
 import { chartSourceKey, type ChartSources, type ChartSourcesState } from "./chart-sources"
 import generated from "./chart-sources.generated.json"
@@ -54,6 +55,13 @@ beforeEach(() => { window.scrollTo = vi.fn() as unknown as typeof window.scrollT
 afterEach(() => { cleanup(); window.history.replaceState(null, "", "/") })
 
 describe("chart browser", () => {
+  it("brings its own page edges where no console page is around it", () => {
+    open()
+    expect(document.querySelector("[data-chart-browser]")).toHaveAttribute("data-standalone")
+    cleanup()
+    render(<HostBridgeProvider bridge={{ hostMenu: true }}><ChartBrowser dashboardsHref="/dashboard/insights/" exampleHref={exampleHref} loadWorkspace={loadWorkspace} /></HostBridgeProvider>)
+    expect(document.querySelector("[data-chart-browser]")).not.toHaveAttribute("data-standalone")
+  })
   it("opens on every chart type, under the question its family answers, each with a drawing and an address", () => {
     open()
     expect(screen.getByRole("heading", { level: 1, name: "Chart types" })).toBeInTheDocument()

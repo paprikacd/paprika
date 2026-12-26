@@ -16,7 +16,7 @@
   align-items: start;
   gap: 10px 12px;
 }
-.head h2 {
+.head h1 {
   margin: 0;
   font-family: var(--gamma-font-name);
   font-size: 28px;
@@ -249,7 +249,7 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: end;
   }
-  .head h2 {
+  .head h1 {
     font-size: 56px;
     letter-spacing: -0.9px;
     line-height: 54px;

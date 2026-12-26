@@ -346,7 +346,7 @@ export function ProviderManager({
       <div className={styles.inner}>
         <header className={styles.head}>
           <div>
-            <h2>Sources</h2>
+            <h1>Sources</h1>
             <p>{describeSources(providers, unsupportedProviders.length, types.size, healthSummary)}</p>
           </div>
           <div className={styles.headActs}>
