@@ -1,5 +1,6 @@
 "use client"
 
+import { ConnectError } from "@connectrpc/connect"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
@@ -28,9 +29,11 @@ import { usePublishConsoleScope } from "@/components/layout/console-header"
 import { LineState } from "@/components/line/line-state"
 import { PageHead } from "@/components/line/page-head"
 import { ActionMenu } from "@/components/ui/action-menu"
-import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
+import { consoleButtonClass } from "@/components/ui/console-button"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import { MorphTabPanel, type MorphTabDirection } from "@/components/ui/morph-tabs"
-import { DataClass, DataState } from "@/gen/paprika/v1/api_pb"
+import { AccessRefusal, DataClass, DataState } from "@/gen/paprika/v1/api_pb"
+import { ApplicationAccessProvider } from "@/lib/access"
 import { useConnection } from "@/lib/connection-context"
 import { FOCUSED_REFRESH_INTERVAL_MS, useFocusedRefresh } from "@/lib/fleet-refresh"
 import { applicationClient as client, isApplicationNotFound, useApplicationData } from "@/lib/use-application-data"
@@ -171,7 +174,8 @@ function ApplicationDetail() {
         setNotice(`${label} accepted.`)
       } catch (err) {
         console.error(err)
-        setNotice(`${label} failed.`)
+        const refused = err instanceof ConnectError && err.findDetails(AccessRefusal).length > 0
+        setNotice(refused ? err.rawMessage : `${label} failed.`)
         setBusyAction(null)
         return
       }
@@ -270,9 +274,9 @@ function ApplicationDetail() {
             >
               {differing ? `${counted(differing, "differs", "differ")} from Git` : "Compare with Git"}
             </Link>
-            <ConsoleButton onClick={() => void sync()} disabled={busyAction === "sync"}>
+            <GuardedButton needs="applications.sync" onClick={() => void sync()} disabled={busyAction === "sync"}>
               {busyAction === "sync" ? "Working" : "Sync now"}
-            </ConsoleButton>
+            </GuardedButton>
             <ActionMenu
               label="More actions"
               align="end"
@@ -469,6 +473,15 @@ function ApplicationDetail() {
   )
 }
 
+function ApplicationWithAccess() {
+  const searchParams = useSearchParams()
+  return (
+    <ApplicationAccessProvider namespace={searchParams.get("namespace") ?? ""} name={searchParams.get("name") ?? ""}>
+      <ApplicationDetail />
+    </ApplicationAccessProvider>
+  )
+}
+
 export default function ApplicationDetailPage() {
   return (
     <Suspense
@@ -478,7 +491,7 @@ export default function ApplicationDetailPage() {
         </p>
       }
     >
-      <ApplicationDetail />
+      <ApplicationWithAccess />
     </Suspense>
   )
 }

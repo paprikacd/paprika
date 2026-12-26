@@ -15,7 +15,7 @@ import {
 import { LineRule } from "@/components/line/line-link"
 import { Facts, Section } from "@/components/line/section"
 import { Station } from "@/components/line/station"
-import { ConsoleButton } from "@/components/ui/console-button"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import { Seg } from "@/components/ui/seg"
 import { StatusPill } from "@/components/ui/status-chip"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -385,9 +385,9 @@ export function ApplicationSyncWindows({
             </p>
             {onManualSync && !currentAllowed ? (
               <div className="pt-3">
-                <ConsoleButton className={SMALL_BUTTON} disabled={manualSyncBusy} onClick={onManualSync}>
+                <GuardedButton needs="applications.sync" className={SMALL_BUTTON} disabled={manualSyncBusy} onClick={onManualSync}>
                   {manualSyncBusy ? "Syncing" : `Sync ${data.stage || "it"} now anyway`}
-                </ConsoleButton>
+                </GuardedButton>
               </div>
             ) : null}
           </Section>

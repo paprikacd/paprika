@@ -1,4 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi } from "vitest"
@@ -9,7 +10,9 @@ import {
   extractCurrentReplicas,
   type ResourceActionsClient,
 } from "@/components/dashboard/resource-actions-menu"
-import { ApplyResourcePatchResponse, PatchType } from "@/gen/paprika/v1/api_pb"
+import { ApplyResourcePatchResponse, GetMyAccessResponse, PatchType } from "@/gen/paprika/v1/api_pb"
+import { ApplicationAccessProvider } from "@/lib/access"
+import { applicationClient } from "@/lib/use-application-data"
 
 describe("ResourceActionsMenu", () => {
   it("exposes curated actions per workload kind and hides menu for non-workloads", () => {
@@ -150,6 +153,41 @@ describe("ResourceActionsMenu", () => {
       patch: '{"spec":{"replicas":5}}',
       confirm: true,
     })
+  })
+
+  it("turns off what the caller's role doesn't cover, and says why", async () => {
+    const user = userEvent.setup()
+    const reason = "You're a Deployer on application prod/web. Changing a live resource needs Maintainer. Ask sam@example.com."
+    vi.spyOn(applicationClient, "getMyAccess").mockResolvedValue(
+      new GetMyAccessResponse({
+        mode: "enforce",
+        permissions: [
+          { permission: "applications.restart", allowed: true },
+          { permission: "applications.patch", allowed: false, reason },
+        ],
+      }),
+    )
+    const applyResourcePatch = vi.fn()
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ApplicationAccessProvider namespace="prod" name="web">
+          <ResourceActionsMenu
+            applicationNamespace="prod"
+            applicationName="web"
+            resourceKind="Deployment"
+            resourceName="web"
+            resourceNamespace="prod"
+            client={{ applyResourcePatch }}
+          />
+        </ApplicationAccessProvider>
+      </QueryClientProvider>,
+    )
+    await user.click(screen.getByTestId("resource-actions-trigger"))
+    const pause = await screen.findByRole("menuitem", { name: /Pause rollout.*needs Maintainer/ })
+    expect(pause).toHaveAttribute("aria-disabled", "true")
+    await user.click(pause)
+    expect(applyResourcePatch).not.toHaveBeenCalled()
+    expect(screen.getByRole("menuitem", { name: /Restart workload/ })).not.toHaveAttribute("aria-disabled")
   })
 
   it("reports permission refusals cleanly without claiming changes", async () => {

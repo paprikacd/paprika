@@ -1,6 +1,8 @@
 "use client"
 
+import { ConnectError } from "@connectrpc/connect"
 import { createConnectTransport } from "@connectrpc/connect-web"
+import { AccessRefusal } from "@/gen/paprika/v1/api_pb"
 import { sessionFetch, sessionIdentity } from "./session-request"
 import { ensureValidSession } from "./browser-session"
 
@@ -17,7 +19,7 @@ const renewableReads = new Set([
   "ListRolloutHistory", "ListPipelineRuns", "GetPipelineRun", "GetRevisionInfo",
   "GetApplicationOwnership", "ListDriftDetails", "GetFleetDriftReview", "GetApplicationLifecycle", "GetApplicationSyncWindows", "GetPipelineRetryPreview", "GetReleaseRollbackPlan", "GetApplicationPromotion", "GetRolloutHold", "GetRolloutDecisionEvidence", "GetDeploymentPreflight", "GetArtifactComposer", "ReviewArtifactPublication", "GetDeploymentExecutionJournal", "ListReleaseTrainPlans", "GetReleaseTrainPlan", "ReviewReleaseTrainPlan", "ListRunbookChecklists", "GetRunbookChecklist", "RunChecklistDiagnosticRead", "GetClusterCapacityScenarios", "ListInvestigationCasebooks", "GetInvestigationCasebook", "CompareCasebookWithCurrent", "GetIncidentReplay", "ListWorkflowActions", "GetWorkflowAction", "TestWorkflowActionFixture", "ListWorkflowRuns", "GetWorkflowRun",
   "ListObservabilityProviders", "GetObservabilityUsage", "ListObservabilityProviderTypes",
-  "GetObservabilityProviderType", "GetSystemHealth", "ValidatePipelineYAML",
+  "GetObservabilityProviderType", "GetMyAccess", "GetSystemHealth", "ValidatePipelineYAML",
 ])
 
 const renewableWorkflowReads = new Set([
@@ -60,6 +62,15 @@ export interface TransportOptions {
   useBinaryFormat?: boolean
 }
 
+/**
+ * A refusal by roles is written for people: what they are, what it needs and
+ * who to ask. Views show an error's message, so leave out the code before it.
+ */
+export function plainRefusal(error: unknown): unknown {
+  if (error instanceof ConnectError && error.findDetails(AccessRefusal).length > 0) error.message = error.rawMessage
+  return error
+}
+
 export function createTransport(options?: TransportOptions) {
   return createConnectTransport({
     baseUrl: "",
@@ -67,7 +78,9 @@ export function createTransport(options?: TransportOptions) {
     interceptors: [(next) => async (request) => {
       await ensureValidSession()
       const principal = sessionIdentity()
-      const response = await next(request)
+      const response = await next(request).catch((error: unknown) => {
+        throw plainRefusal(error)
+      })
       // Unary decoding may finish after the fetch returned headers.
       if (sessionIdentity() !== principal) throw new Error("Your session changed. Refresh before continuing.")
       return response

@@ -65,6 +65,7 @@ test("serves the compiled shell with exact links that all resolve", async ({ pag
     ["Templates", "/dashboard/templates/"],
     ["Clusters", "/dashboard/clusters/"],
     ["Observability", "/dashboard/observability/"],
+    ["Your access", "/dashboard/access/"],
     ["Connected agents", "/dashboard/agents/"],
   ] as const
 

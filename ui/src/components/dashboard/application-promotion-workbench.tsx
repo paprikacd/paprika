@@ -10,6 +10,7 @@ import { LineState } from "@/components/line/line-state"
 import { Facts, Section } from "@/components/line/section"
 import { ConsoleButton } from "@/components/ui/console-button"
 import { CopyField } from "@/components/ui/copy-field"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import {
   PromotionReviewState,
@@ -493,7 +494,8 @@ export function ApplicationPromotionWorkbench({
             </Confirm>
           ) : (
             <div className="flex flex-wrap gap-2.5 pt-3">
-              <ConsoleButton
+              <GuardedButton
+                needs="gates.approve"
                 tone="primary"
                 disabled={!data.canApprove || submitting}
                 title={data.canApprove ? undefined : data.approveDisabledReason || "There is nothing to approve"}
@@ -503,9 +505,10 @@ export function ApplicationPromotionWorkbench({
                 }}
               >
                 Review approval
-              </ConsoleButton>
+              </GuardedButton>
               {showRetryButton ? (
-                <ConsoleButton
+                <GuardedButton
+                  needs="applications.sync"
                   disabled={!data.canRetryVerification || submitting}
                   title={data.canRetryVerification ? undefined : data.retryDisabledReason || "It cannot be checked again now"}
                   onClick={() => {
@@ -514,7 +517,7 @@ export function ApplicationPromotionWorkbench({
                   }}
                 >
                   Retry the checks
-                </ConsoleButton>
+                </GuardedButton>
               ) : null}
             </div>
           )}

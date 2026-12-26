@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 
-import { ConsoleButton } from "@/components/ui/console-button"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import {
   DataState,
@@ -161,14 +161,15 @@ function Fields({
             {field.ignored ? (
               <span className="text-note text-muted-foreground">Kept</span>
             ) : (
-              <ConsoleButton
+              <GuardedButton
+                needs="applications.edit"
                 tone="quiet"
                 aria-label={`Keep the change to ${field.path}`}
                 onClick={() => onKeep(field.path, reason)}
                 className={SMALL}
               >
                 Keep it
-              </ConsoleButton>
+              </GuardedButton>
             )}
           </li>
         ))}
@@ -241,14 +242,15 @@ function KeptChanges({
                   {who ? `. ${who}` : ""}
                 </p>
               </div>
-              <ConsoleButton
+              <GuardedButton
+                needs="applications.edit"
                 tone="quiet"
                 onClick={() => onForget(rule)}
                 aria-label={`Forget the kept change to ${pointers}`}
                 className={SMALL}
               >
                 Forget
-              </ConsoleButton>
+              </GuardedButton>
             </li>
           )
         })}

@@ -2,6 +2,7 @@ import { Code, ConnectError } from "@connectrpc/connect"
 
 import type { MergedResource } from "@/components/dashboard/resource-list-table"
 import {
+  AccessRefusal,
   DriftReason,
   type DriftedField,
   type IgnoredFieldRule,
@@ -210,7 +211,8 @@ export function refusal(action: string, error: unknown): { tone: "refused"; mess
     }
   }
   if (connect.code === Code.PermissionDenied) {
-    return { tone: "refused", message: `${action} was refused: you are not permitted to do this.` }
+    const why = connect.findDetails(AccessRefusal).length > 0 ? connect.rawMessage : "You are not permitted to do this."
+    return { tone: "refused", message: `${action} was refused. ${why}` }
   }
   return { tone: "refused", message: `${action} failed; no change was made.` }
 }

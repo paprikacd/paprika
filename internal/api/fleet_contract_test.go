@@ -896,8 +896,8 @@ var consoleServiceMethods = []fleetMethodDescriptorContract{
 	{name: "StreamPipelineEvents", input: "paprika.v1.StreamPipelineEventsRequest", output: "paprika.v1.PipelineEvent", serverStreaming: true},
 	{name: "ValidatePipelineYAML", input: "paprika.v1.ValidatePipelineYAMLRequest", output: "paprika.v1.ValidatePipelineYAMLResponse"},
 	{name: "ApplyPipelineYAML", input: "paprika.v1.ApplyPipelineYAMLRequest", output: "paprika.v1.ApplyPipelineYAMLResponse"},
-	{name: "GetMyAccess", input: "paprika.v1.GetMyAccessRequest", output: "paprika.v1.GetMyAccessResponse"},
 	{name: "StreamFleetEvents", input: "paprika.v1.StreamFleetEventsRequest", output: "paprika.v1.FleetEvent", serverStreaming: true},
+	{name: "GetMyAccess", input: "paprika.v1.GetMyAccessRequest", output: "paprika.v1.GetMyAccessResponse"},
 }
 
 var consoleEnumValues = map[string]map[string]int32{

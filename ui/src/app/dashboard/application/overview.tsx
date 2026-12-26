@@ -22,6 +22,7 @@ import { useHealthClock } from "@/components/dashboard/use-health-clock"
 import { Facts, Section } from "@/components/line/section"
 import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { CopyField } from "@/components/ui/copy-field"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import { ResizablePanes } from "@/components/ui/resizable-panes"
 import { StatusPill } from "@/components/ui/status-chip"
 import type { Application, CommitInfo, LifecyclePhaseStatus, Ownership, Release } from "@/gen/paprika/v1/api_pb"
@@ -243,12 +244,12 @@ function needsOf({
       below: true,
       action: (
         <>
-          <ConsoleButton tone="primary" className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "approve")}>
+          <GuardedButton needs="gates.approve" tone="primary" className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "approve")}>
             {busy ? "Working" : "Approve"}
-          </ConsoleButton>
-          <ConsoleButton className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "reject")}>
+          </GuardedButton>
+          <GuardedButton needs="gates.approve" className={SMALL_BUTTON} disabled={busy} onClick={() => onGateAction(gate.name, "reject")}>
             Reject
-          </ConsoleButton>
+          </GuardedButton>
         </>
       ),
     })

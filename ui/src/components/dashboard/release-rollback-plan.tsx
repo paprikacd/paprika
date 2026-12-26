@@ -5,6 +5,7 @@ import { useState } from "react"
 import { Fold, Nothing, Row, TextTabs, counted } from "@/components/dashboard/application-parts"
 import { Facts, Section } from "@/components/line/section"
 import { ConsoleButton } from "@/components/ui/console-button"
+import { GuardedButton } from "@/components/ui/guarded-button"
 import { StatusPill } from "@/components/ui/status-chip"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import type {
@@ -227,9 +228,9 @@ export function ReleaseRollbackPlanPanel({
       ) : null}
 
       <div className="flex flex-wrap items-center gap-2.5 pt-4">
-        <ConsoleButton tone="primary" disabled={!canExecute} onClick={onExecute}>
+        <GuardedButton needs="releases.rollback" tone="primary" disabled={!canExecute} onClick={onExecute}>
           {submitting ? "Asking" : receipt ? "Asked to go back" : plan && !plan.eligible ? "Cannot go back" : `Go back${back ? ` to ${back}` : ""}`}
-        </ConsoleButton>
+        </GuardedButton>
         <ConsoleButton disabled={loading || submitting} onClick={onRefresh}>
           {loading ? "Working it out" : "Work it out again"}
         </ConsoleButton>
