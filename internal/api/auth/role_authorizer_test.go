@@ -103,6 +103,9 @@ func TestRoleModel(t *testing.T) {
 	old := func(actions ...string) corev1alpha1.AppProjectRole {
 		return corev1alpha1.AppProjectRole{Name: "r", Subjects: []string{"1234"}, Actions: actions}
 	}
+	everyone := func(role string, actions ...string) corev1alpha1.AppProjectRole {
+		return corev1alpha1.AppProjectRole{Name: "r", Subjects: []string{"*"}, Actions: actions, Role: role}
+	}
 	limit := func(action string) RBACRule {
 		return RBACRule{Subjects: []string{"*"}, Actions: []string{action}, Resources: []string{"*"}, Namespaces: []string{"*"}}
 	}
@@ -154,6 +157,12 @@ func TestRoleModel(t *testing.T) {
 		"write actions are a maintainer":                      {roles: []corev1alpha1.AppProjectRole{old("write")}, need: approve, want: true},
 		"write actions are no owner":                          {roles: []corev1alpha1.AppProjectRole{old("write")}, need: with(func(n *need) { n.Permission = PermissionAccessManage })},
 		"admin actions are an owner":                          {roles: []corev1alpha1.AppProjectRole{old("*")}, need: with(func(n *need) { n.Permission = PermissionAccessManage }), want: true},
+		"actions for everyone let them see":                   {roles: []corev1alpha1.AppProjectRole{everyone("", "read", "write")}, need: view, want: true},
+		"actions for everyone change nothing":                 {roles: []corev1alpha1.AppProjectRole{everyone("", "read", "write")}, need: sync},
+		"not even every action for everyone":                  {roles: []corev1alpha1.AppProjectRole{everyone("", "*")}, need: sync},
+		"no action for everyone":                              {roles: []corev1alpha1.AppProjectRole{everyone("", "none")}, need: view},
+		"a role for everyone":                                 {roles: []corev1alpha1.AppProjectRole{everyone("deployer", "read", "write")}, need: sync, want: true},
+		"someone's own actions beside everyone's":             {roles: []corev1alpha1.AppProjectRole{everyone("", "read", "write"), old("write")}, need: sync, want: true},
 		"a role replaces the actions beside it":               {roles: []corev1alpha1.AppProjectRole{{Subjects: []string{"1234"}, Actions: []string{"write"}, Role: "viewer"}}, need: sync},
 		"an old rule still limits a project role":             {rules: []RBACRule{limit("read")}, roles: []corev1alpha1.AppProjectRole{give("owner", "1234")}, need: sync},
 		"an old rule alone gives nothing":                     {rules: []RBACRule{limit("*")}, need: view},
@@ -255,7 +264,7 @@ func TestReportRecordsWhatRolesWouldRefuse(t *testing.T) {
 		Roles:     &RoleConfig{Mode: ModeReport, Refusals: report},
 		RBACRules: []RBACRule{{Subjects: []string{"*"}, Actions: []string{"*"}, Resources: []string{"*"}, Namespaces: []string{"*"}}},
 	}, roleReader(t, roleProject("prod", "checkout",
-		corev1alpha1.AppProjectRole{Name: "all", Subjects: []string{"*"}, Actions: []string{"*"}},
+		corev1alpha1.AppProjectRole{Name: "all", Subjects: []string{"sam"}, Actions: []string{"*"}},
 	), roleProject("prod", "bank",
 		corev1alpha1.AppProjectRole{Name: "old", Subjects: []string{"sam"}, Actions: []string{"*"}, Role: "viewer", Applications: []string{"web"}},
 	)))
