@@ -120,7 +120,7 @@ func (a *httpAccess) decide(ctx context.Context, p *Principal, route HTTPRoute) 
 	}
 	if a.mode == ModeReport && (everywhere || len(projects) > 0) {
 		if wouldBe, all := a.fromRoles(ctx, p, route); !all && len(wouldBe) == 0 {
-			a.refused.record(ctx, p, route.need())
+			a.refused.record(ctx, p, route.need(), !a.model.agentMay(p, route.Permission))
 		}
 	}
 	return projects, everywhere

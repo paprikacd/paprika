@@ -112,3 +112,44 @@ func (s *PaprikaServer) addApplicationAccess(
 	}
 	return nil
 }
+
+// GetAccessReport lists what roles would have refused, to an admin of the whole
+// install. It names people, so it needs the role under every mode.
+func (s *PaprikaServer) GetAccessReport(
+	ctx context.Context,
+	_ *connect.Request[paprikav1.GetAccessReportRequest],
+) (*connect.Response[paprikav1.GetAccessReportResponse], error) {
+	answer := &paprikav1.GetAccessReportResponse{Mode: accessModeOff}
+	if s.authorizer == nil {
+		return connect.NewResponse(answer), nil
+	}
+	answer.Mode = string(auth.ModeLegacy)
+	if teller, ok := s.authorizer.(auth.AccessTeller); ok {
+		mode, agentRole := teller.RoleMode()
+		answer.Mode, answer.AgentRole = string(mode), string(agentRole)
+	}
+	report, ok := s.authorizer.(auth.RefusalTeller)
+	if !ok {
+		return connect.NewResponse(answer), nil
+	}
+	list, err := report.WouldBeRefused(ctx, auth.PrincipalFromContext(ctx))
+	if errors.Is(err, auth.ErrUnauthorized) {
+		return nil, connect.NewError(connect.CodePermissionDenied,
+			errors.New("only an owner of this whole install may see what roles would refuse"))
+	}
+	if err != nil {
+		return nil, fmt.Errorf("list what roles would refuse: %w", err)
+	}
+	answer.SinceUnixMs, answer.Full, answer.Kept = list.Since.UnixMilli(), list.Full, list.Kept
+	answer.Refusals = make([]*paprikav1.WouldBeRefusal, len(list.Refusals))
+	for i := range list.Refusals {
+		r := &list.Refusals[i]
+		answer.Refusals[i] = &paprikav1.WouldBeRefusal{
+			Subject: r.Subject, Email: r.Email, Agent: r.Agent, AgentLimit: r.AgentLimit,
+			Permission: string(r.Permission), Label: r.Permission.Label(), Role: string(r.Permission.LeastRole()),
+			Namespace: r.Namespace, Project: r.Project, Application: r.Application,
+			Count: r.Count, FirstUnixMs: r.First.UnixMilli(), LastUnixMs: r.Last.UnixMilli(),
+		}
+	}
+	return connect.NewResponse(answer), nil
+}

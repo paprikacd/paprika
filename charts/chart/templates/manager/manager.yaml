@@ -282,14 +282,7 @@ spec:
           value: {{ include "paprika.allowedSubjects" . | quote }}
         {{- end }}
         {{- if and (eq .Values.deploymentMode "monolith") .Values.auth.enabled (ne (((.Values.auth).authorization).mode | default "legacy") "legacy") }}
-        - name: PAPRIKA_AUTH_AUTHORIZATION_MODE
-          value: {{ .Values.auth.authorization.mode | quote }}
-        - name: PAPRIKA_AUTH_AUTHORIZATION_OWNERS
-          value: {{ .Values.auth.authorization.owners | default list | toJson | quote }}
-        {{- with .Values.auth.authorization.agentRole }}
-        - name: PAPRIKA_AUTH_AUTHORIZATION_AGENT_ROLE
-          value: {{ . | quote }}
-        {{- end }}
+        {{- include "paprika.authorizationEnv" . | nindent 8 }}
         {{- end }}
         {{- if .Values.mtls.enabled }}
         - name: PAPRIKA_MTLS_ENABLED

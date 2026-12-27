@@ -229,6 +229,8 @@ type cliConfig struct {
 	AuthAllowedSubjects           string        `mapstructure:"auth-allowed-subjects"`
 	AuthAuthorizationOwners       string        `mapstructure:"auth-authorization-owners"`
 	AuthAuthorizationAgentRole    string        `mapstructure:"auth-authorization-agent-role"`
+	AuthReportConfigMap           string        `mapstructure:"auth-report-configmap"`
+	AuthReportNamespace           string        `mapstructure:"auth-report-namespace"`
 	AuthProtectAccess             bool          `mapstructure:"auth-protect-access"`
 	CacheBackend                  string        `mapstructure:"cache-backend"`
 	CacheRedisAddr                string        `mapstructure:"cache-redis-addr"`
@@ -747,6 +749,8 @@ func newManagerViper() *viper.Viper {
 		"auth-authorization-mode",
 		"auth-authorization-owners",
 		"auth-authorization-agent-role",
+		"auth-report-configmap",
+		"auth-report-namespace",
 		"auth-protect-access",
 		"cache-backend",
 		"audit-enabled",
@@ -1118,6 +1122,11 @@ func runAPIMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme, set
 	if err != nil {
 		return err
 	}
+	stopReport, err := keepAPIAccessReport(apiCtx, cfg, clients)
+	if err != nil {
+		return err
+	}
+	defer stopReport()
 	// One store instance serves both sides: the report handler writes observations
 	// and the fleet source reads them. "kubernetes" is nil here, which keeps the
 	// status-only path unchanged.

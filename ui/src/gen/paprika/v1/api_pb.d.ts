@@ -26417,6 +26417,187 @@ export declare class AccessPermission extends Message<AccessPermission> {
 }
 
 /**
+ * @generated from message paprika.v1.GetAccessReportRequest
+ */
+export declare class GetAccessReportRequest extends Message<GetAccessReportRequest> {
+  constructor(data?: PartialMessage<GetAccessReportRequest>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetAccessReportRequest";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetAccessReportRequest;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetAccessReportRequest;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetAccessReportRequest;
+
+  static equals(a: GetAccessReportRequest | PlainMessage<GetAccessReportRequest> | undefined, b: GetAccessReportRequest | PlainMessage<GetAccessReportRequest> | undefined): boolean;
+}
+
+/**
+ * @generated from message paprika.v1.GetAccessReportResponse
+ */
+export declare class GetAccessReportResponse extends Message<GetAccessReportResponse> {
+  /**
+   * As in GetMyAccessResponse. There is a list only under "report".
+   *
+   * @generated from field: string mode = 1;
+   */
+  mode: string;
+
+  /**
+   * The most an agent may do, whoever it acts for.
+   *
+   * @generated from field: string agent_role = 2;
+   */
+  agentRole: string;
+
+  /**
+   * When the list began.
+   *
+   * @generated from field: int64 since_unix_ms = 3;
+   */
+  sinceUnixMs: bigint;
+
+  /**
+   * Newest first.
+   *
+   * @generated from field: repeated paprika.v1.WouldBeRefusal refusals = 4;
+   */
+  refusals: WouldBeRefusal[];
+
+  /**
+   * Older ones made room for newer ones.
+   *
+   * @generated from field: bool full = 5;
+   */
+  full: boolean;
+
+  /**
+   * The list outlives a restart of the server.
+   *
+   * @generated from field: bool kept = 6;
+   */
+  kept: boolean;
+
+  constructor(data?: PartialMessage<GetAccessReportResponse>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.GetAccessReportResponse";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): GetAccessReportResponse;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): GetAccessReportResponse;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): GetAccessReportResponse;
+
+  static equals(a: GetAccessReportResponse | PlainMessage<GetAccessReportResponse> | undefined, b: GetAccessReportResponse | PlainMessage<GetAccessReportResponse> | undefined): boolean;
+}
+
+/**
+ * WouldBeRefusal is something that was allowed and that roles would refuse.
+ *
+ * @generated from message paprika.v1.WouldBeRefusal
+ */
+export declare class WouldBeRefusal extends Message<WouldBeRefusal> {
+  /**
+   * @generated from field: string subject = 1;
+   */
+  subject: string;
+
+  /**
+   * Empty unless the sign-in provider verified it.
+   *
+   * @generated from field: string email = 2;
+   */
+  email: string;
+
+  /**
+   * What the last agent to do this for them calls itself. Empty when they did
+   * it themselves.
+   *
+   * @generated from field: string agent = 3;
+   */
+  agent: string;
+
+  /**
+   * For example "releases.rollback".
+   *
+   * @generated from field: string permission = 4;
+   */
+  permission: string;
+
+  /**
+   * The same in words, for example "Rolling back a release".
+   *
+   * @generated from field: string label = 5;
+   */
+  label: string;
+
+  /**
+   * The least role that allows it.
+   *
+   * @generated from field: string role = 6;
+   */
+  role: string;
+
+  /**
+   * Each of these is empty when the call named none.
+   *
+   * @generated from field: string namespace = 7;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 8;
+   */
+  project: string;
+
+  /**
+   * @generated from field: string application = 9;
+   */
+  application: string;
+
+  /**
+   * It is more than any agent may do, so a role for the person changes nothing.
+   *
+   * @generated from field: bool agent_limit = 10;
+   */
+  agentLimit: boolean;
+
+  /**
+   * @generated from field: int64 count = 11;
+   */
+  count: bigint;
+
+  /**
+   * @generated from field: int64 first_unix_ms = 12;
+   */
+  firstUnixMs: bigint;
+
+  /**
+   * @generated from field: int64 last_unix_ms = 13;
+   */
+  lastUnixMs: bigint;
+
+  constructor(data?: PartialMessage<WouldBeRefusal>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.v1.WouldBeRefusal";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): WouldBeRefusal;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): WouldBeRefusal;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): WouldBeRefusal;
+
+  static equals(a: WouldBeRefusal | PlainMessage<WouldBeRefusal> | undefined, b: WouldBeRefusal | PlainMessage<WouldBeRefusal> | undefined): boolean;
+}
+
+/**
  * AccessRefusal is the error detail of a refusal by roles.
  *
  * @generated from message paprika.v1.AccessRefusal

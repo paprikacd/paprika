@@ -1297,7 +1297,7 @@ auth:
   ##
   authorization:
     # -- legacy: roles have no effect. report: roles still have no effect, and
-    # the server logs and counts each allowed call that they would refuse.
+    # the console lists the allowed calls that they would refuse, for owners.
     # enforce: roles decide, and owners must not be empty. Run report first.
     mode: legacy
     # -- Subjects who are always admins of this install once roles count, such

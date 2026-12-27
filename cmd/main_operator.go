@@ -288,6 +288,11 @@ func runOperatorMode(ctx context.Context, cfg *cliConfig, scheme *runtime.Scheme
 	if err != nil {
 		return fmt.Errorf("build operator governance: %w", err)
 	}
+	stopReport, err := keepAccessReport(opCtx, cfg, &gov.authCfg, mgr.GetClient())
+	if err != nil {
+		return err
+	}
+	defer stopReport()
 
 	executionJournal, pipelineRunRecorder, err := buildOperatorExecutionJournal(opCtx, cfg, gov.k8sClient)
 	if err != nil {

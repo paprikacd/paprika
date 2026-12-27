@@ -155,6 +155,7 @@ var procedurePermissions = map[string]ProcedurePermission{
 	v1connect.PaprikaServiceListPoliciesProcedure:                                         {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceListApplicationSetsProcedure:                                  {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetMyAccessProcedure:                                          {PermissionApplicationsView, ActionRead, ResourceApplications},
+	v1connect.PaprikaServiceGetAccessReportProcedure:                                      {PermissionInstallView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetApplicationSetProcedure:                                    {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceListNotificationConfigsProcedure:                              {PermissionApplicationsView, ActionRead, ResourceApplications},
 	v1connect.PaprikaServiceGetApplicationProcedure:                                       {PermissionApplicationsView, ActionRead, ResourceApplications},

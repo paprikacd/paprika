@@ -312,9 +312,19 @@ cluster, so there is always a way back in. `enforce` doesn't start without them.
 
 #### What the report shows
 
-Each refusal-to-be is logged once an hour as `Roles would refuse this call`, with
-the person, whether an agent acted for them, the permission and the least role
-that has it, and is counted in `paprika.authz.report.refusals`. An agent
+**What roles would refuse**, which owners of the install open from **Your access**
+in the console, lists who did what, on which applications, which role it needs, how
+often and when last. It names people and their emails, so nobody else can open it,
+whatever today's rules allow them.
+
+The chart gives the list a ConfigMap, `<release>-access-report`, that the API server
+and the Observe gateway save to every minute, so a deploy doesn't clear it. It keeps
+the newest 500 entries, each for 30 days after it last happened. Leaving `report`
+deletes it. Without the chart, set `PAPRIKA_AUTH_REPORT_CONFIGMAP` and
+`PAPRIKA_AUTH_REPORT_NAMESPACE`, or the list starts again with each server.
+
+Each refusal-to-be is also logged once an hour as `Roles would refuse this call`,
+and is counted in `paprika.authz.report.refusals`. An agent
 connected before the report was available shows no verified email until its owner
 signs in again and the agent renews.
 

@@ -261,7 +261,9 @@ func handlerAuthorizesProject(procedure string) bool {
 		v1connect.PaprikaServiceGetSystemStatusProcedure,
 		v1connect.PaprikaServiceGetSystemHealthProcedure,
 		// Someone without any role may ask too, and learns that they have none.
-		v1connect.PaprikaServiceGetMyAccessProcedure:
+		v1connect.PaprikaServiceGetMyAccessProcedure,
+		// Its handler asks for a role on the whole install, in every mode.
+		v1connect.PaprikaServiceGetAccessReportProcedure:
 		return true
 	default:
 		return false

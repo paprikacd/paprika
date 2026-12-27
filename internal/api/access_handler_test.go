@@ -81,3 +81,49 @@ func TestGetMyAccessBeforeRolesDecide(t *testing.T) {
 	require.Len(t, answer.Permissions, len(auth.Permissions()))
 	require.False(t, answer.Permissions[0].Allowed)
 }
+
+func TestGetAccessReport(t *testing.T) {
+	t.Parallel()
+	c, as := newEnforceCase(t)
+	ask := func(who string, options ...ServerOption) (*paprikav1.GetAccessReportResponse, error) {
+		answer, err := NewPaprikaServer(c.cl, nil, options...).GetAccessReport(as(who), connect.NewRequest(&paprikav1.GetAccessReportRequest{}))
+		if err != nil {
+			return nil, err
+		}
+		return answer.Msg, nil
+	}
+	build := func(mode auth.Mode) auth.Authorizer {
+		open := []auth.RBACRule{{Subjects: []string{"*"}, Actions: []string{"*"}, Resources: []string{"*"}, Namespaces: []string{"*"}}}
+		authorizer, err := auth.BuildAuthorizer(auth.Config{Enabled: true, RBACRules: open, Roles: &auth.RoleConfig{Mode: mode, Owners: []string{"root"}}}, nil)
+		require.NoError(t, err)
+		return authorizer
+	}
+	off, err := ask("dee")
+	require.NoError(t, err)
+	require.Equal(t, "off", off.Mode)
+	for _, mode := range []auth.Mode{auth.ModeLegacy, auth.ModeEnforce} {
+		answer, askErr := ask("dee", WithAuthorizer(build(mode)))
+		require.NoError(t, askErr)
+		require.Equal(t, string(mode), answer.Mode)
+		require.Empty(t, answer.Refusals)
+		require.Zero(t, answer.SinceUnixMs)
+	}
+
+	report := build(auth.ModeReport)
+	require.NoError(t, report.Authorize(auth.WithApplication(auth.WithPermission(t.Context(), auth.PermissionReleasesRollback), "web"),
+		&auth.Principal{Subject: "dee"}, auth.ActionWrite, auth.ResourceReleases, roleTestNamespace, "shop"))
+	_, err = ask("dee", WithAuthorizer(report))
+	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err), "it names people, so today's rules don't open it")
+	answer, err := ask("root", WithAuthorizer(report))
+	require.NoError(t, err)
+	require.Equal(t, "report", answer.Mode)
+	require.Equal(t, "deployer", answer.AgentRole)
+	require.NotZero(t, answer.SinceUnixMs)
+	require.False(t, answer.Kept)
+	require.Len(t, answer.Refusals, 1)
+	got := answer.Refusals[0]
+	require.Equal(t, []string{"dee", "releases.rollback", "Rolling back a release", "deployer", roleTestNamespace, "shop", "web"},
+		[]string{got.Subject, got.Permission, got.Label, got.Role, got.Namespace, got.Project, got.Application})
+	require.Equal(t, int64(1), got.Count)
+	require.NotZero(t, got.LastUnixMs)
+}

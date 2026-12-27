@@ -49,6 +49,7 @@
 /paprika.v1.PaprikaService/CreateWorkflowRun	write	pipelines
 /paprika.v1.PaprikaService/CreateWorkload	write	workloads
 /paprika.v1.PaprikaService/CreateWorkloadRun	write	workloads
+/paprika.v1.PaprikaService/GetAccessReport	read	applications
 /paprika.v1.PaprikaService/GetAnalysisRun	read	applications
 /paprika.v1.PaprikaService/GetApplication	read	applications
 /paprika.v1.PaprikaService/GetApplicationLifecycle	read	applications

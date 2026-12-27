@@ -61,6 +61,20 @@ describe("AccessView", () => {
     expect(await screen.findByText("Roles don't decide anything yet. This is what they would give you.")).toBeVisible()
   })
 
+  it("leads an admin of the whole install to the report, and nobody else", async () => {
+    show({ mode: "report", subject: "root", agentRole: "deployer", grants: [{ role: "admin" }] })
+    expect(await screen.findByRole("link", { name: "See what roles would refuse" })).toHaveAttribute("href", expect.stringMatching(/^\/dashboard\/access\/report\/?$/))
+  })
+
+  it.each([
+    { mode: "enforce", grants: [{ role: "admin" }] },
+    { mode: "report", grants: [{ role: "admin", namespaces: ["prod"] }, { role: "owner" }] },
+  ])("shows no way to a report that would not open: $mode", async (answer) => {
+    show({ subject: "sam", agentRole: "deployer", ...answer })
+    await screen.findByRole("table", { name: "Your roles" })
+    expect(screen.queryByRole("link", { name: "See what roles would refuse" })).toBeNull()
+  })
+
   it.each([
     ["legacy", "Roles are off here. The rules of this install decide what you may do."],
     ["off", "Nobody signs in here, so everyone who can open this page may do everything."],

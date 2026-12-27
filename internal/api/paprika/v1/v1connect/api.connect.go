@@ -390,6 +390,9 @@ const (
 	// PaprikaServiceGetMyAccessProcedure is the fully-qualified name of the PaprikaService's
 	// GetMyAccess RPC.
 	PaprikaServiceGetMyAccessProcedure = "/paprika.v1.PaprikaService/GetMyAccess"
+	// PaprikaServiceGetAccessReportProcedure is the fully-qualified name of the PaprikaService's
+	// GetAccessReport RPC.
+	PaprikaServiceGetAccessReportProcedure = "/paprika.v1.PaprikaService/GetAccessReport"
 	// SatelliteLinkConnectProcedure is the fully-qualified name of the SatelliteLink's Connect RPC.
 	SatelliteLinkConnectProcedure = "/paprika.v1.SatelliteLink/Connect"
 )
@@ -544,6 +547,9 @@ type PaprikaServiceClient interface {
 	// GetMyAccess says what the caller may do, for the console to explain itself.
 	// Any signed-in caller may ask, about themselves only.
 	GetMyAccess(context.Context, *connect.Request[v1.GetMyAccessRequest]) (*connect.Response[v1.GetMyAccessResponse], error)
+	// GetAccessReport lists what people and agents did that roles would have
+	// refused. Only an admin of the whole install, by role, may ask.
+	GetAccessReport(context.Context, *connect.Request[v1.GetAccessReportRequest]) (*connect.Response[v1.GetAccessReportResponse], error)
 }
 
 // NewPaprikaServiceClient constructs a client for the paprika.v1.PaprikaService service. By
@@ -1271,6 +1277,12 @@ func NewPaprikaServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(paprikaServiceMethods.ByName("GetMyAccess")),
 			connect.WithClientOptions(opts...),
 		),
+		getAccessReport: connect.NewClient[v1.GetAccessReportRequest, v1.GetAccessReportResponse](
+			httpClient,
+			baseURL+PaprikaServiceGetAccessReportProcedure,
+			connect.WithSchema(paprikaServiceMethods.ByName("GetAccessReport")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -1395,6 +1407,7 @@ type paprikaServiceClient struct {
 	applyPipelineYAML                     *connect.Client[v1.ApplyPipelineYAMLRequest, v1.ApplyPipelineYAMLResponse]
 	streamFleetEvents                     *connect.Client[v1.StreamFleetEventsRequest, v1.FleetEvent]
 	getMyAccess                           *connect.Client[v1.GetMyAccessRequest, v1.GetMyAccessResponse]
+	getAccessReport                       *connect.Client[v1.GetAccessReportRequest, v1.GetAccessReportResponse]
 }
 
 // ListPipelines calls paprika.v1.PaprikaService.ListPipelines.
@@ -1993,6 +2006,11 @@ func (c *paprikaServiceClient) GetMyAccess(ctx context.Context, req *connect.Req
 	return c.getMyAccess.CallUnary(ctx, req)
 }
 
+// GetAccessReport calls paprika.v1.PaprikaService.GetAccessReport.
+func (c *paprikaServiceClient) GetAccessReport(ctx context.Context, req *connect.Request[v1.GetAccessReportRequest]) (*connect.Response[v1.GetAccessReportResponse], error) {
+	return c.getAccessReport.CallUnary(ctx, req)
+}
+
 // PaprikaServiceHandler is an implementation of the paprika.v1.PaprikaService service.
 type PaprikaServiceHandler interface {
 	ListPipelines(context.Context, *connect.Request[v1.ListPipelinesRequest]) (*connect.Response[v1.ListPipelinesResponse], error)
@@ -2143,6 +2161,9 @@ type PaprikaServiceHandler interface {
 	// GetMyAccess says what the caller may do, for the console to explain itself.
 	// Any signed-in caller may ask, about themselves only.
 	GetMyAccess(context.Context, *connect.Request[v1.GetMyAccessRequest]) (*connect.Response[v1.GetMyAccessResponse], error)
+	// GetAccessReport lists what people and agents did that roles would have
+	// refused. Only an admin of the whole install, by role, may ask.
+	GetAccessReport(context.Context, *connect.Request[v1.GetAccessReportRequest]) (*connect.Response[v1.GetAccessReportResponse], error)
 }
 
 // NewPaprikaServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -2866,6 +2887,12 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 		connect.WithSchema(paprikaServiceMethods.ByName("GetMyAccess")),
 		connect.WithHandlerOptions(opts...),
 	)
+	paprikaServiceGetAccessReportHandler := connect.NewUnaryHandler(
+		PaprikaServiceGetAccessReportProcedure,
+		svc.GetAccessReport,
+		connect.WithSchema(paprikaServiceMethods.ByName("GetAccessReport")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/paprika.v1.PaprikaService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case PaprikaServiceListPipelinesProcedure:
@@ -3106,6 +3133,8 @@ func NewPaprikaServiceHandler(svc PaprikaServiceHandler, opts ...connect.Handler
 			paprikaServiceStreamFleetEventsHandler.ServeHTTP(w, r)
 		case PaprikaServiceGetMyAccessProcedure:
 			paprikaServiceGetMyAccessHandler.ServeHTTP(w, r)
+		case PaprikaServiceGetAccessReportProcedure:
+			paprikaServiceGetAccessReportHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -3589,6 +3618,10 @@ func (UnimplementedPaprikaServiceHandler) StreamFleetEvents(context.Context, *co
 
 func (UnimplementedPaprikaServiceHandler) GetMyAccess(context.Context, *connect.Request[v1.GetMyAccessRequest]) (*connect.Response[v1.GetMyAccessResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetMyAccess is not implemented"))
+}
+
+func (UnimplementedPaprikaServiceHandler) GetAccessReport(context.Context, *connect.Request[v1.GetAccessReportRequest]) (*connect.Response[v1.GetAccessReportResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("paprika.v1.PaprikaService.GetAccessReport is not implemented"))
 }
 
 // SatelliteLinkClient is a client for the paprika.v1.SatelliteLink service.
