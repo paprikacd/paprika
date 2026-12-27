@@ -162,7 +162,7 @@ export function ConsoleHeader() {
       <Popover.Root>
         <Popover.Trigger
           aria-label={`Fleet scope, ${anyScope ? scopeSummary(selection) : "all projects"}`}
-          className="inline-flex h-9 max-w-[16rem] cursor-pointer items-center gap-2 rounded-[4px] px-3.5 font-medium hover:bg-inset data-[popup-open]:bg-inset pointer-coarse:h-11"
+          className="inline-flex h-9 max-w-[16rem] flex-none cursor-pointer items-center gap-2 rounded-[4px] px-3.5 max-sm:max-w-[7.75rem] max-sm:gap-1 max-sm:px-2 font-medium hover:bg-inset data-[popup-open]:bg-inset pointer-coarse:h-11"
         >
           <span className="truncate">
             {anyScope ? scopeSummary(selection) : "All projects"}

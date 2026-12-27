@@ -138,7 +138,9 @@ function Menu({ search }: { search: string }) {
 
   return (
     <>
-      <header
+      {/* The top bar is the page's one banner, so this strip, a way home and the menu's button, is named as navigation. */}
+      <nav
+        aria-label="Paprika"
         ref={mobileHeaderRef}
         data-dashboard-mobile-header
         className="sticky top-0 z-50 flex h-14 items-center justify-between bg-background px-4 lg:hidden"
@@ -155,7 +157,7 @@ function Menu({ search }: { search: string }) {
         >
           <MenuIcon className="size-5" strokeWidth={1.5} aria-hidden="true" />
         </button>
-      </header>
+      </nav>
 
       <aside
         ref={desktopSidebarRef}

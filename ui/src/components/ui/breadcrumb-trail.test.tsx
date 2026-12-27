@@ -46,5 +46,24 @@ describe("BreadcrumbTrail", () => {
       "page"
     )
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
+    expect(screen.getByRole("listitem").className).not.toContain("max-sm:")
+  })
+
+  it("keeps one readable step back on a phone, and the current page for a screen reader", () => {
+    render(
+      <BreadcrumbTrail
+        items={[
+          { label: "Overview", href: "/dashboard/" },
+          { label: "Applications", href: "/dashboard/applications/" },
+          { label: "checkout-api" },
+          { label: "Health" },
+        ]}
+      />
+    )
+    const [first, parent, unlinked, current] = screen.getAllByRole("listitem")
+    expect(first).toHaveClass("max-sm:hidden")
+    expect(unlinked).toHaveClass("max-sm:hidden")
+    expect(parent.className).not.toContain("max-sm:")
+    expect(current).toHaveClass("max-sm:sr-only")
   })
 })

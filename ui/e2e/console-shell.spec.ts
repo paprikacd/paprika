@@ -35,6 +35,8 @@ test("the palette opens on the keyboard shortcut and closes on Escape", async ({
   page,
 }) => {
   await page.goto("/dashboard/")
+  // The top bar is drawn in the browser, so until it is there nothing listens for the shortcut.
+  await expect(page.getByRole("button", { name: /Search commands/ })).toBeVisible()
   await page.keyboard.press("Meta+k")
   await expect(page.getByRole("dialog")).toBeVisible()
   await page.keyboard.press("Escape")

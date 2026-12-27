@@ -95,4 +95,43 @@ describe("VirtualStreamRecordList", () => {
     expect(reqStart).toBeGreaterThan(150)
     expect(reqCount).toBe(80)
   })
+
+  it("measures a recycled row again, even when the new record is as tall as the old one", () => {
+    const observed: (string | undefined)[] = []
+    class Observer {
+      observe(el: HTMLElement) {
+        observed.push(el.dataset.vrowKey)
+      }
+      unobserve() {}
+      disconnect() {}
+    }
+    vi.stubGlobal("ResizeObserver", Observer)
+    try {
+      const list = (records: StreamRecord[], total: number) => (
+        <VirtualStreamRecordList
+          totalMatched={total}
+          totalBuffered={total}
+          windowStart={0}
+          records={records}
+          showClusterBadge={false}
+          resetKey="init"
+          jumpToken={0}
+          onFilterEntity={vi.fn()}
+          onPinEntity={vi.fn()}
+          onInspectAnomaly={vi.fn()}
+          onCreateTrigger={vi.fn()}
+        />
+      )
+      const { container, rerender } = render(list(makeRecords(80, 5_000), 80))
+      const nodes = new Set(container.querySelectorAll("[data-vrow-key]"))
+      observed.length = 0
+      // Every row on screen is replaced, so the slots are handed on.
+      rerender(list(makeRecords(80, 6_000), 80))
+      const rows = Array.from(container.querySelectorAll<HTMLElement>("[data-vrow-key]"))
+      expect(rows.some((row) => nodes.has(row))).toBe(true)
+      for (const row of rows) expect(observed).toContain(row.dataset.vrowKey)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
 })

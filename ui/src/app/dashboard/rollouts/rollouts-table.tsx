@@ -90,7 +90,7 @@ function Row({
           <Link
             href={`/dashboard/rollouts/detail/?namespace=${encodeURIComponent(rollout.namespace)}&name=${encodeURIComponent(rollout.name)}`}
             title={rollout.name}
-            className="min-w-0 truncate font-cond text-[20px] leading-6 font-semibold text-foreground"
+            className="min-w-0 truncate max-sm:wrap-anywhere max-sm:whitespace-normal font-cond text-[20px] leading-6 font-semibold text-foreground"
           >
             {rollout.name}
           </Link>

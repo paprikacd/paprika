@@ -658,7 +658,7 @@ export function ApplicationPromotionWorkbench({
 }
 
 function Mono(props: React.ComponentProps<"span">) {
-  return <span className="font-mono text-note break-all" {...props} />
+  return <span className="font-mono text-note wrap-anywhere" {...props} />
 }
 
 /** The second look before something is recorded: what exactly, then yes or not now. */

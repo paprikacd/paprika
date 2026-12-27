@@ -121,12 +121,15 @@ const VirtualRowSlot = memo(function VirtualRowSlot({
 }) {
   const nodeRef = useRef<HTMLDivElement>(null)
 
+  // A slot is handed from record to record. The observer reports a size only when it changes, so a record as tall as
+  // the one before it would never be measured, and the next row would be drawn on top of it. Observing the slot again
+  // for each record makes it report every time.
   useEffect(() => {
     const el = nodeRef.current
     if (!el) return
     onMountNode(el)
     return () => onUnmountNode(el)
-  }, [onMountNode, onUnmountNode])
+  }, [rowKey, onMountNode, onUnmountNode])
 
   return (
     <div

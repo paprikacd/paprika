@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { ComputePod, ComputeWorker } from "@/gen/paprika/v1/workloads_pb"
-import { ageText, machineMark, machinesSay, machineUse, places, sortMachines } from "./machine-model"
+import { ageText, machineMark, machinesSay, machineUse, places, podMark, sortMachines } from "./machine-model"
 
 const now = Date.parse("2026-12-10T12:05:00Z")
 const stamp = (age: number) => new Date(now - age).toISOString()
@@ -53,5 +53,11 @@ describe("machines", () => {
 
   it("reads ages in their largest unit", () => {
     expect([8_000, 253_000, 720_000, 7_200_000, 260_000_000].map(ageText)).toEqual(["8 s", "4 min 13 s", "12 min", "2 h", "3 days"])
+  })
+
+  it("does not call a pod working because its phase is Running", () => {
+    expect(podMark(new ComputePod({ phase: "Running", ready: false, reason: "CrashLoopBackOff" }))).toEqual({ tone: "degraded", label: "Not ready" })
+    expect(podMark(new ComputePod({ phase: "Running", ready: true }))).toEqual({ tone: "healthy", label: "Ready" })
+    expect(podMark(new ComputePod({ phase: "Pending" }))).toEqual({ tone: "pending", label: "Pending" })
   })
 })

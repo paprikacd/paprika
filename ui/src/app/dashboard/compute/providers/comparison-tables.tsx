@@ -23,7 +23,7 @@ const rowName = "border-b border-rule py-1.5 pr-3 text-left font-normal"
 export function ByController({ rows, namespace }: { rows: ProviderEvidence[]; namespace: string }) {
   const groups = rows.flatMap(row => row.byController.map(group => ({ row, group })))
   return <Section title="By what started them">
-    {groups.length === 0 ? <p className="text-muted-foreground">No pods in this view.</p> : <div className="overflow-x-auto">
+    {groups.length === 0 ? <p className="text-muted-foreground">No pods in this view.</p> : <div role="region" aria-label="Start times, scrolls sideways" tabIndex={0} className="overflow-x-auto">
       <Roster label="Start times by what started the pod" className="text-note">
         <thead><tr>
           <RosterHead className={cellPad}>Controller</RosterHead><RosterHead end className={cellPad}>Timed</RosterHead><RosterHead end className={cellPad}>Half by</RosterHead>
@@ -67,7 +67,7 @@ export function Figures({ rows, namespace }: { rows: ProviderEvidence[]; namespa
   if (!rows.length) return null
   const coverage = (samples: number, total: number, word: string) => <small className="block text-meta text-muted-foreground">{samples} of {total} {word}</small>
   return <Section title="All the figures" className="mt-10">
-    <div className="overflow-x-auto">
+    <div role="region" aria-label="All the figures, scrolls sideways" tabIndex={0} className="overflow-x-auto">
       <Roster label="Providers and their figures" className="min-w-[56rem]">
         <thead><tr>
           <RosterHead>Provider</RosterHead><RosterHead end>Machines ready</RosterHead><RosterHead end>Pods</RosterHead><RosterHead end>Started, half / 95%</RosterHead>

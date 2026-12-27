@@ -66,11 +66,17 @@ export function LineProvider({ children }: { children: ReactNode }) {
       if (main) observer.current.observe(main)
       for (const entry of entries.current) observer.current.observe(entry)
     }
+    // What is above the entry can grow without the entry or the page changing size: a sentence that arrives with the
+    // data, a row of filters. The entry then only moves, which no size observer reports.
+    const content = new MutationObserver(schedule)
+    const page = document.getElementById("dashboard-main")
+    if (page) content.observe(page, { childList: true, characterData: true, subtree: true })
     schedule()
     return () => {
       window.removeEventListener("resize", schedule)
       window.removeEventListener("scroll", schedule, { capture: true })
       observer.current?.disconnect()
+      content.disconnect()
       if (frame.current !== undefined) window.cancelAnimationFrame(frame.current)
       frame.current = undefined
     }
