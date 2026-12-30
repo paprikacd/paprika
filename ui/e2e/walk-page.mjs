@@ -157,10 +157,14 @@ for (let node = words.nextNode(); node; node = words.nextNode()) {
   if (/\bundefined\b|\bNaN\b|\[object |Invalid Date|\bInfinity\b|1970|0001-01-01/.test(value)) suspicious.add(value.slice(0, 120))
 }
 const headings = [...document.querySelectorAll("h1")].filter(visible)
+// A heading may go any number of levels back up, but only one level down at a time. An Insights panel keeps its
+// own level wherever it is put, so panels are left out.
+const levels = [...document.querySelectorAll("h1,h2,h3,h4,h5,h6")].filter((element) => visible(element) && !element.closest("[data-widget-type]")).map((element) => ({ level: Number(element.tagName[1]), name: text(element) }))
 const ids = [...document.querySelectorAll("[id]")].map((element) => element.id)
 const report = {
   url: window.location.href.replace(origin, ""), settled, ms: Date.now() - started, title: document.title,
   heading: text(headings[0]), headings: headings.length, length: text(main).length,
+  skippedLevels: levels.flatMap(({ level, name }, index) => (index && level > levels[index - 1].level + 1 ? [`h${levels[index - 1].level} to h${level} at ${JSON.stringify(name.slice(0, 60))}`] : [])),
   errors, failures, suspicious: [...suspicious],
   alerts: [...document.querySelectorAll("[role=alert]")].filter(visible).map(text).filter(Boolean).slice(0, 6),
   loading: [...document.querySelectorAll("[aria-busy=true]")].filter(visible).length,

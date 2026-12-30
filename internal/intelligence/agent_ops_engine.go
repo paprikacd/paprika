@@ -86,7 +86,7 @@ type AgentOpsSupervisionBoard struct {
 	Objective                string                    `json:"objective"`
 	Scope                    IncidentScope             `json:"scope"`
 	SnapshotLabel            string                    `json:"snapshotLabel"`
-	RunState                 string                    `json:"runState"` // active | paused | cancelled
+	RunState                 string                    `json:"runState"` // idle | active | paused | blocked | completed | cancelled
 	LeadingHypothesisSummary string                    `json:"leadingHypothesisSummary"`
 	QueryBudgetUsed          int32                     `json:"queryBudgetUsed"`
 	QueryBudgetLimit         int32                     `json:"queryBudgetLimit"`
@@ -229,6 +229,7 @@ func CreateSamplingWindowComparisonTask(board *AgentOpsSupervisionBoard, conflic
 	board.Conflicts[confIdx].ComparisonTaskID = taskID
 	board.QueryBudgetUsed++
 	board.SelectedWorkItemID = stream.StreamID
+	board.RunState = SupervisionRunState(board.Streams)
 	board.UpdatedAt = now.UTC()
 	return stream, nil
 }
@@ -251,12 +252,36 @@ func SteerAgentSupervision(board *AgentOpsSupervisionBoard, action, streamID str
 	default:
 		return fmt.Errorf("%w: %q", ErrInvalidSteeringAction, action)
 	}
+	board.RunState = SupervisionRunState(board.Streams)
 	board.UpdatedAt = now.UTC()
 	return nil
 }
 
+// SupervisionRunState says where a whole board stands from its streams, so the board never claims to be at
+// work while each stream on it is paused or done. Work in progress comes first, then what someone can resume.
+func SupervisionRunState(streams []SpecialistWorkStream) string {
+	if len(streams) == 0 {
+		return "idle"
+	}
+	seen := make(map[AgentStreamState]bool, len(streams))
+	for i := range streams {
+		seen[streams[i].State] = true
+	}
+	switch {
+	case seen[StreamRunning]:
+		return "active"
+	case seen[StreamPaused]:
+		return "paused"
+	case seen[StreamBlocked]:
+		return "blocked"
+	case seen[StreamCompleted]:
+		return "completed"
+	default:
+		return "cancelled"
+	}
+}
+
 func pauseRunningStreams(board *AgentOpsSupervisionBoard) {
-	board.RunState = "paused"
 	for i := range board.Streams {
 		if board.Streams[i].State == StreamRunning {
 			board.Streams[i].State = StreamPaused
@@ -270,7 +295,6 @@ func redirectSupervisionScope(board *AgentOpsSupervisionBoard, extraBudget int32
 		board.QueryBudgetLimit += extraBudget
 		board.ContinuationCount++
 	}
-	board.RunState = "active"
 	if trimmed := strings.TrimSpace(note); trimmed != "" {
 		board.Objective = trimmed
 	}

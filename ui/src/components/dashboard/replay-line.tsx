@@ -78,7 +78,7 @@ export function ReplayLine({
           return (
             <div key={lane.title} className="relative grid grid-cols-[var(--names)_minmax(0,1fr)] border-b border-rule last:border-b-0">
               <div className="min-w-0 py-2 pr-3">
-                <h3 className="font-cond text-count leading-6 font-semibold">{lane.title}</h3>
+                <h2 className="font-cond text-count leading-6 font-semibold">{lane.title}</h2>
                 <p className="text-note leading-[18px] break-words text-(--text-secondary)">{laneWords(records)}</p>
               </div>
               <div className={cn("relative", lane.track === ReplayTrackKind.METRIC ? "min-h-24" : "min-h-[54px]")}>

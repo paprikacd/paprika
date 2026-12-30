@@ -110,12 +110,23 @@ export function MissionDashboardWorkbench({ namespace, project }: { namespace: s
       >
         <label className="grid min-w-0 flex-1 basis-72 gap-1 text-note text-muted-foreground">
           What do you want to find out?
-          <input
-            type="text"
-            value={objective}
-            onChange={(event) => setObjective(event.target.value)}
-            className="h-11 w-full min-w-0 border-0 border-b-2 border-rule-strong bg-transparent font-cond text-stat font-semibold text-foreground outline-none focus:border-line"
-          />
+          {/* The hidden copy of the question gives the field its height, so a long one wraps and is never cut off. */}
+          <span
+            data-question={objective}
+            className="grid min-w-0 border-b-2 border-rule-strong py-1.5 font-cond text-stat font-semibold text-foreground after:invisible after:col-start-1 after:row-start-1 after:break-words after:whitespace-pre-wrap after:content-[attr(data-question)_'_'] focus-within:border-line"
+          >
+            <textarea
+              rows={1}
+              value={objective}
+              onChange={(event) => setObjective(event.target.value.replace(/\n+/g, " "))}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || event.nativeEvent.isComposing) return
+                event.preventDefault()
+                event.currentTarget.form?.requestSubmit()
+              }}
+              className="col-start-1 row-start-1 block w-full min-w-0 resize-none overflow-hidden border-0 bg-transparent p-0 break-words outline-none"
+            />
+          </span>
         </label>
         <ConsoleButton type="submit" tone="primary" disabled={busy || objective.trim() === ""}>
           {busy ? "Drafting it" : "Draft it"}

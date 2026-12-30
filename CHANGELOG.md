@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - On a phone the top bar shows one readable step back instead of two names cut to a few letters.
   - An address that does not exist gets a Paprika page with a way back.
   - A pod that is running but not ready says "Not ready".
+  - Agents says a run is paused when its only agent is paused. It said Working beside it.
+  - Missions shows the whole question on a phone, on as many lines as it needs.
+  - Resources shows each object's whole name on a laptop, with what the object says on a line below it.
+  - Headings on Actions, on a replay and on a pod go down one level at a time. `walk-console.mjs` now checks that.
 
 ## [1.1.0] - 2026-12-22
 

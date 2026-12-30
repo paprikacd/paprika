@@ -902,11 +902,10 @@ func buildLiveAgentOpsBoard(snap *intelligenceFleetSnapshot, caseID string, now 
 		})
 	}
 
-	runState := "idle"
+	runState := intelligence.SupervisionRunState(streams)
 	objective := "No active agent investigation runs in scope"
 	leading := "Start an incident investigation or bounded agent task to supervise live specialist streams."
 	if len(streams) > 0 {
-		runState = "active"
 		objective = streams[0].TaskTitle
 		leading = fmt.Sprintf("Supervising %d live investigation stream(s) in %s.", len(streams), firstNonEmpty(snap.Namespace, "fleet"))
 	}

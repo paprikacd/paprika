@@ -220,9 +220,9 @@ function Side({
   return (
     <div className={cn("relative min-w-0", className)}>
       {children}
-      <h3 className="pb-1 font-sans text-note font-medium text-muted-foreground md:sr-only">
+      <h2 className="pb-1 font-sans text-note font-medium text-muted-foreground md:sr-only">
         {label}
-      </h3>
+      </h2>
       <ul>
         {fields.map((field, index) => (
           <li
