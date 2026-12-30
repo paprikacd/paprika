@@ -632,7 +632,10 @@ plan version, plan hash, and target revision for <code>#267</code> dispatch reva
 Supervises parallel specialist streams over <code>#264</code>/<code>#265</code> with cumulative
 budgets, explicit disagreement surfacing (e.g., metrics onset <code>10:15</code> vs
 traces onset <code>10:16:30</code>) paired with sampling-window comparison tasks, and
-pause/redirect/cancel steering that preserves in-flight and uncertain effects.</li>
+steering that acts on the workflow runs and agent tasks themselves. Pause holds
+a run before its next step, and Runs lets it go on again. Stop ends a run or a
+task for good. More questions raise a task's own budget. An agent task cannot
+be paused, and a workflow run has no question budget, so neither is offered.</li>
 <li><strong>Incident Memory (<code>/dashboard/pipelines/intelligence/memory/</code>, <code>#273</code>)</strong>:
 Retrieves authorized <code>#221</code>/<code>#222</code> precedent captures (excluding restricted
 and expired captures), explains both match reasons and material differences
