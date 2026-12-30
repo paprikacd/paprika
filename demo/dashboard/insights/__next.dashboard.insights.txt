@@ -2,4 +2,4 @@
 2:I[339756,["/paprika/demo/_next/static/chunks/1r9qt3dju3ozq.js","/paprika/demo/_next/static/chunks/2esh78d6l2d_p.js","/paprika/demo/_next/static/chunks/3age4upjqdyz6.js","/paprika/demo/_next/static/chunks/38hpfmnfaa2x3.js","/paprika/demo/_next/static/chunks/3r0c16fkfwxvt.js","/paprika/demo/_next/static/chunks/1ntn7efqc-iiw.js"],"default"]
 3:I[837457,["/paprika/demo/_next/static/chunks/1r9qt3dju3ozq.js","/paprika/demo/_next/static/chunks/2esh78d6l2d_p.js","/paprika/demo/_next/static/chunks/3age4upjqdyz6.js","/paprika/demo/_next/static/chunks/38hpfmnfaa2x3.js","/paprika/demo/_next/static/chunks/3r0c16fkfwxvt.js","/paprika/demo/_next/static/chunks/1ntn7efqc-iiw.js"],"default"]
 4:[]
-0:{"rsc":["$","$1","c",{"children":[null,["$","$L2",null,{"parallelRouterKey":"children","template":["$","$L3",null,{}]}]]}],"isPartial":false,"staleTime":300,"varyParams":"$W4","buildId":"aBc_KkC9masqzafQGlWKf"}
+0:{"rsc":["$","$1","c",{"children":[null,["$","$L2",null,{"parallelRouterKey":"children","template":["$","$L3",null,{}]}]]}],"isPartial":false,"staleTime":300,"varyParams":"$W4","buildId":"ZfUEIE7DuRLRp1GlmE4SA"}
