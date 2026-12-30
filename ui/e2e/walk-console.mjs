@@ -81,6 +81,7 @@ const problemsOf = (report) => [
   ...(report.headings !== undefined && report.headings !== 1 && !/[?&]embed=/.test(report.address) ? [`${report.headings} main headings`] : []),
   ...report.errors, ...report.failures,
   ...report.suspicious.map((value) => `unreadable value: ${value}`),
+  ...(report.skippedLevels ?? []).map((value) => `skipped heading level: ${value}`),
   ...report.unnamed.map((value) => `control without a name: ${value}`),
   ...report.duplicateIds.map((value) => `repeated id: ${value}`),
   ...report.badReferences.map((value) => `points at nothing: ${value}`),

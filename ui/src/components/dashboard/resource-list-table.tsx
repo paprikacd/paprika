@@ -1,7 +1,7 @@
 "use client"
 
 import { ChevronDown } from "lucide-react"
-import { useCallback, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState, type CSSProperties } from "react"
 
 import { ResourceName } from "@/components/dashboard/resource-name"
 import { StatusPill } from "@/components/ui/status-chip"
@@ -372,7 +372,7 @@ export function ResourceTree({
   }
 
   return (
-    <div>
+    <div className="@container">
       <div
         role="treegrid"
         aria-label="Resource tree"
@@ -466,18 +466,21 @@ function ResourceRow({
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       data-testid={`row-${n.kind}-${n.name}`}
+      style={{ "--indent": `${row.depth * 28}px` } as CSSProperties}
       className={cn(
         "relative grid min-h-10 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 border-b border-rule py-1.5 text-left last:border-b-0",
-        "md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_6.5rem_8.5rem_1.75rem] md:py-0",
+        // What an object says has a column of its own only where that leaves its name whole. Else it goes below the name.
+        "md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_1.75rem]",
+        "@4xl:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_6.5rem_8.5rem_1.75rem] @4xl:py-0",
         "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         selected ? "bg-selected" : "hover:bg-inset"
       )}
     >
-      <span role="gridcell" className="flex min-w-0 items-baseline gap-3" style={{ paddingLeft: row.depth * 28 }}>
+      <span role="gridcell" className="flex min-w-0 items-baseline gap-3 pl-(--indent)">
         {row.depth > 0 ? (
           <i
             aria-hidden="true"
-            className="absolute -top-2.5 h-[30px] w-[13px] rounded-bl-[8px] border-b-2 border-l-2 border-ahead"
+            className="absolute top-0 h-5 w-[13px] rounded-bl-[8px] border-b-2 border-l-2 border-ahead @4xl:-top-2.5 @4xl:h-[30px]"
             style={{ left: row.depth * 28 - 20 }}
           />
         ) : null}
@@ -490,7 +493,10 @@ function ResourceRow({
       <span
         role="gridcell"
         title={summary || undefined}
-        className="min-w-0 truncate text-note text-(--text-secondary) max-md:order-last max-md:col-span-2 max-md:empty:hidden"
+        className={cn(
+          "min-w-0 truncate text-note text-(--text-secondary) max-md:order-last max-md:col-span-2 md:col-start-1 md:row-start-2 md:pl-(--indent) @4xl:col-start-2 @4xl:row-start-1 @4xl:pl-0",
+          !summary && "@max-4xl:hidden",
+        )}
       >
         {summary}
       </span>

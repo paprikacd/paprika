@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -145,6 +145,16 @@ describe("ResourceTree", () => {
       "aria-level",
       "3"
     )
+  })
+
+  it("puts what an object says below its name when narrow, and no empty line where it says nothing", () => {
+    render(<Harness />)
+    const said = within(screen.getByTestId("row-Pod-demo-deploy-abc12-xyz34")).getByText(/CrashLoopBackOff/)
+    expect(said).toHaveClass("md:row-start-2", "@4xl:row-start-1")
+    expect(said).not.toHaveClass("@max-4xl:hidden")
+    const quiet = within(screen.getByTestId("row-ReplicaSet-demo-deploy-abc12")).getAllByRole("gridcell")[1]
+    expect(quiet).toBeEmptyDOMElement()
+    expect(quiet).toHaveClass("@max-4xl:hidden")
   })
 
   it("hides descendants when a parent collapses and says so on the row", async () => {

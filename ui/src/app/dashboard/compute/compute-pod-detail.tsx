@@ -67,7 +67,7 @@ export function ComputePodDetail({ target, pods, namespace: scope, tab: asked, b
         options={tabs.map(value => ({ value, label: value, count: value === "Containers" ? pod.containers.length : undefined }))}/>}>
         {tab === "Containers" && <ul>{pod.containers.map(item => <li key={item.name} className="border-b border-rule py-3 last:border-b-0">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
-            <h3 className="font-cond text-count font-semibold">{item.name}</h3>
+            <h2 className="font-cond text-count font-semibold">{item.name}</h2>
             <StatusPill label={item.ready ? "Ready" : "Not ready"} tone={item.ready ? "healthy" : "pending"}/>
           </div>
           <p className="pb-2 font-mono text-note break-all text-(--text-secondary)">{item.image}</p>

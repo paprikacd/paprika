@@ -53,7 +53,11 @@ describe("Discovery prototypes (#274-#276)", () => {
     expect(screen.getByText("promql")).toBeInTheDocument()
     const question = screen.getByRole("textbox", { name: "What do you want to find out?" })
     await user.clear(question)
-    await user.type(question, "Why is it slow{Enter}")
+    await user.type(question, "Why is it slow")
+    // The field is as tall as a hidden copy of what is in it, so a long question is never cut off.
+    expect(question.parentElement).toHaveAttribute("data-question", "Why is it slow")
+    await user.type(question, "{Enter}")
+    expect(question).toHaveValue("Why is it slow")
     expect(mockClient.compileMissionDashboard).toHaveBeenLastCalledWith(
       expect.objectContaining({ objective: "Why is it slow" }),
     )
