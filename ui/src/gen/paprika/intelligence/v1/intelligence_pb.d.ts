@@ -3425,6 +3425,49 @@ export declare class SteerAgentOpsRequest extends Message<SteerAgentOpsRequest> 
 }
 
 /**
+ * What became of one agent task or workflow run that an action was meant for.
+ *
+ * @generated from message paprika.intelligence.v1.AgentOpsSteeringOutcome
+ */
+export declare class AgentOpsSteeringOutcome extends Message<AgentOpsSteeringOutcome> {
+  /**
+   * @generated from field: string stream_id = 1;
+   */
+  streamId: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * False when it was left as it was. The message then says why.
+   *
+   * @generated from field: bool changed = 3;
+   */
+  changed: boolean;
+
+  /**
+   * @generated from field: string message = 4;
+   */
+  message: string;
+
+  constructor(data?: PartialMessage<AgentOpsSteeringOutcome>);
+
+  static readonly runtime: typeof proto3;
+  static readonly typeName = "paprika.intelligence.v1.AgentOpsSteeringOutcome";
+  static readonly fields: FieldList;
+
+  static fromBinary(bytes: Uint8Array, options?: Partial<BinaryReadOptions>): AgentOpsSteeringOutcome;
+
+  static fromJson(jsonValue: JsonValue, options?: Partial<JsonReadOptions>): AgentOpsSteeringOutcome;
+
+  static fromJsonString(jsonString: string, options?: Partial<JsonReadOptions>): AgentOpsSteeringOutcome;
+
+  static equals(a: AgentOpsSteeringOutcome | PlainMessage<AgentOpsSteeringOutcome> | undefined, b: AgentOpsSteeringOutcome | PlainMessage<AgentOpsSteeringOutcome> | undefined): boolean;
+}
+
+/**
  * @generated from message paprika.intelligence.v1.SteerAgentOpsResponse
  */
 export declare class SteerAgentOpsResponse extends Message<SteerAgentOpsResponse> {
@@ -3432,6 +3475,13 @@ export declare class SteerAgentOpsResponse extends Message<SteerAgentOpsResponse
    * @generated from field: paprika.intelligence.v1.AgentOpsSupervisionBoard board = 1;
    */
   board?: AgentOpsSupervisionBoard;
+
+  /**
+   * One entry for each task or run that the action was meant for. At least one of them changed.
+   *
+   * @generated from field: repeated paprika.intelligence.v1.AgentOpsSteeringOutcome outcomes = 2;
+   */
+  outcomes: AgentOpsSteeringOutcome[];
 
   constructor(data?: PartialMessage<SteerAgentOpsResponse>);
 

@@ -161,7 +161,8 @@ func (s *IntelligenceServer) CreateSamplingWindowComparison(
 	}), nil
 }
 
-// SteerAgentOps applies pause, redirect_scope, or cancel_branch while persisting selection and cumulative budgets.
+// SteerAgentOps pauses or stops the workflow runs, or stops or continues the agent tasks, that the board shows,
+// and says what became of each. The board itself is only ever read back from them.
 func (s *IntelligenceServer) SteerAgentOps(
 	ctx context.Context,
 	req *connect.Request[intelligencev1.SteerAgentOpsRequest],
@@ -169,27 +170,34 @@ func (s *IntelligenceServer) SteerAgentOps(
 	if req == nil || req.Msg == nil {
 		return nil, fleetInvalidArgument("request is required")
 	}
-	ns := defaultActionNamespace(req.Msg.GetNamespace())
-	proj := defaultActionProject(req.Msg.GetProject())
-	if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
-		return nil, connect.NewError(connect.CodePermissionDenied, authErr)
+	ns := strings.TrimSpace(req.Msg.GetNamespace())
+	proj := strings.TrimSpace(req.Msg.GetProject())
+	// Each task and run is checked in its own project before it is changed. When the request names one project,
+	// that one is checked first.
+	if ns != "" && proj != "" {
+		if authErr := s.authorizeNamespaceProject(ctx, ns, proj, auth.ActionWrite, auth.ResourcePipelines); authErr != nil {
+			return nil, connect.NewError(connect.CodePermissionDenied, authErr)
+		}
 	}
-	board := s.loadOrInitAgentOpsBoard(ctx, ns, proj, req.Msg.GetIncidentCaseId())
-	if err := intelligence.SteerAgentSupervision(
-		&board,
-		req.Msg.GetAction(),
-		strings.TrimSpace(req.Msg.GetStreamId()),
-		req.Msg.GetExtraBudget(),
-		req.Msg.GetNote(),
-		s.now().UTC(),
-	); err != nil {
+	steer := &steeringRequest{
+		action:      strings.TrimSpace(req.Msg.GetAction()),
+		streamID:    strings.TrimSpace(req.Msg.GetStreamId()),
+		extraBudget: int(req.Msg.GetExtraBudget()),
+		note:        strings.TrimSpace(req.Msg.GetNote()),
+		actor:       principalActorFromContext(ctx),
+	}
+	if err := steer.validate(); err != nil {
 		return nil, fleetInvalidArgument("%v", err)
 	}
-	if saveErr := s.saveJSONConfigMap(ctx, ns, proj, agentOpsConfigMapName(board.IncidentCaseID), agentOpsKindValue, agentOpsPayloadKey, &board); saveErr != nil {
-		return nil, saveErr
+	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
+	outcomes := s.steerSnapshot(ctx, &snap, steer)
+	if err := steeringError(steer, outcomes); err != nil {
+		return nil, err
 	}
+	board := s.agentOpsBoardFor(ctx, &snap, req.Msg.GetIncidentCaseId())
 	return connect.NewResponse(&intelligencev1.SteerAgentOpsResponse{
-		Board: toProtoAgentOpsBoard(&board),
+		Board:    toProtoAgentOpsBoard(&board),
+		Outcomes: toProtoAgentOpsSteeringOutcomes(outcomes),
 	}), nil
 }
 
@@ -252,15 +260,24 @@ func (s *IntelligenceServer) PromotePrecedentTemplateDraft(
 }
 
 func (s *IntelligenceServer) loadOrInitAgentOpsBoard(ctx context.Context, ns, proj, caseID string) intelligence.AgentOpsSupervisionBoard {
-	id := strings.TrimSpace(caseID)
-	lookupNS := defaultActionNamespace(ns)
-	if id != "" {
-		if persisted, ok := s.loadPersistedAgentOpsBoard(ctx, lookupNS, id); ok {
-			return persisted
-		}
-	}
 	snap := s.loadIntelligenceFleetSnapshot(ctx, ns, proj)
-	return buildLiveAgentOpsBoard(&snap, id, s.now().UTC())
+	return s.agentOpsBoardFor(ctx, &snap, caseID)
+}
+
+// agentOpsBoardFor builds the board from the snapshot. An incident's kept board adds what only it holds, such as
+// where agents disagree.
+func (s *IntelligenceServer) agentOpsBoardFor(ctx context.Context, snap *intelligenceFleetSnapshot, caseID string) intelligence.AgentOpsSupervisionBoard {
+	id := strings.TrimSpace(caseID)
+	live := buildLiveAgentOpsBoard(snap, id, s.now().UTC())
+	if id == "" {
+		return live
+	}
+	kept, ok := s.loadPersistedAgentOpsBoard(ctx, defaultActionNamespace(snap.Namespace), id)
+	if !ok {
+		return live
+	}
+	followLiveStreams(&kept, &live)
+	return kept
 }
 
 func (s *IntelligenceServer) loadPersistedAgentOpsBoard(ctx context.Context, ns, caseID string) (intelligence.AgentOpsSupervisionBoard, bool) {

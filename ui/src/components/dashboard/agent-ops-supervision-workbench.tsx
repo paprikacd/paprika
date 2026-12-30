@@ -1,21 +1,24 @@
 "use client"
 
+import Link from "next/link"
 import { useCallback, useMemo, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
 
 import { IntelligenceService } from "@/gen/paprika/intelligence/v1/intelligence_connect"
 import type {
   AgentEvidenceConflict,
+  AgentOpsSteeringOutcome,
   AgentOpsSupervisionBoard,
   SpecialistWorkStream,
 } from "@/gen/paprika/intelligence/v1/intelligence_pb"
 import { LineState } from "@/components/line/line-state"
 import { PageHead } from "@/components/line/page-head"
 import { Facts, Section } from "@/components/line/section"
-import { ConsoleButton } from "@/components/ui/console-button"
+import { ConsoleButton, consoleButtonClass } from "@/components/ui/console-button"
 import { StatusPill, type MarkTone } from "@/components/ui/status-chip"
 import type { StationState } from "@/components/line/station"
 import { createTransport } from "@/lib/transport"
+import { cn } from "@/lib/utils"
 
 import { FlowTrack, type FlowStop } from "./flow-track"
 import { Id, Notice, plainWords } from "./page-bits"
@@ -44,14 +47,26 @@ const workWords = (state: string) =>
     said: plainWords(state || "not known").toLowerCase(),
   }
 
-const STEERED = {
-  pause_run: "They are paused.",
-  redirect_scope: "They have 4 more questions.",
-  cancel_branch: "It is stopped.",
-}
-
 const READING = "\u0000reading"
 const MORE = 4
+
+type SteerAction = "pause_run" | "redirect_scope" | "cancel_branch"
+
+const DONE: Record<SteerAction, string> = {
+  pause_run: "paused",
+  redirect_scope: `given ${MORE} more questions`,
+  cancel_branch: "stopped",
+}
+
+/** What the server says became of each, never what the button hoped for. */
+export function steeringNotes(action: SteerAction, outcomes: AgentOpsSteeringOutcome[]) {
+  const say = (outcome: AgentOpsSteeringOutcome) => `${outcome.title}: ${outcome.message}`
+  const changed = outcomes.filter((outcome) => outcome.changed)
+  return {
+    done: changed.length > 1 ? `${changed.length} of ${outcomes.length} ${DONE[action]}.` : changed.map(say).join(""),
+    left: outcomes.filter((outcome) => !outcome.changed).map(say).join(" "),
+  }
+}
 
 /** "3 at work on it. 2 done, 1 working. 8 of 12 questions spent." */
 export function supervisionSentence(board: AgentOpsSupervisionBoard): string {
@@ -141,8 +156,10 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
   )
 
   const handleSteer = useCallback(
-    async (action: "pause_run" | "redirect_scope" | "cancel_branch", streamId = "", extraBudget = 0, note = "") => {
+    async (action: SteerAction, streamId = "", extraBudget = 0) => {
       setBusyAction(`${action}-${streamId}`)
+      setStatusNote(null)
+      setErrorBanner(null)
       try {
         const res = await client.steerAgentOps({
           namespace,
@@ -151,13 +168,11 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           action,
           streamId,
           extraBudget,
-          note,
         })
         if (res.board) setBoard(res.board)
-        setStatusNote(
-          `${STEERED[action]} What was on its way may still land, and what was found is kept.`
-        )
-        setErrorBanner(null)
+        const { done, left } = steeringNotes(action, res.outcomes)
+        setStatusNote(done || null)
+        setErrorBanner(left ? `Not changed. ${left}` : null)
       } catch (err) {
         setErrorBanner(err instanceof Error ? err.message : "Failed to steer agent investigation")
       } finally {
@@ -207,6 +222,11 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
     )
   }
 
+  // The server says what each one can take. A button for something that it can't do is not drawn.
+  const takes = (action: SteerAction) => board.streams.filter((stream) => stream.availableActions.includes(action)).length
+  const pausable = takes("pause_run")
+  const extendable = takes("redirect_scope")
+
   const words = selectedStream ? workWords(selectedStream.state) : null
   const run = workWords(board.runState === "active" ? "running" : board.runState)
   const share = board.queryBudgetLimit > 0 ? board.queryBudgetUsed / board.queryBudgetLimit : null
@@ -229,17 +249,19 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         line={false}
         actions={
           <>
-            <ConsoleButton
-              disabled={busyAction !== null}
-              onClick={() =>
-                void handleSteer("redirect_scope", "", MORE, "Compare canary vs stable connection pool waits")
-              }
-            >
-              Give them {MORE} more
-            </ConsoleButton>
-            <ConsoleButton disabled={busyAction !== null} onClick={() => void handleSteer("pause_run")}>
-              Pause them all
-            </ConsoleButton>
+            {extendable > 0 ? (
+              <ConsoleButton
+                disabled={busyAction !== null}
+                onClick={() => void handleSteer("redirect_scope", "", MORE)}
+              >
+                {extendable === 1 ? `Give one agent ${MORE} more questions` : `Give ${extendable} agents ${MORE} more questions each`}
+              </ConsoleButton>
+            ) : null}
+            {pausable > 0 ? (
+              <ConsoleButton disabled={busyAction !== null} onClick={() => void handleSteer("pause_run")}>
+                {pausable === board.streams.length ? "Pause them all" : pausable === 1 ? "Pause one run" : `Pause ${pausable} runs`}
+              </ConsoleButton>
+            ) : null}
           </>
         }
       />
@@ -299,7 +321,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
                 { label: "Run", value: selectedStream.linkedRunId ? <Id>{selectedStream.linkedRunId}</Id> : "" },
               ].filter((item) => item.value)}
             />
-            {selectedStream.state === "running" || selectedStream.state === "paused" ? (
+            {selectedStream.availableActions.includes("cancel_branch") ? (
               <div className="flex flex-wrap items-center gap-3 pt-4">
                 <ConsoleButton
                   tone="destructive"
@@ -308,8 +330,15 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
                 >
                   Stop this one
                 </ConsoleButton>
-                <span className="text-note text-muted-foreground">What it found so far is kept.</span>
+                <span className="text-note text-muted-foreground">
+                  It can&apos;t be started again. What it found so far is kept.
+                </span>
               </div>
+            ) : null}
+            {selectedStream.role === "Workflow Run" && selectedStream.state === "paused" ? (
+              <Link href="/dashboard/pipelines/runs/" className={cn(consoleButtonClass("quiet"), "mt-3")}>
+                Let it go on again in Runs
+              </Link>
             ) : null}
           </Section>
         ) : null}

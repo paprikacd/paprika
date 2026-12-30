@@ -2,8 +2,6 @@ package apiserver
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -408,8 +406,7 @@ func decodeWorkflowRunConfigMap(cm *corev1.ConfigMap) (*workflows.WorkflowRun, b
 }
 
 func workflowRunConfigMapName(runID string) string {
-	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(runID))))
-	return "paprika-wfrun-" + hex.EncodeToString(sum[:8])
+	return workflows.RunConfigMapName(runID)
 }
 
 func mapWorkflowRunError(err error) error {

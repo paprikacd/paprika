@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### 🐛 Fixes
 
+- 🤖 **Agents: the buttons act on the runs and tasks themselves**:
+  - Pause holds the workflow run, and Stop ends the run or the agent task. Both used to change only what the page said.
+  - More questions go to the agent task's own budget. A button shows only where it can do something.
+  - The page says what became of each one, and still says it after a reload. With all projects in view, each run or task is checked in its own project.
+  - `paprika intelligence agent-ops --steer` prints the same, and fails when nothing changed.
+  - A run that waits for an approval says Waiting, not Paused.
+
 - 🖥️ **Console, checked page by page in a real browser**:
   - Stream no longer draws log rows on top of each other on a phone.
   - The menu's line meets the page's line on Applications, Sync & diff and Observability.

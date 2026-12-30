@@ -310,3 +310,16 @@ func toProtoIncidentMemoryWorkspace(ws *intelligence.IncidentMemoryWorkspace) *i
 		AuthorizationFilterNote: ws.AuthorizationFilterNote,
 	}
 }
+
+func toProtoAgentOpsSteeringOutcomes(outcomes []steeringOutcome) []*intelligencev1.AgentOpsSteeringOutcome {
+	out := make([]*intelligencev1.AgentOpsSteeringOutcome, 0, len(outcomes))
+	for _, outcome := range outcomes {
+		out = append(out, &intelligencev1.AgentOpsSteeringOutcome{
+			StreamId: outcome.streamID,
+			Title:    outcome.title,
+			Changed:  outcome.changed,
+			Message:  outcome.message,
+		})
+	}
+	return out
+}

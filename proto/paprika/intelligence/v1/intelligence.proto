@@ -679,8 +679,19 @@ message SteerAgentOpsRequest {
   string note = 7;
 }
 
+// What became of one agent task or workflow run that an action was meant for.
+message AgentOpsSteeringOutcome {
+  string stream_id = 1;
+  string title = 2;
+  // False when it was left as it was. The message then says why.
+  bool changed = 3;
+  string message = 4;
+}
+
 message SteerAgentOpsResponse {
   AgentOpsSupervisionBoard board = 1;
+  // One entry for each task or run that the action was meant for. At least one of them changed.
+  repeated AgentOpsSteeringOutcome outcomes = 2;
 }
 
 // --- #273 Incident Memory ---

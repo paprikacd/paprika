@@ -204,7 +204,7 @@ func newIntelAgentOpsCmd(
 			if err != nil {
 				return err
 			}
-			board, err := fetchOrSteerAgentOpsBoard(ctx, client, nsFn(), project, caseID, steerAction, streamID, extraBudget)
+			board, outcomes, err := fetchOrSteerAgentOpsBoard(ctx, client, nsFn(), project, caseID, steerAction, streamID, extraBudget)
 			if err != nil {
 				return err
 			}
@@ -215,14 +215,19 @@ func newIntelAgentOpsCmd(
 				board.GetBoardId(), board.GetRunState(), board.GetQueryBudgetUsed(), board.GetQueryBudgetLimit(), len(board.GetConflicts())); err != nil {
 				return fmt.Errorf("write agent ops header: %w", err)
 			}
+			for _, outcome := range outcomes {
+				if _, err := fmt.Fprintf(cmd.OutOrStdout(), "%s changed=%t %s\n", outcome.GetStreamId(), outcome.GetChanged(), outcome.GetMessage()); err != nil {
+					return fmt.Errorf("write agent ops outcome: %w", err)
+				}
+			}
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&project, "project", "", "Project name (defaults to all authorized projects)")
 	cmd.Flags().StringVar(&caseID, "case", "", "Optional incident case ID")
 	cmd.Flags().StringVar(&steerAction, "steer", "", "Steering action (pause_run|redirect_scope|cancel_branch)")
-	cmd.Flags().StringVar(&streamID, "stream", "", "Target stream ID for cancel_branch")
-	cmd.Flags().Int32Var(&extraBudget, "extra-budget", 0, "Cumulative additional budget for redirect_scope")
+	cmd.Flags().StringVar(&streamID, "stream", "", "Stream ID to act on (required for cancel_branch; default is every one the action fits)")
+	cmd.Flags().Int32Var(&extraBudget, "extra-budget", 0, "Questions to add to each agent task with redirect_scope")
 	return cmd
 }
 
@@ -231,23 +236,23 @@ func fetchOrSteerAgentOpsBoard(
 	client intelligencev1connect.IntelligenceServiceClient,
 	ns, project, caseID, steerAction, streamID string,
 	extraBudget int32,
-) (*intelligencev1.AgentOpsSupervisionBoard, error) {
+) (*intelligencev1.AgentOpsSupervisionBoard, []*intelligencev1.AgentOpsSteeringOutcome, error) {
 	if strings.TrimSpace(steerAction) != "" {
 		res, err := client.SteerAgentOps(ctx, connect.NewRequest(&intelligencev1.SteerAgentOpsRequest{
 			Namespace: ns, Project: project, IncidentCaseId: caseID, Action: steerAction, StreamId: streamID, ExtraBudget: extraBudget,
 		}))
 		if err != nil {
-			return nil, fmt.Errorf("steer agent ops: %w", friendlyError(err))
+			return nil, nil, fmt.Errorf("steer agent ops: %w", friendlyError(err))
 		}
-		return res.Msg.GetBoard(), nil
+		return res.Msg.GetBoard(), res.Msg.GetOutcomes(), nil
 	}
 	res, err := client.GetAgentOpsBoard(ctx, connect.NewRequest(&intelligencev1.GetAgentOpsBoardRequest{
 		Namespace: ns, Project: project, IncidentCaseId: caseID,
 	}))
 	if err != nil {
-		return nil, fmt.Errorf("get agent ops board: %w", friendlyError(err))
+		return nil, nil, fmt.Errorf("get agent ops board: %w", friendlyError(err))
 	}
-	return res.Msg.GetBoard(), nil
+	return res.Msg.GetBoard(), nil, nil
 }
 
 func newIntelMemoryCmd(

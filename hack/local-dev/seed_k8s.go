@@ -751,7 +751,7 @@ func seedWorkflowRun(ctx context.Context, c client.Client, now time.Time) error 
 	}
 	runCM := &corev1.ConfigMap{
 		ObjectMeta: metav1.ObjectMeta{
-			Name:        "wf-run-" + res.Run.RunID,
+			Name:        workflows.RunConfigMapName(res.Run.RunID),
 			Namespace:   "commerce",
 			Labels:      map[string]string{"paprika.io/kind": "workflow-run", "paprika.io/project": "commerce"},
 			Annotations: map[string]string{"paprika.io/run-id": res.Run.RunID},

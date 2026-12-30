@@ -162,16 +162,17 @@ func TestIntelligenceAgentOpsAndMemoryRPCs(t *testing.T) {
 	if err != nil || compRes.Msg.GetBoard().GetQueryBudgetUsed() != 9 {
 		t.Fatalf("create comparison failed: err=%v used=%d", err, compRes.Msg.GetBoard().GetQueryBudgetUsed())
 	}
+	// No task or run is behind this kept board, so there is nothing to steer and its figures stay as they were.
 	if _, steerErr := srv.SteerAgentOps(ctx, connect.NewRequest(&intelligencev1.SteerAgentOpsRequest{
-		Namespace: "prod", Project: "payments", IncidentCaseId: "INC-LIVE-1", Action: "redirect_scope", ExtraBudget: 4, Note: "Verify canary pool wait",
-	})); steerErr != nil {
-		t.Fatalf("steer agent ops failed: %v", steerErr)
+		Namespace: "prod", Project: "payments", IncidentCaseId: "INC-LIVE-1", Action: "redirect_scope", ExtraBudget: 4,
+	})); connect.CodeOf(steerErr) != connect.CodeFailedPrecondition {
+		t.Fatalf("expected nothing to steer, got: %v", steerErr)
 	}
 	reloaded, err := srv.GetAgentOpsBoard(ctx, connect.NewRequest(&intelligencev1.GetAgentOpsBoardRequest{
 		Namespace: "prod", Project: "payments", IncidentCaseId: "INC-LIVE-1",
 	}))
-	if err != nil || reloaded.Msg.GetBoard().GetQueryBudgetLimit() != 16 || reloaded.Msg.GetBoard().GetQueryBudgetUsed() != 9 {
-		t.Fatalf("expected steered state persisted across reload: err=%v", err)
+	if err != nil || reloaded.Msg.GetBoard().GetQueryBudgetLimit() != 12 || reloaded.Msg.GetBoard().GetQueryBudgetUsed() != 9 {
+		t.Fatalf("expected the kept board unchanged across reload: err=%v", err)
 	}
 
 	// Seed two real incident cases in scope so Incident Memory compares them cleanly.

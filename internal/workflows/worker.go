@@ -2,6 +2,8 @@ package workflows
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -262,6 +264,12 @@ func (w *RunWorker) persistConfigMap(ctx context.Context, cm *corev1.ConfigMap, 
 		return fmt.Errorf("update workflow run ConfigMap %s/%s: %w", updated.Namespace, updated.Name, err)
 	}
 	return nil
+}
+
+// RunConfigMapName is the name that a saved run is found by.
+func RunConfigMapName(runID string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(runID))))
+	return "paprika-wfrun-" + hex.EncodeToString(sum[:8])
 }
 
 func decodeRunConfigMap(cm *corev1.ConfigMap) (*WorkflowRun, bool) {

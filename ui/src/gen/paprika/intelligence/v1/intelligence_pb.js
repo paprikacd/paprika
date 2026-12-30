@@ -1012,12 +1012,28 @@ export const SteerAgentOpsRequest = /*@__PURE__*/ proto3.makeMessageType(
 );
 
 /**
+ * What became of one agent task or workflow run that an action was meant for.
+ *
+ * @generated from message paprika.intelligence.v1.AgentOpsSteeringOutcome
+ */
+export const AgentOpsSteeringOutcome = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.AgentOpsSteeringOutcome",
+  () => [
+    { no: 1, name: "stream_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "changed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+  ],
+);
+
+/**
  * @generated from message paprika.intelligence.v1.SteerAgentOpsResponse
  */
 export const SteerAgentOpsResponse = /*@__PURE__*/ proto3.makeMessageType(
   "paprika.intelligence.v1.SteerAgentOpsResponse",
   () => [
     { no: 1, name: "board", kind: "message", T: AgentOpsSupervisionBoard },
+    { no: 2, name: "outcomes", kind: "message", T: AgentOpsSteeringOutcome, repeated: true },
   ],
 );
 
