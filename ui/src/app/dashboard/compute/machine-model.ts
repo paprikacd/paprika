@@ -121,8 +121,11 @@ export function machineMark(worker: ComputeWorker, now: number): Mark {
   return { tone: "healthy", label: "Ready" }
 }
 
-export const podMark = (pod: ComputePod): Mark =>
-  ({ tone: tone(pod.ready ? "Ready" : pod.phase), label: pod.ready ? "Ready" : pod.phase || "Not reported" })
+/** A pod whose containers keep crashing is still in the Running phase, so that phase alone does not say it works. */
+export const podMark = (pod: ComputePod): Mark => {
+  if (!pod.ready && pod.phase === "Running") return { tone: "degraded", label: "Not ready" }
+  return { tone: tone(pod.ready ? "Ready" : pod.phase), label: pod.ready ? "Ready" : pod.phase || "Not reported" }
+}
 
 export const isFinished = (pod: ComputePod) => ["Succeeded", "Failed"].includes(pod.phase)
 

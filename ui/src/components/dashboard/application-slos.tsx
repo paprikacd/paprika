@@ -104,7 +104,7 @@ export function ApplicationSLOs({ application }: { application: Application }) {
           <p>
             {observed ? "of the probes seen in the last " : "Watching the last "}
             {configured.window} {observed ? "found " : "of "}
-            <span className="font-medium break-all">{name}</span>
+            <span className="font-medium wrap-anywhere">{name}</span>
             {observed ? " answering" : ""}. The goal is <strong className="font-medium">{percentage(configured.targetPercentage)}</strong>.
           </p>
           <p className="text-(--text-secondary)">

@@ -21,6 +21,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Connect an agent adds Paprika to Cursor and VS Code with one press, and says when your agent is in.
   - Cursor can register: return addresses on a private app scheme are left out of a registration instead of refusing all of it. A code is still never sent to one.
 
+### 🐛 Fixes
+
+- 🖥️ **Console, checked page by page in a real browser**:
+  - Stream no longer draws log rows on top of each other on a phone.
+  - The menu's line meets the page's line on Applications, Sync & diff and Observability.
+  - On a phone the top bar shows one readable step back instead of two names cut to a few letters.
+  - An address that does not exist gets a Paprika page with a way back.
+  - A pod that is running but not ready says "Not ready".
+
 ## [1.1.0] - 2026-12-22
 
 ### ✨ Features

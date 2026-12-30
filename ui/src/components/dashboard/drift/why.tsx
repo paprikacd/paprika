@@ -151,8 +151,8 @@ function Fields({
             className="flex items-start gap-3 border-b border-rule py-2 last:border-b-0"
           >
             <div className="min-w-0 flex-1 text-note">
-              <p className="font-mono break-all">{field.path}</p>
-              <p className="break-all text-muted-foreground">
+              <p className="font-mono wrap-anywhere">{field.path}</p>
+              <p className="wrap-anywhere text-muted-foreground">
                 Git says <span className="font-mono">{field.desired || "nothing"}</span>, the
                 cluster has{" "}
                 <span className="font-mono text-foreground">{field.live || "nothing"}</span>

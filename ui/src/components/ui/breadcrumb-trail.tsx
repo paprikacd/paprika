@@ -1,3 +1,4 @@
+import { ChevronLeft } from "lucide-react"
 import Link from "next/link"
 
 import { cn } from "@/lib/utils"
@@ -22,6 +23,10 @@ export function BreadcrumbTrail({
 }) {
   if (items.length === 0) return null
 
+  // A phone has room for one name beside the top bar's buttons. That is the step back, the nearest crumb that leads
+  // somewhere. The page's own name is its heading, right below, and stays here for a screen reader.
+  const stepBack = items.findLastIndex((item, index) => index < items.length - 1 && Boolean(item.href))
+
   return (
     <nav
       aria-label="Breadcrumb"
@@ -34,18 +39,23 @@ export function BreadcrumbTrail({
           return (
             <li
               key={`${item.label}-${index}`}
-              // A phone has room for where you are and one step back.
               className={cn(
                 "flex min-w-0 items-center gap-x-2",
-                index < items.length - 2 && "max-sm:hidden",
+                !current && index !== stepBack && "max-sm:hidden",
+                current && stepBack >= 0 && "max-sm:sr-only",
               )}
             >
               {item.href && !current ? (
                 <Link
                   href={item.href}
-                  className="min-w-0 truncate text-muted-foreground hover:text-foreground hover:no-underline"
+                  className="flex min-w-0 items-center text-muted-foreground hover:text-foreground hover:no-underline pointer-coarse:min-h-11"
                 >
-                  {item.label}
+                  <ChevronLeft
+                    className="-ml-1 size-4 flex-none sm:hidden"
+                    strokeWidth={1.75}
+                    aria-hidden="true"
+                  />
+                  <span className="min-w-0 truncate">{item.label}</span>
                 </Link>
               ) : (
                 <span
@@ -55,7 +65,7 @@ export function BreadcrumbTrail({
                   {item.label}
                 </span>
               )}
-              {current ? null : <span aria-hidden="true">/</span>}
+              {current ? null : <span aria-hidden="true" className="max-sm:hidden">/</span>}
             </li>
           )
         })}

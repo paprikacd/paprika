@@ -191,7 +191,7 @@ export function ApplicationHealth({ application, release, resources, observedAt,
                             type="button"
                             aria-label={`${resource.kind} ${resource.name}`}
                             onClick={() => onSelectResource({ ...resource, syncStatus: node?.syncStatus ?? "", healthMessage: resource.message })}
-                            className="cursor-pointer text-left font-cond text-[17px] leading-[22px] font-semibold break-all hover:underline pointer-coarse:min-h-11"
+                            className="cursor-pointer text-left font-cond text-[17px] leading-[22px] font-semibold wrap-anywhere hover:underline pointer-coarse:min-h-11"
                           >
                             {resource.name}
                           </button>
