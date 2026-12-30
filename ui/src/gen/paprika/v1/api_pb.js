@@ -8102,6 +8102,53 @@ export const AccessPermission = /*@__PURE__*/ proto3.makeMessageType(
 );
 
 /**
+ * @generated from message paprika.v1.GetAccessReportRequest
+ */
+export const GetAccessReportRequest = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetAccessReportRequest",
+  [],
+);
+
+/**
+ * @generated from message paprika.v1.GetAccessReportResponse
+ */
+export const GetAccessReportResponse = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.GetAccessReportResponse",
+  () => [
+    { no: 1, name: "mode", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "agent_role", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "since_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 4, name: "refusals", kind: "message", T: WouldBeRefusal, repeated: true },
+    { no: 5, name: "full", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 6, name: "kept", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+  ],
+);
+
+/**
+ * WouldBeRefusal is something that was allowed and that roles would refuse.
+ *
+ * @generated from message paprika.v1.WouldBeRefusal
+ */
+export const WouldBeRefusal = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.v1.WouldBeRefusal",
+  () => [
+    { no: 1, name: "subject", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "email", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "agent", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 4, name: "permission", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 5, name: "label", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 6, name: "role", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 7, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 9, name: "application", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 10, name: "agent_limit", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 11, name: "count", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 12, name: "first_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+    { no: 13, name: "last_unix_ms", kind: "scalar", T: 3 /* ScalarType.INT64 */ },
+  ],
+);
+
+/**
  * AccessRefusal is the error detail of a refusal by roles.
  *
  * @generated from message paprika.v1.AccessRefusal

@@ -671,6 +671,28 @@ Refuse to let roles decide with nobody sure to get in.
 {{- end -}}
 
 {{/*
+How far roles count, for whichever component decides access. Under report the
+components share a ConfigMap that lists what roles would refuse.
+*/}}
+{{- define "paprika.authorizationEnv" -}}
+{{- $authorization := .Values.auth.authorization -}}
+- name: PAPRIKA_AUTH_AUTHORIZATION_MODE
+  value: {{ $authorization.mode | quote }}
+- name: PAPRIKA_AUTH_AUTHORIZATION_OWNERS
+  value: {{ $authorization.owners | default list | toJson | quote }}
+{{- with $authorization.agentRole }}
+- name: PAPRIKA_AUTH_AUTHORIZATION_AGENT_ROLE
+  value: {{ . | quote }}
+{{- end }}
+{{- if eq $authorization.mode "report" }}
+- name: PAPRIKA_AUTH_REPORT_CONFIGMAP
+  value: {{ include "paprika.resourceName" (dict "suffix" "access-report" "context" .) }}
+- name: PAPRIKA_AUTH_REPORT_NAMESPACE
+  value: {{ .Release.Namespace }}
+{{- end }}
+{{- end -}}
+
+{{/*
 Everyone who may sign in, as JSON. Owners are always among them, so that a
 mistake in the list can't keep them out.
 */}}

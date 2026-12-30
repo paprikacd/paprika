@@ -233,6 +233,23 @@ for rendered in "$work/session-deployment.yaml" "$work/fleet-unmodified.yaml" "$
   grep -Eq -- '--mcp-identity-namespace=paprika-system$' "$rendered"
   grep -Eq -- '--mcp-sign-in-max-age=168h$' "$rendered"
 done
+# Both servers save what roles would refuse to one list, only while they report it.
+report=(--set auth.enabled=true --set auth.authorization.mode=report)
+for template in api-server observability-gateway; do
+  render "${report[@]}" --show-only "templates/$template/deployment.yaml" > "$work/report-$template.yaml"
+  grep -A1 'name: PAPRIKA_AUTH_REPORT_CONFIGMAP$' "$work/report-$template.yaml" | grep -q 'value: paprika-access-report$'
+  grep -A1 'name: PAPRIKA_AUTH_REPORT_NAMESPACE$' "$work/report-$template.yaml" | grep -q 'value: paprika-system$'
+done
+render "${report[@]}" --show-only templates/access-report.yaml > "$work/access-report.yaml"
+grep -q 'resourceNames: \["paprika-access-report"\]$' "$work/access-report.yaml"
+grep -q 'name: preapproved-observe-reader$' "$work/access-report.yaml"
+if grep -q '^data:' "$work/access-report.yaml"; then
+  echo 'An upgrade would replace what the servers saved' >&2; exit 1
+fi
+render --set auth.enabled=true > "$work/no-report.yaml"
+if grep -q 'access-report\|PAPRIKA_AUTH_REPORT' "$work/no-report.yaml"; then
+  echo 'The access report rendered without auth.authorization.mode=report' >&2; exit 1
+fi
 render > "$work/ephemeral-sessions.yaml"
 if grep -Eq -- '--mcp-session-secret=|--mcp-session-namespace=|--mcp-identity-secret=' "$work/ephemeral-sessions.yaml"; then
   echo 'Session persistence unexpectedly enabled without an explicit opt-in' >&2; exit 1

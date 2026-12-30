@@ -2642,6 +2642,9 @@ service PaprikaService {
   // GetMyAccess says what the caller may do, for the console to explain itself.
   // Any signed-in caller may ask, about themselves only.
   rpc GetMyAccess(GetMyAccessRequest) returns (GetMyAccessResponse);
+  // GetAccessReport lists what people and agents did that roles would have
+  // refused. Only an admin of the whole install, by role, may ask.
+  rpc GetAccessReport(GetAccessReportRequest) returns (GetAccessReportResponse);
 }
 
 // Sync-window decision explanation and bounded forecast (issue #243).
@@ -5454,6 +5457,48 @@ message AccessPermission {
   string role = 4;
   // Why it isn't allowed and who can change that, in whole sentences.
   string reason = 5;
+}
+
+message GetAccessReportRequest {}
+
+message GetAccessReportResponse {
+  // As in GetMyAccessResponse. There is a list only under "report".
+  string mode = 1;
+  // The most an agent may do, whoever it acts for.
+  string agent_role = 2;
+  // When the list began.
+  int64 since_unix_ms = 3;
+  // Newest first.
+  repeated WouldBeRefusal refusals = 4;
+  // Older ones made room for newer ones.
+  bool full = 5;
+  // The list outlives a restart of the server.
+  bool kept = 6;
+}
+
+// WouldBeRefusal is something that was allowed and that roles would refuse.
+message WouldBeRefusal {
+  string subject = 1;
+  // Empty unless the sign-in provider verified it.
+  string email = 2;
+  // What the last agent to do this for them calls itself. Empty when they did
+  // it themselves.
+  string agent = 3;
+  // For example "releases.rollback".
+  string permission = 4;
+  // The same in words, for example "Rolling back a release".
+  string label = 5;
+  // The least role that allows it.
+  string role = 6;
+  // Each of these is empty when the call named none.
+  string namespace = 7;
+  string project = 8;
+  string application = 9;
+  // It is more than any agent may do, so a role for the person changes nothing.
+  bool agent_limit = 10;
+  int64 count = 11;
+  int64 first_unix_ms = 12;
+  int64 last_unix_ms = 13;
 }
 
 // AccessRefusal is the error detail of a refusal by roles.

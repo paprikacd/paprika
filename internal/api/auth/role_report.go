@@ -53,12 +53,22 @@ func ApplicationFromContext(ctx context.Context) string {
 	return ""
 }
 
-// RefusalReport remembers which would-be refusals were logged. One per process
-// is shared by every authorizer in it.
+// RefusalReport remembers which would-be refusals were logged, and lists them.
+// One per process is shared by every authorizer in it.
 type RefusalReport struct {
 	mu   sync.Mutex
 	seen map[refusal]time.Time
-	now  func() time.Time
+	// unsaved is what the store doesn't have yet, by who, what and where.
+	unsaved map[WouldBeRefusal]*WouldBeRefusal
+	now     func() time.Time
+
+	// saving serializes saves, and guards started.
+	saving sync.Mutex
+	// started means that the store has a list, though it may be empty.
+	started bool
+	store   RefusalStore
+	// kept means that the list outlives this process.
+	kept bool
 }
 
 type refusal struct {
@@ -69,7 +79,9 @@ type refusal struct {
 
 // NewRefusalReport returns an empty report.
 func NewRefusalReport() *RefusalReport {
-	return &RefusalReport{seen: map[refusal]time.Time{}, now: time.Now}
+	return &RefusalReport{
+		seen: map[refusal]time.Time{}, unsaved: map[WouldBeRefusal]*WouldBeRefusal{}, now: time.Now, store: &memoryRefusals{},
+	}
 }
 
 // first reports whether r was not logged within reportInterval.
@@ -140,14 +152,27 @@ func (r *reportingAuthorizer) compare(ctx context.Context, p *Principal, action 
 		logf.FromContext(ctx).V(1).Info("Could not work out what roles would decide", "error", err.Error())
 		return
 	}
-	if !allowed {
-		r.report.record(ctx, p, &n)
+	if allowed {
+		return
 	}
+	if projectNamed, first := ctx.Value(firstCheckKey{}).(bool); first && !projectNamed {
+		n.Project = "" // The interceptor's guess, not where this happened.
+	}
+	r.report.record(ctx, p, &n, !r.model.agentMay(p, n.Permission))
 }
 
-// record counts a call that roles would refuse, and logs it once in a while.
-func (l *RefusalReport) record(ctx context.Context, p *Principal, n *need) {
+// record counts and lists a call that roles would refuse, and logs it once in a
+// while. agentLimit means that it is more than any agent may do.
+func (l *RefusalReport) record(ctx context.Context, p *Principal, n *need, agentLimit bool) {
 	metrics.AuthzReportRefusals.Add(ctx, 1, metric.WithAttributes(attribute.String("permission", string(n.Permission))))
+	noted := WouldBeRefusal{
+		Subject: p.Subject, Agent: p.Agent, Permission: n.Permission, AgentLimit: agentLimit,
+		Namespace: n.Namespace, Project: n.Project, Application: n.Application, Broad: n.Possible,
+	}
+	if p.EmailVerified {
+		noted.Email = p.Email
+	}
+	l.note(&noted)
 	if !l.first(&refusal{subject: p.Subject, agent: p.Agent != "", need: *n}) {
 		return
 	}

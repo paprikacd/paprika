@@ -82,6 +82,14 @@ export function AccessView() {
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           <You access={access} />
+          {seesReport(access) ? (
+            <Section title="Before roles decide">
+              <p className="text-(--text-secondary)">Paprika lists what people and agents do that roles would refuse.</p>
+              <Link href="/dashboard/access/report/" className={`${consoleButtonClass()} mt-3 self-start`}>
+                See what roles would refuse
+              </Link>
+            </Section>
+          ) : null}
           <Section title="Your agents">
             <p className="text-(--text-secondary)">
               An agent that uses Paprika as you can do what you can, up to {roleName(access.agentRole)}. It never
@@ -95,6 +103,11 @@ export function AccessView() {
       </PageBody>
     </>
   )
+}
+
+/** The list names other people, so it is for admins of the whole install. */
+function seesReport({ mode, grants }: GetMyAccessResponse): boolean {
+  return mode === "report" && grants.some((grant) => grant.role === "admin" && grant.namespaces.length + grant.projects.length === 0)
 }
 
 function Grants({ grants }: { grants: readonly AccessGrant[] }) {

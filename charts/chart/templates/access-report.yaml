@@ -1,0 +1,45 @@
+{{- if and .Values.auth.enabled (eq (((.Values.auth).authorization).mode | default "legacy") "report") }}
+{{- $name := include "paprika.resourceName" (dict "suffix" "access-report" "context" .) }}
+{{- $labels := dict "app.kubernetes.io/managed-by" .Release.Service "app.kubernetes.io/instance" .Release.Name "app.kubernetes.io/component" "access-report" | toYaml }}
+{{- $servers := list (include "paprika.serviceAccountName" .) }}
+{{- if .Values.observabilityGateway.enabled }}
+{{- $servers = append $servers (.Values.observabilityGateway.serviceAccountName | default (include "paprika.serviceAccountName" .)) }}
+{{- end }}
+# What roles would refuse, for the console. The servers write it. It has no data
+# here, so that an upgrade leaves what they wrote alone.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- $labels | nindent 4 }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- $labels | nindent 4 }}
+rules:
+  - apiGroups: [""]
+    resources: [configmaps]
+    resourceNames: [{{ $name | quote }}]
+    verbs: [get, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ $name }}
+  namespace: {{ .Release.Namespace }}
+  labels: {{- $labels | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ $name }}
+subjects:
+  {{- range uniq $servers }}
+  - kind: ServiceAccount
+    name: {{ . }}
+    namespace: {{ $.Release.Namespace }}
+  {{- end }}
+{{- end }}

@@ -104,6 +104,12 @@ func runObservabilityGatewayMode(ctx context.Context, cfg *cliConfig, scheme *ru
 	if err != nil {
 		return fmt.Errorf("create k8s client: %w", err)
 	}
+	// The report's list is where Paprika runs, whatever the gateway is scoped to.
+	stopReport, err := keepAccessReport(ctx, cfg, &authCfg, k8sClient)
+	if err != nil {
+		return err
+	}
+	defer stopReport()
 	k8sClient = namespaceScopedAPIClient(k8sClient, cfg.APINamespace)
 
 	handler, err := buildObservabilityGatewayHandler(ctx, cfg, authCfg, k8sClient, cacheClient, capacity.Budget)
