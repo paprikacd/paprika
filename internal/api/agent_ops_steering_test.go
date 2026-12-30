@@ -218,3 +218,37 @@ func TestSteeringChecksEachProjectBeforeItChangesAnything(t *testing.T) {
 	_, err = f.steer(ctx, &intelligencev1.SteerAgentOpsRequest{Namespace: "payments", Project: "ledger", Action: "pause_run"})
 	require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(err))
 }
+
+func TestSteeringTakesOnlyTheRunsThatWereNamed(t *testing.T) {
+	f := newSteeringFixture(t)
+	one := f.addRun(t, "commerce", "shop", "wf-one")
+	two := f.addRun(t, "payments", "ledger", "wf-two")
+	board, err := f.srv.GetAgentOpsBoard(context.Background(), connect.NewRequest(&intelligencev1.GetAgentOpsBoardRequest{}))
+	require.NoError(t, err)
+	where := map[string]string{}
+	for _, stream := range board.Msg.GetBoard().GetStreams() {
+		where[stream.GetStreamId()] = stream.GetNamespace() + "/" + stream.GetProject()
+	}
+	require.Equal(t, map[string]string{"run-" + one.RunID: "commerce/shop", "run-" + two.RunID: "payments/ledger"}, where)
+
+	// This one starts while a person is still being asked about the other two.
+	late := f.addRun(t, "commerce", "shop", "wf-late")
+	res, err := f.steer(context.Background(), &intelligencev1.SteerAgentOpsRequest{
+		Action: "pause_run", StreamIds: []string{"run-" + one.RunID, "run-" + two.RunID, "run-gone"},
+	})
+	require.NoError(t, err)
+	require.Len(t, res.GetOutcomes(), 3)
+	require.Equal(t, "run-gone", res.GetOutcomes()[2].GetStreamId())
+	require.False(t, res.GetOutcomes()[2].GetChanged())
+	require.True(t, f.run(t, "commerce", one.RunID).Paused)
+	require.True(t, f.run(t, "payments", two.RunID).Paused)
+	require.False(t, f.run(t, "commerce", late.RunID).Paused)
+
+	_, err = f.steer(context.Background(), &intelligencev1.SteerAgentOpsRequest{Action: "pause_run", StreamIds: []string{" "}})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err), "a blank name must not mean every run")
+	_, err = f.steer(context.Background(), &intelligencev1.SteerAgentOpsRequest{
+		Action: "cancel_branch", StreamIds: []string{"run-" + one.RunID, "run-" + two.RunID},
+	})
+	require.Equal(t, connect.CodeInvalidArgument, connect.CodeOf(err))
+	require.True(t, f.run(t, "commerce", one.RunID).Paused, "neither was stopped")
+}

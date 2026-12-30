@@ -887,6 +887,8 @@ export const SpecialistWorkStream = /*@__PURE__*/ proto3.makeMessageType(
     { no: 14, name: "available_actions", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 15, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 16, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 17, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 
@@ -1008,6 +1010,7 @@ export const SteerAgentOpsRequest = /*@__PURE__*/ proto3.makeMessageType(
     { no: 5, name: "stream_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "extra_budget", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
     { no: 7, name: "note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "stream_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
   ],
 );
 

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { useCallback, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { createPromiseClient } from "@connectrpc/connect"
 
 import { IntelligenceService } from "@/gen/paprika/intelligence/v1/intelligence_connect"
@@ -123,6 +123,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
   )
   const [chosenId, setSelectedId] = useState<string>("")
   const [busyAction, setBusyAction] = useState<string | null>(null)
+  const [asking, setAsking] = useState<{ action: "pause_run" | "cancel_branch"; streams: SpecialistWorkStream[] } | null>(null)
   const [statusNote, setStatusNote] = useState<string | null>(null)
   const [errorBanner, setErrorBanner] = useState<string | null>(null)
   const selectedId =
@@ -156,8 +157,8 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
   )
 
   const handleSteer = useCallback(
-    async (action: SteerAction, streamId = "", extraBudget = 0) => {
-      setBusyAction(`${action}-${streamId}`)
+    async (action: SteerAction, streams: SpecialistWorkStream[], extraBudget = 0) => {
+      setBusyAction(action)
       setStatusNote(null)
       setErrorBanner(null)
       try {
@@ -166,7 +167,8 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           project,
           incidentCaseId: board?.incidentCaseId ?? "",
           action,
-          streamId,
+          // By name, so that nothing the page didn't show is changed.
+          streamIds: streams.map((stream) => stream.streamId),
           extraBudget,
         })
         if (res.board) setBoard(res.board)
@@ -176,6 +178,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
       } catch (err) {
         setErrorBanner(err instanceof Error ? err.message : "Failed to steer agent investigation")
       } finally {
+        setAsking(null)
         setBusyAction(null)
       }
     },
@@ -223,7 +226,7 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
   }
 
   // The server says what each one can take. A button for something that it can't do is not drawn.
-  const takes = (action: SteerAction) => board.streams.filter((stream) => stream.availableActions.includes(action)).length
+  const takes = (action: SteerAction) => board.streams.filter((stream) => stream.availableActions.includes(action))
   const pausable = takes("pause_run")
   const extendable = takes("redirect_scope")
 
@@ -249,28 +252,59 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
         line={false}
         actions={
           <>
-            {extendable > 0 ? (
+            {extendable.length > 0 ? (
               <ConsoleButton
                 disabled={busyAction !== null}
-                onClick={() => void handleSteer("redirect_scope", "", MORE)}
+                onClick={() => void handleSteer("redirect_scope", extendable, MORE)}
               >
-                {extendable === 1 ? `Give one agent ${MORE} more questions` : `Give ${extendable} agents ${MORE} more questions each`}
+                {extendable.length === 1 ? `Give one agent ${MORE} more questions` : `Give ${extendable.length} agents ${MORE} more questions each`}
               </ConsoleButton>
             ) : null}
-            {pausable > 0 ? (
-              <ConsoleButton disabled={busyAction !== null} onClick={() => void handleSteer("pause_run")}>
-                {pausable === board.streams.length ? "Pause them all" : pausable === 1 ? "Pause one run" : `Pause ${pausable} runs`}
+            {pausable.length > 0 ? (
+              <ConsoleButton
+                disabled={busyAction !== null}
+                onClick={() =>
+                  pausable.length === 1
+                    ? void handleSteer("pause_run", pausable)
+                    : setAsking({ action: "pause_run", streams: pausable })
+                }
+              >
+                {pausable.length === 1 ? "Pause one run" : `Pause ${pausable.length} runs`}
               </ConsoleButton>
             ) : null}
           </>
         }
       />
 
+      {asking?.action === "pause_run" ? (
+        <AskFirst
+          title={`Pause ${asking.streams.length} runs?`}
+          yes="Pause them"
+          no="Not now"
+          tone="primary"
+          busy={busyAction !== null}
+          onYes={() => void handleSteer("pause_run", asking.streams)}
+          onNo={() => setAsking(null)}
+          className="mt-6 max-w-[720px]"
+        >
+          <ul className="grid gap-1">
+            {byProject(asking.streams).map(([place, names]) => (
+              <li key={place}>
+                <b className="font-medium">{place}:</b> {names.length} {names.length === 1 ? "run" : "runs"}, {nameSome(names)}
+              </li>
+            ))}
+          </ul>
+          <p>A step that is running finishes, and no new one starts. In Runs, each one can go on again.</p>
+        </AskFirst>
+      ) : null}
+
       <FlowTrack
         stops={streamStops(board)}
         selected={selectedStream?.streamId ?? null}
         onSelect={(id) => {
-          if (id !== READING) setSelectedId(id)
+          if (id === READING) return
+          setSelectedId(id)
+          setAsking(null)
         }}
         label="Agents at work"
         className="mt-6"
@@ -321,18 +355,31 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
                 { label: "Run", value: selectedStream.linkedRunId ? <Id>{selectedStream.linkedRunId}</Id> : "" },
               ].filter((item) => item.value)}
             />
-            {selectedStream.availableActions.includes("cancel_branch") ? (
+            {asking?.action === "cancel_branch" ? (
+              <AskFirst
+                title={`Stop ${selectedStream.taskTitle}?`}
+                yes="Stop it for good"
+                no="Keep it"
+                tone="destructive"
+                busy={busyAction !== null}
+                onYes={() => void handleSteer("cancel_branch", asking.streams)}
+                onNo={() => setAsking(null)}
+                className="mt-4"
+              >
+                <p>
+                  <Id>{selectedStream.linkedAgentTaskId}</Id> in {placeOf(selectedStream)} ends and can&apos;t be started
+                  again. What it found so far is kept, and what it already changed stays changed.
+                </p>
+              </AskFirst>
+            ) : selectedStream.availableActions.includes("cancel_branch") ? (
               <div className="flex flex-wrap items-center gap-3 pt-4">
                 <ConsoleButton
                   tone="destructive"
                   disabled={busyAction !== null}
-                  onClick={() => void handleSteer("cancel_branch", selectedStream.streamId)}
+                  onClick={() => setAsking({ action: "cancel_branch", streams: [selectedStream] })}
                 >
                   Stop this one
                 </ConsoleButton>
-                <span className="text-note text-muted-foreground">
-                  It can&apos;t be started again. What it found so far is kept.
-                </span>
               </div>
             ) : null}
             {selectedStream.role === "Workflow Run" && selectedStream.state === "paused" ? (
@@ -423,6 +470,64 @@ export function AgentOpsSupervisionWorkbench({ namespace, project }: AgentOpsSup
           />
           <p className="pt-4 text-note text-muted-foreground">{board.budgetNotice}</p>
         </Section>
+      </div>
+    </div>
+  )
+}
+
+const placeOf = ({ namespace, project }: SpecialistWorkStream) =>
+  project && project !== namespace ? `${project} (${namespace})` : namespace
+
+function byProject(streams: SpecialistWorkStream[]): [place: string, names: string[]][] {
+  const places = new Map<string, string[]>()
+  for (const stream of streams) places.set(placeOf(stream), [...(places.get(placeOf(stream)) ?? []), stream.taskTitle])
+  return [...places].sort(([a], [b]) => a.localeCompare(b))
+}
+
+const nameSome = (names: string[], most = 5) =>
+  names.length > most ? `${names.slice(0, most).join(", ")} and ${names.length - most} more` : names.join(", ")
+
+/** The second look before something reaches several runs, or can't be taken back. */
+function AskFirst({
+  title,
+  yes,
+  no,
+  tone,
+  busy,
+  onYes,
+  onNo,
+  className,
+  children,
+}: {
+  title: string
+  yes: string
+  no: string
+  tone: "primary" | "destructive"
+  busy: boolean
+  onYes: () => void
+  onNo: () => void
+  className?: string
+  children: React.ReactNode
+}) {
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => panel.current?.focus(), [])
+  return (
+    <div
+      ref={panel}
+      role="group"
+      aria-label={title}
+      tabIndex={-1}
+      className={cn("grid gap-2 border-t border-rule pt-3.5 outline-none", className)}
+    >
+      <p className="font-cond text-count leading-6 font-semibold wrap-anywhere">{title}</p>
+      {children}
+      <div className="mt-1.5 flex flex-wrap gap-2.5">
+        <ConsoleButton tone={tone} disabled={busy} onClick={onYes}>
+          {yes}
+        </ConsoleButton>
+        <ConsoleButton tone="quiet" disabled={busy} onClick={onNo}>
+          {no}
+        </ConsoleButton>
       </div>
     </div>
   )

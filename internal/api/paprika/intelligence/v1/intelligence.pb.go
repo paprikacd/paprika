@@ -5011,8 +5011,11 @@ type SpecialistWorkStream struct {
 	AvailableActions   []string               `protobuf:"bytes,14,rep,name=available_actions,json=availableActions,proto3" json:"available_actions,omitempty"`
 	X                  float64                `protobuf:"fixed64,15,opt,name=x,proto3" json:"x,omitempty"`
 	Y                  float64                `protobuf:"fixed64,16,opt,name=y,proto3" json:"y,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Where the task or run lives. A board can hold several projects.
+	Namespace     string `protobuf:"bytes,17,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project       string `protobuf:"bytes,18,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SpecialistWorkStream) Reset() {
@@ -5155,6 +5158,20 @@ func (x *SpecialistWorkStream) GetY() float64 {
 		return x.Y
 	}
 	return 0
+}
+
+func (x *SpecialistWorkStream) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *SpecialistWorkStream) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
 }
 
 type AgentEvidenceConflict struct {
@@ -5754,8 +5771,11 @@ type SteerAgentOpsRequest struct {
 	StreamId       string                 `protobuf:"bytes,5,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
 	ExtraBudget    int32                  `protobuf:"varint,6,opt,name=extra_budget,json=extraBudget,proto3" json:"extra_budget,omitempty"`
 	Note           string                 `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Several at once, so that only what a person was shown is changed. With neither this nor stream_id, an action
+	// takes everything in view that it fits.
+	StreamIds     []string `protobuf:"bytes,8,rep,name=stream_ids,json=streamIds,proto3" json:"stream_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SteerAgentOpsRequest) Reset() {
@@ -5835,6 +5855,13 @@ func (x *SteerAgentOpsRequest) GetNote() string {
 		return x.Note
 	}
 	return ""
+}
+
+func (x *SteerAgentOpsRequest) GetStreamIds() []string {
+	if x != nil {
+		return x.StreamIds
+	}
+	return nil
 }
 
 // What became of one agent task or workflow run that an action was meant for.
@@ -8809,7 +8836,7 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\x10incident_case_id\x18\x03 \x01(\tR\x0eincidentCaseId\x12\x17\n" +
 	"\aplan_id\x18\x04 \x01(\tR\x06planId\"l\n" +
 	"\x1ePrepareRecoveryHandoffResponse\x12J\n" +
-	"\ahandoff\x18\x01 \x01(\v20.paprika.intelligence.v1.RecoveryHandoffContractR\ahandoff\"\xcb\x04\n" +
+	"\ahandoff\x18\x01 \x01(\v20.paprika.intelligence.v1.RecoveryHandoffContractR\ahandoff\"\x83\x05\n" +
 	"\x14SpecialistWorkStream\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x1d\n" +
@@ -8828,7 +8855,9 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\x14uncertain_effect_ids\x18\r \x03(\tR\x12uncertainEffectIds\x12+\n" +
 	"\x11available_actions\x18\x0e \x03(\tR\x10availableActions\x12\f\n" +
 	"\x01x\x18\x0f \x01(\x01R\x01x\x12\f\n" +
-	"\x01y\x18\x10 \x01(\x01R\x01y\"\xd9\x03\n" +
+	"\x01y\x18\x10 \x01(\x01R\x01y\x12\x1c\n" +
+	"\tnamespace\x18\x11 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x12 \x01(\tR\aproject\"\xd9\x03\n" +
 	"\x15AgentEvidenceConflict\x12\x1f\n" +
 	"\vconflict_id\x18\x01 \x01(\tR\n" +
 	"conflictId\x12\x14\n" +
@@ -8885,7 +8914,7 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"conflictId\"\xc7\x01\n" +
 	"&CreateSamplingWindowComparisonResponse\x12T\n" +
 	"\x0ecreated_stream\x18\x01 \x01(\v2-.paprika.intelligence.v1.SpecialistWorkStreamR\rcreatedStream\x12G\n" +
-	"\x05board\x18\x02 \x01(\v21.paprika.intelligence.v1.AgentOpsSupervisionBoardR\x05board\"\xe4\x01\n" +
+	"\x05board\x18\x02 \x01(\v21.paprika.intelligence.v1.AgentOpsSupervisionBoardR\x05board\"\x83\x02\n" +
 	"\x14SteerAgentOpsRequest\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12(\n" +
@@ -8893,7 +8922,9 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\x06action\x18\x04 \x01(\tR\x06action\x12\x1b\n" +
 	"\tstream_id\x18\x05 \x01(\tR\bstreamId\x12!\n" +
 	"\fextra_budget\x18\x06 \x01(\x05R\vextraBudget\x12\x12\n" +
-	"\x04note\x18\a \x01(\tR\x04note\"\x80\x01\n" +
+	"\x04note\x18\a \x01(\tR\x04note\x12\x1d\n" +
+	"\n" +
+	"stream_ids\x18\b \x03(\tR\tstreamIds\"\x80\x01\n" +
 	"\x17AgentOpsSteeringOutcome\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +

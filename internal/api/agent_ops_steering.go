@@ -79,20 +79,20 @@ func moreQuestionsRefusal(task *workflows.AgentTaskRecord, now time.Time) string
 
 type steeringRequest struct {
 	action      string
-	streamID    string
+	streamIDs   []string
 	extraBudget int
 	note        string
 	actor       string
 }
 
 func (r *steeringRequest) validate() error {
-	named := r.streamID != ""
+	named := len(r.streamIDs) == 1
 	switch r.action {
 	case steerPauseRun:
 		return nil
 	case steerCancelBranch:
 		if !named {
-			return errors.New("stream_id is required to stop one")
+			return errors.New("one stream_id is required, as only one can be stopped at a time")
 		}
 		return nil
 	case steerRedirectScope:
@@ -104,12 +104,23 @@ func (r *steeringRequest) validate() error {
 
 func (r *steeringRequest) validateMoreQuestions(named bool) error {
 	if r.note != "" && !named {
-		return errors.New("stream_id is required to change what an agent looks for")
+		return errors.New("one stream_id is required to change what an agent looks for")
 	}
 	if r.extraBudget < 0 || (r.extraBudget == 0 && r.note == "") {
 		return errors.New("extra_budget must be above zero")
 	}
 	return nil
+}
+
+// namedStreams puts the one stream and the list of them together, each once.
+func namedStreams(one string, several []string) []string {
+	var out []string
+	for _, id := range append([]string{one}, several...) {
+		if id = strings.TrimSpace(id); id != "" && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // steeringOutcome is what became of one task or run.
@@ -122,7 +133,7 @@ type steeringOutcome struct {
 }
 
 // steerSnapshot acts on the tasks and runs behind the board, never on the board alone, and leaves the snapshot
-// holding what was saved. Without a stream it takes everything the action fits.
+// holding what was saved. Without named streams it takes everything the action fits.
 func (s *IntelligenceServer) steerSnapshot(ctx context.Context, snap *intelligenceFleetSnapshot, req *steeringRequest) []steeringOutcome {
 	var out []steeringOutcome
 	now := s.now().UTC()
@@ -148,13 +159,28 @@ func (s *IntelligenceServer) steerSnapshot(ctx context.Context, snap *intelligen
 		}
 		out = append(out, newSteeringOutcome(id, firstNonEmpty(run.PinnedWorkflow.WorkflowID, run.RunID), message, updated != nil, err))
 	}
+	return append(out, missingOutcomes(req, out)...)
+}
+
+// missingOutcomes answers for streams that were named beside others and have gone since. When all of them have,
+// there is nothing to answer for and steeringError says so.
+func missingOutcomes(req *steeringRequest, found []steeringOutcome) []steeringOutcome {
+	if len(found) == 0 {
+		return nil
+	}
+	var out []steeringOutcome
+	for _, id := range req.streamIDs {
+		if !slices.ContainsFunc(found, func(outcome steeringOutcome) bool { return outcome.streamID == id }) {
+			out = append(out, steeringOutcome{streamID: id, title: id, message: "It is no longer there."})
+		}
+	}
 	return out
 }
 
-// steers is true for the stream that was named, whatever it can do, so its refusal gets a reason.
+// steers is true for a stream that was named, whatever it can do, so its refusal gets a reason.
 func steers(req *steeringRequest, streamID string, actions []string) bool {
-	if req.streamID != "" {
-		return req.streamID == streamID
+	if len(req.streamIDs) > 0 {
+		return slices.Contains(req.streamIDs, streamID)
 	}
 	return slices.Contains(actions, req.action)
 }
@@ -305,8 +331,8 @@ func followLiveStreams(board, live *intelligence.AgentOpsSupervisionBoard) {
 // steeringError turns an action that changed nothing at all into an error, so no caller takes it for done.
 func steeringError(req *steeringRequest, outcomes []steeringOutcome) error {
 	if len(outcomes) == 0 {
-		if req.streamID != "" {
-			return connect.NewError(connect.CodeNotFound, fmt.Errorf("no agent task or workflow run is behind %q", req.streamID))
+		if len(req.streamIDs) > 0 {
+			return connect.NewError(connect.CodeNotFound, fmt.Errorf("no agent task or workflow run is behind %q", strings.Join(req.streamIDs, ", ")))
 		}
 		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("no agent task or workflow run here can take %s", req.action))
 	}

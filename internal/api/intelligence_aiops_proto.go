@@ -207,6 +207,8 @@ func toProtoSpecialistWorkStream(st *intelligence.SpecialistWorkStream) *intelli
 		InFlightPreserved:  st.InFlightPreserved,
 		UncertainEffectIds: st.UncertainEffectIDs,
 		AvailableActions:   st.AvailableActions,
+		Namespace:          st.Namespace,
+		Project:            st.Project,
 		X:                  st.X,
 		Y:                  st.Y,
 	}

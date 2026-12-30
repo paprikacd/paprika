@@ -181,10 +181,13 @@ func (s *IntelligenceServer) SteerAgentOps(
 	}
 	steer := &steeringRequest{
 		action:      strings.TrimSpace(req.Msg.GetAction()),
-		streamID:    strings.TrimSpace(req.Msg.GetStreamId()),
+		streamIDs:   namedStreams(req.Msg.GetStreamId(), req.Msg.GetStreamIds()),
 		extraBudget: int(req.Msg.GetExtraBudget()),
 		note:        strings.TrimSpace(req.Msg.GetNote()),
 		actor:       principalActorFromContext(ctx),
+	}
+	if len(req.Msg.GetStreamIds()) > 0 && len(steer.streamIDs) == 0 {
+		return nil, fleetInvalidArgument("stream_ids names nothing")
 	}
 	if err := steer.validate(); err != nil {
 		return nil, fleetInvalidArgument("%v", err)

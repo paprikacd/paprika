@@ -3012,6 +3012,18 @@ export declare class SpecialistWorkStream extends Message<SpecialistWorkStream> 
    */
   y: number;
 
+  /**
+   * Where the task or run lives. A board can hold several projects.
+   *
+   * @generated from field: string namespace = 17;
+   */
+  namespace: string;
+
+  /**
+   * @generated from field: string project = 18;
+   */
+  project: string;
+
   constructor(data?: PartialMessage<SpecialistWorkStream>);
 
   static readonly runtime: typeof proto3;
@@ -3408,6 +3420,14 @@ export declare class SteerAgentOpsRequest extends Message<SteerAgentOpsRequest> 
    * @generated from field: string note = 7;
    */
   note: string;
+
+  /**
+   * Several at once, so that only what a person was shown is changed. With neither this nor stream_id, an action
+   * takes everything in view that it fits.
+   *
+   * @generated from field: repeated string stream_ids = 8;
+   */
+  streamIds: string[];
 
   constructor(data?: PartialMessage<SteerAgentOpsRequest>);
 

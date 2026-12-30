@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Pause holds the workflow run, and Stop ends the run or the agent task. Both used to change only what the page said.
   - More questions go to the agent task's own budget. A button shows only where it can do something.
   - The page says what became of each one, and still says it after a reload. With all projects in view, each run or task is checked in its own project.
+  - Stop names the run and asks first, as it can't be started again. Pausing several runs says how many, and in which projects, before it goes.
   - `paprika intelligence agent-ops --steer` prints the same, and fails when nothing changed.
   - A run that waits for an approval says Waiting, not Paused.
 
