@@ -50,6 +50,8 @@ type SpecialistWorkStream struct {
 	InFlightPreserved  bool             `json:"inFlightPreserved,omitempty"`
 	UncertainEffectIDs []string         `json:"uncertainEffectIds,omitempty"`
 	AvailableActions   []string         `json:"availableActions"`
+	Namespace          string           `json:"namespace,omitempty"`
+	Project            string           `json:"project,omitempty"`
 	// Fixed coordinates remain strictly invariant across elapsed-time ticks.
 	X float64 `json:"x"`
 	Y float64 `json:"y"`

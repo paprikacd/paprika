@@ -207,6 +207,8 @@ func toProtoSpecialistWorkStream(st *intelligence.SpecialistWorkStream) *intelli
 		InFlightPreserved:  st.InFlightPreserved,
 		UncertainEffectIds: st.UncertainEffectIDs,
 		AvailableActions:   st.AvailableActions,
+		Namespace:          st.Namespace,
+		Project:            st.Project,
 		X:                  st.X,
 		Y:                  st.Y,
 	}
@@ -309,4 +311,17 @@ func toProtoIncidentMemoryWorkspace(ws *intelligence.IncidentMemoryWorkspace) *i
 		NonPredictionNotice:     ws.NonPredictionNotice,
 		AuthorizationFilterNote: ws.AuthorizationFilterNote,
 	}
+}
+
+func toProtoAgentOpsSteeringOutcomes(outcomes []steeringOutcome) []*intelligencev1.AgentOpsSteeringOutcome {
+	out := make([]*intelligencev1.AgentOpsSteeringOutcome, 0, len(outcomes))
+	for _, outcome := range outcomes {
+		out = append(out, &intelligencev1.AgentOpsSteeringOutcome{
+			StreamId: outcome.streamID,
+			Title:    outcome.title,
+			Changed:  outcome.changed,
+			Message:  outcome.message,
+		})
+	}
+	return out
 }

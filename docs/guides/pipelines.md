@@ -615,7 +615,10 @@ supervision, and explained incident precedent retrieval:
   Supervises parallel specialist streams over `#264`/`#265` with cumulative
   budgets, explicit disagreement surfacing (e.g., metrics onset `10:15` vs
   traces onset `10:16:30`) paired with sampling-window comparison tasks, and
-  pause/redirect/cancel steering that preserves in-flight and uncertain effects.
+  steering that acts on the workflow runs and agent tasks themselves. Pause holds
+  a run before its next step, and Runs lets it go on again. Stop ends a run or a
+  task for good. More questions raise a task's own budget. An agent task cannot
+  be paused, and a workflow run has no question budget, so neither is offered.
 - **Incident Memory (`/dashboard/pipelines/intelligence/memory/`, `#273`)**:
   Retrieves authorized `#221`/`#222` precedent captures (excluding restricted
   and expired captures), explains both match reasons and material differences

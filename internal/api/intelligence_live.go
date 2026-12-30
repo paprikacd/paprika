@@ -860,15 +860,16 @@ func countDegradedApps(apps []pipelinesv1alpha1.Application) int {
 func buildLiveAgentOpsBoard(snap *intelligenceFleetSnapshot, caseID string, now time.Time) intelligence.AgentOpsSupervisionBoard {
 	nowUTC := now.UTC()
 	streams := make([]intelligence.SpecialistWorkStream, 0, len(snap.AgentTasks)+len(snap.WorkflowRuns))
-	var used, limit int32
+	var used, limit, continued int32
 	for i, task := range snap.AgentTasks {
 		state := mapAgentTaskToStreamState(task.Status)
 		qUsed := clampIntToInt32Local(task.Accounting.SpentToolQueries)
 		qLim := max(qUsed, clampIntToInt32Local(task.Accounting.TotalToolQueries))
 		used += qUsed
 		limit += qLim
+		continued += clampIntToInt32Local(task.Accounting.ContinuationCount)
 		streams = append(streams, intelligence.SpecialistWorkStream{
-			StreamID:          "task-" + task.TaskID,
+			StreamID:          agentTaskStreamPrefix + task.TaskID,
 			Role:              "Bounded Agent",
 			TaskTitle:         firstNonEmpty(task.Spec.Objective, task.TaskID),
 			LinkedAgentTaskID: task.TaskID,
@@ -878,7 +879,9 @@ func buildLiveAgentOpsBoard(snap *intelligenceFleetSnapshot, caseID string, now 
 			SourceIdentity:    fmt.Sprintf("agent-task/%s/%s", task.Spec.Namespace, task.TaskID),
 			QueriesUsed:       qUsed,
 			QueryBudgetLimit:  qLim,
-			AvailableActions:  []string{"inspect_receipt"},
+			Namespace:         task.Spec.Namespace,
+			Project:           task.Spec.Project,
+			AvailableActions:  agentTaskSteering(task, nowUTC),
 			X:                 24,
 			Y:                 float64(24 + i*78),
 		})
@@ -886,7 +889,7 @@ func buildLiveAgentOpsBoard(snap *intelligenceFleetSnapshot, caseID string, now 
 	for _, run := range snap.WorkflowRuns {
 		idx := len(streams)
 		streams = append(streams, intelligence.SpecialistWorkStream{
-			StreamID:          "run-" + run.RunID,
+			StreamID:          workflowRunStreamPrefix + run.RunID,
 			Role:              "Workflow Run",
 			TaskTitle:         firstNonEmpty(run.PinnedWorkflow.WorkflowID, run.RunID),
 			LinkedAgentTaskID: run.RunID,
@@ -896,7 +899,9 @@ func buildLiveAgentOpsBoard(snap *intelligenceFleetSnapshot, caseID string, now 
 			SourceIdentity:    fmt.Sprintf("workflow-run/%s/%s", run.Namespace, run.RunID),
 			QueriesUsed:       clampIntToInt32Local(len(run.Steps)),
 			QueryBudgetLimit:  clampIntToInt32Local(len(run.Steps)),
-			AvailableActions:  []string{"inspect_receipt"},
+			Namespace:         run.Namespace,
+			Project:           run.Project,
+			AvailableActions:  workflowRunSteering(run),
 			X:                 24,
 			Y:                 float64(24 + idx*78),
 		})
@@ -924,6 +929,7 @@ func buildLiveAgentOpsBoard(snap *intelligenceFleetSnapshot, caseID string, now 
 		LeadingHypothesisSummary: leading,
 		QueryBudgetUsed:          used,
 		QueryBudgetLimit:         limit,
+		ContinuationCount:        continued,
 		SelectedWorkItemID:       selectedItem,
 		Streams:                  streams,
 		Conflicts:                []intelligence.AgentEvidenceConflict{},
@@ -957,8 +963,10 @@ func mapWorkflowPhaseToStreamState(phase workflows.RunPhase) intelligence.AgentS
 		return intelligence.StreamCompleted
 	case workflows.RunRunning, workflows.RunPending:
 		return intelligence.StreamRunning
-	case workflows.RunPaused, workflows.RunWaiting:
+	case workflows.RunPaused:
 		return intelligence.StreamPaused
+	case workflows.RunWaiting: // Held up by an approval or a timer, not by a person who paused it.
+		return intelligence.StreamBlocked
 	case workflows.RunCancelled, workflows.RunFailed:
 		return intelligence.StreamCancelled
 	default:

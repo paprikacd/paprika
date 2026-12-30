@@ -5011,8 +5011,11 @@ type SpecialistWorkStream struct {
 	AvailableActions   []string               `protobuf:"bytes,14,rep,name=available_actions,json=availableActions,proto3" json:"available_actions,omitempty"`
 	X                  float64                `protobuf:"fixed64,15,opt,name=x,proto3" json:"x,omitempty"`
 	Y                  float64                `protobuf:"fixed64,16,opt,name=y,proto3" json:"y,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Where the task or run lives. A board can hold several projects.
+	Namespace     string `protobuf:"bytes,17,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	Project       string `protobuf:"bytes,18,opt,name=project,proto3" json:"project,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SpecialistWorkStream) Reset() {
@@ -5155,6 +5158,20 @@ func (x *SpecialistWorkStream) GetY() float64 {
 		return x.Y
 	}
 	return 0
+}
+
+func (x *SpecialistWorkStream) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *SpecialistWorkStream) GetProject() string {
+	if x != nil {
+		return x.Project
+	}
+	return ""
 }
 
 type AgentEvidenceConflict struct {
@@ -5754,8 +5771,11 @@ type SteerAgentOpsRequest struct {
 	StreamId       string                 `protobuf:"bytes,5,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
 	ExtraBudget    int32                  `protobuf:"varint,6,opt,name=extra_budget,json=extraBudget,proto3" json:"extra_budget,omitempty"`
 	Note           string                 `protobuf:"bytes,7,opt,name=note,proto3" json:"note,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Several at once, so that only what a person was shown is changed. With neither this nor stream_id, an action
+	// takes everything in view that it fits.
+	StreamIds     []string `protobuf:"bytes,8,rep,name=stream_ids,json=streamIds,proto3" json:"stream_ids,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SteerAgentOpsRequest) Reset() {
@@ -5837,16 +5857,95 @@ func (x *SteerAgentOpsRequest) GetNote() string {
 	return ""
 }
 
+func (x *SteerAgentOpsRequest) GetStreamIds() []string {
+	if x != nil {
+		return x.StreamIds
+	}
+	return nil
+}
+
+// What became of one agent task or workflow run that an action was meant for.
+type AgentOpsSteeringOutcome struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	StreamId string                 `protobuf:"bytes,1,opt,name=stream_id,json=streamId,proto3" json:"stream_id,omitempty"`
+	Title    string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// False when it was left as it was. The message then says why.
+	Changed       bool   `protobuf:"varint,3,opt,name=changed,proto3" json:"changed,omitempty"`
+	Message       string `protobuf:"bytes,4,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AgentOpsSteeringOutcome) Reset() {
+	*x = AgentOpsSteeringOutcome{}
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AgentOpsSteeringOutcome) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AgentOpsSteeringOutcome) ProtoMessage() {}
+
+func (x *AgentOpsSteeringOutcome) ProtoReflect() protoreflect.Message {
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AgentOpsSteeringOutcome.ProtoReflect.Descriptor instead.
+func (*AgentOpsSteeringOutcome) Descriptor() ([]byte, []int) {
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *AgentOpsSteeringOutcome) GetStreamId() string {
+	if x != nil {
+		return x.StreamId
+	}
+	return ""
+}
+
+func (x *AgentOpsSteeringOutcome) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *AgentOpsSteeringOutcome) GetChanged() bool {
+	if x != nil {
+		return x.Changed
+	}
+	return false
+}
+
+func (x *AgentOpsSteeringOutcome) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
 type SteerAgentOpsResponse struct {
-	state         protoimpl.MessageState    `protogen:"open.v1"`
-	Board         *AgentOpsSupervisionBoard `protobuf:"bytes,1,opt,name=board,proto3" json:"board,omitempty"`
+	state protoimpl.MessageState    `protogen:"open.v1"`
+	Board *AgentOpsSupervisionBoard `protobuf:"bytes,1,opt,name=board,proto3" json:"board,omitempty"`
+	// One entry for each task or run that the action was meant for. At least one of them changed.
+	Outcomes      []*AgentOpsSteeringOutcome `protobuf:"bytes,2,rep,name=outcomes,proto3" json:"outcomes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SteerAgentOpsResponse) Reset() {
 	*x = SteerAgentOpsResponse{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[62]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5858,7 +5957,7 @@ func (x *SteerAgentOpsResponse) String() string {
 func (*SteerAgentOpsResponse) ProtoMessage() {}
 
 func (x *SteerAgentOpsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[62]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5871,12 +5970,19 @@ func (x *SteerAgentOpsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SteerAgentOpsResponse.ProtoReflect.Descriptor instead.
 func (*SteerAgentOpsResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{62}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *SteerAgentOpsResponse) GetBoard() *AgentOpsSupervisionBoard {
 	if x != nil {
 		return x.Board
+	}
+	return nil
+}
+
+func (x *SteerAgentOpsResponse) GetOutcomes() []*AgentOpsSteeringOutcome {
+	if x != nil {
+		return x.Outcomes
 	}
 	return nil
 }
@@ -5907,7 +6013,7 @@ type PrecedentCaseRecord struct {
 
 func (x *PrecedentCaseRecord) Reset() {
 	*x = PrecedentCaseRecord{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[63]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5919,7 +6025,7 @@ func (x *PrecedentCaseRecord) String() string {
 func (*PrecedentCaseRecord) ProtoMessage() {}
 
 func (x *PrecedentCaseRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[63]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5932,7 +6038,7 @@ func (x *PrecedentCaseRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PrecedentCaseRecord.ProtoReflect.Descriptor instead.
 func (*PrecedentCaseRecord) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{63}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *PrecedentCaseRecord) GetCaseId() string {
@@ -6074,7 +6180,7 @@ type IncidentMemoryQualityMetrics struct {
 
 func (x *IncidentMemoryQualityMetrics) Reset() {
 	*x = IncidentMemoryQualityMetrics{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[64]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6086,7 +6192,7 @@ func (x *IncidentMemoryQualityMetrics) String() string {
 func (*IncidentMemoryQualityMetrics) ProtoMessage() {}
 
 func (x *IncidentMemoryQualityMetrics) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[64]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6099,7 +6205,7 @@ func (x *IncidentMemoryQualityMetrics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IncidentMemoryQualityMetrics.ProtoReflect.Descriptor instead.
 func (*IncidentMemoryQualityMetrics) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{64}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *IncidentMemoryQualityMetrics) GetEvaluatedCandidates() int32 {
@@ -6156,7 +6262,7 @@ type IncidentMemoryWorkspace struct {
 
 func (x *IncidentMemoryWorkspace) Reset() {
 	*x = IncidentMemoryWorkspace{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[65]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6168,7 +6274,7 @@ func (x *IncidentMemoryWorkspace) String() string {
 func (*IncidentMemoryWorkspace) ProtoMessage() {}
 
 func (x *IncidentMemoryWorkspace) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[65]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6181,7 +6287,7 @@ func (x *IncidentMemoryWorkspace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use IncidentMemoryWorkspace.ProtoReflect.Descriptor instead.
 func (*IncidentMemoryWorkspace) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{65}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *IncidentMemoryWorkspace) GetCurrentCaseId() string {
@@ -6273,7 +6379,7 @@ type GetIncidentMemoryRequest struct {
 
 func (x *GetIncidentMemoryRequest) Reset() {
 	*x = GetIncidentMemoryRequest{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[66]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6285,7 +6391,7 @@ func (x *GetIncidentMemoryRequest) String() string {
 func (*GetIncidentMemoryRequest) ProtoMessage() {}
 
 func (x *GetIncidentMemoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[66]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6298,7 +6404,7 @@ func (x *GetIncidentMemoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIncidentMemoryRequest.ProtoReflect.Descriptor instead.
 func (*GetIncidentMemoryRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{66}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *GetIncidentMemoryRequest) GetNamespace() string {
@@ -6338,7 +6444,7 @@ type GetIncidentMemoryResponse struct {
 
 func (x *GetIncidentMemoryResponse) Reset() {
 	*x = GetIncidentMemoryResponse{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[67]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6350,7 +6456,7 @@ func (x *GetIncidentMemoryResponse) String() string {
 func (*GetIncidentMemoryResponse) ProtoMessage() {}
 
 func (x *GetIncidentMemoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[67]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6363,7 +6469,7 @@ func (x *GetIncidentMemoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetIncidentMemoryResponse.ProtoReflect.Descriptor instead.
 func (*GetIncidentMemoryResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{67}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetIncidentMemoryResponse) GetWorkspace() *IncidentMemoryWorkspace {
@@ -6391,7 +6497,7 @@ type InvestigationTemplateDraft struct {
 
 func (x *InvestigationTemplateDraft) Reset() {
 	*x = InvestigationTemplateDraft{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[68]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6403,7 +6509,7 @@ func (x *InvestigationTemplateDraft) String() string {
 func (*InvestigationTemplateDraft) ProtoMessage() {}
 
 func (x *InvestigationTemplateDraft) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[68]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6416,7 +6522,7 @@ func (x *InvestigationTemplateDraft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestigationTemplateDraft.ProtoReflect.Descriptor instead.
 func (*InvestigationTemplateDraft) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{68}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *InvestigationTemplateDraft) GetTemplateId() string {
@@ -6502,7 +6608,7 @@ type PromotePrecedentTemplateDraftRequest struct {
 
 func (x *PromotePrecedentTemplateDraftRequest) Reset() {
 	*x = PromotePrecedentTemplateDraftRequest{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[69]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6514,7 +6620,7 @@ func (x *PromotePrecedentTemplateDraftRequest) String() string {
 func (*PromotePrecedentTemplateDraftRequest) ProtoMessage() {}
 
 func (x *PromotePrecedentTemplateDraftRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[69]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6527,7 +6633,7 @@ func (x *PromotePrecedentTemplateDraftRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use PromotePrecedentTemplateDraftRequest.ProtoReflect.Descriptor instead.
 func (*PromotePrecedentTemplateDraftRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{69}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *PromotePrecedentTemplateDraftRequest) GetNamespace() string {
@@ -6574,7 +6680,7 @@ type PromotePrecedentTemplateDraftResponse struct {
 
 func (x *PromotePrecedentTemplateDraftResponse) Reset() {
 	*x = PromotePrecedentTemplateDraftResponse{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[70]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6586,7 +6692,7 @@ func (x *PromotePrecedentTemplateDraftResponse) String() string {
 func (*PromotePrecedentTemplateDraftResponse) ProtoMessage() {}
 
 func (x *PromotePrecedentTemplateDraftResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[70]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6599,7 +6705,7 @@ func (x *PromotePrecedentTemplateDraftResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use PromotePrecedentTemplateDraftResponse.ProtoReflect.Descriptor instead.
 func (*PromotePrecedentTemplateDraftResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{70}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *PromotePrecedentTemplateDraftResponse) GetDraft() *InvestigationTemplateDraft {
@@ -6623,7 +6729,7 @@ type DiscoveredSourceField struct {
 
 func (x *DiscoveredSourceField) Reset() {
 	*x = DiscoveredSourceField{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[71]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6635,7 +6741,7 @@ func (x *DiscoveredSourceField) String() string {
 func (*DiscoveredSourceField) ProtoMessage() {}
 
 func (x *DiscoveredSourceField) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[71]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6648,7 +6754,7 @@ func (x *DiscoveredSourceField) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoveredSourceField.ProtoReflect.Descriptor instead.
 func (*DiscoveredSourceField) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{71}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *DiscoveredSourceField) GetProvider() string {
@@ -6705,7 +6811,7 @@ type MissionRepairSuggestion struct {
 
 func (x *MissionRepairSuggestion) Reset() {
 	*x = MissionRepairSuggestion{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[72]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6717,7 +6823,7 @@ func (x *MissionRepairSuggestion) String() string {
 func (*MissionRepairSuggestion) ProtoMessage() {}
 
 func (x *MissionRepairSuggestion) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[72]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6730,7 +6836,7 @@ func (x *MissionRepairSuggestion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionRepairSuggestion.ProtoReflect.Descriptor instead.
 func (*MissionRepairSuggestion) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{72}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *MissionRepairSuggestion) GetIssueCode() string {
@@ -6778,7 +6884,7 @@ type MissionWidgetDraft struct {
 
 func (x *MissionWidgetDraft) Reset() {
 	*x = MissionWidgetDraft{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[73]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6790,7 +6896,7 @@ func (x *MissionWidgetDraft) String() string {
 func (*MissionWidgetDraft) ProtoMessage() {}
 
 func (x *MissionWidgetDraft) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[73]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6803,7 +6909,7 @@ func (x *MissionWidgetDraft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionWidgetDraft.ProtoReflect.Descriptor instead.
 func (*MissionWidgetDraft) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{73}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *MissionWidgetDraft) GetWidgetId() string {
@@ -6880,7 +6986,7 @@ type MissionEvaluationMetrics struct {
 
 func (x *MissionEvaluationMetrics) Reset() {
 	*x = MissionEvaluationMetrics{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[74]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6892,7 +6998,7 @@ func (x *MissionEvaluationMetrics) String() string {
 func (*MissionEvaluationMetrics) ProtoMessage() {}
 
 func (x *MissionEvaluationMetrics) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[74]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6905,7 +7011,7 @@ func (x *MissionEvaluationMetrics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionEvaluationMetrics.ProtoReflect.Descriptor instead.
 func (*MissionEvaluationMetrics) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{74}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *MissionEvaluationMetrics) GetCompletenessScore() float64 {
@@ -6949,7 +7055,7 @@ type MissionDashboardPlan struct {
 
 func (x *MissionDashboardPlan) Reset() {
 	*x = MissionDashboardPlan{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[75]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6961,7 +7067,7 @@ func (x *MissionDashboardPlan) String() string {
 func (*MissionDashboardPlan) ProtoMessage() {}
 
 func (x *MissionDashboardPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[75]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6974,7 +7080,7 @@ func (x *MissionDashboardPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MissionDashboardPlan.ProtoReflect.Descriptor instead.
 func (*MissionDashboardPlan) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{75}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *MissionDashboardPlan) GetPlanId() string {
@@ -7074,7 +7180,7 @@ type CompileMissionDashboardRequest struct {
 
 func (x *CompileMissionDashboardRequest) Reset() {
 	*x = CompileMissionDashboardRequest{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[76]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7086,7 +7192,7 @@ func (x *CompileMissionDashboardRequest) String() string {
 func (*CompileMissionDashboardRequest) ProtoMessage() {}
 
 func (x *CompileMissionDashboardRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[76]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7099,7 +7205,7 @@ func (x *CompileMissionDashboardRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompileMissionDashboardRequest.ProtoReflect.Descriptor instead.
 func (*CompileMissionDashboardRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{76}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *CompileMissionDashboardRequest) GetNamespace() string {
@@ -7146,7 +7252,7 @@ type CompileMissionDashboardResponse struct {
 
 func (x *CompileMissionDashboardResponse) Reset() {
 	*x = CompileMissionDashboardResponse{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[77]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7158,7 +7264,7 @@ func (x *CompileMissionDashboardResponse) String() string {
 func (*CompileMissionDashboardResponse) ProtoMessage() {}
 
 func (x *CompileMissionDashboardResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[77]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7171,7 +7277,7 @@ func (x *CompileMissionDashboardResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CompileMissionDashboardResponse.ProtoReflect.Descriptor instead.
 func (*CompileMissionDashboardResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{77}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *CompileMissionDashboardResponse) GetPlan() *MissionDashboardPlan {
@@ -7204,7 +7310,7 @@ type ResilienceRiskConcern struct {
 
 func (x *ResilienceRiskConcern) Reset() {
 	*x = ResilienceRiskConcern{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[78]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7216,7 +7322,7 @@ func (x *ResilienceRiskConcern) String() string {
 func (*ResilienceRiskConcern) ProtoMessage() {}
 
 func (x *ResilienceRiskConcern) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[78]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7229,7 +7335,7 @@ func (x *ResilienceRiskConcern) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResilienceRiskConcern.ProtoReflect.Descriptor instead.
 func (*ResilienceRiskConcern) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{78}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *ResilienceRiskConcern) GetConcernId() string {
@@ -7350,7 +7456,7 @@ type ResilienceEvaluationMetrics struct {
 
 func (x *ResilienceEvaluationMetrics) Reset() {
 	*x = ResilienceEvaluationMetrics{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[79]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7362,7 +7468,7 @@ func (x *ResilienceEvaluationMetrics) String() string {
 func (*ResilienceEvaluationMetrics) ProtoMessage() {}
 
 func (x *ResilienceEvaluationMetrics) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[79]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7375,7 +7481,7 @@ func (x *ResilienceEvaluationMetrics) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResilienceEvaluationMetrics.ProtoReflect.Descriptor instead.
 func (*ResilienceEvaluationMetrics) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{79}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *ResilienceEvaluationMetrics) GetEvaluatedScenarios() int32 {
@@ -7429,7 +7535,7 @@ type ResilienceRiskWorkspace struct {
 
 func (x *ResilienceRiskWorkspace) Reset() {
 	*x = ResilienceRiskWorkspace{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[80]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7441,7 +7547,7 @@ func (x *ResilienceRiskWorkspace) String() string {
 func (*ResilienceRiskWorkspace) ProtoMessage() {}
 
 func (x *ResilienceRiskWorkspace) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[80]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7454,7 +7560,7 @@ func (x *ResilienceRiskWorkspace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResilienceRiskWorkspace.ProtoReflect.Descriptor instead.
 func (*ResilienceRiskWorkspace) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{80}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *ResilienceRiskWorkspace) GetWorkspaceId() string {
@@ -7523,7 +7629,7 @@ type GetResilienceRiskWorkspaceRequest struct {
 
 func (x *GetResilienceRiskWorkspaceRequest) Reset() {
 	*x = GetResilienceRiskWorkspaceRequest{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[81]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7535,7 +7641,7 @@ func (x *GetResilienceRiskWorkspaceRequest) String() string {
 func (*GetResilienceRiskWorkspaceRequest) ProtoMessage() {}
 
 func (x *GetResilienceRiskWorkspaceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[81]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7548,7 +7654,7 @@ func (x *GetResilienceRiskWorkspaceRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetResilienceRiskWorkspaceRequest.ProtoReflect.Descriptor instead.
 func (*GetResilienceRiskWorkspaceRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{81}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *GetResilienceRiskWorkspaceRequest) GetNamespace() string {
@@ -7574,7 +7680,7 @@ type GetResilienceRiskWorkspaceResponse struct {
 
 func (x *GetResilienceRiskWorkspaceResponse) Reset() {
 	*x = GetResilienceRiskWorkspaceResponse{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[82]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7586,7 +7692,7 @@ func (x *GetResilienceRiskWorkspaceResponse) String() string {
 func (*GetResilienceRiskWorkspaceResponse) ProtoMessage() {}
 
 func (x *GetResilienceRiskWorkspaceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[82]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7599,7 +7705,7 @@ func (x *GetResilienceRiskWorkspaceResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetResilienceRiskWorkspaceResponse.ProtoReflect.Descriptor instead.
 func (*GetResilienceRiskWorkspaceResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{82}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *GetResilienceRiskWorkspaceResponse) GetWorkspace() *ResilienceRiskWorkspace {
@@ -7635,7 +7741,7 @@ type AIWorkloadSpan struct {
 
 func (x *AIWorkloadSpan) Reset() {
 	*x = AIWorkloadSpan{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[83]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7647,7 +7753,7 @@ func (x *AIWorkloadSpan) String() string {
 func (*AIWorkloadSpan) ProtoMessage() {}
 
 func (x *AIWorkloadSpan) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[83]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7660,7 +7766,7 @@ func (x *AIWorkloadSpan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIWorkloadSpan.ProtoReflect.Descriptor instead.
 func (*AIWorkloadSpan) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{83}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *AIWorkloadSpan) GetSpanId() string {
@@ -7807,7 +7913,7 @@ type AIWorkloadCohortComparison struct {
 
 func (x *AIWorkloadCohortComparison) Reset() {
 	*x = AIWorkloadCohortComparison{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[84]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7819,7 +7925,7 @@ func (x *AIWorkloadCohortComparison) String() string {
 func (*AIWorkloadCohortComparison) ProtoMessage() {}
 
 func (x *AIWorkloadCohortComparison) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[84]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7832,7 +7938,7 @@ func (x *AIWorkloadCohortComparison) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIWorkloadCohortComparison.ProtoReflect.Descriptor instead.
 func (*AIWorkloadCohortComparison) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{84}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *AIWorkloadCohortComparison) GetCohortLabel() string {
@@ -7918,7 +8024,7 @@ type AIWorkloadPrivacyPolicy struct {
 
 func (x *AIWorkloadPrivacyPolicy) Reset() {
 	*x = AIWorkloadPrivacyPolicy{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[85]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7930,7 +8036,7 @@ func (x *AIWorkloadPrivacyPolicy) String() string {
 func (*AIWorkloadPrivacyPolicy) ProtoMessage() {}
 
 func (x *AIWorkloadPrivacyPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[85]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7943,7 +8049,7 @@ func (x *AIWorkloadPrivacyPolicy) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIWorkloadPrivacyPolicy.ProtoReflect.Descriptor instead.
 func (*AIWorkloadPrivacyPolicy) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{85}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *AIWorkloadPrivacyPolicy) GetRawPromptsCaptured() bool {
@@ -8003,7 +8109,7 @@ type AIWorkloadTraceWorkspace struct {
 
 func (x *AIWorkloadTraceWorkspace) Reset() {
 	*x = AIWorkloadTraceWorkspace{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[86]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8015,7 +8121,7 @@ func (x *AIWorkloadTraceWorkspace) String() string {
 func (*AIWorkloadTraceWorkspace) ProtoMessage() {}
 
 func (x *AIWorkloadTraceWorkspace) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[86]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8028,7 +8134,7 @@ func (x *AIWorkloadTraceWorkspace) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AIWorkloadTraceWorkspace.ProtoReflect.Descriptor instead.
 func (*AIWorkloadTraceWorkspace) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{86}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *AIWorkloadTraceWorkspace) GetTraceId() string {
@@ -8139,7 +8245,7 @@ type GetAIWorkloadTraceFixtureRequest struct {
 
 func (x *GetAIWorkloadTraceFixtureRequest) Reset() {
 	*x = GetAIWorkloadTraceFixtureRequest{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[87]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8151,7 +8257,7 @@ func (x *GetAIWorkloadTraceFixtureRequest) String() string {
 func (*GetAIWorkloadTraceFixtureRequest) ProtoMessage() {}
 
 func (x *GetAIWorkloadTraceFixtureRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[87]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8164,7 +8270,7 @@ func (x *GetAIWorkloadTraceFixtureRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAIWorkloadTraceFixtureRequest.ProtoReflect.Descriptor instead.
 func (*GetAIWorkloadTraceFixtureRequest) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{87}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *GetAIWorkloadTraceFixtureRequest) GetNamespace() string {
@@ -8190,7 +8296,7 @@ type GetAIWorkloadTraceFixtureResponse struct {
 
 func (x *GetAIWorkloadTraceFixtureResponse) Reset() {
 	*x = GetAIWorkloadTraceFixtureResponse{}
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[88]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8202,7 +8308,7 @@ func (x *GetAIWorkloadTraceFixtureResponse) String() string {
 func (*GetAIWorkloadTraceFixtureResponse) ProtoMessage() {}
 
 func (x *GetAIWorkloadTraceFixtureResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[88]
+	mi := &file_paprika_intelligence_v1_intelligence_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8215,7 +8321,7 @@ func (x *GetAIWorkloadTraceFixtureResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetAIWorkloadTraceFixtureResponse.ProtoReflect.Descriptor instead.
 func (*GetAIWorkloadTraceFixtureResponse) Descriptor() ([]byte, []int) {
-	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{88}
+	return file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *GetAIWorkloadTraceFixtureResponse) GetWorkspace() *AIWorkloadTraceWorkspace {
@@ -8730,7 +8836,7 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\x10incident_case_id\x18\x03 \x01(\tR\x0eincidentCaseId\x12\x17\n" +
 	"\aplan_id\x18\x04 \x01(\tR\x06planId\"l\n" +
 	"\x1ePrepareRecoveryHandoffResponse\x12J\n" +
-	"\ahandoff\x18\x01 \x01(\v20.paprika.intelligence.v1.RecoveryHandoffContractR\ahandoff\"\xcb\x04\n" +
+	"\ahandoff\x18\x01 \x01(\v20.paprika.intelligence.v1.RecoveryHandoffContractR\ahandoff\"\x83\x05\n" +
 	"\x14SpecialistWorkStream\x12\x1b\n" +
 	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12\x1d\n" +
@@ -8749,7 +8855,9 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\x14uncertain_effect_ids\x18\r \x03(\tR\x12uncertainEffectIds\x12+\n" +
 	"\x11available_actions\x18\x0e \x03(\tR\x10availableActions\x12\f\n" +
 	"\x01x\x18\x0f \x01(\x01R\x01x\x12\f\n" +
-	"\x01y\x18\x10 \x01(\x01R\x01y\"\xd9\x03\n" +
+	"\x01y\x18\x10 \x01(\x01R\x01y\x12\x1c\n" +
+	"\tnamespace\x18\x11 \x01(\tR\tnamespace\x12\x18\n" +
+	"\aproject\x18\x12 \x01(\tR\aproject\"\xd9\x03\n" +
 	"\x15AgentEvidenceConflict\x12\x1f\n" +
 	"\vconflict_id\x18\x01 \x01(\tR\n" +
 	"conflictId\x12\x14\n" +
@@ -8806,7 +8914,7 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"conflictId\"\xc7\x01\n" +
 	"&CreateSamplingWindowComparisonResponse\x12T\n" +
 	"\x0ecreated_stream\x18\x01 \x01(\v2-.paprika.intelligence.v1.SpecialistWorkStreamR\rcreatedStream\x12G\n" +
-	"\x05board\x18\x02 \x01(\v21.paprika.intelligence.v1.AgentOpsSupervisionBoardR\x05board\"\xe4\x01\n" +
+	"\x05board\x18\x02 \x01(\v21.paprika.intelligence.v1.AgentOpsSupervisionBoardR\x05board\"\x83\x02\n" +
 	"\x14SteerAgentOpsRequest\x12\x1c\n" +
 	"\tnamespace\x18\x01 \x01(\tR\tnamespace\x12\x18\n" +
 	"\aproject\x18\x02 \x01(\tR\aproject\x12(\n" +
@@ -8814,9 +8922,17 @@ const file_paprika_intelligence_v1_intelligence_proto_rawDesc = "" +
 	"\x06action\x18\x04 \x01(\tR\x06action\x12\x1b\n" +
 	"\tstream_id\x18\x05 \x01(\tR\bstreamId\x12!\n" +
 	"\fextra_budget\x18\x06 \x01(\x05R\vextraBudget\x12\x12\n" +
-	"\x04note\x18\a \x01(\tR\x04note\"`\n" +
+	"\x04note\x18\a \x01(\tR\x04note\x12\x1d\n" +
+	"\n" +
+	"stream_ids\x18\b \x03(\tR\tstreamIds\"\x80\x01\n" +
+	"\x17AgentOpsSteeringOutcome\x12\x1b\n" +
+	"\tstream_id\x18\x01 \x01(\tR\bstreamId\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
+	"\achanged\x18\x03 \x01(\bR\achanged\x12\x18\n" +
+	"\amessage\x18\x04 \x01(\tR\amessage\"\xae\x01\n" +
 	"\x15SteerAgentOpsResponse\x12G\n" +
-	"\x05board\x18\x01 \x01(\v21.paprika.intelligence.v1.AgentOpsSupervisionBoardR\x05board\"\xf3\x05\n" +
+	"\x05board\x18\x01 \x01(\v21.paprika.intelligence.v1.AgentOpsSupervisionBoardR\x05board\x12L\n" +
+	"\boutcomes\x18\x02 \x03(\v20.paprika.intelligence.v1.AgentOpsSteeringOutcomeR\boutcomes\"\xf3\x05\n" +
 	"\x13PrecedentCaseRecord\x12\x17\n" +
 	"\acase_id\x18\x01 \x01(\tR\x06caseId\x12!\n" +
 	"\fcluster_name\x18\x02 \x01(\tR\vclusterName\x12 \n" +
@@ -9084,7 +9200,7 @@ func file_paprika_intelligence_v1_intelligence_proto_rawDescGZIP() []byte {
 	return file_paprika_intelligence_v1_intelligence_proto_rawDescData
 }
 
-var file_paprika_intelligence_v1_intelligence_proto_msgTypes = make([]protoimpl.MessageInfo, 92)
+var file_paprika_intelligence_v1_intelligence_proto_msgTypes = make([]protoimpl.MessageInfo, 93)
 var file_paprika_intelligence_v1_intelligence_proto_goTypes = []any{
 	(*IncidentScope)(nil),                               // 0: paprika.intelligence.v1.IncidentScope
 	(*IncidentTimelineEvent)(nil),                       // 1: paprika.intelligence.v1.IncidentTimelineEvent
@@ -9148,159 +9264,161 @@ var file_paprika_intelligence_v1_intelligence_proto_goTypes = []any{
 	(*CreateSamplingWindowComparisonRequest)(nil),       // 59: paprika.intelligence.v1.CreateSamplingWindowComparisonRequest
 	(*CreateSamplingWindowComparisonResponse)(nil),      // 60: paprika.intelligence.v1.CreateSamplingWindowComparisonResponse
 	(*SteerAgentOpsRequest)(nil),                        // 61: paprika.intelligence.v1.SteerAgentOpsRequest
-	(*SteerAgentOpsResponse)(nil),                       // 62: paprika.intelligence.v1.SteerAgentOpsResponse
-	(*PrecedentCaseRecord)(nil),                         // 63: paprika.intelligence.v1.PrecedentCaseRecord
-	(*IncidentMemoryQualityMetrics)(nil),                // 64: paprika.intelligence.v1.IncidentMemoryQualityMetrics
-	(*IncidentMemoryWorkspace)(nil),                     // 65: paprika.intelligence.v1.IncidentMemoryWorkspace
-	(*GetIncidentMemoryRequest)(nil),                    // 66: paprika.intelligence.v1.GetIncidentMemoryRequest
-	(*GetIncidentMemoryResponse)(nil),                   // 67: paprika.intelligence.v1.GetIncidentMemoryResponse
-	(*InvestigationTemplateDraft)(nil),                  // 68: paprika.intelligence.v1.InvestigationTemplateDraft
-	(*PromotePrecedentTemplateDraftRequest)(nil),        // 69: paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest
-	(*PromotePrecedentTemplateDraftResponse)(nil),       // 70: paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse
-	(*DiscoveredSourceField)(nil),                       // 71: paprika.intelligence.v1.DiscoveredSourceField
-	(*MissionRepairSuggestion)(nil),                     // 72: paprika.intelligence.v1.MissionRepairSuggestion
-	(*MissionWidgetDraft)(nil),                          // 73: paprika.intelligence.v1.MissionWidgetDraft
-	(*MissionEvaluationMetrics)(nil),                    // 74: paprika.intelligence.v1.MissionEvaluationMetrics
-	(*MissionDashboardPlan)(nil),                        // 75: paprika.intelligence.v1.MissionDashboardPlan
-	(*CompileMissionDashboardRequest)(nil),              // 76: paprika.intelligence.v1.CompileMissionDashboardRequest
-	(*CompileMissionDashboardResponse)(nil),             // 77: paprika.intelligence.v1.CompileMissionDashboardResponse
-	(*ResilienceRiskConcern)(nil),                       // 78: paprika.intelligence.v1.ResilienceRiskConcern
-	(*ResilienceEvaluationMetrics)(nil),                 // 79: paprika.intelligence.v1.ResilienceEvaluationMetrics
-	(*ResilienceRiskWorkspace)(nil),                     // 80: paprika.intelligence.v1.ResilienceRiskWorkspace
-	(*GetResilienceRiskWorkspaceRequest)(nil),           // 81: paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
-	(*GetResilienceRiskWorkspaceResponse)(nil),          // 82: paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
-	(*AIWorkloadSpan)(nil),                              // 83: paprika.intelligence.v1.AIWorkloadSpan
-	(*AIWorkloadCohortComparison)(nil),                  // 84: paprika.intelligence.v1.AIWorkloadCohortComparison
-	(*AIWorkloadPrivacyPolicy)(nil),                     // 85: paprika.intelligence.v1.AIWorkloadPrivacyPolicy
-	(*AIWorkloadTraceWorkspace)(nil),                    // 86: paprika.intelligence.v1.AIWorkloadTraceWorkspace
-	(*GetAIWorkloadTraceFixtureRequest)(nil),            // 87: paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
-	(*GetAIWorkloadTraceFixtureResponse)(nil),           // 88: paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
-	nil, // 89: paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
-	nil, // 90: paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
-	nil, // 91: paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
+	(*AgentOpsSteeringOutcome)(nil),                     // 62: paprika.intelligence.v1.AgentOpsSteeringOutcome
+	(*SteerAgentOpsResponse)(nil),                       // 63: paprika.intelligence.v1.SteerAgentOpsResponse
+	(*PrecedentCaseRecord)(nil),                         // 64: paprika.intelligence.v1.PrecedentCaseRecord
+	(*IncidentMemoryQualityMetrics)(nil),                // 65: paprika.intelligence.v1.IncidentMemoryQualityMetrics
+	(*IncidentMemoryWorkspace)(nil),                     // 66: paprika.intelligence.v1.IncidentMemoryWorkspace
+	(*GetIncidentMemoryRequest)(nil),                    // 67: paprika.intelligence.v1.GetIncidentMemoryRequest
+	(*GetIncidentMemoryResponse)(nil),                   // 68: paprika.intelligence.v1.GetIncidentMemoryResponse
+	(*InvestigationTemplateDraft)(nil),                  // 69: paprika.intelligence.v1.InvestigationTemplateDraft
+	(*PromotePrecedentTemplateDraftRequest)(nil),        // 70: paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest
+	(*PromotePrecedentTemplateDraftResponse)(nil),       // 71: paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse
+	(*DiscoveredSourceField)(nil),                       // 72: paprika.intelligence.v1.DiscoveredSourceField
+	(*MissionRepairSuggestion)(nil),                     // 73: paprika.intelligence.v1.MissionRepairSuggestion
+	(*MissionWidgetDraft)(nil),                          // 74: paprika.intelligence.v1.MissionWidgetDraft
+	(*MissionEvaluationMetrics)(nil),                    // 75: paprika.intelligence.v1.MissionEvaluationMetrics
+	(*MissionDashboardPlan)(nil),                        // 76: paprika.intelligence.v1.MissionDashboardPlan
+	(*CompileMissionDashboardRequest)(nil),              // 77: paprika.intelligence.v1.CompileMissionDashboardRequest
+	(*CompileMissionDashboardResponse)(nil),             // 78: paprika.intelligence.v1.CompileMissionDashboardResponse
+	(*ResilienceRiskConcern)(nil),                       // 79: paprika.intelligence.v1.ResilienceRiskConcern
+	(*ResilienceEvaluationMetrics)(nil),                 // 80: paprika.intelligence.v1.ResilienceEvaluationMetrics
+	(*ResilienceRiskWorkspace)(nil),                     // 81: paprika.intelligence.v1.ResilienceRiskWorkspace
+	(*GetResilienceRiskWorkspaceRequest)(nil),           // 82: paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
+	(*GetResilienceRiskWorkspaceResponse)(nil),          // 83: paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
+	(*AIWorkloadSpan)(nil),                              // 84: paprika.intelligence.v1.AIWorkloadSpan
+	(*AIWorkloadCohortComparison)(nil),                  // 85: paprika.intelligence.v1.AIWorkloadCohortComparison
+	(*AIWorkloadPrivacyPolicy)(nil),                     // 86: paprika.intelligence.v1.AIWorkloadPrivacyPolicy
+	(*AIWorkloadTraceWorkspace)(nil),                    // 87: paprika.intelligence.v1.AIWorkloadTraceWorkspace
+	(*GetAIWorkloadTraceFixtureRequest)(nil),            // 88: paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
+	(*GetAIWorkloadTraceFixtureResponse)(nil),           // 89: paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
+	nil, // 90: paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
+	nil, // 91: paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
+	nil, // 92: paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
 }
 var file_paprika_intelligence_v1_intelligence_proto_depIdxs = []int32{
-	2,  // 0: paprika.intelligence.v1.TraceEvidenceDetail.segments:type_name -> paprika.intelligence.v1.TraceSegment
-	4,  // 1: paprika.intelligence.v1.ConfigDiffEvidenceDetail.entries:type_name -> paprika.intelligence.v1.ConfigDiffEntry
-	6,  // 2: paprika.intelligence.v1.CohortComparisonDetail.cohorts:type_name -> paprika.intelligence.v1.CohortMetricReading
-	3,  // 3: paprika.intelligence.v1.IncidentEvidenceRef.trace:type_name -> paprika.intelligence.v1.TraceEvidenceDetail
-	5,  // 4: paprika.intelligence.v1.IncidentEvidenceRef.config_diff:type_name -> paprika.intelligence.v1.ConfigDiffEvidenceDetail
-	7,  // 5: paprika.intelligence.v1.IncidentEvidenceRef.cohort_comparison:type_name -> paprika.intelligence.v1.CohortComparisonDetail
-	8,  // 6: paprika.intelligence.v1.IncidentEvidenceRef.query_receipt:type_name -> paprika.intelligence.v1.QueryReceiptDetail
-	0,  // 7: paprika.intelligence.v1.DiscriminatingTestSpec.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
-	89, // 8: paprika.intelligence.v1.DiscriminatingTestSpec.inputs:type_name -> paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
-	0,  // 9: paprika.intelligence.v1.HypothesisTestExecution.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
-	12, // 10: paprika.intelligence.v1.Hypothesis.missing_evidence:type_name -> paprika.intelligence.v1.MissingEvidenceItem
-	13, // 11: paprika.intelligence.v1.Hypothesis.next_discriminating_test:type_name -> paprika.intelligence.v1.DiscriminatingTestSpec
-	14, // 12: paprika.intelligence.v1.Hypothesis.test_executions:type_name -> paprika.intelligence.v1.HypothesisTestExecution
-	16, // 13: paprika.intelligence.v1.HypothesisRevision.hypothesis_states:type_name -> paprika.intelligence.v1.HypothesisRevisionSnapshot
-	0,  // 14: paprika.intelligence.v1.IncidentCaseSummary.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	0,  // 15: paprika.intelligence.v1.IncidentCaseDetail.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	1,  // 16: paprika.intelligence.v1.IncidentCaseDetail.timeline:type_name -> paprika.intelligence.v1.IncidentTimelineEvent
-	9,  // 17: paprika.intelligence.v1.IncidentCaseDetail.evidence:type_name -> paprika.intelligence.v1.IncidentEvidenceRef
-	10, // 18: paprika.intelligence.v1.IncidentCaseDetail.canvas_nodes:type_name -> paprika.intelligence.v1.EvidenceCanvasNode
-	11, // 19: paprika.intelligence.v1.IncidentCaseDetail.canvas_edges:type_name -> paprika.intelligence.v1.EvidenceCanvasEdge
-	15, // 20: paprika.intelligence.v1.IncidentCaseDetail.hypotheses:type_name -> paprika.intelligence.v1.Hypothesis
-	17, // 21: paprika.intelligence.v1.IncidentCaseDetail.revisions:type_name -> paprika.intelligence.v1.HypothesisRevision
-	18, // 22: paprika.intelligence.v1.ListIncidentCasesResponse.cases:type_name -> paprika.intelligence.v1.IncidentCaseSummary
-	19, // 23: paprika.intelligence.v1.GetIncidentCaseResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
-	19, // 24: paprika.intelligence.v1.UpsertIncidentCaseRequest.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
-	19, // 25: paprika.intelligence.v1.UpsertIncidentCaseResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
-	0,  // 26: paprika.intelligence.v1.DispatchHypothesisTestRequest.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
-	14, // 27: paprika.intelligence.v1.DispatchHypothesisTestResponse.execution:type_name -> paprika.intelligence.v1.HypothesisTestExecution
-	19, // 28: paprika.intelligence.v1.DispatchHypothesisTestResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
-	9,  // 29: paprika.intelligence.v1.RecordHypothesisTestOutcomeRequest.produced_evidence:type_name -> paprika.intelligence.v1.IncidentEvidenceRef
-	14, // 30: paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse.execution:type_name -> paprika.intelligence.v1.HypothesisTestExecution
-	19, // 31: paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
-	19, // 32: paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse.fixture_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
-	31, // 33: paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse.metrics:type_name -> paprika.intelligence.v1.IncidentQualityMetrics
-	30, // 34: paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse.findings:type_name -> paprika.intelligence.v1.IncidentQualityFinding
-	34, // 35: paprika.intelligence.v1.AtlasServiceNode.cohorts:type_name -> paprika.intelligence.v1.AtlasRevisionCohort
-	0,  // 36: paprika.intelligence.v1.TemporalSystemAtlas.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	35, // 37: paprika.intelligence.v1.TemporalSystemAtlas.nodes:type_name -> paprika.intelligence.v1.AtlasServiceNode
-	36, // 38: paprika.intelligence.v1.TemporalSystemAtlas.edges:type_name -> paprika.intelligence.v1.AtlasDependencyEdge
-	37, // 39: paprika.intelligence.v1.TemporalSystemAtlas.time_markers:type_name -> paprika.intelligence.v1.AtlasTimeLensMarker
-	38, // 40: paprika.intelligence.v1.TemporalSystemAtlas.before_after_comparison:type_name -> paprika.intelligence.v1.AtlasWindowComparison
-	39, // 41: paprika.intelligence.v1.GetTemporalSystemAtlasResponse.atlas:type_name -> paprika.intelligence.v1.TemporalSystemAtlas
-	42, // 42: paprika.intelligence.v1.RecoveryCandidatePlan.target:type_name -> paprika.intelligence.v1.RecoveryTargetIdentity
-	43, // 43: paprika.intelligence.v1.RecoveryCandidatePlan.manifest_diff:type_name -> paprika.intelligence.v1.RecoveryManifestDiffLine
-	44, // 44: paprika.intelligence.v1.RecoveryCandidatePlan.assumptions:type_name -> paprika.intelligence.v1.RecoveryAssumption
-	0,  // 45: paprika.intelligence.v1.RecoveryRehearsalWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	90, // 46: paprika.intelligence.v1.RecoveryRehearsalWorkspace.observed_summary:type_name -> paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
-	45, // 47: paprika.intelligence.v1.RecoveryRehearsalWorkspace.candidates:type_name -> paprika.intelligence.v1.RecoveryCandidatePlan
-	46, // 48: paprika.intelligence.v1.RecoveryRehearsalWorkspace.fixture_scenario_checks:type_name -> paprika.intelligence.v1.RecoveryScenarioCheckResult
-	47, // 49: paprika.intelligence.v1.GetRecoveryRehearsalResponse.workspace:type_name -> paprika.intelligence.v1.RecoveryRehearsalWorkspace
-	42, // 50: paprika.intelligence.v1.RecoveryHandoffContract.target:type_name -> paprika.intelligence.v1.RecoveryTargetIdentity
-	50, // 51: paprika.intelligence.v1.PrepareRecoveryHandoffResponse.handoff:type_name -> paprika.intelligence.v1.RecoveryHandoffContract
-	0,  // 52: paprika.intelligence.v1.AgentOpsSupervisionBoard.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	53, // 53: paprika.intelligence.v1.AgentOpsSupervisionBoard.streams:type_name -> paprika.intelligence.v1.SpecialistWorkStream
-	54, // 54: paprika.intelligence.v1.AgentOpsSupervisionBoard.conflicts:type_name -> paprika.intelligence.v1.AgentEvidenceConflict
-	55, // 55: paprika.intelligence.v1.AgentOpsSupervisionBoard.evaluation:type_name -> paprika.intelligence.v1.AgentOpsEvaluationMetrics
-	56, // 56: paprika.intelligence.v1.GetAgentOpsBoardResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
-	53, // 57: paprika.intelligence.v1.CreateSamplingWindowComparisonResponse.created_stream:type_name -> paprika.intelligence.v1.SpecialistWorkStream
-	56, // 58: paprika.intelligence.v1.CreateSamplingWindowComparisonResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
-	56, // 59: paprika.intelligence.v1.SteerAgentOpsResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
-	0,  // 60: paprika.intelligence.v1.IncidentMemoryWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	91, // 61: paprika.intelligence.v1.IncidentMemoryWorkspace.cluster_counts:type_name -> paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
-	63, // 62: paprika.intelligence.v1.IncidentMemoryWorkspace.current_fingerprint:type_name -> paprika.intelligence.v1.PrecedentCaseRecord
-	63, // 63: paprika.intelligence.v1.IncidentMemoryWorkspace.retrieved_precedents:type_name -> paprika.intelligence.v1.PrecedentCaseRecord
-	64, // 64: paprika.intelligence.v1.IncidentMemoryWorkspace.quality:type_name -> paprika.intelligence.v1.IncidentMemoryQualityMetrics
-	65, // 65: paprika.intelligence.v1.GetIncidentMemoryResponse.workspace:type_name -> paprika.intelligence.v1.IncidentMemoryWorkspace
-	68, // 66: paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse.draft:type_name -> paprika.intelligence.v1.InvestigationTemplateDraft
-	0,  // 67: paprika.intelligence.v1.MissionDashboardPlan.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	71, // 68: paprika.intelligence.v1.MissionDashboardPlan.discovered_fields:type_name -> paprika.intelligence.v1.DiscoveredSourceField
-	73, // 69: paprika.intelligence.v1.MissionDashboardPlan.widgets:type_name -> paprika.intelligence.v1.MissionWidgetDraft
-	72, // 70: paprika.intelligence.v1.MissionDashboardPlan.repairs:type_name -> paprika.intelligence.v1.MissionRepairSuggestion
-	74, // 71: paprika.intelligence.v1.MissionDashboardPlan.evaluation:type_name -> paprika.intelligence.v1.MissionEvaluationMetrics
-	75, // 72: paprika.intelligence.v1.CompileMissionDashboardResponse.plan:type_name -> paprika.intelligence.v1.MissionDashboardPlan
-	0,  // 73: paprika.intelligence.v1.ResilienceRiskWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	78, // 74: paprika.intelligence.v1.ResilienceRiskWorkspace.concerns:type_name -> paprika.intelligence.v1.ResilienceRiskConcern
-	79, // 75: paprika.intelligence.v1.ResilienceRiskWorkspace.evaluation:type_name -> paprika.intelligence.v1.ResilienceEvaluationMetrics
-	80, // 76: paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse.workspace:type_name -> paprika.intelligence.v1.ResilienceRiskWorkspace
-	0,  // 77: paprika.intelligence.v1.AIWorkloadTraceWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
-	83, // 78: paprika.intelligence.v1.AIWorkloadTraceWorkspace.spans:type_name -> paprika.intelligence.v1.AIWorkloadSpan
-	84, // 79: paprika.intelligence.v1.AIWorkloadTraceWorkspace.cohort_comparisons:type_name -> paprika.intelligence.v1.AIWorkloadCohortComparison
-	85, // 80: paprika.intelligence.v1.AIWorkloadTraceWorkspace.privacy_policy:type_name -> paprika.intelligence.v1.AIWorkloadPrivacyPolicy
-	86, // 81: paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse.workspace:type_name -> paprika.intelligence.v1.AIWorkloadTraceWorkspace
-	20, // 82: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:input_type -> paprika.intelligence.v1.ListIncidentCasesRequest
-	22, // 83: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:input_type -> paprika.intelligence.v1.GetIncidentCaseRequest
-	24, // 84: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:input_type -> paprika.intelligence.v1.UpsertIncidentCaseRequest
-	26, // 85: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:input_type -> paprika.intelligence.v1.DispatchHypothesisTestRequest
-	28, // 86: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:input_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeRequest
-	32, // 87: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:input_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureRequest
-	40, // 88: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:input_type -> paprika.intelligence.v1.GetTemporalSystemAtlasRequest
-	48, // 89: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:input_type -> paprika.intelligence.v1.GetRecoveryRehearsalRequest
-	51, // 90: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:input_type -> paprika.intelligence.v1.PrepareRecoveryHandoffRequest
-	57, // 91: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:input_type -> paprika.intelligence.v1.GetAgentOpsBoardRequest
-	59, // 92: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:input_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonRequest
-	61, // 93: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:input_type -> paprika.intelligence.v1.SteerAgentOpsRequest
-	66, // 94: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:input_type -> paprika.intelligence.v1.GetIncidentMemoryRequest
-	69, // 95: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:input_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest
-	76, // 96: paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard:input_type -> paprika.intelligence.v1.CompileMissionDashboardRequest
-	81, // 97: paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace:input_type -> paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
-	87, // 98: paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture:input_type -> paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
-	21, // 99: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:output_type -> paprika.intelligence.v1.ListIncidentCasesResponse
-	23, // 100: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:output_type -> paprika.intelligence.v1.GetIncidentCaseResponse
-	25, // 101: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:output_type -> paprika.intelligence.v1.UpsertIncidentCaseResponse
-	27, // 102: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:output_type -> paprika.intelligence.v1.DispatchHypothesisTestResponse
-	29, // 103: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:output_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse
-	33, // 104: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:output_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse
-	41, // 105: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:output_type -> paprika.intelligence.v1.GetTemporalSystemAtlasResponse
-	49, // 106: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:output_type -> paprika.intelligence.v1.GetRecoveryRehearsalResponse
-	52, // 107: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:output_type -> paprika.intelligence.v1.PrepareRecoveryHandoffResponse
-	58, // 108: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:output_type -> paprika.intelligence.v1.GetAgentOpsBoardResponse
-	60, // 109: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:output_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonResponse
-	62, // 110: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:output_type -> paprika.intelligence.v1.SteerAgentOpsResponse
-	67, // 111: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:output_type -> paprika.intelligence.v1.GetIncidentMemoryResponse
-	70, // 112: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:output_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse
-	77, // 113: paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard:output_type -> paprika.intelligence.v1.CompileMissionDashboardResponse
-	82, // 114: paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace:output_type -> paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
-	88, // 115: paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture:output_type -> paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
-	99, // [99:116] is the sub-list for method output_type
-	82, // [82:99] is the sub-list for method input_type
-	82, // [82:82] is the sub-list for extension type_name
-	82, // [82:82] is the sub-list for extension extendee
-	0,  // [0:82] is the sub-list for field type_name
+	2,   // 0: paprika.intelligence.v1.TraceEvidenceDetail.segments:type_name -> paprika.intelligence.v1.TraceSegment
+	4,   // 1: paprika.intelligence.v1.ConfigDiffEvidenceDetail.entries:type_name -> paprika.intelligence.v1.ConfigDiffEntry
+	6,   // 2: paprika.intelligence.v1.CohortComparisonDetail.cohorts:type_name -> paprika.intelligence.v1.CohortMetricReading
+	3,   // 3: paprika.intelligence.v1.IncidentEvidenceRef.trace:type_name -> paprika.intelligence.v1.TraceEvidenceDetail
+	5,   // 4: paprika.intelligence.v1.IncidentEvidenceRef.config_diff:type_name -> paprika.intelligence.v1.ConfigDiffEvidenceDetail
+	7,   // 5: paprika.intelligence.v1.IncidentEvidenceRef.cohort_comparison:type_name -> paprika.intelligence.v1.CohortComparisonDetail
+	8,   // 6: paprika.intelligence.v1.IncidentEvidenceRef.query_receipt:type_name -> paprika.intelligence.v1.QueryReceiptDetail
+	0,   // 7: paprika.intelligence.v1.DiscriminatingTestSpec.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
+	90,  // 8: paprika.intelligence.v1.DiscriminatingTestSpec.inputs:type_name -> paprika.intelligence.v1.DiscriminatingTestSpec.InputsEntry
+	0,   // 9: paprika.intelligence.v1.HypothesisTestExecution.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
+	12,  // 10: paprika.intelligence.v1.Hypothesis.missing_evidence:type_name -> paprika.intelligence.v1.MissingEvidenceItem
+	13,  // 11: paprika.intelligence.v1.Hypothesis.next_discriminating_test:type_name -> paprika.intelligence.v1.DiscriminatingTestSpec
+	14,  // 12: paprika.intelligence.v1.Hypothesis.test_executions:type_name -> paprika.intelligence.v1.HypothesisTestExecution
+	16,  // 13: paprika.intelligence.v1.HypothesisRevision.hypothesis_states:type_name -> paprika.intelligence.v1.HypothesisRevisionSnapshot
+	0,   // 14: paprika.intelligence.v1.IncidentCaseSummary.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	0,   // 15: paprika.intelligence.v1.IncidentCaseDetail.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	1,   // 16: paprika.intelligence.v1.IncidentCaseDetail.timeline:type_name -> paprika.intelligence.v1.IncidentTimelineEvent
+	9,   // 17: paprika.intelligence.v1.IncidentCaseDetail.evidence:type_name -> paprika.intelligence.v1.IncidentEvidenceRef
+	10,  // 18: paprika.intelligence.v1.IncidentCaseDetail.canvas_nodes:type_name -> paprika.intelligence.v1.EvidenceCanvasNode
+	11,  // 19: paprika.intelligence.v1.IncidentCaseDetail.canvas_edges:type_name -> paprika.intelligence.v1.EvidenceCanvasEdge
+	15,  // 20: paprika.intelligence.v1.IncidentCaseDetail.hypotheses:type_name -> paprika.intelligence.v1.Hypothesis
+	17,  // 21: paprika.intelligence.v1.IncidentCaseDetail.revisions:type_name -> paprika.intelligence.v1.HypothesisRevision
+	18,  // 22: paprika.intelligence.v1.ListIncidentCasesResponse.cases:type_name -> paprika.intelligence.v1.IncidentCaseSummary
+	19,  // 23: paprika.intelligence.v1.GetIncidentCaseResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
+	19,  // 24: paprika.intelligence.v1.UpsertIncidentCaseRequest.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
+	19,  // 25: paprika.intelligence.v1.UpsertIncidentCaseResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
+	0,   // 26: paprika.intelligence.v1.DispatchHypothesisTestRequest.target_scope:type_name -> paprika.intelligence.v1.IncidentScope
+	14,  // 27: paprika.intelligence.v1.DispatchHypothesisTestResponse.execution:type_name -> paprika.intelligence.v1.HypothesisTestExecution
+	19,  // 28: paprika.intelligence.v1.DispatchHypothesisTestResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
+	9,   // 29: paprika.intelligence.v1.RecordHypothesisTestOutcomeRequest.produced_evidence:type_name -> paprika.intelligence.v1.IncidentEvidenceRef
+	14,  // 30: paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse.execution:type_name -> paprika.intelligence.v1.HypothesisTestExecution
+	19,  // 31: paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse.incident_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
+	19,  // 32: paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse.fixture_case:type_name -> paprika.intelligence.v1.IncidentCaseDetail
+	31,  // 33: paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse.metrics:type_name -> paprika.intelligence.v1.IncidentQualityMetrics
+	30,  // 34: paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse.findings:type_name -> paprika.intelligence.v1.IncidentQualityFinding
+	34,  // 35: paprika.intelligence.v1.AtlasServiceNode.cohorts:type_name -> paprika.intelligence.v1.AtlasRevisionCohort
+	0,   // 36: paprika.intelligence.v1.TemporalSystemAtlas.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	35,  // 37: paprika.intelligence.v1.TemporalSystemAtlas.nodes:type_name -> paprika.intelligence.v1.AtlasServiceNode
+	36,  // 38: paprika.intelligence.v1.TemporalSystemAtlas.edges:type_name -> paprika.intelligence.v1.AtlasDependencyEdge
+	37,  // 39: paprika.intelligence.v1.TemporalSystemAtlas.time_markers:type_name -> paprika.intelligence.v1.AtlasTimeLensMarker
+	38,  // 40: paprika.intelligence.v1.TemporalSystemAtlas.before_after_comparison:type_name -> paprika.intelligence.v1.AtlasWindowComparison
+	39,  // 41: paprika.intelligence.v1.GetTemporalSystemAtlasResponse.atlas:type_name -> paprika.intelligence.v1.TemporalSystemAtlas
+	42,  // 42: paprika.intelligence.v1.RecoveryCandidatePlan.target:type_name -> paprika.intelligence.v1.RecoveryTargetIdentity
+	43,  // 43: paprika.intelligence.v1.RecoveryCandidatePlan.manifest_diff:type_name -> paprika.intelligence.v1.RecoveryManifestDiffLine
+	44,  // 44: paprika.intelligence.v1.RecoveryCandidatePlan.assumptions:type_name -> paprika.intelligence.v1.RecoveryAssumption
+	0,   // 45: paprika.intelligence.v1.RecoveryRehearsalWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	91,  // 46: paprika.intelligence.v1.RecoveryRehearsalWorkspace.observed_summary:type_name -> paprika.intelligence.v1.RecoveryRehearsalWorkspace.ObservedSummaryEntry
+	45,  // 47: paprika.intelligence.v1.RecoveryRehearsalWorkspace.candidates:type_name -> paprika.intelligence.v1.RecoveryCandidatePlan
+	46,  // 48: paprika.intelligence.v1.RecoveryRehearsalWorkspace.fixture_scenario_checks:type_name -> paprika.intelligence.v1.RecoveryScenarioCheckResult
+	47,  // 49: paprika.intelligence.v1.GetRecoveryRehearsalResponse.workspace:type_name -> paprika.intelligence.v1.RecoveryRehearsalWorkspace
+	42,  // 50: paprika.intelligence.v1.RecoveryHandoffContract.target:type_name -> paprika.intelligence.v1.RecoveryTargetIdentity
+	50,  // 51: paprika.intelligence.v1.PrepareRecoveryHandoffResponse.handoff:type_name -> paprika.intelligence.v1.RecoveryHandoffContract
+	0,   // 52: paprika.intelligence.v1.AgentOpsSupervisionBoard.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	53,  // 53: paprika.intelligence.v1.AgentOpsSupervisionBoard.streams:type_name -> paprika.intelligence.v1.SpecialistWorkStream
+	54,  // 54: paprika.intelligence.v1.AgentOpsSupervisionBoard.conflicts:type_name -> paprika.intelligence.v1.AgentEvidenceConflict
+	55,  // 55: paprika.intelligence.v1.AgentOpsSupervisionBoard.evaluation:type_name -> paprika.intelligence.v1.AgentOpsEvaluationMetrics
+	56,  // 56: paprika.intelligence.v1.GetAgentOpsBoardResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
+	53,  // 57: paprika.intelligence.v1.CreateSamplingWindowComparisonResponse.created_stream:type_name -> paprika.intelligence.v1.SpecialistWorkStream
+	56,  // 58: paprika.intelligence.v1.CreateSamplingWindowComparisonResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
+	56,  // 59: paprika.intelligence.v1.SteerAgentOpsResponse.board:type_name -> paprika.intelligence.v1.AgentOpsSupervisionBoard
+	62,  // 60: paprika.intelligence.v1.SteerAgentOpsResponse.outcomes:type_name -> paprika.intelligence.v1.AgentOpsSteeringOutcome
+	0,   // 61: paprika.intelligence.v1.IncidentMemoryWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	92,  // 62: paprika.intelligence.v1.IncidentMemoryWorkspace.cluster_counts:type_name -> paprika.intelligence.v1.IncidentMemoryWorkspace.ClusterCountsEntry
+	64,  // 63: paprika.intelligence.v1.IncidentMemoryWorkspace.current_fingerprint:type_name -> paprika.intelligence.v1.PrecedentCaseRecord
+	64,  // 64: paprika.intelligence.v1.IncidentMemoryWorkspace.retrieved_precedents:type_name -> paprika.intelligence.v1.PrecedentCaseRecord
+	65,  // 65: paprika.intelligence.v1.IncidentMemoryWorkspace.quality:type_name -> paprika.intelligence.v1.IncidentMemoryQualityMetrics
+	66,  // 66: paprika.intelligence.v1.GetIncidentMemoryResponse.workspace:type_name -> paprika.intelligence.v1.IncidentMemoryWorkspace
+	69,  // 67: paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse.draft:type_name -> paprika.intelligence.v1.InvestigationTemplateDraft
+	0,   // 68: paprika.intelligence.v1.MissionDashboardPlan.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	72,  // 69: paprika.intelligence.v1.MissionDashboardPlan.discovered_fields:type_name -> paprika.intelligence.v1.DiscoveredSourceField
+	74,  // 70: paprika.intelligence.v1.MissionDashboardPlan.widgets:type_name -> paprika.intelligence.v1.MissionWidgetDraft
+	73,  // 71: paprika.intelligence.v1.MissionDashboardPlan.repairs:type_name -> paprika.intelligence.v1.MissionRepairSuggestion
+	75,  // 72: paprika.intelligence.v1.MissionDashboardPlan.evaluation:type_name -> paprika.intelligence.v1.MissionEvaluationMetrics
+	76,  // 73: paprika.intelligence.v1.CompileMissionDashboardResponse.plan:type_name -> paprika.intelligence.v1.MissionDashboardPlan
+	0,   // 74: paprika.intelligence.v1.ResilienceRiskWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	79,  // 75: paprika.intelligence.v1.ResilienceRiskWorkspace.concerns:type_name -> paprika.intelligence.v1.ResilienceRiskConcern
+	80,  // 76: paprika.intelligence.v1.ResilienceRiskWorkspace.evaluation:type_name -> paprika.intelligence.v1.ResilienceEvaluationMetrics
+	81,  // 77: paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse.workspace:type_name -> paprika.intelligence.v1.ResilienceRiskWorkspace
+	0,   // 78: paprika.intelligence.v1.AIWorkloadTraceWorkspace.scope:type_name -> paprika.intelligence.v1.IncidentScope
+	84,  // 79: paprika.intelligence.v1.AIWorkloadTraceWorkspace.spans:type_name -> paprika.intelligence.v1.AIWorkloadSpan
+	85,  // 80: paprika.intelligence.v1.AIWorkloadTraceWorkspace.cohort_comparisons:type_name -> paprika.intelligence.v1.AIWorkloadCohortComparison
+	86,  // 81: paprika.intelligence.v1.AIWorkloadTraceWorkspace.privacy_policy:type_name -> paprika.intelligence.v1.AIWorkloadPrivacyPolicy
+	87,  // 82: paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse.workspace:type_name -> paprika.intelligence.v1.AIWorkloadTraceWorkspace
+	20,  // 83: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:input_type -> paprika.intelligence.v1.ListIncidentCasesRequest
+	22,  // 84: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:input_type -> paprika.intelligence.v1.GetIncidentCaseRequest
+	24,  // 85: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:input_type -> paprika.intelligence.v1.UpsertIncidentCaseRequest
+	26,  // 86: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:input_type -> paprika.intelligence.v1.DispatchHypothesisTestRequest
+	28,  // 87: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:input_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeRequest
+	32,  // 88: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:input_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureRequest
+	40,  // 89: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:input_type -> paprika.intelligence.v1.GetTemporalSystemAtlasRequest
+	48,  // 90: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:input_type -> paprika.intelligence.v1.GetRecoveryRehearsalRequest
+	51,  // 91: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:input_type -> paprika.intelligence.v1.PrepareRecoveryHandoffRequest
+	57,  // 92: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:input_type -> paprika.intelligence.v1.GetAgentOpsBoardRequest
+	59,  // 93: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:input_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonRequest
+	61,  // 94: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:input_type -> paprika.intelligence.v1.SteerAgentOpsRequest
+	67,  // 95: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:input_type -> paprika.intelligence.v1.GetIncidentMemoryRequest
+	70,  // 96: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:input_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftRequest
+	77,  // 97: paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard:input_type -> paprika.intelligence.v1.CompileMissionDashboardRequest
+	82,  // 98: paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace:input_type -> paprika.intelligence.v1.GetResilienceRiskWorkspaceRequest
+	88,  // 99: paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture:input_type -> paprika.intelligence.v1.GetAIWorkloadTraceFixtureRequest
+	21,  // 100: paprika.intelligence.v1.IntelligenceService.ListIncidentCases:output_type -> paprika.intelligence.v1.ListIncidentCasesResponse
+	23,  // 101: paprika.intelligence.v1.IntelligenceService.GetIncidentCase:output_type -> paprika.intelligence.v1.GetIncidentCaseResponse
+	25,  // 102: paprika.intelligence.v1.IntelligenceService.UpsertIncidentCase:output_type -> paprika.intelligence.v1.UpsertIncidentCaseResponse
+	27,  // 103: paprika.intelligence.v1.IntelligenceService.DispatchHypothesisTest:output_type -> paprika.intelligence.v1.DispatchHypothesisTestResponse
+	29,  // 104: paprika.intelligence.v1.IntelligenceService.RecordHypothesisTestOutcome:output_type -> paprika.intelligence.v1.RecordHypothesisTestOutcomeResponse
+	33,  // 105: paprika.intelligence.v1.IntelligenceService.EvaluateIncidentIntelligenceFixture:output_type -> paprika.intelligence.v1.EvaluateIncidentIntelligenceFixtureResponse
+	41,  // 106: paprika.intelligence.v1.IntelligenceService.GetTemporalSystemAtlas:output_type -> paprika.intelligence.v1.GetTemporalSystemAtlasResponse
+	49,  // 107: paprika.intelligence.v1.IntelligenceService.GetRecoveryRehearsal:output_type -> paprika.intelligence.v1.GetRecoveryRehearsalResponse
+	52,  // 108: paprika.intelligence.v1.IntelligenceService.PrepareRecoveryHandoff:output_type -> paprika.intelligence.v1.PrepareRecoveryHandoffResponse
+	58,  // 109: paprika.intelligence.v1.IntelligenceService.GetAgentOpsBoard:output_type -> paprika.intelligence.v1.GetAgentOpsBoardResponse
+	60,  // 110: paprika.intelligence.v1.IntelligenceService.CreateSamplingWindowComparison:output_type -> paprika.intelligence.v1.CreateSamplingWindowComparisonResponse
+	63,  // 111: paprika.intelligence.v1.IntelligenceService.SteerAgentOps:output_type -> paprika.intelligence.v1.SteerAgentOpsResponse
+	68,  // 112: paprika.intelligence.v1.IntelligenceService.GetIncidentMemory:output_type -> paprika.intelligence.v1.GetIncidentMemoryResponse
+	71,  // 113: paprika.intelligence.v1.IntelligenceService.PromotePrecedentTemplateDraft:output_type -> paprika.intelligence.v1.PromotePrecedentTemplateDraftResponse
+	78,  // 114: paprika.intelligence.v1.IntelligenceService.CompileMissionDashboard:output_type -> paprika.intelligence.v1.CompileMissionDashboardResponse
+	83,  // 115: paprika.intelligence.v1.IntelligenceService.GetResilienceRiskWorkspace:output_type -> paprika.intelligence.v1.GetResilienceRiskWorkspaceResponse
+	89,  // 116: paprika.intelligence.v1.IntelligenceService.GetAIWorkloadTraceFixture:output_type -> paprika.intelligence.v1.GetAIWorkloadTraceFixtureResponse
+	100, // [100:117] is the sub-list for method output_type
+	83,  // [83:100] is the sub-list for method input_type
+	83,  // [83:83] is the sub-list for extension type_name
+	83,  // [83:83] is the sub-list for extension extendee
+	0,   // [0:83] is the sub-list for field type_name
 }
 
 func init() { file_paprika_intelligence_v1_intelligence_proto_init() }
@@ -9314,7 +9432,7 @@ func file_paprika_intelligence_v1_intelligence_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_paprika_intelligence_v1_intelligence_proto_rawDesc), len(file_paprika_intelligence_v1_intelligence_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   92,
+			NumMessages:   93,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

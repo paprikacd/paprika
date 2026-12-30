@@ -887,6 +887,8 @@ export const SpecialistWorkStream = /*@__PURE__*/ proto3.makeMessageType(
     { no: 14, name: "available_actions", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
     { no: 15, name: "x", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
     { no: 16, name: "y", kind: "scalar", T: 1 /* ScalarType.DOUBLE */ },
+    { no: 17, name: "namespace", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 18, name: "project", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 
@@ -1008,6 +1010,22 @@ export const SteerAgentOpsRequest = /*@__PURE__*/ proto3.makeMessageType(
     { no: 5, name: "stream_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
     { no: 6, name: "extra_budget", kind: "scalar", T: 5 /* ScalarType.INT32 */ },
     { no: 7, name: "note", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 8, name: "stream_ids", kind: "scalar", T: 9 /* ScalarType.STRING */, repeated: true },
+  ],
+);
+
+/**
+ * What became of one agent task or workflow run that an action was meant for.
+ *
+ * @generated from message paprika.intelligence.v1.AgentOpsSteeringOutcome
+ */
+export const AgentOpsSteeringOutcome = /*@__PURE__*/ proto3.makeMessageType(
+  "paprika.intelligence.v1.AgentOpsSteeringOutcome",
+  () => [
+    { no: 1, name: "stream_id", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 2, name: "title", kind: "scalar", T: 9 /* ScalarType.STRING */ },
+    { no: 3, name: "changed", kind: "scalar", T: 8 /* ScalarType.BOOL */ },
+    { no: 4, name: "message", kind: "scalar", T: 9 /* ScalarType.STRING */ },
   ],
 );
 
@@ -1018,6 +1036,7 @@ export const SteerAgentOpsResponse = /*@__PURE__*/ proto3.makeMessageType(
   "paprika.intelligence.v1.SteerAgentOpsResponse",
   () => [
     { no: 1, name: "board", kind: "message", T: AgentOpsSupervisionBoard },
+    { no: 2, name: "outcomes", kind: "message", T: AgentOpsSteeringOutcome, repeated: true },
   ],
 );
 

@@ -604,6 +604,9 @@ message SpecialistWorkStream {
   repeated string available_actions = 14;
   double x = 15;
   double y = 16;
+  // Where the task or run lives. A board can hold several projects.
+  string namespace = 17;
+  string project = 18;
 }
 
 message AgentEvidenceConflict {
@@ -677,10 +680,24 @@ message SteerAgentOpsRequest {
   string stream_id = 5;
   int32 extra_budget = 6;
   string note = 7;
+  // Several at once, so that only what a person was shown is changed. With neither this nor stream_id, an action
+  // takes everything in view that it fits.
+  repeated string stream_ids = 8;
+}
+
+// What became of one agent task or workflow run that an action was meant for.
+message AgentOpsSteeringOutcome {
+  string stream_id = 1;
+  string title = 2;
+  // False when it was left as it was. The message then says why.
+  bool changed = 3;
+  string message = 4;
 }
 
 message SteerAgentOpsResponse {
   AgentOpsSupervisionBoard board = 1;
+  // One entry for each task or run that the action was meant for. At least one of them changed.
+  repeated AgentOpsSteeringOutcome outcomes = 2;
 }
 
 // --- #273 Incident Memory ---
