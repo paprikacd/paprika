@@ -1,7 +1,6 @@
 import type { Metadata } from "next"
 import { Barlow, Barlow_Condensed, JetBrains_Mono } from "next/font/google"
 import "./globals.css"
-import { Nav } from "@/components/layout/nav"
 import { AuthProvider } from "@/lib/auth-context"
 import { ConnectionProvider } from "@/lib/connection-context"
 import { FleetStreamBridge } from "@/lib/fleet-stream-bridge"
@@ -57,7 +56,6 @@ export default function RootLayout({
           <ConnectionProvider>
             <QueryProvider>
               <FleetStreamBridge />
-              <Nav />
               <div className="flex-1">{children}</div>
             </QueryProvider>
           </ConnectionProvider>

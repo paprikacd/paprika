@@ -1,20 +1,16 @@
 "use client"
 
 import Link from "next/link"
-import { usePathname } from "next/navigation"
 import { LogOut, User } from "lucide-react"
 import { useAuth } from "@/lib/auth-context"
 
+/**
+ * The brand bar of a page that has no frame of its own. Every page of the console brings one, so today that is only
+ * the page for an address nothing answers to. It reads no address: that page is one file served at any of them, so
+ * what it drew at build time has to match what the browser draws.
+ */
 export function Nav() {
-  const pathname = usePathname()
   const { user, isLoading, logout } = useAuth()
-
-  // The dashboard owns its shell, and sign-in and MCP consent share one identity frame.
-  // A second brand bar above either one reads as a different product.
-  const path = pathname.replace(/\/+$/, "")
-  if (path === "" || path.startsWith("/dashboard") || path === "/login" || path === "/auth/callback" || path === "/mcp/consent") {
-    return null
-  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-rule bg-card">
