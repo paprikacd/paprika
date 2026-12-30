@@ -350,9 +350,17 @@ week usually covers the jobs that run rarely.</li>
 <p><code>owners</code> are always admins. They come from this setting only, never from the
 cluster, so there is always a way back in. <code>enforce</code> doesn't start without them.</p>
 <h4 id="what-the-report-shows">What the report shows</h4>
-<p>Each refusal-to-be is logged once an hour as <code>Roles would refuse this call</code>, with
-the person, whether an agent acted for them, the permission and the least role
-that has it, and is counted in <code>paprika.authz.report.refusals</code>. An agent
+<p><strong>What roles would refuse</strong>, which owners of the install open from <strong>Your access</strong>
+in the console, lists who did what, on which applications, which role it needs, how
+often and when last. It names people and their emails, so nobody else can open it,
+whatever today's rules allow them.</p>
+<p>The chart gives the list a ConfigMap, <code>&lt;release&gt;-access-report</code>, that the API server
+and the Observe gateway save to every minute, so a deploy doesn't clear it. It keeps
+the newest 500 entries, each for 30 days after it last happened. Leaving <code>report</code>
+deletes it. Without the chart, set <code>PAPRIKA_AUTH_REPORT_CONFIGMAP</code> and
+<code>PAPRIKA_AUTH_REPORT_NAMESPACE</code>, or the list starts again with each server.</p>
+<p>Each refusal-to-be is also logged once an hour as <code>Roles would refuse this call</code>,
+and is counted in <code>paprika.authz.report.refusals</code>. An agent
 connected before the report was available shows no verified email until its owner
 signs in again and the agent renews.</p>
 <h4 id="what-changes-under-enforce">What changes under <code>enforce</code></h4>
