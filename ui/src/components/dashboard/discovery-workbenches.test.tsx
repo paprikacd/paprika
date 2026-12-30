@@ -56,6 +56,8 @@ describe("Discovery prototypes (#274-#276)", () => {
     await user.type(question, "Why is it slow")
     // The field is as tall as a hidden copy of what is in it, so a long question is never cut off.
     expect(question.parentElement).toHaveAttribute("data-question", "Why is it slow")
+    // Its lines are taller than the page's own 20px, which cut the letters off.
+    expect(question.parentElement).toHaveClass("text-stat", "leading-9")
     await user.type(question, "{Enter}")
     expect(question).toHaveValue("Why is it slow")
     expect(mockClient.compileMissionDashboard).toHaveBeenLastCalledWith(

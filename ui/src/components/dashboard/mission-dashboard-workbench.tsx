@@ -110,10 +110,11 @@ export function MissionDashboardWorkbench({ namespace, project }: { namespace: s
       >
         <label className="grid min-w-0 flex-1 basis-72 gap-1 text-note text-muted-foreground">
           What do you want to find out?
-          {/* The hidden copy of the question gives the field its height, so a long one wraps and is never cut off. */}
+          {/* The hidden copy of the question gives the field its height, so a long one wraps and is never cut off.
+              A field clips at its own edge, so a line is tall enough for the tail of a g: 32px would shave it. */}
           <span
             data-question={objective}
-            className="grid min-w-0 border-b-2 border-rule-strong py-1.5 font-cond text-stat font-semibold text-foreground after:invisible after:col-start-1 after:row-start-1 after:break-words after:whitespace-pre-wrap after:content-[attr(data-question)_'_'] focus-within:border-line"
+            className="grid min-w-0 border-b-2 border-rule-strong py-1 font-cond text-stat leading-9 font-semibold text-foreground after:invisible after:col-start-1 after:row-start-1 after:break-words after:whitespace-pre-wrap after:content-[attr(data-question)_'_'] focus-within:border-line"
           >
             <textarea
               rows={1}
