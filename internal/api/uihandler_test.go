@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // findAnEmbeddedStaticChunk returns the path (relative to the UI root, as a
@@ -60,11 +61,6 @@ func TestUIHandlerCacheHeaders(t *testing.T) {
 			path:         "/dashboard/",
 			wantContains: "no-cache",
 		},
-		{
-			name:         "spa fallback html is not immutable",
-			path:         "/missing-client-route",
-			wantContains: "no-cache",
-		},
 		{name: "route payloads revalidate", path: "/dashboard/index.txt", wantContains: "no-cache"},
 		{
 			name:         "hashed static chunks are immutable",
@@ -88,6 +84,121 @@ func TestUIHandlerCacheHeaders(t *testing.T) {
 				t.Fatalf("Cache-Control = %q, want to contain %q", got, tt.wantContains)
 			}
 		})
+	}
+}
+
+func serveUI(t *testing.T, handler http.Handler, method, target string) *httptest.ResponseRecorder {
+	t.Helper()
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, target, nil))
+	return rec
+}
+
+func TestAnAddressWithNoPageGetsTheNoSuchPageAnswer(t *testing.T) {
+	bundle := fstest.MapFS{
+		"index.html":                       {Data: []byte("entry page")},
+		"404.html":                         {Data: []byte("no such page")},
+		"dashboard/index.html":             {Data: []byte("overview")},
+		"dashboard/application/index.html": {Data: []byte("application")},
+		"auth/callback/index.html":         {Data: []byte("sign-in callback")},
+		"_next/static/chunks/a.js":         {Data: []byte("script")},
+	}
+	handler, err := uiHandlerFor(bundle)
+	if err != nil {
+		t.Fatalf("uiHandlerFor() error = %v", err)
+	}
+
+	for _, tc := range []struct {
+		name, method, target string
+		status               int
+		body                 string
+	}{
+		{name: "entry page", target: "/", status: http.StatusOK, body: "entry page"},
+		{name: "page", target: "/dashboard/", status: http.StatusOK, body: "overview"},
+		{name: "page that names its object in the query", target: "/dashboard/application/?namespace=a&name=no-such-app", status: http.StatusOK, body: "application"},
+		{name: "file", target: "/_next/static/chunks/a.js", status: http.StatusOK, body: "script"},
+		{name: "unknown page", target: "/dashboard/no-such-page/", status: http.StatusNotFound, body: "no such page"},
+		{name: "unknown page without the last slash", target: "/dashboard/no-such-page", status: http.StatusNotFound, body: "no such page"},
+		{name: "unknown address outside the console", target: "/no-such-page", status: http.StatusNotFound, body: "no such page"},
+		{name: "unknown file", target: "/_next/static/chunks/gone.js", status: http.StatusNotFound, body: "no such page"},
+		{name: "folder without a page", target: "/auth/", status: http.StatusNotFound, body: "no such page"},
+		{name: "folder without a page or the last slash", target: "/auth", status: http.StatusNotFound, body: "no such page"},
+		{name: "head", method: http.MethodHead, target: "/dashboard/no-such-page/", status: http.StatusNotFound, body: "no such page"},
+		{name: "a call that writes is left as it was", method: http.MethodPost, target: "/auth/logout", status: http.StatusOK, body: "entry page"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			method := tc.method
+			if method == "" {
+				method = http.MethodGet
+			}
+			rec := serveUI(t, handler, method, tc.target)
+			if rec.Code != tc.status {
+				t.Fatalf("status = %d, want %d", rec.Code, tc.status)
+			}
+			if got := rec.Body.String(); got != tc.body {
+				t.Fatalf("body = %q, want %q", got, tc.body)
+			}
+			if tc.status == http.StatusNotFound {
+				if got := rec.Header().Get("Content-Type"); got != "text/html; charset=utf-8" {
+					t.Fatalf("Content-Type = %q, want HTML", got)
+				}
+				if got := rec.Header().Get("Cache-Control"); !strings.Contains(got, "no-store") {
+					t.Fatalf("Cache-Control = %q, want no-store", got)
+				}
+			}
+		})
+	}
+}
+
+func TestABundleWithoutTheNoSuchPageStillAnswers404(t *testing.T) {
+	handler, err := uiHandlerFor(fstest.MapFS{"index.html": {Data: []byte("entry page")}})
+	if err != nil {
+		t.Fatalf("uiHandlerFor() error = %v", err)
+	}
+	if rec := serveUI(t, handler, http.MethodGet, "/dashboard/no-such-page/"); rec.Code != http.StatusNotFound || strings.Contains(rec.Body.String(), "entry page") {
+		t.Fatalf("answer = %d %q, want a plain 404", rec.Code, rec.Body.String())
+	}
+	if rec := serveUI(t, handler, http.MethodGet, "/"); rec.Code != http.StatusOK {
+		t.Fatalf("entry page status = %d, want %d", rec.Code, http.StatusOK)
+	}
+}
+
+// Every page the console was built with opens as itself, with and without the last slash and with an id in its query.
+func TestEveryEmbeddedPageOpensAsItself(t *testing.T) {
+	sub, err := uiStaticFS()
+	if err != nil {
+		t.Fatalf("open embedded UI files: %v", err)
+	}
+	handler, err := UIHandler()
+	if err != nil {
+		t.Fatalf("UIHandler() error = %v", err)
+	}
+	pages := 0
+	if walkErr := fs.WalkDir(sub, ".", func(name string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil || entry.IsDir() || entry.Name() != "index.html" {
+			return walkErr
+		}
+		want, readErr := fs.ReadFile(sub, name)
+		if readErr != nil {
+			return readErr
+		}
+		address := "/" + strings.TrimSuffix(name, "index.html")
+		rec := serveUI(t, handler, http.MethodGet, address+"?namespace=team&name=an-id")
+		if rec.Code != http.StatusOK || !bytes.Equal(rec.Body.Bytes(), want) {
+			t.Errorf("%s: status = %d, own page = %t", address, rec.Code, bytes.Equal(rec.Body.Bytes(), want))
+		}
+		if address != "/" {
+			if short := serveUI(t, handler, http.MethodGet, strings.TrimSuffix(address, "/")); short.Code != http.StatusMovedPermanently {
+				t.Errorf("%s without its last slash: status = %d, want %d", address, short.Code, http.StatusMovedPermanently)
+			}
+		}
+		pages++
+		return nil
+	}); walkErr != nil {
+		t.Fatalf("walk embedded pages: %v", walkErr)
+	}
+	if pages < 20 {
+		t.Fatalf("found %d embedded pages, want the whole console", pages)
 	}
 }
 
