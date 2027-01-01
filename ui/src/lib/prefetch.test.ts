@@ -1,0 +1,112 @@
+import { QueryClient } from "@tanstack/react-query"
+import { afterEach, describe, expect, it, vi } from "vitest"
+
+import {
+  GetDataSourcesResponse,
+  GetSystemStatusResponse,
+  ListClustersResponse,
+  QueryApplicationsResponse,
+} from "@/gen/paprika/v1/api_pb"
+import type { OverviewClient } from "@/components/overview/use-overview-data"
+import { DATA_SOURCES_QUERY_KEY } from "@/lib/data-state"
+import { toQueryApplicationsRequest, type FleetApplicationsPage } from "@/lib/fleet-client"
+import { DEFAULT_FLEET_QUERY, mergeFleetQuery, serializeFleetQuery } from "@/lib/fleet-query"
+import { prefetchApplicationDetail, prefetchRouteData } from "./prefetch"
+import { applicationQueryKey } from "./use-application-data"
+
+function stubOverviewClient(): OverviewClient {
+  return {
+    getDataSources: vi.fn(async () => new GetDataSourcesResponse({ sources: [], indexGeneration: BigInt(9) })),
+    getSystemStatus: vi.fn(async () => new GetSystemStatusResponse({ total: BigInt(12), indexGeneration: BigInt(9) })),
+    queryApplications: vi.fn(async () => new QueryApplicationsResponse({ total: BigInt(12), indexGeneration: BigInt(9) })),
+    listRollouts: vi.fn(),
+    listRolloutHistory: vi.fn(),
+    listSourceEvents: vi.fn(),
+    listClusters: vi.fn(async () => new ListClustersResponse({ clusters: [], total: BigInt(3) })),
+  }
+}
+
+describe("route and application prefetch helpers", () => {
+  const originalConnection = (navigator as Navigator & { connection?: unknown }).connection
+
+  afterEach(() => {
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      value: originalConnection,
+    })
+  })
+
+  it("warms overview query keys matching useOverviewData", async () => {
+    const queryClient = new QueryClient()
+    const overviewClient = stubOverviewClient()
+
+    prefetchRouteData(queryClient, "/dashboard/", { overviewClient })
+
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(DATA_SOURCES_QUERY_KEY)).toBeDefined()
+      expect(queryClient.getQueryData(["overview", "system-status"])).toBeDefined()
+      const sampleState = mergeFleetQuery(DEFAULT_FLEET_QUERY, {
+        view: "table",
+        sort: "impact",
+        direction: "desc",
+      })
+      const scopeKey = serializeFleetQuery(sampleState).toString()
+      expect(queryClient.getQueryData(["overview", "applications", scopeKey])).toBeDefined()
+    })
+    expect(overviewClient.getSystemStatus).toHaveBeenCalledTimes(1)
+  })
+
+  it("warms fleet applications table query key matching useFleetData", async () => {
+    const queryClient = new QueryClient()
+    const page: FleetApplicationsPage = {
+      applications: [],
+      facets: [],
+      total: BigInt(5),
+      nextCursor: "",
+      indexGeneration: BigInt(11),
+    }
+    const fetchFleetPage = vi.fn(async () => page)
+
+    prefetchRouteData(queryClient, "/dashboard/applications/", { fetchFleetPage })
+
+    const tableState = mergeFleetQuery(DEFAULT_FLEET_QUERY, { view: "table" })
+    const requestJson = toQueryApplicationsRequest(tableState, { pageSize: 100 }).toJsonString()
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData(["fleet", "applications", "table", requestJson])).toMatchObject({
+        kind: "applications",
+        view: "table",
+        total: BigInt(5),
+      })
+    })
+  })
+
+  it("warms application detail and fleet observation queries", async () => {
+    const queryClient = new QueryClient()
+    const fetchApplication = vi.fn(async () => ({ application: { name: "checkout" } }))
+    const fetchObservation = vi.fn(async () => ({ summary: undefined, indexGeneration: BigInt(4) }))
+
+    prefetchApplicationDetail(queryClient, "prod", "checkout", {
+      fetchApplication,
+      fetchObservation,
+    })
+
+    const key = applicationQueryKey("prod", "checkout")
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData([...key, "application"])).toEqual({ application: { name: "checkout" } })
+      expect(queryClient.getQueryData([...key, "fleet"])).toEqual({ summary: undefined, indexGeneration: BigInt(4) })
+    })
+  })
+
+  it("skips prefetching when navigator.connection.saveData is enabled", () => {
+    Object.defineProperty(navigator, "connection", {
+      configurable: true,
+      value: { saveData: true },
+    })
+    const queryClient = new QueryClient()
+    const overviewClient = stubOverviewClient()
+
+    prefetchRouteData(queryClient, "/dashboard/", { overviewClient })
+    expect(overviewClient.getSystemStatus).not.toHaveBeenCalled()
+    expect(overviewClient.getDataSources).not.toHaveBeenCalled()
+  })
+})

@@ -724,10 +724,14 @@ func buildOperatorUI(ctx context.Context, mgr ctrl.Manager, cfg *cliConfig, k8sC
 		return nil, fmt.Errorf("otelconnect interceptor: %w", err)
 	}
 
-	const maxMsgBytes = 10 * 1024 * 1024 // 10 MiB
+	const (
+		maxMsgBytes      = 10 * 1024 * 1024 // 10 MiB
+		compressMinBytes = 1024
+	)
 	connectOpts := []connect.HandlerOption{
 		connect.WithInterceptors(otelInterceptor, authInterceptor, paprikaServer.AuditInterceptor()),
 		connect.WithReadMaxBytes(maxMsgBytes),
+		connect.WithCompressMinBytes(compressMinBytes),
 	}
 	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer, connectOpts...)
 

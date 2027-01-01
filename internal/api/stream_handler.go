@@ -47,8 +47,8 @@ func NewStreamServer(s *PaprikaServer) *StreamServer {
 // (for clients that negotiate Connect-Accept-Encoding: gzip) plus caller opts.
 func StreamMuxRegistrar(s *PaprikaServer, opts ...connect.HandlerOption) func(*http.ServeMux) {
 	allOpts := make([]connect.HandlerOption, 0, len(opts)+1)
-	allOpts = append(allOpts, connect.WithCompressMinBytes(512))
 	allOpts = append(allOpts, opts...)
+	allOpts = append(allOpts, connect.WithCompressMinBytes(512))
 	path, handler := streamv1connect.NewStreamServiceHandler(NewStreamServer(s), allOpts...)
 	return func(mux *http.ServeMux) {
 		mux.Handle(path, handler)

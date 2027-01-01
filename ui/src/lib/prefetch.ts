@@ -1,0 +1,183 @@
+"use client"
+
+import type { QueryClient } from "@tanstack/react-query"
+
+import {
+  ATTENTION_LIMIT,
+  defaultOverviewClient,
+  OVERVIEW_SAMPLE_SIZE,
+  type OverviewClient,
+} from "@/components/overview/use-overview-data"
+import { DATA_SOURCES_QUERY_KEY, indexDataSources } from "@/lib/data-state"
+import {
+  queryApplications,
+  toQueryApplicationsRequest,
+  type FleetApplicationsPage,
+} from "@/lib/fleet-client"
+import { mergeFleetApplicationPages } from "@/lib/fleet-pages"
+import {
+  DEFAULT_FLEET_QUERY,
+  mergeFleetQuery,
+  serializeFleetQuery,
+} from "@/lib/fleet-query"
+import { QUERY_STALE_TIME } from "@/lib/query-provider"
+import {
+  applicationClient,
+  applicationQueryKey,
+  queryApplicationObservation,
+} from "@/lib/use-application-data"
+
+const FLEET_TABLE_PAGE_SIZE = 100
+const CLUSTER_PREFETCH_LIMIT = 24
+
+function shouldSkipPrefetch(): boolean {
+  if (typeof window === "undefined") return true
+  if (Boolean(process.env.NEXT_PUBLIC_PAPRIKA_DEMO_HOME)) return true
+  const nav = typeof navigator !== "undefined"
+    ? (navigator as Navigator & { connection?: { saveData?: boolean } })
+    : undefined
+  return Boolean(nav?.connection?.saveData)
+}
+
+function normalizeRoutePath(href: string): string {
+  const path = href.split("?")[0]?.split("#")[0] ?? ""
+  return path.replace(/\/+$/, "") || "/"
+}
+
+export interface PrefetchDependencies {
+  overviewClient?: OverviewClient
+  fetchFleetPage?: (signal?: AbortSignal) => Promise<FleetApplicationsPage>
+  fetchApplication?: (
+    namespace: string,
+    name: string,
+    signal?: AbortSignal,
+  ) => Promise<unknown>
+  fetchObservation?: (
+    namespace: string,
+    name: string,
+    signal?: AbortSignal,
+  ) => Promise<unknown>
+}
+
+/**
+ * Warms TanStack Query caches on navigation hover/focus for primary fleet
+ * routes. Uses the exact same query keys and shapes as the target views so
+ * already-fresh caches incur zero network traffic.
+ */
+export function prefetchRouteData(
+  queryClient: QueryClient,
+  href: string,
+  deps: PrefetchDependencies = {},
+): void {
+  if (shouldSkipPrefetch()) return
+
+  const overview = deps.overviewClient ?? defaultOverviewClient
+  const route = normalizeRoutePath(href)
+
+  if (route === "/dashboard") {
+    const sampleState = mergeFleetQuery(DEFAULT_FLEET_QUERY, {
+      view: "table",
+      sort: "impact",
+      direction: "desc",
+    })
+    const scopeKey = serializeFleetQuery(sampleState).toString()
+
+    void queryClient.prefetchQuery({
+      queryKey: DATA_SOURCES_QUERY_KEY,
+      staleTime: QUERY_STALE_TIME.STATIC_META_MS,
+      queryFn: async ({ signal }) => {
+        const response = await overview.getDataSources(signal)
+        return {
+          index: indexDataSources(response.sources),
+          indexGeneration: response.indexGeneration ?? BigInt(0),
+        }
+      },
+    })
+    void queryClient.prefetchQuery({
+      queryKey: ["overview", "system-status"],
+      staleTime: QUERY_STALE_TIME.STANDARD_MS,
+      queryFn: ({ signal }) => overview.getSystemStatus(ATTENTION_LIMIT, signal),
+    })
+    void queryClient.prefetchQuery({
+      queryKey: ["overview", "applications", scopeKey],
+      staleTime: QUERY_STALE_TIME.STANDARD_MS,
+      queryFn: ({ signal }) =>
+        overview.queryApplications(sampleState, OVERVIEW_SAMPLE_SIZE, signal),
+    })
+    return
+  }
+
+  if (route === "/dashboard/applications") {
+    const tableState = mergeFleetQuery(DEFAULT_FLEET_QUERY, { view: "table" })
+    const requestJson = toQueryApplicationsRequest(tableState, {
+      pageSize: FLEET_TABLE_PAGE_SIZE,
+    }).toJsonString()
+    const fetchPage =
+      deps.fetchFleetPage ??
+      ((signal?: AbortSignal) =>
+        queryApplications(tableState, {
+          pageSize: FLEET_TABLE_PAGE_SIZE,
+          signal,
+        }))
+
+    void queryClient.prefetchQuery({
+      queryKey: ["fleet", "applications", "table", requestJson],
+      staleTime: QUERY_STALE_TIME.STANDARD_MS,
+      queryFn: async ({ signal }) => {
+        const page = await fetchPage(signal)
+        const pages = [page]
+        return {
+          kind: "applications" as const,
+          view: "table" as const,
+          pages,
+          applications: mergeFleetApplicationPages(pages),
+          facets: page.facets,
+          total: page.total,
+          indexGeneration: page.indexGeneration,
+        }
+      },
+    })
+    return
+  }
+
+  if (route === "/dashboard/clusters") {
+    void queryClient.prefetchQuery({
+      queryKey: ["overview", "clusters"],
+      staleTime: QUERY_STALE_TIME.STANDARD_MS,
+      queryFn: ({ signal }) => overview.listClusters(CLUSTER_PREFETCH_LIMIT, signal),
+    })
+  }
+}
+
+/**
+ * Warms the primary application detail and fleet observation queries on link
+ * hover/focus so opening an application renders without an empty loading beat.
+ */
+export function prefetchApplicationDetail(
+  queryClient: QueryClient,
+  namespace: string,
+  name: string,
+  deps: PrefetchDependencies = {},
+): void {
+  if (!namespace || !name || shouldSkipPrefetch()) return
+  const key = applicationQueryKey(namespace, name)
+  const fetchApp =
+    deps.fetchApplication ??
+    ((ns: string, appName: string, signal?: AbortSignal) =>
+      applicationClient.getApplication({ namespace: ns, name: appName }, { signal }))
+  const fetchObs =
+    deps.fetchObservation ??
+    ((ns: string, appName: string, signal?: AbortSignal) =>
+      queryApplicationObservation(ns, appName, signal))
+
+  void queryClient.prefetchQuery({
+    queryKey: [...key, "application"],
+    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+    queryFn: ({ signal }) => fetchApp(namespace, name, signal),
+  })
+  void queryClient.prefetchQuery({
+    queryKey: [...key, "fleet"],
+    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+    queryFn: ({ signal }) => fetchObs(namespace, name, signal),
+  })
+}

@@ -20,9 +20,41 @@ const FLEET_STREAM_CHANNEL_NAME = "paprika-fleet-stream-v1"
 type FleetBroadcastMessage =
   | { type: "hello" }
   | { type: "status"; status: StreamStatus }
-  | { type: "event"; payload: string; seq: string }
+  | { type: "event"; payload: string; seq: string; namespace?: string; name?: string }
   | { type: "resync" }
   | { type: "identity-reset" }
+
+const APPLICATION_DYNAMIC_SUBKEYS = new Set([
+  "application",
+  "fleet",
+  "releases",
+  "tree",
+  "lifecycle",
+  "resource",
+])
+
+export interface ApplicationTarget {
+  namespace: string
+  name: string
+}
+
+/** Deduplicate valid (namespace, name) application targets from a batch of stream events. */
+export function collectApplicationTargets(
+  events: Iterable<{ namespace?: string; name?: string }>,
+): ApplicationTarget[] {
+  const seen = new Set<string>()
+  const targets: ApplicationTarget[] = []
+  for (const ev of events) {
+    const namespace = ev.namespace?.trim() ?? ""
+    const name = ev.name?.trim() ?? ""
+    if (!namespace || !name) continue
+    const key = `${namespace}\0${name}`
+    if (seen.has(key)) continue
+    seen.add(key)
+    targets.push({ namespace, name })
+  }
+  return targets
+}
 
 function postFleetMessage(channel: BroadcastChannel | null, msg: FleetBroadcastMessage) {
   if (!channel) return
@@ -83,6 +115,7 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
   const cursorRef = useRef<bigint>(BigInt(0))
   const invalidateTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingResyncRef = useRef(false)
+  const pendingAppsRef = useRef<ApplicationTarget[]>([])
   const routeActive = isFleetStreamRoute(pathname)
 
   useEffect(() => {
@@ -98,17 +131,29 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
     if (!client || typeof client.streamFleetEvents !== "function") return
     const activeClient = client
 
-    const scheduleInvalidation = (fullResync: boolean) => {
+    const scheduleInvalidation = (fullResync: boolean, target?: { namespace?: string; name?: string }) => {
       if (fullResync) pendingResyncRef.current = true
+      if (target?.namespace && target?.name) {
+        pendingAppsRef.current.push({ namespace: target.namespace, name: target.name })
+      }
       if (invalidateTimerRef.current !== null) return
       invalidateTimerRef.current = setTimeout(() => {
         invalidateTimerRef.current = null
         const resyncAll = pendingResyncRef.current
+        const appTargets = collectApplicationTargets(pendingAppsRef.current)
         pendingResyncRef.current = false
+        pendingAppsRef.current = []
         if (resyncAll) {
           void queryClient.invalidateQueries()
-        } else {
-          void queryClient.invalidateQueries({ queryKey: ["fleet"] })
+          return
+        }
+        void queryClient.invalidateQueries({ queryKey: ["fleet"] })
+        void queryClient.invalidateQueries({ queryKey: ["overview"] })
+        for (const app of appTargets) {
+          void queryClient.invalidateQueries({
+            queryKey: ["application-detail", app.namespace, app.name],
+            predicate: (query) => APPLICATION_DYNAMIC_SUBKEYS.has(String(query.queryKey[3] ?? "")),
+          })
         }
       }, INVALIDATION_DEBOUNCE_MS)
     }
@@ -142,11 +187,13 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
         onMessage: (ev) => {
           const formatted = formatFleetEventForNotifications(ev)
           pushStreamEvent(formatted, ev.sequence)
-          scheduleInvalidation(false)
+          scheduleInvalidation(false, { namespace: ev.namespace, name: ev.name })
           postFleetMessage(channel, {
             type: "event",
             payload: formatted,
             seq: ev.sequence.toString(),
+            namespace: ev.namespace || undefined,
+            name: ev.name || undefined,
           })
         },
         onStatusChange: (nextStatus) => {
@@ -207,7 +254,7 @@ export function FleetStreamBridge({ enabled = true }: { enabled?: boolean }) {
               const seq = BigInt(msg.seq)
               if (seq > cursorRef.current) cursorRef.current = seq
               pushStreamEvent(msg.payload, seq)
-              scheduleInvalidation(false)
+              scheduleInvalidation(false, { namespace: msg.namespace, name: msg.name })
               break
             }
             case "resync":

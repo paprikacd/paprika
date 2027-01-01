@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest"
 import { FleetEvent } from "@/gen/paprika/v1/api_pb"
-import { formatFleetEventForNotifications, isFleetStreamRoute } from "./fleet-stream-bridge"
+import {
+  collectApplicationTargets,
+  formatFleetEventForNotifications,
+  isFleetStreamRoute,
+} from "./fleet-stream-bridge"
 
 describe("fleet-stream-bridge helpers", () => {
   it("enables fleet streaming on fleet dashboard routes and skips login/insights", () => {
@@ -42,5 +46,19 @@ describe("fleet-stream-bridge helpers", () => {
     expect(parsed.payload.resourceType).toBe("Application")
     expect(parsed.payload.reason).toBe("HealthCheckFailed")
     expect(parsed.timestamp).toContain("2026-12-16")
+  })
+
+  it("collects and deduplicates valid application targets for targeted cache invalidation", () => {
+    const targets = collectApplicationTargets([
+      { namespace: "commerce", name: "checkout-api" },
+      { namespace: "commerce", name: "checkout-api" },
+      { namespace: " ", name: "missing-ns" },
+      { namespace: "payments", name: "" },
+      { namespace: "payments", name: "ledger" },
+    ])
+    expect(targets).toEqual([
+      { namespace: "commerce", name: "checkout-api" },
+      { namespace: "payments", name: "ledger" },
+    ])
   })
 })

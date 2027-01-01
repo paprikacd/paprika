@@ -42,6 +42,8 @@ const renewableStreamReads = new Set([
   "ListIncidentCapsules",
   "GetIncidentCapsule",
   "GetRolloutGuardian",
+  "ListSavedQueries",
+  "GetSavedQuery",
 ])
 
 export function isRenewableRead(input: RequestInfo | URL): boolean {
@@ -71,6 +73,146 @@ export function plainRefusal(error: unknown): unknown {
   return error
 }
 
+interface InFlightRead {
+  controller: AbortController
+  waiters: number
+  promise: Promise<Response>
+}
+
+const inFlightReads = new Map<string, InFlightRead>()
+
+/** Drop any tracked in-flight read coalescers (e.g. when switching sessions or in tests). */
+export function clearInFlightReads() {
+  for (const entry of inFlightReads.values()) {
+    entry.controller.abort()
+  }
+  inFlightReads.clear()
+}
+
+function headerValue(headers: HeadersInit | undefined, name: string): string {
+  if (!headers) return ""
+  const lower = name.toLowerCase()
+  if (headers instanceof Headers) return headers.get(name) ?? ""
+  if (Array.isArray(headers)) {
+    for (const [k, v] of headers) {
+      if (k.toLowerCase() === lower) return v
+    }
+    return ""
+  }
+  for (const [k, v] of Object.entries(headers)) {
+    if (k.toLowerCase() === lower) return v
+  }
+  return ""
+}
+
+function serializeDedupeBody(body: BodyInit | null | undefined): string | null {
+  if (body === undefined || body === null) return ""
+  if (typeof body === "string") return `s:${body}`
+  if (body instanceof Uint8Array) {
+    let hex = "b:"
+    for (let i = 0; i < body.byteLength; i += 1) {
+      hex += body[i].toString(16).padStart(2, "0")
+    }
+    return hex
+  }
+  if (body instanceof ArrayBuffer) {
+    return serializeDedupeBody(new Uint8Array(body))
+  }
+  return null
+}
+
+function buildInFlightReadKey(input: RequestInfo | URL, init?: RequestInit): string | null {
+  if (!isRenewableRead(input)) return null
+  const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase()
+  if (method !== "POST" && method !== "GET") return null
+  const contentType = headerValue(init?.headers, "content-type")
+  if (contentType.startsWith("application/connect+")) return null
+  const bodyKey = serializeDedupeBody(init?.body)
+  if (bodyKey === null) return null
+  const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url
+  const parsed = new URL(rawUrl, "http://localhost")
+  const accept = headerValue(init?.headers, "accept")
+  return `${sessionIdentity()}\0${method}\0${parsed.pathname}${parsed.search}\0${contentType}\0${accept}\0${bodyKey}`
+}
+
+function abortReason(signal: AbortSignal): unknown {
+  if (signal.reason !== undefined) return signal.reason
+  return new DOMException("The operation was aborted.", "AbortError")
+}
+
+/**
+ * Coalesces simultaneous identical read-only unary ConnectRPC fetches within the
+ * same authenticated session. Each caller receives an independent `Response`
+ * clone and its own abort lifecycle: aborting one caller leaves other waiters
+ * undisturbed, while aborting the last waiter cancels the underlying request.
+ */
+export function deduplicatedSessionFetch(
+  input: RequestInfo | URL,
+  init?: RequestInit,
+  fetcher: typeof sessionFetch = sessionFetch,
+): Promise<Response> {
+  const key = buildInFlightReadKey(input, init)
+  if (key === null) {
+    return fetcher(input, init, isRenewableRead(input))
+  }
+  const callerSignal = init?.signal ?? undefined
+  if (callerSignal?.aborted) {
+    return Promise.reject(abortReason(callerSignal))
+  }
+
+  let entry = inFlightReads.get(key)
+  if (!entry) {
+    const controller = new AbortController()
+    const sharedInit: RequestInit = { ...init, signal: controller.signal }
+    const created: InFlightRead = {
+      controller,
+      waiters: 0,
+      promise: fetcher(input, sharedInit, true).finally(() => {
+        if (inFlightReads.get(key) === created) {
+          inFlightReads.delete(key)
+        }
+      }),
+    }
+    inFlightReads.set(key, created)
+    entry = created
+  }
+
+  const activeEntry = entry
+  activeEntry.waiters += 1
+
+  return new Promise<Response>((resolve, reject) => {
+    let settled = false
+    const onAbort = () => {
+      if (settled) return
+      settled = true
+      activeEntry.waiters -= 1
+      if (activeEntry.waiters <= 0) {
+        if (inFlightReads.get(key) === activeEntry) {
+          inFlightReads.delete(key)
+        }
+        activeEntry.controller.abort(callerSignal ? abortReason(callerSignal) : undefined)
+      }
+      reject(callerSignal ? abortReason(callerSignal) : new DOMException("The operation was aborted.", "AbortError"))
+    }
+    callerSignal?.addEventListener("abort", onAbort, { once: true })
+
+    activeEntry.promise.then(
+      (response) => {
+        if (settled) return
+        settled = true
+        callerSignal?.removeEventListener("abort", onAbort)
+        resolve(response.clone())
+      },
+      (error: unknown) => {
+        if (settled) return
+        settled = true
+        callerSignal?.removeEventListener("abort", onAbort)
+        reject(error)
+      },
+    )
+  })
+}
+
 export function createTransport(options?: TransportOptions) {
   return createConnectTransport({
     baseUrl: "",
@@ -85,6 +227,6 @@ export function createTransport(options?: TransportOptions) {
       if (sessionIdentity() !== principal) throw new Error("Your session changed. Refresh before continuing.")
       return response
     }],
-    fetch: (input, init) => sessionFetch(input, init, isRenewableRead(input)),
+    fetch: (input, init) => deduplicatedSessionFetch(input, init),
   })
 }

@@ -48,7 +48,7 @@ spec:
   ca:
     secretName: {{ include "paprika.resourceName" (dict "suffix" "mtls-ca" "context" $) }}
 {{- end }}
-{{- range $component := list "api-server" "repo-server" "webhook-receiver" "controller-manager" }}
+{{- range $component := list "api-server" "repo-server" "webhook-receiver" "controller-manager" "observability-gateway" }}
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate

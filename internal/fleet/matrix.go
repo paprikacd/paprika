@@ -111,12 +111,42 @@ func (s *Snapshot) QueryMatrix(
 	if validationErr := validateApplicationFilter(&filter); validationErr != nil {
 		return FleetMatrix{}, validationErr
 	}
-
-	filtered, err := s.FilterApplications(scope, filter, query.Search)
+	normalizedSearch, err := NormalizeSearch(query.Search)
 	if err != nil {
 		return FleetMatrix{}, err
 	}
-	facets, err := s.Facets(scope, filter, query.Search)
+
+	cacheKey, cacheable := matrixQueryCacheKey(scope, &filter, normalizedSearch, query.RowGroup, query.ColumnGroup, sizeMetric)
+	cacheable = cacheable && weights == nil
+	if cacheable {
+		if cached, hit := s.queryCache.getFleetMatrix(cacheKey); hit {
+			return cached, nil
+		}
+	}
+
+	result, err := s.queryMatrixUncached(scope, &query, &filter, normalizedSearch, sizeMetric, weights)
+	if err != nil {
+		return FleetMatrix{}, err
+	}
+	if cacheable {
+		s.queryCache.putFleetMatrix(cacheKey, &result)
+	}
+	return result, nil
+}
+
+func (s *Snapshot) queryMatrixUncached(
+	scope QueryScope,
+	query *FleetMatrixQuery,
+	filter *ApplicationFilter,
+	normalizedSearch string,
+	sizeMetric SizeMetric,
+	weights WeightReader,
+) (FleetMatrix, error) {
+	filtered, err := s.FilterApplications(scope, *filter, normalizedSearch)
+	if err != nil {
+		return FleetMatrix{}, err
+	}
+	facets, err := s.Facets(scope, *filter, normalizedSearch)
 	if err != nil {
 		return FleetMatrix{}, err
 	}
@@ -124,7 +154,7 @@ func (s *Snapshot) QueryMatrix(
 	rowLabels := make(map[matrixAxisKey]string)
 	columnLabels := make(map[matrixAxisKey]string)
 	cells := make(map[matrixCellKey]*matrixCellAccumulator)
-	selector := newTargetFilterSelector(&filter)
+	selector := newTargetFilterSelector(filter)
 	targetMode := isTargetMatrixDimension(query.RowGroup) || isTargetMatrixDimension(query.ColumnGroup)
 
 	for _, id := range sortedIDs(filtered.IDs) {
@@ -132,13 +162,13 @@ func (s *Snapshot) QueryMatrix(
 		targets := uniqueStageTargets(application.Targets)
 		if targetMode {
 			s.aggregateMatrixTargets(
-				&application, targets, selector, &query, sizeMetric, weights,
+				&application, targets, selector, query, sizeMetric, weights,
 				rowLabels, columnLabels, cells,
 			)
 			continue
 		}
 		s.aggregateMatrixApplication(
-			&application, targets, selector, &query, sizeMetric, weights,
+			&application, targets, selector, query, sizeMetric, weights,
 			rowLabels, columnLabels, cells,
 		)
 	}

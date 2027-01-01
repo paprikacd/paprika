@@ -16,6 +16,8 @@ import {
 import { useLeave } from "@/components/layout/leave-guard"
 import { usePublishedStopNotes } from "@/components/layout/page-crumbs"
 import { useAuth } from "@/lib/auth-context"
+import { prefetchRouteData } from "@/lib/prefetch"
+import { getBrowserQueryClient } from "@/lib/query-provider"
 import { cn } from "@/lib/utils"
 
 const focusableSelector = [
@@ -300,6 +302,9 @@ function SidebarItem({
   const inside = position.item?.href === item.href
   const here = inside && !position.stop
   const notes = usePublishedStopNotes()
+  const handlePrefetch = () => {
+    if (!here) prefetchRouteData(getBrowserQueryClient(), item.href)
+  }
   return (
     <>
       <Link
@@ -307,6 +312,8 @@ function SidebarItem({
         prefetch={false}
         aria-current={here ? "page" : inside ? "true" : undefined}
         onClick={onNavigate}
+        onMouseEnter={handlePrefetch}
+        onFocus={handlePrefetch}
         className={cn(
           "group relative flex items-center pr-[42px] pl-6 text-[15px] leading-5 hover:text-foreground hover:no-underline",
           roomy ? "min-h-11" : "h-7",

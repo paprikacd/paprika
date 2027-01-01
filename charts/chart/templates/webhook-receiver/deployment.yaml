@@ -154,6 +154,10 @@ spec:
           value: /etc/paprika/tls/tls.crt
         - name: PAPRIKA_TLS_KEY
           value: /etc/paprika/tls/tls.key
+        {{- if .Values.mtls.requireClientCert }}
+        - name: PAPRIKA_TLS_CA
+          value: /etc/paprika/tls/ca.crt
+        {{- end }}
         {{- end }}
         {{- include "paprika.otelEnv" . | nindent 8 }}
         {{- include "paprika.downwardEnv" . | nindent 8 }}

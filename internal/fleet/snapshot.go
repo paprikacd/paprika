@@ -32,6 +32,7 @@ type Snapshot struct {
 
 	searchDocuments map[types.NamespacedName]searchDocument
 	sourceBindings  map[types.NamespacedName][]SourceKey
+	queryCache      *snapshotQueryCache
 }
 
 // Index atomically publishes immutable snapshots and independent readiness
@@ -72,6 +73,7 @@ func NewSnapshot(generation uint64) *Snapshot {
 		Trigrams:        make(map[string]IDSet),
 		searchDocuments: make(map[types.NamespacedName]searchDocument),
 		sourceBindings:  make(map[types.NamespacedName][]SourceKey),
+		queryCache:      newSnapshotQueryCache(defaultSnapshotQueryCacheEntries),
 	}
 }
 
@@ -267,6 +269,7 @@ func cloneSnapshot(source *Snapshot) *Snapshot {
 		Trigrams:        make(map[string]IDSet),
 		searchDocuments: make(map[types.NamespacedName]searchDocument),
 		sourceBindings:  sourceBindingsFromApplications(source.Applications),
+		queryCache:      newSnapshotQueryCache(defaultSnapshotQueryCacheEntries),
 	}
 	return clone
 }
@@ -395,6 +398,7 @@ type snapshotEditor struct {
 
 func newSnapshotEditor(base *Snapshot) *snapshotEditor {
 	next := *base
+	next.queryCache = newSnapshotQueryCache(defaultSnapshotQueryCacheEntries)
 	return &snapshotEditor{
 		next:                &next,
 		projectSets:         make(map[ProjectKey]struct{}),

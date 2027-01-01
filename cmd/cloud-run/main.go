@@ -245,10 +245,14 @@ func run(setupLog logr.Logger) error {
 		return fmt.Errorf("otelconnect interceptor: %w", err)
 	}
 
-	const maxMsgBytes = 10 * 1024 * 1024 // 10 MiB
+	const (
+		maxMsgBytes      = 10 * 1024 * 1024 // 10 MiB
+		compressMinBytes = 1024
+	)
 	connectOpts := []connect.HandlerOption{
 		connect.WithInterceptors(otelInterceptor, authInterceptor, paprikaServer.AuditInterceptor()),
 		connect.WithReadMaxBytes(maxMsgBytes),
+		connect.WithCompressMinBytes(compressMinBytes),
 	}
 	_, connectHandler := v1connect.NewPaprikaServiceHandler(paprikaServer, connectOpts...)
 

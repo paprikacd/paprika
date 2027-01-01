@@ -45,6 +45,28 @@ func (s *Snapshot) QueryApplications(
 		return ApplicationPage{}, err
 	}
 
+	cacheKey, cacheable := applicationQueryCacheKey(scope, &normalized, cursor)
+	if cacheable {
+		if cached, hit := s.queryCache.getApplicationPage(cacheKey); hit {
+			return cached, nil
+		}
+	}
+
+	page, err := s.queryApplicationsUncached(scope, &normalized, cursor)
+	if err != nil {
+		return ApplicationPage{}, err
+	}
+	if cacheable {
+		s.queryCache.putApplicationPage(cacheKey, &page)
+	}
+	return page, nil
+}
+
+func (s *Snapshot) queryApplicationsUncached(
+	scope QueryScope,
+	normalized *ApplicationQuery,
+	cursor string,
+) (ApplicationPage, error) {
 	filtered, err := s.FilterApplications(scope, normalized.Filter, normalized.Search)
 	if err != nil {
 		return ApplicationPage{}, err
@@ -66,18 +88,15 @@ func (s *Snapshot) QueryApplications(
 		})
 	}
 	sort.Slice(entries, func(i, j int) bool {
-		return comparePageBoundaries(&entries[i].boundary, &entries[j].boundary, &normalized) < 0
+		return comparePageBoundaries(&entries[i].boundary, &entries[j].boundary, normalized) < 0
 	})
 
-	start, err := seekApplicationPage(entries, &normalized, cursor)
+	start, err := seekApplicationPage(entries, normalized, cursor)
 	if err != nil {
 		return ApplicationPage{}, err
 	}
 
-	end := start + int(normalized.PageSize)
-	if end > len(entries) {
-		end = len(entries)
-	}
+	end := min(start+int(normalized.PageSize), len(entries))
 	page := ApplicationPage{
 		Applications: make([]ApplicationQueryResult, 0, end-start),
 		Total:        uint64(len(entries)),
@@ -92,7 +111,7 @@ func (s *Snapshot) QueryApplications(
 	}
 
 	if end < len(entries) {
-		page.NextCursor, err = EncodePageCursor(normalized, entries[end-1].boundary)
+		page.NextCursor, err = EncodePageCursor(*normalized, entries[end-1].boundary)
 		if err != nil {
 			return ApplicationPage{}, err
 		}

@@ -122,20 +122,49 @@ func (s *Snapshot) QueryMap(scope QueryScope, query FleetMapQuery, weights Weigh
 		return FleetMap{}, err
 	}
 	filter := query.Filter.Normalized()
-	err = validateApplicationFilter(&filter)
+	if err = validateApplicationFilter(&filter); err != nil {
+		return FleetMap{}, err
+	}
+	normalizedSearch, err := NormalizeSearch(query.Search)
 	if err != nil {
 		return FleetMap{}, err
 	}
 
-	filtered, err := s.FilterApplications(scope, filter, query.Search)
+	cacheKey, cacheable := mapQueryCacheKey(scope, &filter, normalizedSearch, group, sizeMetric)
+	cacheable = cacheable && weights == nil
+	if cacheable {
+		if cached, hit := s.queryCache.getFleetMap(cacheKey); hit {
+			return cached, nil
+		}
+	}
+
+	result, err := s.queryMapUncached(scope, &filter, normalizedSearch, group, sizeMetric, weights)
 	if err != nil {
 		return FleetMap{}, err
 	}
-	facets, err := s.Facets(scope, filter, query.Search)
+	if cacheable {
+		s.queryCache.putFleetMap(cacheKey, &result)
+	}
+	return result, nil
+}
+
+func (s *Snapshot) queryMapUncached(
+	scope QueryScope,
+	filter *ApplicationFilter,
+	normalizedSearch string,
+	group GroupDimension,
+	sizeMetric SizeMetric,
+	weights WeightReader,
+) (FleetMap, error) {
+	filtered, err := s.FilterApplications(scope, *filter, normalizedSearch)
 	if err != nil {
 		return FleetMap{}, err
 	}
-	selector := newTargetFilterSelector(&filter)
+	facets, err := s.Facets(scope, *filter, normalizedSearch)
+	if err != nil {
+		return FleetMap{}, err
+	}
+	selector := newTargetFilterSelector(filter)
 
 	grouped := make(map[mapGroupKey][]FleetMapNode)
 	labels := make(map[mapGroupKey]string)

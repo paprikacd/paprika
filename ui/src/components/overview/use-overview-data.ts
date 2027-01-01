@@ -1,6 +1,6 @@
 "use client"
 
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useCallback, useMemo } from "react"
 
 import {
@@ -22,6 +22,7 @@ import {
   type Rollout,
 } from "@/gen/paprika/v1/api_pb"
 import { getFleetClient, toQueryApplicationsRequest } from "@/lib/fleet-client"
+import { QUERY_STALE_TIME } from "@/lib/query-provider"
 import {
   mergeFleetQuery,
   serializeFleetQuery,
@@ -172,7 +173,7 @@ export function useOverviewData(
         indexGeneration: response.indexGeneration ?? BigInt(0),
       }
     },
-    staleTime: 5 * 60_000,
+    staleTime: QUERY_STALE_TIME.STATIC_META_MS,
     refetchOnWindowFocus: false,
   })
 
@@ -183,20 +184,25 @@ export function useOverviewData(
     [index]
   )
 
+  // GetSystemStatus returns whole-fleet totals regardless of URL filters, so
+  // its query key intentionally excludes scopeKey to avoid redundant refetches.
   const systemStatus = useQuery({
-    queryKey: ["overview", "system-status", scopeKey],
+    queryKey: ["overview", "system-status"],
     queryFn: ({ signal }) => client.getSystemStatus(ATTENTION_LIMIT, signal),
+    placeholderData: keepPreviousData,
   })
 
   const applications = useQuery({
     queryKey: ["overview", "applications", scopeKey],
     queryFn: ({ signal }) =>
       client.queryApplications(sampleState, OVERVIEW_SAMPLE_SIZE, signal),
+    placeholderData: keepPreviousData,
   })
 
   const rollouts = useQuery({
     queryKey: ["overview", "rollouts"],
     queryFn: ({ signal }) => client.listRollouts(signal),
+    placeholderData: keepPreviousData,
   })
 
   const historyEnabled = sourcesResolved && has(DataClass.ROLLOUT_HISTORY)
@@ -209,6 +215,7 @@ export function useOverviewData(
         signal
       ),
     enabled: historyEnabled,
+    placeholderData: keepPreviousData,
   })
 
   const eventsEnabled = sourcesResolved && has(DataClass.SOURCE_EVENTS)
@@ -221,6 +228,7 @@ export function useOverviewData(
         signal
       ),
     enabled: eventsEnabled,
+    placeholderData: keepPreviousData,
   })
 
   const clustersEnabled =
@@ -230,6 +238,7 @@ export function useOverviewData(
     queryKey: ["overview", "clusters"],
     queryFn: ({ signal }) => client.listClusters(CLUSTER_LIMIT, signal),
     enabled: clustersEnabled,
+    placeholderData: keepPreviousData,
   })
 
   const refresh = useCallback(async () => {

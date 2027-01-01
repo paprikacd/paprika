@@ -1771,3 +1771,7 @@ mtls:
   enabled: false
   # cert-manager Issuer to use for the mTLS CA (self-signed if empty).
   caIssuer: ""
+  # Require and verify client certificates against /etc/paprika/tls/ca.crt
+  # (sets PAPRIKA_TLS_CA on TLS-serving components). Enable only once all
+  # internal callers present client certificates signed by the mTLS CA.
+  requireClientCert: false
