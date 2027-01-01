@@ -9,9 +9,18 @@ import {
 } from "@/gen/paprika/v1/api_pb"
 import type { OverviewClient } from "@/components/overview/use-overview-data"
 import { DATA_SOURCES_QUERY_KEY } from "@/lib/data-state"
-import { toQueryApplicationsRequest, type FleetApplicationsPage } from "@/lib/fleet-client"
+import {
+  fromApplicationSummary,
+  toQueryApplicationsRequest,
+  type FleetApplicationsPage,
+} from "@/lib/fleet-client"
+import { ApplicationSummary } from "@/gen/paprika/v1/api_pb"
 import { DEFAULT_FLEET_QUERY, mergeFleetQuery, serializeFleetQuery } from "@/lib/fleet-query"
-import { prefetchApplicationDetail, prefetchRouteData } from "./prefetch"
+import {
+  prefetchApplicationDetail,
+  prefetchRouteData,
+  seedApplicationObservation,
+} from "./prefetch"
 import { applicationQueryKey } from "./use-application-data"
 
 function stubOverviewClient(): OverviewClient {
@@ -108,5 +117,48 @@ describe("route and application prefetch helpers", () => {
     prefetchRouteData(queryClient, "/dashboard/", { overviewClient })
     expect(overviewClient.getSystemStatus).not.toHaveBeenCalled()
     expect(overviewClient.getDataSources).not.toHaveBeenCalled()
+  })
+
+  it("seeds application observation from an in-memory summary without refetching and preserves newer generations", async () => {
+    const queryClient = new QueryClient()
+    const summaryV5 = fromApplicationSummary(
+      new ApplicationSummary({
+        identity: { namespace: "prod", name: "checkout" },
+        currentStage: "prod",
+      }),
+    )
+    const summaryV3 = fromApplicationSummary(
+      new ApplicationSummary({
+        identity: { namespace: "prod", name: "checkout" },
+        currentStage: "staging",
+      }),
+    )
+    const fetchApplication = vi.fn(async () => ({ application: { name: "checkout" } }))
+    const fetchObservation = vi.fn(async () => ({ summary: undefined, indexGeneration: BigInt(99) }))
+
+    prefetchApplicationDetail(queryClient, "prod", "checkout", {
+      fetchApplication,
+      fetchObservation,
+      seedSummary: summaryV5,
+      indexGeneration: BigInt(5),
+    })
+
+    const key = applicationQueryKey("prod", "checkout")
+    expect(queryClient.getQueryData([...key, "fleet"])).toEqual({
+      summary: summaryV5,
+      indexGeneration: BigInt(5),
+    })
+    expect(fetchObservation).not.toHaveBeenCalled()
+
+    // Older generation seed must not regress a newer cached generation.
+    seedApplicationObservation(queryClient, summaryV3, BigInt(3))
+    expect(queryClient.getQueryData([...key, "fleet"])).toEqual({
+      summary: summaryV5,
+      indexGeneration: BigInt(5),
+    })
+
+    await vi.waitFor(() => {
+      expect(queryClient.getQueryData([...key, "application"])).toEqual({ application: { name: "checkout" } })
+    })
   })
 })

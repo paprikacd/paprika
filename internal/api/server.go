@@ -16,6 +16,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/metric"
+	"golang.org/x/sync/singleflight"
 	corev1 "k8s.io/api/core/v1"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
@@ -200,6 +201,10 @@ type PaprikaServer struct {
 
 	streamEngine     *stream.Engine
 	streamEngineOnce sync.Once
+
+	// treeDetailFlight coalesces concurrent live Kubernetes fan-outs in
+	// GetResourceTreeDetailed for the exact same authorized Application revision.
+	treeDetailFlight singleflight.Group
 }
 
 // NewPaprikaServer creates a new PaprikaServer with the given Kubernetes client.

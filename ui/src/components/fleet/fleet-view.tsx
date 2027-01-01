@@ -26,7 +26,9 @@ import { Seg } from "@/components/ui/seg"
 import { useConnection } from "@/lib/connection-context"
 import { useRouter } from "@/lib/console-router"
 import { applicationURL } from "@/lib/application-url"
-import type { FleetFacetBucket } from "@/lib/fleet-client"
+import type { FleetApplicationSummary, FleetFacetBucket } from "@/lib/fleet-client"
+import { prefetchApplicationDetail } from "@/lib/prefetch"
+import { getBrowserQueryClient } from "@/lib/query-provider"
 import {
   createFleetFocusCoordinator,
   type FleetFocusCoordinator,
@@ -206,13 +208,41 @@ export function FleetView() {
     if (focusedApplications) void focusCoordinator.updateResults(focusedApplications)
   }, [focusCoordinator, focusedApplications])
 
+  const warmApplication = useCallback(
+    (identity: NamespacedKey) => {
+      let seedSummary: FleetApplicationSummary | undefined
+      let indexGeneration: bigint | undefined
+      if (fleet.displayData?.kind === "applications") {
+        seedSummary = fleet.displayData.applications.find(
+          (app) =>
+            app.identity?.namespace === identity.namespace &&
+            app.identity.name === identity.name,
+        )
+        indexGeneration = fleet.displayData.indexGeneration
+      }
+      prefetchApplicationDetail(
+        getBrowserQueryClient(),
+        identity.namespace,
+        identity.name,
+        { seedSummary, indexGeneration },
+      )
+    },
+    [fleet.displayData],
+  )
+
   const selectApplication = useCallback(
-    (identity: NamespacedKey) => router.push(applicationURL(identity)),
-    [router],
+    (identity: NamespacedKey) => {
+      warmApplication(identity)
+      router.push(applicationURL(identity))
+    },
+    [router, warmApplication],
   )
   const trackApplicationFocus = useCallback(
-    (identity: NamespacedKey | null) => focusCoordinator.trackFocusedApplication(identity),
-    [focusCoordinator],
+    (identity: NamespacedKey | null) => {
+      if (identity) warmApplication(identity)
+      focusCoordinator.trackFocusedApplication(identity)
+    },
+    [focusCoordinator, warmApplication],
   )
   const registerTreemapTarget = useCallback(
     (identity: NamespacedKey, target: HTMLElement | null) => {

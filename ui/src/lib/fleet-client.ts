@@ -484,7 +484,7 @@ function toSizeMetric(value: FleetQueryState["size"]): FleetSizeMetricProto {
     : FleetSizeMetricProto.RESOURCE_COUNT
 }
 
-function fromApplicationSummary(message: ApplicationSummaryMessage): FleetApplicationSummary {
+export function fromApplicationSummary(message: ApplicationSummaryMessage): FleetApplicationSummary {
   return {
     identity: fromObjectKey(message.identity),
     project: fromObjectKey(message.project),

@@ -16,6 +16,7 @@ type cachedFleetResult struct {
 	appPage *ApplicationPage
 	fMap    *FleetMap
 	matrix  *FleetMatrix
+	status  *Status
 }
 
 // snapshotQueryCache memoizes deterministic, authorization-scoped query results
@@ -101,6 +102,27 @@ func (c *snapshotQueryCache) putFleetMatrix(key [32]byte, result *FleetMatrix) {
 	}
 	copied := cloneFleetMatrix(result)
 	c.put(key, cachedFleetResult{matrix: &copied})
+}
+
+func (c *snapshotQueryCache) getStatus(key [32]byte) (Status, bool) {
+	if c == nil {
+		return Status{}, false
+	}
+	c.mu.RLock()
+	entry, ok := c.entries[key]
+	c.mu.RUnlock()
+	if !ok || entry.status == nil {
+		return Status{}, false
+	}
+	return cloneFleetStatus(entry.status), true
+}
+
+func (c *snapshotQueryCache) putStatus(key [32]byte, result *Status) {
+	if c == nil || result == nil {
+		return
+	}
+	copied := cloneFleetStatus(result)
+	c.put(key, cachedFleetResult{status: &copied})
 }
 
 func (c *snapshotQueryCache) put(key [32]byte, entry cachedFleetResult) {
@@ -192,6 +214,24 @@ func matrixQueryCacheKey(
 	writeCacheByte(h, byte(rowGroup))
 	writeCacheByte(h, byte(columnGroup))
 	writeCacheByte(h, byte(sizeMetric))
+	var sum [32]byte
+	h.Sum(sum[:0])
+	return sum, true
+}
+
+func statusQueryCacheKey(
+	scope QueryScope,
+	filter *ApplicationFilter,
+	attentionLimit uint32,
+) ([32]byte, bool) {
+	if len(scope.Limits) > 0 {
+		return [32]byte{}, false
+	}
+	h := sha256.New()
+	writeCacheByte(h, 'S')
+	writeScopeKey(h, scope, true)
+	writeFilterKey(h, filter)
+	writeCacheUint64(h, uint64(attentionLimit))
 	var sum [32]byte
 	h.Sum(sum[:0])
 	return sum, true
@@ -345,6 +385,32 @@ func cloneFleetMatrix(source *FleetMatrix) FleetMatrix {
 				cell.Health = append([]HealthBucket(nil), cell.Health...)
 			}
 			clone.Cells[idx] = cell
+		}
+	}
+	return clone
+}
+
+func cloneFleetStatus(source *Status) Status {
+	clone := Status{
+		Generation:       source.Generation,
+		Total:            source.Total,
+		Health:           cloneMap(source.Health),
+		Sync:             cloneMap(source.Sync),
+		AttentionTotal:   source.AttentionTotal,
+		HasMoreAttention: source.HasMoreAttention,
+	}
+	if source.Attention != nil {
+		clone.Attention = make([]ApplicationQueryResult, len(source.Attention))
+		for idx := range source.Attention {
+			entry := &source.Attention[idx]
+			var caps []Capability
+			if entry.Capabilities != nil {
+				caps = append([]Capability(nil), entry.Capabilities...)
+			}
+			clone.Attention[idx] = ApplicationQueryResult{
+				Summary:      cloneQueryApplicationSummary(&entry.Summary),
+				Capabilities: caps,
+			}
 		}
 	}
 	return clone

@@ -2,10 +2,13 @@ package apiserver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	"connectrpc.com/connect"
+	"google.golang.org/protobuf/proto"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
@@ -80,9 +83,15 @@ func (s *PaprikaServer) GetResourceTree(
 	return connect.NewResponse(&paprikav1.GetResourceTreeResponse{Nodes: nodes}), nil
 }
 
+const resourceTreeFlightTimeout = 15 * time.Second
+
 // GetResourceTreeDetailed returns the same tree as GetResourceTree but with
 // richer status per node (phase, ready/total replicas, container counts and
 // names). Used by the list view to render ready-count badges and phases.
+//
+// Concurrent callers already authorized for the exact same Application revision
+// coalesce their live Kubernetes discovery and detail fan-out through
+// treeDetailFlight and each receives an independent protobuf clone.
 func (s *PaprikaServer) GetResourceTreeDetailed(
 	ctx context.Context,
 	req *connect.Request[paprikav1.GetResourceTreeDetailedRequest],
@@ -95,6 +104,36 @@ func (s *PaprikaServer) GetResourceTreeDetailed(
 		return nil, connect.NewError(connect.CodePermissionDenied, err)
 	}
 
+	flightKey := fmt.Sprintf("%s/%s/%s/%s", app.Namespace, app.Name, app.UID, app.ResourceVersion)
+	ch := s.treeDetailFlight.DoChan(flightKey, func() (any, error) {
+		sharedCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), resourceTreeFlightTimeout)
+		defer cancel()
+		return s.buildResourceTreeDetailed(sharedCtx, &app)
+	})
+
+	select {
+	case <-ctx.Done():
+		return nil, connect.NewError(connect.CodeCanceled, ctx.Err())
+	case res := <-ch:
+		if res.Err != nil {
+			return nil, res.Err
+		}
+		resp, ok := res.Val.(*paprikav1.GetResourceTreeDetailedResponse)
+		if !ok {
+			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("unexpected resource tree result type %T", res.Val))
+		}
+		cloned, ok := proto.Clone(resp).(*paprikav1.GetResourceTreeDetailedResponse)
+		if !ok {
+			return nil, connect.NewError(connect.CodeInternal, errors.New("failed to clone resource tree response"))
+		}
+		return connect.NewResponse(cloned), nil
+	}
+}
+
+func (s *PaprikaServer) buildResourceTreeDetailed(
+	ctx context.Context,
+	app *pipelinesv1alpha1.Application,
+) (*paprikav1.GetResourceTreeDetailedResponse, error) {
 	healthMap := make(map[string]string, len(app.Status.ResourceHealth))
 	msgMap := make(map[string]string, len(app.Status.ResourceHealth))
 	for _, h := range app.Status.ResourceHealth {
@@ -119,7 +158,7 @@ func (s *PaprikaServer) GetResourceTreeDetailed(
 	}
 
 	// Discover live children on the application's own deployment target.
-	target, targetErr := s.applicationTargetCluster(ctx, &app)
+	target, targetErr := s.applicationTargetCluster(ctx, app)
 	dyn := s.targetDynamicClientOrNil(ctx, target, targetErr)
 	typed := s.targetTypedClientOrNil(ctx, target, targetErr)
 	if dyn != nil {
@@ -147,7 +186,7 @@ func (s *PaprikaServer) GetResourceTreeDetailed(
 	if err := s.populateTreeDetails(ctx, typed, nodes); err != nil {
 		return nil, err
 	}
-	return connect.NewResponse(&paprikav1.GetResourceTreeDetailedResponse{Nodes: nodes}), nil
+	return &paprikav1.GetResourceTreeDetailedResponse{Nodes: nodes}, nil
 }
 
 func (s *PaprikaServer) populateTreeDetails(ctx context.Context, typed kubernetes.Interface, nodes []*paprikav1.ResourceTreeNode) error {

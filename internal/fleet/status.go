@@ -57,7 +57,35 @@ func (s *Snapshot) QueryStatus(
 	//nolint:gocritic // Fleet queries consistently accept immutable value objects.
 	query StatusQuery,
 ) (Status, error) {
-	filtered, err := s.FilterApplications(scope, query.Filter, "")
+	filter := query.Filter.Normalized()
+	limit := query.AttentionLimit
+	if limit == 0 {
+		limit = defaultAttentionLimit
+	}
+
+	cacheKey, cacheable := statusQueryCacheKey(scope, &filter, limit)
+	if cacheable {
+		if cached, hit := s.queryCache.getStatus(cacheKey); hit {
+			return cached, nil
+		}
+	}
+
+	result, err := s.queryStatusUncached(scope, &filter, limit)
+	if err != nil {
+		return Status{}, err
+	}
+	if cacheable {
+		s.queryCache.putStatus(cacheKey, &result)
+	}
+	return result, nil
+}
+
+func (s *Snapshot) queryStatusUncached(
+	scope QueryScope,
+	filter *ApplicationFilter,
+	limit uint32,
+) (Status, error) {
+	filtered, err := s.FilterApplications(scope, *filter, "")
 	if err != nil {
 		return Status{}, err
 	}
@@ -83,10 +111,6 @@ func (s *Snapshot) QueryStatus(
 		return compareAttention(&attention[left], &attention[right]) < 0
 	})
 	result.AttentionTotal = uint64(len(attention))
-	limit := query.AttentionLimit
-	if limit == 0 {
-		limit = defaultAttentionLimit
-	}
 	end := len(attention)
 	if uint64(limit) < uint64(end) {
 		end = int(limit)

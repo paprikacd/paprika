@@ -12,6 +12,7 @@ import { DATA_SOURCES_QUERY_KEY, indexDataSources } from "@/lib/data-state"
 import {
   queryApplications,
   toQueryApplicationsRequest,
+  type FleetApplicationSummary,
   type FleetApplicationsPage,
 } from "@/lib/fleet-client"
 import { mergeFleetApplicationPages } from "@/lib/fleet-pages"
@@ -57,6 +58,43 @@ export interface PrefetchDependencies {
     name: string,
     signal?: AbortSignal,
   ) => Promise<unknown>
+  /** Pre-fetched summary already in memory (e.g. from Overview or Fleet Table). */
+  seedSummary?: FleetApplicationSummary
+  /** Snapshot generation associated with `seedSummary` (default 0). */
+  indexGeneration?: bigint
+}
+
+interface ApplicationObservationCacheEntry {
+  summary: FleetApplicationSummary | undefined
+  indexGeneration: bigint
+}
+
+/**
+ * Seeds the application detail fleet-observation cache entry from a summary
+ * already fetched by Overview or Fleet Table, avoiding a redundant
+ * `QueryApplications` round trip on navigation while never overwriting a newer
+ * snapshot generation.
+ */
+export function seedApplicationObservation(
+  queryClient: QueryClient,
+  summary: FleetApplicationSummary,
+  indexGeneration: bigint = BigInt(0),
+): void {
+  const identity = summary.identity
+  if (!identity?.namespace || !identity.name) return
+  const key = [...applicationQueryKey(identity.namespace, identity.name), "fleet"] as const
+  queryClient.setQueryData<ApplicationObservationCacheEntry>(key, (existing) => {
+    if (existing?.summary && existing.indexGeneration > indexGeneration) {
+      return existing
+    }
+    return {
+      summary,
+      indexGeneration:
+        indexGeneration > BigInt(0)
+          ? indexGeneration
+          : (existing?.indexGeneration ?? BigInt(0)),
+    }
+  })
 }
 
 /**
@@ -165,19 +203,24 @@ export function prefetchApplicationDetail(
     deps.fetchApplication ??
     ((ns: string, appName: string, signal?: AbortSignal) =>
       applicationClient.getApplication({ namespace: ns, name: appName }, { signal }))
-  const fetchObs =
-    deps.fetchObservation ??
-    ((ns: string, appName: string, signal?: AbortSignal) =>
-      queryApplicationObservation(ns, appName, signal))
+
+  if (deps.seedSummary) {
+    seedApplicationObservation(queryClient, deps.seedSummary, deps.indexGeneration)
+  } else {
+    const fetchObs =
+      deps.fetchObservation ??
+      ((ns: string, appName: string, signal?: AbortSignal) =>
+        queryApplicationObservation(ns, appName, signal))
+    void queryClient.prefetchQuery({
+      queryKey: [...key, "fleet"],
+      staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
+      queryFn: ({ signal }) => fetchObs(namespace, name, signal),
+    })
+  }
 
   void queryClient.prefetchQuery({
     queryKey: [...key, "application"],
     staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
     queryFn: ({ signal }) => fetchApp(namespace, name, signal),
-  })
-  void queryClient.prefetchQuery({
-    queryKey: [...key, "fleet"],
-    staleTime: QUERY_STALE_TIME.LIVE_DETAIL_MS,
-    queryFn: ({ signal }) => fetchObs(namespace, name, signal),
   })
 }

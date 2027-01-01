@@ -12,7 +12,10 @@ import {
   FleetSyncState,
   type ApplicationSummary,
 } from "@/gen/paprika/v1/api_pb"
+import { fromApplicationSummary } from "@/lib/fleet-client"
 import type { FleetQueryState } from "@/lib/fleet-query"
+import { prefetchApplicationDetail } from "@/lib/prefetch"
+import { getBrowserQueryClient } from "@/lib/query-provider"
 import { healthTone } from "@/lib/status-tone"
 import { cn } from "@/lib/utils"
 
@@ -235,6 +238,15 @@ function AttentionRow({
   const identity = application.identity
   const name = identity?.name ?? "name not reported"
   const reason = attentionReason(application)
+  const warmApplication = () => {
+    if (!identity?.namespace || !identity.name) return
+    prefetchApplicationDetail(
+      getBrowserQueryClient(),
+      identity.namespace,
+      identity.name,
+      { seedSummary: fromApplicationSummary(application) },
+    )
+  }
   return (
     <li className="flex items-center gap-3 border-b border-rule py-2.5">
       <StatusGlyph tone={healthTone(application.health)} />
@@ -242,6 +254,8 @@ function AttentionRow({
         <span className="flex min-w-0 items-baseline gap-2">
           <Link
             href={applicationHref(identity)}
+            onMouseEnter={warmApplication}
+            onFocus={warmApplication}
             className="truncate font-cond text-count leading-6 font-semibold text-foreground"
           >
             {name}

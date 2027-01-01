@@ -8,6 +8,8 @@ import { useCallback, useRef, useState } from "react"
 import { Seg } from "@/components/ui/seg"
 import { StatusGlyph, StatusPill } from "@/components/ui/status-chip"
 import { FleetHealth, type ApplicationSummary } from "@/gen/paprika/v1/api_pb"
+import { prefetchApplicationDetail } from "@/lib/prefetch"
+import { getBrowserQueryClient } from "@/lib/query-provider"
 import {
   STATUS_TONES,
   healthLabel,
@@ -401,14 +403,29 @@ function HeatTileCell({
   const compact = detail === "compact"
   const description = `${tile.name} in ${tile.cluster || "no cluster"}, ${tile.stage || "no stage"}: ${tile.health}, ${tile.sync}, ${tile.resourceCount} ${plural(tile.resourceCount, "resource")}`
 
+  const warmTile = () => {
+    if (!tile.identity?.namespace || !tile.identity.name) return
+    prefetchApplicationDetail(
+      getBrowserQueryClient(),
+      tile.identity.namespace,
+      tile.identity.name,
+    )
+  }
+
   return (
     <li className="relative inline-flex">
       <Link
         href={applicationHref(tile.identity)}
         aria-label={description}
-        onMouseEnter={(event) => onActivate(tile.key, event.currentTarget)}
+        onMouseEnter={(event) => {
+          warmTile()
+          onActivate(tile.key, event.currentTarget)
+        }}
         onMouseLeave={onDismiss}
-        onFocus={(event) => onActivate(tile.key, event.currentTarget)}
+        onFocus={(event) => {
+          warmTile()
+          onActivate(tile.key, event.currentTarget)
+        }}
         onBlur={onDismiss}
         className={cn(
           "box-border flex flex-col border no-underline hover:no-underline",

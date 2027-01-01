@@ -272,3 +272,98 @@ func BenchmarkSnapshotQueryMapCached(b *testing.B) {
 		}
 	}
 }
+
+func TestSnapshotQueryCacheStatusHitsIsolatesTenantsAndClones(t *testing.T) {
+	projectA := ProjectKey{Namespace: "apps", Name: "alpha"}
+	projectB := ProjectKey{Namespace: "apps", Name: "beta"}
+	degradedA := paginationApplication("apps", "checkout", projectA)
+	degradedA.Health = HealthDegraded
+	failedB := paginationApplication("apps", "billing", projectB)
+	failedB.Health = HealthFailed
+
+	index := NewIndex()
+	require.NoError(t, index.Install(paginationSnapshot(1, degradedA, failedB)))
+	snapshot := requireSnapshot(t, index)
+
+	scopeA := QueryScope{
+		Projects: ProjectSet{projectA: {}},
+		CapabilitiesByProject: map[ProjectKey]CapabilitySet{
+			projectA: {CapabilityApplicationSync: {}},
+		},
+	}
+	scopeAReadOnly := QueryScope{Projects: ProjectSet{projectA: {}}}
+	scopeB := QueryScope{Projects: ProjectSet{projectB: {}}}
+
+	st1, err := snapshot.QueryStatus(scopeA, StatusQuery{AttentionLimit: 12})
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), st1.Total)
+	require.Len(t, st1.Attention, 1)
+	require.Equal(t, []Capability{CapabilityApplicationSync}, st1.Attention[0].Capabilities)
+	require.Equal(t, 1, snapshot.queryCache.len())
+
+	// Mutating returned maps and slices must not corrupt cached entries.
+	st1.Health[HealthDegraded] = 999
+	st1.Attention[0].Summary.Identity.Name = "corrupted"
+	st1.Attention[0].Capabilities[0] = CapabilityReleaseRollback
+
+	st2, err := snapshot.QueryStatus(scopeA, StatusQuery{AttentionLimit: 12})
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), st2.Health[HealthDegraded])
+	require.Equal(t, "checkout", st2.Attention[0].Summary.Identity.Name)
+	require.Equal(t, []Capability{CapabilityApplicationSync}, st2.Attention[0].Capabilities)
+	require.Equal(t, 1, snapshot.queryCache.len())
+
+	stRO, err := snapshot.QueryStatus(scopeAReadOnly, StatusQuery{AttentionLimit: 12})
+	require.NoError(t, err)
+	require.Empty(t, stRO.Attention[0].Capabilities)
+	require.Equal(t, 2, snapshot.queryCache.len())
+
+	stB, err := snapshot.QueryStatus(scopeB, StatusQuery{AttentionLimit: 12})
+	require.NoError(t, err)
+	require.Equal(t, "billing", stB.Attention[0].Summary.Identity.Name)
+	require.Equal(t, 3, snapshot.queryCache.len())
+
+	// Closure-based Limits must bypass cache.
+	limited := QueryScope{
+		Projects: ProjectSet{projectA: {}},
+		Limits: map[ProjectKey]ApplicationLimit{
+			projectA: {Visible: func(name string) bool { return name == "checkout" }},
+		},
+	}
+	_, err = snapshot.QueryStatus(limited, StatusQuery{AttentionLimit: 12})
+	require.NoError(t, err)
+	require.Equal(t, 3, snapshot.queryCache.len())
+}
+
+func BenchmarkSnapshotQueryStatusUncached(b *testing.B) {
+	snapshot, scope := benchmarkFleetSnapshot(b, 2000)
+	snapshot.queryCache = nil
+	query := StatusQuery{AttentionLimit: 12}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		st, err := snapshot.QueryStatus(scope, query)
+		if err != nil || st.Total == 0 {
+			b.Fatalf("unexpected status result: total=%d err=%v", st.Total, err)
+		}
+	}
+}
+
+func BenchmarkSnapshotQueryStatusCached(b *testing.B) {
+	snapshot, scope := benchmarkFleetSnapshot(b, 2000)
+	query := StatusQuery{AttentionLimit: 12}
+
+	if _, err := snapshot.QueryStatus(scope, query); err != nil {
+		b.Fatal(err)
+	}
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for b.Loop() {
+		st, err := snapshot.QueryStatus(scope, query)
+		if err != nil || st.Total == 0 {
+			b.Fatalf("unexpected status result: total=%d err=%v", st.Total, err)
+		}
+	}
+}

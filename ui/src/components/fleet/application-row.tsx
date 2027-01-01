@@ -23,6 +23,8 @@ import { applicationURL } from "@/lib/application-url"
 import { formatAge } from "@/lib/data-state"
 import type { FleetApplicationSummary } from "@/lib/fleet-client"
 import type { NamespacedKey } from "@/lib/fleet-query"
+import { prefetchApplicationDetail } from "@/lib/prefetch"
+import { getBrowserQueryClient } from "@/lib/query-provider"
 import { cn } from "@/lib/utils"
 
 /** One grid for the heading and every row, so the columns line up. */
@@ -75,6 +77,16 @@ export function ApplicationRow({
         aria-label={identity ? identityKey(identity) : `Application row ${ordinal + 1}`}
         aria-keyshortcuts="ArrowRight ArrowLeft"
         tabIndex={identity ? 0 : -1}
+        onMouseEnter={() => {
+          if (identity) {
+            prefetchApplicationDetail(
+              getBrowserQueryClient(),
+              identity.namespace,
+              identity.name,
+              { seedSummary: application },
+            )
+          }
+        }}
         onFocus={() => identity && onFocused(identity)}
         onBlur={(event) =>
           releaseFocusOwnership(event.currentTarget, event.relatedTarget, onFocused)
