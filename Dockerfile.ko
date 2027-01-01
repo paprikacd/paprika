@@ -13,7 +13,7 @@ FROM ${KO_IMAGE} AS ko-build
 # (internal/source/gitcli.go). Without it they fall back to go-git, which
 # downloads every blob of the tip tree. The release image (Dockerfile.goreleaser)
 # deliberately ships no git and uses go-git.
-FROM alpine:3.24
+FROM alpine:3.25
 WORKDIR /
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates "git~2.54" && \
     addgroup -S -g 65532 nonroot && \
