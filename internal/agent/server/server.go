@@ -561,14 +561,25 @@ func (s *Server) Handler() http.Handler {
 	return mux
 }
 
+const (
+	maxApplyBodyBytes         = 10 << 20
+	agentServerMaxHeaderBytes = 64 << 10
+)
+
 func (s *Server) handleApply(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxApplyBodyBytes)
 	var req ApplyRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
 		http.Error(w, fmt.Sprintf("decode request: %v", err), http.StatusBadRequest)
 		return
 	}
@@ -593,6 +604,7 @@ func (s *Server) Run(ctx context.Context, addr string) error {
 		Handler:           s.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       90 * time.Second,
+		MaxHeaderBytes:    agentServerMaxHeaderBytes,
 	})
 	log.FromContext(ctx).Info("Starting agent server", "addr", addr, "cluster", s.clusterID)
 	go func() {

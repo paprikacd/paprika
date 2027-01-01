@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -24,14 +25,20 @@ import (
 )
 
 const (
-	githubEventHeader = "X-GitHub-Event"
-	githubSignature   = "X-Hub-Signature-256"
-	gitlabEventHeader = "X-GitLab-Event"
-	gitlabTokenHeader = "X-GitLab-Token" //nolint:gosec // This is an HTTP header name, not a credential.
-	githubPushEvent   = "push"
-	gitlabPushEvent   = "Push Hook"
-	githubPingEvent   = "ping"
-	gitlabPingEvent   = "System Hook"
+	githubEventHeader   = "X-GitHub-Event"
+	githubSignature     = "X-Hub-Signature-256"
+	gitlabEventHeader   = "X-GitLab-Event"
+	gitlabTokenHeader   = "X-GitLab-Token" //nolint:gosec // This is an HTTP header name, not a credential.
+	githubPushEvent     = "push"
+	gitlabPushEvent     = "Push Hook"
+	githubPingEvent     = "ping"
+	gitlabPingEvent     = "System Hook"
+	maxWebhookBodyBytes = 1 << 20
+)
+
+var (
+	errWebhookUnauthorized = errors.New("invalid webhook authentication")
+	errWebhookBadPayload   = errors.New("invalid webhook payload")
 )
 
 // Handler processes incoming Git webhooks and triggers application reconciliation.
@@ -92,41 +99,31 @@ func NewHandlerWithCacheAndRepo(c client.Client, secret string, inv cacheInvalid
 }
 
 // ServeHTTP implements http.Handler for Git webhooks.
-//
-//nolint:cyclop // webhook event dispatch has several event types.
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	log := log.FromContext(ctx)
 
-	body, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
-	if err != nil {
-		http.Error(w, "read body", http.StatusBadRequest)
+	body, ok := readWebhookBody(w, r)
+	if !ok {
 		return
 	}
 
-	eventType := r.Header.Get(githubEventHeader)
-	if eventType == "" {
-		eventType = r.Header.Get(gitlabEventHeader)
-	}
-
+	eventType := webhookEventType(r)
 	switch eventType {
 	case githubPushEvent:
 		if err := h.handleGitHubPush(ctx, r, body); err != nil {
 			log.Error(err, "Handle GitHub push")
-			http.Error(w, "failed to process webhook", http.StatusInternalServerError)
+			writeWebhookError(w, err)
 			return
 		}
 	case gitlabPushEvent:
 		if err := h.handleGitLabPush(ctx, r, body); err != nil {
 			log.Error(err, "Handle GitLab push")
-			http.Error(w, "failed to process webhook", http.StatusInternalServerError)
+			writeWebhookError(w, err)
 			return
 		}
 	case githubPingEvent, gitlabPingEvent:
-		w.WriteHeader(http.StatusOK)
-		if _, err := w.Write([]byte("pong")); err != nil {
-			log.Error(err, "Failed to write webhook pong")
-		}
+		h.handlePing(w, r, body, eventType)
 		return
 	default:
 		http.Error(w, "unsupported event", http.StatusBadRequest)
@@ -139,20 +136,86 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+func (h *Handler) handlePing(w http.ResponseWriter, r *http.Request, body []byte, eventType string) {
+	log := log.FromContext(r.Context())
+	if err := h.verifyPingAuth(r, body, eventType); err != nil {
+		log.Error(err, "Handle webhook ping auth")
+		writeWebhookError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	if _, err := w.Write([]byte("pong")); err != nil {
+		log.Error(err, "Failed to write webhook pong")
+	}
+}
+
+func webhookEventType(r *http.Request) string {
+	if ev := r.Header.Get(githubEventHeader); ev != "" {
+		return ev
+	}
+	return r.Header.Get(gitlabEventHeader)
+}
+
+func readWebhookBody(w http.ResponseWriter, r *http.Request) ([]byte, bool) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxWebhookBodyBytes)
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return nil, false
+		}
+		http.Error(w, "read body", http.StatusBadRequest)
+		return nil, false
+	}
+	return body, true
+}
+
+func writeWebhookError(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, errWebhookUnauthorized):
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+	case errors.Is(err, errWebhookBadPayload):
+		http.Error(w, "invalid payload", http.StatusBadRequest)
+	default:
+		http.Error(w, "failed to process webhook", http.StatusInternalServerError)
+	}
+}
+
+func (h *Handler) verifyPingAuth(r *http.Request, body []byte, eventType string) error {
+	if h.secret == "" {
+		return nil
+	}
+	if eventType == githubPingEvent {
+		if err := verifyGitHubSignature(r.Header.Get(githubSignature), h.secret, body); err != nil {
+			return fmt.Errorf("%w: %w", errWebhookUnauthorized, err)
+		}
+		return nil
+	}
+	if !constantTimeEqualString(r.Header.Get(gitlabTokenHeader), h.secret) {
+		return fmt.Errorf("%w: invalid token", errWebhookUnauthorized)
+	}
+	return nil
+}
+
+func constantTimeEqualString(a, b string) bool {
+	return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1
+}
+
 func (h *Handler) handleGitHubPush(ctx context.Context, r *http.Request, body []byte) error {
 	if h.secret != "" {
 		if err := verifyGitHubSignature(r.Header.Get(githubSignature), h.secret, body); err != nil {
-			return fmt.Errorf("invalid signature: %w", err)
+			return fmt.Errorf("%w: %w", errWebhookUnauthorized, err)
 		}
 	}
 
 	var payload githubPushPayload
 	if err := json.Unmarshal(body, &payload); err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
+		return fmt.Errorf("%w: %w", errWebhookBadPayload, err)
 	}
 
 	if payload.Repository.CloneURL == "" {
-		return errors.New("missing repository clone_url")
+		return fmt.Errorf("%w: missing repository clone_url", errWebhookBadPayload)
 	}
 
 	branch := path.Base(payload.Ref)
@@ -161,18 +224,18 @@ func (h *Handler) handleGitHubPush(ctx context.Context, r *http.Request, body []
 
 func (h *Handler) handleGitLabPush(ctx context.Context, r *http.Request, body []byte) error {
 	if h.secret != "" {
-		if r.Header.Get(gitlabTokenHeader) != h.secret {
-			return errors.New("invalid token")
+		if !constantTimeEqualString(r.Header.Get(gitlabTokenHeader), h.secret) {
+			return fmt.Errorf("%w: invalid token", errWebhookUnauthorized)
 		}
 	}
 
 	var payload gitlabPushPayload
 	if err := json.Unmarshal(body, &payload); err != nil {
-		return fmt.Errorf("invalid payload: %w", err)
+		return fmt.Errorf("%w: %w", errWebhookBadPayload, err)
 	}
 
 	if payload.Project.GitHTTPURL == "" {
-		return errors.New("missing project git_http_url")
+		return fmt.Errorf("%w: missing project git_http_url", errWebhookBadPayload)
 	}
 
 	branch := path.Base(payload.Ref)

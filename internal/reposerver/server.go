@@ -134,6 +134,11 @@ type invalidateRequest struct {
 	Revision   string `json:"revision"`
 }
 
+const (
+	maxInvalidateBodyBytes   = 64 << 10
+	reposerverMaxHeaderBytes = 64 << 10
+)
+
 func (s *Server) handleInvalidate(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -143,8 +148,14 @@ func (s *Server) handleInvalidate(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "cache invalidation not available", http.StatusServiceUnavailable)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxInvalidateBodyBytes)
 	var req invalidateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
 		http.Error(w, "invalid request body", http.StatusBadRequest)
 		return
 	}
@@ -165,6 +176,7 @@ func (s *Server) Run(ctx context.Context, addr string) error {
 		Handler:           s.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       90 * time.Second,
+		MaxHeaderBytes:    reposerverMaxHeaderBytes,
 	})
 	log.FromContext(ctx).Info("Starting repo server", "addr", addr)
 	go func() {

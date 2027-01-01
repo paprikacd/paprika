@@ -2,6 +2,7 @@ package workflows
 
 import (
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -398,7 +399,7 @@ func (s *RunStore) ResumeWait(runID, waitID, resumeToken, actor, resolutionJSON,
 	if wait.Status != WaitActive {
 		return nil, fmt.Errorf("%w: wait %s is %s", ErrWaitNotActive, waitID, wait.Status)
 	}
-	if wait.ResumeToken != resumeToken {
+	if subtle.ConstantTimeCompare([]byte(wait.ResumeToken), []byte(resumeToken)) != 1 {
 		return nil, ErrResumeTokenInvalid
 	}
 

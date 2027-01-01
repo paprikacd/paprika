@@ -10,8 +10,44 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 )
+
+const (
+	maxActionPatternLen     = 1024
+	maxCachedActionPatterns = 512
+)
+
+var (
+	actionPatternCache      sync.Map // pattern string -> *regexp.Regexp
+	actionPatternCacheCount atomic.Int64
+)
+
+// compileCachedActionPattern compiles pattern with a length bound (defending
+// against regex compilation DoS) and caches compiled regexes in a bounded
+// lock-free cache so repeated workflow input validations run allocation-free.
+func compileCachedActionPattern(pattern string) (*regexp.Regexp, error) {
+	if len(pattern) > maxActionPatternLen {
+		return nil, fmt.Errorf("pattern length %d exceeds maximum %d", len(pattern), maxActionPatternLen)
+	}
+	if cached, ok := actionPatternCache.Load(pattern); ok {
+		if re, okRe := cached.(*regexp.Regexp); okRe {
+			return re, nil
+		}
+	}
+	re, err := regexp.Compile(pattern)
+	if err != nil {
+		return nil, fmt.Errorf("compile action pattern: %w", err)
+	}
+	if actionPatternCacheCount.Load() < maxCachedActionPatterns {
+		if _, loaded := actionPatternCache.LoadOrStore(pattern, re); !loaded {
+			actionPatternCacheCount.Add(1)
+		}
+	}
+	return re, nil
+}
 
 var (
 	pinnedImageDigestPattern = regexp.MustCompile(`@sha256:[a-f0-9]{64}$`)
@@ -324,7 +360,7 @@ func validateFieldConstraintDef(path string, f *ActionFieldSpec) []ValidationIss
 		})
 	}
 	if c.Pattern != "" {
-		if _, err := regexp.Compile(c.Pattern); err != nil {
+		if _, err := compileCachedActionPattern(c.Pattern); err != nil {
 			issues = append(issues, ValidationIssue{
 				Severity: "error",
 				Code:     "INVALID_PATTERN",
@@ -748,7 +784,7 @@ func checkStringPattern(path, pattern, s string) *ValidationIssue {
 	if pattern == "" {
 		return nil
 	}
-	re, err := regexp.Compile(pattern)
+	re, err := compileCachedActionPattern(pattern)
 	if err != nil || re.MatchString(s) {
 		return nil
 	}

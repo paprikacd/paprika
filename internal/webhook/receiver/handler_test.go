@@ -220,3 +220,71 @@ func TestNowString(t *testing.T) {
 
 // Ensure Handler implements http.Handler.
 var _ http.Handler = (*Handler)(nil)
+
+func TestHandler_ServeHTTP_AuthAndBodyLimits(t *testing.T) {
+	t.Parallel()
+	scheme := runtime.NewScheme()
+	_ = paprika.AddToScheme(scheme)
+	c := fake.NewClientBuilder().WithScheme(scheme).Build()
+	webhookKey := "test-webhook-fixture"
+	h := NewHandler(c, webhookKey)
+
+	t.Run("invalid github signature returns 401", func(t *testing.T) {
+		t.Parallel()
+		payload := []byte(`{"ref":"refs/heads/main","repository":{"clone_url":"https://github.com/org/repo.git"}}`)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhook", bytes.NewReader(payload))
+		req.Header.Set(githubEventHeader, githubPushEvent)
+		req.Header.Set(githubSignature, "sha256=deadbeef")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusUnauthorized, rec.Code)
+	})
+
+	t.Run("invalid gitlab token returns 401", func(t *testing.T) {
+		t.Parallel()
+		payload := []byte(`{"ref":"refs/heads/main","project":{"git_http_url":"https://gitlab.com/org/repo.git"}}`)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhook", bytes.NewReader(payload))
+		req.Header.Set(gitlabEventHeader, gitlabPushEvent)
+		req.Header.Set(gitlabTokenHeader, "wrong-value")
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusUnauthorized, rec.Code)
+	})
+
+	t.Run("valid gitlab token returns 202", func(t *testing.T) {
+		t.Parallel()
+		payload := []byte(`{"ref":"refs/heads/main","project":{"git_http_url":"https://gitlab.com/org/repo.git"}}`)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhook", bytes.NewReader(payload))
+		req.Header.Set(gitlabEventHeader, gitlabPushEvent)
+		req.Header.Set(gitlabTokenHeader, webhookKey)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusAccepted, rec.Code)
+	})
+
+	t.Run("ping requires auth when secret configured", func(t *testing.T) {
+		t.Parallel()
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhook", nil)
+		req.Header.Set(gitlabEventHeader, gitlabPingEvent)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusUnauthorized, rec.Code)
+
+		okReq := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhook", nil)
+		okReq.Header.Set(gitlabEventHeader, gitlabPingEvent)
+		okReq.Header.Set(gitlabTokenHeader, webhookKey)
+		okRec := httptest.NewRecorder()
+		h.ServeHTTP(okRec, okReq)
+		assert.Equal(t, http.StatusOK, okRec.Code)
+	})
+
+	t.Run("oversized body returns 413", func(t *testing.T) {
+		t.Parallel()
+		oversized := bytes.Repeat([]byte("a"), maxWebhookBodyBytes+64)
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/webhook", bytes.NewReader(oversized))
+		req.Header.Set(githubEventHeader, githubPushEvent)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+	})
+}

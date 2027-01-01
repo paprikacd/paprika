@@ -3,6 +3,7 @@ package insights
 import (
 	"bytes"
 	"context"
+	"crypto/subtle"
 	"encoding/json"
 	"errors"
 	"io"
@@ -132,7 +133,7 @@ func (s *Server) scopeObserveCatalog(next http.Handler) http.Handler {
 
 func observeScopeFor(ctx context.Context, token string) *observeScope {
 	scope, ok := ctx.Value(observeScopeKey{}).(*observeScope)
-	if !ok || scope.token != token {
+	if !ok || subtle.ConstantTimeCompare([]byte(scope.token), []byte(token)) != 1 {
 		return nil
 	}
 	return scope
