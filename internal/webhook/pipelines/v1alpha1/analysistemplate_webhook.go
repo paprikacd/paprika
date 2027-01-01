@@ -19,7 +19,10 @@ package v1alpha1
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"strconv"
+	"strings"
+	"unicode"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -106,31 +109,9 @@ func validateAnalysisTemplate(template *pipelinesv1alpha1.AnalysisTemplate) erro
 	)
 }
 
-//nolint:cyclop // analysis check validation has sequential guard branches.
 func validateAnalysisCheck(check *pipelinesv1alpha1.AnalysisCheck, path *field.Path) field.ErrorList {
 	var errs field.ErrorList
-	if check.Type != "http" && check.Type != "podMetrics" && check.Type != "prometheus" {
-		errs = append(errs, field.NotSupported(path.Child("type"), check.Type, []string{"http", "podMetrics", "prometheus"}))
-	}
-	if check.Type == "http" && check.URL == "" {
-		errs = append(errs, field.Required(path.Child("url"), "url is required for http checks"))
-	}
-	if check.Type == "prometheus" {
-		if check.Address == "" {
-			errs = append(errs, field.Required(path.Child("address"), "address is required for prometheus checks"))
-		}
-		if check.Query == "" {
-			errs = append(errs, field.Required(path.Child("query"), "query is required for prometheus checks"))
-		}
-	}
-	if check.Type == "podMetrics" {
-		if check.Metric == "" {
-			errs = append(errs, field.Required(path.Child("metric"), "metric is required for podMetrics checks"))
-		}
-		if check.Metric != "" && check.Metric != "errorRate" && check.Metric != "latencyP99" && check.Metric != "restartRate" {
-			errs = append(errs, field.NotSupported(path.Child("metric"), check.Metric, []string{"errorRate", "latencyP99", "restartRate"}))
-		}
-	}
+	errs = append(errs, validateAnalysisCheckTarget(check, path)...)
 	if check.SuccessThreshold != "" {
 		if _, err := strconv.ParseFloat(check.SuccessThreshold, 64); err != nil {
 			errs = append(errs, field.Invalid(path.Child("successThreshold"), check.SuccessThreshold, "must be a number"))
@@ -146,4 +127,82 @@ func validateAnalysisCheck(check *pipelinesv1alpha1.AnalysisCheck, path *field.P
 		errs = append(errs, field.Invalid(path.Child("windowSeconds"), check.WindowSeconds, "must be non-negative"))
 	}
 	return errs
+}
+
+func validateAnalysisCheckTarget(check *pipelinesv1alpha1.AnalysisCheck, path *field.Path) field.ErrorList {
+	switch check.Type {
+	case "http":
+		return validateHTTPAnalysisCheck(check, path)
+	case "prometheus":
+		return validatePrometheusAnalysisCheck(check, path)
+	case "podMetrics":
+		return validatePodMetricsAnalysisCheck(check, path)
+	default:
+		return field.ErrorList{field.NotSupported(path.Child("type"), check.Type, []string{"http", "podMetrics", "prometheus"})}
+	}
+}
+
+func validateHTTPAnalysisCheck(check *pipelinesv1alpha1.AnalysisCheck, path *field.Path) field.ErrorList {
+	if check.URL == "" {
+		return field.ErrorList{field.Required(path.Child("url"), "url is required for http checks")}
+	}
+	if err := validateAnalysisEndpointURL(check.URL, path.Child("url")); err != nil {
+		return field.ErrorList{err}
+	}
+	return nil
+}
+
+func validatePrometheusAnalysisCheck(check *pipelinesv1alpha1.AnalysisCheck, path *field.Path) field.ErrorList {
+	var errs field.ErrorList
+	if check.Address == "" {
+		errs = append(errs, field.Required(path.Child("address"), "address is required for prometheus checks"))
+	} else if err := validateAnalysisEndpointURL(check.Address, path.Child("address")); err != nil {
+		errs = append(errs, err)
+	}
+	if check.Query == "" {
+		errs = append(errs, field.Required(path.Child("query"), "query is required for prometheus checks"))
+	}
+	return errs
+}
+
+func validatePodMetricsAnalysisCheck(check *pipelinesv1alpha1.AnalysisCheck, path *field.Path) field.ErrorList {
+	if check.Metric == "" {
+		return field.ErrorList{field.Required(path.Child("metric"), "metric is required for podMetrics checks")}
+	}
+	switch check.Metric {
+	case "errorRate", "latencyP99", "restartRate":
+		return nil
+	default:
+		return field.ErrorList{field.NotSupported(path.Child("metric"), check.Metric, []string{"errorRate", "latencyP99", "restartRate"})}
+	}
+}
+
+func validateAnalysisEndpointURL(raw string, p *field.Path) *field.Error {
+	if strings.ContainsFunc(raw, unicode.IsControl) {
+		return field.Invalid(p, "<redacted>", "endpoint URL must not contain control characters")
+	}
+	trimmed := strings.TrimSpace(raw)
+	if strings.HasPrefix(trimmed, "{{") {
+		return nil
+	}
+	lower := strings.ToLower(trimmed)
+	if !strings.HasPrefix(lower, "http://") && !strings.HasPrefix(lower, "https://") {
+		return field.Invalid(p, "<redacted>", "endpoint URL must use http:// or https://")
+	}
+	if strings.Contains(trimmed, "{{") {
+		rest := trimmed[strings.Index(trimmed, "://")+3:]
+		hostPort, _, _ := strings.Cut(rest, "/")
+		if strings.Contains(hostPort, "@") {
+			return field.Invalid(p, "<redacted>", "endpoint URL must not embed credentials")
+		}
+		return nil
+	}
+	u, err := url.Parse(trimmed)
+	if err != nil || u.Hostname() == "" {
+		return field.Invalid(p, "<redacted>", "endpoint URL must include a valid host")
+	}
+	if u.User != nil {
+		return field.Invalid(p, "<redacted>", "endpoint URL must not embed credentials")
+	}
+	return nil
 }

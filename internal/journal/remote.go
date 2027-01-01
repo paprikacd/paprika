@@ -202,6 +202,10 @@ func NewRemoteRecorder(baseURL, token string, opts ...RemoteRecorderOption) (*Re
 				MaxIdleConnsPerHost: 8,
 				IdleConnTimeout:     90 * time.Second,
 			},
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				// Internal bearer credentials must never follow redirects.
+				return http.ErrUseLastResponse
+			},
 		},
 		retryDelays: append([]time.Duration(nil), defaultRemoteRetryDelays...),
 	}

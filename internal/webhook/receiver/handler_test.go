@@ -287,4 +287,14 @@ func TestHandler_ServeHTTP_AuthAndBodyLimits(t *testing.T) {
 		h.ServeHTTP(rec, req)
 		assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
 	})
+
+	t.Run("non-POST method returns 405", func(t *testing.T) {
+		t.Parallel()
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/webhook", nil)
+		req.Header.Set(githubEventHeader, githubPingEvent)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		assert.Equal(t, http.StatusMethodNotAllowed, rec.Code)
+		assert.Equal(t, http.MethodPost, rec.Header().Get("Allow"))
+	})
 }

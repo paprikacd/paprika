@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -61,7 +62,44 @@ func NewInsightsProxy(ctx context.Context, cfg auth.Config, endpoint, token stri
 	if err != nil {
 		return nil, err
 	}
-	return middleware(insightsProxyRequestHandler(proxy, cfg, issuer)), nil
+	return rejectNonCanonicalInsightsPath(middleware(insightsProxyRequestHandler(proxy, cfg, issuer))), nil
+}
+
+// rejectNonCanonicalInsightsPath blocks path traversal, double slashes, trailing
+// slashes, and percent-encoded dot/slash sequences before route classification
+// runs, so a request can never be authorized under one Insights route prefix and
+// routed to another upstream (such as /dashboards/../provider-configs).
+func rejectNonCanonicalInsightsPath(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !isCanonicalInsightsPath(r.URL) {
+			insightsProxyError(w, http.StatusBadRequest, "invalid Insights request path")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isCanonicalInsightsPath(u *url.URL) bool {
+	if u == nil || u.Path == "" || u.Path != path.Clean(u.Path) {
+		return false
+	}
+	if u.Path != InsightsPrefix && !strings.HasPrefix(u.Path, InsightsPrefix+"/") {
+		return false
+	}
+	return !hasEncodedPathTraversal(u.RawPath)
+}
+
+func hasEncodedPathTraversal(rawPath string) bool {
+	if rawPath == "" {
+		return false
+	}
+	lower := strings.ToLower(rawPath)
+	for _, bad := range []string{"%2e", "%2f", "%5c", ".."} {
+		if strings.Contains(lower, bad) {
+			return true
+		}
+	}
+	return false
 }
 
 func insightsEndpoint(endpoint, token string) (*url.URL, error) {
@@ -95,10 +133,11 @@ func insightsGlobalAuthConfig(cfg auth.Config) auth.Config {
 }
 
 func insightsRoute(r *http.Request) auth.HTTPRoute {
-	action, resource := insightsRequestPermission(r)
+	cleanPath := path.Clean(r.URL.Path)
+	action, resource := insightsRequestPermissionForPath(r.Method, cleanPath)
 	return auth.HTTPRoute{
 		Action: action, Resource: resource, Permission: auth.PermissionOf(action, resource),
-		PerProject: insightsProjectScopedDashboardRoute(r.URL.Path),
+		PerProject: insightsProjectScopedDashboardRoute(cleanPath),
 	}
 }
 
@@ -122,10 +161,14 @@ func insightsProjectScopedDashboardRoute(path string) bool {
 }
 
 func insightsRequestPermission(r *http.Request) (auth.Action, auth.Resource) {
-	if r.URL.Path == InsightsPrefix+"/provider-configs" || strings.HasPrefix(r.URL.Path, InsightsPrefix+"/provider-configs/") {
+	return insightsRequestPermissionForPath(r.Method, path.Clean(r.URL.Path))
+}
+
+func insightsRequestPermissionForPath(method, cleanPath string) (auth.Action, auth.Resource) {
+	if cleanPath == InsightsPrefix+"/provider-configs" || strings.HasPrefix(cleanPath, InsightsPrefix+"/provider-configs/") {
 		return auth.ActionAdmin, auth.ResourceInsights
 	}
-	if r.Method == http.MethodGet || r.Method == http.MethodHead || (r.Method == http.MethodPost && insightsReadPost(r.URL.Path)) {
+	if method == http.MethodGet || method == http.MethodHead || (method == http.MethodPost && insightsReadPost(cleanPath)) {
 		return auth.ActionRead, auth.ResourceInsights
 	}
 	return auth.ActionWrite, auth.ResourceInsights

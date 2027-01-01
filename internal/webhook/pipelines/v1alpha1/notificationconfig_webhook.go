@@ -19,7 +19,10 @@ package v1alpha1
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"strings"
 	"time"
+	"unicode"
 
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/runtime/schema"
@@ -117,20 +120,44 @@ func validateNotificationConfig(cfg *pipelinesv1alpha1.NotificationConfig) error
 
 func validateDestination(dest *pipelinesv1alpha1.NotificationDestination, path *field.Path) field.ErrorList {
 	var errs field.ErrorList
-	hasDestination := dest.WebhookURL != "" || dest.SlackWebhookURL != "" || dest.Email != ""
-	if !hasDestination {
+	if dest.WebhookURL == "" && dest.SlackWebhookURL == "" && dest.Email == "" {
 		errs = append(errs, field.Required(path, "destination must specify webhookUrl, slackWebhookUrl, or email"))
 	}
-	if dest.SlackWebhookURL != "" && dest.SecretRef == "" {
-		errs = append(errs, field.Required(path.Child("secretRef"), "secretRef is required for Slack webhooks"))
-	}
-	if dest.Email != "" {
-		// Email destinations require an SMTP relay configured on the NotificationConfig.
-		// Per-resource SMTP validation is intentionally minimal.
-		_ = dest.Email
-	}
+	errs = append(errs, validateDestinationURLs(dest, path)...)
 	if dest.Name == "" {
 		errs = append(errs, field.Required(path.Child("name"), "destination name is required"))
 	}
 	return errs
+}
+
+func validateDestinationURLs(dest *pipelinesv1alpha1.NotificationDestination, path *field.Path) field.ErrorList {
+	var errs field.ErrorList
+	if dest.WebhookURL != "" {
+		if err := validateNotificationURL(dest.WebhookURL, path.Child("webhookUrl")); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if dest.SlackWebhookURL != "" {
+		if err := validateNotificationURL(dest.SlackWebhookURL, path.Child("slackWebhookUrl")); err != nil {
+			errs = append(errs, err)
+		}
+		if dest.SecretRef == "" {
+			errs = append(errs, field.Required(path.Child("secretRef"), "secretRef is required for Slack webhooks"))
+		}
+	}
+	return errs
+}
+
+func validateNotificationURL(raw string, p *field.Path) *field.Error {
+	if strings.ContainsFunc(raw, unicode.IsControl) {
+		return field.Invalid(p, "<redacted>", "URL must not contain control characters")
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
+		return field.Invalid(p, "<redacted>", "URL must use http:// or https:// with a valid host")
+	}
+	if u.User != nil {
+		return field.Invalid(p, "<redacted>", "URL must not embed credentials; use secretRef instead")
+	}
+	return nil
 }

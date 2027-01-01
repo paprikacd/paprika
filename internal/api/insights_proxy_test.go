@@ -599,3 +599,52 @@ func TestInsightsProxyProjectScopedDashboards(t *testing.T) {
 		t.Fatalf("scoped list leaked wrong dashboards: %s", w.Body.String())
 	}
 }
+
+func TestInsightsProxyRejectsNonCanonicalAndTraversalPaths(t *testing.T) {
+	const serviceToken = "service-token-with-at-least-32-characters"
+	upstreamHits := 0
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		upstreamHits++
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer upstream.Close()
+
+	cfg := insightsAuthConfig("read")
+	h, err := NewInsightsProxy(context.Background(), cfg, upstream.URL, serviceToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := auth.IssueTokenWithOptions(auth.TokenOptions{
+		Subject: "reader", Email: "reader@example.test", Name: "Reader", Secret: cfg.TokenSecret, Audience: auth.ConsoleAPIAudience,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cases := []struct {
+		method, path, rawPath string
+	}{
+		{http.MethodGet, "/api/insights/dashboards/../provider-configs", ""},
+		{http.MethodPut, "/api/insights/dashboards/../provider-configs/evil", ""},
+		{http.MethodPost, "/api/insights/dashboards/pay-1/variable-options/", ""},
+		{http.MethodGet, "/api/insights//provider-configs", ""},
+		{http.MethodGet, "/api/insights/./provider-configs", ""},
+		{http.MethodGet, "/api/insights/dashboards/pay-1", "/api/insights/dashboards/%2e%2e/provider-configs"},
+		{http.MethodPut, "/api/insights/provider-configs/p1", "/api/insights/provider-configs%2fp1"},
+	}
+	for _, tc := range cases {
+		req := httptest.NewRequestWithContext(context.Background(), tc.method, tc.path, strings.NewReader(`{}`))
+		if tc.rawPath != "" {
+			req.URL.RawPath = tc.rawPath
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("%s path=%q rawPath=%q returned %d, want 400: %s", tc.method, tc.path, tc.rawPath, rec.Code, rec.Body.String())
+		}
+	}
+	if upstreamHits != 0 {
+		t.Fatalf("expected 0 upstream hits for non-canonical paths, got %d", upstreamHits)
+	}
+}

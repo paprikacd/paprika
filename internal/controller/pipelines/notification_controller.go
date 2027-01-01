@@ -47,6 +47,10 @@ func NewNotificationSender() *NotificationSender {
 		HTTPClient: &http.Client{
 			Transport: otelhttp.NewTransport(base),
 			Timeout:   defaultHTTPTimeout,
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				// Notification credentials and webhook payloads must never follow redirects.
+				return http.ErrUseLastResponse
+			},
 		},
 	}
 }

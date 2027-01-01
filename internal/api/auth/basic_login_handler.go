@@ -3,7 +3,9 @@ package auth
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"time"
 
@@ -35,14 +37,9 @@ func BasicLoginHandler(cfg BasicAuthConfig, tokenSecret []byte, onSignIn SignInO
 			return
 		}
 
-		var req BasicLoginRequest
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "invalid request body", http.StatusBadRequest)
-			return
-		}
-
-		if req.Username == "" || req.Password == "" {
-			http.Error(w, "username and password are required", http.StatusBadRequest)
+		req, status, msg := decodeBasicLoginRequest(w, r)
+		if status != 0 {
+			http.Error(w, msg, status)
 			return
 		}
 
@@ -101,10 +98,29 @@ func basicLoginPrincipal(username string) *Principal {
 	}
 }
 
-func validateCredentials(username, password string, cfg BasicAuthConfig) bool {
-	if subtle.ConstantTimeCompare([]byte(username), []byte(cfg.Username)) != 1 {
-		return false
+func decodeBasicLoginRequest(w http.ResponseWriter, r *http.Request) (req *BasicLoginRequest, status int, msg string) {
+	var decoded BasicLoginRequest
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxAuthRequestSize))
+	if err := dec.Decode(&decoded); err != nil {
+		var maxErr *http.MaxBytesError
+		if errors.As(err, &maxErr) {
+			return nil, http.StatusRequestEntityTooLarge, "request body too large"
+		}
+		return nil, http.StatusBadRequest, "invalid request body"
 	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		return nil, http.StatusBadRequest, "invalid request body"
+	}
+	if decoded.Username == "" || decoded.Password == "" {
+		return nil, http.StatusBadRequest, "username and password are required"
+	}
+	return &decoded, 0, ""
+}
 
-	return bcrypt.CompareHashAndPassword([]byte(cfg.PasswordHash), []byte(password)) == nil
+func validateCredentials(username, password string, cfg BasicAuthConfig) bool {
+	// Always execute bcrypt comparison even on username mismatch to avoid a
+	// username-enumeration timing oracle.
+	userMatch := subtle.ConstantTimeCompare([]byte(username), []byte(cfg.Username))
+	passErr := bcrypt.CompareHashAndPassword([]byte(cfg.PasswordHash), []byte(password))
+	return userMatch == 1 && passErr == nil
 }

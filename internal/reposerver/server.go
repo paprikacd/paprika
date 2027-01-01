@@ -185,8 +185,13 @@ func (s *Server) Run(ctx context.Context, addr string) error {
 			log.FromContext(ctx).Error(err, "Failed to close repo server")
 		}
 	}()
-	if cert, key, ok := mtls.ServingConfig(); ok {
-		log.FromContext(ctx).Info("Starting repo server with TLS", "addr", addr, "cert", cert, "key", key)
+	cert, key, tlsCfg, ok, err := mtls.ServerTLSConfig()
+	if err != nil {
+		return fmt.Errorf("repo server tls config error: %w", err)
+	}
+	if ok {
+		mtls.ApplyToServer(srv, tlsCfg)
+		log.FromContext(ctx).Info("Starting repo server with TLS", "addr", addr, "cert", cert, "key", key, "requireClientCert", tlsCfg.ClientCAs != nil)
 		if err := srv.ListenAndServeTLS(cert, key); err != nil && err != http.ErrServerClosed {
 			return fmt.Errorf("repo server error: %w", err)
 		}

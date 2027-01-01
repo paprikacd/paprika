@@ -2459,12 +2459,18 @@ func runHTTPServer(ctx context.Context, srv *http.Server, name string, log logr.
 	return serveListener(ln, srv, name, useMTLS, log)
 }
 
-// serveListener serves HTTP on ln, optionally with TLS when useMTLS is true and
-// the mTLS env vars are set. It falls back to plaintext serving otherwise.
+// serveListener serves HTTP on ln, optionally with TLS (and mutual TLS when
+// PAPRIKA_TLS_CA is configured) when useMTLS is true and the mTLS env vars are
+// set. It falls back to plaintext serving otherwise.
 func serveListener(ln net.Listener, srv *http.Server, name string, useMTLS bool, log logr.Logger) error {
 	if useMTLS {
-		if cert, key, ok := mtls.ServingConfig(); ok {
-			log.Info("Starting "+name+" with TLS", "cert", cert, "key", key)
+		cert, key, tlsCfg, ok, err := mtls.ServerTLSConfig()
+		if err != nil {
+			return fmt.Errorf("%s tls config error: %w", name, err)
+		}
+		if ok {
+			mtls.ApplyToServer(srv, tlsCfg)
+			log.Info("Starting "+name+" with TLS", "cert", cert, "key", key, "requireClientCert", tlsCfg.ClientCAs != nil)
 			if err := srv.ServeTLS(ln, cert, key); err != nil && err != http.ErrServerClosed {
 				return fmt.Errorf("%s error: %w", name, err)
 			}
