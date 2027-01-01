@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"encoding/base64"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -130,9 +131,25 @@ func TestLegacyTokenStillAcceptedByPlainAuthenticatorWhenIssuerConfiguredElsewhe
 }
 
 func TestNewSelfSignedAuthenticatorForAudienceRejectsEmptyAudience(t *testing.T) {
-	secret := []byte("test-secret-value")
-	_, err := NewSelfSignedAuthenticatorForAudience(secret, "", "")
+	signingKey := []byte("test-signing-key-value")
+	_, err := NewSelfSignedAuthenticatorForAudience(signingKey, "", "")
 	require.Error(t, err, "an empty audience must not silently disable the strict check")
+}
+
+func TestNewSelfSignedAuthenticatorForAudienceRejectsEmptySecret(t *testing.T) {
+	_, err := NewSelfSignedAuthenticatorForAudience(nil, "paprika-api", "")
+	require.Error(t, err, "an empty signing secret must be rejected")
+}
+
+func TestVerifySelfSignedRejectsManipulatedHeader(t *testing.T) {
+	signingKey := []byte("test-signing-key-value")
+	payload := "eyJzdWIiOiJ1c2VyLTEiLCJleHAiOjQxMDI0NDQ4MDB9"
+	forgedHeader := "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0"
+	signingInput := forgedHeader + "." + payload
+	sig := base64.RawURLEncoding.EncodeToString(signHMAC([]byte(signingInput), signingKey))
+	forged := signingInput + "." + sig
+	_, err := verifySelfSigned(forged, signingKey)
+	require.ErrorContains(t, err, "unsupported token header")
 }
 
 func TestSelfSignedAuthenticateCachesVerifiedPrincipal(t *testing.T) {

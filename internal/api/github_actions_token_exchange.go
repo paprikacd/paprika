@@ -295,6 +295,8 @@ func writeExecCredential(w http.ResponseWriter, token string, expiresAt time.Tim
 		resp.Status.ExpirationTimestamp = &expiresAt
 	}
 
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Pragma", "no-cache")
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		return fmt.Errorf("encode exec credential: %w", err)

@@ -355,7 +355,11 @@ func (s *StreamServer) SetCapsulePin(
 	}
 	eng := s.ensureStreamEngine()
 	if s.authorizer != nil {
-		if existing, found, getErr := eng.FlightRecorder().Get(id); getErr == nil && found && existing != nil {
+		existing, found, getErr := eng.FlightRecorder().Get(id)
+		if getErr != nil {
+			return nil, connect.NewError(connect.CodeInternal, fmt.Errorf("load incident capsule %q: %w", id, getErr))
+		}
+		if found && existing != nil {
 			scope := newStreamScope(existing.Summary.Entity.Namespace, existing.Summary.Entity.Application)
 			if err := s.authorizeStreamProcedure(ctx, streamv1connect.StreamServiceSetCapsulePinProcedure, scope); err != nil {
 				return nil, err
@@ -696,18 +700,32 @@ func (s *StreamServer) UpsertSavedQuery(
 	if err := s.authorizeSavedQueryWrite(ctx, q.Filter.Namespaces, streamv1connect.StreamServiceUpsertSavedQueryProcedure); err != nil {
 		return nil, err
 	}
+	store := s.ensureStreamEngine().SavedQueries()
+	if err := s.authorizeExistingSavedQueryWrite(ctx, store, q.ID, streamv1connect.StreamServiceUpsertSavedQueryProcedure); err != nil {
+		return nil, err
+	}
 	if q.CreatedBy == "" {
 		if p := auth.PrincipalFromContext(ctx); p != nil {
 			q.CreatedBy = firstNonEmptyStr(p.Email, p.Name, p.Subject)
 		}
 	}
-	saved, err := s.ensureStreamEngine().SavedQueries().Upsert(&q)
+	saved, err := store.Upsert(&q)
 	if err != nil {
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)
 	}
 	return connect.NewResponse(&streamv1.UpsertSavedQueryResponse{
 		Query: streamSavedQueryToProto(&saved),
 	}), nil
+}
+
+func (s *StreamServer) authorizeExistingSavedQueryWrite(ctx context.Context, store *stream.SavedQueryStore, id, proc string) error {
+	if id == "" {
+		return nil
+	}
+	if existing, ok := store.Get(id); ok {
+		return s.authorizeSavedQueryWrite(ctx, existing.Filter.Namespaces, proc)
+	}
+	return nil
 }
 
 // DeleteSavedQuery removes a reusable saved stream query by ID.
@@ -812,12 +830,21 @@ func (s *StreamServer) authorizeSavedQueryWrite(ctx context.Context, namespaces 
 		return nil
 	}
 	action, resource := auth.ActionFor(proc)
+	checked := 0
 	for _, ns := range namespaces {
 		clean := strings.TrimSpace(ns)
 		if clean == "" {
 			continue
 		}
+		checked++
 		if err := s.authorizeProject(ctx, action, resource, clean, ""); err != nil {
+			return streamAuthzError(err)
+		}
+	}
+	if checked == 0 {
+		// An unscoped (cluster-wide) saved query affects every namespace, so it
+		// requires install-wide write authorization rather than silently passing.
+		if err := s.authorizeProject(ctx, action, resource, "", ""); err != nil {
 			return streamAuthzError(err)
 		}
 	}

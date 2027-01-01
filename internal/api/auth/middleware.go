@@ -462,6 +462,8 @@ var onlyCheckedHere = map[string]bool{
 	v1connect.PaprikaServiceGetApplicationSetProcedure:       true,
 	v1connect.PaprikaServiceListNotificationConfigsProcedure: true,
 	v1connect.PaprikaServiceGetObservabilityUsageProcedure:   true,
+	v1connect.PaprikaServiceResolveSourceProcedure:           true,
+	v1connect.PaprikaServiceRenderProcedure:                  true,
 }
 
 // projectFromRequest returns the project a request is about, and whether the

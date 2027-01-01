@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"regexp"
+	"strings"
 
 	"connectrpc.com/connect"
 	"github.com/go-logr/logr"
@@ -240,6 +242,9 @@ func (s *PaprikaServer) GetObservabilityProviderType(
 	if req.Msg.Type == "" {
 		return nil, fleetInvalidArgument("type is required")
 	}
+	if !isSafeProviderTypeSlug(req.Msg.Type) {
+		return nil, fleetInvalidArgument("invalid provider type")
+	}
 	if s.observabilityGatewayAddr == "" {
 		return connect.NewResponse(&paprikav1.GetObservabilityProviderTypeResponse{
 			State:             paprikav1.DataState_DATA_STATE_NOT_CONFIGURED,
@@ -260,6 +265,15 @@ func (s *PaprikaServer) GetObservabilityProviderType(
 		State:      paprikav1.DataState_DATA_STATE_OK,
 		TypeDetail: providerTypeDetail(&detail),
 	}), nil
+}
+
+var providerTypeSlugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+
+// isSafeProviderTypeSlug restricts provider type path segments forwarded to the
+// observability gateway so caller input can never traverse or inject query/path
+// components onto internal gateway routes.
+func isSafeProviderTypeSlug(raw string) bool {
+	return !strings.Contains(raw, "..") && providerTypeSlugPattern.MatchString(raw)
 }
 
 // providerTypeDetail projects one full gateway library entry onto the console

@@ -123,6 +123,9 @@ func TestGitHubActionsTokenExchangeIssuesExecCredential(t *testing.T) {
 	if res.Code != http.StatusOK {
 		t.Fatalf("status = %d, body = %s", res.Code, res.Body.String())
 	}
+	if got := res.Header().Get("Cache-Control"); got != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", got)
+	}
 	if verifier.raw != "github-token" {
 		t.Fatalf("verifier token = %q", verifier.raw)
 	}

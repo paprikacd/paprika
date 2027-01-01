@@ -281,7 +281,13 @@ func authorizeInternal(w http.ResponseWriter, r *http.Request, token string) boo
 		http.Error(w, "internal dispatch is not configured", http.StatusServiceUnavailable)
 		return false
 	}
-	presented := strings.TrimSpace(strings.TrimPrefix(r.Header.Get(InternalDispatchTokenHeader), "Bearer "))
+	raw := r.Header.Get(InternalDispatchTokenHeader)
+	presented, ok := strings.CutPrefix(raw, "Bearer ")
+	if !ok {
+		http.Error(w, "internal credential refused", http.StatusUnauthorized)
+		return false
+	}
+	presented = strings.TrimSpace(presented)
 	if subtle.ConstantTimeCompare([]byte(presented), []byte(token)) != 1 {
 		http.Error(w, "internal credential refused", http.StatusUnauthorized)
 		return false

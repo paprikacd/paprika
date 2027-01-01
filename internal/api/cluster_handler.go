@@ -115,6 +115,9 @@ func (s *PaprikaServer) GetCluster(
 	if err != nil {
 		return nil, err
 	}
+	if err = s.authorizeClusterRead(ctx, snapshot, scope, req.Msg.Namespace, req.Msg.Name); err != nil {
+		return nil, err
+	}
 
 	cluster := s.clusterDetail(ctx, snapshot, scope, req.Msg.Namespace, req.Msg.Name)
 	cluster.Capacity = s.clusterCapacity(ctx, req.Msg.Namespace, req.Msg.Name)
@@ -123,6 +126,27 @@ func (s *PaprikaServer) GetCluster(
 		Cluster:         cluster,
 		IndexGeneration: snapshot.Generation,
 	}), nil
+}
+
+// authorizeClusterRead enforces the same tenancy boundary as ListClusters for a
+// single named Cluster: the caller may read it when an authorized application
+// deploys to it, or when they hold the admin read required for unreferenced
+// clusters.
+func (s *PaprikaServer) authorizeClusterRead(
+	ctx context.Context,
+	snapshot *fleet.Snapshot,
+	scope fleet.QueryScope,
+	namespace, name string,
+) error {
+	if s.authorizer == nil {
+		return nil
+	}
+	references := authorizedClusterReferences(snapshot, scope)
+	if _, referenced := references[types.NamespacedName{Namespace: namespace, Name: name}]; referenced {
+		return nil
+	}
+	ns := namespace
+	return s.authorizeUnreferencedClusters(ctx, &ns, true)
 }
 
 // clusterDetail projects one named cluster, falling back to the degraded shell

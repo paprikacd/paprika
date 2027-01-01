@@ -83,6 +83,9 @@ func NewSelfSignedAuthenticator(secret []byte) *SelfSignedAuthenticator {
 // construction fails loudly instead. issuer is optional — pass "" to skip
 // the iss check.
 func NewSelfSignedAuthenticatorForAudience(secret []byte, audience, issuer string) (*SelfSignedAuthenticator, error) {
+	if len(secret) == 0 {
+		return nil, errors.New("self-signed authenticator: secret is required")
+	}
 	if audience == "" {
 		return nil, errors.New("self-signed authenticator: audience is required")
 	}
@@ -290,9 +293,15 @@ func encodeClaims(claims selfSignedClaims, secret []byte) (string, error) { //no
 }
 
 func verifySelfSigned(rawToken string, secret []byte) (*selfSignedClaims, error) {
+	if len(secret) == 0 {
+		return nil, errors.New("empty signing secret")
+	}
 	segments := strings.Split(rawToken, ".")
 	if len(segments) != 3 {
 		return nil, errors.New("invalid token format")
+	}
+	if segments[0] != jwtHeader {
+		return nil, errors.New("unsupported token header")
 	}
 
 	// Verify signature.

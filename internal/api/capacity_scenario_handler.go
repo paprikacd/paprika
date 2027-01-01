@@ -217,7 +217,7 @@ func (s *PaprikaServer) resolveCapacityScenarioScope(
 		if err := validateFleetObjectTarget(namespace, name, "name"); err != nil {
 			return capacityScopeResolution{}, err
 		}
-		if err := s.authorizeCapacityRead(ctx, namespace); err != nil {
+		if err := s.authorizeNamedClusterCapacityRead(ctx, namespace, name); err != nil {
 			return capacityScopeResolution{}, err
 		}
 		capMsg := s.clusterCapacity(ctx, namespace, name)
@@ -241,6 +241,20 @@ func (s *PaprikaServer) resolveCapacityScenarioScope(
 		return capacityScopeResolution{}, err
 	}
 	return s.resolveFleetCapacityScope(ctx, namespace, resource, since)
+}
+
+func (s *PaprikaServer) authorizeNamedClusterCapacityRead(ctx context.Context, namespace, name string) error {
+	if s.fleetIndex != nil {
+		snapshot, scope, err := s.authorizedFleetSnapshot(ctx, []string{namespace})
+		if err != nil {
+			return err
+		}
+		return s.authorizeClusterRead(ctx, snapshot, scope, namespace, name)
+	}
+	if err := s.authorizeProject(ctx, auth.ActionRead, auth.ResourceApplications, namespace, ""); err != nil {
+		return connect.NewError(connect.CodePermissionDenied, err)
+	}
+	return nil
 }
 
 func (s *PaprikaServer) authorizeCapacityRead(ctx context.Context, namespace string) error {

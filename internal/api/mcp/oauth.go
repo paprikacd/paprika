@@ -971,7 +971,7 @@ func (s *Server) handleAuthorizeConsent(w http.ResponseWriter, r *http.Request) 
 	}
 
 	var req consentRequest
-	if decodeErr := json.NewDecoder(r.Body).Decode(&req); decodeErr != nil {
+	if decodeErr := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<16)).Decode(&req); decodeErr != nil {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "malformed JSON body")
 		return
 	}
@@ -1383,6 +1383,7 @@ func (s *Server) handleToken(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	r.Body = http.MaxBytesReader(w, r.Body, 1<<16)
 	if err := r.ParseForm(); err != nil {
 		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "malformed form body")
 		return
