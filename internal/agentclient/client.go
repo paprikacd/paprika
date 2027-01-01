@@ -28,13 +28,23 @@ type ControllerClient struct {
 	client  *http.Client
 }
 
+const (
+	maxAgentErrorBodyBytes    = 64 << 10
+	maxAgentResponseBodyBytes = 4 << 20
+)
+
 // NewControllerClient creates a client for the agent at baseURL.
 // If client is nil, a pooled h2c-capable transport is used (cleartext
 // in-cluster agents speak prior-knowledge HTTP/2 via the agent listener's
 // h2c wrapper).
 func NewControllerClient(baseURL string, client *http.Client) *ControllerClient {
 	if client == nil {
-		client = &http.Client{Transport: httpx.ConnectTransport(baseURL)}
+		client = &http.Client{
+			Transport: httpx.ConnectTransport(baseURL),
+			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		}
 	}
 	return &ControllerClient{
 		baseURL: baseURL,
@@ -81,7 +91,7 @@ func (c *ControllerClient) Apply(ctx context.Context, req *agentserver.ApplyRequ
 
 	span.SetAttributes(attribute.Int("http.response.status_code", resp.StatusCode))
 	if resp.StatusCode != http.StatusOK {
-		data, err := io.ReadAll(resp.Body)
+		data, err := io.ReadAll(io.LimitReader(resp.Body, maxAgentErrorBodyBytes))
 		if err != nil {
 			return nil, fmt.Errorf("apply returned status %d: %w", resp.StatusCode, err)
 		}
@@ -89,7 +99,7 @@ func (c *ControllerClient) Apply(ctx context.Context, req *agentserver.ApplyRequ
 	}
 
 	var applyResp agentserver.ApplyResponse
-	if err := json.NewDecoder(resp.Body).Decode(&applyResp); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxAgentResponseBodyBytes)).Decode(&applyResp); err != nil {
 		return nil, fmt.Errorf("decode apply response: %w", err)
 	}
 	return &applyResp, nil

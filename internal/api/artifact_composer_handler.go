@@ -404,6 +404,10 @@ func (s *PaprikaServer) ensureImmutableArtifactConfigMap(
 	if getErr := s.client.Get(ctx, client.ObjectKey{Namespace: app.Namespace, Name: review.cmName}, &existing); getErr != nil {
 		return nil, false, fmt.Errorf("reading existing snapshot ConfigMap %s/%s: %w", app.Namespace, review.cmName, getErr)
 	}
+	if !isOwnedArtifactSnapshotConfigMap(&existing, app.Name) {
+		return nil, false, connect.NewError(connect.CodePermissionDenied,
+			fmt.Errorf("existing ConfigMap %s/%s belongs to another application or control-plane record", app.Namespace, review.cmName))
+	}
 	if existing.Immutable == nil || !*existing.Immutable {
 		return nil, false, connect.NewError(connect.CodeFailedPrecondition,
 			fmt.Errorf("existing ConfigMap %s/%s is mutable; versioned artifacts require an immutable snapshot", app.Namespace, review.cmName))
@@ -440,7 +444,7 @@ func (s *PaprikaServer) evaluateArtifactPublicationReview(
 		cmName = engine.DeterministicArtifactConfigMapName(app.Name, validation.ManifestHash)
 	}
 
-	cmExists, cmImmutable, cmIssues := s.inspectCandidateSnapshotConfigMap(ctx, app.Namespace, cmName, validation.ManifestHash)
+	cmExists, cmImmutable, cmIssues := s.inspectCandidateSnapshotConfigMap(ctx, app.Namespace, app.Name, cmName, validation.ManifestHash)
 	issues = append(issues, cmIssues...)
 
 	upstreamIssues := s.validateUpstreamArtifactCorrespondence(ctx, app, inlineArt, input.upstreamNamespace, input.upstreamName)
@@ -499,9 +503,22 @@ func (s *PaprikaServer) evaluateArtifactPublicationReview(
 	}
 }
 
+func isOwnedArtifactSnapshotConfigMap(cm *corev1.ConfigMap, appName string) bool {
+	if cm == nil {
+		return true
+	}
+	if strings.TrimSpace(cm.Labels["paprika.io/kind"]) != "" {
+		return false
+	}
+	if owner := strings.TrimSpace(cm.Labels[nameLabel]); owner != "" && owner != appName {
+		return false
+	}
+	return true
+}
+
 func (s *PaprikaServer) inspectCandidateSnapshotConfigMap(
 	ctx context.Context,
-	namespace, cmName, manifestHash string,
+	namespace, appName, cmName, manifestHash string,
 ) (exists, immutable bool, issues []*paprikav1.ArtifactValidationIssue) {
 	var cm corev1.ConfigMap
 	err := s.client.Get(ctx, client.ObjectKey{Namespace: namespace, Name: cmName}, &cm)
@@ -513,6 +530,14 @@ func (s *PaprikaServer) inspectCandidateSnapshotConfigMap(
 			Code:     "SNAPSHOT_READ_ERROR",
 			Field:    "config_map_name",
 			Message:  fmt.Sprintf("Unable to inspect ConfigMap %s/%s: %v", namespace, cmName, err),
+			Blocking: true,
+		}}
+	}
+	if !isOwnedArtifactSnapshotConfigMap(&cm, appName) {
+		return true, false, []*paprikav1.ArtifactValidationIssue{{
+			Code:     "CONFIGMAP_OWNERSHIP_CONFLICT",
+			Field:    "config_map_name",
+			Message:  fmt.Sprintf("ConfigMap %s/%s belongs to another application or control-plane record.", namespace, cmName),
 			Blocking: true,
 		}}
 	}

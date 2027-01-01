@@ -18,6 +18,7 @@ import (
 	clusters "github.com/benebsworth/paprika/api/clusters/v1alpha1"
 	paprikav1 "github.com/benebsworth/paprika/internal/api/paprika/v1"
 	"github.com/benebsworth/paprika/internal/metrics"
+	"github.com/benebsworth/paprika/internal/satellite"
 )
 
 // LinkPrefix is where the generated Connect handler mounts the stream.
@@ -128,7 +129,7 @@ func (s *LinkServer) serve(
 				return fmt.Errorf("send satellite task: %w", err)
 			}
 		case update := <-updates:
-			if err := s.acceptUpdate(ctx, stream, update, token); err != nil {
+			if err := s.acceptUpdate(ctx, stream, update, token, cluster); err != nil {
 				return err
 			}
 		}
@@ -195,6 +196,7 @@ func (s *LinkServer) acceptUpdate(
 	stream *connect.BidiStream[paprikav1.SatelliteFrame, paprikav1.SatelliteFrame],
 	update *paprikav1.SatelliteUpdate,
 	token string,
+	cluster *clusters.Cluster,
 ) error {
 	started := time.Now()
 	outcome := metrics.SatelliteReportRejected
@@ -204,13 +206,20 @@ func (s *LinkServer) acceptUpdate(
 		metrics.SatelliteReportDuration.Record(ctx, time.Since(started).Seconds(), attrs)
 	}()
 
-	report, err := decodeReport(update.GetReport())
+	rawReport := update.GetReport()
+	if len(rawReport) > satellite.MaxReportBytes {
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("satellite report exceeds size limit"))
+	}
+	report, err := decodeReport(rawReport)
 	if err != nil {
 		// An undecodable report is a satellite bug or a version mismatch. It is
 		// not recoverable by resync, so fail the stream.
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
-	digestBytes := sha256.Sum256(update.GetReport())
+	if err := verifyReportMatchesLinkCluster(report, cluster); err != nil {
+		return connect.NewError(connect.CodePermissionDenied, err)
+	}
+	digestBytes := sha256.Sum256(rawReport)
 	digest := hex.EncodeToString(digestBytes[:])
 	if err := s.handler.accept(ctx, report, token, digest); err != nil {
 		var refusal *reportError
@@ -235,6 +244,22 @@ func (s *LinkServer) acceptUpdate(
 		}},
 	}); sendErr != nil {
 		return fmt.Errorf("send satellite acknowledgement: %w", sendErr)
+	}
+	return nil
+}
+
+func verifyReportMatchesLinkCluster(report *satellite.Report, cluster *clusters.Cluster) error {
+	if cluster == nil {
+		return errors.New("satellite link has no authenticated cluster")
+	}
+	if report.ClusterNamespace != cluster.Namespace || report.ClusterName != cluster.Name {
+		return errors.New("satellite report cluster identity does not match authenticated link")
+	}
+	if cluster.Status.Satellite != nil &&
+		cluster.Status.Satellite.ClusterUID != "" &&
+		report.ClusterUID != "" &&
+		report.ClusterUID != cluster.Status.Satellite.ClusterUID {
+		return errors.New("satellite report cluster UID does not match authenticated link")
 	}
 	return nil
 }

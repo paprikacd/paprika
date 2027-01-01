@@ -1,7 +1,9 @@
 package satellitecontrol
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -317,4 +319,59 @@ func waitForLink(t *testing.T, hub *Hub, key types.NamespacedName) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	t.Fatal("the satellite link never attached")
+}
+
+func TestLinkRejectsCrossClusterReportAndOversizedFrame(t *testing.T) {
+	t.Parallel()
+
+	t.Run("cross-cluster report is refused with permission denied", func(t *testing.T) {
+		t.Parallel()
+		hub := NewHub()
+		server := newLinkTestServer(t, hub)
+		stream := linkTestStream(t, server)
+
+		if err := stream.Send(linkTestHello()); err != nil {
+			t.Fatalf("send hello: %v", err)
+		}
+		waitForLink(t, hub, types.NamespacedName{Namespace: linkTestNamespace, Name: linkTestCluster})
+
+		forged := linkTestReport("earlier", 2, false)
+		forged.ClusterName = "other-cluster"
+		raw, err := json.Marshal(forged)
+		if err != nil {
+			t.Fatalf("marshal forged report: %v", err)
+		}
+		if sendErr := stream.Send(&paprikav1.SatelliteFrame{
+			Frame: &paprikav1.SatelliteFrame_Update{Update: &paprikav1.SatelliteUpdate{Report: raw}},
+		}); sendErr != nil {
+			t.Fatalf("send forged update: %v", sendErr)
+		}
+		_, err = stream.Receive()
+		if connect.CodeOf(err) != connect.CodePermissionDenied {
+			t.Fatalf("code = %v (err=%v), want PermissionDenied", connect.CodeOf(err), err)
+		}
+	})
+
+	t.Run("oversized report frame is refused with invalid argument", func(t *testing.T) {
+		t.Parallel()
+		hub := NewHub()
+		server := newLinkTestServer(t, hub)
+		stream := linkTestStream(t, server)
+
+		if err := stream.Send(linkTestHello()); err != nil {
+			t.Fatalf("send hello: %v", err)
+		}
+		waitForLink(t, hub, types.NamespacedName{Namespace: linkTestNamespace, Name: linkTestCluster})
+
+		oversized := bytes.Repeat([]byte("a"), satellite.MaxReportBytes+1)
+		if err := stream.Send(&paprikav1.SatelliteFrame{
+			Frame: &paprikav1.SatelliteFrame_Update{Update: &paprikav1.SatelliteUpdate{Report: oversized}},
+		}); err != nil {
+			t.Fatalf("send oversized update: %v", err)
+		}
+		_, err := stream.Receive()
+		if connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Fatalf("code = %v (err=%v), want InvalidArgument", connect.CodeOf(err), err)
+		}
+	})
 }

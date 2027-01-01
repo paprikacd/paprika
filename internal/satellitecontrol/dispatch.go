@@ -52,6 +52,10 @@ var dispatchHTTPClient = &http.Client{
 		MaxIdleConnsPerHost: 8,
 		IdleConnTimeout:     90 * time.Second,
 	},
+	CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
+		// Internal bearer credentials must never follow redirects.
+		return http.ErrUseLastResponse
+	},
 }
 
 // RemoteDispatcher is the controller's client for an API server that owns the
@@ -113,7 +117,7 @@ func (d *RemoteDispatcher) snapshotLinks() (map[types.NamespacedName]struct{}, e
 		return nil, fmt.Errorf("read satellite links: %s", resp.Status)
 	}
 	var payload linksResponse
-	if err := json.NewDecoder(resp.Body).Decode(&payload); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&payload); err != nil {
 		return nil, fmt.Errorf("decode satellite links: %w", err)
 	}
 	links := make(map[types.NamespacedName]struct{}, len(payload.Links))
@@ -248,8 +252,13 @@ func (h *internalHandler) dispatch(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20))
 	var request dispatchRequest
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4<<20)).Decode(&request); err != nil {
+	if err := dec.Decode(&request); err != nil {
+		http.Error(w, "invalid dispatch request", http.StatusBadRequest)
+		return
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
 		http.Error(w, "invalid dispatch request", http.StatusBadRequest)
 		return
 	}

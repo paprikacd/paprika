@@ -502,3 +502,67 @@ func TestCreateWorkflowRunIsolatesDeduplicationAndCoalescingAcrossProjects(t *te
 	require.NoError(t, err)
 	require.Empty(t, bobGot.Msg.GetRun().GetCoalescedTriggers())
 }
+
+func TestArtifactComposerRejectsCrossAppAndControlPlaneConfigMaps(t *testing.T) {
+	t.Parallel()
+	base, _, _, as := newTwoProjectSecurityFixture(t)
+
+	immutable := true
+	webApp := &pipelinesv1alpha1.Application{
+		ObjectMeta: metav1.ObjectMeta{Namespace: roleTestNamespace, Name: "web", UID: "uid-web"},
+		Spec:       pipelinesv1alpha1.ApplicationSpec{Project: "own"},
+	}
+	otherAppCM := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: roleTestNamespace,
+			Name:      "payments-api-snap-secret",
+			Labels:    map[string]string{managedByLabel: "paprika", nameLabel: "payments-api"},
+		},
+		Immutable: &immutable,
+		Data:      map[string]string{"manifests.yaml": "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: secret\n"},
+	}
+	controlPlaneCM := &corev1.ConfigMap{
+		ObjectMeta: metav1.ObjectMeta{
+			Namespace: roleTestNamespace,
+			Name:      "paprika-wfdef-deadbeef",
+			Labels:    map[string]string{"paprika.io/kind": "workflow-definition", "paprika.io/project": "payments"},
+		},
+		Immutable: &immutable,
+		Data:      map[string]string{"workflow-definition.json": `{"workflowId":"pay-wf"}`},
+	}
+	require.NoError(t, base.client.Create(t.Context(), webApp))
+	require.NoError(t, base.client.Create(t.Context(), otherAppCM))
+	require.NoError(t, base.client.Create(t.Context(), controlPlaneCM))
+
+	for _, targetCM := range []string{otherAppCM.Name, controlPlaneCM.Name} {
+		revResp, err := base.ReviewArtifactPublication(as("alice"), connect.NewRequest(&paprikav1.ReviewArtifactPublicationRequest{
+			ApplicationNamespace: roleTestNamespace,
+			ApplicationName:      "web",
+			ConfigMapName:        targetCM,
+			ManifestsYaml:        "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: web-cfg\n  namespace: shop\n",
+			Artifact: &paprikav1.VersionedArtifactIdentity{
+				Repository: "https://github.com/org/web",
+				Revision:   "abc1234",
+				Version:    "1.0.0",
+			},
+		}))
+		require.NoError(t, err)
+		require.False(t, revResp.Msg.GetReadyToPublish())
+		foundOwnershipConflict := false
+		for _, issue := range revResp.Msg.GetValidationIssues() {
+			if issue.GetCode() == "CONFIGMAP_OWNERSHIP_CONFLICT" && issue.GetBlocking() {
+				foundOwnershipConflict = true
+			}
+			require.NotEqual(t, "COLLISION", issue.GetCode(), "must not leak existing content hash of unowned ConfigMap")
+		}
+		require.True(t, foundOwnershipConflict, "expected CONFIGMAP_OWNERSHIP_CONFLICT for %s", targetCM)
+
+		// Direct ensureImmutableArtifactConfigMap call must also fail closed with PermissionDenied.
+		_, _, ensureErr := base.ensureImmutableArtifactConfigMap(as("alice"), webApp, &evaluatedArtifactReview{
+			cmName:       targetCM,
+			manifestHash: "deadbeef",
+			response:     &paprikav1.ReviewArtifactPublicationResponse{ReviewToken: "tok"},
+		}, "apiVersion: v1\nkind: ConfigMap\n")
+		require.Equal(t, connect.CodePermissionDenied, connect.CodeOf(ensureErr), "targetCM=%s", targetCM)
+	}
+}

@@ -35,6 +35,7 @@ import (
 	"github.com/benebsworth/paprika/internal/api/paprika/v1/v1connect"
 	"github.com/benebsworth/paprika/internal/engine/hooks"
 	"github.com/benebsworth/paprika/internal/httpx"
+	"github.com/benebsworth/paprika/internal/mtls"
 )
 
 const (
@@ -573,14 +574,19 @@ func (s *Server) handleApply(w http.ResponseWriter, r *http.Request) {
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxApplyBodyBytes)
+	dec := json.NewDecoder(r.Body)
 	var req ApplyRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+	if err := dec.Decode(&req); err != nil {
 		var maxErr *http.MaxBytesError
 		if errors.As(err, &maxErr) {
 			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
 			return
 		}
-		http.Error(w, fmt.Sprintf("decode request: %v", err), http.StatusBadRequest)
+		http.Error(w, "invalid apply request", http.StatusBadRequest)
+		return
+	}
+	if err := dec.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
+		http.Error(w, "invalid apply request", http.StatusBadRequest)
 		return
 	}
 
@@ -613,6 +619,18 @@ func (s *Server) Run(ctx context.Context, addr string) error {
 			log.FromContext(ctx).Error(err, "Failed to close agent server")
 		}
 	}()
+	cert, key, tlsCfg, ok, err := mtls.ServerTLSConfig()
+	if err != nil {
+		return fmt.Errorf("agent server tls config error: %w", err)
+	}
+	if ok {
+		mtls.ApplyToServer(srv, tlsCfg)
+		log.FromContext(ctx).Info("Starting agent server with TLS", "addr", addr, "cluster", s.clusterID, "cert", cert, "key", key, "requireClientCert", tlsCfg.ClientCAs != nil)
+		if err := srv.ListenAndServeTLS(cert, key); err != nil && err != http.ErrServerClosed {
+			return fmt.Errorf("agent server error: %w", err)
+		}
+		return nil
+	}
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		return fmt.Errorf("agent server error: %w", err)
 	}
